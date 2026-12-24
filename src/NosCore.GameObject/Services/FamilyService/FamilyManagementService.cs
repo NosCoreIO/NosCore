@@ -28,6 +28,7 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
 
 using NosCore.Data.Enumerations.Interaction;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.ServicePriceService;
 
 namespace NosCore.GameObject.Services.FamilyService
@@ -35,7 +36,7 @@ namespace NosCore.GameObject.Services.FamilyService
     public class FamilyManagementService(IFamilyService familyService, IPubSubHub pubSubHub,
         IFamilyExperienceService familyExperienceService, ISessionRegistry sessionRegistry,
         IFamilyLogService familyLogService, IFamilyContributionService familyContributionService,
-        IFamilyUpgradeService familyUpgradeService, IServicePriceCatalog prices) : IFamilyManagementService
+        IFamilyUpgradeService familyUpgradeService, IServicePriceCatalog prices, ISaveService saveService) : IFamilyManagementService
     {
         private const int MessageMaxLength = 255;
         private const int FoundingMembers = 3;
@@ -187,15 +188,20 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            var familyId = await familyService.CreateAsync(name, familyUpgradeService.GetMemberLimit(0), session.Character.CharacterId,
-                founders.Where(s => s.CharacterId != session.Character.CharacterId).Select(s => s.CharacterId));
+            long? familyId = null;
+            await saveService.PayThenAsync(session, price.Gold, async () =>
+            {
+                familyId = await familyService.CreateAsync(name, familyUpgradeService.GetMemberLimit(0), session.Character.CharacterId,
+                    founders.Where(s => s.CharacterId != session.Character.CharacterId).Select(s => s.CharacterId));
+                return familyId != null;
+            });
             if (familyId == null)
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.FamilyCreationFailed));
                 return;
             }
 
-            await session.Character.SpendGoldAsync(price.Gold);
+            await session.Character.SendGoldAsync();
             var created = I18NPackets.Msgi2(MessageType.Default, Game18NConstString.FamilyCreated, 1, name);
             await Task.WhenAll(sessionRegistry.GetSessions(s => s.HasSelectedCharacter).Select(s => s.SendPacketAsync(created)));
 

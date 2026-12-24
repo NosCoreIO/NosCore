@@ -17,6 +17,7 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.Enumerations;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.Packets.ServerPackets.Shop;
 using System;
 using System.Collections.Generic;
@@ -29,7 +30,7 @@ namespace NosCore.GameObject.Services.FamilyService
 {
     public class FamilyShopService(List<FamilyUpgradeDto> familyUpgrades, IItemCatalog itemCatalog,
         IFamilyUpgradeService capacities, IFamilyHub familyHub, IPubSubHub pubSubHub, IFamilyService familyService,
-        IBattleStatsProvider battleStatsProvider)
+        IBattleStatsProvider battleStatsProvider, ISaveService saveService)
         : IFamilyShopService
     {
         private List<FamilyUpgradeDto> Offered => familyUpgrades
@@ -79,14 +80,19 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            var result = await familyHub.PurchaseExtensionAsync(family.FamilyId, session.Character.CharacterId, upgrade.ItemVNum);
-            if (result != FamilyExtensionPurchase.Purchased)
+            var result = FamilyExtensionPurchase.NotSaved;
+            var bought = await saveService.PayThenAsync(session, price, async () =>
+            {
+                result = await familyHub.PurchaseExtensionAsync(family.FamilyId, session.Character.CharacterId, upgrade.ItemVNum);
+                return result == FamilyExtensionPurchase.Purchased;
+            });
+            if (!bought)
             {
                 await SendRefusalAsync(session, result);
                 return;
             }
 
-            await session.Character.SpendGoldAsync(price);
+            await session.Character.SendGoldAsync();
             await session.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.PurchasedItemX, 2, upgrade.ItemVNum.ToString()));
             await pubSubHub.AnnounceAsync(new FamilyChangedData { FamilyId = family.FamilyId });
 
