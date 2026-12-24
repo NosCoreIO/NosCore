@@ -192,6 +192,7 @@ public static class MapWorldSpawns
         var authority = spawn.Account.Authority;
         return world.Exclusive(w =>
         {
+            // The player counts as changing map until they enter this one, so its ticks leave alone what is still being loaded.
             var entity = w.Create(
                 new EntityIdentityComponent((int)characterId, VisualType.Player),
                 new HealthComponent(0, spawn.MaxHp, true),
@@ -210,7 +211,7 @@ public static class MapWorldSpawns
                 new PlayerFlagsComponent(false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, authority, FormState.Self, false, false),
                 new TimingComponent(now, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue),
                 new SpeedComponent(spawn.Speed),
-                new PlayerStateComponent(spawn.Account, spawn.Script, false, false, OccupationState.Free, now, now, 0, 0, now),
+                new PlayerStateComponent(spawn.Account, spawn.Script, true, false, OccupationState.Free, now, now, 0, 0, now),
                 new DigestionComponent(new DigestionState()),
                 PendingDelayComponent.Fresh,
                 WalkAllowanceComponent.Fresh,

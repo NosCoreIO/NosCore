@@ -759,6 +759,7 @@ namespace NosCore.Tests.Shared
             session.Life.TryFire(SessionTrigger.SelectCharacter);
             session.SetPlayerEntity(playerEntity, ecs);
             group.JoinGroup(session.Character);
+            session.Character.IsChangingMapInstance = false;
             session.Account = account;
             return session;
         }

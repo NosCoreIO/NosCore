@@ -21,8 +21,10 @@ using NosCore.Algorithm.HpService;
 using NosCore.Algorithm.MpService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Ecs.Ticks;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.GameObject.Services.BattleService.StandingCards;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Services.CharacterService;
@@ -132,6 +134,20 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             Assert.AreEqual(3, quest.ObjectiveProgress[KillObjective]);
             Assert.AreEqual(7, quest.RolledAmounts[KillObjective]);
             Assert.AreEqual(1, quest.Quest.QuestObjectives.Count);
+        }
+
+        [TestMethod]
+        public async Task TheMapLeavesACharacterAloneWhileItIsStillLoading()
+        {
+            var cards = World.Freeze<Mock<IStandingCardService>>();
+            var upkeep = World.Create<PlayerUpkeepTick>();
+            _staticBuffs.Setup(s => s.LoadAsync(It.IsAny<PlayerComponentBundle>()))
+                .Returns((PlayerComponentBundle player) => upkeep.TickAsync(player.MapInstance, World.Clock.GetCurrentInstant()));
+
+            await LoadAsync();
+
+            _staticBuffs.Verify(s => s.LoadAsync(It.IsAny<PlayerComponentBundle>()), Times.Once());
+            cards.Verify(s => s.RefreshAsync(It.IsAny<PlayerComponentBundle>()), Times.Never());
         }
 
         [TestMethod]
