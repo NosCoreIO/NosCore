@@ -21,18 +21,28 @@ namespace NosCore.GameObject.Networking.ClientSession
         {
             foreach (var session in sessions.ToList())
             {
-                if (!session.TryGetCharacter(out var player))
-                {
-                    continue;
-                }
+                await ServeAsync(session, serve);
+            }
+        }
 
-                try
-                {
-                    await serve(session, player);
-                }
-                catch (Exception) when (!session.HasPlayerEntity)
-                {
-                }
+        // The same for what a player must not lose by leaving while the others are served: nobody waits for their turn.
+        public static Task ForEveryPlayerAtOnceAsync(this IEnumerable<ClientSession> sessions,
+            Func<ClientSession, PlayerComponentBundle, Task> serve) =>
+            Task.WhenAll(sessions.ToList().Select(session => ServeAsync(session, serve)));
+
+        private static async Task ServeAsync(ClientSession session, Func<ClientSession, PlayerComponentBundle, Task> serve)
+        {
+            if (!session.TryGetCharacter(out var player))
+            {
+                return;
+            }
+
+            try
+            {
+                await serve(session, player);
+            }
+            catch (Exception) when (!session.HasPlayerEntity)
+            {
             }
         }
     }

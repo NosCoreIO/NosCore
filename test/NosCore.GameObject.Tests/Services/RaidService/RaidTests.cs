@@ -153,6 +153,10 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private IRaidGateService _gate;
         private Raid _raid = new();
 
+        private ClientSession? _dropsOut;
+        private ClientSession? _paidSlowly;
+        private readonly TaskCompletionSource _anotherIsPaid = new();
+
         [TestInitialize]
         public async Task SetupAsync()
         {
@@ -191,7 +195,14 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             });
             World.Inject(new InlineGameEvents<RaidMemberWonEvent>(async won =>
             {
+                _dropsOut?.Player.Clear();
+                if (_paidSlowly?.Character.CharacterId == won.Character.CharacterId)
+                {
+                    await _anotherIsPaid.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                }
+
                 await World.Create<RaidWinnerRewardHandler>().Handle(won);
+                _anotherIsPaid.TrySetResult();
                 await new RaidBossHuntHandler(_questService.Object, World.Create<INpcMonsterCatalog>()).Handle(won);
             }).Object);
             World.Inject(new Lazy<IMapInstanceGeneratorService>(World.MapInstanceGeneratorService));
@@ -827,6 +838,33 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .And(EveryMemberHasTheBox)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AMemberWhoDropsOutAsTheRaidIsWonCostsTheOthersNothing()
+        {
+            await new Spec("The members paid after one who drops out still get their box")
+                .GivenAsync(AStartedRaidOf_Async, 3)
+                .And(Player_DropsOutWhileTheFirstIsPaid, 1)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_Holds_Boxes_, 0, BoxesWon)
+                .And(Player_Holds_Boxes_, 2, BoxesWon)
+                .ExecuteAsync();
+        }
+
+        private void Player_DropsOutWhileTheFirstIsPaid(int index) => _dropsOut = _players[index];
+
+        [TestMethod]
+        public async Task NoMemberWaitsForAnotherToBePaid()
+        {
+            await new Spec("A member whose reward takes long keeps nobody waiting for theirs")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .And(Player_IsPaidSlowly, 0)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(EveryMemberHasTheBox)
+                .ExecuteAsync();
+        }
+
+        private void Player_IsPaidSlowly(int index) => _paidSlowly = _players[index];
 
         [TestMethod]
         public async Task WinningCountsTheBossOnceForEveryMembersHunt()

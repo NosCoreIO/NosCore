@@ -91,6 +91,19 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         [TestMethod]
+        public async Task WhatALeavingPlayerIsGivenIsSentToTheParcelBox()
+        {
+            _session.Character.IsDisconnecting = true;
+
+            var landed = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5), ItemOverflow.Refuse);
+
+            Assert.AreEqual(DeliveryResult.ParcelBox, landed);
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
+            var parcel = await ParcelAsync();
+            Assert.AreEqual(((short)1012, (short)5), (parcel.ItemVNum, parcel.Amount));
+        }
+
+        [TestMethod]
         public async Task AFailedParcelSendKeepsTheItemAndLogsIt()
         {
             _mail.Setup(m => m.ShowStoredMailAsync(It.IsAny<long>())).ReturnsAsync(false);

@@ -92,11 +92,11 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
-            var winners = run.Players().Where(s => s.HasPlayerEntity).ToList();
+            var winners = run.Players().Select(Winning).OfType<Winner>().ToList();
             var banner = new RaidbfPacket { Type = RaidBannerType.BossDefeated, Unknown = HudValue(raid) };
             foreach (var winner in winners)
             {
-                await winner.SendPacketAsync(banner);
+                await winner.Session.SendPacketAsync(banner);
             }
 
             if (team.IsHardcore && run.BossVNum is { } boss && team.LeaderId is { } leaderId
@@ -108,31 +108,29 @@ namespace NosCore.GameObject.Services.RaidService
 
             var helped = await PayHelpersAsync(winners);
             var familyWinners = winners
-                .Select(s => s.Character.Family is { } family
-                    ? new RaidWinner(family.FamilyId, s.Character.CharacterId, helped.Contains(s.Character.CharacterId))
-                    : null)
+                .Select(w => w.FamilyId is { } familyId ? new RaidWinner(familyId, w.CharacterId, helped.Contains(w.CharacterId)) : null)
                 .OfType<RaidWinner>()
                 .ToList();
-            foreach (var member in winners)
+            await winners.Select(w => w.Session).ForEveryPlayerAtOnceAsync(async (member, player) =>
             {
                 if (raid.Definition is { } limited)
                 {
                     await raidWins.CountWinAsync(member, limited);
                 }
 
-                member.Character.HasWonRaid = true;
-                await gameEvents.RaiseAsync(new RaidMemberWonEvent(member.Character, raid));
+                player.HasWonRaid = true;
+                await gameEvents.RaiseAsync(new RaidMemberWonEvent(player, raid));
                 if (raid.Definition is { } definition)
                 {
-                    await gameEvents.RaiseAsync(new ScriptedInstanceSucceededEvent(member.Character, raid.Type, definition.Id));
+                    await gameEvents.RaiseAsync(new ScriptedInstanceSucceededEvent(player, raid.Type, definition.Id));
                 }
-            }
+            });
 
             if (Ranking(run, winners) is { } ranking)
             {
                 foreach (var member in winners)
                 {
-                    await member.SendPacketAsync(ranking);
+                    await member.Session.SendPacketAsync(ranking);
                 }
             }
 
@@ -318,7 +316,7 @@ namespace NosCore.GameObject.Services.RaidService
                 .FirstOrDefault();
 
         // The winners above the recommended level who helped in this raid for the first time today.
-        private async Task<HashSet<long>> PayHelpersAsync(IReadOnlyCollection<ClientSession> winners)
+        private async Task<HashSet<long>> PayHelpersAsync(IReadOnlyCollection<Winner> winners)
         {
             var helped = new HashSet<long>();
             if (raid.Definition is not { } definition)
@@ -326,33 +324,32 @@ namespace NosCore.GameObject.Services.RaidService
                 return helped;
             }
 
-            var recommended = winners.Count(s => s.Character.Level >= raid.EffectiveLevelMinimum
-                && s.Character.Level <= raid.EffectiveLevelMaximum);
-            foreach (var helper in winners.Where(s => RaidRules.IsAboveLevel(s.Character, raid)))
+            var recommended = winners.Count(w => w.Level >= raid.EffectiveLevelMinimum && w.Level <= raid.EffectiveLevelMaximum);
+            await winners.Where(w => w.IsAboveLevel).Select(w => w.Session).ForEachPlayerAsync(async (_, helper) =>
             {
-                if (!await raidHelpService.TryRecordAsync(helper.Character.CharacterId, definition.Id))
+                if (!await raidHelpService.TryRecordAsync(helper.CharacterId, definition.Id))
                 {
-                    continue;
+                    return;
                 }
 
-                helped.Add(helper.Character.CharacterId);
+                helped.Add(helper.CharacterId);
                 if (recommended < RecommendedWinnersForHelpers)
                 {
-                    continue;
+                    return;
                 }
 
                 foreach (var gift in definition.HelperItems)
                 {
-                    await itemDelivery.DeliverAsync(helper.Character, itemProvider.Create(gift.VNum, gift.Amount));
+                    await itemDelivery.DeliverAsync(helper, itemProvider.Create(gift.VNum, gift.Amount));
                 }
-            }
+            });
 
             return helped;
         }
 
         // The players who did the most damage to the boss whose death won the raid, highest first. Only players
         // still in the raid are shown; null when none of them hit the boss.
-        private static HcscorePacket? Ranking(ScriptedInstanceRun run, IReadOnlyCollection<ClientSession> winners)
+        private static HcscorePacket? Ranking(ScriptedInstanceRun run, IReadOnlyCollection<Winner> winners)
         {
             if (run.WinningKillDamage is not { } damage)
             {
@@ -360,13 +357,13 @@ namespace NosCore.GameObject.Services.RaidService
             }
 
             var ranked = damage.Ranking()
-                .Select(hits => winners.FirstOrDefault(s => s.Character.CharacterId == hits.CharacterId) is { } session
+                .Select(hits => winners.FirstOrDefault(w => w.CharacterId == hits.CharacterId)?.Session.TryGetCharacter(out var player) == true
                     ? new HcscoreSubPacket
                     {
-                        Morph = Morph(session.Character),
-                        Class = session.Character.Class,
-                        Name = session.Character.Name,
-                        Gender = session.Character.Gender,
+                        Morph = Morph(player),
+                        Class = player.Class,
+                        Name = player.Name,
+                        Gender = player.Gender,
                         Score = (int)Math.Min(int.MaxValue, hits.Score),
                         DamagePercent = damage.PercentOf(hits)
                     }
@@ -376,5 +373,12 @@ namespace NosCore.GameObject.Services.RaidService
                 .ToList<HcscoreSubPacket?>();
             return ranked.Count == 0 ? null : new HcscorePacket { Ranking = ranked };
         }
+
+        private Winner? Winning(ClientSession session) => session.TryGetCharacter(out var player)
+            ? new Winner(session, player.CharacterId, player.Family?.FamilyId, player.Level, RaidRules.IsAboveLevel(player, raid))
+            : null;
+
+        // A winner as they were when the boss fell: anyone can leave while the others are paid.
+        private sealed record Winner(ClientSession Session, long CharacterId, long? FamilyId, byte Level, bool IsAboveLevel);
     }
 }
