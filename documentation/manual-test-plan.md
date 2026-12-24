@@ -145,6 +145,13 @@ should give the same NPCs.
       champion of level 30 to the Land of Life, 60 to the Advanced and 80 to the Expert one, for
       free; a champion below the level is told "You must be champion level 30 (60, 80) or above to enter
       this region." with that menu's own level, and stays
+- [ ] At the Land of Life entrance without a family: "Only family members can enter the Land of Life." and you stay
+- [ ] In an even hour of the server's clock (12:xx) a family member gets in; in an odd hour (13:xx) nobody does, and
+      kills inside give twice the experience
+- [ ] "Check Remaining Land of Life Time" writes "Remaining Land of Life Time: 120 min." in the chat, and less after some
+      minutes inside
+- [ ] Set `LandOfLifeMinutes` to 119 in the database and stay inside for a minute: "You must leave the Land of Life as
+      your time has run out.", you land beside the portal, and going back in is refused until the next day
 - [ ] A teleportation stone that leads across its own map (vnum 856) shows a five-second bar when
       talked to, and the bar running out carries you and your pet to its destination cell
 - [ ] Step on the portal of Ancelloan's Will 3 (65, 246): you land on the deck of the Airship, the

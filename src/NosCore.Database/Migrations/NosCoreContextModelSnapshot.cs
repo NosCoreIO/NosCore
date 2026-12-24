@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224103116_AddAct8Revival";
+    public override string LastMigrationId => "20261224103213_AddLandOfLifeTime";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -498,6 +498,12 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("JobLevelXp")
                     .HasColumnType("bigint");
+
+                b.Property<int>("LandOfLifeMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<Instant>("LandOfLifeResetAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<byte>("Level")
                     .HasColumnType("smallint");
