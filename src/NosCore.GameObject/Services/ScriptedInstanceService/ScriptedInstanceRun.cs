@@ -43,6 +43,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly IInstanceRunHost _host;
         private readonly IInstanceScript _script;
         private readonly IReadOnlyDictionary<int, MapInstance> _rooms;
+        private readonly MapDoor _door = new();
         private readonly INpcMonsterCatalog _npcMonsters;
         private readonly IRandomProvider _random;
         private readonly IClock _clock;
@@ -112,6 +113,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             _life = new RunLife(host.AsksToStart && script.Definition.Rooms.Count > 0);
             _script = script;
             _rooms = rooms;
+            foreach (var room in rooms.Values)
+            {
+                room.Door = _door;
+            }
+
             _npcMonsters = npcMonsters;
             _random = random;
             _clock = clock;
@@ -131,10 +137,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public IReadOnlyDictionary<int, Guid> Rooms { get; }
 
-        private int _closed;
-
         // True for exactly one caller: the one that gets to tear the rooms down.
-        public bool TryClose() => Interlocked.Exchange(ref _closed, 1) == 0;
+        public bool TryCloseIfEmpty() => _door.TryClose(() => _rooms.Values.All(room => room.Sessions.Count == 0));
+
+        // Keeps the rooms for somebody about to come in; null once they are being torn down.
+        public IDisposable? TryHoldOpen() => _door.TryHold();
 
         public Instant StartedAt { get; }
 

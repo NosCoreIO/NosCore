@@ -46,6 +46,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             MapTickFactory ticks)
         : IMapInstanceGeneratorService
     {
+        private static readonly TimeSpan ArrivalWait = TimeSpan.FromSeconds(5);
+
         public async Task AddMapInstanceAsync(MapInstance mapInstance, bool withMapPortals = true)
         {
             mapInstanceRegistry.Register(mapInstance.MapInstanceId, mapInstance);
@@ -61,6 +63,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         {
             if (mapInstanceRegistry.Unregister(mapInstanceId, out var mapInstance) && mapInstance != null)
             {
+                await mapInstance.Door.CloseAsync(ArrivalWait, time);
                 await mapInstance.KickAsync();
                 await mapInstance.DisposeAsync();
             }

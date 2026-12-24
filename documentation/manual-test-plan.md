@@ -9781,6 +9781,9 @@ A side needs 100 kills to fill its bar. Both characters need a family and level 
       asks "Requires 500 contribution points. Do you want to enter?"; No changes nothing, Yes takes 500
 - [ ] Entering puts the angel in the raid's first map with `dg <raid> 1 <seconds> 0`; a second
       family member arrives in the same run, a member of another family in a run of their own
+- [ ] With one member inside, the member leaves at the same moment as another presses Yes at the gate, several
+      times over: the second always gets in for their 500 points, into the same raid or a new one, and is never
+      disconnected
 - [ ] Half an hour after Mukraju died, a portal to the boss room opens on the first map; from
       then on "The enemies are getting reinforcements!" comes with six more guards every 90 s
 - [ ] A portal stands on the raid's start cell from the moment the family enters; stepping on it
