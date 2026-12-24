@@ -414,7 +414,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             await new Spec("A player in a party cannot open a raid team, and keeps the seal")
                 .Given(Players_AreInAParty, new[] { 0, 1 })
                 .WhenAsync(Player_UsesTheSealAsync, 0)
-                .Then(Player_WasTold_, 0, Game18NConstString.CannotCreateRaidWhileInGroup)
+                .Then(Player_WasTold_, 0, Game18NConstString.LeavePartyToFormTeam)
                 .And(Player_StillHasTheSeal, 0)
                 .ExecuteAsync();
         }
@@ -2552,7 +2552,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
             await Player_UsesTheSealAsync(0);
 
-            Player_WasTold_(0, Game18NConstString.AlreadyInRaid);
+            Player_WasTold_(0, Game18NConstString.AlreadyRaidLeader);
             Assert.AreEqual(1, Leader.Character.Inventory.CountItem(Seal));
         }
 

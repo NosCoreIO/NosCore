@@ -27,6 +27,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SpeedCalculationService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
@@ -73,11 +74,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             Assert.IsFalse(_buffs.HasBuff(_session.Character, BoostCardId));
             Assert.AreEqual(1, _session.Character.Inventory.CountItem(BoosterVNum));
-            PacketAssert.AreEqual(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.CanOnlyUseMounted
-            }, _session.LastPackets.OfType<MsgiPacket>().Single());
+            var refusal = _session.LastPackets.OfType<SayiPacket>().Single();
+            Assert.AreEqual(Game18NConstString.CanOnlyUseMounted, refusal.Message);
+            Assert.AreEqual(SayColorType.Yellow, refusal.Type);
         }
 
         [TestMethod]

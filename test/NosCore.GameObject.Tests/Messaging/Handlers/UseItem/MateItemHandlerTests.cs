@@ -253,7 +253,23 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             Assert.AreEqual(1000, partner.Loyalty);
             Assert.AreEqual(1, Remaining());
+            FoodIsForPetsWasSaid();
         }
+
+        [TestMethod]
+        public async Task PetFoodUsedOnThePlayerSaysWhoItIsForAsync()
+        {
+            Holding(ItemType.Teacher, (ItemEffectType)TeacherItemEffectType.PetFood, value: 50);
+
+            await UseAsync(VisualType.Player, _session.Character.CharacterId);
+
+            Assert.AreEqual(1, Remaining());
+            FoodIsForPetsWasSaid();
+        }
+
+        private void FoodIsForPetsWasSaid() =>
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.FeedPetIncreaseLoyaltyAndExperience),
+                _session.LastPackets.OfType<SayiPacket>().Single());
 
         [TestMethod]
         public async Task FoodIsRefusedForAPetFiveLevelsBelowItsOwnerAsync()

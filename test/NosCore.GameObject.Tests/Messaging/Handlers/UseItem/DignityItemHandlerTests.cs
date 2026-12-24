@@ -57,6 +57,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .And(ItemCountShouldBe_, 0)
                 .And(DignityIncreasedBy_ShouldBeAnnounced, 100)
                 .And(TheReputationBarShouldShowDignity_, (short)-50)
+                .And(TheItemShouldGlow)
                 .ExecuteAsync();
         }
 
@@ -74,15 +75,16 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
-        public async Task AtTheMaximumTheItemIsRefusedAndKept()
+        public async Task AtTheMaximumTheItemIsStillUsedUp()
         {
-            await new Spec("At the maximum the item is not used up and the client is told dignity is maxed")
+            await new Spec("At the maximum the item is used up and the chat says dignity is maxed")
                 .Given(ADignityItemRestoring_, 100)
                 .And(CharacterHasDignity_, (short)100)
                 .WhenAsync(UsingTheItem)
                 .Then(DignityShouldBe_, (short)100)
-                .And(ItemCountShouldBe_, 1)
+                .And(ItemCountShouldBe_, 0)
                 .And(DignityIsAtMaximumShouldBeShown)
+                .And(TheItemShouldGlow)
                 .ExecuteAsync();
         }
 
@@ -165,7 +167,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             var say = _session.LastPackets.OfType<SayiPacket>()
                 .SingleOrDefault(p => p.Message == Game18NConstString.DignityIncreased);
             Assert.IsNotNull(say);
-            Assert.AreEqual(SayColorType.Green, say.Type);
+            Assert.AreEqual(SayColorType.Red, say.Type);
             Assert.AreEqual(amount, Convert.ToInt32(say.Game18NArguments.Single()));
         }
 
@@ -177,7 +179,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void DignityIsAtMaximumShouldBeShown() =>
-            Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>()
-                .Any(p => p.Message == Game18NConstString.DignityMaximum));
+            Assert.AreEqual(SayColorType.Red, _session.LastPackets.OfType<SayiPacket>()
+                .Single(p => p.Message == Game18NConstString.DignityMaximum).Type);
+
+        private void TheItemShouldGlow()
+        {
+            Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.DignityIncreases));
+            Assert.IsTrue(_session.Character.MapInstance.LastPackets.OfType<EffectPacket>().Any(p => p.Id == 48));
+        }
     }
 }

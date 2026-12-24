@@ -11,6 +11,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.Networking;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
@@ -19,6 +20,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [OnItemEffect(ItemEffectType.EreniasBlessing)]
     public sealed class BuffPotionHandler(IInventoryService inventoryService, IBuffService buffService, ICardCatalog cardCatalog)
     {
+        private const int DrinkEffect = 203;
+
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
@@ -32,6 +35,10 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             await buffService.InflictCardsAsync(character, character, cardCatalog.GetItemBCards(item.VNum));
+            if (item.Effect == ItemEffectType.BuffPotions)
+            {
+                await character.MapInstance.SendPacketAsync(character.GenerateEff(DrinkEffect));
+            }
         }
     }
 }

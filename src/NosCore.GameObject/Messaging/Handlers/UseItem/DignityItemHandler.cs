@@ -12,6 +12,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
+using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
@@ -22,6 +23,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [OnItemEffect(ItemEffectType.RestoreDignity)]
     public sealed class DignityItemHandler(IInventoryService inventoryService)
     {
+        private const int BlessedEffect = 48;
+
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
@@ -34,20 +37,18 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            if (character.Dignity >= maximum)
-            {
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.DignityMaximum));
-                return;
-            }
-
-            var gained = (short)Math.Min(item.EffectValue, maximum - character.Dignity);
+            // At the maximum the item is used up all the same; only the line in the chat differs.
+            var gained = (short)Math.Clamp(maximum - character.Dignity, 0, item.EffectValue);
             await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
 
-            var shownBefore = character.ShownIcon;
-            character.Dignity += gained;
-            await session.SendPacketAsync(character.GenerateFd());
-            await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.DignityIncreased, 4, gained));
-            await character.ShowIconChangeAsync(shownBefore);
+            if (gained == 0)
+            {
+                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.DignityMaximum));
+            }
+
+            await character.GainDignityAsync(gained);
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.DignityIncreases));
+            await character.MapInstance.SendPacketAsync(character.GenerateEff(BlessedEffect));
         }
     }
 }
