@@ -29,20 +29,20 @@ public class TimeSpace26 : TimeSpaceScript
         battlefield.Spawn(Npc(311).At(25, 34), Npc(311).At(22, 45), Npc(311).At(22, 42), Npc(311).At(22, 39), Npc(311).At(22, 36), Npc(311).At(22, 33), Npc(311).At(22, 29), Npc(311).At(22, 26), Npc(311).At(20, 45), Npc(311).At(20, 42), Npc(311).At(20, 39), Npc(311).At(20, 36), Npc(311).At(20, 33), Npc(311).At(20, 29), Npc(311).At(20, 26));
         battlefield.OnEnter(r => r.Dialog(6125))
             .OnDialogClosed(6125, r => r.Spawn(
-                Monster(151).At(31, 42).Bonus(),
-                Monster(145).At(31, 26),
-                Monster(151).At(24, 46),
-                Monster(145).At(24, 19).OnDeath(r => r.Spawn(
-                    Monster(148).At(30, 36).OnDeath(r => r.Spawn(
-                        Monster(145).At(28, 22),
-                        Monster(151).At(28, 46).OnDeath(r => r.Spawn(
-                            Monster(145).At(30, 37),
-                            Monster(145).At(30, 43),
-                            Monster(145).At(31, 47))),
-                        Monster(148).At(30, 31))))),
-                Monster(145).At(30, 16).Bonus(),
-                Monster(145).At(30, 25),
-                Monster(145).At(30, 32))
+                Monster(151).At(31, 42).Level(38).Bonus(),
+                Monster(145).At(31, 26).Level(38),
+                Monster(151).At(24, 46).Level(38),
+                Monster(145).At(24, 19).Level(38).OnDeath(r => r.Spawn(
+                    Monster(148).At(30, 36).Level(38).OnDeath(r => r.Spawn(
+                        Monster(145).At(28, 22).Level(38),
+                        Monster(151).At(28, 46).Level(38).OnDeath(r => r.Spawn(
+                            Monster(145).At(30, 37).Level(38),
+                            Monster(145).At(30, 43).Level(38),
+                            Monster(145).At(31, 47).Level(38))),
+                        Monster(148).At(30, 31).Level(38))))),
+                Monster(145).At(30, 16).Level(38).Bonus(),
+                Monster(145).At(30, 25).Level(38),
+                Monster(145).At(30, 32).Level(38))
                 .Objective())
             .OnCleared(r => r
                 .Unlock(battlefieldToPassage)

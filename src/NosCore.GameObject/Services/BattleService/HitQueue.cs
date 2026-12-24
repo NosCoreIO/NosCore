@@ -145,7 +145,7 @@ public sealed class HitQueue(
             var landing = await LandAsync(request, blow);
             await FollowUpAsync(request, blow, landing);
             request.Completion.TrySetResult(new HitOutcome(HitStatus.Landed, landing.Damage, blow.Damage.HitMode,
-                landing.Killed, landing.OnyxDamage, landing.NewHp, landing.HpBefore));
+                landing.Killed, landing.OnyxDamage, landing.NewHp, landing.HpBefore, landing.Killed && landing.NewHp > 0));
         }
         catch (Exception ex)
         {
@@ -290,6 +290,11 @@ public sealed class HitQueue(
             newHp = 0;
             killed = true;
         }
+        else
+        {
+            killed = FallsEarly(target, newHp);
+        }
+
         target.Hp = newHp;
         if (killed)
         {
@@ -454,6 +459,9 @@ public sealed class HitQueue(
 
         return loss;
     }
+
+    private static bool FallsEarly(IAliveEntity target, int hp) =>
+        target is MonsterComponentBundle monster && hp * 100L < (long)monster.FallsAtPercent * monster.MaxHp;
 
     private static void Fall(IAliveEntity entity)
     {

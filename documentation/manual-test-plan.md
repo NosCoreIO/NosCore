@@ -7341,6 +7341,19 @@ each flashing (the marked monster) while it is the one to kill. Kill nothing bef
 - [ ] Not verifiable yet: a kill by a partner. NosCore scores it at the partner's own level, which
       the traces do not settle
 
+### Monster levels in time-spaces
+
+Enter `timespace-08` with a level 17 to 20 character.
+
+- [ ] The Small Imps read level 18 when targeted, not the 27 they have on a map, and the one that
+      comes in last reads level 20
+- [ ] The imp of the first nest dies with about two thirds of its HP left, that of the second with
+      over half, of the third with over a third and of the guard's room with about a quarter: it
+      falls over at that hit, the other monsters leave and the door opens. The two imps of the next
+      nest and those of the last room fight until their HP is gone
+- [ ] In the second nest the first monster you kill brings a 55 and the second a 130, whichever they are
+- [ ] A level 18 imp gives the same experience as any other level 18 monster
+
 ### Time-space deaths, protected NPCs and time-outs
 
 Use two characters in a party. For deaths, run a time-space with three lives (`timespace-29`) with a

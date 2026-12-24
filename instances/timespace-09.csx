@@ -3,6 +3,10 @@ public class TimeSpace9 : TimeSpaceScript
     public TimeSpace9() : base(9, LanguageKey.TIMESPACE_9_TITLE)
     {
         Levels(18, 99);
+        MonsterLevel(105, 12);
+        MonsterLevel(106, 20);
+        MonsterLevel(108, 15);
+        MonsterLevel(109, 21);
         Start(8, 8);
         Requires(1012, 1);
         RequiresCleared(6);
@@ -52,7 +56,7 @@ public class TimeSpace9 : TimeSpaceScript
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (_, junctionToHall) = hall.Connect(new(17, 9), junction, new(0, 9), locked: false, backLocked: true);
-        hall.Spawn(Monster(105).At(15, 10), Monster(108).At(9, 9), Monster(108).At(1, 8));
+        hall.Spawn(Monster(105).At(15, 10).Level(18), Monster(108).At(9, 9).Level(19), Monster(108).At(1, 8).Level(19));
 
         var (junctionToEastHall, _) = junction.Connect(new(17, 9), eastHall, new(0, 9), backLocked: false);
         var (junctionToShaft, _) = junction.Connect(new(8, 17), shaft, new(8, 0), backLocked: false);
@@ -66,8 +70,8 @@ public class TimeSpace9 : TimeSpaceScript
 
         var (_, eastLeverToEastHall) = eastHall.Connect(new(17, 9), eastLever, new(0, 9), locked: false, backLocked: true);
         eastHall.Spawn(
-            Monster(105).At(7, 7).OnDeath(r => r.Spawn(Monster(105).At(14, 9))),
-            Monster(105).At(3, 9).OnDeath(r => r.Spawn(Monster(108).At(10, 9).Bonus(), Monster(108).At(12, 8))));
+            Monster(105).At(7, 7).Level(18).OnDeath(r => r.Spawn(Monster(105).At(14, 9).Level(18))),
+            Monster(105).At(3, 9).Level(18).OnDeath(r => r.Spawn(Monster(108).At(10, 9).Level(19).Bonus(), Monster(108).At(12, 8).Level(19))));
 
         eastLever.Lever(new(9, 9)).OnUse(r => r
             .Say(Game18NConstString.NewGoal)
@@ -84,10 +88,10 @@ public class TimeSpace9 : TimeSpaceScript
                 .Say(LanguageKey.TIMESPACE_DEAD_END_TURN_BACK));
 
         shaft.Connect(new(8, 17), lowerShaft, new(8, 0), locked: false);
-        shaft.Spawn(Monster(108).At(10, 10), Monster(108).At(9, 4));
+        shaft.Spawn(Monster(108).At(10, 10), Monster(108).At(9, 4).Level(19));
 
         var (_, crossroadsToLowerShaft) = lowerShaft.Connect(new(8, 17), crossroads, new(8, 0), locked: false, backLocked: true);
-        lowerShaft.Spawn(Monster(105).At(10, 5), Monster(105).At(8, 7).Bonus());
+        lowerShaft.Spawn(Monster(105).At(10, 5).Level(18), Monster(105).At(8, 7).Level(18).Bonus());
 
         var (crossroadsToGallery, _) = crossroads.Connect(new(17, 9), gallery, new(0, 9), backLocked: false);
         var (crossroadsToSouthHall, southHallToCrossroads) = crossroads.Connect(new(8, 17), southHall, new(8, 0));
@@ -128,12 +132,12 @@ public class TimeSpace9 : TimeSpaceScript
                 .Say(Game18NConstString.QuickMissionComplete));
 
         gallery.Connect(new(17, 9), farGallery, new(0, 9), locked: false);
-        gallery.Spawn(Monster(108).At(1, 9).Bonus().OnDeath(r => r.Spawn(Monster(108).At(6, 8))));
+        gallery.Spawn(Monster(108).At(1, 9).Level(19).Bonus().OnDeath(r => r.Spawn(Monster(108).At(6, 8).Level(19))));
 
         var (_, galleryLeverToFarGallery) = farGallery.Connect(new(17, 9), galleryLever, new(0, 9), locked: false, backLocked: true);
         farGallery.Spawn(
-            Monster(105).At(5, 8).OnDeath(r => r.Spawn(Monster(108).At(12, 9), Monster(108).At(16, 8).Bonus())),
-            Monster(105).At(3, 10));
+            Monster(105).At(5, 8).OnDeath(r => r.Spawn(Monster(108).At(12, 9).Level(19), Monster(108).At(16, 8).Level(19).Bonus())),
+            Monster(105).At(3, 10).Level(18));
 
         galleryLever.Lever(new(9, 9)).OnUse(r => r.Say(Game18NConstString.NewGoal));
         galleryLever.OnEnter(r => r.Dialog(6181))
@@ -192,14 +196,14 @@ public class TimeSpace9 : TimeSpaceScript
         descent.Spawn(Monster(106).At(11, 5).OnDeath(r => r.Spawn(Monster(106).At(8, 10))));
 
         lowerDescent.Connect(new(17, 9), antechamber, new(0, 9), locked: false);
-        lowerDescent.Spawn(Monster(105).At(9, 6), Monster(105).At(9, 2));
+        lowerDescent.Spawn(Monster(105).At(9, 6).Level(18), Monster(105).At(9, 2).Level(18));
 
         antechamber.Connect(new(17, 9), den, new(7, 19), locked: false, backLocked: true);
         antechamber.Spawn(
-            Monster(105).At(17, 10),
-            Monster(105).At(15, 9),
+            Monster(105).At(17, 10).Level(18),
+            Monster(105).At(15, 9).Level(18),
             Monster(106).At(13, 8).Bonus(),
-            Monster(108).At(10, 8));
+            Monster(108).At(10, 8).Level(19));
 
         den.OnEnter(r => r.Dialog(6187))
             .OnDialogClosed(6187, r => r

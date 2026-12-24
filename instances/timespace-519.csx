@@ -3,6 +3,10 @@ public class TimeSpace519 : TimeSpaceScript
     public TimeSpace519() : base(519, LanguageKey.TIMESPACE_519_TITLE)
     {
         Levels(36, 99);
+        MonsterLevel(60, 39);
+        MonsterLevel(82, 38);
+        MonsterLevel(84, 40, maxHp: 2331);
+        MonsterLevel(143, 38);
         Start(11, 11);
         Lives(1);
         Objective(ObjectiveKind.KillMonster, 73, 1);
@@ -77,12 +81,12 @@ public class TimeSpace519 : TimeSpaceScript
             Monster(142).At(12, 12));
 
         room7.Spawn(
-            Monster(138).At(19, 16),
-            Monster(138).At(16, 13),
+            Monster(138).At(19, 16).Level(37),
+            Monster(138).At(16, 13).Level(37),
             Monster(84).At(15, 17),
             Monster(84).At(14, 12),
             Monster(84).At(13, 20),
-            Monster(138).At(13, 16).Bonus(),
+            Monster(138).At(13, 16).Level(37).Bonus(),
             Monster(84).At(13, 10),
             Monster(139).At(9, 14));
         room7.ClearedAfter(1, 139);

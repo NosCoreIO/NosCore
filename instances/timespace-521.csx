@@ -3,6 +3,10 @@ public class TimeSpace521 : TimeSpaceScript
     public TimeSpace521() : base(521, LanguageKey.TIMESPACE_521_TITLE)
     {
         Levels(36, 99);
+        MonsterLevel(60, 40);
+        MonsterLevel(62, 44);
+        MonsterLevel(73, 42, maxHp: 2835);
+        MonsterLevel(281, 50, maxHp: 5838);
         Start(11, 11);
         Lives(1);
         Objective(ObjectiveKind.KillMonster, 281, 1);
@@ -76,9 +80,9 @@ public class TimeSpace521 : TimeSpaceScript
         room6.Spawn(
             Monster(60).At(21, 11),
             Monster(60).At(20, 19),
-            Monster(138).At(17, 15),
-            Monster(138).At(14, 14),
-            Monster(138).At(13, 17),
+            Monster(138).At(17, 15).Level(37),
+            Monster(138).At(14, 14).Level(37),
+            Monster(138).At(13, 17).Level(37),
             Monster(60).At(13, 10).Bonus(),
             Monster(60).At(10, 17));
         room6.OnCleared(r => r
@@ -135,10 +139,10 @@ public class TimeSpace521 : TimeSpaceScript
 
         room13.Spawn(
             Monster(73).At(21, 14),
-            Monster(85).At(19, 17),
+            Monster(85).At(19, 17).Level(42, maxHp: 2835),
             Monster(73).At(14, 19),
-            Monster(132).At(14, 10),
-            Monster(85).At(12, 19),
+            Monster(132).At(14, 10).Level(47),
+            Monster(85).At(12, 19).Level(42, maxHp: 2835),
             Monster(73).At(4, 14));
         room13.OnCleared(r => r
                 .OpenDoor(room13ToRoom14)

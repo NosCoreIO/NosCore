@@ -81,7 +81,7 @@ public static class HitPackets
             SkillEffect = skill.Effect,
             PositionX = presentation.X,
             PositionY = presentation.Y,
-            TargetIsAlive = target.IsAlive,
+            TargetIsAlive = target.IsAlive || outcome.FellEarly,
             HpPercentage = target.MaxHp > 0 ? (byte)(target.Hp * 100 / target.MaxHp) : (byte)0,
             Damage = (uint)outcome.Damage,
             HitMode = Drawn(origin, skill, outcome.HitMode, presentation.InArea),

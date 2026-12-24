@@ -146,6 +146,12 @@ namespace NosCore.Instances.Abstractions
         // Shows its HP bar to the players in its room.
         IMonster Boss();
 
+        // Another level than its kind's, with the HP, damage and defences that go with it.
+        IMonster Level(byte level, int? maxHp = null);
+
+        // Dies on the hit that leaves it with less than that percentage of its maximum HP.
+        IMonster FallsAt(byte percent);
+
         // How far from itself the monsters its own skills bring in may appear.
         IMonster SummonsWithin(short radius);
 

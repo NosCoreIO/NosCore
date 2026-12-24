@@ -3,6 +3,7 @@ public class TimeSpace70 : TimeSpaceScript
     public TimeSpace70() : base(70, LanguageKey.TIMESPACE_70_TITLE)
     {
         Levels(72, 99);
+        MonsterLevel(470, 74);
         Start(19, 13);
         Requires(1012, 7);
         Lives(2);
@@ -58,7 +59,7 @@ public class TimeSpace70 : TimeSpaceScript
 
         firstPassage.Connect(new(14, 42), secondPassage, new(14, 4), locked: false);
         firstPassage.Spawn(
-                Monster(484).At(12, 16),
+                Monster(484).At(12, 16).Level(70),
                 Monster(484).At(11, 33).Bonus(),
                 Monster(476).At(12, 8))
             .OnKills(2, r => r.Spawn(Monster(484).At(19, 23)));
@@ -68,8 +69,8 @@ public class TimeSpace70 : TimeSpaceScript
                 Monster(484).At(20, 39),
                 Monster(476).At(11, 33),
                 Monster(484).At(9, 19).Bonus())
-            .OnKills(1, r => r.Spawn(Monster(484).At(17, 23)))
-            .OnKills(2, r => r.Spawn(Monster(484).At(17, 31)));
+            .OnKills(1, r => r.Spawn(Monster(484).At(17, 23).Level(70)))
+            .OnKills(2, r => r.Spawn(Monster(484).At(17, 31).Level(70)));
 
         var (_, firstBattleNorth) = emptyPassage.Connect(new(14, 42), firstBattle, new(15, 4), locked: false, backLocked: true);
 
@@ -78,8 +79,8 @@ public class TimeSpace70 : TimeSpaceScript
         firstBattle.Spawn(
                 Monster(484).At(28, 27).Bonus(),
                 Monster(476).At(18, 25))
-            .OnKills(1, r => r.Spawn(Monster(484).At(24, 21)))
-            .OnKills(2, r => r.Spawn(Monster(484).At(31, 21)))
+            .OnKills(1, r => r.Spawn(Monster(484).At(24, 21).Level(70)))
+            .OnKills(2, r => r.Spawn(Monster(484).At(31, 21).Level(70)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(firstBattleNorth)
@@ -105,14 +106,14 @@ public class TimeSpace70 : TimeSpaceScript
         southGallery.Spawn(
                 Monster(484).At(37, 18),
                 Monster(484).At(15, 13),
-                Monster(484).At(11, 19).Bonus())
+                Monster(484).At(11, 19).Level(70).Bonus())
             .OnKills(2, r => r.Spawn(Monster(484).At(27, 19), Monster(484).At(34, 9)));
 
         // Ends as the giant larva falls, the larvae still standing crawling off.
         var (secondBattleEast, _) = secondBattle.Connect(new(42, 14), eastTurn, new(4, 29));
-        secondBattle.Spawn(Monster(484).At(17, 17).Bonus())
+        secondBattle.Spawn(Monster(484).At(17, 17).Level(70).Bonus())
             .ClearedAfter(1, 470)
-            .OnKills(1, r => r.Spawn(Monster(484).At(20, 9)))
+            .OnKills(1, r => r.Spawn(Monster(484).At(20, 9).Level(70)))
             .OnKills(2, r => r.Spawn(Monster(476).At(26, 16)))
             .OnKills(3, r => r.Spawn(Monster(470).At(23, 13), Monster(484).At(23, 20)))
             .OnKills(4, r => r.Spawn(Monster(484).At(31, 11)))
@@ -151,9 +152,9 @@ public class TimeSpace70 : TimeSpaceScript
         var (junctionNorth, _) = junction.Connect(new(19, 4), upperPassage, new(14, 42), backLocked: false);
         junction.Connect(new(19, 41), lowerPassage, new(14, 4), locked: false);
         junction.Spawn(
-            Monster(484).At(23, 23),
+            Monster(484).At(23, 23).Level(70),
             Monster(484).At(25, 10),
-            Monster(484).At(16, 18),
+            Monster(484).At(16, 18).Level(70),
             Monster(484).At(14, 32).Bonus());
         junction.OnEnter(r => r.OpenDoor(junctionNorth));
 
@@ -175,9 +176,9 @@ public class TimeSpace70 : TimeSpaceScript
 
         lastHall.Connect(new(14, 4), lastBattle, new(14, 42), locked: false, backLocked: true);
         lastHall.Spawn(
-            Monster(484).At(16, 26),
+            Monster(484).At(16, 26).Level(70),
             Monster(484).At(17, 15),
-            Monster(484).At(12, 25),
+            Monster(484).At(12, 25).Level(70),
             Monster(484).At(10, 34).Bonus());
 
         // Its way back never opens; the exit opens as it is cleared, and the run is won once the talk the

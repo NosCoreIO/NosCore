@@ -26,4 +26,6 @@ public sealed record HitOutcome(
     int OnyxDamage = 0,
     // The target's HP right after this hit, before any later one lands.
     int HpLeft = 0,
-    int HpBefore = 0);
+    int HpBefore = 0,
+    // Killed by a hit that left it HP, which a scripted monster may be.
+    bool FellEarly = false);

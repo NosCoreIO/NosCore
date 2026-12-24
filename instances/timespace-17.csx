@@ -53,7 +53,7 @@ public class TimeSpace17 : TimeSpaceScript
 
         firstDuel.OnEnter(r => r.Dialog(6085))
             .OnDialogClosed(6085, r => r
-                .Spawn(Monster(318).At(14, 12))
+                .Spawn(Monster(318).At(14, 12).FallsAt(50))
                 .Objective(LanguageKey.TIMESPACE_GOAL_FIGHT_KNIGHT_TOM))
             .OnCleared(r => r
                 .Unlock(firstDuelToYard)
@@ -72,7 +72,7 @@ public class TimeSpace17 : TimeSpaceScript
         var way = secondDuel.Exit(new(14, 28));
         secondDuel.OnEnter(r => r.Dialog(6087))
             .OnDialogClosed(6087, r => r
-                .Spawn(Monster(318).At(12, 16))
+                .Spawn(Monster(318).At(12, 16).FallsAt(30))
                 .Objective(LanguageKey.TIMESPACE_GOAL_FIGHT_TOM_AGAIN))
             .OnCleared(r => r
                 .OpenDoor(way)

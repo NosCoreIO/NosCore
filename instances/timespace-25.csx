@@ -3,6 +3,7 @@ public class TimeSpace25 : TimeSpaceScript
     public TimeSpace25() : base(25, LanguageKey.TIMESPACE_25_TITLE)
     {
         Levels(35, 99);
+        MonsterLevel(316, 40);
         Start(9, 11);
         Requires(1012, 3);
         Lives(1);

@@ -28,6 +28,10 @@ namespace NosCore.Instances.Abstractions
 
         private bool IsBoss { get; init; }
 
+        private MonsterStrength? Strength { get; init; }
+
+        private byte FallsAtPercent { get; init; }
+
         private IReadOnlyList<short>? HeldSkills { get; init; }
 
         private short? SummonSpread { get; init; }
@@ -106,6 +110,19 @@ namespace NosCore.Instances.Abstractions
 
         public IMonster Boss() => this with { IsBoss = true };
 
+        public IMonster Level(byte level, int? maxHp = null)
+        {
+            ArgumentOutOfRangeException.ThrowIfZero(level);
+            return this with { Strength = new MonsterStrength(level, maxHp) };
+        }
+
+        public IMonster FallsAt(byte percent)
+        {
+            ArgumentOutOfRangeException.ThrowIfZero(percent);
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(percent, (byte)99);
+            return this with { FallsAtPercent = percent };
+        }
+
         public IMonster SummonsWithin(short radius)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(radius);
@@ -162,7 +179,7 @@ namespace NosCore.Instances.Abstractions
             {
                 yield return new MonsterSpawn(VNum, PlaceIn(run, room, player), IsBonus: IsBonus, OnDeath: death, Dialog: Dialog,
                     OnHit: hit + Once(FirstHit, room), OnKill: Once(FirstKill, room), OnHpBelow: thresholds, IsBoss: IsBoss, OrderedSkills: HeldSkills, Sounds: Sounds, IsTarget: IsTarget,
-                    Says: Line, SummonSpread: SummonSpread);
+                    Says: Line, SummonSpread: SummonSpread, Strength: Strength, FallsAtPercent: FallsAtPercent);
             }
         }
 

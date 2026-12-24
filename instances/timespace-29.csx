@@ -3,6 +3,8 @@ public class TimeSpace29 : TimeSpaceScript
     public TimeSpace29() : base(29, LanguageKey.TIMESPACE_29_TITLE)
     {
         Levels(39, 99);
+        MonsterLevel(145, 40);
+        MonsterLevel(151, 40);
         Start(11, 11);
         Requires(1012, 3);
         Lives(3);
@@ -64,7 +66,7 @@ public class TimeSpace29 : TimeSpaceScript
                 .Dialog(6131)
                 .SayToRoom(Game18NConstString.EnemiesReinforcements))
             .OnDialogClosed(6131, r => r
-                .Spawn(Monster(151).At(37, 36))
+                .Spawn(Monster(151).At(37, 36).Level(43))
                 .Objective(LanguageKey.TIMESPACE_GOAL_HELP_NOSVILLE_ALLIANCE)
                 .StartRoomClock(TimeSpan.FromSeconds(180))
                 .Spawn(room3Wave)

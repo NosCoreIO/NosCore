@@ -55,6 +55,9 @@ namespace NosCore.Instances.Abstractions
         public short InhabitedMapId => ShownMapId ?? VNum;
     }
 
+    // Without a MaxHp it is the one that goes with the level.
+    public readonly record struct MonsterStrength(byte Level, int? MaxHp);
+
     public record ScriptedInstanceDefinition
     {
         public short Id { get; init; }
@@ -125,6 +128,9 @@ namespace NosCore.Instances.Abstractions
 
         // Deaths the party can afford: the one after the last life fails the run.
         public byte Lives { get; init; }
+
+        // The kinds that have another level here than their own.
+        public IReadOnlyDictionary<short, MonsterStrength> MonsterLevels { get; init; } = new Dictionary<short, MonsterStrength>();
 
         // The last number of a raid's raidbf and raidmbf. It never changes during a raid: 25 for Mother Cuby,
         // 20 for Zenas. What the client uses it for is not known.

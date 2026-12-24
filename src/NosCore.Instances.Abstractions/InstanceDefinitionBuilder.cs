@@ -24,6 +24,7 @@ namespace NosCore.Instances.Abstractions
         private readonly List<SideBase> _bases = [];
         private readonly List<InstanceObjective> _objectives = [];
         private readonly List<Spot> _moreStarts = [];
+        private readonly Dictionary<short, MonsterStrength> _monsterLevels = [];
 
         private short _id;
         private string? _label;
@@ -180,6 +181,12 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
+        public InstanceDefinitionBuilder WithMonsterLevel(short vNum, byte level, int? maxHp)
+        {
+            _monsterLevels.Add(vNum, new MonsterStrength(level, maxHp));
+            return this;
+        }
+
         public InstanceDefinitionBuilder WithLives(byte lives)
         {
             _lives = lives;
@@ -313,6 +320,7 @@ namespace NosCore.Instances.Abstractions
                 Reputation = _reputation,
                 FamilyExperience = _familyExperience,
                 Lives = _lives,
+                MonsterLevels = _monsterLevels,
                 RaidHudValue = _raidHudValue,
                 BossVNum = _bossVNum,
                 IsAct6 = _isAct6,

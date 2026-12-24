@@ -20,7 +20,7 @@ using System.Collections.Generic;
 namespace NosCore.GameObject.Services.ScriptedInstanceService.Verbs.Spawning;
 
 [UsedImplicitly]
-public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
+public sealed class SummonHandler(IMonsterLevelService monsterLevels) : IScriptVerbHandler<SummonVerb>
 {
     public void Handle(ScriptedInstanceRun run, SummonVerb verb)
     {
@@ -30,6 +30,11 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
             if (run.MonsterOrLog(spawn.VNum) is not { } npcMonster)
             {
                 continue;
+            }
+
+            if ((spawn.Strength ?? run.StrengthOf(spawn.VNum)) is { } strength)
+            {
+                npcMonster = monsterLevels.AtLevel(npcMonster, strength.Level, strength.MaxHp);
             }
 
             run.Counted(verb.Room);
@@ -44,6 +49,7 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
                 monster.HeldSkills = spawn.OrderedSkills;
                 monster.SkillSounds = spawn.Sounds;
                 monster.SummonSpread = spawn.SummonSpread;
+                monster.FallsAtPercent = spawn.FallsAtPercent;
                 if (spawn.Dialog != 0)
                 {
                     monster.Dialog = spawn.Dialog;

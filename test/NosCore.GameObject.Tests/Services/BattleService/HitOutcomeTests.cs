@@ -95,6 +95,31 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMonsterThatFellWithHpLeftIsStruckAliveThenDies()
+        {
+            var killer = await PlayerAsync();
+            var monster = World.SpawnMonster(60);
+            var fell = new HitOutcome(HitStatus.Landed, 40, SuPacketHitMode.SuccessAttack, true, HpLeft: 60, FellEarly: true);
+            Lands(killer, monster, Skill(), fell);
+            _hitQueue.Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>())).Callback(() => monster.IsAlive = false).ReturnsAsync(fell);
+            var map = World.GetBaseMap(TestWorld.TestMapId);
+            map.LastPackets.Clear();
+
+            await _service.Hit(killer, monster, new HitArguments { SkillId = 1 });
+
+            var hit = map.LastPackets.OfType<SuPacket>().Single();
+            Assert.IsTrue(hit.TargetIsAlive);
+            Assert.AreEqual(60, hit.HpPercentage);
+            PacketAssert.AreEqual(new DiePacket
+            {
+                VisualType = VisualType.Monster,
+                VisualId = monster.VisualId,
+                TargetVisualType = VisualType.Player,
+                TargetId = killer.VisualId,
+            }, map.LastPackets.OfType<DiePacket>().Single());
+        }
+
+        [TestMethod]
         public async Task AMonsterKilledByAHitDiesWithoutADiePacket()
         {
             var killer = await PlayerAsync();
