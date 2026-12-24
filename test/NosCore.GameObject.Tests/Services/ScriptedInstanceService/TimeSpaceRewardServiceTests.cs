@@ -12,6 +12,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.InventoryService;
@@ -150,6 +151,16 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .AndAsync(_SecondsPass, 1)
                 .Then(ThePlayerShouldReceiveTheBonusSpecialAndDrawnItems)
                 .And(TheChestShouldShowWhatWasWon)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnUndrawnRewardIsHandedOverToAPlayerWhoseConnectionDrops()
+        {
+            await new Spec("A player whose connection drops before they opened the chest of a won time-space still gets what it held")
+                .GivenAsync(TheTimeSpaceWasWon)
+                .WhenAsync(ThePlayersConnectionDrops)
+                .Then(ThePlayerShouldReceiveTheBonusSpecialAndDrawnItems)
                 .ExecuteAsync();
         }
 
@@ -360,6 +371,9 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             _session.Character.Gold = gold;
         }
+
+        private Task ThePlayersConnectionDrops() =>
+            new TimeSpaceChestDisconnectHandler(World.Create<TimeSpaceRewardService>()).HandleDisconnectAsync(_session);
 
         private async Task ThePlayerOpensTheChest()
         {

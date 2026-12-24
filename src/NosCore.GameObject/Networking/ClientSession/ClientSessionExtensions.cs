@@ -43,6 +43,20 @@ namespace NosCore.GameObject.Networking.ClientSession
             }
         }
 
+        // Keeps everyone not already on their way out in the world until they are paid; those leaving are not among the paid.
+        public static async Task PayBeforeTheyLeaveAsync(this IEnumerable<ClientSession> sessions, Func<IReadOnlyList<ClientSession>, Task> pay)
+        {
+            var paid = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            try
+            {
+                await pay(sessions.Where(session => session.Departure.WaitFor(paid.Task)).ToList());
+            }
+            finally
+            {
+                paid.SetResult();
+            }
+        }
+
         private static async Task ServeAsync(ClientSession session, Func<ClientSession, PlayerComponentBundle, Task> serve)
         {
             if (!session.TryGetCharacter(out var player))

@@ -111,25 +111,29 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            // A participant's rate is that of the room they cleared, even if they leave while others are rewarded.
-            foreach (var (character, rate) in participants.Select(c => (c, c.MapInstance?.XpRate ?? 1)).ToList())
-            {
-                await RewardStepAsync(character, c => c.SendPacketAsync(ClearTimeSpaceWindows));
-                var experience = timeSpaceExperienceService.GetExperience(entrance.EffectiveLevelMinimum, run.MonstersKilled);
-                var jobExperience = timeSpaceExperienceService.GetJobExperience(run.MonstersKilled);
-                if (entrance.Definition is { } definition)
-                {
-                    await RewardStepAsync(character, c => clearRewardService.PayReputationAsync(c, definition, LevelPenalty(c)));
-                    await RewardStepAsync(character, c => c.OnPlayersMapAsync(() => clearRewardService.PayGoldAsync(c, definition, run.MonstersKilled)));
-                    await RewardStepAsync(character, c => clearRewardService.PayFamilyExperienceAsync(c, definition));
-                }
+            await run.Players().PayBeforeTheyLeaveAsync(winners =>
+                winners.ForEveryPlayerAtOnceAsync((_, character) => RewardAsync(run, character)));
+        }
 
-                var points = 0;
-                await RewardStepAsync(character, async c => points = await SendScoreAsync(run, c, experience, jobExperience));
-                await RewardStepAsync(character, c => AwardExperienceAsync(c, experience, jobExperience, rate));
-                await RewardStepAsync(character, TakeStoneAsync);
-                await RewardStepAsync(character, c => RecordClearAsync(c, points));
+        private async Task RewardAsync(ScriptedInstanceRun run, PlayerComponentBundle character)
+        {
+            // The rate is that of the room they cleared, wherever they go while they are rewarded.
+            var rate = character.MapInstance?.XpRate ?? 1;
+            await RewardStepAsync(character, c => c.SendPacketAsync(ClearTimeSpaceWindows));
+            var experience = timeSpaceExperienceService.GetExperience(entrance.EffectiveLevelMinimum, run.MonstersKilled);
+            var jobExperience = timeSpaceExperienceService.GetJobExperience(run.MonstersKilled);
+            if (entrance.Definition is { } definition)
+            {
+                await RewardStepAsync(character, c => clearRewardService.PayReputationAsync(c, definition, LevelPenalty(c)));
+                await RewardStepAsync(character, c => c.OnPlayersMapAsync(() => clearRewardService.PayGoldAsync(c, definition, run.MonstersKilled)));
+                await RewardStepAsync(character, c => clearRewardService.PayFamilyExperienceAsync(c, definition));
             }
+
+            var points = 0;
+            await RewardStepAsync(character, async c => points = await SendScoreAsync(run, c, experience, jobExperience));
+            await RewardStepAsync(character, c => AwardExperienceAsync(c, experience, jobExperience, rate));
+            await RewardStepAsync(character, TakeStoneAsync);
+            await RewardStepAsync(character, c => RecordClearAsync(c, points));
         }
 
         // Each step of a participant's reward stands on its own, so one that fails costs neither the

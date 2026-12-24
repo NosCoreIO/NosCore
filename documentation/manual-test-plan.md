@@ -7323,6 +7323,8 @@ definition `.WithGold(1000).WithReputation(50).WithReward(1012, 2).WithSpecialRe
 - [ ] With a full inventory, the items arrive in the parcel box instead
 - [ ] Near the gold limit, the gold stops at the limit
 - [ ] Let the clock run out: the score has no chest to open and nothing is given
+- [ ] Win the run in a party of two and close one client the moment the score appears: signed in again, that
+      player has the gold, the clear and, in a parcel if the chest was still closed, what the chest held
 
 ### Time-space levers
 
