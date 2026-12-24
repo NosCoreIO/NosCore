@@ -42,15 +42,33 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         // The window the speaker opens, which the client's reply repeats.
         public const uint TextInputArgument = 3;
 
-        private static string CraftMessage(string[] valueSplit)
+        private const int MaxMessageLength = 120;
+
+        // The client fills this with the linked item's name when it formats the line.
+        private const string LinkedItemPlaceholder = "{%s}";
+
+        private static string CraftMessage(string? value)
         {
-            var message = string.Join(' ', valueSplit);
-            if (message.Length > 120)
+            var message = value ?? string.Empty;
+            if (message.Length > MaxMessageLength)
             {
-                message = message.Substring(0, 120);
+                message = message[..MaxMessageLength];
             }
             return message.Trim();
         }
+
+        // The client formats a line that links an item, so only the item's place may be a format specifier.
+        private static string CraftLinkedMessage(string? value)
+        {
+            var message = CraftMessage(value);
+            var start = message.IndexOf('{');
+            var end = start < 0 ? -1 : message.IndexOf('}', start);
+            return end < 0
+                ? EscapeFormat(message)
+                : EscapeFormat(message[..start]) + LinkedItemPlaceholder + EscapeFormat(message[(end + 1)..]);
+        }
+
+        private static string EscapeFormat(string text) => text.Replace("%", "%%");
 
         private const byte SpeakerOratorSlot = 17;
 
@@ -93,19 +111,13 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            var data = packet.Value;
-            var valueSplit = (data ?? string.Empty).Split(' ');
-            if (packet.Data == 999)
+            if (packet is { LinkedItemPocket: { } linkedPocket, LinkedItemSlot: { } linkedSlot })
             {
-                InventoryItemInstance? deeplink = null;
-                if (short.TryParse(valueSplit[1], out var slot) &
-                    Enum.TryParse<NoscorePocketType>(valueSplit[0], out var type))
-                {
-                    deeplink = session.Character.Inventory.LoadBySlotAndType(slot, type);
-                }
+                var pocket = (NoscorePocketType)linkedPocket;
+                var deeplink = session.Character.Inventory.LoadBySlotAndType(linkedSlot, pocket);
                 if (deeplink == null)
                 {
-                    logger.LogError(string.Format(logLanguage[LogLanguageKey.ITEM_NOT_FOUND], type, slot));
+                    logger.LogError(string.Format(logLanguage[LogLanguageKey.ITEM_NOT_FOUND], pocket, linkedSlot));
                     return;
                 }
                 var item = deeplink.ItemInstance;
@@ -117,7 +129,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                     Type = 1,
                     ItemVNum = item.ItemVNum,
                     VisualName = session.Character.Name,
-                    Message = CraftMessage(valueSplit.Skip(2).ToArray()),
+                    Message = CraftLinkedMessage(packet.Value),
                     ItemInfo = itemInfoService.GenerateInfo(item) ?? new IconInfoPacket { IconId = item.ItemVNum },
                 });
             }
@@ -129,7 +141,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                     VisualId = session.Character.VisualId,
                     Type = SayColorType.LightPurple,
                     VisualName = session.Character.Name,
-                    Message = CraftMessage(valueSplit),
+                    Message = CraftMessage(packet.Value),
                 });
             }
 
