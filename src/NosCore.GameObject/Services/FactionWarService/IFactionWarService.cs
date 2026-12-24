@@ -43,4 +43,11 @@ public interface IFactionWarService
     Task<bool> GuardianDiedAsync(MonsterComponentBundle monster);
 
     Task TickAsync();
+
+    // Takes the war up where the last server left it. Lord Mukraju and an open raid get their full time again,
+    // so nobody pays for the restart.
+    Task RestoreAsync();
+
+    // Stores the war if it has moved since it was last stored.
+    Task SaveAsync();
 }

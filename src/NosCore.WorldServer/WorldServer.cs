@@ -14,7 +14,9 @@ using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BaseCampService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.FactionWarService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.PlayerActionLogService;
 using NosCore.Networking;
@@ -31,12 +33,18 @@ namespace NosCore.WorldServer
             ILogger<WorldServer> logger, IMapInstanceGeneratorService mapInstanceGeneratorService,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, Channel channel, IChannelHub channelHubClient,
             ISessionRegistry sessionRegistry, IPlayerActionLogService playerActionLog,
-            ISessionReclaimService sessionReclaimService)
+            ISessionReclaimService sessionReclaimService, IFactionWarService factionWarService, IBaseCampService baseCampService)
         : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             await mapInstanceGeneratorService.InitializeAsync();
+            if (worldConfiguration.Value.Act4Channel)
+            {
+                await factionWarService.RestoreAsync();
+                await baseCampService.RestoreAsync();
+            }
+
             logger.LogInformation(logLanguage[LogLanguageKey.SUCCESSFULLY_LOADED]);
 
             ConsoleHelper.AppendTitle($@" - Port : {worldConfiguration.Value.Port}");
@@ -52,6 +60,7 @@ namespace NosCore.WorldServer
                 await base.StopAsync(cancellationToken);
                 logger.LogInformation(logLanguage[LogLanguageKey.SAVING_ALL]);
                 await Task.WhenAll(sessionRegistry.GetAllSessions().ToList().Select(LeaveAsync)).WaitAsync(cancellationToken);
+                await factionWarService.SaveAsync();
             }
             finally
             {

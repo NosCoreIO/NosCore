@@ -578,6 +578,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private const short AngelGuardianVNum = 9907;
         private const short DemonGuardianVNum = 9908;
         private const short CritterVNum = 9909;
+        public const short AngelBaseFlag = 1446;
+        public const short AngelCampVNum = 965;
         public const short CaptureSkill = 269;
         public const short CaptureSkillCastId = 33;
         // The deck is drawn on one map's grid and shown to the client as another.
@@ -1709,6 +1711,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
 
             context.Add(new NpcMonster { NpcMonsterVNum = CritterVNum, Name = "critter", Level = 1, MaxHp = 100, NoticeRange = 0, CanCatch = true });
+            context.Add(new NpcMonster { NpcMonsterVNum = AngelCampVNum, Name = "angelcamp", Level = 85, MaxHp = 18000 });
+            context.Add(new Item
+            {
+                VNum = AngelBaseFlag, Name = "angelbaseflag", Type = NoscorePocketType.Main, ItemType = ItemType.Special,
+                Effect = ItemEffectType.AngelBaseFlag, EffectValue = AngelCampVNum
+            });
             context.Add(new Skill
             {
                 SkillVNum = CaptureSkill, IsAdventurerSkill = true, Name = "skill269", CastId = CaptureSkillCastId, SkillType = 1, Type = 0,

@@ -73,6 +73,7 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
                 new() { NpcMonsterVNum = AngelCampVNum, MaxHp = 18000, Level = 85 },
                 new() { NpcMonsterVNum = DemonCampVNum, MaxHp = 18000, Level = 85 },
             });
+            World.UseReal<IBagTransferService, BagTransferService>();
             _camps = World.Create<GameObject.Services.BaseCampService.BaseCampService>();
             World.Inject<IBaseCampService>(_camps);
             _mapChange = World.Freeze<Mock<IMapChangeService>>();
@@ -170,6 +171,48 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
                 .WhenAsync(TheAngelConfirms)
                 .Then(TheAngelShouldHaveBeenTakenTo_, (short)12, (short)14)
                 .And(TheItemShouldBeUsedUp)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACampOutlivesARestart()
+        {
+            await new Spec("After a restart the camp stands where it stood and is finished when it would have been")
+                .Given(TheAngelHasA_, AngelFlagVNum)
+                .AndAsync(TheAngelUsesIt)
+                .And(_MinutesPass, 20)
+                .WhenAsync(TheServerRestarts)
+                .Then(AnAngelCampShouldStandAt_, (short)12, (short)14)
+                .And(TheAngelCampShouldBeFinished_, false)
+                .When(_MinutesPass, 10)
+                .Then(TheAngelCampShouldBeFinished_, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task OnlyTheLastCampOutlivesARestart()
+        {
+            await new Spec("After a restart a rebuilt camp stands at its new place only")
+                .Given(TheAngelHasA_, AngelFlagVNum)
+                .AndAsync(TheAngelUsesIt)
+                .And(TheAngelHasA_, AngelFlagVNum)
+                .And(TheAngelMovesTo_, (short)20, (short)22)
+                .AndAsync(TheAngelConfirms)
+                .WhenAsync(TheServerRestarts)
+                .Then(_CampsShouldStand, 1)
+                .And(AnAngelCampShouldStandAt_, (short)20, (short)22)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFallenCampStaysDownAfterARestart()
+        {
+            await new Spec("A camp torn down before a restart does not come back")
+                .Given(TheAngelHasA_, AngelFlagVNum)
+                .AndAsync(TheAngelUsesIt)
+                .AndAsync(TheCampFalls)
+                .WhenAsync(TheServerRestarts)
+                .Then(NoCampShouldStand)
                 .ExecuteAsync();
         }
 
@@ -302,6 +345,21 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
                 .And(TheItemShouldBeKept)
                 .ExecuteAsync();
         }
+
+        private async Task TheServerRestarts()
+        {
+            foreach (var camp in Camps().ToList())
+            {
+                var gone = camp;
+                gone.IsAlive = false;
+            }
+
+            _camps = World.Create<GameObject.Services.BaseCampService.BaseCampService>();
+            await _camps.RestoreAsync();
+        }
+
+        private void TheAngelCampShouldBeFinished_(bool finished) =>
+            Assert.AreEqual(finished, _camps.FinishedCamp(FactionType.Angel) != null);
 
         private void GlacernonIsAnInstance() => _glacernon.MapInstanceType = MapInstanceType.NormalInstance;
 

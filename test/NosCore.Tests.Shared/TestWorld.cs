@@ -169,6 +169,8 @@ namespace NosCore.Tests.Shared
             CompletedTimeSpaceDao = Dao<CompletedTimeSpace, CompletedTimeSpaceDto, Guid>();
             TimeSpaceRecordDao = Dao<TimeSpaceRecord, TimeSpaceRecordDto, Guid>();
             CharacterFishDao = Dao<CharacterFish, CharacterFishDto, Guid>();
+            FactionWarSideDao = Dao<FactionWarSide, FactionWarSideDto, Guid>();
+            BaseCampDao = Dao<BaseCamp, BaseCampDto, Guid>();
             RaidHelpDao = Dao<RaidHelp, RaidHelpDto, Guid>();
             RaidWinDao = Dao<RaidWin, RaidWinDto, Guid>();
             EquipmentOptionDao = Dao<EquipmentOption, EquipmentOptionDto, Guid>();
@@ -502,6 +504,8 @@ namespace NosCore.Tests.Shared
         public IDao<TimeSpaceRecordDto, Guid> TimeSpaceRecordDao { get; }
 
         public IDao<CharacterFishDto, Guid> CharacterFishDao { get; }
+        public IDao<FactionWarSideDto, Guid> FactionWarSideDao { get; }
+        public IDao<BaseCampDto, Guid> BaseCampDao { get; }
         public IDao<RaidHelpDto, Guid> RaidHelpDao { get; }
 
         public IDao<RaidWinDto, Guid> RaidWinDao { get; }

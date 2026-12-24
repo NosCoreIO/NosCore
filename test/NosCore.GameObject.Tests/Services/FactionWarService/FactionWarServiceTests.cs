@@ -40,6 +40,7 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
         private ClientSession _elsewhere;
         private MapInstance _camp;
         private Mock<IFamilyContributionService> _familyContributions;
+        private Act4RaidType? _openRaid;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -139,6 +140,67 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
                 .WhenAsync(_MinutesPass, 60)
                 .Then(TheAngelSideShouldBeIn_, Act4WarMode.Gathering)
                 .And(NoRaidShouldBeOpenForTheAngels)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheBarsOutliveARestart()
+        {
+            await new Spec("After a restart each side stands where it stood, and keeps gathering from there")
+                .GivenAsync(TheAngelKillsTheDemon_Times, 42)
+                .AndAsync(_MinutesPass, 0)
+                .WhenAsync(TheServerRestarts)
+                .Then(TheAngelSideShouldBeAt_, 4200)
+                .And(TheDemonSideShouldBeAt_, 0)
+                .WhenAsync(TheAngelKillsTheDemon_Times, 1)
+                .AndAsync(_MinutesPass, 0)
+                .AndAsync(TheServerRestarts)
+                .Then(TheAngelSideShouldBeAt_, 4300)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task LordMukrajuIsBackAfterARestart()
+        {
+            await new Spec("A restart while Lord Mukraju is out brings him back for his full five minutes")
+                .GivenAsync(TheAngelKillsTheDemon_Times, 100)
+                .AndAsync(_MinutesPass, 4)
+                .And(LordMukrajuIsGoneWithTheServer)
+                .WhenAsync(TheServerRestarts)
+                .AndAsync(_MinutesPass, 4)
+                .Then(TheAngelSideShouldBeIn_, Act4WarMode.Guardian)
+                .And(LordMukrajuShouldStandInTheCamp_, true)
+                .WhenAsync(LordMukrajuIsKilled)
+                .Then(TheAngelSideShouldBeIn_, Act4WarMode.RaidOpen)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnOpenRaidIsOpenAgainAfterARestart()
+        {
+            await new Spec("A restart while a raid is open opens the same raid again for a full hour")
+                .GivenAsync(TheAngelKillsTheDemon_Times, 100)
+                .AndAsync(LordMukrajuIsKilled)
+                .AndAsync(_MinutesPass, 50)
+                .And(TheOpenRaidIsNoted)
+                .WhenAsync(TheServerRestarts)
+                .Then(TheHudShouldShowTheOpenRaidFor_Seconds, 3600)
+                .And(TheSameRaidShouldBeOpen)
+                .WhenAsync(_MinutesPass, 60)
+                .AndAsync(TheServerRestarts)
+                .Then(TheAngelSideShouldBeIn_, Act4WarMode.Gathering)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnotherServersWarIsLeftAlone()
+        {
+            await new Spec("A server with another number does not take over this one's war")
+                .GivenAsync(TheAngelKillsTheDemon_Times, 42)
+                .AndAsync(_MinutesPass, 0)
+                .And(TheServerGetsAnotherNumber)
+                .WhenAsync(TheServerRestarts)
+                .Then(TheAngelSideShouldBeAt_, 0)
                 .ExecuteAsync();
         }
 
@@ -408,6 +470,26 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
             World.Clock.AdvanceMinutes(minutes);
             await _service.TickAsync();
         }
+
+        private async Task TheServerRestarts()
+        {
+            _service = World.Create<GameObject.Services.FactionWarService.FactionWarService>();
+            await _service.RestoreAsync();
+        }
+
+        private void LordMukrajuIsGoneWithTheServer()
+        {
+            if (Mukraju() is { } mukraju)
+            {
+                mukraju.IsAlive = false;
+            }
+        }
+
+        private void TheServerGetsAnotherNumber() => World.WorldConfiguration.Value.ServerId++;
+
+        private void TheOpenRaidIsNoted() => _openRaid = _service.OpenRaid(FactionType.Angel);
+
+        private void TheSameRaidShouldBeOpen() => Assert.AreEqual(_openRaid, _service.OpenRaid(FactionType.Angel));
 
         private void TheAngelSideShouldBeIn_(Act4WarMode mode) => Assert.AreEqual(mode, _service.Mode(FactionType.Angel));
 

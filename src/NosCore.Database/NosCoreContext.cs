@@ -92,6 +92,10 @@ namespace NosCore.Database
 
         public virtual DbSet<HandledReport>? HandledReport { get; set; }
 
+        public virtual DbSet<FactionWarSide>? FactionWarSide { get; set; }
+
+        public virtual DbSet<BaseCamp>? BaseCamp { get; set; }
+
         public virtual DbSet<Fish>? Fish { get; set; }
 
         public virtual DbSet<FishingGround>? FishingGround { get; set; }

@@ -4,11 +4,23 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Core.Time;
-using NosCore.Algorithm.GlacernonWarService;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using NodaTime;
+using NosCore.Algorithm.GlacernonWarService;
+using NosCore.Core.Configuration;
+using NosCore.Core.Time;
+using NosCore.Dao;
+using NosCore.Dao.Interfaces;
+using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Interaction;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -18,18 +30,12 @@ using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MapSpotService;
-using NosCore.Data.Enumerations.Map;
+using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.ServerPackets.Portals;
 using NosCore.Shared.Enumerations;
-using NosCore.Networking;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.FactionWarService;
 
@@ -39,7 +45,8 @@ namespace NosCore.GameObject.Services.FactionWarService;
 public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegistry,
     IMapInstanceAccessorService mapInstanceAccessorService, INpcMonsterCatalog npcMonsters,
     IAggroService aggroService, IRandomProvider random, IFamilyContributionService familyContributionService, IMapSpotCatalog mapSpots,
-    IGlacernonWarService war, List<MapTypeMapDto> mapTypeMaps)
+    IGlacernonWarService war, List<MapTypeMapDto> mapTypeMaps, IDao<FactionWarSideDto, Guid> sideDao,
+    IOptions<WorldConfiguration> worldConfiguration)
     : IFactionWarService, ISingletonService
 {
     public static readonly Duration GuardianTime = Duration.FromMinutes(5);
@@ -49,6 +56,8 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
     private static readonly Act4RaidType[] Raids = Enum.GetValues<Act4RaidType>();
 
     private readonly Lock _lock = new();
+    private readonly SemaphoreSlim _saving = new(1, 1);
+    private bool _unsaved;
     private readonly MapSpotDto? _gate = mapSpots.Find(MapSpotType.Act4RaidGate);
     private readonly HashSet<short> _unknownLand = mapTypeMaps.Where(m => m.MapTypeId == MapTypeType.Act42).Select(m => m.MapId).ToHashSet();
     private readonly Side _angel = new(FactionType.Angel, mapSpots.Find(MapSpotType.Act4GuardianAngel), Game18NConstString.LordMukrajuHasAppearedInThe, PortalType.BlueRaid);
@@ -207,6 +216,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
                 return null;
             }
 
+            _unsaved = true;
             var before = side.Progress / 100;
             side.Progress = Math.Min(war.FullProgress, side.Progress + amount);
             percentageChanged = side.Progress / 100 != before;
@@ -239,6 +249,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
             opened.Mode = Act4WarMode.RaidOpen;
             opened.Raid = Raids[random.Next(0, Raids.Length)];
             opened.EndsAt = clock.GetCurrentInstant() + RaidTime;
+            _unsaved = true;
         }
 
         await SendGateAsync(opened, isDisabled: false);
@@ -264,14 +275,89 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
                 side.Guardian = null;
                 side.Raid = null;
                 side.EndsAt = null;
+                _unsaved = true;
             }
         }
 
-        if (ended.Count == 0)
+        if (ended.Count > 0)
         {
-            return;
+            await CloseAsync(ended);
         }
 
+        await SaveAsync();
+    }
+
+    public async Task RestoreAsync()
+    {
+        var serverId = worldConfiguration.Value.ServerId;
+        var rows = await sideDao.Where(s => s.ServerId == serverId).ToListAsync();
+        var now = clock.GetCurrentInstant();
+        var called = new List<Side>();
+        lock (_lock)
+        {
+            foreach (var row in rows)
+            {
+                if (SideOf(row.Faction) is not { } side)
+                {
+                    continue;
+                }
+
+                side.Restore(row, now);
+                if (side.Mode == Act4WarMode.Guardian)
+                {
+                    called.Add(side);
+                }
+            }
+        }
+
+        foreach (var side in called)
+        {
+            await SummonGuardianAsync(side);
+        }
+    }
+
+    public async Task SaveAsync()
+    {
+        await _saving.WaitAsync();
+        try
+        {
+            FactionWarSideDto[] rows;
+            lock (_lock)
+            {
+                if (!_unsaved)
+                {
+                    return;
+                }
+
+                _unsaved = false;
+                rows = [_angel.ToDto(worldConfiguration.Value.ServerId), _demon.ToDto(worldConfiguration.Value.ServerId)];
+            }
+
+            try
+            {
+                foreach (var row in rows)
+                {
+                    await sideDao.TryInsertOrUpdateAsync(row).OrThrowAsync();
+                }
+            }
+            catch
+            {
+                lock (_lock)
+                {
+                    _unsaved = true;
+                }
+
+                throw;
+            }
+        }
+        finally
+        {
+            _saving.Release();
+        }
+    }
+
+    private async Task CloseAsync(List<(Side Side, Act4WarMode Mode, (Guid MapInstanceId, long MonsterId)? Guardian)> ended)
+    {
         foreach (var (side, mode, guardian) in ended)
         {
             if (mode == Act4WarMode.RaidOpen)
@@ -369,6 +455,32 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
         public Instant? EndsAt { get; set; }
         public Act4RaidType? Raid { get; set; }
         public (Guid MapInstanceId, long MonsterId)? Guardian { get; set; }
+
+        private Guid _rowId = Guid.NewGuid();
+
+        public void Restore(FactionWarSideDto row, Instant now)
+        {
+            _rowId = row.Id;
+            Progress = row.Progress;
+            Mode = row.Mode;
+            Raid = row.Raid;
+            EndsAt = Mode switch
+            {
+                Act4WarMode.Guardian => now + GuardianTime,
+                Act4WarMode.RaidOpen => now + RaidTime,
+                _ => null,
+            };
+        }
+
+        public FactionWarSideDto ToDto(byte serverId) => new()
+        {
+            Id = _rowId,
+            ServerId = serverId,
+            Faction = Faction,
+            Progress = Progress,
+            Mode = Mode,
+            Raid = Raid,
+        };
 
         public FcSubPacket GenerateFcSubPacket(Instant now) => new()
         {

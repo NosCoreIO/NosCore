@@ -9,13 +9,20 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using NodaTime;
+using NosCore.Core.Configuration;
+using NosCore.Dao;
+using NosCore.Dao.Interfaces;
+using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceAccessService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Entities;
@@ -27,7 +34,8 @@ namespace NosCore.GameObject.Services.BaseCampService;
 // Its players can teleport to it once it is built; its enemies can tear it down.
 public sealed class BaseCampService(IClock clock, ISessionRegistry sessionRegistry,
     IMapInstanceAccessorService mapInstanceAccessorService, INpcMonsterCatalog npcMonsters,
-    IAggroService aggroService) : IBaseCampService, ISingletonService
+    IAggroService aggroService, IDao<BaseCampDto, Guid> campDao, IOptions<WorldConfiguration> worldConfiguration)
+    : IBaseCampService, ISingletonService
 {
     public static readonly Duration ConstructionTime = Duration.FromMinutes(30);
 
@@ -53,22 +61,36 @@ public sealed class BaseCampService(IClock clock, ISessionRegistry sessionRegist
         }
     }
 
-    public async Task BuildAsync(PlayerComponentBundle builder, short campVNum)
+    public BaseCampDto? Plan(PlayerComponentBundle builder, short campVNum)
     {
-        if (builder.MapInstance is not { } map || npcMonsters.GetNpcMonster(campVNum) is not { } campMonster)
+        if (builder.MapInstance is not { } map || npcMonsters.GetNpcMonster(campVNum) == null)
         {
-            return;
+            return null;
         }
 
-        var faction = builder.Faction;
-        var building = map.SpawnMonster(campMonster, builder.PositionX, builder.PositionY, false, false);
-        building.Faction = faction;
-        Camp? replaced;
         lock (_lock)
         {
-            _camps.TryGetValue(faction, out replaced);
-            _camps[faction] = new Camp(map.MapInstanceId, building.VisualId, builder.PositionX, builder.PositionY,
-                clock.GetCurrentInstant() + ConstructionTime);
+            return new BaseCampDto
+            {
+                Id = _camps.TryGetValue(builder.Faction, out var standing) ? standing.RowId : Guid.NewGuid(),
+                ServerId = worldConfiguration.Value.ServerId,
+                Faction = builder.Faction,
+                MonsterVNum = campVNum,
+                MapId = map.Map.MapId,
+                MapX = builder.PositionX,
+                MapY = builder.PositionY,
+                BuiltAt = clock.GetCurrentInstant() + ConstructionTime,
+            };
+        }
+    }
+
+    public async Task<bool> StoreAsync(BaseCampDto plan) => await campDao.TryInsertOrUpdateAsync(plan) != null;
+
+    public async Task BuildAsync(BaseCampDto plan)
+    {
+        if (Raise(plan) is not var (map, building, replaced))
+        {
+            return;
         }
 
         if (replaced != null)
@@ -77,18 +99,57 @@ public sealed class BaseCampService(IClock clock, ISessionRegistry sessionRegist
         }
 
         await map.SendPacketAsync(building.GenerateIn());
-        var message = faction == FactionType.Angel ? Game18NConstString.AngelCampBuilt : Game18NConstString.DevilCampBuilt;
+        var message = plan.Faction == FactionType.Angel ? Game18NConstString.AngelCampBuilt : Game18NConstString.DevilCampBuilt;
         await Task.WhenAll(Act4Players().Select(p => p.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message))));
     }
 
-    public bool CampFell(MonsterComponentBundle monster)
+    public async Task RestoreAsync()
     {
+        var serverId = worldConfiguration.Value.ServerId;
+        foreach (var row in await campDao.Where(c => c.ServerId == serverId).ToListAsync())
+        {
+            Raise(row);
+        }
+    }
+
+    public async Task<bool> CampFellAsync(MonsterComponentBundle monster)
+    {
+        Camp fallen;
         lock (_lock)
         {
-            var fallen = _camps.FirstOrDefault(c => c.Value.MapInstanceId == monster.MapInstance.MapInstanceId
+            var standing = _camps.FirstOrDefault(c => c.Value.MapInstanceId == monster.MapInstance.MapInstanceId
                 && c.Value.MonsterId == monster.VisualId);
-            return fallen.Value != null && _camps.Remove(fallen.Key);
+            if (standing.Value == null)
+            {
+                return false;
+            }
+
+            fallen = standing.Value;
+            _camps.Remove(standing.Key);
         }
+
+        await MapExecutor.StepAwayAsync(() => campDao.TryDeleteAsync(fallen.RowId).OrThrowAsync());
+        return true;
+    }
+
+    private (MapInstance Map, MonsterComponentBundle Building, Camp? Replaced)? Raise(BaseCampDto plan)
+    {
+        if (mapInstanceAccessorService.GetBaseMapById(plan.MapId) is not { } map
+            || npcMonsters.GetNpcMonster(plan.MonsterVNum) is not { } campMonster)
+        {
+            return null;
+        }
+
+        var building = map.SpawnMonster(campMonster, plan.MapX, plan.MapY, false, false);
+        building.Faction = plan.Faction;
+        Camp? replaced;
+        lock (_lock)
+        {
+            _camps.TryGetValue(plan.Faction, out replaced);
+            _camps[plan.Faction] = new Camp(plan.Id, map.MapInstanceId, building.VisualId, plan.MapX, plan.MapY, plan.BuiltAt);
+        }
+
+        return (map, building, replaced);
     }
 
     private async Task TearDownAsync(Camp camp)
@@ -106,5 +167,5 @@ public sealed class BaseCampService(IClock clock, ISessionRegistry sessionRegist
 
     private IEnumerable<PlayerComponentBundle> Act4Players() => sessionRegistry.GetCharacters(p => p.MapInstance is { IsAct4: true });
 
-    private sealed record Camp(Guid MapInstanceId, long MonsterId, short X, short Y, Instant BuiltAt);
+    private sealed record Camp(Guid RowId, Guid MapInstanceId, long MonsterId, short X, short Y, Instant BuiltAt);
 }

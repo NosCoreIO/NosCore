@@ -22,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem;
 [UsedImplicitly]
 [OnItemEffect(ItemEffectType.AngelBaseFlag)]
 [OnItemEffect(ItemEffectType.DemonBaseFlag)]
-public sealed class BaseFlagHandler(IInventoryService inventoryService, IBaseCampService baseCampService)
+public sealed class BaseFlagHandler(IBagTransferService bag, IBaseCampService baseCampService)
 {
     private const byte Confirmed = 1;
 
@@ -74,8 +74,16 @@ public sealed class BaseFlagHandler(IInventoryService inventoryService, IBaseCam
             return;
         }
 
-        await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
-        await baseCampService.BuildAsync(character, (short)item.EffectValue);
+        var flag = evt.InventoryItem;
+        if (baseCampService.Plan(character, (short)item.EffectValue) is not { } camp
+            || !await bag.TakeOutAsync(session, flag, 1, () => baseCampService.StoreAsync(camp)))
+        {
+            return;
+        }
+
+        await session.SendPacketAsync(character.Inventory.LoadBySlotAndType(flag.Slot, flag.Type)
+            .GeneratePocketChange(flag.Type.ToPocketType(), flag.Slot));
+        await baseCampService.BuildAsync(camp);
     }
 
     private static Task TellAsync(ClientSession session, Game18NConstString message) =>
