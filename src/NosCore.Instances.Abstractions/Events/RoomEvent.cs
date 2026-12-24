@@ -143,10 +143,11 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
-        // Opens that NPC dialog for the players in the room; the run's clock waits while it is up.
-        public RoomEvent Dialog(int dialog)
+        // Opens that NPC dialog for the players in the room; the run's clock waits while it is up, and with
+        // standStill so do the monsters, NPCs and pets.
+        public RoomEvent Dialog(int dialog, bool standStill = false)
         {
-            Run.Dialog(_room.Key, dialog);
+            Run.Dialog(_room.Key, dialog, standStill);
             return this;
         }
 

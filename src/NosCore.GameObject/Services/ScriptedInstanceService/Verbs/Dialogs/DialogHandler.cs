@@ -25,6 +25,7 @@ public sealed class DialogHandler : IScriptVerbHandler<DialogVerb>
         if (run.PlayersOf(room).Any())
         {
             run.PauseClock();
+            room.OnlyPlayersAct = verb.StandStill;
         }
 
         run.Queue(async () =>

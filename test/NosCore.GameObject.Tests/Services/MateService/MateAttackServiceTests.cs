@@ -65,6 +65,20 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public async Task APetDoesNotAttackWhileATalkStopsTheRoom()
+        {
+            await new Spec("A pet's basic attack is refused while a talk stops the room")
+                .Given(AMonsterAt_, (short)6, (short)5)
+                .And(ATalkStopsTheRoom)
+                .WhenAsync(ThePetAttacks)
+                .Then(TheAttackShouldBe_, false)
+                .And(ThePetShouldHaveHit_Times, 0)
+                .ExecuteAsync();
+        }
+
+        private void ATalkStopsTheRoom() => _map.OnlyPlayersAct = true;
+
+        [TestMethod]
         public async Task AMonsterOutOfReachIsRefused()
         {
             await new Spec("A monster beyond the pet's basic range is not hit")

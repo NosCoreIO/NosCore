@@ -123,6 +123,44 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(7, 4)]
+        [DataRow(8, 5)]
+        [DataRow(1, 1)]
+        public async Task AMonstersBlowKeepsTheMapsShareOfItsDamage(int rolled, int dealt)
+        {
+            var target = Fighter(100, maxHp: 100);
+            target.MapInstance.MonsterDamagePercent = 70;
+
+            var outcome = await BuildQueue(d => d.Damage = rolled).EnqueueAsync(Request(World.SpawnMonster(), target));
+
+            Assert.AreEqual(dealt, outcome.Damage);
+        }
+
+        [TestMethod]
+        public async Task APlayersBlowKeepsAllOfItsDamage()
+        {
+            var player = (await World.CreateSessionAsync()).Character;
+            var target = World.SpawnMonster(100, map: player.MapInstance, maxHp: 100);
+            target.MapInstance.MonsterDamagePercent = 70;
+
+            var outcome = await BuildQueue(d => d.Damage = 40).EnqueueAsync(Request(player, target));
+
+            Assert.AreEqual(40, outcome.Damage);
+        }
+
+        [TestMethod]
+        public async Task OnlyAPlayersBlowLandsWhileATalkStopsTheRoom()
+        {
+            var player = (await World.CreateSessionAsync()).Character;
+            var target = World.SpawnMonster(100, map: player.MapInstance, maxHp: 100);
+            target.MapInstance.OnlyPlayersAct = true;
+            var queue = BuildQueue(d => d.Damage = 40);
+
+            Assert.AreEqual(HitStatus.Cancelled, (await queue.EnqueueAsync(Request(World.SpawnMonster(map: player.MapInstance), target))).Status);
+            Assert.AreEqual(40, (await queue.EnqueueAsync(Request(player, target))).Damage);
+        }
+
+        [TestMethod]
         public async Task ABlowFromACasterOnAnotherMapIsCancelled()
         {
             var target = Fighter(100, maxHp: 100);

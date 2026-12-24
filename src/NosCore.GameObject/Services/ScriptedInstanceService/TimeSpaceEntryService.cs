@@ -35,8 +35,6 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             IGameLanguageLocalizer gameLanguageLocalizer, IGameEventDispatcher gameEvents)
         : ITimeSpaceEntryService
     {
-        private const int LoserModeClockScale = 2;
-
         // What the No of the join question sends back, so the window opens without asking again.
         private const long DeclinedToJoin = 1;
 
@@ -160,8 +158,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             if (loserMode)
             {
-                run.IsLoserMode = true;
-                run.ClockScale = LoserModeClockScale;
+                run.TurnOnLoserMode();
             }
 
             await character.SpendGoldAsync(recordCost);

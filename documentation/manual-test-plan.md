@@ -6901,6 +6901,9 @@ dropping their `MaxHp` makes the run quick.
       be attempted in Loser Mode.", and its stone window now offers Loser Mode. Clear it once and
       the offer is gone. Log out and back in after two failures instead: the offer is gone too
 - [ ] Fail it a third and a fourth time: the same line says 3, then 4, and the offer stays
+- [ ] Take blows from the same kind of monster in a normal run, then in Loser Mode with the same gear and
+      no other buffs: in Loser Mode each blow does about 70% of what it did (one of 7 or 8 does 4 or 5).
+      The monsters' level and HP and your own damage stay the same
 - [ ] Not verifiable yet: whether a Loser Mode clear pays family experience (NosCore pays none), and what it
       gives for a time-space already cleared (NosCore gives nothing, as the special item comes once)
 - [ ] Log out inside a room and log back in: you appear on the open-world map you entered
@@ -6968,9 +6971,9 @@ test stone at it and drop `MaxHp` of monsters 26, 30 and 31.
       twice the usual time on the clock, and the lever above takes 120 seconds instead of 60
 - [ ] Fail a time-space twice, clear a different one, then open the first stone again: Loser Mode
       is no longer offered
-- [ ] In `timespace-06`, the exit room holds only its lever on entry and shows no talk; pulling the
-      lever shows talk 6028, "The lever has been pulled." and "Look out, enemies!" and brings the
-      monster in, and the exit stays shut until it is dead
+- [ ] In `timespace-06`, the exit room holds only its lever on entry and shows talk 6028; pulling the
+      lever shows "The lever has been pulled." and "Look out, enemies!" and brings the monster in, and
+      the exit stays shut until it is dead
 - [ ] In every time-space, a room whose opening talk leads to a fight shows no monster, no objective
       and no red room clock while the talk is up; closing it with End Dialogue brings the monsters in,
       shows the room's objective and starts its clock when it has them (for example room 2 of
@@ -6979,6 +6982,8 @@ test stone at it and drop `MaxHp` of monsters 26, 30 and 31.
 - [ ] In `timespace-10`, moving the sculpture in the room east of the first hub (map 4107) opens
       talk 6055 and brings its monsters in. Close the talk with End Dialogue and kill them: the door
       opens with "A door has opened." and the clock gains 100 seconds
+- [ ] In each sculpture room of `timespace-10`, and in the two of `timespace-07`, leave the talk that opens with
+      the monsters up: the monsters, the helper NPC and your pet neither move nor attack until you press End Dialogue
 - [ ] A room whose last monster falls while its talk is still up stays shut until the talk is
       closed. The player cannot walk or attack while a talk is up, so let an ally do it: in a lab
       copy of `timespace-sample`, put `Npc(320).At(...).Ally()` beside the monster of a room that

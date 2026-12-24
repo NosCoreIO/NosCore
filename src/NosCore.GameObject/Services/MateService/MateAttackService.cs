@@ -24,7 +24,7 @@ namespace NosCore.GameObject.Services.MateService
         public async Task<bool> BasicAttackAsync(INonPlayableEntity attacker, IAliveEntity target)
         {
             var npcMonster = attacker.NpcMonster;
-            if (npcMonster == null || attacker.MapInstance is not { } map || target.MapInstance != map
+            if (npcMonster == null || attacker.MapInstance is not { OnlyPlayersAct: false } map || target.MapInstance != map
                 || map.EcsWorld.TryGetComponent<SkillCooldownComponent>(attacker.Entity) is not { } cooldowns)
             {
                 return false;

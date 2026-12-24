@@ -70,7 +70,7 @@ public class TimeSpace10 : TimeSpaceScript
             .OnUse(r => r
                 .Say(Game18NConstString.ObjectHasBeenMoved)
                 .Say(Game18NConstString.NewGoal)
-                .Dialog(6055)
+                .Dialog(6055, standStill: true)
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Spawn(
                     Monster(129).At(25, 19),
@@ -98,7 +98,7 @@ public class TimeSpace10 : TimeSpaceScript
             .OnUse(r => r
                 .Say(Game18NConstString.ObjectHasBeenMoved)
                 .Say(Game18NConstString.NewGoal)
-                .Dialog(6054)
+                .Dialog(6054, standStill: true)
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Spawn(
                     Monster(130).At(15, 15),
@@ -133,7 +133,7 @@ public class TimeSpace10 : TimeSpaceScript
             .OnUse(r => r
                 .Say(Game18NConstString.ObjectHasBeenMoved)
                 .Say(Game18NConstString.NewGoal)
-                .Dialog(6056)
+                .Dialog(6056, standStill: true)
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Spawn(
                     Monster(57).At(17, 16).OnDeath(r => r.Spawn(Monster(57).At(7, 12))),
@@ -172,7 +172,7 @@ public class TimeSpace10 : TimeSpaceScript
             .OnUse(r => r
                 .Say(Game18NConstString.ObjectHasBeenMoved)
                 .Say(Game18NConstString.NewGoal)
-                .Dialog(6057)
+                .Dialog(6057, standStill: true)
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Spawn(
                     Monster(129).At(9, 22).OnDeath(r => r.Spawn(
@@ -208,7 +208,7 @@ public class TimeSpace10 : TimeSpaceScript
             .OnUse(r => r
                 .Say(Game18NConstString.ObjectHasBeenMoved)
                 .Say(Game18NConstString.NewGoal)
-                .Dialog(6058)
+                .Dialog(6058, standStill: true)
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Spawn(
                     Monster(57).At(12, 10).OnDeath(r => r.Spawn(

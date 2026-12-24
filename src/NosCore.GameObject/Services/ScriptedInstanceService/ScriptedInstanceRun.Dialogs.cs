@@ -60,6 +60,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
 
             var closedRoom = _rooms[closed.Room];
+            closedRoom.OnlyPlayersAct = false;
             _pending.Add(() => OnRoom(closedRoom, async () =>
             {
                 foreach (var monster in closedRoom.EnumerateMonsters())
@@ -127,7 +128,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             });
         }
 
-        public void Dialog(int room, int dialog) => Do(new DialogVerb(room, dialog));
+        public void Dialog(int room, int dialog, bool standStill = false) => Do(new DialogVerb(room, dialog, standStill));
 
         internal bool IsDialogClosed(int room, int dialog) => _closedDialogs.Contains((room, dialog));
 

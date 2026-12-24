@@ -43,5 +43,15 @@ namespace NosCore.GameObject.Tests.Ecs.Ticks
 
             Ai.Verify(a => a.TickAsync(It.IsAny<INonPlayableEntity>()), Times.Exactly(turns));
         }
+
+        [TestMethod]
+        public async Task NobodyActsWhileATalkStopsTheRoom()
+        {
+            Map.OnlyPlayersAct = true;
+
+            await World.Create<EntityLifeTick>().TickAsync(Map, World.Clock.GetCurrentInstant());
+
+            Ai.Verify(a => a.TickAsync(It.IsAny<INonPlayableEntity>()), Times.Never);
+        }
     }
 }

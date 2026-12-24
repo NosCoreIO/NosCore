@@ -75,7 +75,7 @@ public class TimeSpace7 : TimeSpaceScript
         room8.Sculpture(new(15, 17), 1055, 1056).OnUse(r => r
             .Say(Game18NConstString.ObjectHasBeenMoved)
             .Say(Game18NConstString.NewGoal)
-            .Dialog(6034)
+            .Dialog(6034, standStill: true)
             .Objective(LanguageKey.TIMESPACE_GOAL_CAREFUL_MONSTERS_IN_SIGHT)
             .Spawn(
                 Monster(27).At(14, 12).OnDeath(r => r
@@ -101,7 +101,7 @@ public class TimeSpace7 : TimeSpaceScript
         room10.Sculpture(new(15, 15), 1055, 1056).OnUse(r => r
             .Say(Game18NConstString.ObjectHasBeenMoved)
             .Say(Game18NConstString.NewGoal)
-            .Dialog(6035)
+            .Dialog(6035, standStill: true)
             .Objective(LanguageKey.TIMESPACE_GOAL_ENEMIES_COMING)
             .Spawn(
                 Monster(130).At(13, 17).OnDeath(r => r.Spawn(Monster(130).At(20, 12))),

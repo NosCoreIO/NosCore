@@ -45,6 +45,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private ClientSession _session;
         private GameObject.Services.ScriptedInstanceService.ScriptedInstance _entrance;
         private Script _script;
+        private MapInstance _room;
 
         private sealed class Script : InstanceScript
         {
@@ -123,6 +124,26 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .GivenAsync(ThePlayerFailed_Times, TimeSpaceId, 2)
                 .WhenAsync(ThePlayerEntersInLoserMode)
                 .Then(ARunShouldHaveBeenOpened_Times, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task MonstersHitSofterInLoserModeAsync()
+        {
+            await new Spec("The monsters of a Loser Mode run keep 70% of their damage")
+                .GivenAsync(ThePlayerFailed_Times, TimeSpaceId, 2)
+                .WhenAsync(ThePlayerEntersInLoserMode)
+                .Then(TheMonstersShouldKeep_PercentOfTheirDamage, 70)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task MonstersHitAtFullStrengthOutsideLoserModeAsync()
+        {
+            await new Spec("The monsters of a normal run keep all of their damage, also when Loser Mode was on offer")
+                .GivenAsync(ThePlayerFailed_Times, TimeSpaceId, 2)
+                .WhenAsync(ThePlayerEntersNormally)
+                .Then(TheMonstersShouldKeep_PercentOfTheirDamage, 100)
                 .ExecuteAsync();
         }
 
@@ -230,6 +251,9 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private void ThePlayerHas_Dignity(short dignity) => _session.Character.Dignity = dignity;
 
+        private void TheMonstersShouldKeep_PercentOfTheirDamage(int percent) =>
+            Assert.AreEqual(percent, _room.MonsterDamagePercent);
+
         private void ThePlayerIsLevel_(byte level) => _session.Character.Level = level;
 
         private static readonly CardDto WaitingTime = new() { CardId = 61, Duration = 10, Trigger = CardTrigger.MissionEnded };
@@ -291,6 +315,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                     Data = [4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
                 }, Guid.NewGuid(), false, MapInstanceType.TimeSpaceInstance);
             room.Sessions = new Mock<ISessionGroup>().Object;
+            _room = room;
             return World.CreateInstanceRun(
                 World.CreateTimeSpaceRunHost(_entrance),
                 _script,
