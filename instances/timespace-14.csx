@@ -60,21 +60,21 @@ public class TimeSpace14 : TimeSpaceScript
             Monster(107).At(32, 34),
             Monster(111).At(32, 26));
         room3.Spawn(
-            Npc(321).At(16, 29),
-            Npc(321).At(16, 17),
-            Npc(321).At(14, 17),
-            Npc(321).At(14, 11),
-            Npc(321).At(18, 10),
-            Npc(321).At(14, 25),
-            Npc(321).At(14, 21),
-            Npc(321).At(14, 17),
-            Npc(321).At(14, 14),
-            Npc(321).At(12, 30),
-            Npc(321).At(12, 29),
-            Npc(321).At(14, 23),
-            Npc(321).At(12, 14),
-            Npc(321).At(14, 11),
-            Npc(321).At(14, 13));
+            Npc(321).At(16, 29).Ally(),
+            Npc(321).At(16, 17).Ally(),
+            Npc(321).At(14, 17).Ally(),
+            Npc(321).At(14, 11).Ally(),
+            Npc(321).At(18, 10).Ally(),
+            Npc(321).At(14, 25).Ally(),
+            Npc(321).At(14, 21).Ally(),
+            Npc(321).At(14, 17).Ally(),
+            Npc(321).At(14, 14).Ally(),
+            Npc(321).At(12, 30).Ally(),
+            Npc(321).At(12, 29).Ally(),
+            Npc(321).At(14, 23).Ally(),
+            Npc(321).At(12, 14).Ally(),
+            Npc(321).At(14, 11).Ally(),
+            Npc(321).At(14, 13).Ally());
         room3.Lever(new(37, 10)).OnUse(r => r
             .OpenDoor(room3ToRoom4)
             .Objective(LanguageKey.TIMESPACE_GOAL_FIND_LEVER_AND_FLEE));

@@ -7133,6 +7133,7 @@ dropping their `MaxHp` makes the run quick.
       once; it comes no later when the one standing at (8,10) falls first
 - [ ] Time-space 14, the mine with the lever: miners attack on entering and every 30 seconds after, nine
       times in all. The last two attacks bring one miner each and none comes after four minutes
+- [ ] Same mine: the fifteen knights in its west half fight any miner that comes near without being hit first
 - [ ] Time-space 15, ninth floor: the boss comes on the fourth kill; as it falls the other miners leave
       and both doors open
 - [ ] Time-space 5, the last two rooms: kill the boss while another monster still stands. The others leave

@@ -803,6 +803,21 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        [DataRow("timespace-14", (short)321)]
+        [DataRow("timespace-26", (short)311)]
+        [DataRow("timespace-29", (short)311)]
+        [DataRow("timespace-33", (short)307)]
+        [DataRow("timespace-33", (short)315)]
+        public async Task ItsSoldiersAttackOnTheirOwn(string name, short soldier)
+        {
+            await LoadAsync(name);
+
+            var soldiers = _run.SummonedNpcs.Where(n => n.VNum == soldier).ToList();
+            Assert.AreNotEqual(0, soldiers.Count);
+            Assert.IsTrue(soldiers.All(n => n.IsAlly));
+        }
+
+        [TestMethod]
         public async Task TheMineIsAttackedNineTimes()
         {
             await LoadAsync("timespace-14");
