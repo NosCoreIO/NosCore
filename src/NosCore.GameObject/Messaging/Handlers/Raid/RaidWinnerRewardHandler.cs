@@ -27,7 +27,7 @@ using NosCore.Shared.I18N;
 namespace NosCore.GameObject.Messaging.Handlers.Raid
 {
     // A winner gets the raid's reputation, then its raid box, and a second box when an extra box chance rolls.
-    // A winner above the raid's level range gets neither box.
+    // A helper gets neither box. What the bag cannot hold is sent as a parcel.
     [UsedImplicitly]
     public sealed class RaidWinnerRewardHandler(IPenaltyService penaltyService, IHeldEffectService heldEffects,
         IRandomProvider random,
@@ -44,7 +44,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Raid
                 await character.GainReputationAsync(penaltyService, paying.Reputation);
             }
 
-            if (character.Level > raid.EffectiveLevelMaximum)
+            if (evt.IsHelper)
             {
                 return;
             }
@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Raid
         private async Task DeliverAsync(PlayerComponentBundle character, ScriptedInstance raid, InstanceGift gift, SayiPacket line)
         {
             if (await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, random.Roll(gift), 0, gift.Design),
-                    ItemOverflow.Refuse, line) == DeliveryResult.Refused)
+                    ItemOverflow.Parcel, line) == DeliveryResult.Refused)
             {
                 logger.LogWarning(logLanguage[LogLanguageKey.RAID_REWARD_NO_ROOM],
                     raid.ScriptedInstanceId, gift.VNum, character.CharacterId);

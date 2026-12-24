@@ -18,6 +18,8 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.TimeSpace;
@@ -2832,17 +2834,80 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
-        public async Task AWinnerWithAFullBagGetsNoBoxWhileTheOthersDo()
+        public async Task AWinnerWithAFullBagGetsTheBoxByParcel()
         {
-            await new Spec("A winner whose bag has no room for the box goes without it, and the others still get theirs")
-                .GivenAsync(AStartedRaidOf_Async, 2)
+            await new Spec("A winner whose bag has no room for the box is sent it as a parcel, and the others get theirs in the bag")
+                .Given(ParcelsAreCounted)
+                .AndAsync(AStartedRaidOf_Async, 2)
                 .And(Player_sBagIsFull, 1)
                 .WhenAsync(TheBossDiesAsync)
-                .Then(TheRaidEnded_, EndStateType.Success)
-                .And(Player_Holds_Boxes_, 0, BoxesWon)
+                .Then(Player_Holds_Boxes_, 0, BoxesWon)
                 .And(Player_Holds_Boxes_, 1, (short)0)
+                .And(OnlyPlayer_WasSentABox, 1)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AMemberWhoLevelsPastTheRangeInsideStillWinsTheBox()
+        {
+            await new Spec("A member who started within the level range and levels past it during the raid wins the box, not the helper reward")
+                .GivenAsync(AStartedRaidOf_Async, 4)
+                .And(Player_IsLevel_, 3, (byte)50)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_Holds_Boxes_, 3, BoxesWon)
+                .And(Player_Holds_Certificates_, 3, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMemberWhoDropsOutAsTheTeamMovesInDoesNotStopTheRaid()
+        {
+            await new Spec("A member who drops out while the team is being moved in leaves the others to start the raid")
+                .Given(Player_DropsOutWhenTheFirstIsMovedIn, 1)
+                .AndAsync(ATeamOf_Async, 4)
+                .WhenAsync(TheLeaderStartsAsync)
+                .Then(Player_IsInTheFirstRoom, 0)
+                .And(Player_IsInTheFirstRoom, 2)
+                .And(Player_IsInTheFirstRoom, 3)
+                .ExecuteAsync();
+        }
+
+        private Mock<IParcelPostService>? _parcels;
+
+        private void ParcelsAreCounted()
+        {
+            _parcels = World.Freeze<Mock<IParcelPostService>>();
+            World.UseReal<IItemDeliveryService, ItemDeliveryService>();
+        }
+
+        private void OnlyPlayer_WasSentABox(int player)
+        {
+            var id = _players[player].Character.CharacterId;
+            _parcels.NotNull().Verify(p => p.SendAsync(It.Is<PlayerComponentBundle>(c => c.CharacterId == id),
+                It.Is<IItemInstance>(i => i.ItemVNum == Box), BoxesWon), Times.Once);
+            _parcels.NotNull().Verify(p => p.SendAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>(), It.IsAny<short>()), Times.Once);
+        }
+
+        private void Player_DropsOutWhenTheFirstIsMovedIn(int player)
+        {
+            var moves = new Mock<IMapChangeService>();
+            moves.Setup(m => m.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()))
+                .Returns(async (ClientSession session, Guid map, int? x, int? y) =>
+                {
+                    if (_players[player].HasPlayerEntity)
+                    {
+                        await Player_DisconnectsAsync(player);
+                        Player_sCharacterIsGone(player);
+                    }
+
+                    await World.MapChangeService.ChangeMapInstanceAsync(session, map, x, y);
+                });
+            World.Inject(moves.Object);
+            CreateRaids();
+        }
+
+        private void Player_IsInTheFirstRoom(int player) =>
+            Assert.AreEqual(Run.Rooms.Values.First(), _players[player].Character.MapInstance.MapInstanceId);
 
         private void AnotherRaidsGateStandsAt__(int x, int y)
         {
