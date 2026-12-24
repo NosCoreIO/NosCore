@@ -282,7 +282,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var out_ = faller.Mark();
             await faller.SendAsync(new KillPacket());
-            await faller.ExpectSinceAsync<MsgiPacket>(out_, p => p.Message == Game18NConstString.FinishedLives, "the member out of lives");
+            await faller.ExpectSinceAsync<InfoiPacket>(out_, p => p.Message == Game18NConstString.FinishedLives, "the member out of lives");
             await BackOutsideAsync(faller, out_);
             Assert.IsTrue(await team.Leader.NoneSinceAsync<RaidmbfPacket>(marks[team.Leader], p => p.LivesLeft < WorldData.RaidTeamMinimum - 3,
                 TimeSpan.FromSeconds(2)), "a member sent home by their third fall costs the team only that fall");

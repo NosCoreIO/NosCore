@@ -414,7 +414,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             await new Spec("A player in a party cannot open a raid team, and keeps the seal")
                 .Given(Players_AreInAParty, new[] { 0, 1 })
                 .WhenAsync(Player_UsesTheSealAsync, 0)
-                .Then(Player_WasTold_, 0, Game18NConstString.LeavePartyToFormTeam)
+                .Then(Player_SeesTheRefusal_, 0, Game18NConstString.LeavePartyToFormTeam)
                 .And(Player_StillHasTheSeal, 0)
                 .ExecuteAsync();
         }
@@ -1263,7 +1263,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .AndAsync(Player_FallsAndStandsUpAsync, 2)
                 .AndAsync(Player_FallsAndStandsUpAsync, 2)
                 .WhenAsync(Player_FallsAsync, 2)
-                .Then(Player_WasTold_, 2, Game18NConstString.FinishedLives)
+                .Then(Player_WasInformed_, 2, Game18NConstString.FinishedLives)
                 .And(Player_IsNotInTheTeam, 2)
                 .And(Player_IsOutOfTheRaidAndAlive, 2)
                 .And(TheRaidIsStillRunning)
@@ -2429,6 +2429,10 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private void Player_WasTold_(int player, Game18NConstString message) =>
             Assert.IsTrue(_players[player].LastPackets.OfType<MsgiPacket>().Any(s => s.Message == message));
 
+        private void Player_SeesTheRefusal_(int player, Game18NConstString message) =>
+            PacketAssert.AreEqual(_players[player].Character.GenerateSayi(SayColorType.Green, message),
+                _players[player].LastPackets.OfType<SayiPacket>().Last());
+
         private void Player_WasInformed_(int player, Game18NConstString message) =>
             Assert.IsTrue(_players[player].LastPackets.OfType<InfoiPacket>().Any(s => s.Message == message));
 
@@ -2593,8 +2597,19 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
             await Player_UsesTheSealAsync(0);
 
-            Player_WasTold_(0, Game18NConstString.AlreadyRaidLeader);
+            Player_SeesTheRefusal_(0, Game18NConstString.AlreadyRaidLeader);
             Assert.AreEqual(1, Leader.Character.Inventory.CountItem(Seal));
+        }
+
+        [TestMethod]
+        public async Task ATeamMemberCannotOpenARaidOfTheirOwn()
+        {
+            await new Spec("A member of a raid team who uses a seal is told so, and keeps the seal")
+                .GivenAsync(ATeamOf_Async, 2)
+                .WhenAsync(Player_UsesTheSealAsync, 1)
+                .Then(Player_SeesTheRefusal_, 1, Game18NConstString.AlreadyTeamMember)
+                .And(Player_StillHasTheSeal, 1)
+                .ExecuteAsync();
         }
 
         [TestMethod]

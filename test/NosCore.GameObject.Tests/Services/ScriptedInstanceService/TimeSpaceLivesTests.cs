@@ -344,6 +344,20 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task AtTheFloorThePlayerIsToldDignityIsAtItsMinimum()
+        {
+            await new Spec("Giving up with no dignity left to lose says it is at its minimum")
+                .GivenAsync(ATimeSpaceWith_Lives, (byte)2)
+                .And(ThePlayerHas_Dignity, (short)-1000)
+                .And(ThePlayerIsLevel_, (byte)70)
+                .AndAsync(TheRunHasStarted)
+                .WhenAsync(ThePlayerLeaves)
+                .Then(ThePlayerShouldHave_Dignity, (short)-1000)
+                .And(ThePlayerShouldBeToldDignityIsAtItsMinimum)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ARunOutOfTimeScoresNothingAndFails()
         {
             await new Spec("When the clock runs out the score is all zeros and the run fails for each player inside")
@@ -800,6 +814,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             Assert.AreEqual(dignity, _session.Character.Dignity);
         }
+
+        private void ThePlayerShouldBeToldDignityIsAtItsMinimum() =>
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.DignityMinimum),
+                _session.LastPackets.OfType<SayiPacket>().Single(s => s.Message == Game18NConstString.DignityMinimum));
 
         private void ThePlayerShouldBeToldTheDignityChangedBy_(int change)
         {

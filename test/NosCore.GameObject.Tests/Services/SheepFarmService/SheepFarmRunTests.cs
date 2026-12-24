@@ -140,6 +140,21 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         }
 
         [TestMethod]
+        public async Task ARaidTeamMemberCannotSignUp()
+        {
+            await new Spec("A player in a raid team is refused and stays out of the farm")
+                .GivenAsync(TheSignUpOpensAsync)
+                .And(_IsInARaidTeam, _hunter)
+                .AndAsync(_SignsUpAsync, _hunter)
+                .AndAsync(_SignsUpAsync, _other)
+                .WhenAsync(TheSignUpClosesAsync)
+                .Then(_ShouldBeTold_, _hunter, Game18NConstString.YouCantRegisterWhileYoureOnRaid)
+                .And(_ShouldNotBeAHunter, _hunter)
+                .And(_ShouldBeAHunter, _other)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task WithdrawingClosesTheWaitAndKeepsThePlayerOut()
         {
             await new Spec("A player who withdraws is told so and is not taken to the farm")
@@ -271,6 +286,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
                 .And(_ShouldBeDown, _other)
                 .And(_ShouldHaveLostTheirBuffs, _other)
                 .And(_ShouldBeToldTheyStandUpInTwentySeconds, _other)
+                .And(_ShouldBeTold_, _hunter, Game18NConstString.TheEnemyIsAlreadyDefeated)
                 .And(TheFarmShouldSee_FallTo_, _other, _hunter)
                 .And(TheFarmShouldSee_Ranked_With_SheepAnd_Kills, _other, -20, 0, 0)
                 .And(TheFarmShouldSee_Ranked_With_SheepAnd_Kills, _hunter, 20, 0, 1)
@@ -502,6 +518,8 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
             await _service.CatchAsync(session, VisualType.Monster, _sheep.VisualId);
             await Task.Delay(100);
         }
+
+        private void _IsInARaidTeam(ClientSession session) => session.Character.Group.Raid = new ScriptedInstance();
 
         private async Task _CatchesTheSheepAsync(ClientSession session)
         {

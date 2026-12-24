@@ -23,6 +23,8 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
         IClock clock,
         ISessionRegistry sessionRegistry)
     {
+        public static readonly Duration Period = Duration.FromMinutes(1);
+
         [UsedImplicitly]
         public Task Handle(RemoveTimeoutStaticBonusesMessage _)
         {
@@ -30,6 +32,7 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
             return sessionRegistry.ForEachPlayerAsync(async session =>
             {
                 var character = session.Character;
+                await session.SendPacketsAsync(character.GenerateLastHoursWarnings(now, Period));
                 var expired = character.StaticBonusList.Where(s => s.DateEnd != null && s.DateEnd < now).ToList();
                 if (expired.Count == 0)
                 {

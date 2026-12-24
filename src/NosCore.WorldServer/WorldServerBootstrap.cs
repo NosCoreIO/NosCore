@@ -254,7 +254,7 @@ namespace NosCore.WorldServer
                     services.AddRecurringMessage<SaveAllSessionsMessage>(TimeSpan.FromMinutes(5));
                     services.AddRecurringMessage<FlushPlayerActionLogMessage>(TimeSpan.FromSeconds(10));
                     services.AddRecurringMessage<RemindTimedItemsMessage>(TimeSpan.FromMinutes(10));
-                    services.AddRecurringMessage<RemoveTimeoutStaticBonusesMessage>(TimeSpan.FromMinutes(5));
+                    services.AddRecurringMessage<RemoveTimeoutStaticBonusesMessage>(RemoveTimeoutStaticBonusesHandler.Period.ToTimeSpan());
                     services.AddRecurringMessage<RemoveExpiredItemsMessage>(TimeSpan.FromMinutes(1));
                     services.AddRecurringMessage<RefreshMinilandPointsMessage>(TimeSpan.FromMinutes(1));
                     services.AddRecurringMessage<TickLandOfLifeMessage>(TimeSpan.FromMinutes(1));

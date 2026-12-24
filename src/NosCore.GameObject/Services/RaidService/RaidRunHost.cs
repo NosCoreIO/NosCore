@@ -228,8 +228,8 @@ namespace NosCore.GameObject.Services.RaidService
             }
 
             run.StoodUp(player.CharacterId);
-            await MessageAsync(session, Game18NConstString.FinishedLives);
             await raidTeams.RemoveAsync(session, team, Game18NConstString.PlayerHasLeftTeam, true);
+            await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.FinishedLives));
         }
 
         private async Task ReviveDueAsync(ScriptedInstanceRun run)

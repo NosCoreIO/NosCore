@@ -73,7 +73,7 @@ namespace NosCore.GameObject.Services.RaidService
             var character = leader.Character;
             if (character.Group.Raid != null)
             {
-                await MessageAsync(leader, InRaidRefusal(character));
+                await RefuseSealAsync(leader, InRaidRefusal(character));
                 return;
             }
 
@@ -118,7 +118,7 @@ namespace NosCore.GameObject.Services.RaidService
 
             if (refusal != null)
             {
-                await MessageAsync(leader, refusal.Value);
+                await RefuseSealAsync(leader, refusal.Value);
                 return;
             }
 
@@ -141,7 +141,10 @@ namespace NosCore.GameObject.Services.RaidService
         }
 
         private static Game18NConstString InRaidRefusal(PlayerComponentBundle character) =>
-            character.Group.LeaderId == character.CharacterId ? Game18NConstString.AlreadyRaidLeader : Game18NConstString.AlreadyInRaid;
+            character.Group.LeaderId == character.CharacterId ? Game18NConstString.AlreadyRaidLeader : Game18NConstString.AlreadyTeamMember;
+
+        private static Task RefuseSealAsync(ClientSession session, Game18NConstString refusal) =>
+            session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Green, refusal));
 
         // The client remembers its last team and invites each member itself once told to.
         public Task ReinviteAsync(ClientSession leader)
