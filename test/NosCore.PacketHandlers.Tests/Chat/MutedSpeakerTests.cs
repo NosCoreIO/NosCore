@@ -9,6 +9,8 @@ using Moq;
 using NodaTime;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Interaction;
+using NosCore.Data.WebApi;
+using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
@@ -16,8 +18,10 @@ using NosCore.Data.Enumerations.Group;
 using NosCore.PacketHandlers.Chat;
 using NosCore.PacketHandlers.Family;
 using NosCore.PacketHandlers.Group;
+using NosCore.PacketHandlers.Parcel;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.ClientPackets.Commands;
+using NosCore.Packets.ClientPackets.Parcel;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Tests.Shared;
@@ -26,6 +30,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 using NosCore.GameObject.Services.FamilyService;
+using NosCore.GameObject.Services.MailService;
 
 namespace NosCore.PacketHandlers.Tests.Chat
 {
@@ -130,6 +135,24 @@ namespace NosCore.PacketHandlers.Tests.Chat
 
             Assert.IsFalse(_listener.LastPackets.Any());
             World.PubSubHub.Verify(s => s.SendMessageAsync(It.IsAny<IMessage>()), Times.Never);
+            IsToldTheMinutesLeft(30);
+        }
+
+        [TestMethod]
+        public async Task AMutedPlayerCannotSendANote()
+        {
+            World.UseReal<INoteService, NoteService>();
+            await MuteAsync(30);
+
+            await World.Create<PstClientPacketHandler>().ExecuteAsync(new PstClientPacket
+            {
+                ActionType = PostActionType.Send,
+                ReceiverName = _listener.Character.Name,
+                Title = "hello",
+                Text = "hello"
+            }, _speaker);
+
+            World.Freeze<Mock<IMailHub>>().Verify(s => s.SendMailAsync(It.IsAny<MailRequest>()), Times.Never);
             IsToldTheMinutesLeft(30);
         }
 

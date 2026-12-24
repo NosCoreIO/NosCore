@@ -5830,6 +5830,7 @@ master or moderator gives one with `$Mute <character> <minutes> [reason]` and li
 - [ ] Whisper a second player, talk in party chat, family chat and to a friend from the
       messenger, and shout to the family as its head: each time the red "Remaining punishment"
       line shows and nobody receives the words
+- [ ] Send a note from the postbox: the red line shows, "Note has been sent." does not, and no note arrives
 - [ ] Set `DateEnd` to the past: the next line is said normally
 - [ ] Mute again, then `$Unmute <second character>`: the next line is said normally
 
