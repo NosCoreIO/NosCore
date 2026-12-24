@@ -21,7 +21,7 @@ public sealed class CardStatTotals
     public int HitRate, HitRateMelee, HitRateRanged, HitRatePercent, Concentration, ConcentrationPercent, Dodge, DodgeMelee, DodgeRanged, DodgePercent, Morale;
     public int AttackLevel, DefenceLevel;
     public bool DefenceNullified, MeleeDefenceNullified, RangedDefenceNullified, MagicDefenceNullified;
-    public bool CannotDodge, PhysicalAttacksMiss, DefenceLevelNullified, CannotDie, CannotKill, KeepsHp, Hidden;
+    public bool CannotDodge, PhysicalAttacksMiss, DefenceLevelNullified, CannotDie, CannotKill, KeepsHp, HpLocked, Hidden;
     public int NoCloseRangePenalty;
     public int HiddenTargetDamage, HiddenAttackerDamageTaken;
     public int MoraleLocked, IgnoresEnemyMorale;

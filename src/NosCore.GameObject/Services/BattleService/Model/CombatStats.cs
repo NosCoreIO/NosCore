@@ -157,6 +157,8 @@ public readonly record struct CombatStats(
     bool CannotDie = false,
     // Types 57/41 and 62/11: blows land but take no HP.
     bool KeepsHp = false,
+    // Type 36/21: the same, but a blow still shows its damage, as packet traces show on a sleeping Ginseng.
+    bool HpLocked = false,
     bool CannotKill = false,
     // Type 53 subtype 41: the most one of this entity's hits can deal.
     int? DamageCap = null,

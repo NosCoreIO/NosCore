@@ -20,4 +20,8 @@ public interface IMonsterModeService
     Task TakeLookAsync(MonsterComponentBundle monster);
 
     Task DropLookAsync(MonsterComponentBundle monster);
+
+    // The death of a Ginseng Pot (291) reaches the monsters of the given kind on its map a moment later. Once as
+    // many have reached one as its mode asks for, it leaves its mode: Ginseng (284) wakes at the seventh.
+    Task CallAfterDeathAsync(MonsterComponentBundle fallen, short vnum);
 }

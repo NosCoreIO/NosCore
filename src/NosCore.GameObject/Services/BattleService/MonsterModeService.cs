@@ -4,10 +4,12 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.SpeedCalculationService;
@@ -73,6 +75,43 @@ public sealed class MonsterModeService(INpcCombatCatalog catalog, IBuffService b
     public Task DropLookAsync(MonsterComponentBundle monster) => ShowAsync(monster, 0, NoLook);
 
     private const int NoLook = -1;
+
+    private const int CalledEffect = 9;
+
+    // The packet traces show the effect 0.6 to 1 second after the death.
+    private static readonly TimeSpan AfterDeath = TimeSpan.FromMilliseconds(800);
+
+    public async Task CallAfterDeathAsync(MonsterComponentBundle fallen, short vnum)
+    {
+        var map = fallen.MapInstance;
+        try
+        {
+            await Task.Delay(AfterDeath, map.Time);
+            await map.Executor.RunAsync(() => CallAsync(map, vnum));
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
+    private async Task CallAsync(MapInstance map, short vnum)
+    {
+        foreach (var monster in map.EnumerateMonsters())
+        {
+            if (monster is not { IsAlive: true, Morph: not 0 } || monster.VNum != vnum)
+            {
+                continue;
+            }
+
+            var called = monster;
+            called.ModeCalls++;
+            await map.SendPacketAsync(called.GenerateEff(CalledEffect));
+            if (called.ModeCalls >= called.NpcMonster.RangeThreshold)
+            {
+                await DropLookAsync(called);
+            }
+        }
+    }
 
     private Task ShowAsync(MonsterComponentBundle monster, short morph, int look)
     {

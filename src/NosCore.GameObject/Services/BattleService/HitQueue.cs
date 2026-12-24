@@ -239,11 +239,11 @@ public sealed class HitQueue(
 
         var critical = damage.HitMode == SuPacketHitMode.CriticalAttack;
 
-        // The client draws a blocked blow as a miss; the line still carries what it would have dealt.
-        var blocked = defenderStats.KeepsHp && !debuffOnly && damage.HitMode != SuPacketHitMode.Miss && damage.Damage > 0;
+        // The client draws a blow that KeepsHp blocks as a miss; the line still carries what it would have dealt.
+        var blocked = (defenderStats.KeepsHp || defenderStats.HpLocked) && !debuffOnly && damage.HitMode != SuPacketHitMode.Miss && damage.Damage > 0;
         if (blocked)
         {
-            damage = damage with { HitMode = SuPacketHitMode.Miss, OnyxDragon = false };
+            damage = damage with { HitMode = defenderStats.KeepsHp ? SuPacketHitMode.Miss : damage.HitMode, OnyxDragon = false };
         }
 
         var powers = debuffOnly || damage.HitMode == SuPacketHitMode.Miss ? RunePowerHit.None : runePowers.Roll(request.Origin);
