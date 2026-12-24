@@ -445,6 +445,12 @@ same damage means only one of the two is being read.
 - [ ] Every hit on a Broken Seal takes a 30th of its bar, on a Guardian Stone a 50th
 - [ ] An ordinary Red Jelly outside Moritius still takes the damage you deal
 
+### Effects that grow with level
+
+- [ ] As a level 90 character, give a level 20 pet or party member an attack buff that grows with the
+      level: their hits rise by the value times 90, not times 20
+- [ ] A low monster's weakening effect takes little from a level 90 character
+
 ### Missing a monster
 
 - [ ] With a melee or ranged skill, hit a monster of your level or below whose dodge is under your hit

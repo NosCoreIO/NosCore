@@ -69,32 +69,13 @@ public sealed class SkillResolver : ISkillResolver
         var offset = (int)rank - (int)SpPartnerRank.F;
         var tenths = (int)Math.Round(_partnerSkillMultiplier.GetMultiplier((byte)rank) * 10);
         return bCards.Select(b =>
-            IsRanked(b) ? Copy(b, b.FirstData, b.SecondData + offset, b.IsLevelScaled)
-            : IsRankScaled(b) ? Copy(b, ScaleByRank(b.FirstData, IsFirstRankScaled(b)), ScaleByRank(b.SecondData, b.IsSecondLevelScaled),
+            IsRanked(b) ? b.WithValues(b.FirstData, b.SecondData + offset, b.IsLevelScaled)
+            : IsRankScaled(b) ? b.WithValues(ScaleByRank(b.FirstData, IsFirstRankScaled(b)), ScaleByRank(b.SecondData, b.IsSecondLevelScaled),
                 b.IsLevelScaled && b.IsLevelDivided)
             : b).ToList();
 
         int ScaleByRank(int value, bool scaled) => scaled ? value * tenths / 10 : value;
     }
-
-    private static BCardDto Copy(BCardDto bCard, int firstData, int secondData, bool isLevelScaled) => new()
-    {
-        BCardId = bCard.BCardId,
-        SkillVNum = bCard.SkillVNum,
-        Type = bCard.Type,
-        SubType = bCard.SubType,
-        FirstData = firstData,
-        SecondData = secondData,
-        ThirdData = bCard.ThirdData,
-        CastType = bCard.CastType,
-        IsLevelScaled = isLevelScaled,
-        IsLevelDivided = bCard.IsLevelDivided,
-        AppliesToCaster = bCard.AppliesToCaster,
-        Chance = bCard.Chance,
-        IsSideEffect = bCard.IsSideEffect,
-        Slot = bCard.Slot,
-        Recipient = bCard.Recipient
-    };
 
     private static bool IsRanked(BCardDto bCard) =>
         bCard.Effect().NamesCard() && bCard.SecondData is >= FirstRankedCard and <= LastRankedCard;

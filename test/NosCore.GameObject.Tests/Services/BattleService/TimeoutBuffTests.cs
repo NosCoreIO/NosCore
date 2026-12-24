@@ -91,6 +91,30 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(true, false, 5, 300)]
+        [DataRow(true, true, 20, 3)]
+        [DataRow(false, false, 5, 5)]
+        public async Task ACardsValuesFollowTheLevelOfWhoeverGaveIt(bool scaled, bool divided, int value, int expected)
+        {
+            var line = new BCardDto { FirstData = value, IsLevelScaled = scaled, IsLevelDivided = divided };
+            var caster = new MonsterComponentBundle(_world.Exclusive(w => w.Create(new NpcDataComponent { Level = 60 })), _world);
+
+            await _service.ApplyAsync(_target, FirstCard, [line], caster);
+
+            var held = _service.GetActiveBuffs(_target).Single().BCards.Single();
+            Assert.AreEqual(expected, BattleStatsProvider.ScaleByLevel(held, 20));
+        }
+
+        [TestMethod]
+        public async Task ACardNobodyGaveFollowsItsBearersLevel()
+        {
+            await _service.ApplyAsync(_target, FirstCard, [new BCardDto { FirstData = 5, IsLevelScaled = true }], null);
+
+            var held = _service.GetActiveBuffs(_target).Single().BCards.Single();
+            Assert.AreEqual(100, BattleStatsProvider.ScaleByLevel(held, 20));
+        }
+
+        [TestMethod]
         public async Task AFailedRollLeavesNoFollowUp()
         {
             RollGives(30);

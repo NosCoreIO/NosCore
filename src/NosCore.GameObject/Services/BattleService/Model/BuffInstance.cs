@@ -74,7 +74,7 @@ public sealed record BuffInstance(
 
     public long DamageTaken { get; init; }
 
-    // Kept apart from Caster: the amounts that scale with it are still due after the caster is gone.
+    // Kept apart from Caster: the client is still shown it after the caster is gone.
     public byte? CasterLevel { get; init; }
 
     public byte Level { get; init; }

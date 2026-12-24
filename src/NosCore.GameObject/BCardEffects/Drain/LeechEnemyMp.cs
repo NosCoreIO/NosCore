@@ -26,5 +26,5 @@ public sealed class LeechEnemyMp : IBCardDrainEffect, IBCardPulseEffect
 
     public static void Apply(in BCardPulseContext context) =>
         context.Totals.DrainedMp += context.Totals.Successes(context.Times, context.Card.FirstData)
-            * BattleStatsProvider.ScaleSecondByLevel(context.Card, context.Buff.CasterLevel ?? context.Totals.Bearer.Level);
+            * BattleStatsProvider.ScaleSecondByLevel(context.Card, context.Totals.Bearer.Level);
 }

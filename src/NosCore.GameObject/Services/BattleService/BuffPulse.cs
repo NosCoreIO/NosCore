@@ -46,7 +46,7 @@ public sealed class BuffPulse(IBuffService buffService, ICardCatalog cardCatalog
                 var effect = bCard.Effect();
                 if (effect == BCardEffect.AreaDamageEachSecond)
                 {
-                    var damage = BattleStatsProvider.ScaleSecondByLevel(bCard, buff.CasterLevel ?? bearer.Level);
+                    var damage = BattleStatsProvider.ScaleSecondByLevel(bCard, bearer.Level);
                     foreach (var target in targetResolver.ResolveAround(bearer, map, bCard.FirstData))
                     {
                         var hp = Math.Max(Math.Min(1, target.Hp), target.Hp - damage);
@@ -137,7 +137,7 @@ public sealed class BuffPulse(IBuffService buffService, ICardCatalog cardCatalog
                 var effect = bCard.Effect();
                 if (BCardVitals.TryGet(effect, out var vital))
                 {
-                    tally.Add(vital, bCard, times, target, buff, oneOff);
+                    tally.Add(vital, bCard, times, target, oneOff);
                     return;
                 }
 
