@@ -76,7 +76,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public (short Goal, short Left) LeversOf(int room)
         {
             var levers = _rooms[room].Buttons.Values.Where(CountsTowardsObjective).ToList();
-            return ((short)levers.Count, (short)levers.Count(b => !b.IsOn));
+            return ((short)levers.Count, (short)levers.Count(b => b.TimesSwitchedOn == 0));
         }
 
         internal bool CountsTowardsObjective(MapButton button) =>
@@ -131,13 +131,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 if (room == null || IsOver
                     || (_clockEndsAt is { } endsAt && _clockPausedAt == null && _clock.GetCurrentInstant() >= endsAt)
                     || !_rooms[room.Value].Buttons.TryGetValue(button, out var used)
-                    || (used.IsOn && !used.Toggles))
+                    || !used.CanBeUsed)
                 {
                     return;
                 }
 
                 used.IsOn = !used.IsOn;
-                if (used.IsOn)
+                var turnedBack = used.TurnsBack && used.TimesSwitchedOn > 0;
+                if (used.IsOn && !turnedBack)
                 {
                     used.TimesSwitchedOn++;
                     if (used.Kind != ButtonKind.Decoy)
@@ -165,6 +166,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
                     await mapInstance.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.LeverHasBeenPulled));
                 }));
+                if (turnedBack)
+                {
+                    TurnDoorsOf(used, room.Value);
+                    return;
+                }
+
                 if (CountsTowardsObjective(used))
                 {
                     LockerChangedLater(room.Value);
@@ -174,8 +181,35 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     }
                 }
 
+                PulledLever = used.TurnsBack ? used : null;
                 await CallScriptAsync(run => _script.OnButtonUsed(run, room.Value, button));
+                PulledLever = null;
             });
+        }
+
+        internal bool LeversTurnBack => _host.LeversTurnBack;
+
+        // The lever whose first pull the script is answering.
+        internal MapButton? PulledLever { get; private set; }
+
+        private void TurnDoorsOf(MapButton lever, int room)
+        {
+            foreach (var (from, to) in lever.OpenedDoors)
+            {
+                if (lever.IsOn)
+                {
+                    UnlockPortal(from, to);
+                }
+                else
+                {
+                    LockPortal(from, to);
+                }
+            }
+
+            if (lever.OpenedDoors.Count > 0)
+            {
+                Message(room, lever.IsOn ? Game18NConstString.ADoorHasOpened : Game18NConstString.DoorIsLocked);
+            }
         }
     }
 }

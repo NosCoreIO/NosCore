@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Collections.Generic;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Entities;
@@ -30,6 +31,9 @@ namespace NosCore.GameObject.Map
 
         public bool Toggles { get; init; }
 
+        // Each pull after the first only closes or reopens the doors the first one opened.
+        public bool TurnsBack { get; init; }
+
         public ButtonKind Kind { get; init; }
 
         public bool IsOn { get; set; }
@@ -38,6 +42,11 @@ namespace NosCore.GameObject.Map
         public DelayPacketType BarType => Kind == ButtonKind.Key ? DelayPacketType.OpeningBox : DelayPacketType.Button;
 
         public int TimesSwitchedOn { get; set; }
+
+        public bool CanBeUsed => !IsOn || Toggles || TurnsBack;
+
+        // The rooms each door this button opened leads from and to.
+        public HashSet<(int From, int To)> OpenedDoors { get; } = [];
 
         public InPacket GenerateIn()
         {

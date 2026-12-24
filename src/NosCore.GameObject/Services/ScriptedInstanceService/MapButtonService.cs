@@ -35,7 +35,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return true;
             }
 
-            if (button.IsOn && !button.Toggles)
+            if (!button.CanBeUsed)
             {
                 if (button.Kind == ButtonKind.Sculpture)
                 {
@@ -72,7 +72,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             if (!character.TryCompleteDelay(button.BarType, button, clock.GetCurrentInstant()))
             {
-                if (button.BarType == DelayPacketType.Button && (!button.IsOn || button.Toggles))
+                if (button.BarType == DelayPacketType.Button && button.CanBeUsed)
                 {
                     await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ThisObjectHasNotBeenUsedYet));
                 }
