@@ -48,7 +48,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | 2 | WeaponAndDefence | Picks the attack (melee, ranged or magic) and the defence it meets from the skill's type. | Class, MinHit, MaxHit, HitRate, CriticalChance, CriticalRate, MeleeUpgrade, MinDistance, MaxDistance, DistanceRate, DistanceCriticalChance, DistanceCriticalRate, RangedUpgrade, Defence, DistanceDefence, MagicDefence, DefenceDodge, DistanceDefenceDodge, WeaponMinHit, WeaponMaxHit, WeaponMinDistance, WeaponMaxDistance, MinMagic, MaxMagic, skill.Type, skill.UsesSecondaryWeapon |
 | 3 | IgnoredDefence | Takes the ignored percentage off the defence. | DefenceIgnoredChance, skill.DefenceIgnoredPercent |
 | 4 | MonsterMiss | Melee and ranged skills can miss, and always do when the attacker cannot hit: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge and one level against the other. | Level, GuaranteedHitChance, GuaranteedDodgeChance, CannotDodge, PhysicalAttacksMiss, skill.Type |
-| 5 | MonsterAttackRoll | Rolls the attack and adds the skill's own attack. | SkillAttack |
+| 5 | MonsterAttackRoll | Rolls the attack and adds the skill's own attack. A monster's skill of another kind than its basic attack uses 30% of the roll. | SkillAttack, OwnAttackKind |
 | 6 | AttackSurge | Raises the attack by each percentage whose chance rolls. | AttackPowerChance |
 | 7 | AttackLevelDifference | Adds the attacker's level and morale to its attack and takes off the target's, so the elemental share follows them too. | Level, Morale, IgnoresEnemyMorale |
 | 8 | MonsterUpgradeLead | Whichever side is ahead on upgrades gets the bonus: the monster's attack or the target's defence. | DefenceUpgrade |

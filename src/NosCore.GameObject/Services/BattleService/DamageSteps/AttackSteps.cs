@@ -60,13 +60,21 @@ public sealed class AttackBonuses : IDamageStep
             + DamageModifiers.RaceAttackBonus(roll.Attacker, roll.Defender);
 }
 
-[Description("Rolls the attack and adds the skill's own attack.")]
+[Description("Rolls the attack and adds the skill's own attack. A monster's skill of another kind than its basic attack uses 30% of the roll.")]
 public sealed class MonsterAttackRoll(IRandomProvider random) : IDamageStep
 {
+    private const int OtherKindAttackPercent = 30;
+
     public void Apply(DamageRoll roll)
     {
         var (min, max) = (roll.Profile.MainMinDmg, roll.Profile.MainMaxDmg);
-        roll.Attack = (max <= min ? Math.Max(0, min) : random.Next(min, max + 1)) + roll.Attacker.SkillAttack.Of(roll.Profile.Kind);
+        var attack = max <= min ? Math.Max(0, min) : random.Next(min, max + 1);
+        if (roll.Attacker.OwnAttackKind is { } own && own != roll.Profile.Kind)
+        {
+            attack = attack * OtherKindAttackPercent / 100;
+        }
+
+        roll.Attack = attack + roll.Attacker.SkillAttack.Of(roll.Profile.Kind);
     }
 }
 
