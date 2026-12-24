@@ -26,6 +26,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class CoupleTests
     {
+        private const int CoupleEffect = 881;
+
         private static async Task MarryAsync(Player one, Player other)
         {
             await using var context = Harness.Database.CreateContext();
@@ -83,6 +85,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.ExpectSinceAsync(aliceSeen, Couple(true), "Alice's couple buff");
             await bob.ExpectSinceAsync(bobSeen, Couple(true), "Bob's couple buff");
+            foreach (var spouse in new[] { alice, bob })
+            {
+                await alice.ExpectSinceAsync<EffectPacket>(aliceSeen, p => p.VisualEntityId == spouse.CharacterId && p.Id == CoupleEffect,
+                    "the couple effect on each of them");
+            }
         }
 
         [TestMethod]

@@ -19,6 +19,7 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.ActProgressService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.PenaltyService;
@@ -43,6 +44,7 @@ namespace NosCore.GameObject.Services.CharacterService
 
     public class CharacterListService(IDao<CharacterDto, long> characterDao, IDao<MateDto, long> mateDao,
             IDao<InventoryItemInstanceDto, Guid> inventoryItemInstanceDao, IDao<IItemInstanceDto?, Guid> itemInstanceDao,
+            IDao<CompletedTimeSpaceDto, Guid> completedTimeSpaceDao, IActProgressService actProgressService,
             IItemGenerationService itemProvider, IOptions<WorldConfiguration> configuration)
         : ICharacterListService
     {
@@ -64,7 +66,9 @@ namespace NosCore.GameObject.Services.CharacterService
                     .ToList();
                 petlist.AddRange(Enumerable.Repeat<short?>(null, PetListLength - petlist.Count));
 
-                // 1 1 before long string of -1.-1 = act completion
+                var completedTimeSpaces = (await completedTimeSpaceDao.Where(s => s.CharacterId == character.CharacterId).ToListAsync())
+                    .Select(s => s.TimeSpaceId).ToHashSet();
+                var progress = actProgressService.GenerateRsfi(completedTimeSpaces);
                 await session.SendPacketAsync(new ClistPacket
                 {
                     Slot = character.Slot,
@@ -92,8 +96,8 @@ namespace NosCore.GameObject.Services.CharacterService
                         equipment.GetValueOrDefault(EquipmentType.MiniPet)?.LookVNum()
                     },
                     JobLevel = character.JobLevel,
-                    QuestCompletion = 1,
-                    QuestPart = 1,
+                    QuestCompletion = progress.Act,
+                    QuestPart = progress.ActPart,
                     Pets = petlist,
                     Design = equipment.GetValueOrDefault(EquipmentType.Hat) is { Item.IsColored: true } hat ? hat.Design : 0,
                     Rename = character.ShouldRename

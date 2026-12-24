@@ -10,8 +10,11 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
+using NosCore.Data.Enumerations.Group;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Systems;
+using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Shared.Enumerations;
@@ -151,6 +154,42 @@ namespace NosCore.GameObject.Tests.Ecs.Systems
             World.Clock.Advance(Duration.FromMilliseconds(1));
             Assert.AreEqual(1, TakeDue().Count(p => p.EffectType == VisualType.Player));
         }
+
+        [TestMethod]
+        public async Task SpousesInOneGroupShowItEveryFiveSeconds()
+        {
+            var (spouse, other) = (await World.CreateSessionAsync(), await World.CreateSessionAsync());
+            var friend = await World.CreateSessionAsync();
+            spouse.Character.SpouseId = other.Character.CharacterId;
+            other.Character.SpouseId = spouse.Character.CharacterId;
+            var group = new Group(GroupType.Group, World.SessionGroupFactory);
+            foreach (var session in new[] { spouse, other, friend })
+            {
+                session.Character.MapInstance = _map;
+                session.Character.JoinGroup(group);
+            }
+
+            CollectionAssert.AreEquivalent(new[] { spouse.Character.CharacterId, other.Character.CharacterId }, CoupleEffects());
+
+            World.Clock.Advance(Duration.FromMilliseconds(4999));
+            Assert.AreEqual(0, CoupleEffects().Length);
+
+            World.Clock.Advance(Duration.FromMilliseconds(1));
+            Assert.AreEqual(2, CoupleEffects().Length);
+        }
+
+        [TestMethod]
+        public async Task SpousesWhoAreNotGroupedShowNothing()
+        {
+            var (spouse, other) = (await World.CreateSessionAsync(), await World.CreateSessionAsync());
+            spouse.Character.SpouseId = other.Character.CharacterId;
+            spouse.Character.MapInstance = _map;
+            other.Character.MapInstance = _map;
+
+            Assert.AreEqual(0, CoupleEffects().Length);
+        }
+
+        private long[] CoupleEffects() => TakeDue().Where(p => p.Id == AmbientEffectSystem.CoupleEffect).Select(p => p.VisualEntityId).ToArray();
 
         private List<EffectPacket> TakeDue()
         {
