@@ -54,7 +54,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         byte? casterLevel, int overrideDuration = -1)
     {
         var buffs = target.BuffState();
-        if (buffs == null || HoldsAStrongerBadCard(buffs, card))
+        if (buffs == null || HoldsAStrongerCard(buffs, card))
         {
             return;
         }
@@ -688,9 +688,9 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
     private static BuffType ClassifyBuffType(CardDto card) => card.BuffType;
 
-    private bool HoldsAStrongerBadCard(ConcurrentDictionary<short, BuffInstance> buffs, CardDto card)
+    private bool HoldsAStrongerCard(ConcurrentDictionary<short, BuffInstance> buffs, CardDto card)
     {
-        if (card.GroupId == 0 || card.BuffType != BuffType.Bad)
+        if (card.GroupId == 0 || card.BuffType == BuffType.Neutral)
         {
             return false;
         }

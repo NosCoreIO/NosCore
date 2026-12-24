@@ -2018,6 +2018,8 @@ A card's 2ST effects start only once its Delay (TIME c2, tenths of a second) has
       Flame Poison be put on you repeatedly: it lands on about two attempts in five instead of
       every one, and a weaker card of the same family is resisted the same way
 - [ ] Each time a player resists a bad card, they read so in white in the chat
+- [ ] `$Buff 153` (Wolf Spirit), then `$Buff 75` (Wind Walker, the weaker card of the same family): Wolf Spirit
+      stays and nothing is said. The other way round Wolf Spirit takes the place of Wind Walker
 
 ### Costume attack and defence bonuses
 
