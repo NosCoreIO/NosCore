@@ -22,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
     // immunity (BCard 25/41: Mandra Ear Defenders, Antler Hat, Donkey Hat) is spared. The data
     // gives that immunity no chance, so it always holds.
     [UsedImplicitly]
-    public sealed class DeathBCardHandler(INpcCombatCatalog catalog, IHeldEffectService heldEffects)
+    public sealed class DeathBCardHandler(INpcCombatCatalog catalog, IHeldEffectService heldEffects, IBuffService buffService)
     {
         [UsedImplicitly]
         public async Task Handle(EntityDiedEvent evt)
@@ -45,7 +45,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
                             killer.Hp = Math.Max(1, killer.Hp - damage);
                             adjusted = true;
                             break;
-                        case BCardEffect.SpecialEffectsIncreaseKillerHp:
+                        case BCardEffect.SpecialEffectsIncreaseKillerHp when !buffService.BlocksHpRecovery(killer):
                             var heal = killer.MaxHp * bcard.FirstData / 100;
                             killer.Hp = Math.Min(killer.MaxHp, killer.Hp + heal);
                             adjusted = true;

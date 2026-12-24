@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
@@ -79,6 +80,20 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .Then(TheCharacterShouldHave_Hp_Mp_SpPoints, 1000, 100, 0)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ACardThatStopsHpRecoveryLeavesTheMpAndSpPoints()
+        {
+            await new Spec("Under a no-HP-recovery card a kill still gives back MP and SP points")
+                .Given(TheWeaponShellsRecover_Hp_Mp_SpPoints, 200, 50, 30)
+                .And(TheCharacterCannotRecoverHp)
+                .WhenAsync(TheCharacterKillsTheDander)
+                .Then(TheCharacterShouldHave_Hp_Mp_SpPoints, 500, 150, 30)
+                .ExecuteAsync();
+        }
+
+        private void TheCharacterCannotRecoverHp() => World.Freeze<Mock<IBuffService>>()
+            .Setup(b => b.HasEffect(It.IsAny<IAliveEntity>(), BCardEffect.TimeCircleSkillsDisableHpRecovery)).Returns(true);
 
         [TestMethod]
         public async Task KillingAPlayerGivesNothingBack()

@@ -67,7 +67,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 await buffService.RemoveBadAsync(character, item.RemovesDebuffsUpToLevel);
             }
 
-            await character.HealAsync(item.RestoresAllHp ? character.MaxHp : character.MaxHp * item.RestoresPercent / 100,
+            await character.HealAsync(buffService, item.RestoresAllHp ? character.MaxHp : character.MaxHp * item.RestoresPercent / 100,
                 item.RestoresAllMp ? character.MaxMp : character.MaxMp * item.RestoresPercent / 100);
         }
     }

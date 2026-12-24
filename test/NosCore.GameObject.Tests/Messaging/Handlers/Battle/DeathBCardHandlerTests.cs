@@ -129,7 +129,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             });
 
         private Task TheCharacterKillsTheMandra() =>
-            new DeathBCardHandler(_catalog.Object, Effects.Held(_buffs.Object, _equipment.Object, _passives.Object))
+            new DeathBCardHandler(_catalog.Object, Effects.Held(_buffs.Object, _equipment.Object, _passives.Object), _buffs.Object)
                 .Handle(new EntityDiedEvent(_map.EnumerateMonsters().Single(), _session.Character));
 
         private void TheCharacterShouldHave_Hp(int hp) => Assert.AreEqual(hp, _session.Character.Hp);

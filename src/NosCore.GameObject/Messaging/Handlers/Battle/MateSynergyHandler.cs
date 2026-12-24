@@ -76,7 +76,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
             {
                 var healed = await owner.OnMapAsync(() =>
                 {
-                    if (!owner.IsAlive || owner.Hp >= owner.MaxHp)
+                    if (!owner.IsAlive || owner.Hp >= owner.MaxHp || buffService.BlocksHpRecovery(owner))
                     {
                         return Task.FromResult(false);
                     }
@@ -107,7 +107,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
                 var mates = new List<Services.MateService.Mate>();
                 foreach (var mate in owner.Mates.Values.Where(m => m.IsTeamMember))
                 {
-                    if (mate.Entity is not { Hp: > 0 } entity || entity.Hp >= entity.MaxHp)
+                    if (mate.Entity is not { Hp: > 0 } entity || entity.Hp >= entity.MaxHp
+                        || buffService.BlocksHpRecovery(entity))
                     {
                         continue;
                     }

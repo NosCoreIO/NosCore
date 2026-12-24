@@ -10,8 +10,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Networking.ClientSession;
@@ -33,6 +36,7 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
         private ClientSession _session;
         private GameObject.Services.DigestionService.DigestionService _service;
         private DigestionState _digestion;
+        private IBuffService _buffs;
         private FailureCounter _failures;
 
         [TestInitialize]
@@ -45,6 +49,8 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
             _session.Character.IsSitting = true;
             _digestion = _session.Character.Digestion;
             _digestion.LastTick = World.Clock.GetCurrentInstant();
+            _buffs = World.Create<BuffService>();
+            World.Inject(_buffs);
             _service = World.Create<GameObject.Services.DigestionService.DigestionService>();
         }
 
@@ -274,6 +280,56 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
                 .And(TheMapShouldSeeAHealOf_, 140)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ACardThatStopsHpRecoveryLosesTheHpOfTheTickButNotItsMp()
+        {
+            await new Spec("Under a no-HP-recovery card a meal and a snack only give MP back")
+                .Given(CharacterHas_Hp_Mp, 100, 100)
+                .AndAsync(TheCharacterHolds_, BCardEffect.TimeCircleSkillsDisableHpRecovery)
+                .And(FoodOwes_Hp_MpPerTick, 140, 60)
+                .And(SnackOwes_Hp_MpPerTick, 50, 20)
+                .And(_SecondsPass, 2)
+                .WhenAsync(TheMapTicks)
+                .Then(HpShouldBe_, 100)
+                .And(MpShouldBe_, 180)
+                .And(NoHealShouldBeShown)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACardThatStopsMpRecoveryLosesTheMpOfTheTickButNotItsHp()
+        {
+            await new Spec("Under a no-MP-recovery card a meal only gives HP back")
+                .Given(CharacterHas_Hp_Mp, 100, 100)
+                .AndAsync(TheCharacterHolds_, BCardEffect.TimeCircleSkillsDisableMpRecovery)
+                .And(FoodOwes_Hp_MpPerTick, 140, 60)
+                .And(_SecondsPass, 2)
+                .WhenAsync(TheMapTicks)
+                .Then(HpShouldBe_, 240)
+                .And(MpShouldBe_, 100)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ThePetStillGetsItsShareWhileItsOwnerCannotRecover()
+        {
+            await new Spec("A no-HP/MP-recovery card on the eater does not keep the pet from the snack")
+                .Given(CharacterHas_Hp_Mp, 100, 100)
+                .AndAsync(ATeamPetWithHp_OutOf_, 400, 1000)
+                .AndAsync(TheCharacterHolds_, BCardEffect.SummonedMonsterAttackNoHpMpRecovery)
+                .And(SnackOwes_Hp_MpPerTick, 50, 20)
+                .And(_SecondsPass, 2)
+                .WhenAsync(TheMapTicks)
+                .Then(HpShouldBe_, 100)
+                .And(MpShouldBe_, 100)
+                .And(ThePetShouldHaveHp_, 450)
+                .ExecuteAsync();
+        }
+
+        private Task TheCharacterHolds_(BCardEffect effect) =>
+            _buffs.ApplyAsync(_session.Character, new CardDto { CardId = 1, Duration = 600 },
+                [new BCardDto { Type = effect.Type(), SubType = effect.SubType() }], null);
 
         private Mate _pet;
 

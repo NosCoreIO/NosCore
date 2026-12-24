@@ -124,9 +124,9 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
             return 0;
         }
 
-        hpGain = vitals.BlocksHpRecovery(target) ? 0 : hpGain;
+        hpGain = buffService.BlocksHpRecovery(target) ? 0 : hpGain;
         hpLoss = buffService.KeepsHp(target) ? 0 : hpLoss;
-        mpGain = vitals.BlocksMpRecovery(target) ? 0 : mpGain;
+        mpGain = buffService.BlocksMpRecovery(target) ? 0 : mpGain;
         mpLoss = buffService.KeepsMp(target) ? 0 : mpLoss;
         var newHp = (int)Math.Clamp(target.Hp + hpGain - hpLoss, Math.Min(1, target.Hp), target.MaxHp);
         var newMp = (int)Math.Clamp(target.Mp + mpGain - mpLoss, 0, target.MaxMp);

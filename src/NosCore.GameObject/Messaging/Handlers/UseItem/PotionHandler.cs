@@ -46,11 +46,9 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var itemInstance = evt.InventoryItem;
             var character = session.Character;
             var restoresHp = (item.Hp > 0 || item.RestoresAllHp) && character.Hp < character.MaxHp
-                && !buffService.HasEffect(character, BCardEffect.TimeCircleSkillsDisableHpRecovery)
-                && !buffService.HasEffect(character, BCardEffect.SummonedMonsterAttackNoHpMpRecovery);
+                && !buffService.BlocksHpRecovery(character);
             var restoresMp = (item.Mp > 0 || item.RestoresAllMp) && character.Mp < character.MaxMp
-                && !buffService.HasEffect(character, BCardEffect.TimeCircleSkillsDisableMpRecovery)
-                && !buffService.HasEffect(character, BCardEffect.SummonedMonsterAttackNoHpMpRecovery);
+                && !buffService.BlocksMpRecovery(character);
             if (!character.IsAlive || (!restoresHp && !restoresMp) || !potionCooldown.IsReady(character))
             {
                 return;
@@ -59,7 +57,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             potionCooldown.Start(character);
             var left = inventoryService.RemoveItemAmountFromInventory(character, 1, itemInstance.ItemInstanceId);
             var hp = recoveryBonus.Boost(character, item.Hp, item.ItemType);
-            var refilledMates = (await character.HealAsync(!restoresHp ? 0 : item.RestoresAllHp ? character.MaxHp : hp,
+            var refilledMates = (await character.HealAsync(buffService, !restoresHp ? 0 : item.RestoresAllHp ? character.MaxHp : hp,
                 !restoresMp ? 0 : item.RestoresAllMp ? character.MaxMp : recoveryBonus.Boost(character, item.Mp, item.ItemType),
                 fullRestore ? 0 : hp)).ToList();
             if (fullRestore)
@@ -71,8 +69,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                         continue;
                     }
 
-                    entity.Hp = item.RestoresAllHp ? entity.MaxHp : entity.Hp;
-                    entity.Mp = item.RestoresAllMp ? entity.MaxMp : entity.Mp;
+                    entity.Hp = item.RestoresAllHp && !buffService.BlocksHpRecovery(entity) ? entity.MaxHp : entity.Hp;
+                    entity.Mp = item.RestoresAllMp && !buffService.BlocksMpRecovery(entity) ? entity.MaxMp : entity.Mp;
                     refilledMates.Add(mate);
                 }
             }
