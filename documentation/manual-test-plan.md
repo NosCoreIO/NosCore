@@ -4007,6 +4007,8 @@ nearby.
 - [ ] Confirm it: the client's own "This village is the designated place of revival." appears,
       and after logging out the `Respawn` row for that map's group holds the NPC's map and cell
 - [ ] Die and choose to revive in the village: you come back at that NPC
+- [ ] Do the same at Captain Enrico in Dragonveil (2700), then die on Eastern Skytrail (2701) and in the Land of Life:
+      you come back at the captain, while a death in Act 1 still leads to your Act 1 place
 - [ ] Die and close the client without answering, then log in again: you stand at your place of
       revival with 1 HP and 1 MP, and no revival question is asked
 - [ ] Above level 20, die with 15 Seeds of Power: the dialog asks for 10, and confirming shows

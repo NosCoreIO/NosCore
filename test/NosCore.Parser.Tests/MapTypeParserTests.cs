@@ -102,6 +102,15 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow(MapTypeType.Act8)]
+        [DataRow(MapTypeType.LandOfLife)]
+        public void APlaceSetInDragonveilIsKeptForItsActAlone(MapTypeType type)
+        {
+            Assert.AreEqual(RespawnType.DefaultAct8, _saved.Single(m => m.MapTypeId == type).RespawnMapTypeId);
+            Assert.AreEqual((short)1, _savedRespawns.Single(r => r.RespawnMapTypeId == RespawnType.DefaultAct8).MapId);
+        }
+
+        [TestMethod]
         public void Act4MapsHaveALongPotionDelayAndNoRespawn()
         {
             foreach (var act4 in _saved.Where(m => m.MapTypeId is MapTypeType.Act4 or MapTypeType.Act42))

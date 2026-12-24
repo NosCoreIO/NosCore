@@ -237,6 +237,7 @@ namespace NosCore.Parser.Parsers
                     GivesChampionExperience = true,
                     GoldMultiplier = 10,
                     MapTypeName = "Act8",
+                    RespawnMapTypeId = RespawnType.DefaultAct8,
                     PotionDelay = 300
                 },
                 new()
@@ -245,6 +246,7 @@ namespace NosCore.Parser.Parsers
                     GivesChampionExperience = true,
                     GoldMultiplier = 10,
                     MapTypeName = "LandOfLife",
+                    RespawnMapTypeId = RespawnType.DefaultAct8,
                     PotionDelay = 300
                 },
                 new()

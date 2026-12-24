@@ -20,6 +20,7 @@ namespace NosCore.Data.Enumerations.Interaction
         DefaultAct62 = 6,
         DefaultOasis = 7,
         Act4Angel = 8,
-        Act4Demon = 9
+        Act4Demon = 9,
+        DefaultAct8 = 10
     }
 }
