@@ -94,6 +94,13 @@ Events:
 - Type: Act4Ship
   Every: 00:30:00
   Offset: 00:00:00
+# The classes whose story starts at a later chapter, and the side quests they start with. The others start at
+# the first chapter, the beginner tutorial. A martial artist starts with the Act 4 story and "Mastering Martial Arts".
+StartingStories:
+  MartialArtist:
+    Chapter: 22
+    Quests:
+    - 6275
 # BasicEquipments / BasicSkills are keyed first by class name, then by starter origin:
 #   CreateAndUpgrade : Adventurer creation (lvl 1) and Adventurer -> specialist upgrade
 #   Create56         : specialist direct-create on normal server (level 56, martial artist 81)

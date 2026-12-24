@@ -23,11 +23,13 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
     // A dialog button that hands out one of its NPC's quests at random. A quest of that NPC still
     // held, or done today, stands for all of them, so the NPC gives one a day. A quest that follows
-    // another is only offered once that one is done. Asking again the day a daily quest was done is
+    // another is only offered once that one is done. Once the quest a button starts a line with is done, the
+    // button stands for the first quest after it the character has yet to do. Asking again the day a daily quest was done is
     // only told so.
     public sealed class DialogQuestOfferHandler(
         IQuestService questService,
         List<QuestDto> quests,
+        IQuestCatalog questCatalog,
         IRandomProvider random,
         IClock clock,
         INpcTalkButtonCatalog npcTalkButtons) : INrunEventHandler
@@ -54,6 +56,13 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             if (taken is { CompletedOn: not null, Quest.IsDaily: true })
             {
                 return session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.DailyQuestAlredyCompleted));
+            }
+
+            if (taken is { CompletedOn: not null })
+            {
+                return questCatalog.FirstToDo(character, taken.Quest) is { } next && character.HasDoneRequiredQuest(next)
+                    ? questService.AddQuestAsync(character, QuestActionType.Achieve, next.QuestId)
+                    : Task.CompletedTask;
             }
 
             var fitting = offers.Where(q => q.LevelMin <= character.Level && character.Level <= q.LevelMax).ToList();

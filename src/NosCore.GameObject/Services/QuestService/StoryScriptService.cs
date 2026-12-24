@@ -61,6 +61,13 @@ namespace NosCore.GameObject.Services.QuestService
                 }
             }
 
+            if (character.Script == null
+                && worldConfiguration.Value.StartingStories.GetValueOrDefault(character.Class.ToString()) is { } start)
+            {
+                await StartStoryAsync(character, start);
+                return;
+            }
+
             var orderedScripts = scripts.OrderBy(s => s.ScriptId).ThenBy(s => s.ScriptStepId).ToList();
             var nextScript = orderedScripts.FirstOrDefault(s => (s.ScriptId == (character.Script?.ScriptId ?? 0)) && (s.ScriptStepId > (character.Script?.ScriptStepId ?? 0))) ??
                 orderedScripts.FirstOrDefault(s => s.ScriptId > (character.Script?.ScriptId ?? 0));
@@ -81,6 +88,19 @@ namespace NosCore.GameObject.Services.QuestService
             }
 
             await StartScriptStepAsync(character, nextScript);
+        }
+
+        private async Task StartStoryAsync(PlayerComponentBundle character, StartingStory start)
+        {
+            foreach (var questId in start.Quests)
+            {
+                await questService.AddQuestAsync(character, QuestActionType.Achieve, questId);
+            }
+
+            if (scripts.Where(s => s.ScriptId == start.Chapter).MinBy(s => s.ScriptStepId) is { } firstStep)
+            {
+                await StartScriptStepAsync(character, firstStep);
+            }
         }
 
         // The client reports each run step it plays as "script 1 <run>": a run hands over its rewards, and one with

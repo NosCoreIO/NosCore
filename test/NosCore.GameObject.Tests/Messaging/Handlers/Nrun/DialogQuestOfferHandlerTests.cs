@@ -64,7 +64,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 OfferedBy = NrunRunnerType.OldGetQuestChristmasEliminateMonsters },
             new() { QuestId = 6077, LevelMin = 88, LevelMax = 99, RequiredQuestId = 6072,
                 OfferedBy = NrunRunnerType.GetQuestMissingScout },
-            new() { QuestId = 6166, LevelMin = 80, LevelMax = 99, OfferedBy = NrunRunnerType.GetQuestFromRagnar },
+            new() { QuestId = 6166, LevelMin = 80, LevelMax = 99, OfferedBy = NrunRunnerType.GetQuestFromRagnar, NextQuestId = 6167 },
+            new() { QuestId = 6167, LevelMin = 80, LevelMax = 99, RequiredQuestId = 6166 },
             new() { QuestId = 6208, LevelMin = 80, LevelMax = 99, RequiredQuestId = 6207,
                 OfferedBy = NrunRunnerType.GetQuestFromFrigg },
         ];
@@ -78,6 +79,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             Random = World.Freeze<Mock<IRandomProvider>>();
             Random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns((int min, int max) => max - 1);
             World.Inject(Quests);
+            World.UseReal<IQuestCatalog, QuestCatalog>();
             World.Inject(new List<NpcTalkButtonDto>
             {
                 new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = EngineerDialog, NextDialogId = EngineerQuestDialog },
@@ -287,6 +289,40 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .HandleAsync(Session, ragnar, new NrunPacket { Runner = NrunRunnerType.GetQuestFromRagnar });
 
             Offered(6166);
+        }
+
+        [TestMethod]
+        public async Task ALineGivenUpAfterItsFirstQuestGoesOnWhereItStopped()
+        {
+            HasDone(6166);
+
+            await AskRagnarAsync();
+
+            Offered(6167);
+        }
+
+        [TestMethod]
+        public async Task AFinishedLineIsNotOfferedAgain()
+        {
+            HasDone(6166);
+            HasDone(6167);
+
+            await AskRagnarAsync();
+
+            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
+        }
+
+        private Task AskRagnarAsync() => World.Create<DialogQuestOfferHandler>()
+            .HandleAsync(Session, NpcWithDialog(9, RagnarDialog), new NrunPacket { Runner = NrunRunnerType.GetQuestFromRagnar });
+
+        private void HasDone(short questId)
+        {
+            var quest = new GameObject.Services.QuestService.Quest { QuestId = questId, QuestObjectives = [] };
+            GameObject.Mapping.GameObjectMapper.CopyTo(Quests.Single(q => q.QuestId == questId), quest);
+            Session.Character.Quests.TryAdd(Guid.NewGuid(), new CharacterQuest
+            {
+                QuestId = questId, CompletedOn = World.Clock.GetCurrentInstant() - Duration.FromDays(3), Quest = quest,
+            });
         }
 
         [TestMethod]
