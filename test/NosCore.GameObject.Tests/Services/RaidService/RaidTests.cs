@@ -153,6 +153,8 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private IRaidGateService _gate;
         private Raid _raid = new();
 
+        private ClientSession? _dropsOut;
+
         [TestInitialize]
         public async Task SetupAsync()
         {
@@ -191,6 +193,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             });
             World.Inject(new InlineGameEvents<RaidMemberWonEvent>(async won =>
             {
+                _dropsOut?.Player.Clear();
                 await World.Create<RaidWinnerRewardHandler>().Handle(won);
                 await new RaidBossHuntHandler(_questService.Object, World.Create<INpcMonsterCatalog>()).Handle(won);
             }).Object);
@@ -827,6 +830,20 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .And(EveryMemberHasTheBox)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AMemberWhoDropsOutAsTheRaidIsWonCostsTheOthersNothing()
+        {
+            await new Spec("The members paid after one who drops out still get their box")
+                .GivenAsync(AStartedRaidOf_Async, 3)
+                .And(Player_DropsOutWhileTheFirstIsPaid, 1)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_Holds_Boxes_, 0, BoxesWon)
+                .And(Player_Holds_Boxes_, 2, BoxesWon)
+                .ExecuteAsync();
+        }
+
+        private void Player_DropsOutWhileTheFirstIsPaid(int index) => _dropsOut = _players[index];
 
         [TestMethod]
         public async Task WinningCountsTheBossOnceForEveryMembersHunt()

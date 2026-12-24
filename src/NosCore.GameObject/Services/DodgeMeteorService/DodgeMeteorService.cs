@@ -507,14 +507,13 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
                     return;
                 }
 
-                foreach (var session in Standing(run))
+                await Standing(run).ForEachPlayerAsync(async (session, player) =>
                 {
-                    var player = session.Character;
                     player.DodgeMeteor = new MeteorDodger(Rewarded: true);
                     await session.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow,
                         Game18NConstString.TheDodgeMeteorRaidSuccessfullyCompleted));
                     await service.PayAsync(player);
-                }
+                });
             }
 
             public Task ReturnAsync(ClientSession session) => service.ReturnAsync(session);
@@ -721,7 +720,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
             }
 
             private static List<ClientSession> Standing(ScriptedInstanceRun run) =>
-                run.Players().Where(s => s.HasPlayerEntity && s.Character is { IsAlive: true, DodgeMeteor.LeavesAt: null }).ToList();
+                run.Players().Where(s => s.TryGetCharacter(out var player) && player is { IsAlive: true, DodgeMeteor.LeavesAt: null }).ToList();
 
             private static SuPacket Burst(Falling meteor, IAliveEntity target, bool alive, byte percent, int damage,
                 SuPacketHitMode hit, int hp, int maxHp) => new()
