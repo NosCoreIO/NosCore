@@ -106,7 +106,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 AttackAnimation = 11,
                 SkillEffect = PetHitEffect,
                 TargetIsAlive = true,
-                HpPercentage = (byte)(_monster.Hp * 100 / _monster.MaxHp),
+                HpPercentage = BarPercentages.StruckHp(_monster.Hp, _monster.MaxHp, true),
                 Damage = 10,
                 HitMode = SuPacketHitMode.SuccessAttack,
                 TargetCurrentHp = _monster.Hp,

@@ -392,8 +392,6 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
             Message = message,
         };
 
-        private static byte Percent(int hp, int maxHp) => maxHp > 0 ? (byte)Math.Clamp((long)hp * 100 / maxHp, 0, 100) : (byte)0;
-
         private sealed class Falling(MonsterComponentBundle monster, MeteorKind kind, Instant castsAt, Instant burstsAt)
         {
             public MonsterComponentBundle Monster => monster;
@@ -707,7 +705,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
                         }
 
                         await room.SendPacketAsync(Burst(meteor, player, left > 0,
-                            left > 0 ? Math.Max((byte)1, Percent(left, player.MaxHp)) : (byte)0, damage,
+                            BarPercentages.StruckHp(left, player.MaxHp, left > 0), damage,
                             SuPacketHitMode.AttackedInAoe, left, player.MaxHp));
                         if (left == 0)
                         {

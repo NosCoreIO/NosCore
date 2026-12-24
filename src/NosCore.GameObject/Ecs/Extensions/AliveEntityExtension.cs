@@ -101,12 +101,8 @@ namespace NosCore.GameObject.Ecs.Extensions
                 VisualId = aliveEntity.VisualId,
                 Level = aliveEntity.Level,
                 HeroLvl = aliveEntity.HeroLevel,
-                HpPercentage = aliveEntity.MaxHp > 0
-                    ? (int)(aliveEntity.Hp / (float)aliveEntity.MaxHp * 100)
-                    : 0,
-                MpPercentage = aliveEntity.MaxMp > 0
-                    ? (int)(aliveEntity.Mp / (float)aliveEntity.MaxMp * 100)
-                    : 0,
+                HpPercentage = BarPercentages.SelectedHp(aliveEntity.Hp, aliveEntity.MaxHp),
+                MpPercentage = BarPercentages.Mp(aliveEntity.Mp, aliveEntity.MaxMp),
                 CurrentHp = aliveEntity.Hp,
                 CurrentMp = aliveEntity.Mp,
                 MaxHp = aliveEntity.MaxHp,

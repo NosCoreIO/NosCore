@@ -73,14 +73,14 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         }
 
         [TestMethod]
-        public void APercentageRoundsDown()
+        public void AnHpPercentageCountsInWholeHundredthsOfTheMaximum()
         {
             _session.Character.MaxHp = 777;
             _session.Character.Hp = 111;
 
             var packet = _session.Character.GenerateStatInfo();
 
-            Assert.AreEqual((int)(111 / 777f * 100), packet.HpPercentage);
+            Assert.AreEqual(15, packet.HpPercentage);
         }
 
         [TestMethod]

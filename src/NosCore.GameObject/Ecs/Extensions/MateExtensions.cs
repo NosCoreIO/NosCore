@@ -387,8 +387,8 @@ namespace NosCore.GameObject.Ecs.Extensions
                 Type = VisualType.Npc,
                 VisualId = mate.MateTransportId,
                 GroupOrder = (int)mate.MateType,
-                HpLeft = Percent(mate.CurrentHp, mate.MaxHp, 0),
-                MpLeft = Percent(mate.CurrentMp, mate.MaxMp, 0),
+                HpLeft = BarPercentages.PartyHp(mate.CurrentHp, mate.MaxHp),
+                MpLeft = BarPercentages.Mp(mate.CurrentMp, mate.MaxMp),
                 HpLoad = mate.CurrentHp,
                 MpLoad = mate.CurrentMp,
                 Race = 0,
@@ -405,9 +405,6 @@ namespace NosCore.GameObject.Ecs.Extensions
                 : Task.CompletedTask;
 
         private static string WireName(this Mate mate) => string.IsNullOrEmpty(mate.Name) ? NoNameGiven : mate.Name;
-
-        private static int Percent(int current, int maximum, int whenUnknown) =>
-            maximum > 0 ? (int)(current / (float)maximum * 100) : whenUnknown;
 
         private static ScnPacket.ScEquipmentDetails? Gear(this Mate mate, Inventory inventory, EquipmentType slot)
         {

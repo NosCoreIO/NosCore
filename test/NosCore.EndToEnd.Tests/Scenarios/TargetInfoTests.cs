@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.EndToEnd.Tests.Infrastructure;
@@ -29,7 +30,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var stats = await alice.ExpectAsync<StPacket>(p => p.VisualId == bob.CharacterId, "Bob's stats");
             Assert.AreEqual((VisualType.Player, (byte)42), (stats.Type, stats.Level));
-            Assert.AreEqual(stats.CurrentHp * 100 / stats.MaxHp, stats.HpPercentage,
+            Assert.AreEqual(Math.Min(100, stats.CurrentHp / (stats.MaxHp / 100)), stats.HpPercentage,
                 $"the bar matches {stats.CurrentHp}/{stats.MaxHp}");
         }
 

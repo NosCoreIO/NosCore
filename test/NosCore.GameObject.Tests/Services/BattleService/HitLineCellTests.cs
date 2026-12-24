@@ -11,6 +11,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
@@ -94,7 +95,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             PositionX = x,
             PositionY = y,
             TargetIsAlive = true,
-            HpPercentage = (byte)(target.Hp * 100 / target.MaxHp),
+            HpPercentage = BarPercentages.StruckHp(target.Hp, target.MaxHp, true),
             Damage = damage,
             HitMode = hitMode,
             TargetCurrentHp = target.Hp,
