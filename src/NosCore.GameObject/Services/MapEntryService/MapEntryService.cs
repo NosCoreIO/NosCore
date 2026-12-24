@@ -54,5 +54,7 @@ public sealed class MapEntryService(IMapInstanceRegistry mapInstances, ILandOfLi
 
     // A player who is in the area already, whatever brought them there, can still walk through it.
     private static bool IsAlreadyInside(PlayerComponentBundle character, Map.Map map) =>
-        character.MapInstance is { Kind.IsOpenWorld: true } current && current.Map.MinimumHeroLevel >= map.MinimumHeroLevel;
+        character.MapInstance is { Kind.IsOpenWorld: true } current
+        && current.Map.MinimumHeroLevel == map.MinimumHeroLevel
+        && current.Map.MaximumHeroLevel == map.MaximumHeroLevel;
 }
