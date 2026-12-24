@@ -1611,6 +1611,8 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
       (effect 194) and no damage number, the third loses nothing. When its blow misses, nobody loses
       anything. Either way the Small Wiggler collapses and is gone
 - [ ] The same with an Angry Wiggler (228), whose Small Wiggler (231) deals 1200
+- [ ] Drink a Mighty Shield (1071): "You are under the effect of Invincibility Shield." shows. For the next 30
+      seconds neither the Small Wiggler's explosion nor the cry of a Mandra (19) you kill takes any HP
 - [ ] A monster standing next to the Small Wiggler takes nothing from the explosion
 - [ ] Damage the Small Wiggler without killing it before it explodes: no experience, gold or drop
       comes from it
