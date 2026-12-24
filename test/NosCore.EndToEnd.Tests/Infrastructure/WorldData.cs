@@ -598,6 +598,16 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short MerchantX = 90;
         public const short MerchantY = 122;
         public static readonly int Merchant = CellId(Town, MerchantX, MerchantY);
+
+        // Act 8 has a place of revival of its own, set at its captain.
+        public const short Dragonveil = 2700;
+        public const short Skytrail = 2701;
+        public const short EnricoX = 30;
+        public const short EnricoY = 30;
+        public static readonly int Enrico = CellId(Dragonveil, EnricoX, EnricoY);
+        public static readonly int SkytrailBiter = CellId(Skytrail, 20, 20);
+        private const short EnricoVNum = 9989;
+        private const short EnricoDialog = 9989;
         private const short MerchantDialog = 9;
 
         // Gambles an item's rarity, and does nothing else: its shop type offers that one service.
@@ -1401,6 +1411,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             SeedSoundFlower(context);
             await SeedAct4Async(context);
             await SeedMoritiusShipAsync(context);
+            await SeedDragonveilAsync(context);
             SeedDignity(context);
             SeedPreyQuest(context);
             await SeedScoreKeeperAsync(context);
@@ -1727,6 +1738,23 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 NpcTalkButtonId = Guid.NewGuid(), DialogId = MerchantDialog, Runner = NrunRunnerType.TravelToMap, Argument = MoritiusDeck
             });
+            await context.SaveChangesAsync();
+        }
+
+        private static async Task SeedDragonveilAsync(NosCoreContext context)
+        {
+            context.Add(OpenMap(Dragonveil, 60, 60));
+            context.Add(OpenMap(Skytrail, 60, 60));
+            context.Add(new RespawnMapType { RespawnMapTypeId = RespawnType.DefaultAct8, MapId = Town, DefaultX = 80, DefaultY = 116, Name = "act8" });
+            context.Add(new NpcTalk { DialogId = EnricoDialog, Name = "enrico" });
+            context.Add(new NpcMonster { NpcMonsterVNum = EnricoVNum, Name = "enrico", Level = 1, MaxHp = 100 });
+            await context.SaveChangesAsync();
+            context.Add(new MapType { MapTypeId = MapTypeType.Act8, MapTypeName = "act8", RespawnMapTypeId = RespawnType.DefaultAct8 });
+            context.Add(new MapTypeMap { MapId = Dragonveil, MapTypeId = MapTypeType.Act8 });
+            context.Add(new MapTypeMap { MapId = Skytrail, MapTypeId = MapTypeType.Act8 });
+            context.Add(new MapNpc { MapNpcId = Enrico, MapId = Dragonveil, MapX = EnricoX, MapY = EnricoY, VNum = EnricoVNum, Dialog = EnricoDialog });
+            context.Add(MonsterOn(SkytrailBiter, BiterVNum));
+            AddDialogLines(context, EnricoDialog, NrunRunnerType.SetPlaceOfRevival);
             await context.SaveChangesAsync();
         }
 
