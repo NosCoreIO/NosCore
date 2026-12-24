@@ -1583,9 +1583,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new Item { VNum = GlacerusReward, Name = "glacerusreward", Type = NoscorePocketType.Etc, ItemType = ItemType.Main });
             context.Add(Worn(MysticalGlacierStone, EquipmentType.Amulet, ItemType.Jewelery));
             context.Add(new NpcMonster { NpcMonsterVNum = 282, Name = "mothercuby", Level = 40, MaxHp = 1 });
-            // A raid's script spawns are hostile whatever their kind, so the boss must not notice the team or it
-            // can kill a raider before the one hit that ends it lands.
-            context.Add(new NpcMonster { NpcMonsterVNum = 2049, Name = "glacerus", Level = 90, MaxHp = 1, NoticeRange = 0 });
+            // A raid's script spawns are hostile whatever their kind and notice whoever stands next to them, so the boss is
+            // too weak to kill the raider, whose blows can miss a few times before one lands.
+            context.Add(new NpcMonster { NpcMonsterVNum = 2049, Name = "glacerus", Level = 1, MaxHp = 1, NoticeRange = 0 });
             foreach (short vnum in new short[] { 283, 167, 168, 169, 170 })
             {
                 context.Add(new NpcMonster { NpcMonsterVNum = vnum, Name = "jelly" + vnum, Level = 30, MaxHp = 1, NoticeRange = 0 });
