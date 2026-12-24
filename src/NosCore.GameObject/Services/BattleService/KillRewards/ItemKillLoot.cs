@@ -61,14 +61,17 @@ public sealed class ItemKillLoot(
     private bool DropRolls(DropDto drop, MapInstance mapInstance) =>
         random.Next(0, DropChanceScale) < drop.DropChance * mapInstance.DropRate;
 
-    private List<DropDto> RolledDrops(MonsterKill kill) =>
-        catalog.GetDrops(kill.Mob.NpcMonsterVNum)
-            .Where(drop => !questDropService.ReplacesLoot(kill.Attackers(), kill.Mob, drop.VNum))
+    private List<DropDto> RolledDrops(MonsterKill kill)
+    {
+        var collectors = kill.Map.EcsWorld.PartiesOf(kill.Hits.Keys);
+        return catalog.GetDrops(kill.Mob.NpcMonsterVNum)
+            .Where(drop => !questDropService.ReplacesLoot(collectors, kill.Mob, drop.VNum))
             .Concat(catalog.GetMapDrops(kill.Map.Map.MapId))
             .OrderBy(_ => random.Next(0, int.MaxValue))
             .Where(drop => DropRolls(drop, kill.Map))
             .Take(MaxItemDropsPerKill)
             .ToList();
+    }
 
     // Only weapons and armour roll a rarity when they drop; whether other wearables do is unknown (#4893).
     private IItemInstance CreateDrop(short vnum, short amount) =>

@@ -25,8 +25,8 @@ using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Messaging.Handlers.Quest
 {
-    // Each attacker still collecting a quest item, and each member of their party on the map, rolls for one. It
-    // belongs to the party as its other loot does, and falls after the kill's own loot.
+    // Each attacker still collecting a quest item, themselves or through a pet, and each member of their party on the
+    // map, rolls for one. It belongs to the party as its other loot does, and falls after the kill's own loot.
     [UsedImplicitly]
     [GameEventOrder(1)]
     public sealed class QuestDropHandler(IQuestDropService questDropService, IScriptedInstanceService scriptedInstanceService,
@@ -47,10 +47,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
             var timeSpaceId = scriptedInstanceService.GetRun(mapInstance.MapInstanceId) is { Host: TimeSpaceRunHost host }
                 ? host.Entrance.Definition?.Id
                 : null;
-            var collectors = evt.Attackers()
-                .SelectMany(attacker => attacker.PartyOn(mapInstance.EcsWorld).Prepend(attacker))
-                .DistinctBy(player => player.CharacterId)
-                .ToList();
+            var collectors = mapInstance.EcsWorld.PartiesOf(evt.HitSnapshot.Keys);
             foreach (var (vNum, collector) in questDropService.RollDrops(collectors, mob, mapInstance.DropRate, timeSpaceId))
             {
                 try

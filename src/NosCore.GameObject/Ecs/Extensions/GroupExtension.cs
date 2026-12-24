@@ -4,8 +4,11 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Arch.Core;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.Packets.ServerPackets.Shop;
+using NosCore.Shared.Enumerations;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -35,6 +38,28 @@ namespace NosCore.GameObject.Ecs.Extensions
             return player.Group.MembersInJoiningOrder
                 .Where(s => s.World == world && s.World.IsAlive(s.Entity))
                 .ToList();
+        }
+
+        // The players on the map who fought, themselves or through a pet or partner, and their parties' members there.
+        public static List<PlayerComponentBundle> PartiesOf(this MapWorld world, IEnumerable<Entity> fighters)
+        {
+            var players = new List<PlayerComponentBundle>();
+            foreach (var handle in fighters.Where(world.IsAlive))
+            {
+                PlayerComponentBundle? fighter = world.TryGetComponent<EntityIdentityComponent>(handle) switch
+                {
+                    { VisualType: VisualType.Player } => new PlayerComponentBundle(handle, world),
+                    { VisualType: VisualType.Npc } when world.HasComponent<MateStateComponent>(handle) =>
+                        new MateComponentBundle(handle, world).OwnerOnMap(),
+                    _ => null,
+                };
+                if (fighter is { } player)
+                {
+                    players.AddRange(player.PartyOn(world).Prepend(player));
+                }
+            }
+
+            return players.DistinctBy(player => player.CharacterId).ToList();
         }
     }
 }

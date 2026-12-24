@@ -852,6 +852,38 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(false, DisplayName = "The pet's owner collects the item")]
+        [DataRow(true, DisplayName = "A party member who did not hit collects it")]
+        public async Task AnItemThatFallsForAPartysQuestIsNotDroppedAsOrdinaryLootToo(bool partyMemberCollects)
+        {
+            MonsterDrops(DroppableVNum, 1_000_000);
+            var collector = partyMemberCollects ? _second : _first;
+            if (partyMemberCollects)
+            {
+                var party = new Group(GroupType.Group, World.SessionGroupFactory);
+                _first.Character.JoinGroup(party);
+                _second.Character.JoinGroup(party);
+            }
+
+            collector.Character.Quests.TryAdd(System.Guid.NewGuid(), new CharacterQuest
+            {
+                QuestId = 1532,
+                Quest = new NosCore.GameObject.Services.QuestService.Quest
+                {
+                    QuestId = 1532, QuestType = QuestType.Collect,
+                    QuestObjectives = [new QuestObjectiveDto { QuestObjectiveId = System.Guid.NewGuid(), QuestId = 1532, FirstData = _monster.VNum, SecondData = DroppableVNum, ThirdData = 1, FourthData = 1000 }],
+                },
+            });
+            var pet = TestMates.Pet(_first.Character.CharacterId);
+            _first.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(_first.Character, _map, 6, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+
+            await _service.DistributeAsync(_monster, pet.Entity.NotNull(), new Dictionary<Entity, int> { [pet.Entity.NotNull().Entity] = 100 });
+
+            Assert.IsFalse(_map.GetMapItemBundles().Any(i => i.VNum == DroppableVNum));
+        }
+
+        [TestMethod]
         public async Task AKillOnlyAPetFoughtGivesItsOwnerTheExperience()
         {
             var ownerId = _first.Character.VisualId;
