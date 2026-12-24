@@ -34,7 +34,7 @@ As many DATA rows as the quest has objectives. What each column holds depends on
 | Column | Status | Name | Type | Description |
 |---:|---|---|---|---|
 | 1 | Parsed | LevelMin | Byte | Lowest level that can take the quest |
-| 2 | Parsed | LevelMax | Byte | Highest level that can take the quest |
+| 2 | Parsed | LevelMax | Byte | Highest level that can take the quest; no limit where it is below the lowest |
 | 3 | NonParsed | unknown |  | On 536 quests only: 2 on 500 of them between 4530 and 7178, 1 on 36. The client skips it. |
 
 ## LINK
