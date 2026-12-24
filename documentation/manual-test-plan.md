@@ -1395,6 +1395,8 @@ Two players in the arena, each with a pet and a partner out.
 
 - [ ] Use a NosMate Summoning Book (2419) on a pet in your Miniland, leave, and summon it from its icon: it comes. Use the
       book's remover (2677) on it: the icon is gone and it can only join you in the Miniland again
+- [ ] Ride a mount in your Miniland, click a pet that stays there and press Company: it leaves the map, the pet it
+      replaces is back on its spot, and it stands beside you once you dismount
 
 ### Guardian angels on a knocked-out pet or partner
 

@@ -14,6 +14,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.MinilandService;
@@ -29,7 +30,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     public sealed class PetManagementHandler(IMinilandService minilandService, IClock clock,
             IPartnerSpecialistService partnerSpecialistService, IPetSkillBarService petSkillBarService,
             IMateBlessingService mateBlessingService, IPartnerSkillCatalog partnerSkillCatalog,
-            IGameEventDispatcher gameEvents) : INrunEventHandler
+            IGameEventDispatcher gameEvents, IRandomProvider random) : INrunEventHandler
     {
         private const int BarDuration = 3000;
 
@@ -170,9 +171,16 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
+            var mapInstance = character.MapInstance;
+            if (character.IsVehicled)
+            {
+                // Like the rest of a rider's team, it comes out when the owner dismounts.
+                await mate.DespawnAsync(mapInstance);
+                return;
+            }
+
             if (mate.Entity == null)
             {
-                var mapInstance = character.MapInstance;
                 var (x, y) = MatePlacement.Beside(character, mapInstance.Map, mate);
                 await mate.SpawnAsync(character, mapInstance, x, y, partnerSkillCatalog);
             }
@@ -192,8 +200,12 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 {
                     mate.MapX = entity.PositionX;
                     mate.MapY = entity.PositionY;
+                    return;
                 }
 
+                // A rider's team and a knocked out mate are off the map until they go home.
+                var (x, y) = MatePlacement.MinilandSpot(mate, character.MapInstance.Map, random);
+                await mate.SpawnAsync(character, character.MapInstance, x, y, partnerSkillCatalog);
                 return;
             }
 

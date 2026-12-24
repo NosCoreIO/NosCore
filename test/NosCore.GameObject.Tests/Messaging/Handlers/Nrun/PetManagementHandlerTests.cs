@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
 using System;
@@ -346,6 +347,41 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             await RunAsync(2, home);
 
             events.Verify(e => e.RaiseAsync(It.Is<MovementConditionChangedEvent>(m => m.Target.VisualId == home.MateTransportId)), Times.Once);
+        }
+
+        [TestMethod]
+        [DataRow(false, DisplayName = "not on the map")]
+        [DataRow(true, DisplayName = "from the Miniland floor")]
+        public async Task AMateJoiningARiderWaitsOffTheMap(bool standing)
+        {
+            InOwnMiniland();
+            var home = Add(TestMates.Pet(_session.Character.CharacterId, false));
+            if (standing)
+            {
+                await home.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+            }
+
+            _session.Character.Mount();
+
+            await RunAsync(2, home);
+
+            Assert.IsTrue(home.IsTeamMember);
+            Assert.IsNull(home.Entity);
+        }
+
+        [TestMethod]
+        public async Task ARidersMateSentHomeInTheMinilandStandsOnItsSpot()
+        {
+            InOwnMiniland();
+            var pet = Add(TestMates.Pet(_session.Character.CharacterId));
+            pet.MapX = 6;
+            pet.MapY = 7;
+            _session.Character.Mount();
+
+            await RunAsync(4, pet);
+
+            Assert.IsFalse(pet.IsTeamMember);
+            Assert.AreEqual(((short)6, (short)7), (pet.Entity.NotNull().PositionX, pet.Entity.NotNull().PositionY));
         }
 
         [TestMethod]
