@@ -6,6 +6,8 @@
 
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Networking;
@@ -16,7 +18,8 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Game
 {
-    public class TitEqPacketHandler(IBattleStatsProvider battleStatsProvider, IVitalityService vitalityService) : PacketHandler<TitEqPacket>, IWorldPacketHandler
+    public class TitEqPacketHandler(IBattleStatsProvider battleStatsProvider, IVitalityService vitalityService,
+        IGameEventDispatcher gameEvents) : PacketHandler<TitEqPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(TitEqPacket titEqPacket, ClientSession session)
         {
@@ -37,6 +40,7 @@ namespace NosCore.PacketHandlers.Game
                 vitalityService.Refresh(session.Character);
                 await session.SendPacketAsync(session.Character.GenerateStat());
                 await session.SendPacketAsync(session.Character.GenerateSc(battleStatsProvider));
+                await gameEvents.RaiseAsync(new MovementConditionChangedEvent(session.Character));
             }
         }
     }

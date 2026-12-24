@@ -7,6 +7,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Networking;
@@ -39,6 +40,7 @@ namespace NosCore.PacketHandlers.Tests.Game
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             Vitality = World.Freeze<Mock<IVitalityService>>();
+            World.UseRealHandlersOf<MovementConditionChangedEvent>();
             Handler = World.Create<TitEqPacketHandler>();
         }
 
@@ -142,12 +144,14 @@ namespace NosCore.PacketHandlers.Tests.Game
         {
             Vitality.Verify(v => v.Refresh(It.IsAny<PlayerComponentBundle>()), Times.Once);
             Assert.AreEqual(1, Session.LastPackets.OfType<ScPacket>().Count());
+            Assert.AreEqual(1, Session.LastPackets.OfType<CondPacket>().Count());
         }
 
         private void StatsShouldNotBeRefreshed()
         {
             Vitality.Verify(v => v.Refresh(It.IsAny<PlayerComponentBundle>()), Times.Never);
             Assert.IsFalse(Session.LastPackets.OfType<ScPacket>().Any());
+            Assert.IsFalse(Session.LastPackets.OfType<CondPacket>().Any());
         }
 
         private void TitleChangedInfoShouldBeSent()
