@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Tests.Shared;
 using NosCore.Data.Enumerations.Buff;
 using System;
 using System.Linq;
@@ -1427,6 +1428,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await context.SaveChangesAsync();
             await SeedCubyFieldAsync(context);
             await PlayedRaids.SeedAsync(context);
+            context.AddRange(ClientLadders.ReputationLevels().Select(level => new ReputationLevel
+            {
+                ReputationLevelId = level.ReputationLevelId, MinReputation = level.MinReputation, MaxReputation = level.MaxReputation,
+                FirstPlace = level.FirstPlace, LastPlace = level.LastPlace
+            }));
+            await context.SaveChangesAsync();
         }
 
         // The Cuby field's other monsters stand in for themselves, unless the world already gives their vnum to another.

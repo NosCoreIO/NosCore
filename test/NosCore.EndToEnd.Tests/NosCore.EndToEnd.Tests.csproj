@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <Compile Include="..\NosCore.Tests.Shared\PacketAssert.cs" Link="Infrastructure\PacketAssert.cs" />
+    <Compile Include="..\NosCore.Tests.Shared\ClientLadders.cs" Link="Infrastructure\ClientLadders.cs" />
     <Compile Include="..\NosCore.Tests.Shared\PostgresServer.cs" Link="Infrastructure\PostgresServer.cs" />
   </ItemGroup>
 

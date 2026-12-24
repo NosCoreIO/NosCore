@@ -125,13 +125,8 @@ namespace NosCore.MasterServer
             services.AddLogging(b => b.AddFilter("Microsoft", LogLevel.Warning));
             services.AddNosCoreTelemetry("NosCore.MasterServer", includeAspNetCore: true);
 
-            builder.Host.UseNosCoreWolverine(configuration, InterChannelNode.Master(), opts =>
-            {
-                opts.Discovery.DisableConventionalDiscovery();
-                opts.IncludeMasterHubReceivers();
-                opts.Discovery.IncludeType<ChannelHub>();
-                opts.Discovery.IncludeType<PubSubHub>();
-            });
+            builder.Host.UseNosCoreWolverine(configuration, InterChannelNode.Master(),
+                [.. MasterHubs.Receivers, typeof(ChannelHub), typeof(PubSubHub)]);
 
             services.AddHealthChecks().AddDbContextCheck<NosCoreContext>("database");
 

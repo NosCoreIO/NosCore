@@ -84,7 +84,7 @@
   "NOT_IN_BLACKLIST": "Pas présent dans votre liste noire.",
   "SAVING_ALL": "Sauvegarde de toutes les données !",
   "ALREADY_BLACKLISTED": "Le joueur est déjà dans ta liste noire.",
-  "MAP_DONT_EXIST": "La carte selectionnée n'existe pas.",
+  "MAP_DONT_EXIST": "La carte {0} n'existe pas.",
   "NPCMONSTERS_LOADED": "{0} PNJ chargés.",
   "POCKETTYPE_UNKNOWN": "Type d'inventaire non reconnu.",
   "UNABLE_TO_REQUEST_GROUP": "Le joueur ne peut pas être invité en groupe.",

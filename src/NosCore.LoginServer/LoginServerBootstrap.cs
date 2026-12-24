@@ -61,9 +61,8 @@ namespace NosCore.LoginServer
         private const string Title = "NosCore - LoginServer";
         private const string ConsoleText = "LOGIN SERVER - NosCoreIO";
 
-        private static void InitializeConfiguration(string[] args, IServiceCollection services)
+        private static void InitializeConfiguration(IConfiguration conf, IServiceCollection services)
         {
-            var conf = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "logger.yml", "login.yml" });
             var loginConfiguration = conf.Get<LoginConfiguration>()
                 ?? throw new InvalidOperationException("The LoginConfiguration section could not be read.");
             var model = DatabaseReadiness.EnsureUpToDate(loginConfiguration.Database.ConnectionString);
@@ -132,19 +131,18 @@ namespace NosCore.LoginServer
 
         private static IHost BuildHost(string[] args)
         {
-            var configuration = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "login.yml" });
+            var configuration = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "logger.yml", "login.yml" });
             var server = configuration.Get<ServerConfiguration>() ?? new ServerConfiguration();
             return Host.CreateDefaultBuilder(args)
-                .UseNosCoreLogging("NosCore.LoginServer")
-                .UseNosCoreWolverine(configuration, InterChannelNode.For("NosCore.LoginServer", "login", server.Host, server.Port),
-                    opts => opts.Discovery.DisableConventionalDiscovery())
+                .UseNosCoreLogging("NosCore.LoginServer", handlesMessages: false)
+                .UseNosCoreWolverine(configuration, InterChannelNode.For("NosCore.LoginServer", "login", server.Host, server.Port), [])
                 .UseServiceProviderFactory(new AutofacServiceProviderFactory())
                 .ConfigureContainer<ContainerBuilder>(InitializeContainer)
                 .ConfigureServices((hostContext, services) =>
                 {
                     ConsoleHelper.SetTitle(Title);
 
-                    InitializeConfiguration(args, services);
+                    InitializeConfiguration(configuration, services);
                     services.AddI18NLogs();
                     services.AddTranslations();
                     services.AddLogging(builder => builder.AddFilter("Microsoft", LogLevel.Warning));

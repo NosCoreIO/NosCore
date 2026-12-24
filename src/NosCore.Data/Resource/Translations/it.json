@@ -62,7 +62,7 @@
   "MAPS_LOADED": "{0} Mappe caricate.",
   "MAPS_PARSED": "{0} Mappe Sincronizzate!",
   "MAPTYPES_PARSED": "{0} MapTypes Sincronizzati!",
-  "MAP_DONT_EXIST": "Questa mappa non esiste!",
+  "MAP_DONT_EXIST": "La mappa {0} non esiste!",
   "MASTER_SERVER_PING": "Ping a MasterServer",
   "MASTER_SERVER_RETRY": "Impossibile connettersi al MasterServer! Provando ancora tra {0} secondi...",
   "MONSTERS_PARSED": "{0} MapMonsters Sincronizzati!",
@@ -115,7 +115,7 @@
   "QUESTREWARDS_LOADED": "{0} Ricompense delle Quest caricate !",
   "QUESTS_LOADED": "{0} Quest caricate !",
   "QUESTS_PARSED": "{0} Quests sincronizzate!",
-  "QUEST_NOT_FOUND": "Impossibile trovare la Quest.",
+  "QUEST_NOT_FOUND": "La Quest {0} non esiste.",
   "QUEST_PRIZES_PARSED": "{0} Premi delle Quest aggiunti !",
   "REGISTRED_ON_MASTER": {
     "text": "Registrato sul MasterServer",

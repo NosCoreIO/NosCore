@@ -45,7 +45,7 @@
   "MAPS_LOADED": "Załadowano: {0} Map!",
   "MAPS_PARSED": "{0} Map wprowadzono!",
   "MAPTYPES_PARSED": "{0} MapTypes wprowadzono!",
-  "MAP_DONT_EXIST": "Ta mapa nie istnieje!",
+  "MAP_DONT_EXIST": "Mapa {0} nie istnieje!",
   "MASTER_SERVER_PING": "Ping do Master Server",
   "MASTER_SERVER_RETRY": "Nie można połączyć się z serwerem głównym! Ponowna próba za {0} sekund...",
   "MONSTERS_PARSED": "{0} MapMonsters wprowadzono!",

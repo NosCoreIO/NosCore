@@ -51,7 +51,7 @@
   "MAPS_LOADED": "¡{0} Maps (Mapas) Cargados!",
   "MAPS_PARSED": "¡{0} Maps (Mapas) Analizados!",
   "MAPTYPES_PARSED": "¡{0} MapTypes (Tipos de Mapas) Analizados!",
-  "MAP_DONT_EXIST": "¡Este mapa no existe!",
+  "MAP_DONT_EXIST": "¡El mapa {0} no existe!",
   "MASTER_SERVER_PING": "Comprobando el estado del Servidor Maestro...",
   "MASTER_SERVER_RETRY": "¡No se pudo conectar al Servidor Maestro! Reintentando en {0} segundos...",
   "MONSTERS_PARSED": "¡{0} MapMonsters (Monstruos de los Mapas) Analizados!",

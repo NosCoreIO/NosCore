@@ -230,6 +230,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public IEnumerable<string> Lines(string server) =>
             _servers.Where(s => s.Name == server).SelectMany(s => s.Output);
 
+        // What the servers wrote from their start until they were ready.
+        public IEnumerable<string> StartupLines => _servers.SelectMany(server =>
+            server.Output.TakeWhile(line => !line.Contains(server.ReadyLine, StringComparison.Ordinal))
+                .Select(line => $"{server.Name}: {line}"));
+
         // Moves a channel's clock forward, with every timer and countdown on it, and returns the
         // time the channel reads afterwards.
         public Task<DateTimeOffset> AdvanceClockAsync(int channel, TimeSpan by) =>

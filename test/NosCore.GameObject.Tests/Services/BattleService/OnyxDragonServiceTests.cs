@@ -67,6 +67,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task TheDragonStillLeavesWhenItsTargetIsGone()
+        {
+            await new Spec("An Onyx Dragon whose target is gone before the strike leaves without striking")
+                .Given(TheOnyxDragonIsKnown)
+                .WhenAsync(ItStrikesFor_, 250)
+                .And(TheTargetIsGone)
+                .Then(TheDragonLeavesWithoutStriking)
+                .ExecuteAsync();
+        }
+
+        private void TheTargetIsGone() => _map.RemoveMonster(_target);
+
+        private void TheDragonLeavesWithoutStriking()
+        {
+            World.Clock.AdvanceSeconds(1);
+            Assert.IsTrue(SpinWait.SpinUntil(() => _map.LastPackets.OfType<OutPacket>().Any(), TimeSpan.FromSeconds(5)));
+            Assert.IsFalse(_map.LastPackets.OfType<SuPacket>().Any());
+            Assert.IsNull(Dragon());
+        }
+
+        [TestMethod]
         public async Task NothingHappensWithoutAnOnyxDragonMonster()
         {
             await new Spec("Without an Onyx Dragon in the monster data, nothing is shown")
