@@ -7344,7 +7344,10 @@ test stone at it and drop `MaxHp` of monsters 26, 30 and 31.
 - [ ] In `timespace-07`, killing either of the two monsters in room 3 brings in another of
       the same kind further east, and killing the second walker brings in one more hamster; the
       last two bring in nothing
-- [ ] In `timespace-08`, killing a room's Small Imp opens its door at once and the other monsters
+- [ ] In any time-space, a room's doors open and its square on the map turns white about two seconds after
+      its last monster falls, not at the same moment. Monsters that come by the number of kills still
+      come at once
+- [ ] In `timespace-08`, killing a room's Small Imp opens its door two seconds later and the other monsters
       leave, even when the guard soldier lands the kill; in the two rooms with two Imps (the second
       one appears when the first falls in the last room) only the last Imp does it
 - [ ] In `timespace-11`, the third room shows a red five-minute clock and brings a wave of

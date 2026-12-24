@@ -226,6 +226,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                         }
 
                         End(EndStateType.Fail);
+                        return Task.CompletedTask;
                     });
                 }
 

@@ -64,6 +64,12 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private MapInstance Room() =>
             World.CreateTimeSpaceRoom();
 
+        private async Task TheClearDelayPassesAsync(ScriptedInstanceRun run)
+        {
+            World.Clock.AdvanceSeconds(2);
+            await run.TickAsync();
+        }
+
         private ScriptedInstanceRun Run(IInstanceScript script, IInstanceRunHost? host = null) =>
             new(host ?? World.CreateTimeSpaceRunHost(new ScriptedInstance { ScriptedInstanceId = 1, MapId = 1, PositionX = 5, PositionY = 6, LevelMinimum = 1, Logic = script }),
                 script,
@@ -152,6 +158,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.IsFalse(run.WasCleared(1));
 
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
 
             Assert.IsTrue(run.WasCleared(1));
             Assert.IsFalse(run.WasCleared(2));

@@ -164,6 +164,12 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private MapInstance Room() =>
             World.CreateTimeSpaceRoom();
 
+        private async Task TheClearDelayPassesAsync(ScriptedInstanceRun run)
+        {
+            World.Clock.AdvanceSeconds(2);
+            await run.TickAsync();
+        }
+
         private ScriptedInstanceRun Run(IInstanceScript script, TimeSpan? timeout = null) =>
             new(_host ?? World.CreateTimeSpaceRunHost(new ScriptedInstance { ScriptedInstanceId = 1, MapId = 1, PositionX = 5, PositionY = 6, LevelMinimum = 1, Logic = script }),
                 script,
@@ -348,6 +354,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.StartAsync();
 
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
 
             PacketAssert.AreEqual(new SinfoPacket { Message = string.Empty },
                 session.LastPackets.OfType<SinfoPacket>().Last());
@@ -499,6 +506,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
 
             CollectionAssert.AreEqual(new[]
@@ -518,6 +526,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.AreEqual(1, run.LockerLeft(1));
 
             await run.MonsterKilledAsync(_first.MapInstanceId, Boss);
+            await TheClearDelayPassesAsync(run);
 
             CollectionAssert.Contains(script.Calls, "cleared(1)");
             Assert.AreEqual(0, run.LockerLeft(1));
@@ -534,6 +543,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.AreEqual(1, run.LockerLeft(1));
 
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt, isTarget: true);
+            await TheClearDelayPassesAsync(run);
 
             CollectionAssert.Contains(script.Calls, "cleared(1)");
             Assert.AreEqual(0, run.LockerLeft(1));
@@ -662,6 +672,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.AreEqual(_second.MapInstanceId, portal.DestinationMapInstanceId);
 
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
 
             Assert.AreEqual(PortalType.Open, portal.Type);
         }
@@ -682,6 +693,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
             var clearsWithOneLeft = clears;
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
 
             Assert.AreEqual((0, 1), (clearsWithOneLeft, clears));
         }
@@ -702,6 +714,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.StartAsync();
             _first.LastPackets.Clear();
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
 
             var lines = _first.LastPackets.OfType<GpPacket>().ToList();
             Assert.HasCount(2, lines);
@@ -746,6 +759,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.StartAsync();
             _first.LastPackets.Clear();
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
 
             var lines = _first.LastPackets.OfType<GpPacket>().ToList();
             Assert.HasCount(2, lines);
@@ -819,6 +833,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.IsFalse(run.IsPortalOpen(1, 2));
 
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
 
             Assert.IsTrue(run.IsPortalOpen(1, 2));
         }
@@ -1245,6 +1260,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.StartAsync();
 
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
             await run.DialogClosedAsync(session.Character.CharacterId);
 
             CollectionAssert.AreEqual(new[] { "enter", "killed(1,58)", "closed(1,6055)", "cleared(1)" },
@@ -2669,6 +2685,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, isBonus: true, killerLevel: 10,
                 scorer: session.Character.CharacterId);
+            await TheClearDelayPassesAsync(run);
 
             CollectionAssert.AreEqual(new[] { 0, 8, 58 }, session.LastPackets.OfType<RnscPacket>().Select(p => p.Score).ToList());
             Assert.IsFalse(_first.LastPackets.OfType<RnscPacket>().Any());
@@ -2687,6 +2704,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 scorer: me.Character.CharacterId);
             await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, killerLevel: 10,
                 scorer: mate.Character.CharacterId);
+            await TheClearDelayPassesAsync(run);
 
             Assert.AreEqual(8 + 50, run.ScoreOf(me.Character.CharacterId));
             Assert.AreEqual(3 + 50, run.ScoreOf(mate.Character.CharacterId));
@@ -2869,6 +2887,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.StartAsync();
 
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
             Assert.AreEqual(0, run.ScoreOf(player.Character.CharacterId));
 
             World.Clock.AdvanceSeconds(60);
@@ -2894,6 +2913,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.StartAsync();
 
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
             Assert.AreEqual(50, run.ScoreOf(player.Character.CharacterId));
 
             World.Clock.AdvanceSeconds(60);
@@ -3096,6 +3116,39 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task ARoomOfATimeSpaceClearsAMomentAfterItsLastMonsterFallsAsync()
+        {
+            var script = new Script { Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1))) };
+            var run = Run(script);
+            await run.StartAsync();
+
+            await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            World.Clock.AdvanceSeconds(1);
+            await run.TickAsync();
+            CollectionAssert.DoesNotContain(script.Calls, "cleared(1)");
+
+            await TheClearDelayPassesAsync(run);
+            CollectionAssert.Contains(script.Calls, "cleared(1)");
+        }
+
+        [TestMethod]
+        public async Task AMonsterArrivingBeforeTheClearKeepsTheRoomOpenUntilItFallsAsync()
+        {
+            var script = new Script { Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1))) };
+            var run = Run(script);
+            await run.StartAsync();
+
+            await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await run.MonstersCalledAsync(_first.MapInstanceId, 1);
+            await TheClearDelayPassesAsync(run);
+            CollectionAssert.DoesNotContain(script.Calls, "cleared(1)");
+
+            await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
+            Assert.AreEqual(1, script.Calls.Count(s => s == "cleared(1)"));
+        }
+
+        [TestMethod]
         public async Task ARoomWithoutALockerClearsWithItsLastMonsterAsync()
         {
             var script = new Script
@@ -3108,6 +3161,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
             CollectionAssert.DoesNotContain(script.Calls, "cleared(1)");
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
 
             Assert.AreEqual(1, script.Calls.Count(s => s == "cleared(1)"));
         }
@@ -3158,6 +3212,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             run.SetMonsterLocker(1, 1);
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
             Assert.AreEqual(PortalType.TsEnd, exit.Type);
 
             await run.ExitReachedAsync(_first.MapInstanceId);
@@ -3226,6 +3281,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             _first.LastPackets.Clear();
 
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
 
             var lines = _first.LastPackets.OfType<GpPacket>().ToList();
             Assert.HasCount(2, lines);
@@ -3389,6 +3445,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             run.SetMonsterLocker(1, 1);
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
 
             var stopped = _first.LastPackets.OfType<EventPacket>().Last(s => s.Type == EventPacketType.RedTimer);
             Assert.AreEqual(EventTimerState.Stopped, stopped.State);
@@ -3554,6 +3611,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 await run.MonsterKilledAsync(_first.MapInstanceId, Grunt).WaitAsync(TimeSpan.FromSeconds(5));
             });
             await start;
+            await run.TickAsync();
+            await TheClearDelayPassesAsync(run);
 
             await cleared.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.AreEqual(1, _first.EnumerateMonsters().Count());
@@ -3690,6 +3749,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.EnteredAsync(session, _first.MapInstanceId);
 
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt, killerLevel: 1, scorer: session.Character.CharacterId);
+            await TheClearDelayPassesAsync(run);
 
             var score = session.LastPackets.OfType<ScorePacket>().Single();
             Assert.AreEqual(52, score.Points);
@@ -3707,6 +3767,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.EnteredAsync(session, _first.MapInstanceId);
 
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
 
             Assert.AreEqual(60, session.LastPackets.OfType<ScorePacket>().Single().Gold);
         }

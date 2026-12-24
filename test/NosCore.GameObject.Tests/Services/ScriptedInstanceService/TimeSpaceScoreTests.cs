@@ -206,7 +206,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await new Spec("A perfect clear ending with 121 of its 200 s left, 60%, scores 300 more than the same clear without a clock")
                 .GivenAsync(ATimeSpaceWithA_SecondClockThatSucceeds, 200)
                 .AndAsync(_MonstersAreKilled, 2)
-                .And(_SecondsPass, 79)
+                .And(_SecondsPass, 77)
                 .WhenAsync(TheExitIsReached)
                 .Then(TheScorePointsShouldBe, PerfectClearPoints + 5 * 60)
                 .ExecuteAsync();
@@ -743,6 +743,9 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 await _run.MonsterKilledAsync(_room.MapInstanceId, Grunt, killerLevel: LevelMinimum,
                     scorer: _session.Character.CharacterId);
             }
+
+            World.Clock.AdvanceSeconds(2);
+            await _run.TickAsync();
         }
 
         private Task AnNpcFalls()

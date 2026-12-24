@@ -487,7 +487,11 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             _roomSessions.Invocations.Clear();
         }
 
-        private Task TheBossIsKilled() => _run.MonsterKilledAsync(_room.MapInstanceId, Boss);
+        private async Task TheBossIsKilled()
+        {
+            await _run.MonsterKilledAsync(_room.MapInstanceId, Boss);
+            await _SecondsPass(2);
+        }
 
         private Task AnotherMonsterIsKilled() => _run.MonsterKilledAsync(_room.MapInstanceId, 333);
 

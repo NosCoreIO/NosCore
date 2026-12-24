@@ -314,6 +314,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var monster = _rooms[room].EnumerateMonsters().Single(m => m.IsAlive);
             monster.IsAlive = false;
             await _run.MonsterKilledAsync(_rooms[room].MapInstanceId, Grunt);
+            World.Clock.AdvanceSeconds(2);
+            await _run.TickAsync();
         }
 
         private Task ThePlayerEntersRoom_(int room) => Enter(_session, room);
