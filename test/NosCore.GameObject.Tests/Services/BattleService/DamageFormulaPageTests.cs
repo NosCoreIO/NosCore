@@ -82,7 +82,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             }
 
             var shown = effects.SelectMany(effect => effect).ToHashSet();
-            page.Append("\n\n## Card effects that need a situation this page does not set up\n\nA raid, PvP, a stack of hits, a summon at one's side or another effect to act on.\n");
+            page.Append("\n\n## Card effects that need a situation this page does not set up\n\nA raid, PvP, a mage, a stack of hits, a summon at one's side or another effect to act on.\n");
             foreach (var effect in StatEffects.Where(effect => !shown.Contains(effect)))
             {
                 page.Append($"\n- {effect}");

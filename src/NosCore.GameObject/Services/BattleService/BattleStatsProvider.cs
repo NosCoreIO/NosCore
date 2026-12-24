@@ -284,6 +284,7 @@ public sealed class BattleStatsProvider(
             _ => 0,
         };
 
+        var (main, secondary) = WeaponKindsOf(stats);
         var folded = stats with
         {
             Morale = stats.Morale + (totals.MoraleLocked > 0 ? 0 : totals.Morale),
@@ -291,18 +292,18 @@ public sealed class BattleStatsProvider(
             MeleeUpgrade = stats.MeleeUpgrade + totals.AttackLevel,
             RangedUpgrade = stats.RangedUpgrade + totals.AttackLevel,
             DefenceUpgrade = totals.DefenceLevelNullified ? 0 : stats.DefenceUpgrade + totals.DefenceLevel,
-            MinHit = ByFactor((int)((stats.MinHit + totals.AttackAll + totals.AttackMelee) * (1 + (totals.DamageAll + totals.DamageMelee) / 100.0)), totals.FactorAttackAll + totals.FactorAttackMelee),
-            MaxHit = ByFactor((int)((stats.MaxHit + totals.AttackAll + totals.AttackMelee) * (1 + (totals.DamageAll + totals.DamageMelee) / 100.0)), totals.FactorAttackAll + totals.FactorAttackMelee),
-            MinDistance = ByFactor((int)((stats.MinDistance + totals.AttackAll + totals.AttackRanged) * (1 + (totals.DamageAll + totals.DamageRanged) / 100.0)), totals.FactorAttackAll + totals.FactorAttackRanged),
-            MaxDistance = ByFactor((int)((stats.MaxDistance + totals.AttackAll + totals.AttackRanged) * (1 + (totals.DamageAll + totals.DamageRanged) / 100.0)), totals.FactorAttackAll + totals.FactorAttackRanged),
-            MinMagic = ByFactor((int)(((stats.MinMagic ?? stats.MinHit) + totals.AttackAll + totals.AttackMagical) * (1 + (totals.DamageAll + totals.DamageMagical) / 100.0)), totals.FactorAttackAll + totals.FactorAttackMagical),
-            MaxMagic = ByFactor((int)(((stats.MaxMagic ?? stats.MaxHit) + totals.AttackAll + totals.AttackMagical) * (1 + (totals.DamageAll + totals.DamageMagical) / 100.0)), totals.FactorAttackAll + totals.FactorAttackMagical),
+            MinHit = Attack(totals, stats.MinHit, main),
+            MaxHit = Attack(totals, stats.MaxHit, main),
+            MinDistance = Attack(totals, stats.MinDistance, secondary),
+            MaxDistance = Attack(totals, stats.MaxDistance, secondary),
+            MinMagic = Attack(totals, stats.MinMagic ?? stats.MinHit, AttackKind.Magical),
+            MaxMagic = Attack(totals, stats.MaxMagic ?? stats.MaxHit, AttackKind.Magical),
             EnemyFireResistance = stats.EnemyFireResistance + totals.FoeAll + totals.FoeFire,
             EnemyWaterResistance = stats.EnemyWaterResistance + totals.FoeAll + totals.FoeWater,
             EnemyLightResistance = stats.EnemyLightResistance + totals.FoeAll + totals.FoeLight,
             EnemyDarkResistance = stats.EnemyDarkResistance + totals.FoeAll + totals.FoeDark,
-            HitRate = ByPercent(stats.HitRate + totals.HitRate + totals.HitRateMelee, totals.HitRatePercent),
-            DistanceRate = ByPercent(stats.DistanceRate + totals.HitRate + totals.HitRateRanged, totals.HitRatePercent),
+            HitRate = HitRate(totals, stats.HitRate, main),
+            DistanceRate = HitRate(totals, stats.DistanceRate, secondary),
             CriticalChance = stats.CriticalChance + totals.CritInflicting,
             CriticalRate = stats.CriticalRate + totals.CritDamage,
             DistanceCriticalChance = stats.DistanceCriticalChance + totals.CritInflicting,
@@ -394,6 +395,34 @@ public sealed class BattleStatsProvider(
         };
     }
 
+    // A monster or NosMate has one set of numbers for every kind of attack, so its first set takes the
+    // melee bonuses and its second one the ranged bonuses.
+    private static (AttackKind Main, AttackKind Secondary) WeaponKindsOf(CombatStats stats) => stats.IsPlayer
+        ? (DamageCalculator.WeaponKind(stats.Class, false), DamageCalculator.WeaponKind(stats.Class, true))
+        : (AttackKind.Melee, AttackKind.Ranged);
+
+    private static int Attack(CardStatTotals totals, int attack, AttackKind kind)
+    {
+        var (flat, percent, factor) = kind switch
+        {
+            AttackKind.Ranged => (totals.AttackRanged, totals.DamageRanged, totals.FactorAttackRanged),
+            AttackKind.Magical => (totals.AttackMagical, totals.DamageMagical, totals.FactorAttackMagical),
+            _ => (totals.AttackMelee, totals.DamageMelee, totals.FactorAttackMelee),
+        };
+        return ByFactor((int)((attack + totals.AttackAll + flat) * (1 + (totals.DamageAll + percent) / 100.0)),
+            totals.FactorAttackAll + factor);
+    }
+
+    private static int HitRate(CardStatTotals totals, int hitRate, AttackKind kind) => ByPercent(hitRate + FlatHitRate(totals, kind),
+        totals.HitRatePercent + (kind == AttackKind.Magical ? totals.ConcentrationPercent : 0));
+
+    private static int FlatHitRate(CardStatTotals totals, AttackKind kind) => totals.HitRate + kind switch
+    {
+        AttackKind.Ranged => totals.HitRateRanged,
+        AttackKind.Magical => totals.Concentration,
+        _ => totals.HitRateMelee,
+    };
+
     private static HeroStrike? Hero(CardStatTotals totals) => totals.HeroChance == 0
         ? null
         : new HeroStrike(totals.HeroChance + totals.HeroChanceIncrease,
@@ -432,12 +461,13 @@ public sealed class BattleStatsProvider(
             }
         }
 
+        var (main, secondary) = WeaponKindsOf(stats);
         return stats with
         {
             SkillAttack = new SkillAttack(totals.AttackAll + totals.AttackMelee, totals.AttackAll + totals.AttackRanged,
                 totals.AttackAll + totals.AttackMagical),
-            HitRate = stats.HitRate + totals.HitRate + totals.HitRateMelee,
-            DistanceRate = stats.DistanceRate + totals.HitRate + totals.HitRateRanged,
+            HitRate = stats.HitRate + FlatHitRate(totals, main),
+            DistanceRate = stats.DistanceRate + FlatHitRate(totals, secondary),
             GuaranteedHitChance = stats.GuaranteedHitChance + totals.GuaranteedHit,
             DamageDealtPercent = stats.DamageDealtPercent + totals.DamageDealt,
             PvpAttackPercent = stats.PvpAttackPercent + totals.PvpAttack,

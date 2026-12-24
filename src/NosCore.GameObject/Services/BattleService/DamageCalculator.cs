@@ -50,7 +50,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
     };
 
     // An archer's secondary weapon is a dagger; every other class shoots with its own.
-    private static AttackKind WeaponKind(CharacterClassType attackerClass, bool secondary) => attackerClass switch
+    public static AttackKind WeaponKind(CharacterClassType attackerClass, bool secondary) => attackerClass switch
     {
         CharacterClassType.Archer => secondary ? AttackKind.Melee : AttackKind.Ranged,
         _ when secondary => AttackKind.Ranged,

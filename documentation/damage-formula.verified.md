@@ -8,9 +8,9 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 
 | | Step | What it does | Reads |
 |---|---|---|---|
-| 1 | SkillOwnEffects | Adds what the skill carries for its own hit to the attacker's stats. | Level, Element, Buffs, SkillBonuses, skill.SkillVnum, skill.BCards, skill.ChargeBCards |
+| 1 | SkillOwnEffects | Adds what the skill carries for its own hit to the attacker's stats. | Level, Class, Element, IsPlayer, Buffs, SkillBonuses, skill.SkillVnum, skill.BCards, skill.ChargeBCards |
 | 2 | PvpShells | Between players, applies both shells to the attack, defence, dodge and resistances. | Defence, DistanceDefence, MagicDefence, DefenceDodge, DistanceDefenceDodge, FireResistance, WaterResistance, LightResistance, DarkResistance, EnemyFireResistance, EnemyWaterResistance, EnemyLightResistance, EnemyDarkResistance, GuaranteedHitChance, PvpDodgePercent, IsPlayer, ChanceDamage, PvpShell |
-| 3 | WeaponAndDefence | Picks the attack (melee, ranged or magic) and the defence it meets from the skill's type. | Class, MinHit, MaxHit, HitRate, CriticalChance, CriticalRate, MeleeUpgrade, MinDistance, MaxDistance, DistanceRate, DistanceCriticalChance, DistanceCriticalRate, RangedUpgrade, Defence, DistanceDefence, MagicDefence, DefenceDodge, DistanceDefenceDodge, WeaponMinHit, WeaponMaxHit, WeaponMinDistance, WeaponMaxDistance, MinMagic, MaxMagic, skill.Type, skill.UsesSecondaryWeapon |
+| 3 | WeaponAndDefence | Picks the attack (melee, ranged or magic) and the defence it meets from the skill's type. | Class, MinHit, MaxHit, HitRate, CriticalChance, CriticalRate, MeleeUpgrade, MinDistance, MaxDistance, DistanceRate, DistanceCriticalChance, DistanceCriticalRate, RangedUpgrade, Defence, DistanceDefence, MagicDefence, DefenceDodge, DistanceDefenceDodge, WeaponMinHit, WeaponMaxHit, WeaponMinDistance, WeaponMaxDistance, IsPlayer, MinMagic, MaxMagic, skill.Type, skill.UsesSecondaryWeapon |
 | 4 | PvpShellDodge | Between players, the armour shell's chance to dodge. It works on magic too. | IsPlayer, PvpShell |
 | 5 | IgnoredDefence | Takes the ignored percentage off the defence. | DefenceIgnoredChance, skill.DefenceIgnoredPercent |
 | 6 | Dodge | Melee and ranged skills can miss, and always do when the attacker cannot hit: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge, and against a monster one level against the other. | Level, GuaranteedHitChance, GuaranteedDodgeChance, CannotDodge, PhysicalAttacksMiss, IsMonster, skill.Type |
@@ -44,8 +44,8 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 
 | | Step | What it does | Reads |
 |---|---|---|---|
-| 1 | SkillOwnEffects | Adds what the skill carries for its own hit to the attacker's stats. | Level, Element, Buffs, SkillBonuses, skill.SkillVnum, skill.BCards, skill.ChargeBCards |
-| 2 | WeaponAndDefence | Picks the attack (melee, ranged or magic) and the defence it meets from the skill's type. | Class, MinHit, MaxHit, HitRate, CriticalChance, CriticalRate, MeleeUpgrade, MinDistance, MaxDistance, DistanceRate, DistanceCriticalChance, DistanceCriticalRate, RangedUpgrade, Defence, DistanceDefence, MagicDefence, DefenceDodge, DistanceDefenceDodge, WeaponMinHit, WeaponMaxHit, WeaponMinDistance, WeaponMaxDistance, MinMagic, MaxMagic, skill.Type, skill.UsesSecondaryWeapon |
+| 1 | SkillOwnEffects | Adds what the skill carries for its own hit to the attacker's stats. | Level, Class, Element, IsPlayer, Buffs, SkillBonuses, skill.SkillVnum, skill.BCards, skill.ChargeBCards |
+| 2 | WeaponAndDefence | Picks the attack (melee, ranged or magic) and the defence it meets from the skill's type. | Class, MinHit, MaxHit, HitRate, CriticalChance, CriticalRate, MeleeUpgrade, MinDistance, MaxDistance, DistanceRate, DistanceCriticalChance, DistanceCriticalRate, RangedUpgrade, Defence, DistanceDefence, MagicDefence, DefenceDodge, DistanceDefenceDodge, WeaponMinHit, WeaponMaxHit, WeaponMinDistance, WeaponMaxDistance, IsPlayer, MinMagic, MaxMagic, skill.Type, skill.UsesSecondaryWeapon |
 | 3 | PetDefence | A monster's blow meets no defence on a pet. | IsMonster, IsPet |
 | 4 | IgnoredDefence | Takes the ignored percentage off the defence. | DefenceIgnoredChance, skill.DefenceIgnoredPercent |
 | 5 | MonsterMiss | Melee and ranged skills can miss, and always do when the attacker cannot hit: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge and one level against the other. | Level, GuaranteedHitChance, GuaranteedDodgeChance, CannotDodge, PhysicalAttacksMiss, skill.Type |
@@ -79,12 +79,12 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 |---|---|---|
 | Morale | LevelDifference, AttackLevelDifference | MoraleMoraleIncreased, MoraleMoraleDecreased |
 | MinHit, MaxHit | WeaponAndDefence | AttackPowerAllAttacksIncreased, AttackPowerAllAttacksDecreased, AttackPowerMeleeAttacksIncreased, AttackPowerMeleeAttacksDecreased, MultAttackAllAttackIncreased, MultAttackAllAttackDecreased, MultAttackMeleeAttackIncreased, MultAttackMeleeAttackDecreased, ItemAttackIncreased, TeamArenaBuffLowHpAttackBonus, AttackAndDefencePerDebuff, IncreaseAllAttack, DecreaseAllAttack, IncreaseMeleeAttack, DecreaseMeleeAttack, IncreaseAttackByMagicRes, HeatPointsAttackByHeatPoints, AttackForSpareBatteryTokens, HeroSummonAndSyncAttackWithDimensionalSynchronisation |
-| HitRate | WeaponAndDefence | TargetAllHitRateIncreased, TargetAllHitRateDecreased, TargetMeleeHitRateIncreased, TargetMeleeHitRateDecreased, IncreaseHitRate, DecreaseHitRate, IncreaseConcentration, DecreaseConcentration, HitRateIncreasedPercent |
+| HitRate | WeaponAndDefence | TargetAllHitRateIncreased, TargetAllHitRateDecreased, TargetMeleeHitRateIncreased, TargetMeleeHitRateDecreased, IncreaseHitRate, DecreaseHitRate, HitRateIncreasedPercent |
 | CriticalChance, DistanceCriticalChance | WeaponAndDefence | CriticalInflictingIncreased, CriticalInflictingReduced, FrozenDebuffCriticalChanceByHeatPoints, ArmourPiercingCriticalChanceWhileActive, ArmourPiercingCriticalChanceWhileActiveReduced |
 | CriticalRate, DistanceCriticalRate | WeaponAndDefence | CriticalDamageIncreased, CriticalDamageIncreasedInflictingReduced, ArmourPiercingCriticalDamageWhileActive, ArmourPiercingCriticalDamageWhileActiveReduced |
 | MeleeUpgrade, RangedUpgrade | WeaponAndDefence | AttackPowerAttackLevelIncreased, AttackPowerAttackLevelDecreased |
 | MinDistance, MaxDistance | WeaponAndDefence | AttackPowerAllAttacksIncreased, AttackPowerAllAttacksDecreased, AttackPowerRangedAttacksIncreased, AttackPowerRangedAttacksDecreased, MultAttackAllAttackIncreased, MultAttackAllAttackDecreased, MultAttackRangedAttackIncreased, MultAttackRangedAttackDecreased, ItemAttackIncreased, TeamArenaBuffLowHpAttackBonus, AttackAndDefencePerDebuff, IncreaseAllAttack, DecreaseAllAttack, IncreaseRangedAttack, DecreaseRangedAttack, IncreaseAttackByMagicRes, HeatPointsAttackByHeatPoints, AttackForSpareBatteryTokens, HeroSummonAndSyncAttackWithDimensionalSynchronisation |
-| DistanceRate | WeaponAndDefence | TargetAllHitRateIncreased, TargetAllHitRateDecreased, TargetRangedHitRateIncreased, TargetRangedHitRateDecreased, IncreaseHitRate, DecreaseHitRate, IncreaseConcentration, DecreaseConcentration, HitRateIncreasedPercent |
+| DistanceRate | WeaponAndDefence | TargetAllHitRateIncreased, TargetAllHitRateDecreased, TargetRangedHitRateIncreased, TargetRangedHitRateDecreased, IncreaseHitRate, DecreaseHitRate, HitRateIncreasedPercent |
 | ElementRate | FairySurge, ElementShare | GuarantedDodgeRangedAttackFairyDamagePerDebuff, AbsorbedSpiritFairyElementWhenActive, IncreaseFairyElement, DecreaseFairyElement |
 | Defence | PvpShells, WeaponAndDefence | SpecialDefenceAllDefenceNullified, SpecialDefenceMeleeDefenceNullified, DefenceAllIncreased, DefenceAllDecreased, DefenceMeleeIncreased, DefenceMeleeDecreased, DodgeAndDefencePercentDefenceIncreased, DodgeAndDefencePercentDefenceReduced, CalculatingLevelMeleeDefenceIncreased, CalculatingLevelMeleeDefenceReduced, MultDefenceAllDefenceIncreased, MultDefenceAllDefenceDecreased, MultDefenceMeleeDefenceIncreased, MultDefenceMeleeDefenceDecreased, ItemDefenceIncreased, AttackAndDefencePerDebuff, HeroSummonAndSyncDefenceWithDimensionalSynchronisation |
 | DistanceDefence | PvpShells, WeaponAndDefence | SpecialDefenceAllDefenceNullified, SpecialDefenceRangedDefenceNullified, DefenceAllIncreased, DefenceAllDecreased, DefenceRangedIncreased, DefenceRangedDecreased, DodgeAndDefencePercentDefenceIncreased, DodgeAndDefencePercentDefenceReduced, CalculatingLevelRangedDefenceIncreased, CalculatingLevelRangedDefenceReduced, MultDefenceAllDefenceIncreased, MultDefenceAllDefenceDecreased, MultDefenceRangedDefenceIncreased, MultDefenceRangedDefenceDecreased, ItemDefenceIncreased, AttackAndDefencePerDebuff, HeroSummonAndSyncDefenceWithDimensionalSynchronisation |
@@ -165,8 +165,10 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 
 ## Card effects that need a situation this page does not set up
 
-A raid, PvP, a stack of hits, a summon at one's side or another effect to act on.
+A raid, PvP, a mage, a stack of hits, a summon at one's side or another effect to act on.
 
+- TargetMagicalConcentrationIncreased
+- TargetMagicalConcentrationDecreased
 - BlockCriticalDamageReducedPerHit
 - GuarantedDodgeRangedAttackNoPenaltyNegated
 - MoraleLockMorale
@@ -179,6 +181,8 @@ A raid, PvP, a stack of hits, a summon at one's side or another effect to act on
 - RainbowBattleDamageAndSpeedReduced
 - IncreaseDamageToLODMonster
 - DecreaseDamageToLODMonster
+- IncreaseConcentration
+- DecreaseConcentration
 - IncreaseCritDamageWithCount
 - NamedRaidAndHardcoreAttack
 - AllHardcoreRaidsAttack

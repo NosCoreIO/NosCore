@@ -1190,6 +1190,13 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Party Firework Wings (13664) add 1 to each of the card's four point groups
 - [ ] Leaving the transformation takes the icon and the bonuses away
 
+### Attack and hit rate bonuses of one kind — BCard types 3, 4, 34 and 103
+
+- [ ] As an archer with title 9313 (103/31, ranged attacks) active, the bow's attack in the Character Info window
+      grows and the dagger's does not; title 9316 (103/21, melee attacks) does the opposite
+- [ ] As a mage, title 9310 (103/41, magic attacks) raises the wand's attack in that window
+- [ ] A weapon rune of concentration raises a mage's first hit rate, and changes nothing for an archer
+
 ### Monsters that ignore the bearer — BCard types 46/51 and 47/51
 
 - [ ] Under card 848 (46/51) on a normal map, a hostile monster next to the character does not attack it until the
