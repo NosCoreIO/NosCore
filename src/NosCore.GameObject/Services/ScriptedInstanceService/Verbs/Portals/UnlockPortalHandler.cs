@@ -14,6 +14,7 @@ public sealed class UnlockPortalHandler : IScriptVerbHandler<UnlockPortalVerb>
 {
     public void Handle(ScriptedInstanceRun run, UnlockPortalVerb verb)
     {
+        run.PulledLever?.OpenedDoors.Add((verb.FromRoom, verb.ToRoom));
         var to = run.Room(verb.ToRoom).MapInstanceId;
         run.RetypePortalsLater(run.Room(verb.FromRoom),
             portal => portal.DestinationMapInstanceId == to && portal.Type != PortalType.Open, PortalType.Open);

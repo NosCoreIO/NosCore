@@ -87,6 +87,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // Whether pulling a lever tells the room so. A raid says only that the goal moved on.
         bool AnnouncesLeverPulls => true;
 
+        // Whether a pulled lever can be pulled again, which closes the doors it opened.
+        bool LeversTurnBack => false;
+
         // The lives shown in the mission window. Null for a host with no window.
         int? MissionLives => null;
 

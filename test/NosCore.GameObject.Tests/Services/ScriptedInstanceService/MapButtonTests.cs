@@ -58,6 +58,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             private readonly ButtonKind _kind;
             private readonly bool _removedOnUse;
 
+            public bool OpensADoor { get; init; }
+
             public Script(bool toggles, ButtonKind kind, bool removedOnUse)
             {
                 _toggles = toggles;
@@ -68,12 +70,20 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             public List<int> Used { get; } = new();
 
-            public override void OnFirstEnter(IInstanceRun run) =>
+            public override void OnFirstEnter(IInstanceRun run)
+            {
+                run.SpawnPortal(1, new Spot(5, 5), 1, new Spot(6, 6));
                 run.PlaceButton(1, Button, new Spot(2, 2), OffVNum, OnVNum, _toggles, _kind);
+            }
 
             public override void OnButtonUsed(IInstanceRun run, int room, int button)
             {
                 Used.Add(button);
+                if (OpensADoor)
+                {
+                    run.UnlockPortal(1, 1);
+                }
+
                 if (_removedOnUse)
                 {
                     run.RemoveButton(room, button);
@@ -190,10 +200,37 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         public async Task ASingleUseButtonCannotBePulledTwice()
         {
             await new Spec("A button that does not toggle stays on once pulled")
-                .GivenAsync(ARunWithA_Button, false)
+                .GivenAsync(ARunWithA_, ButtonKind.Decoy)
                 .AndAsync(TheButtonIsPulled)
                 .WhenAsync(TheButtonIsPulled)
                 .Then(TheScriptShouldHaveSeen_Pulls, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALeverPulledAgainClosesItsDoor()
+        {
+            await new Spec("A time-space lever turns back on the second pull and closes the door it opened, without reaching the script")
+                .GivenAsync(ARunWithALeverThatOpensADoor)
+                .AndAsync(TheButtonIsPulled)
+                .WhenAsync(TheButtonIsPulled)
+                .Then(TheButtonShouldBeDrawnAs_, OffVNum)
+                .And(TheDoorShouldBeOpen_, false)
+                .And(TheScriptShouldHaveSeen_Pulls, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALeverPulledAThirdTimeReopensItsDoor()
+        {
+            await new Spec("The third pull opens the door again, still without reaching the script")
+                .GivenAsync(ARunWithALeverThatOpensADoor)
+                .AndAsync(TheButtonIsPulled)
+                .AndAsync(TheButtonIsPulled)
+                .WhenAsync(TheButtonIsPulled)
+                .Then(TheButtonShouldBeDrawnAs_, OnVNum)
+                .And(TheDoorShouldBeOpen_, true)
+                .And(TheScriptShouldHaveSeen_Pulls, 1)
                 .ExecuteAsync();
         }
 
@@ -258,10 +295,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
-        public async Task TouchingAPulledLeverSaysNothing()
+        public async Task TouchingAPulledDecoySaysNothing()
         {
-            await new Spec("Touching a lever that has already been pulled starts no bar and says nothing")
-                .GivenAsync(ARunWithA_Button, false)
+            await new Spec("Touching a decoy that has already been pulled starts no bar and says nothing")
+                .GivenAsync(ARunWithA_, ButtonKind.Decoy)
                 .AndAsync(TheButtonIsPulled)
                 .WhenAsync(ThePlayerPressesTheButtonAgain)
                 .Then(ThePlayerShouldNotBeTold_, Game18NConstString.ThatWontMoveAnymore)
@@ -298,6 +335,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private Task ARunWithA_Button(bool toggles) => StartRunAsync(new Script(toggles, ButtonKind.Lever, false));
 
         private Task ARunWithA_(ButtonKind kind) => StartRunAsync(new Script(false, kind, false));
+
+        private Task ARunWithALeverThatOpensADoor() => StartRunAsync(new Script(false, ButtonKind.Lever, false) { OpensADoor = true });
+
+        private void TheDoorShouldBeOpen_(bool open) => Assert.AreEqual(open, _run.IsPortalOpen(1, 1));
 
         private Task ARunWithAButtonRemovedOnUse() => StartRunAsync(new Script(true, ButtonKind.Lever, true));
 

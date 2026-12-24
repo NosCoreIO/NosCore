@@ -97,7 +97,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `Spawn(monsters…)`, `Spawn(npcs…)`, `Spawn(items…)` | What the room holds from the start |
 | `Connect(at, to, arrival, locked, backLocked)` | A portal each way, at leading to arrival and arrival back to at, returned as the pair `(There, Back)` to unlock later; the way back is locked like the way there unless `backLocked` says otherwise |
 | `Portal(at, to, arrival, locked)` | A one-way portal, for a door with no way back; a room has one portal to each other room at most |
-| `Lever(at)` | A lever, with `OnUse(step)`; `Lever(at, off, on)` draws it with other vnums, such as a button |
+| `Lever(at)` | A lever, with `OnUse(step)`; `Lever(at, off, on)` draws it with other vnums, such as a button. In a time-space a pulled lever can be pulled again: the script is not asked again, and the doors its first pull opened close, then reopen on the pull after |
 | `Decoy(at, off, on)` | A lever like the others to pull, that no objective counts: the raid window leaves it out |
 | `LeverOnOneOf(cells)` | A lever on one of those cells, picked anew for each run |
 | `SculptureOnOneOf(cells, off, on)` | A sculpture on one of those cells, picked anew for each run |

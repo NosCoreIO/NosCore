@@ -6,6 +6,7 @@
 
 using System;
 using NosCore.GameObject.Map;
+using NosCore.Instances.Abstractions;
 using NosCore.Networking;
 using JetBrains.Annotations;
 
@@ -28,6 +29,7 @@ public sealed class PlaceButtonHandler : IScriptVerbHandler<PlaceButtonVerb>
             OffVNum = verb.OffVNum,
             OnVNum = verb.OnVNum,
             Toggles = verb.Toggles,
+            TurnsBack = verb.Kind == ButtonKind.Lever && !verb.Toggles && run.LeversTurnBack,
             Kind = verb.Kind
         };
         run.OnRoomLater(room, () =>
