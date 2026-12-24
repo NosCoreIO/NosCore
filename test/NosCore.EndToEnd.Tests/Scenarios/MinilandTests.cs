@@ -17,12 +17,15 @@ using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Commands;
 using NosCore.Packets.ClientPackets.Miniland;
 using NosCore.Packets.ClientPackets.Movement;
+using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using MapType = NosCore.Packets.Enumerations.MapType;
 using UseObjPacket = NosCore.Packets.ClientPackets.Miniland.UseObjPacket;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Miniland;
 using NosCore.Packets.ServerPackets.Chats;
@@ -40,6 +43,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class MinilandTests
     {
+        private const short JoinTeam = 2;
+
         // A portal is refused for four seconds after arriving on a map.
         private static readonly TimeSpan PortalRest = TimeSpan.FromSeconds(4.2);
 
@@ -816,6 +821,27 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 Type = GuriPacketType.CharacterAnimation, Argument = (uint)VisualType.Player, EntityId = alice.CharacterId, Value = 0, SecondValue = 0
             };
             PacketAssert.AreEqual((GuriPacket)Wire.Deserialize(Wire.Serialize(poseEnded)), await alice.ExpectSinceAsync<GuriPacket>(stopped, p => p.Type == GuriPacketType.CharacterAnimation, "the pose ended"));
+        }
+
+        [TestMethod]
+        public async Task APetJoiningTheTeamAtHomeTakesThePlaceOfTheOneFollowing()
+        {
+            var player = await OwnerAsync();
+            await Harness.GivePetAsync(player);
+            await Harness.GivePetAsync(player, inTeam: false);
+            await using var alice = await Harness.EnterAsync(player);
+            var first = (await alice.ExpectSinceAsync<ScpPacket>(0, p => p.PetId == 0, "her first pet")).TransportId;
+            var second = (await alice.ExpectSinceAsync<ScpPacket>(0, p => p.PetId == 1, "her second pet")).TransportId;
+            await GoHomeAsync(alice);
+            var swapped = alice.Mark();
+
+            await alice.SendAsync(new NrunPacket
+            {
+                Runner = NrunRunnerType.PetManagement, Type = JoinTeam, VisualType = VisualType.Monster, VisualId = second
+            });
+
+            await alice.ExpectSinceAsync<PinitPacket>(swapped, p => p.PinitSubPackets?.Any(m => m?.VisualId == second) == true
+                && p.PinitSubPackets.All(m => m?.VisualId != first), "the second pet in her team in place of the first");
         }
     }
 }
