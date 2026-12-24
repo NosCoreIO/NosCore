@@ -203,6 +203,11 @@ public sealed class HitQueue(
             damage = damage with { Damage = DamageModifiers.PvpDamage(damage.Damage, BattleStatsProvider.ForSkill(attackerStats, request.Skill), defenderStats) };
         }
 
+        if (!debuffOnly && damage.HitMode != SuPacketHitMode.Miss && MaxHpShare(request.Skill.BCards) is > 0 and var share)
+        {
+            damage = damage with { Damage = Math.Max(1, target.MaxHp / 100 * share), OnyxDragon = false };
+        }
+
         if (!debuffOnly && damage.HitMode != SuPacketHitMode.Miss && defenderStats.MaxHpPercentPerHit > 0)
         {
             damage = damage with { Damage = Math.Max(1, target.MaxHp * defenderStats.MaxHpPercentPerHit / 100), OnyxDragon = false };
@@ -270,7 +275,7 @@ public sealed class HitQueue(
         var spared = blow.DebuffOnly ? 0 : await extraVitals.CoverHpAsync(target, Math.Max(0, hpDamage) + onyxDamage);
 
         // Damage proportional to HP rather than to the stats, on top of the blow.
-        var hpLoss = blow.Defender.HitsToKill > 0 ? 0 : PercentageHpLoss(request.Origin, target, request.Skill.BCards);
+        var hpLoss = blow.Defender.HitsToKill > 0 ? 0 : StrikeHpLoss(request.Origin, target, request.Skill.BCards);
         var newHp = target.Hp - hpDamage - onyxDamage + spared - hpLoss;
         if (hpDamage < 0)
         {
@@ -423,21 +428,24 @@ public sealed class HitQueue(
         public int Dealt => Math.Max(0, HpBefore - NewHp);
     }
 
-    /// <summary>
-    /// Type 37 subtype 31: "Decreases the opponent's HP by %s%%." 112 of the 122 declarations on
-    /// skills are this subtype, and the case was not read at all.
-    /// </summary>
-    /// <remarks>
-    /// The percentage is taken from maximum HP. The file says only "HP by %s%%"; off current HP
-    /// the loss would halve and halve again without ever finishing anything, which is not what a
-    /// skill declaring 90% is for.
-    ///
-    /// Subtype 32 hits the caster instead and no skill declares it, so it is left out.
-    ///
-    /// The loss can kill: it is part of the same subtraction as the blow, so the ordinary death
-    /// path handles it and nothing says the effect must leave its victim standing.
-    /// </remarks>
-    private static int PercentageHpLoss(IAliveEntity origin, IAliveEntity target, IReadOnlyList<BCardDto> bCards)
+    // Type 37 subtype 31, "Decreases the opponent's HP by %s%%": such a blow takes whole hundredths of the
+    // target's maximum HP and nothing else, whatever the attack, the defence or a critical would make of it.
+    private static int MaxHpShare(IReadOnlyList<BCardDto> bCards)
+    {
+        var percent = 0;
+        for (var i = 0; i < bCards.Count; i++)
+        {
+            if (bCards[i].Effect() == BCardEffect.RecoveryAndDamagePercentDecreaseEnemyHp)
+            {
+                percent += bCards[i].FirstData;
+            }
+        }
+
+        return percent;
+    }
+
+    // The raid bosses' strikes that also take a share of the maximum HP on top of the blow, by distance.
+    private static int StrikeHpLoss(IAliveEntity origin, IAliveEntity target, IReadOnlyList<BCardDto> bCards)
     {
         var loss = 0;
         var distance = Math.Max(Math.Abs(origin.PositionX - target.PositionX), Math.Abs(origin.PositionY - target.PositionY));
@@ -446,7 +454,6 @@ public sealed class HitQueue(
             var bCard = bCards[i];
             var percent = bCard.Effect() switch
             {
-                BCardEffect.RecoveryAndDamagePercentDecreaseEnemyHp => bCard.FirstData,
                 BCardEffect.BossMonstersSkillInflictDamageAfter when distance > bCard.FirstData => bCard.SecondData,
                 BCardEffect.FourthGlacernonFamilyRaidAllInFieldReceiveDamage when distance <= bCard.FirstData => bCard.SecondData,
                 _ => 0,

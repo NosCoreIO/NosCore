@@ -790,11 +790,12 @@ quick bar.
 
 - [ ] A skill declaring this takes the percentage off the target's **maximum** HP, not its
       current HP
-- [ ] It stacks on top of the ordinary blow rather than replacing it
+- [ ] The share is the whole blow: the number over the target is X times its maximum HP divided by 100
+      (rounded down), the same for every hit, critical or not, and whatever the armour
 - [ ] It can kill, and the death is the ordinary one: corpse, rewards, respawn all behave
       as any other kill
 
-Boss skills declaring 90% should take most of a bar in one hit.
+Boss skills declaring 90% should take most of a bar in one hit. Greedy Fafnir's (2619) basic attack takes 11%.
 
 ### Glacernon raid boss strikes — BCard type 52 subtype 11 and type 56 subtype 11
 

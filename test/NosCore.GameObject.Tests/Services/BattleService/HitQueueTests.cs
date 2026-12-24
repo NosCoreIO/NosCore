@@ -280,10 +280,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         // --- Type 37 subtype 31, "Decreases the opponent's HP by %s%%" ----------------------
         //
-        // 112 of the 122 declarations on skills are this subtype, and the case was not read at
-        // all. The percentage comes off MAXIMUM HP - our assumption, stated in the code, because
-        // the file says only "HP by %s%%". These pin it: read off current HP every number below
-        // changes, and nothing would raise.
+        // The blow is worth that share of the MAXIMUM HP, counted in whole hundredths, and nothing else.
 
         private BCardDto PercentOfHp(short percent) => new()
         {
@@ -594,7 +591,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 Skill = MakeSkill() with { BCards = new[] { PercentOfHp(50) } }
             });
 
-            leech.Verify(l => l.ApplyAsync(attacker, 510), Times.Once);
+            leech.Verify(l => l.ApplyAsync(attacker, 500), Times.Once);
         }
 
         [TestMethod]
@@ -650,8 +647,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ThePercentageComesOffTheMaximumAndNotTheCurrentHp()
         {
-            // Half of the maximum is 500. Off the current 600 it would be 300, and the target
-            // would end at 290 instead of 90.
+            // Half of the maximum is 500. Off the current 600 it would be 300.
             var target = Fighter(600, maxHp: 1000);
             var attacker = Fighter();
 
@@ -660,7 +656,37 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 Skill = MakeSkill() with { BCards = new[] { PercentOfHp(50) } }
             });
 
-            Assert.AreEqual(90, target.Hp);
+            Assert.AreEqual(100, target.Hp);
+        }
+
+        [TestMethod]
+        [DataRow(1, SuPacketHitMode.SuccessAttack)]
+        [DataRow(99999, SuPacketHitMode.CriticalAttack)]
+        public async Task APercentageBlowIsWorthWholeHundredthsOfTheMaximumHpWhateverWasRolled(int rolled, SuPacketHitMode hitMode)
+        {
+            var target = Fighter(12345, maxHp: 12345);
+
+            var outcome = await QueueDealing(rolled, hitMode: hitMode, onyxDragon: true).EnqueueAsync(Request(Fighter(), target) with
+            {
+                Skill = MakeSkill() with { BCards = [PercentOfHp(11)] }
+            });
+
+            Assert.AreEqual(1353, outcome.Damage);
+            Assert.AreEqual(0, outcome.OnyxDamage);
+            Assert.AreEqual(12345 - 1353, target.Hp);
+        }
+
+        [TestMethod]
+        public async Task APercentageBlowThatMissesTakesNothing()
+        {
+            var target = Fighter(1000, maxHp: 1000);
+
+            await QueueDealing(0, hitMode: SuPacketHitMode.Miss).EnqueueAsync(Request(Fighter(), target) with
+            {
+                Skill = MakeSkill() with { BCards = [PercentOfHp(50)] }
+            });
+
+            Assert.AreEqual(1000, target.Hp);
         }
 
         [TestMethod]
@@ -681,14 +707,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var target = Fighter(1000, maxHp: 1000);
             var attacker = Fighter();
 
-            // One point of ordinary damage, not zero: a blow that rolls zero is already a miss
-            // by the guard above, and the percentage rides along with a blow that landed.
             await QueueDealing(1).EnqueueAsync(Request(attacker, target) with
             {
                 Skill = MakeSkill() with { BCards = new[] { PercentOfHp(20), PercentOfHp(30) } }
             });
 
-            Assert.AreEqual(499, target.Hp);
+            Assert.AreEqual(500, target.Hp);
         }
 
         // It goes through the ordinary death rather than being floored short of it.
