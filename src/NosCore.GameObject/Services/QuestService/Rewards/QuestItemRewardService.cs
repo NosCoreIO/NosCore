@@ -19,6 +19,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MailService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.I18N;
@@ -35,7 +36,7 @@ public interface IQuestItemRewardService
 }
 
 public class QuestItemRewardService(IInventoryService inventoryService, IItemCatalog itemCatalog, IItemGenerationService itemGenerationService,
-        IItemDeliveryService itemDeliveryService, IRandomProvider random, ILogger<QuestItemRewardService> logger,
+        IParcelPostService parcelPost, IRandomProvider random, ILogger<QuestItemRewardService> logger,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     : IQuestItemRewardService
 {
@@ -59,8 +60,8 @@ public class QuestItemRewardService(IInventoryService inventoryService, IItemCat
         var added = inventoryService.AddItemToPocket(character, InventoryItemInstance.Create(item, character.VisualId));
         if (added == null || added.Count == 0)
         {
-            // A full bag sends the prize to the parcel box; the quest window still lists it.
-            await itemDeliveryService.DeliverAsync(character, item);
+            // The claim already found room, so a mail that arrived since must not refuse the prize.
+            await parcelPost.SendAsync(character, item, item.Amount);
             return slot;
         }
 

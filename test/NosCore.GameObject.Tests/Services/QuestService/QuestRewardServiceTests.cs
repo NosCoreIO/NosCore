@@ -19,6 +19,7 @@ using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.QuestService.Rewards;
 using NosCore.Packets.Enumerations;
@@ -37,6 +38,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         private ClientSession Session;
         private Mock<IExperienceProgressionService> Experience;
         private Mock<IItemDeliveryService> Delivery;
+        private Mock<IParcelPostService> Parcels;
         private PlayerComponentBundle Character;
         private readonly List<QuestRewardDto> Rewards = new();
         private readonly List<QuestQuestRewardDto> Links = new();
@@ -56,6 +58,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Character = Session.Character;
             Experience = World.Freeze<Mock<IExperienceProgressionService>>();
             Delivery = World.Freeze<Mock<IItemDeliveryService>>();
+            Parcels = World.Freeze<Mock<IParcelPostService>>();
             ThereIsRoom(true);
             World.Inject(Rewards);
             World.Inject(Links);
@@ -225,7 +228,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             await GiveAsync();
 
-            Delivery.Verify(d => d.DeliverAsync(Character, It.Is<IItemInstance>(i => i.ItemVNum == 1012 && i.Amount == 1)), Times.Once);
+            Parcels.Verify(p => p.SendAsync(Character, It.Is<IItemInstance>(i => i.ItemVNum == 1012), 1), Times.Once);
             Assert.AreEqual(0, Character.Inventory.CountItem(1012));
             Assert.AreEqual(QuestRewardType.EtcMainItem, Window.Reward1Type);
             Assert.AreEqual(1012, Window.Reward1Data);
@@ -241,7 +244,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             Assert.IsFalse(await GiveAsync());
 
-            Delivery.Verify(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>()), Times.Never);
+            Parcels.Verify(p => p.SendAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>(), It.IsAny<short>()), Times.Never);
             Assert.AreEqual(100, Character.Gold);
             Assert.AreEqual(0, Character.Inventory.CountItem(1012));
             Assert.IsFalse(Session.LastPackets.OfType<QrPacket>().Any());
