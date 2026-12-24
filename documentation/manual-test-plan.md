@@ -183,6 +183,8 @@ several times.
 
 ### Story chapter deliveries and rewards
 
+- [ ] Die while a story talk is open, then close the talk before reviving: the story goes on to its next
+      step, and no relog is needed
 - [ ] On quest 1598 (Suspicious Guard) talk to the NPC carrying only some of the five items: the items
       carried are taken, the chat says "<item> delivered to: n/m" for each, the quest window counts
       them and no dialog opens; a later talk with the rest completes the quest
