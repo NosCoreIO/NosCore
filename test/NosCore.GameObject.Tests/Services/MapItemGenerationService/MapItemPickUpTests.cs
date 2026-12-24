@@ -66,7 +66,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
                 await spChargerHandler.Handle(evt);
             });
             PickUp = new NosCore.GameObject.Services.MapItemGenerationService.MapItemPickUpService(NullLogger<NosCore.GameObject.Services.MapItemGenerationService.MapItemPickUpService>.Instance, World.DistanceCalculator,
-                World.GroupLootService, World.LogLanguageLocalizer, GameEvents.Object, World.Create<MapButtonService>(), World.Clock);
+                World.GroupLootService, World.LogLanguageLocalizer, GameEvents.Object, World.Create<MapButtonService>());
         }
 
         [TestMethod]
@@ -124,23 +124,11 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         }
 
         [TestMethod]
-        public async Task NoPickUpRightAfterASkill()
+        public async Task PickUpRightAfterASkill()
         {
-            await new Spec("Within a second of a skill the item stays on the ground")
+            await new Spec("An item can be picked up in the same instant as a skill")
                 .GivenAsync(AnItemLiesNextToTheCharacter)
                 .And(TheCharacterUsedASkill)
-                .WhenAsync(TheCharacterPicksItUp)
-                .Then(TheCharacterHolds_Items, 0)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task PickUpASecondAfterASkill()
-        {
-            await new Spec("A second after a skill the item can be picked up")
-                .GivenAsync(AnItemLiesNextToTheCharacter)
-                .And(TheCharacterUsedASkill)
-                .And(_SecondsPass, 1)
                 .WhenAsync(TheCharacterPicksItUp)
                 .Then(TheCharacterHolds_Items, 1)
                 .ExecuteAsync();

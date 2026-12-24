@@ -40,20 +40,15 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 && packet.VisualId == WorldData.Prey;
 
         // Kills the prey once it is on the map, however many hits that takes, and returns what it left with a mark
-        // taken as it fell, from which its respawn can be awaited. The skill is only spent once the hit has gone
-        // out, so the drop can arrive before the pick-up lock starts; its reset shows it has.
+        // taken as it fell, from which its respawn can be awaited.
         private static async Task<(DropPacket Drop, int Fell)> KillPreyAsync(TestClient killer, int since)
         {
             await killer.ExpectSinceAsync(since, PreyOnTheMap, "the prey on the map");
             var (_, cast) = await Steps.KillAsync(killer, WorldData.Prey);
             var drop = await killer.ExpectSinceAsync<DropPacket>(cast, p => p.VNum == WorldData.Pebble, "what it left");
             var fell = killer.Mark();
-            await killer.ExpectSinceAsync<SkillResetPacket>(cast, p => p.CastId == 0, "the skill spent and ready again");
             return (drop, fell);
         }
-
-        // Nothing can be picked up within a second of a skill.
-        private static Task WaitOutTheSkillLockAsync() => Harness.Stack.AdvanceClockAsync(0, TimeSpan.FromSeconds(1));
 
         private static GetPacket PickUp(TestClient picker, DropPacket drop) =>
             new() { PickerType = VisualType.Player, PickerId = picker.CharacterId, VisualId = drop.VisualId, IsDelayed = 0 };
@@ -98,7 +93,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.ExpectSinceAsync(refused, Refused(bob), "the refusal");
             Assert.IsFalse(bob.Since<IvnPacket>(refused).Any(), "nothing reaches the bystander's bag");
             Assert.IsFalse(alice.Since<ServerGetPacket>(watched).Any(PickedUpBy(bob)), "nothing is picked up");
-            await WaitOutTheSkillLockAsync();
             var picked = alice.Mark();
 
             await alice.SendAsync(PickUp(alice, drop));
@@ -135,7 +129,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             CollectionAssert.AreEquivalent(new long?[] { alice.CharacterId, bob.CharacterId },
                 new[] { first.OwnerId, second.OwnerId }, "one drop each, whoever killed");
 
-            await WaitOutTheSkillLockAsync();
             var owner = second.OwnerId == bob.CharacterId ? bob : alice;
             var other = owner == bob ? alice : bob;
             var refused = other.Mark();

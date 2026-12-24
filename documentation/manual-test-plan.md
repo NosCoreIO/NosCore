@@ -2763,8 +2763,8 @@ Check how often gold falls with a normal build. To check the amounts outside the
 - [ ] In a time-space room, leave a monster's drop for more than 3 minutes: it stays until
       picked up
 - [ ] On a mount, click an item lying next to you: nothing is picked up until you get off
-- [ ] Cast a skill and click an item next to you within the same second: it stays on the ground; a
-      second later the click picks it up
+- [ ] Kill a monster beside you with a skill and click its drop at once: it goes into the bag on that
+      first click, with no wait after the skill
 
 ### Aggro and chasing
 
