@@ -17,6 +17,9 @@ namespace NosCore.GameObject.Services.QuestService
 
         Task RunScriptAsync(PlayerComponentBundle character, ScriptClientPacket? packet);
 
+        // Goes on with the story when the player closes the talk of the step they are at.
+        Task CloseTalkAsync(PlayerComponentBundle character);
+
         // Picks the story up where the character left it. The client only answers a q_complete step as the quest
         // completes, so one whose quest is already done moves on by itself.
         Task ResumeAsync(PlayerComponentBundle character);

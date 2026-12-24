@@ -680,6 +680,28 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task ClosingAChaptersLastTalkPointsAtTheNextChapterOnce()
+        {
+            await new Spec("The client closes the last talk and then reports its step: the next chapter is announced once")
+                .Given(Npc_OffersChapter_FromLevel_, (short)331, (byte)2, (byte)19)
+                .And(CharacterIsOnTheLastStepOfChapterOne)
+                .WhenAsync(ThePlayerClosesTheTalk)
+                .AndAsync(TheClientAcknowledgesStep_OfScript_, (short)2, (byte)1)
+                .Then(TheQuestNpcShouldBeSentOnce)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ClosingATalkGoesOnWithTheStory()
+        {
+            await new Spec("Closing a talk in the middle of a chapter goes on to the next step")
+                .Given(CharacterIsOnTalkStepOneOfScript_, (byte)100)
+                .WhenAsync(ThePlayerClosesTheTalk)
+                .Then(TheOnlyStepSentShouldBe_OfScript_, (short)2, (byte)100)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task FinishingAChapterPointsAtTheNpcThatOffersTheNextOne()
         {
             await new Spec("Finishing a chapter names the NPC, map and level of the next one and says how to find it")
@@ -2082,6 +2104,8 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Scripts.Add(new ScriptDto { ScriptId = scriptId, ScriptStepId = 2, StepType = "talk" });
             Session.Character.Script = current;
         }
+
+        private Task ThePlayerClosesTheTalk() => Story.CloseTalkAsync(Session.Character);
 
         private Task TheClientAcknowledgesStep_OfScript_(short stepId, byte scriptId)
         {

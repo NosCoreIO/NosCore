@@ -187,7 +187,7 @@ namespace NosCore.GameObject.Services.QuestService
                 return false;
             }
 
-            if (scripts.Any(s => s.ScriptId == current.ScriptId && s.ScriptStepId > current.ScriptStepId))
+            if (HasLaterStep(current))
             {
                 await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.AlreadyAMainQuest));
                 return false;
@@ -211,6 +211,21 @@ namespace NosCore.GameObject.Services.QuestService
                 ? offer
                 : null;
         }
+
+        private bool HasLaterStep(ScriptDto step) =>
+            scripts.Any(s => s.ScriptId == step.ScriptId && s.ScriptStepId > step.ScriptStepId);
+
+        // The client reports the closed step itself right after, so the next chapter's offer is left to that report
+        // or it would be announced twice.
+        public Task CloseTalkAsync(PlayerComponentBundle character) =>
+            character.Script is { } step && HasLaterStep(step)
+                ? RunScriptAsync(character, new ScriptClientPacket
+                {
+                    Type = QuestActionType.Dialog,
+                    FirstArgument = step.ScriptId,
+                    SecondArgument = step.ScriptStepId,
+                })
+                : Task.CompletedTask;
 
         private async Task StartScriptStepAsync(PlayerComponentBundle character, ScriptDto nextScript)
         {
