@@ -148,6 +148,27 @@ namespace NosCore.GameObject.Tests.Services.ChatService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        [DataRow(ArenaTeamType.Zenas, ArenaTeamType.Zenas, false)]
+        [DataRow(ArenaTeamType.Zenas, ArenaTeamType.Erenia, true)]
+        [DataRow(ArenaTeamType.Erenia, null, true)]
+        [DataRow(null, ArenaTeamType.Zenas, false)]
+        public async Task OnlyTheirOwnTeamHearsAnArenaFighter(ArenaTeamType? speaker, ArenaTeamType? onlooker, bool leftOut)
+        {
+            await new Spec("Only their own team hears an arena fighter")
+                .GivenAsync(AnOnlookerStandsOnTheSameMap)
+                .And(TheSpeakerFightsFor_AndTheOnlookerFor_, speaker, onlooker)
+                .WhenAsync(SendingSayMessage)
+                .Then(TheOnlookerIsLeftOut_, leftOut)
+                .ExecuteAsync();
+        }
+
+        private void TheSpeakerFightsFor_AndTheOnlookerFor_(ArenaTeamType? speaker, ArenaTeamType? onlooker)
+        {
+            Session.Character.TalentArenaTeam = speaker;
+            Onlooker.Character.TalentArenaTeam = onlooker;
+        }
+
         private async Task AnOnlookerStandsOnTheSameMap()
         {
             var map = World.GetBaseMap(1);

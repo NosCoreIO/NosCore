@@ -8255,6 +8255,8 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
       their bench, their heart turns grey, the score goes up and the next fighter of their team
       comes in; a fighter who disconnects loses the round the same way
 - [ ] A round that runs out sends both fighters out with no point to either team
+- [ ] A fighter's normal chat line shows only to their own team, those waiting on the bench included;
+      the other team and the spectators see nothing. A spectator's line shows to everybody
 - [ ] Every fighter gets a small window at the bottom left with two call buttons (II, III) and a
       camera button; only the fighter in the ring has the call buttons lit, and the window is gone
       after the match
