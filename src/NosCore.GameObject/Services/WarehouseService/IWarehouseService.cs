@@ -42,6 +42,9 @@ namespace NosCore.GameObject.Services.WarehouseService
 
         Task<bool> MoveItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot);
 
+        // Packs the items from slot 0 in the order given, or changes nothing when they are no longer the ones stored.
+        Task<bool> SortItemsAsync(long ownerId, WarehouseType warehouseType, List<Guid> itemInstanceIds);
+
         // Like a deposit, it writes in the caller's transaction.
         Task<bool> TakeItemAsync(Guid itemInstanceId, short amount);
 

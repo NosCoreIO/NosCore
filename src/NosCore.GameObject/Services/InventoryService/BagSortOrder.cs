@@ -10,11 +10,12 @@ using System.Linq;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.WarehouseService;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.InventoryService
 {
-    // The order the inventory sort leaves the equipment, main and etc pockets in.
+    // The order a sort leaves the items of the bag, or of a warehouse, in.
     public static class BagSortOrder
     {
         // Only these slots have been seen in a sorted equipment pocket; the others come after them.
@@ -25,15 +26,24 @@ namespace NosCore.GameObject.Services.InventoryService
             EquipmentType.Bracelet, EquipmentType.Fairy, EquipmentType.Amulet
         ];
 
-        public static IOrderedEnumerable<InventoryItemInstance> Sort(NoscorePocketType pocket,
-            IEnumerable<InventoryItemInstance> items) =>
+        public static IEnumerable<InventoryItemInstance> Sort(NoscorePocketType pocket, IEnumerable<InventoryItemInstance> items) =>
+            Sort(pocket, items, i => i.ItemInstance, i => i.Slot);
+
+        // A warehouse holds the items of every pocket, which stay together in the order of the bag's tabs.
+        public static IEnumerable<StoredItem> Sort(IEnumerable<StoredItem> items) =>
+            items.GroupBy(i => i.Item.Item.Type)
+                .OrderBy(pocket => pocket.Key)
+                .SelectMany(pocket => Sort(pocket.Key, pocket, i => i.Item, i => i.Slot));
+
+        private static IEnumerable<T> Sort<T>(NoscorePocketType pocket, IEnumerable<T> items, Func<T, IItemInstance> instance,
+            Func<T, short> slot) =>
             (pocket == NoscorePocketType.Equipment
-                ? items.OrderBy(i => EquipmentRank(i.ItemInstance.Item))
-                    .ThenBy(i => i.ItemInstance.Item.ItemType)
-                    .ThenByDescending(i => i.ItemInstance.Item.LevelMinimum)
-                : items.OrderBy(i => i.ItemInstance.Item.ItemType))
-            .ThenByDescending(i => i.ItemInstance.ItemVNum)
-            .ThenBy(i => i.Slot);
+                ? items.OrderBy(i => EquipmentRank(instance(i).Item))
+                    .ThenBy(i => instance(i).Item.ItemType)
+                    .ThenByDescending(i => instance(i).Item.LevelMinimum)
+                : items.OrderBy(i => instance(i).Item.ItemType))
+            .ThenByDescending(i => instance(i).ItemVNum)
+            .ThenBy(slot);
 
         private static int EquipmentRank(Item item)
         {

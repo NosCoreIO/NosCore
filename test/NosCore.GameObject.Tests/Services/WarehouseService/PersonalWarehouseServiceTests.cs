@@ -153,6 +153,20 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
                     return true;
                 });
 
+            hub.Setup(s => s.SortWarehouseItemsAsync(It.IsAny<long>(), It.IsAny<WarehouseType>(), It.IsAny<List<Guid>>()))
+                .ReturnsAsync((long _, WarehouseType type, List<Guid> order) =>
+                {
+                    for (var i = 0; i < _stored.Count; i++)
+                    {
+                        if (_stored[i].Type == type)
+                        {
+                            _stored[i] = _stored[i] with { Slot = (short)order.IndexOf(_stored[i].ItemInstanceId) };
+                        }
+                    }
+
+                    return true;
+                });
+
             warehouse.Setup(s => s.StackItemAsync(It.IsAny<long>(), It.IsAny<WarehouseType>(), It.IsAny<short>(),
                     It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>()))
                 .ReturnsAsync((long _, WarehouseType type, short slot, short _, short amount, short _) =>
@@ -649,6 +663,48 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
             Assert.AreEqual(10, At(WarehouseType.PetWarehouse, 30).Amount);
             Assert.IsFalse(_stored.Any(s => s.Type == WarehouseType.Warehouse));
             Assert.AreEqual(30, _session.LastPackets.OfType<PStashClientPacket>().Single().Items.NotNull().Single().Slot);
+        }
+
+        [TestMethod]
+        public async Task SortingGroupsTheItemsByPocketAndShowsTheWholeWarehouse()
+        {
+            OwnsAMinilandWarehouse();
+            Store(WarehouseType.Warehouse, 1012, 5, 3);
+            Store(WarehouseType.Warehouse, QuestItem, 1, 4);
+            Store(WarehouseType.Warehouse, 1, 1, 9);
+
+            await Service().SortAsync(_session, WarehouseType.Warehouse);
+
+            var stash = _session.LastPackets.OfType<StashAllPacket>().Single();
+            CollectionAssert.AreEqual(new (short, short)[] { (0, 1), (1, 1012), (2, QuestItem) },
+                stash.Items.NotNull().Select(s => s.NotNull()).OrderBy(s => s.Slot).Select(s => (s.Slot, s.VNum)).ToArray());
+        }
+
+        [TestMethod]
+        public async Task SortingThePartnerBackpackLeavesTheWarehouseAlone()
+        {
+            OwnsAMinilandWarehouse();
+            HasThePartnerBackpack();
+            Store(WarehouseType.PetWarehouse, 1012, 5, 3);
+            Store(WarehouseType.Warehouse, 1012, 7, 3);
+
+            await Service().SortAsync(_session, WarehouseType.PetWarehouse);
+
+            Assert.AreEqual(0, _session.LastPackets.OfType<PStashAllPacket>().Single().Items.NotNull().Single().Slot);
+            Assert.AreEqual(7, At(WarehouseType.Warehouse, 3).Amount);
+        }
+
+        [TestMethod]
+        public async Task AClosedWarehouseIsNotSorted()
+        {
+            OwnsAMinilandWarehouse();
+            Store(WarehouseType.Warehouse, 1012, 5, 3);
+            _session.Character.CloseWarehouse(WarehouseType.Warehouse);
+
+            await Service().SortAsync(_session, WarehouseType.Warehouse);
+
+            Assert.AreEqual(5, At(WarehouseType.Warehouse, 3).Amount);
+            Assert.AreEqual(0, _session.LastPackets.Count);
         }
 
         [TestMethod]

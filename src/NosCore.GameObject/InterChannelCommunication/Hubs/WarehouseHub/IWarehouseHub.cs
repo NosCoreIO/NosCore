@@ -21,6 +21,7 @@ public interface IWarehouseHub
     Task<List<WarehouseLink>> GetWarehouseItems(Guid? id, long? ownerId, WarehouseType warehouseType, byte? slot);
     Task<bool> DeleteWarehouseItemAsync(Guid itemInstanceId);
     Task<bool> MoveWarehouseItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot);
+    Task<bool> SortWarehouseItemsAsync(long ownerId, WarehouseType warehouseType, List<Guid> itemInstanceIds);
     Task<bool> SplitWarehouseItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot, ItemInstanceDto split);
     Task<short> MergeWarehouseItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot, short amount, short maxAmount);
 }

@@ -37,6 +37,8 @@ namespace NosCore.GameObject.Services.WarehouseService
 
         Task MoveAsync(ClientSession session, WarehouseSlots warehouse, short sourceSlot, short amount, short destinationSlot);
 
+        Task SortAsync(WarehouseSlots warehouse);
+
         Task SendSlotAsync(ClientSession session, WarehouseType warehouseType, IItemInstance? item, short slot);
     }
 }

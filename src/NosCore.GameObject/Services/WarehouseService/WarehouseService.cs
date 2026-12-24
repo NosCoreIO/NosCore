@@ -382,6 +382,27 @@ namespace NosCore.GameObject.Services.WarehouseService
             return true;
         }
 
+        public Task<bool> SortItemsAsync(long ownerId, WarehouseType warehouseType, List<Guid> itemInstanceIds) => ChangeAsync(async () =>
+        {
+            var rows = (await LoadItemsAsync(ownerId, warehouseType, null)).Select(entry => entry.Item).OrderBy(row => row.Slot).ToList();
+            if (rows.Count != itemInstanceIds.Count || !rows.Select(row => row.ItemInstanceId).ToHashSet().SetEquals(itemInstanceIds))
+            {
+                return false;
+            }
+
+            // Taken in the order of their slots, no row is ever moved onto a slot another one still holds.
+            for (short slot = 0; slot < rows.Count; slot++)
+            {
+                (rows[slot].Slot, rows[slot].ItemInstanceId) = (slot, itemInstanceIds[slot]);
+                if (await warehouseItemDao.TryInsertOrUpdateAsync(rows[slot]) == null)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+
         public async Task<bool> TakeItemAsync(Guid itemInstanceId, short amount)
         {
             var warehouseItem = await warehouseItemDao.FirstOrDefaultAsync(s => s.ItemInstanceId == itemInstanceId);

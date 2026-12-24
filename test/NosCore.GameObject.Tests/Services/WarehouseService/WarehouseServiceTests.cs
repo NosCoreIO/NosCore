@@ -322,6 +322,33 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
         }
 
         [TestMethod]
+        public async Task SortingPacksTheItemsInTheOrderAsked()
+        {
+            await StoreStackAsync(4, 3);
+            await StoreStackAsync(9, 7);
+            await StoreStackAsync(2, 8);
+            Assert.IsTrue(await Service.SortItemsAsync(OwnerId, WarehouseType.FamilyWareHouse,
+                [await ItemAtAsync(8), await ItemAtAsync(3), await ItemAtAsync(7)]));
+            Assert.AreEqual<short?>(2, await AmountAtAsync(0));
+            Assert.AreEqual<short?>(4, await AmountAtAsync(1));
+            Assert.AreEqual<short?>(9, await AmountAtAsync(2));
+            Assert.IsNull(await AmountAtAsync(3));
+            Assert.IsNull(await AmountAtAsync(7));
+        }
+
+        [TestMethod]
+        public async Task SortingItemsThatAreNoLongerTheStoredOnesChangesNothing()
+        {
+            await StoreStackAsync(4, 3);
+            var gone = await ItemAtAsync(3);
+            await StoreStackAsync(9, 7);
+            Assert.IsFalse(await Service.SortItemsAsync(OwnerId, WarehouseType.FamilyWareHouse, [gone]));
+            Assert.IsFalse(await Service.SortItemsAsync(OwnerId, WarehouseType.FamilyWareHouse, [gone, gone]));
+            Assert.AreEqual<short?>(4, await AmountAtAsync(3));
+            Assert.AreEqual<short?>(9, await AmountAtAsync(7));
+        }
+
+        [TestMethod]
         public async Task StackingAddsToTheSameItemUpToTheCap()
         {
             await StoreStackAsync(995, 3);

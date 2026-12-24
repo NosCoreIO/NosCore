@@ -26,5 +26,7 @@ namespace NosCore.GameObject.Services.WarehouseService
         Task WithdrawAsync(ClientSession session, WarehouseType warehouseType, short warehouseSlot, short amount);
 
         Task MoveAsync(ClientSession session, WarehouseType warehouseType, short sourceSlot, short amount, short destinationSlot);
+
+        Task SortAsync(ClientSession session, WarehouseType warehouseType);
     }
 }

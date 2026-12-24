@@ -23,6 +23,9 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.WarehouseHub
         public Task<bool> MoveWarehouseItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot) =>
             warehouseService.MoveItemAsync(ownerId, warehouseType, sourceSlot, destinationSlot);
 
+        public Task<bool> SortWarehouseItemsAsync(long ownerId, WarehouseType warehouseType, List<Guid> itemInstanceIds) =>
+            warehouseService.SortItemsAsync(ownerId, warehouseType, itemInstanceIds);
+
         public Task<bool> SplitWarehouseItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot, ItemInstanceDto split) =>
             warehouseService.SplitItemAsync(ownerId, warehouseType, sourceSlot, destinationSlot, split);
 

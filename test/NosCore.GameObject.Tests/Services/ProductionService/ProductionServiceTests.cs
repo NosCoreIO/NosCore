@@ -265,6 +265,66 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
         }
 
         [TestMethod]
+        public async Task LimitedMaterialsMakeALimitedProductAndAreTakenFirst()
+        {
+            await new Spec("Choosing the limited materials takes them before the normal ones and gives a limited product")
+                .Given(AnNpcAt_CellsMakes_From_Materials, 0, (short)5)
+                .And(TheCharacterHas_Materials, (short)5)
+                .And(TheCharacterHas_LimitedMaterials, (short)3)
+                .WhenAsync(TheItemIsProducedWithLimitedMaterials_, (bool?)true)
+                .Then(TheCharacterShouldHave_NormalAnd_LimitedMaterials, 3, 0)
+                .And(TheProductShouldBeLimited_, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task NormalMaterialsMakeANormalProduct()
+        {
+            await new Spec("Choosing the normal materials leaves the limited ones alone")
+                .Given(AnNpcAt_CellsMakes_From_Materials, 0, (short)5)
+                .And(TheCharacterHas_LimitedMaterials, (short)5)
+                .And(TheCharacterHas_Materials, (short)5)
+                .WhenAsync(TheItemIsProducedWithLimitedMaterials_, (bool?)false)
+                .Then(TheCharacterShouldHave_NormalAnd_LimitedMaterials, 0, 5)
+                .And(TheProductShouldBeLimited_, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task LimitedMaterialsAreNotTakenForTheNormalOnesMissing()
+        {
+            await new Spec("Choosing the normal materials without enough of them is refused, whatever limited ones there are")
+                .Given(AnNpcAt_CellsMakes_From_Materials, 0, (short)5)
+                .And(TheCharacterHas_Materials, (short)4)
+                .And(TheCharacterHas_LimitedMaterials, (short)5)
+                .WhenAsync(TheItemIsProducedWithLimitedMaterials_, (bool?)false)
+                .Then(TheCharacterShouldHave_NormalAnd_LimitedMaterials, 4, 5)
+                .And(TheCharacterShouldHave_Products, 0)
+                .And(TheProductionShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        private void TheCharacterHas_LimitedMaterials(short amount)
+        {
+            var materials = _itemProvider.Create(Material, amount);
+            materials.IsLimited = true;
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(materials, _session.Character.CharacterId));
+        }
+
+        private Task TheItemIsProducedWithLimitedMaterials_(bool? limited) =>
+            _service.ProduceAsync(_session, Product, useLimitedMaterials: limited);
+
+        private void TheCharacterShouldHave_NormalAnd_LimitedMaterials(int normal, int limited)
+        {
+            var materials = _session.Character.Inventory.Values.Where(s => s.ItemInstance.ItemVNum == Material).ToList();
+            Assert.AreEqual(normal, materials.Where(s => !s.ItemInstance.IsLimited).Sum(s => s.ItemInstance.Amount));
+            Assert.AreEqual(limited, materials.Where(s => s.ItemInstance.IsLimited).Sum(s => s.ItemInstance.Amount));
+        }
+
+        private void TheProductShouldBeLimited_(bool limited) =>
+            Assert.AreEqual(limited, _session.Character.Inventory.Values.Single(s => s.ItemInstance.ItemVNum == Product).ItemInstance.IsLimited);
+
+        [TestMethod]
         public async Task UsingUpAStackEmptiesItsSlot()
         {
             await new Spec("A material stack used up entirely shows as an empty slot")

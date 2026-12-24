@@ -4041,6 +4041,8 @@ Re-run the parser first: it marks card 1424 and the last champion level that sti
 
 Needs two characters who are friends, both online on the same channel.
 
+- [ ] In the messenger (N), open the "User list" tab, pick a player on the same map and press Group: you are
+      told they have been invited, and they get your party invitation
 - [ ] Open the friend list and choose to travel to the friend while holding Wings of Friendship
       (`$CreateItem 2160`): a three-second bar runs, then you appear next to the friend and one
       wing is gone
@@ -4421,6 +4423,10 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
       highest item number first
 - [ ] The same on the ETC tab (materials, then food, then snacks, then other consumables, then
       ammunition). The other tabs are not touched
+- [ ] The specialist, costume, mount and raid tabs have the same button and pack the same way
+- [ ] With items scattered over the miniland warehouse, press the list button at the top of its window and
+      answer yes: they pack from the first slot, equipment first, then main, then etc items, and are still
+      there after closing and opening it. The same in the partner backpack
 - [ ] On the EQUIP tab, gear goes by slot: main weapons, secondary weapons, hats, armour,
       masks, gloves, boots, necklaces, bracelets, fairies, amulets; within a slot the highest
       level requirement first, then the highest item number
@@ -4514,6 +4520,9 @@ WHERE "ItemVNum" IN (4115, 1012)
 - [ ] Move the stack to another slot and split it: both stacks are still limited
 - [ ] Put the hat in the miniland warehouse: the `stash` line carries it negative, and taking it
       back out keeps it limited
+- [ ] Hold a limited and a normal stack of a recipe's material and produce at the NPC: the window asks which
+      ones to use. The limited ones give a product marked " (Limited)", the normal ones a plain one, and the
+      stack that was not chosen stays whole
 
 ### Potions
 
