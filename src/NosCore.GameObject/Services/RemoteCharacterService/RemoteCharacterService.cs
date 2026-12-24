@@ -74,7 +74,7 @@ public sealed class RemoteCharacterService(IPubSubHub pubSubHub, IMailHub mailHu
         }
 
         await mailHub.SendMailAsync(GiftHelper.GenerateMailRequest(clock, sender, connected.Id, null,
-            vnum, amount, rare, upgrade, false, null, null));
+            vnum, amount, rare, upgrade, null, null, null));
         return true;
     }
 

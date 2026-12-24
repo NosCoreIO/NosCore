@@ -4950,6 +4950,10 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
 - [ ] Open a received note: its text shows, and it is marked read after a relog
 - [ ] Send a gift: the receiver gets one parcel and the sender finds the gift in the sent box, not
       the receiver
+- [ ] The Postbox lists that gift under Sent with the receiver's name as Recipient, and the receiver sees
+      the sender's name as Sender
+- [ ] With the bag full, kill a boss or an elite monster: its item arrives as a parcel from NOSTALE, and
+      nothing is added under Sent
 - [ ] Delete a parcel and a note from the post box: each disappears and stays gone after a relog
 - [ ] Get a note, use the Renaming Card and pick a new name: the note is still in the inbox, and deleting it
       takes it off the list at once

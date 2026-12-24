@@ -312,7 +312,7 @@ namespace NosCore.GameObject.Services.MailService
             string receiverName)
         {
             var sender = mailref.SenderId != null
-                ? (await characterDto.FirstOrDefaultAsync(s => s.CharacterId == mailref.SenderId))?.Name : "NOSMALL";
+                ? (await characterDto.FirstOrDefaultAsync(s => s.CharacterId == mailref.SenderId))?.Name : mailref.Title;
             return new MailData
             {
                 ReceiverName = receiverName,

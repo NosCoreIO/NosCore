@@ -119,6 +119,16 @@ namespace NosCore.GameObject.Tests.Services.MailService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AParcelTheGameSendsHasNoPlayerAsItsSender()
+        {
+            await new Spec("A reward that did not fit in the bag comes from the game, not from the player who gets it")
+                .GivenAsync(AParcelIsHeldAsync)
+                .WhenAsync(RetryingAsync)
+                .ThenAsync(ItComesFromTheGameAsync)
+                .ExecuteAsync();
+        }
+
         private void StorageFails() => _storageFails = true;
 
         private void MailIsRefused() => _mail.Setup(m => m.ShowStoredMailAsync(It.IsAny<long>())).ReturnsAsync(false);
@@ -177,6 +187,14 @@ namespace NosCore.GameObject.Tests.Services.MailService
             var mail = (await World.MailDao.LoadAllAsync()).Single();
             Assert.AreEqual(_parcel.Id, mail.ItemInstanceId);
             Assert.AreEqual(mail.MailId, _shown.Single());
+        }
+
+        private async Task ItComesFromTheGameAsync()
+        {
+            var mail = (await World.MailDao.LoadAllAsync()).Single();
+            Assert.AreEqual(_session.Character.CharacterId, mail.ReceiverId);
+            Assert.IsNull(mail.SenderId);
+            Assert.AreEqual(MailSenders.Game, mail.Title);
         }
 
         private void ItIsNotMailed() => Assert.AreEqual(0, _shown.Count);

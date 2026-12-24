@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Services.MailService
                     new MailData
                     {
                         ItemInstance = (ItemInstanceDto?)itemInstance,
-                        SenderName = mail.SenderId == null ? "NOSMALL" : characterNames.GetValueOrDefault((long)mail.SenderId),
+                        SenderName = mail.SenderId == null ? mail.Title : characterNames.GetValueOrDefault((long)mail.SenderId),
                         ReceiverName = characterNames.GetValueOrDefault(mail.ReceiverId),
                         MailDto = mail,
                         Pocket = item?.Type.ToPocketType() ?? default

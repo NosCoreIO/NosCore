@@ -18,9 +18,10 @@ public static class GiftHelper
     public static MailRequest GenerateMailRequest(IClock clock, PlayerComponentBundle characterEntity, long receiverId,
         IItemInstanceDto? itemInstance,
         short? vnum, short? amount, sbyte? rare,
-        byte? upgrade, bool isNosmall, string? title, string? text)
+        byte? upgrade, string? systemSender, string? title, string? text)
     {
-        var equipment = isNosmall ? null : characterEntity.GetEquipmentSubPacket();
+        var isSystem = systemSender != null;
+        var equipment = isSystem ? null : characterEntity.GetEquipmentSubPacket();
         var mail = new MailDto
         {
             IsOpened = false,
@@ -28,13 +29,13 @@ public static class GiftHelper
             ReceiverId = receiverId,
             IsSenderCopy = false,
             ItemInstanceId = itemInstance?.Id,
-            Title = isNosmall ? "NOSMALL" : title ?? characterEntity.Name,
+            Title = systemSender ?? title ?? characterEntity.Name,
             Message = text ?? string.Empty,
-            SenderId = isNosmall ? null : characterEntity.VisualId,
-            SenderCharacterClass = isNosmall ? null : characterEntity.Class,
-            SenderGender = isNosmall ? null : characterEntity.Gender,
-            SenderHairColor = isNosmall ? null : characterEntity.HairColor,
-            SenderHairStyle = isNosmall ? null : characterEntity.HairStyle,
+            SenderId = isSystem ? null : characterEntity.VisualId,
+            SenderCharacterClass = isSystem ? null : characterEntity.Class,
+            SenderGender = isSystem ? null : characterEntity.Gender,
+            SenderHairColor = isSystem ? null : characterEntity.HairColor,
+            SenderHairStyle = isSystem ? null : characterEntity.HairStyle,
             Hat = equipment?.Hat,
             Armor = equipment?.Armor,
             MainWeapon = equipment?.MainWeapon,
@@ -45,7 +46,7 @@ public static class GiftHelper
             CostumeHat = equipment?.CostumeHat,
             WeaponSkin = equipment?.WeaponSkin,
             WingSkin = equipment?.WingSkin,
-            SenderMorphId = isNosmall ? null : characterEntity.Morph == 0 ? (short)-1
+            SenderMorphId = isSystem ? null : characterEntity.Morph == 0 ? (short)-1
                 : characterEntity.Morph
         };
         return new MailRequest { Mail = mail, VNum = vnum, Amount = amount, Rare = rare, Upgrade = upgrade };

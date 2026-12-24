@@ -5,6 +5,7 @@
 //
 
 using NosCore.Data.Dto;
+using NosCore.GameObject.Services.MailService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Parcel;
@@ -78,10 +79,10 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
                     Id = (short)MailId,
                     ParcelAttachment = new ParcelAttachmentSubPacket
                     {
-                        TitleType = MailDto.Title == "NOSMALL" ? (byte)1 : (byte)4,
+                        TitleType = MailDto.Title == MailSenders.NosMall ? (byte)1 : (byte)4,
                         Unknown2 = 0,
                         Date = MailDto.Date.ToString("yyMMddHHmm", new DateTimeFormatInfo()),
-                        Title = MailDto.Title,
+                        Title = box == MailBoxType.Sent ? ReceiverName : MailDto.Title,
                         AttachmentVNum = ItemInstance.ItemVNum,
                         AttachmentAmount = ItemInstance.Amount,
                         ItemType = (short)Pocket
