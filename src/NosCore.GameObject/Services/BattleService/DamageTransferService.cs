@@ -82,11 +82,11 @@ public sealed class DamageTransferService(IBuffService buffService, IMagicArmour
         {
             var loss = await manaShieldService.AbsorbAsync(protector, await magicArmourService.AbsorbAsync(protector, share));
             var hp = Math.Max(1, protector.Hp - loss);
-            var hurt = hp < protector.Hp;
+            var taken = protector.Hp - hp;
             protector.Hp = hp;
-            if (hurt)
+            if (taken > 0)
             {
-                await buffService.RemoveEffectAsync(protector, BCardEffect.SeSpecialistEndsOnDamageTaken);
+                await buffService.CountDamageTakenAsync(protector, taken);
             }
         }
 

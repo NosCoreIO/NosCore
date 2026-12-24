@@ -68,6 +68,10 @@ public interface IBuffService
     // Rolls, for each ally within 5 cells of the bearer, the card a line gives to the alliance.
     Task SpreadToAlliesAsync(IAliveEntity bearer, BCardDto bCard);
 
+    // Counts the damage an enemy did to the target, by a blow, a reflection or a share of another's, for the 55/11
+    // cards: one ends once it has taken its thousands, and the card that follows it starts.
+    Task CountDamageTakenAsync(IAliveEntity target, int damage);
+
     // Counts a hit that took HP off the target, for the cards that end after enough of them.
     Task CountHitTakenAsync(IAliveEntity target, int damage);
 

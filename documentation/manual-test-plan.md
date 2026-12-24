@@ -1154,7 +1154,9 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Under card 1457 (15/51, 5% x 10) each hit a monster lands gives back 5% of the maximum HP, for the first
       10 hits only
 - [ ] Under a card with 22/52 (150%) a skill costing 10 MP also takes 15 HP
-- [ ] A buff with 55/11 ends as soon as an enemy's blow lands, and not before
+- [ ] As a Demon Hunter (4492) cast Berserk Spirit (1160), take blows: the icon stays until they add up to
+      50,000 damage, then turns into the second stage (602) at once; 40,000 more damage bring the third (603)
+- [ ] Without that much damage the first stage lasts 5 minutes and the second 2:30, and the next one still follows
 - [ ] A monster with 12/12 (+4, 30%) takes 30% less damage from a character below its level plus 4
 
 ### Magic factor, MP from damage, defence by kind, MP recovery and low-level attackers by kind — BCard types 12/2-4, 20/2, 31/3-4, 32/3 and 34/4

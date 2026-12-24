@@ -552,6 +552,34 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     public Task ChangeBarsBySkillAsync(IAliveEntity target, IAliveEntity caster, IReadOnlyList<BCardDto> skillBCards, bool onCaster) =>
         Reactions.ChangeBarsBySkillAsync(target, caster, skillBCards, onCaster);
 
+    private const int DamagePerUnit = 1000;
+
+    public async Task CountDamageTakenAsync(IAliveEntity target, int damage)
+    {
+        var buffs = target.BuffState();
+        if (buffs == null)
+        {
+            return;
+        }
+
+        foreach (var (cardId, buff) in buffs)
+        {
+            if (buff.BCards.FirstOrDefault(b => b.Effect() == BCardEffect.SeSpecialistEndsOnDamageTaken) is not { } limit)
+            {
+                continue;
+            }
+
+            var counted = buff with { DamageTaken = buff.DamageTaken + damage };
+            if (!buffs.TryUpdate(cardId, counted, buff) || counted.DamageTaken < limit.SecondData * DamagePerUnit)
+            {
+                continue;
+            }
+
+            await RemoveAsync(target, cardId);
+            await ApplyTimeoutBuffAsync(target, counted);
+        }
+    }
+
     // Type 61 subtypes 41 and 42: the card named in SecondData ends once its bearer has been hit FirstData
     // times, or has lost FirstData HP to hits.
     public async Task CountHitTakenAsync(IAliveEntity target, int damage)

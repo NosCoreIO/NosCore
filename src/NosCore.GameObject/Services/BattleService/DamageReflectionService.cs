@@ -50,12 +50,12 @@ public sealed class DamageReflectionService(IBuffService buffService, IHeldEffec
             return;
         }
 
-        var hurt = hp < attacker.Hp;
+        var taken = attacker.Hp - hp;
         attacker.Hp = hp;
         attacker.Mp = mp;
-        if (hurt)
+        if (taken > 0)
         {
-            await buffService.RemoveEffectAsync(attacker, BCardEffect.SeSpecialistEndsOnDamageTaken);
+            await buffService.CountDamageTakenAsync(attacker, taken);
         }
 
         await attacker.ShowOwnBarsAsync();

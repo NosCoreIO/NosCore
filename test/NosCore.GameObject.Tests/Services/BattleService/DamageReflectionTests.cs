@@ -127,14 +127,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task AReflectedBlowEndsTheAttackersEffectsThatStopOnDamage()
+        public async Task AReflectedBlowCountsForTheAttackersEffectsThatStopOnDamage()
         {
             Attacker.Hp = Attacker.MaxHp;
             Holding(BCardEffect.ReflectionEnemyHpDecreased, 30);
 
             await TakeHit(100);
 
-            World.Freeze<Mock<IBuffService>>().Verify(b => b.RemoveEffectAsync(Attacker, BCardEffect.SeSpecialistEndsOnDamageTaken), Times.Once);
+            World.Freeze<Mock<IBuffService>>().Verify(b => b.CountDamageTakenAsync(Attacker, Attacker.MaxHp - Attacker.Hp), Times.Once);
         }
 
         [TestMethod]
@@ -217,7 +217,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await TakeHit(100);
 
             Assert.AreEqual(Attacker.MaxHp, Attacker.Hp);
-            World.Freeze<Mock<IBuffService>>().Verify(b => b.RemoveEffectAsync(Attacker, BCardEffect.SeSpecialistEndsOnDamageTaken), Times.Never);
+            World.Freeze<Mock<IBuffService>>().Verify(b => b.CountDamageTakenAsync(It.IsAny<IAliveEntity>(), It.IsAny<int>()), Times.Never);
         }
 
         [TestMethod]
