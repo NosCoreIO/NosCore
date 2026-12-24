@@ -117,6 +117,30 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMagicAttackAroundTheCasterUnderAMagicBanEndsTheCastWithTheClientLine()
+        {
+            await new Spec("A magic skill that strikes everyone around its caster is refused under a card that forbids magic attacks")
+                .Given(TheSkillIsAMagicAttackAroundTheCaster)
+                .And(TheCasterCannotUse_, BCardEffect.SpecialAttackMagicDisabled)
+                .WhenAsync(TheCasterCasts)
+                .Then(TheCastShouldBeRefused)
+                .And(TheCancelShouldBe_, CancelPacketType.CancelCast)
+                .And(TheCannotUseSkillHereLineShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASelfBuffUnderAMagicBanGoesAhead()
+        {
+            await new Spec("A magic self buff attacks nobody, so a card that forbids magic attacks leaves it alone")
+                .Given(TheSkillIsAMagicSelfBuff)
+                .And(TheCasterCannotUse_, BCardEffect.SpecialAttackMagicDisabled)
+                .WhenAsync(TheCasterCasts)
+                .Then(TheCastShouldBeAccepted_, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AMeleeAttackUnderARangedBanIsNotRefusedForIt()
         {
             await new Spec("A melee skill cast under a card that forbids ranged attacks goes ahead")
@@ -265,6 +289,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void TheSkillIsASelfBuff() =>
             _skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), CastId)).Returns(Skill(castTime: 0) with { TargetType = SkillReach.SelfSkill });
+
+        private void TheSkillIsAMagicSelfBuff() =>
+            _skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), CastId))
+                .Returns(Skill(castTime: 0) with { Type = 2, TargetType = SkillReach.SelfSkill });
+
+        private void TheSkillIsAMagicAttackAroundTheCaster() =>
+            _skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), CastId))
+                .Returns(Skill(castTime: 0) with { Type = 2, TargetType = SkillReach.SelfSkill, HitType = TargetHitType.SingleTargetHitCombo });
 
         private void TheTargetIsTheCaster() => _target = _caster.Character;
 
