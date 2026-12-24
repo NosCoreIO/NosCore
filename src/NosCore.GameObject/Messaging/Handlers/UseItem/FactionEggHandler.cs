@@ -22,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem;
 [UsedImplicitly]
 [OnItemEffect(ItemEffectType.ChangeFaction)]
 public sealed class FactionEggHandler(IFamilyService familyService, IPubSubHub pubSubHub,
-    IItemDeliveryService itemDelivery, IFactionService factionService)
+    IBagTransferService bag, IInventoryService inventoryService, IFactionService factionService)
 {
     private const int IndividualAngelEgg = 1;
     private const int IndividualDemonEgg = 2;
@@ -67,36 +67,24 @@ public sealed class FactionEggHandler(IFamilyService familyService, IPubSubHub p
             return;
         }
 
-        if (evt.Packet.Mode != 1 || !character.Inventory.TryConsume(evt.InventoryItem, 1))
+        if (evt.Packet.Mode != 1)
         {
             return;
         }
 
-        await session.SendPacketAsync(character.Inventory.LoadBySlotAndType(evt.InventoryItem.Slot, evt.InventoryItem.Type)
-            .GeneratePocketChange(evt.InventoryItem.Type.ToPocketType(), evt.InventoryItem.Slot));
-        if (!forFamily)
+        if (character.Family is { } family)
         {
-            await factionService.ChangeAsync(character, faction);
-            return;
-        }
-
-        var changed = false;
-        try
-        {
-            if (character.Family is { } family
-                && await familyService.UpdateAsync(family.FamilyId, character.CharacterId, new FamilyChange { FamilyFaction = faction }, []))
+            if (await bag.PayThenAsync(session, new Payment(Item: evt.InventoryItem), () => familyService.UpdateAsync(family.FamilyId,
+                character.CharacterId, new FamilyChange { FamilyFaction = faction }, [])))
             {
-                changed = true;
                 await pubSubHub.AnnounceAsync(new FamilyChangedData { FamilyId = family.FamilyId });
             }
+
+            return;
         }
-        finally
-        {
-            if (!changed)
-            {
-                await itemDelivery.ReturnConsumedAsync(character, evt.InventoryItem, 1);
-            }
-        }
+
+        await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
+        await factionService.ChangeAsync(character, faction);
     }
 
     private static Game18NConstString? Refusal(Ecs.PlayerComponentBundle character, bool forFamily, FactionType faction) =>

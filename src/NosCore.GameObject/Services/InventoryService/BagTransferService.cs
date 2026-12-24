@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.SaveService;
 using NosCore.Shared.I18N;
@@ -25,12 +26,12 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
     public async Task<bool> TakeOutAsync(ClientSession session, InventoryItemInstance source, short amount, Func<Task<bool>> store,
         long gold = 0)
     {
-        if (!CanTransfer(session) || session.Character.Gold < gold || !session.Character.Inventory.TryConsume(source, amount))
+        var payment = new Payment(gold, source, amount);
+        if (!TryTake(session, payment))
         {
             return false;
         }
 
-        session.Character.Gold -= gold;
         var stored = false;
         try
         {
@@ -40,8 +41,7 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
         {
             if (!stored)
             {
-                session.Character.Gold += gold;
-                await itemDelivery.ReturnConsumedAsync(session.Character, source, amount);
+                await GiveBackAsync(session, payment);
             }
         }
 
@@ -95,6 +95,75 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
         return stored
             ? new BagTransfer(BagTransferState.Stored, placed)
             : new BagTransfer(full ? BagTransferState.NoRoom : BagTransferState.Refused, []);
+    }
+
+    public async Task<bool> PayThenAsync(ClientSession session, Payment payment, Func<Task<bool>> buy)
+    {
+        if (!TryTake(session, payment))
+        {
+            return false;
+        }
+
+        var paid = false;
+        var bought = false;
+        try
+        {
+            paid = await saveService.SaveAsync(session);
+            bought = paid && await buy();
+        }
+        finally
+        {
+            if (!bought)
+            {
+                await GiveBackAsync(session, payment);
+                if (paid)
+                {
+                    await saveService.SaveAsync(session);
+                }
+            }
+        }
+
+        if (bought)
+        {
+            await ShowPaidAsync(session, payment);
+        }
+
+        return bought;
+    }
+
+    private static bool TryTake(ClientSession session, Payment payment)
+    {
+        if (!CanTransfer(session) || session.Character.Gold < payment.Gold
+            || payment.Item is { } item && !session.Character.Inventory.TryConsume(item, payment.Amount))
+        {
+            return false;
+        }
+
+        session.Character.Gold -= payment.Gold;
+        return true;
+    }
+
+    private async Task GiveBackAsync(ClientSession session, Payment payment)
+    {
+        session.Character.Gold += payment.Gold;
+        if (payment.Item is { } item)
+        {
+            await itemDelivery.ReturnConsumedAsync(session.Character, item, payment.Amount);
+        }
+    }
+
+    private static async Task ShowPaidAsync(ClientSession session, Payment payment)
+    {
+        if (payment.Gold != 0)
+        {
+            await session.Character.SendGoldAsync();
+        }
+
+        if (payment.Item is { } item)
+        {
+            await session.SendPacketAsync(session.Character.Inventory.LoadBySlotAndType(item.Slot, item.Type)
+                .GeneratePocketChange(item.Type.ToPocketType(), item.Slot));
+        }
     }
 
     // The last save of a leaving character may already be written, and another channel may have loaded it.
