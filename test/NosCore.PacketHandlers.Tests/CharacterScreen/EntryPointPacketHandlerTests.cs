@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.PenaltyService;
 using NodaTime;
@@ -366,6 +368,29 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         {
             var expected = mates.Concat(Enumerable.Repeat<short?>(null, 26 - mates.Length)).ToList();
             CollectionAssert.AreEqual(expected, Session.LastPackets.OfType<ClistPacket>().Single().Pets);
+        }
+
+        [TestMethod]
+        public async Task TheCharacterListShowsTheChapterOfTheStory()
+        {
+            await AccountIsAlreadyInitialized();
+            World.Inject(new List<ActPartDto>
+            {
+                new() { ActPartId = 1, ActId = 1, ActPartNumber = 1, FirstTimeSpaceId = 1, TimeSpaceCount = 2 },
+                new() { ActPartId = 2, ActId = 1, ActPartNumber = 2, FirstTimeSpaceId = 3, TimeSpaceCount = 2 }
+            });
+            foreach (var id in new short[] { 1, 2 })
+            {
+                await World.CompletedTimeSpaceDao.TryInsertOrUpdateAsync(new CompletedTimeSpaceDto
+                {
+                    Id = Guid.NewGuid(), CharacterId = CharacterId, TimeSpaceId = id
+                }).OrThrowAsync();
+            }
+
+            await World.Create<CharacterListService>().SendAsync(Session);
+
+            var listed = Session.LastPackets.OfType<ClistPacket>().Single();
+            Assert.AreEqual(((byte)1, (byte)2), (listed.QuestCompletion, listed.QuestPart));
         }
 
         private void AccountIsAlreadyConnected()

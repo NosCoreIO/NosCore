@@ -4035,6 +4035,8 @@ Needs two characters who are friends, both online on the same channel.
       "Increases experience points earned by 5%"
 - [ ] Press the travel icon beside your spouse in the friend list without any Wings of Friendship: the bar runs and you
       appear next to them. With wings in the bag, none is used
+- [ ] For as long as they are grouped, both play the couple effect every five seconds, and every
+      player on the map sees it; it stops when the group ends
 - [ ] A third player in the same group gets no icon
 - [ ] One spouse leaves the group, or the group breaks up: both icons go away
 - [ ] Use the separation letter while both are in one group: both icons go away
@@ -9400,6 +9402,8 @@ Use a character that has never logged in before, or one whose points were spent 
 
 Recorded so nobody spends time hunting for them:
 
+- **The story chapter in the character list** (`clist`) — the character screen draws the level, champion
+  level and name only, so the act and part sent with them show in the tests and a packet log.
 - **Upgrading or rerolling a ring, necklace or fairy as gear** — the client never puts one into the Item
   Upgrade window, so the server's refusal of such an `up_gr` only shows in the unit tests.
 - **Blacklisting or unfriending someone who is not there** — the client only offers Blacklist
