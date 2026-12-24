@@ -159,11 +159,13 @@ namespace NosCore.Instances.Tests
             var yard = Room(4211, 2, 9);
             var before = _run.Calls.Count;
 
-            Fall(58, 14, 8);
-            Fall(58, 6, 14);
-            Fall(66, 20, 17);
+            for (var kill = 0; kill < 5; kill++)
+            {
+                KillInRoom(yard, 58);
+            }
 
-            CollectionAssert.AreEqual(new[] { $"summon({yard},58)", $"summon({yard},66)", $"summon({yard},66,66)" }, CallsSince(before));
+            CollectionAssert.AreEqual(new[] { $"summon({yard},58)", $"summon({yard},58)", $"summon({yard},66)", $"summon({yard},66,66)" },
+                CallsSince(before));
         }
 
         [TestMethod]
@@ -2288,6 +2290,8 @@ namespace NosCore.Instances.Tests
             await LoadAsync("timespace-63");
             var throne = Room(34, 2, 8);
             _script.OnDialogClosed(_run, throne, 6312);
+            // Past the last kill that brings him guards.
+            _run.Kills[throne] = 20;
             var before = _run.Calls.Count;
 
             Fall(266, 21, 22);
