@@ -1349,7 +1349,7 @@ The client draws no bar for it; the cards tell where it stands.
 - [ ] Attack a monster: the wolf attacks it too, about every 1.2 seconds. It leaves monsters nobody fights alone
 - [ ] Cast Wolf Charge, Back Kick, Solar Eruption, Wolf Pack or Whirling Wolf: your own cast does no damage, a mark
       shows under the wolf, and the wolf strikes the target with its own skill, leaping to it first if it is far
-- [ ] Cast Call of the Wild: you and the wolf both get its cards. Let the wolf die: a new one is back within a second.
+- [ ] Cast Call of the Wild: you and the wolf both get its cards. Let the wolf die: its body goes and a new one is back within a second.
       Without the card it stays away until you cast Nature's Healing or die and revive
 - [ ] Cast Nature's Healing: both of you get the healing card
 - [ ] Let the wolf land the killing blow on an enemy player in the arena or in Act 4: the kill, the reputation and the
