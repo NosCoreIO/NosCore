@@ -1007,6 +1007,21 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task ItemParser_ABookOfAPassiveKeepsTheLevelItAsksFor()
+        {
+            CreateTestFile(CreateItemData(vnum: 2782, indexType: 2, indexSubType: 4,
+                data: "99\t0\t98\t147\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var book = _savedItems.Single();
+            Assert.AreEqual(ItemEffectType.PassiveSkillBook, book.Effect);
+            Assert.AreEqual(98, book.LevelMinimum);
+            Assert.AreEqual(147, book.EffectValue);
+        }
+
+        [TestMethod]
         public async Task ItemParser_ArmorLevelMinimumComesFromFirstDataField()
         {
             var content = CreateItemData(

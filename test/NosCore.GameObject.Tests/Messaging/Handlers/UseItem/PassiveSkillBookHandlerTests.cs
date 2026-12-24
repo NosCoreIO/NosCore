@@ -25,6 +25,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
     public class PassiveSkillBookHandlerTests
     {
         private const short BookSkill = 1234;
+        private const byte BookLevel = 99;
         private TestWorld World;
         private ClientSession _session;
         private Mock<ISkillService> _skillService;
@@ -44,11 +45,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         public async Task ALearnedBookIsUsedUp()
         {
             PlaceBook(ItemEffectType.PassiveSkillBook);
-            _skillService.Setup(s => s.LearnFromBookAsync(It.IsAny<PlayerComponentBundle>(), BookSkill)).ReturnsAsync(true);
+            _skillService.Setup(s => s.LearnFromBookAsync(It.IsAny<PlayerComponentBundle>(), BookSkill, BookLevel)).ReturnsAsync(true);
 
             await UseAsync();
 
-            _skillService.Verify(s => s.LearnFromBookAsync(It.IsAny<PlayerComponentBundle>(), BookSkill), Times.Once);
+            _skillService.Verify(s => s.LearnFromBookAsync(It.IsAny<PlayerComponentBundle>(), BookSkill, BookLevel), Times.Once);
             Assert.AreEqual(0, BooksLeft());
         }
 
@@ -56,7 +57,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         public async Task ABookThatCannotBeLearnedIsKept()
         {
             PlaceBook(ItemEffectType.PassiveSkillBook);
-            _skillService.Setup(s => s.LearnFromBookAsync(It.IsAny<PlayerComponentBundle>(), BookSkill)).ReturnsAsync(false);
+            _skillService.Setup(s => s.LearnFromBookAsync(It.IsAny<PlayerComponentBundle>(), BookSkill, BookLevel)).ReturnsAsync(false);
 
             await UseAsync();
 
@@ -70,7 +71,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             await UseAsync();
 
-            _skillService.Verify(s => s.LearnFromBookAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<short>()), Times.Never);
+            _skillService.Verify(s => s.LearnFromBookAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<short>(), It.IsAny<byte>()), Times.Never);
             Assert.AreEqual(1, BooksLeft());
         }
 
@@ -78,7 +79,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             var book = new ItemInstance(new Item
             {
-                VNum = 1, Type = NoscorePocketType.Main, ItemType = ItemType.Special, Effect = effect, EffectValue = BookSkill,
+                VNum = 1, Type = NoscorePocketType.Main, ItemType = ItemType.Special, Effect = effect, EffectValue = BookSkill, LevelMinimum = BookLevel,
             })
             {
                 Amount = 1,

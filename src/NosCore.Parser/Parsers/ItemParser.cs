@@ -356,9 +356,12 @@ namespace NosCore.Parser.Parsers
         private byte ImportLevelMinimum(Dictionary<string, string[][]> chunk)
         {
             var row = Row(chunk);
-            return row.ItemType == ItemType.Box && (BoxItemEffectType)row.Effect != BoxItemEffectType.NosMateBead
-                ? (byte)0
-                : Convert.ToByte(row.Column(l => l.LevelMinimum));
+            return row switch
+            {
+                { ItemType: ItemType.Box } when (BoxItemEffectType)row.Effect != BoxItemEffectType.NosMateBead => 0,
+                { ItemType: ItemType.Magical, Effect: ItemEffectType.PassiveSkillBook } => Convert.ToByte(row.Data[4]),
+                _ => Convert.ToByte(row.Column(l => l.LevelMinimum)),
+            };
         }
 
         private bool ImportIsHardcoreRaidSeal(Dictionary<string, string[][]> chunk)

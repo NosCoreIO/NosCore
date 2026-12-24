@@ -71,6 +71,21 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)13313, (short)2519, (short)50)]
+        [DataRow((short)13683, (short)13677, (short)1)]
+        [DataRow((short)13803, (short)4356, (short)1)]
+        public async Task ASealedItemGivesWhatItSeals(short sealedItem, short content, short amount)
+        {
+            Items(sealedItem, content);
+
+            await _parser.InsertBoxContentsAsync();
+
+            Assert.AreEqual(ItemEffectType.ItemPack, _savedItems.Single().Effect);
+            Assert.AreEqual(content, _rolls.Single().ItemGeneratedVNum);
+            Assert.AreEqual(amount, _rolls.Single().ItemGeneratedAmount);
+        }
+
+        [TestMethod]
         public async Task ABoxListingAMissingItemIsLeftAlone()
         {
             Items(Chest, 1218, 447);
