@@ -5,6 +5,7 @@
 //
 
 using JetBrains.Annotations;
+using NosCore.Data.Enumerations.Map;
 using NodaTime;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -50,6 +51,7 @@ public sealed class SummonHandler(IMonsterLevelService monsterLevels) : IScriptV
                 monster.SkillSounds = spawn.Sounds;
                 monster.SummonSpread = spawn.SummonSpread;
                 monster.FallsAtPercent = spawn.FallsAtPercent;
+                monster.IsNewcomer = mapInstance.MapInstanceType == MapInstanceType.TimeSpaceInstance;
                 if (spawn.Dialog != 0 && !run.IsDialogClosed(verb.Room, spawn.Dialog))
                 {
                     monster.Dialog = spawn.Dialog;

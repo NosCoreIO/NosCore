@@ -582,6 +582,40 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(true, true, 39, true, DisplayName = "A newcomer marches on a fighting NPC out of its sight")]
+        [DataRow(true, true, 40, false, DisplayName = "Most newcomers stay")]
+        [DataRow(true, false, 0, false, DisplayName = "An NPC that does not fight draws nobody")]
+        [DataRow(false, true, 0, false, DisplayName = "A monster that has been there a while stays")]
+        public async Task AMonsterThatJustAppearedMayMarchOnAFightingNpc(bool newcomer, bool fighting, int roll, bool marches)
+        {
+            _random.Setup(r => r.Next(0, 100)).Returns(roll);
+            var monster = SpawnMonster(4, 1, m => m.NoticeRange = 2);
+            monster.IsNewcomer = newcomer;
+            var npc = _map.SummonNpc(new NpcMonsterDto { NpcMonsterVNum = 2, MaxHp = 100, Level = 5 }, 4, 8);
+            npc.IsHostile = fighting;
+
+            await _ai.TickAsync(monster);
+
+            Assert.AreEqual(marches, _aggro.Current(monster).HasTarget);
+        }
+
+        [TestMethod]
+        public async Task AMonsterWeighsTheMarchOnlyOnce()
+        {
+            _random.Setup(r => r.Next(0, 100)).Returns(99);
+            var monster = SpawnMonster(4, 1, m => m.NoticeRange = 2);
+            monster.IsNewcomer = true;
+            var npc = _map.SummonNpc(new NpcMonsterDto { NpcMonsterVNum = 2, MaxHp = 100, Level = 5 }, 4, 8);
+            npc.IsHostile = true;
+            await _ai.TickAsync(monster);
+
+            _random.Setup(r => r.Next(0, 100)).Returns(0);
+            await _ai.TickAsync(monster);
+
+            Assert.IsFalse(_aggro.Current(monster).HasTarget);
+        }
+
+        [TestMethod]
         [DataRow((short)8, 2000)]
         [DataRow((short)9, 2000)]
         [DataRow((short)10, 2400)]
