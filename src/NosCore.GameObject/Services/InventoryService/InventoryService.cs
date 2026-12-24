@@ -173,7 +173,7 @@ namespace NosCore.GameObject.Services.InventoryService
 
             var pocket = type ?? newItem.Type;
             var amount = newItem.ItemInstance.Amount;
-            var stackable = pocket is NoscorePocketType.Etc or NoscorePocketType.Main;
+            var stackable = pocket.HoldsStacks();
             var maxAmount = configuration.Value.MaxItemAmount;
             var merges = new List<PocketPlacement.Merge>();
             if (slot == null && stackable)
@@ -305,22 +305,22 @@ namespace NosCore.GameObject.Services.InventoryService
         {
             lock (holder.Inventory.Gate)
             {
-                return parts.GroupBy(p => p.Item.Item.Type).All(pocket =>
+                return parts.GroupBy(p => p.Item.Item.BagPocket()).All(pocket =>
                     SlotsNeeded(holder, pocket, pocket.Key) <= Math.Max(0, GetMaxSlots(holder, pocket.Key) - holder.Inventory.CountItemInAnPocket(pocket.Key)));
             }
         }
 
         private int SlotsNeeded(InventoryHolder holder, IEnumerable<(IItemInstance Item, short Amount)> parts, NoscorePocketType type) =>
-            type is NoscorePocketType.Etc or NoscorePocketType.Main
+            type.HoldsStacks()
                 ? parts.GroupBy(p => (p.Item.ItemVNum, p.Item.IsLimited))
-                    .Sum(g => SlotsToStack(holder, g.Key.ItemVNum, g.Key.IsLimited, g.Sum(p => p.Amount)))
+                    .Sum(g => SlotsToStack(holder, type, g.Key.ItemVNum, g.Key.IsLimited, g.Sum(p => p.Amount)))
                 : parts.Count();
 
-        private int SlotsToStack(InventoryHolder holder, short vnum, bool isLimited, int amount)
+        private int SlotsToStack(InventoryHolder holder, NoscorePocketType type, short vnum, bool isLimited, int amount)
         {
             var maxAmount = configuration.Value.MaxItemAmount;
             var stackRoom = holder.Inventory.Items.Select(s => s.Value)
-                .Where(i => i.ItemInstance?.ItemVNum == vnum && i.ItemInstance.IsLimited == isLimited && i.ItemInstance.Amount < maxAmount)
+                .Where(i => i.Type == type && i.ItemInstance?.ItemVNum == vnum && i.ItemInstance.IsLimited == isLimited && i.ItemInstance.Amount < maxAmount)
                 .Sum(i => maxAmount - i.ItemInstance.Amount);
             var overflow = amount - stackRoom;
             return overflow <= 0 ? 0 : (overflow + maxAmount - 1) / maxAmount;

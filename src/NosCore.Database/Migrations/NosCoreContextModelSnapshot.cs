@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224105412_RaidInventoryUpgrade";
+    public override string LastMigrationId => "20261224105508_RaidItems";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1919,6 +1919,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean");
 
                 b.Property<bool>("IsMinilandActionable")
+                    .HasColumnType("boolean");
+
+                b.Property<bool>("IsRaidItem")
                     .HasColumnType("boolean");
 
                 b.Property<bool>("IsSoldable")

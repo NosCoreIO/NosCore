@@ -190,7 +190,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.AreEqual(permanent, _session.Character.StaticBonusList.Last().DateEnd is null);
 
         private void TheClientShouldOpen_ExtraRaidSlots(int slots) =>
-            Assert.AreEqual(slots, _session.LastPackets.OfType<ExtsPacket>().Single().Unknown);
+            Assert.AreEqual(slots, _session.LastPackets.OfType<ExtsPacket>().Single().RaidExtension);
 
         private void StaticBonusDateEndShouldBeNull() =>
             Assert.IsNull(_session.Character.StaticBonusList.Last().DateEnd);

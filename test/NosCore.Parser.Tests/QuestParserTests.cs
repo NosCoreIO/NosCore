@@ -274,7 +274,7 @@ namespace NosCore.Parser.Tests
         [DataRow((short)6111, NrunRunnerType.QuestMissingScoutOption2)]
         [DataRow((short)6134, NrunRunnerType.GetQuestBarnisSoul)]
         [DataRow((short)6242, NrunRunnerType.GetQuestJeniffer)]
-        [DataRow((short)6741, NrunRunnerType.GetThirdMartialArtistQuest)]
+        [DataRow((short)6741, NrunRunnerType.GetAct72Quest)]
         [DataRow((short)6331, NrunRunnerType.TriggerDialogHistoryMarchHare)]
         [DataRow((short)2210, NrunRunnerType.OldGetQuestChristmasEliminateMonsters)]
         [DataRow((short)2235, NrunRunnerType.OldGetQuestChristmasEliminateMonsters)]

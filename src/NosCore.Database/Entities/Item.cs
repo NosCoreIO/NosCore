@@ -135,6 +135,9 @@ namespace NosCore.Database.Entities
 
         public bool IsWarehouse { get; set; }
 
+        // Kept in the raid inventory rather than in the pocket Type names.
+        public bool IsRaidItem { get; set; }
+
         // A raid seal that opens the hardcore version of the raid its EffectValue names.
         public bool IsHardcoreRaidSeal { get; set; }
 

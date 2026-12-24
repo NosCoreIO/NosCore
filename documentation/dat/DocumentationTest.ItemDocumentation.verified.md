@@ -1,7 +1,7 @@
 ﻿# Item.dat
 
 ```text
-	FLAG	{Unused}	{Unused}	{NotAvailable}	{IsSoldable}	{IsDroppable}	{IsTradable}	{IsMinilandActionable}	0	{Flag9}	{Flag1}	{Flag2}	{Flag3}	{Flag4}	{RequireBinding}	{IsColored}	{FemaleOnly}	{MaleOnly}	{Unused}	{Flag6}	{ReputationPrice}	{IsHeroic}	{Flag7}	{Flag8}	{Unused}	{RaidItem}
+	FLAG	{Unused}	{Unused}	{NotAvailable}	{IsSoldable}	{IsDroppable}	{IsTradable}	{IsMinilandActionable}	0	{Flag9}	{Flag1}	{Flag2}	{Flag3}	{Flag4}	{RequireBinding}	{IsColored}	{FemaleOnly}	{MaleOnly}	{Unused}	{Flag6}	{ReputationPrice}	{IsHeroic}	{Flag7}	{Flag8}	{Unused}	{IsRaidItem}
 	INDEX	{Pocket}	{Category}	{ItemSubType}
 	NAME	{NameI18NKey}
 	TYPE	{AttackType}	{Class}
@@ -38,7 +38,7 @@
 | 23 | Parsed | Flag7 | Boolean | Headgear that also hides the mask; only changes what the client draws |
 | 24 | Parsed | Flag8 | Boolean | Variant of another item (INDEX[6] holds the original's icon); the client appends a fixed word to its name |
 | 25 | NonParsed | Unused |  | 0 on every item. |
-| 26 | NonParsed | RaidItem |  | Set on raid seals, raid boxes, chests and drops. The client keeps them in the main inventory. |
+| 26 | Parsed | IsRaidItem | Boolean | Raid seals, raid boxes, chests and drops: kept in the raid inventory, not in the Main one |
 
 ## INDEX
 

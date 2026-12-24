@@ -43,6 +43,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             {
                 new Item {Type = NoscorePocketType.Main, VNum = 1012},
                 new Item {Type = NoscorePocketType.Main, VNum = 1013},
+                new Item {Type = NoscorePocketType.Main, VNum = 9833, IsRaidItem = true},
                 new Item {Type = NoscorePocketType.Equipment, VNum = 1, ItemType = ItemType.Weapon},
                 new Item {Type = NoscorePocketType.Equipment, VNum = 2, ItemType = ItemType.Weapon},
                 new Item {Type = NoscorePocketType.Equipment, VNum = 912, ItemType = ItemType.Specialist},
@@ -74,6 +75,30 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             StaticBonuses.Add(new StaticBonusDto { StaticBonusType = StaticBonusType.RaidInventoryUpgrade });
 
             Assert.AreEqual((63, 39), (Service.GetMaxSlots(Holder, NoscorePocketType.Raid), Service.GetMaxSlots(Holder, NoscorePocketType.Etc)));
+        }
+
+        [TestMethod]
+        public void ARaidItemGoesToTheRaidInventoryAndStacksThere()
+        {
+            Service.AddItemToPocket(Holder, InventoryItemInstance.Create(ItemProvider.Create(9833, 1), 0), NoscorePocketType.Main);
+
+            Service.AddItemToPocket(Holder, InventoryItemInstance.Create(ItemProvider.Create(9833, 2), 0));
+            Service.AddItemToPocket(Holder, InventoryItemInstance.Create(ItemProvider.Create(9833, 3), 0));
+
+            Assert.AreEqual((short)1, Holder.Inventory.LoadBySlotAndType(0, NoscorePocketType.Main)?.ItemInstance.Amount);
+            Assert.AreEqual((short)5, Holder.Inventory.LoadBySlotAndType(0, NoscorePocketType.Raid)?.ItemInstance.Amount);
+        }
+
+        [TestMethod]
+        public void AFullMainBagLeavesRoomForRaidItems()
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                Service.AddItemToPocket(Holder, InventoryItemInstance.Create(ItemProvider.Create(1013, 999), 0));
+            }
+
+            Assert.IsTrue(Service.HasRoomFor(Holder, ItemProvider.Create(9833, 1)));
+            Assert.IsFalse(Service.HasRoomFor(Holder, ItemProvider.Create(1012, 1)));
         }
 
         [TestMethod]

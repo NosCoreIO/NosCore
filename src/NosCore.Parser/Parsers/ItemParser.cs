@@ -85,6 +85,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.Flag3, "FLAG", 0, 13, "On a miniland object the tooltip shows \"In use\" or \"Not used\"; set on 1418 items, most of them mall goods")
                 .Field(x => x.Flag2, "FLAG", 0, 12, "FLAG bit 11 (set on mounts + raid items + partner equipment)")
                 .Field(x => x.Flag1, "FLAG", 0, 11, "Set on Mysterious Box (1098) only")
+                .Field(x => x.IsRaidItem, "FLAG", 0, 26, "Raid seals, raid boxes, chests and drops: kept in the raid inventory, not in the Main one")
                 .Field(x => x.Flag9, "FLAG", 0, 10, "FLAG bit 9 (appears on beads, medals, raid seals)")
                 .Field(x => x.IsWarehouse, chunk => chunk["FLAG"][0][8] == "1" && chunk["FLAG"][0][9] == "1",
                     source: "FLAG[6] + FLAG[7]", description: "Miniland object that opens a warehouse; the Tree House sets FLAG[7] alone")
@@ -200,7 +201,6 @@ namespace NosCore.Parser.Parsers
                 .Doc("FLAG", 19, "Unused", "0 on every item.")
                 .Doc("FLAG", 21, "ReputationPrice", "The shop tooltip labels the price \"Reputation\"; read into ReputPrice.")
                 .Doc("FLAG", 25, "Unused", "0 on every item.")
-                .Doc("FLAG", 26, "RaidItem", "Set on raid seals, raid boxes, chests and drops. The client keeps them in the main inventory.")
                 .Doc("TYPE", 2, "AttackType", "The attack type the equipment is made for (0 melee, 1 ranged, 2 magic); read into AttackType.")
                 .Doc("INDEX", 2, "Pocket", "The pocket the item goes to (8, 9, 10 are Equipment, Main, Etc); read into Type.")
                 .Doc("INDEX", 3, "Category", "The kind of item within its pocket; read with the pocket into ItemType.");
