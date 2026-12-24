@@ -29,6 +29,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             if (character.MapInstance is not { } map
                 || scriptedInstanceService.GetRun(map.MapInstanceId) is not { Host: TimeSpaceRunHost host } run
                 || host.Entrance.Definition is not { } definition
+                || !host.KnowsFirstClears
                 || !run.TryOpenChest(character.CharacterId))
             {
                 return false;
@@ -43,7 +44,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             foreach (var gift in bonuses.Concat(specials).Append(drawn).OfType<InstanceGift>())
             {
                 if (await itemDeliveryService.DeliverAsync(character,
-                        itemGenerationService.Create(gift.VNum, gift.Amount, 0, 0, gift.Design)) != DeliveryResult.Refused)
+                        itemGenerationService.Create(gift.VNum, gift.Amount, 0, 0, gift.Design),
+                        specials.Contains(gift) ? ItemOverflow.AlwaysParcel : ItemOverflow.Parcel) != DeliveryResult.Refused)
                 {
                     given.Add(gift);
                 }

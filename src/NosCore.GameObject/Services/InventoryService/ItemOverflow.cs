@@ -9,6 +9,9 @@ namespace NosCore.GameObject.Services.InventoryService
     public enum ItemOverflow
     {
         Parcel,
-        Refuse
+        Refuse,
+
+        // For an item given only once: posted even to a full parcel box.
+        AlwaysParcel
     }
 }
