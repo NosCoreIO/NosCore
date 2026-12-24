@@ -633,8 +633,10 @@ same damage means only one of the two is being read.
       and its target, with -1 -1 0 for a basic attack and the skill's own cast animation and effect
       otherwise, whether or not the skill has a cast time
 - [ ] A monster's basic attacks are never closer together than its basic cooldown counted in fifths
-      of a second: one with a basic cooldown of 10 hits you at most once every 2.4 seconds, the first
-      0.4 second step of the map after the cooldown ends
+      of a second: one with a basic cooldown of 10 hits you at most once every 2.1 seconds, the first
+      0.3 second step of the map after the cooldown ends, and one with a basic cooldown of 4 (monster 371)
+      every 0.9 seconds. A plain blow with a cast time takes that much longer: cooldown 8 and cast time 2
+      (monster 200) hits every 2.1 seconds
 
 ### Status effects on a player — Blackout, Freeze, Sleep, Knockdown, Blind, casting failed
 
@@ -788,8 +790,8 @@ quick bar.
 ### Monster cards on themselves and attack time — BCard type 41 subtypes 31/32
 
 - [ ] Let a Ram (16) or a Nervous Ram (17) hit you a dozen times: now and then the Rage effect
-      shows over it, and while it lasts its `su` lines come about 0.4 s closer together
-      (1.2 s down to 0.8 s)
+      shows over it, and while it lasts its `su` lines come closer together
+      (at the closest 2.7 s, then 2.1 s)
 - [ ] A monster card meant for whatever it hits (a Thornwalker's Blackout) still lands on you, not
       on the monster
 
@@ -1097,8 +1099,8 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 (skill 1130) 70% of the time, Cursed Hands (skill 1132) 30% of the time.
 
 - [ ] Let a monster fight you, then hit it with Death Cage until the Puppet Mastery icon shows
-      on it: the monster stops swinging and walks away from you for the 2 seconds, on your
-      screen and on a second player's
+      on it: the monster stops swinging and runs from you at the pace it chases you for the 2
+      seconds, on your screen and on a second player's
 - [ ] Do the same with Cursed Hands
 - [ ] While it runs, it never walks into a wall, a tree or off the edge of the map; a monster
       backed into a corner stands there without attacking
@@ -2927,7 +2929,7 @@ values from its race, level and equipment levels, then adds the flat modifiers o
       basic attacks, not that skill
 - [ ] Hit an Angry Wiggler (228) once and stay within six cells: it never strikes, but each time it
       attacks a Small Wiggler (231) appears beside it and runs at you. Bring it below half its HP: it
-      changes its look, runs at you, strikes from the next cell about every 1.2 seconds and calls no
+      changes its look, runs at you, strikes from the next cell about every 1.5 seconds and calls no
       more. Killing it calls nothing
 - [ ] Hit an Angry Beehive (208) without killing it: 40% of the hits release an Angry Swarm of Bees
       (210). Killing it releases only the Angry Queen Bee (212)

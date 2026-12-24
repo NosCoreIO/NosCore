@@ -80,7 +80,7 @@ public sealed class DigestionService(
                 return;
             }
 
-            // Stepping by the interval keeps a two second rhythm on a 400 ms map loop; after a
+            // Stepping by the interval keeps a two second rhythm whatever the length of a map tick; after a
             // stall it restarts from now so the missed ticks do not land all at once.
             state.LastTick = now - state.LastTick < TickInterval * 2 ? state.LastTick + TickInterval : now;
             if (state.Food.IsEmpty && state.Snack.IsEmpty)

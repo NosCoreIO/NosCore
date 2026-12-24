@@ -6,6 +6,7 @@
 
 using System;
 using System.Threading.Tasks;
+using NodaTime;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -15,10 +16,9 @@ using NosCore.PathFinder.Interfaces;
 namespace NosCore.GameObject.Services.BattleService.MonsterBehaviours;
 
 // An entity under a Run Away buff (type 40 subtype 41) neither attacks nor chases while it lasts:
-// it keeps its aggro target and steps away from it instead, Speed / 2 cells per tick like a chase,
-// each one the walkable neighbour that puts the most distance between the two. A cornered entity
-// stays where it is.
-public sealed class RunAwayBehaviour(IBuffService buffService, IHeuristic distanceCalculator) : IMonsterBehaviour
+// it keeps its aggro target and steps away from it instead, at the pace of a chase, each cell the
+// walkable neighbour that puts the most distance between the two. A cornered entity stays where it is.
+public sealed class RunAwayBehaviour(IBuffService buffService, IHeuristic distanceCalculator, IClock clock) : IMonsterBehaviour
 {
     public int Order => 700;
 
@@ -39,10 +39,18 @@ public sealed class RunAwayBehaviour(IBuffService buffService, IHeuristic distan
         var map = entity.MapInstance;
         if (map == null || entity.Speed == 0 || !entity.NpcMonster.CanWalk || entity.IsLed()) return;
 
+        var speed = ChaseBehaviour.ChaseSpeed(entity.Speed);
+        var pace = ChasePathService.PerCell(speed);
+        var now = clock.GetCurrentInstant();
+        var movedAt = Instant.Max(entity.LastMove, now - ChasePathService.CatchUpLimit);
+        var steps = (int)((now - movedAt) / pace);
+        if (steps <= 0) return;
+
+        entity.LastMove = movedAt + pace * steps;
         var x = entity.PositionX;
         var y = entity.PositionY;
         var distance = DistanceFrom(from, x, y);
-        for (var step = 0; step < Math.Max(1, entity.Speed / 2); step++)
+        for (var step = 0; step < steps; step++)
         {
             var moved = false;
             var (bestX, bestY) = (x, y);
@@ -72,7 +80,9 @@ public sealed class RunAwayBehaviour(IBuffService buffService, IHeuristic distan
 
         entity.PositionX = x;
         entity.PositionY = y;
-        await map.SendPacketAsync(entity.GenerateMove(x, y));
+        var move = entity.GenerateMove(x, y);
+        move.Speed = speed;
+        await map.SendPacketAsync(move);
     }
 
     private double DistanceFrom(IAliveEntity from, short x, short y) =>

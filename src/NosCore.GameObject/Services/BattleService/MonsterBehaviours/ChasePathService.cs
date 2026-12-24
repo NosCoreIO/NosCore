@@ -39,7 +39,9 @@ public sealed class ChasePathService(IPathfindingService pathfindingService, ICl
     private const double MillisecondsPerCellAtSpeedOne = 3000;
 
     // A walker that stood still is not owed the time it stood: it may only catch up this much.
-    private static readonly Duration CatchUpLimit = Duration.FromSeconds(1);
+    public static readonly Duration CatchUpLimit = Duration.FromSeconds(1);
+
+    public static Duration PerCell(byte speed) => Duration.FromMilliseconds(MillisecondsPerCellAtSpeedOne / speed);
 
     public async Task<bool> StepTowardAsync(INonPlayableEntity entity, short goalX, short goalY, int cellsToLeave, byte speed)
     {
@@ -78,7 +80,7 @@ public sealed class ChasePathService(IPathfindingService pathfindingService, ICl
             entity.ChasePath = cache;
         }
 
-        var pace = Duration.FromMilliseconds(MillisecondsPerCellAtSpeedOne / speed);
+        var pace = PerCell(speed);
         var from = Instant.Max(cache.LastStepAt, now - CatchUpLimit);
         var cellsLeft = cache.Path.Count - cellsToLeave;
         if (cellsLeft <= 0) return false;

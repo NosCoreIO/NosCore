@@ -355,7 +355,7 @@ public sealed class AttackBehaviour(
 
     // A cooldown of a whole number of map ticks ends together with a tick. In the traces a monster
     // strikes on the tick after that one, and only a Sun Wolf on that very tick.
-    private static readonly Duration StepMargin = Duration.FromMilliseconds(100);
+    private static readonly Duration StepMargin = Duration.FromMilliseconds(50);
 
     // A skill takes the place of a basic attack, so the next one waits out the basic cooldown too.
     private void Stamp(INonPlayableEntity entity, SkillCooldownComponent cooldowns, ChosenSkill skill, ChosenSkill basic, Instant now)
