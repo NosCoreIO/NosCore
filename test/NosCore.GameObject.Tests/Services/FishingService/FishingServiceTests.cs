@@ -147,7 +147,7 @@ namespace NosCore.GameObject.Tests.Services.FishingService
                 .Then(ThePostBrings_, GroundTitle)
                 .And(ThePostBrings_, EveryFishTitle)
                 .And(ThePostBrings_, AnglersBible)
-                .And(TheAnglerIsTold_, Game18NConstString.CaughtAllFish)
+                .And(TheAnglerIsToldTheGroundsLevels)
                 .WhenAsync(TheLineIsCast)
                 .AndAsync(TheLineIsWatched)
                 .AndAsync(TheLineIsReeledIn)
@@ -352,6 +352,10 @@ namespace NosCore.GameObject.Tests.Services.FishingService
 
         private void TheAnglerIsTold_(Game18NConstString message) =>
             Assert.IsTrue(Session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == message));
+
+        private void TheAnglerIsToldTheGroundsLevels() => PacketAssert.AreEqual(
+            Session.Character.GenerateSayi(SayColorType.Green, Game18NConstString.CaughtAllFish, 9, (byte)5, (byte)50),
+            Session.LastPackets.OfType<SayiPacket>().Single(p => p.Message == Game18NConstString.CaughtAllFish));
 
         private void TheRodShows_(uint pose) => Assert.AreEqual(pose, Session.Character.MapInstance.LastPackets.OfType<GuriPacket>().Last().Value);
 

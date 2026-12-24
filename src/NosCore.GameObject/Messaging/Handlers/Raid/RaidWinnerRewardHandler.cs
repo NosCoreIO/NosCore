@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Raid
         private async Task DeliverAsync(PlayerComponentBundle character, ScriptedInstance raid, InstanceGift gift, SayiPacket line)
         {
             if (await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, random.Roll(gift), 0, gift.Design),
-                    ItemOverflow.Refuse, line) != DeliveryResult.Inventory)
+                    ItemOverflow.Refuse, line) == DeliveryResult.Refused)
             {
                 logger.LogWarning(logLanguage[LogLanguageKey.RAID_REWARD_NO_ROOM],
                     raid.ScriptedInstanceId, gift.VNum, character.CharacterId);

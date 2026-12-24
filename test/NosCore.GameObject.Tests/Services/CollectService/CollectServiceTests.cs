@@ -109,6 +109,21 @@ namespace NosCore.GameObject.Tests.Services.CollectService
         }
 
         [TestMethod]
+        public async Task AHarvestThatComesByPostUsesUpTheNeededItemToo()
+        {
+            await new Spec("The harvest of a player who is just leaving comes by post, and costs its bottle")
+                .Given(AMapObjectWhoseCollectFlagIs_, true)
+                .And(TheObjectNeeds_, BottleVNum)
+                .And(ThePlayerHas_Bottles, 2)
+                .AndAsync(OpeningTheObject)
+                .And(SecondsPass_, 5)
+                .And(ThePlayerIsLeaving)
+                .WhenAsync(SendingTheCollectGuri)
+                .Then(ThePlayerShouldHave_Bottles, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AHarvestUsesUpOneOfTheNeededItem()
         {
             await new Spec("Drawing water with two empty bottles gives the water and leaves one bottle")
@@ -209,6 +224,8 @@ namespace NosCore.GameObject.Tests.Services.CollectService
         private void ThePlayerHas_Bottles(int amount) =>
             World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(BottleVNum, (short)amount), _session.Character.CharacterId));
+
+        private void ThePlayerIsLeaving() => _session.Character.IsDisconnecting = true;
 
         private void ThePlayerShouldHave_Bottles(int amount) =>
             Assert.AreEqual(amount, _session.Character.Inventory.CountItem(BottleVNum));
