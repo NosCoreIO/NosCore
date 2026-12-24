@@ -11,7 +11,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets.ClientPackets.Npcs;
-using NosCore.Packets.ClientPackets.Quest;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.Nrun
@@ -22,15 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         public static async Task CloseAsync(IStoryScriptService storyScriptService, IScriptedInstanceService scriptedInstanceService,
             ClientSession session)
         {
-            if (session.Character.Script is { } script)
-            {
-                await storyScriptService.RunScriptAsync(session.Character, new ScriptClientPacket
-                {
-                    Type = QuestActionType.Dialog,
-                    FirstArgument = script.ScriptId,
-                    SecondArgument = script.ScriptStepId,
-                });
-            }
+            await storyScriptService.CloseTalkAsync(session.Character);
 
             if (scriptedInstanceService.GetRun(session.Character.MapInstance.MapInstanceId) is { } run)
             {
