@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
             switch ((PetManagementAction?)packet.Type)
             {
-                case PetManagementAction.JoinTeam:
+                case PetManagementAction.JoinTeam when inOwnMiniland:
                     if (!await CanBringAsync(character, mate))
                     {
                         return;
@@ -101,7 +101,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                     await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SentBackToMiniland, 8, mate.VNum));
                     break;
 
-                case PetManagementAction.Summon:
+                case PetManagementAction.Summon when mate.IsSummonable:
                     if (character.Mates.Values.Any(s => s.IsTeamMember && s.MateType == mate.MateType))
                     {
                         await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, mate.MateType == MateType.Pet ? Game18NConstString.PetAlreadyAccompanying : Game18NConstString.PartnerAlreadyAccompanying));
@@ -124,6 +124,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
                 case (PetManagementAction.PartnerSummoned or PetManagementAction.PetSummoned) and var action:
                     if (mate.IsTeamMember
+                        || !mate.IsSummonable
                         || character.Mates.Values.Any(s => s.IsTeamMember && s.MateType == mate.MateType)
                         || !character.TryCompleteDelay(DelayPacketType.Invocation, (action, mate.MateTransportId), clock.GetCurrentInstant())
                         || !await CanBringAsync(character, mate))

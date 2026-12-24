@@ -25,7 +25,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class MateTeamTests
     {
-        private const short JoinTeam = 2;
         private const short Summon = 7;
         private const short Summoned = 9;
         private const short SummonBar = 3000;
@@ -40,8 +39,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static Func<MsgiPacket, bool> Told(Game18NConstString message) => p => p.Message == message;
 
         private static Func<InPacket, bool> Appearing(long pet) => p => p.VisualType == VisualType.Npc && p.VisualId == pet;
-
-        private static Func<OutPacket, bool> Leaving(long pet) => p => p.VisualType == VisualType.Npc && p.VisualId == pet;
 
         [TestMethod]
         public async Task APetLeftAtHomeIsSummonedToItsOwnersSideAfterTheBar()
@@ -110,24 +107,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CantSetNosmateWithHigherLevel },
                 await alice.ExpectSinceAsync(summoning, Told(Game18NConstString.CantSetNosmateWithHigherLevel), "the refusal"));
             Assert.IsTrue(await alice.NoneSinceAsync<DelayPacket>(summoning, null, TimeSpan.FromSeconds(1)), "no summoning bar");
-        }
-
-        [TestMethod]
-        public async Task APetJoiningTheTeamTakesThePlaceOfTheOneFollowing()
-        {
-            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 59, 59);
-            await Harness.GivePetAsync(player);
-            await Harness.GivePetAsync(player, SecondPetVNum, inTeam: false);
-            await using var alice = await Harness.EnterAsync(player);
-            var first = (await PetInSlotAsync(alice, 0)).TransportId;
-            var second = (await PetInSlotAsync(alice, 1)).TransportId;
-            await alice.ExpectSinceAsync(0, Appearing(first), "the first pet at her side");
-            var swapped = alice.Mark();
-
-            await ManageAsync(alice, JoinTeam, second);
-
-            await alice.ExpectSinceAsync(swapped, Leaving(first), "the first pet staying behind");
-            await alice.ExpectSinceAsync(swapped, Appearing(second), "the second pet following her");
         }
 
         [TestMethod]
