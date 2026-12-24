@@ -97,6 +97,9 @@ namespace NosCore.Instances.Abstractions
         // How many of the room's monsters have been killed so far; dismissed ones do not count.
         int KillsIn(int room);
 
+        // From now on the fall of one of the room's own NPCs counts among its kills.
+        void CountNpcFalls(int room);
+
         // True once the players in the room who are still in the fight are all on one side,
         // a group counting as one side.
         bool OneSideStanding(int room);

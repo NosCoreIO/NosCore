@@ -174,6 +174,8 @@ namespace NosCore.Instances.Tests
         public void SetMonsterLocker(int room, short count, short countedVNum) =>
             Calls.Add($"monsterLocker({room},{count},{countedVNum})");
 
+        public void CountNpcFalls(int room) => Calls.Add($"countNpcFalls({room})");
+
         public void SetTargetLocker(int room, short count) => Calls.Add($"targetLocker({room},{count})");
 
         public int LockerLeft { get; set; }

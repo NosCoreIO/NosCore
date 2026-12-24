@@ -5,10 +5,8 @@
 // (7, 6); which of them calls another as it falls comes from an older full run that cleared every room.
 // There is no exit: the mission window asks for the 445 and no way out, and its fall ends the run.
 // Unknowns:
-// - The last room's later monsters (three after the first fight, then the 445, then a 472 twice) came in the same
-//   order in all three tries, but neither after the same falls nor after the same time: 31-35 s, 37-43 s, 46-65 s and
-//   58-76 s after the talk was closed. They come on fixed timers here, at about the time of the try that cleared it.
-//   The older run saw each of the four come within a second of a fall instead, 13 to 23 s after the talk.
+// - The last room's later monsters come on its 3rd, 4th, 6th and 7th fall in all four runs, once the falls of the
+//   Koarens are counted with the monsters'. No other room is known to count them.
 //   The four 473s that followed are what a 472 calls with its own skill.
 // - In rooms (5, 8) and (6, 5) the older run saw the same calls follow the other monster's fall, so a call may hang on
 //   how many of the room's monsters have fallen rather than on which one.
@@ -212,7 +210,7 @@ public class TimeSpace76 : TimeSpaceScript
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // The Koarens hold the last room with the party; its way back never opens. The talk calls the first fight,
-        // the rest comes on its own, and the 445's fall wins the run.
+        // the rest comes as monsters or Koarens fall, and the 445's fall wins the run.
         lastRoom.Spawn(
             Npc(121).At(29, 31).Ally(),
             Npc(314).At(26, 32).Ally().Protected(),
@@ -225,18 +223,16 @@ public class TimeSpace76 : TimeSpaceScript
                     Monster(470).At(24, 25),
                     Monster(484).At(15, 19))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
-                .Say(Game18NConstString.NewGoal)
-                .After(TimeSpan.FromSeconds(33), r => r.Spawn(
-                    Monster(480).At(14, 22),
-                    Monster(481).At(22, 25),
-                    Monster(480).At(35, 23)))
-                .After(TimeSpan.FromSeconds(38), r => r.Spawn(
-                    Monster(445).At(23, 17).OnDeath(r => r
-                        .Say(Game18NConstString.QuickMissionComplete)
-                        .Say(Game18NConstString.NewGoal)
-                        .Succeed())))
-                .After(TimeSpan.FromSeconds(51), r => r.Spawn(Monster(472).At(19, 26)))
-                .After(TimeSpan.FromSeconds(58), r => r.Spawn(Monster(472).At(28, 26))));
+                .Say(Game18NConstString.NewGoal));
+        lastRoom.CountsNpcFalls()
+            .OnKills(3, r => r.Spawn(Monster(480).At(14, 22), Monster(481).At(22, 25), Monster(480).At(35, 23)))
+            .OnKills(4, r => r.Spawn(
+                Monster(445).At(23, 17).OnDeath(r => r
+                    .Say(Game18NConstString.QuickMissionComplete)
+                    .Say(Game18NConstString.NewGoal)
+                    .Succeed())))
+            .OnKills(6, r => r.Spawn(Monster(472).At(19, 26)))
+            .OnKills(7, r => r.Spawn(Monster(472).At(28, 26)));
     }
 }
 

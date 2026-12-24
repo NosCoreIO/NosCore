@@ -171,6 +171,12 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
+        public IRoom CountsNpcFalls()
+        {
+            script.Setup(run => run.CountNpcFalls(Key));
+            return this;
+        }
+
         public IRoom OnKills(int kills, Action<RoomEvent> step)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(kills, 1);

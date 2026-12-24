@@ -73,6 +73,9 @@ namespace NosCore.Instances.Abstractions
         // When the kill that brings the room's count to kills falls, whichever of its monsters it is.
         IRoom OnKills(int kills, Action<RoomEvent> step);
 
+        // The fall of one of the room's own NPCs counts as a kill for OnKills too.
+        IRoom CountsNpcFalls();
+
         // The first time someone closes that dialog after the room opened it.
         IRoom OnDialogClosed(int dialog, Action<RoomEvent> step);
 

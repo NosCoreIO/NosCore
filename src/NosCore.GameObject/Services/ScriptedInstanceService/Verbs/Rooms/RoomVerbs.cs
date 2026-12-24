@@ -16,6 +16,8 @@ public sealed record PlayersInQuery(int Room);
 
 public sealed record KillsInQuery(int Room);
 
+public sealed record CountNpcFallsVerb(int Room);
+
 public sealed record OneSideStandingQuery(int Room);
 
 // Without Around, any walkable cell of the room kept clear of the doors along its edges.
