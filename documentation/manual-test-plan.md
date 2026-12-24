@@ -5102,6 +5102,10 @@ Have a partner in the team wearing a partner specialist card.
       transformed, with its skill bar
 - [ ] Do the same with 5 Seeds of Power instead: three minutes later it is back transformed, with half its HP
 - [ ] Without either, it goes home, and the side effect line shows
+- [ ] With the Seeds of Power, the fallen partner's body lies on the map and disappears before the revival: two minutes
+      after the fall for Bob (317), nearly three for a Chicken (333)
+- [ ] Cast a pet's and a partner's skill with a long cooldown in a raid and leave the raid: both light up on the map
+      outside. Walking through an ordinary portal instead leaves them cooling down
 
 ### What others see on a character and a partner
 
@@ -5131,8 +5135,8 @@ Have a pet and a partner out, and a second client on the same map watching.
   every cell without stopping, and a second player sees it at the same place
 - [ ] Walk after ordering: both NosMates come back to your side
 - [ ] Order the pet onto a wall or into water: it does not move on the second client's screen
-- [ ] Become invisible (`$Invisible`) and order the pet: the second client does not see it move,
-      and you still do
+- [ ] Become invisible (`$Invisible`) with a pet and a transformed partner out: both leave the map on both clients and
+      their skill bars go. Become visible again: both are back beside you with their bars, still under their cards
 - [ ] Send the pet back to the Miniland, then try to order it from the party panel: nothing
       happens
 - [ ] Become visible again and take the pet back out with you, then make it talk: a speech

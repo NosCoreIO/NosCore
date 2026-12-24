@@ -58,6 +58,9 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
         // Whether a scripted run here counts each player's damage to its monsters.
         public virtual bool CountsRunDamage => false;
 
+        // Whether leaving readies every skill of the player's pet and partner.
+        public virtual bool ReadiesMateSkillsOnLeaving => false;
+
         // Whether the players may use their skills here.
         public virtual bool AllowsSkills => true;
 

@@ -54,7 +54,7 @@ namespace NosCore.GameObject.Services.MateService
         {
             if (mate.Entity is { MapInstance: { } mapInstance })
             {
-                await mate.DespawnAsync(mapInstance);
+                mate.Fall(mapInstance);
             }
 
             await petSkillBarService.RefreshAsync(owner);
@@ -105,6 +105,11 @@ namespace NosCore.GameObject.Services.MateService
                 }
 
                 var owner = session.Character;
+                foreach (var mate in owner.Mates.Values.Where(s => s.BodyLeavesAt <= now))
+                {
+                    await mate.TakeBodyAwayAsync();
+                }
+
                 foreach (var mate in owner.Mates.Values.Where(s => s.RevivesAt <= now))
                 {
                     try
@@ -122,7 +127,7 @@ namespace NosCore.GameObject.Services.MateService
 
         public async Task RejoinOwnerAsync(PlayerComponentBundle owner, short x, short y)
         {
-            if (owner.MapInstance is not { } mapInstance || owner.IsVehicled)
+            if (owner.MapInstance is not { } mapInstance || owner.KeepsTeamAway())
             {
                 return;
             }
@@ -146,7 +151,7 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             mate.Hp = Math.Max(1, mate.MaxHp * mate.RevivalHealth / 100);
-            if (owner.IsVehicled)
+            if (owner.KeepsTeamAway())
             {
                 return;
             }
@@ -168,7 +173,7 @@ namespace NosCore.GameObject.Services.MateService
                 .Where(s => s.ItemInstance.Item?.Effect == effect && s.ItemInstance.Amount > 0)
                 .OrderBy(s => s.ItemInstance.Item?.EffectValue)
                 .FirstOrDefault();
-            if (angel?.ItemInstance.Item is not { } item || owner.IsVehicled
+            if (angel?.ItemInstance.Item is not { } item || owner.KeepsTeamAway()
                 || !mate.TryKnockOut(clock.GetCurrentInstant().Plus(AngelDelay), item.EffectValue))
             {
                 return false;
@@ -185,6 +190,7 @@ namespace NosCore.GameObject.Services.MateService
 
         private async Task SendHomeAsync(PlayerComponentBundle owner, Mate mate, Game18NConstString message)
         {
+            await mate.TakeBodyAwayAsync();
             await partnerSpecialistService.UntransformAsync(owner, mate);
             mate.TryGoHome();
             mate.Refill();

@@ -172,9 +172,9 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             }
 
             var mapInstance = character.MapInstance;
-            if (character.IsVehicled)
+            if (character.KeepsTeamAway())
             {
-                // Like the rest of a rider's team, it comes out when the owner dismounts.
+                // Like the rest of a rider's or hidden player's team, it comes out once the owner is back on foot and in sight.
                 await mate.DespawnAsync(mapInstance);
                 return;
             }

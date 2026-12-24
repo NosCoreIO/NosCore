@@ -352,6 +352,7 @@ namespace NosCore.GameObject.Ecs.Extensions
         public static async Task SpawnAsync(this Mate mate, PlayerComponentBundle owner, MapInstance mapInstance,
             short x, short y, IPartnerSkillCatalog partnerSkillCatalog)
         {
+            await mate.TakeBodyAwayAsync();
             var handle = mapInstance.EcsWorld.CreateMate((int)mate.MateTransportId, mate, mapInstance, x, y, 2);
             mate.Entity = new MateComponentBundle(handle, mapInstance.EcsWorld)
             {
@@ -408,10 +409,17 @@ namespace NosCore.GameObject.Ecs.Extensions
             }
         }
 
-        // A rider's team is off the map but keeps the cards it holds.
-        public static Task WaitForRiderAsync(this Mate mate, MapInstance mapInstance)
+        // A rider's or a hidden player's team is off the map but keeps the cards it holds.
+        public static bool KeepsTeamAway(this PlayerComponentBundle owner) => owner.IsVehicled || owner.Invisible;
+
+        public static Task WaitAwayAsync(this Mate mate, MapInstance mapInstance)
         {
-            mate.CardsHeldWhileWaiting = mate.Entity?.BuffState()?.Values.ToList() ?? mate.CardsHeldWhileWaiting;
+            if (mate.Entity is { } entity)
+            {
+                mate.CardsHeldWhileWaiting = entity.BuffState()?.Values.ToList() ?? mate.CardsHeldWhileWaiting;
+                mate.SurplusHeldWhileWaiting = (Math.Max(entity.Hp - mate.MaxHp, 0), Math.Max(entity.Mp - mate.MaxMp, 0));
+            }
+
             return mate.DespawnAsync(mapInstance);
         }
 
@@ -431,10 +439,13 @@ namespace NosCore.GameObject.Ecs.Extensions
 
             mate.CardsHeldWhileWaiting = [];
             mate.ApplyLevelToEntity();
+            entity.Hp = Math.Min(entity.Hp + mate.SurplusHeldWhileWaiting.Hp, entity.MaxHp);
+            entity.Mp = Math.Min(entity.Mp + mate.SurplusHeldWhileWaiting.Mp, entity.MaxMp);
         }
 
         public static async Task DespawnAsync(this Mate mate, MapInstance mapInstance)
         {
+            await mate.TakeBodyAwayAsync();
             if (mate.Entity is not { } entity)
             {
                 return;
@@ -444,6 +455,31 @@ namespace NosCore.GameObject.Ecs.Extensions
             await mapInstance.SendPacketAsync(entity.GenerateOut());
             mapInstance.EcsWorld.DestroyEntity(entity.Entity);
             mate.Entity = null;
+        }
+
+        // The mate is gone for the map, but its body stays in sight.
+        public static void Fall(this Mate mate, MapInstance mapInstance)
+        {
+            if (mate.Entity is not { } entity)
+            {
+                return;
+            }
+
+            mate.StoreHealth();
+            mapInstance.EcsWorld.DestroyEntity(entity.Entity);
+            mate.Entity = null;
+            mate.Body = mapInstance;
+        }
+
+        public static async Task TakeBodyAwayAsync(this Mate mate)
+        {
+            if (mate.Body is not { } mapInstance)
+            {
+                return;
+            }
+
+            mate.Body = null;
+            await mapInstance.SendPacketAsync(new OutPacket { VisualType = VisualType.Npc, VisualId = mate.MateTransportId });
         }
 
         public static PstPacket GeneratePst(this Mate mate)

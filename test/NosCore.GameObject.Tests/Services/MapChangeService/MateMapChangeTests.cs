@@ -19,6 +19,9 @@ using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Visibility;
+using NosCore.Packets.ServerPackets.Mates;
+using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Tests.Shared;
 using Mate = NosCore.GameObject.Services.MateService.Mate;
 
@@ -28,6 +31,8 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
     public class MateMapChangeTests
     {
         private static readonly QueryDescription Mates = new QueryDescription().WithAll<MateStateComponent>();
+
+        private const short CoolingSkill = 790;
 
         private TestWorld World;
         private ClientSession _session;
@@ -77,6 +82,45 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
             var moved = _pet.Entity.NotNull();
             Assert.AreEqual(40, moved.Hp);
             Assert.IsTrue(moved.BuffState().NotNull().ContainsKey(153));
+        }
+
+        [TestMethod]
+        [DataRow(MapInstanceType.RaidInstance, true)]
+        [DataRow(MapInstanceType.BaseMapInstance, false)]
+        public async Task LeavingARaidReadiesTheSkillsOfTheTeam(MapInstanceType left, bool ready)
+        {
+            var partner = TestMates.Partner(_session.Character.CharacterId);
+            _session.Character.Mates[partner.MateTransportId] = partner;
+            await partner.SpawnAsync(_session.Character, _start, 3, 3, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+            var readyAt = World.Clock.GetCurrentInstant() + Duration.FromSeconds(30);
+            foreach (var entity in new[] { _pet.Entity.NotNull(), partner.Entity.NotNull() })
+            {
+                entity.NextUsableAt[CoolingSkill] = readyAt;
+                entity.PendingResets[1] = readyAt;
+            }
+
+            _start.MapInstanceType = left;
+            _session.LastPackets.Clear();
+
+            await ChangeMapAsync();
+
+            Assert.AreEqual(ready ? 1 : 0, _session.LastPackets.OfType<PetsrPacket>().Count(p => p.Slot == -1));
+            Assert.AreEqual(ready ? 1 : 0, _session.LastPackets.OfType<PsrPacket>().Count(p => p.Type == 1));
+            Assert.AreEqual(!ready, _pet.SkillsReadyAt.ContainsKey(CoolingSkill));
+            Assert.AreEqual(!ready, partner.SkillsReadyAt.ContainsKey(CoolingSkill));
+        }
+
+        [TestMethod]
+        public async Task LeavingARaidReadiesTheSkillsOfAFallenMateToo()
+        {
+            _pet.SkillsReadyAt[CoolingSkill] = World.Clock.GetCurrentInstant() + Duration.FromSeconds(30);
+            _pet.Fall(_start);
+            _pet.RevivesAt = World.Clock.GetCurrentInstant() + Duration.FromMinutes(3);
+            _start.MapInstanceType = MapInstanceType.RaidInstance;
+
+            await ChangeMapAsync();
+
+            Assert.IsEmpty(_pet.SkillsReadyAt);
         }
 
         [TestMethod]

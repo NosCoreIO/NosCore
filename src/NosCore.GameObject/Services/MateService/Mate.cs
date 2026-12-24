@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.MateService
@@ -53,8 +54,17 @@ namespace NosCore.GameObject.Services.MateService
         /// <summary>The cards the mate held when its owner mounted, back on its entity once it is.</summary>
         public IReadOnlyList<BuffInstance> CardsHeldWhileWaiting { get; set; } = [];
 
+        /// <summary>What those cards let it hold above its own maxima.</summary>
+        public (int Hp, int Mp) SurplusHeldWhileWaiting { get; set; }
+
         /// <summary>Set while the mate is dead and waiting to come back to its owner.</summary>
         public Instant? RevivesAt { get; set; }
+
+        /// <summary>The map its body lies on after it fell.</summary>
+        public MapInstance? Body { get; set; }
+
+        /// <summary>The body goes before the revival, by as long as its creature takes to come back in the wild.</summary>
+        public Instant? BodyLeavesAt => Body == null ? null : RevivesAt - Duration.FromMilliseconds(NpcMonster.RespawnTime * 100);
 
         /// <summary>The percentage of its HP the mate stands up with.</summary>
         public int RevivalHealth { get; set; } = 100;

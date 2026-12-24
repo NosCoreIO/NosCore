@@ -15,5 +15,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
         public override bool RespawnsMonsters => false;
 
         public override bool CountsRunDamage => true;
+
+        public override bool ReadiesMateSkillsOnLeaving => true;
     }
 }

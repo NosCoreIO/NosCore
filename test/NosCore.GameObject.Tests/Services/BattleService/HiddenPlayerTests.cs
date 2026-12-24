@@ -16,8 +16,15 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Battle;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.GameObject.Services.MateService;
+using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.Packets.ServerPackets.Mates;
+using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
@@ -42,7 +49,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Freeze<Mock<ICardCatalog>>();
             _buffs = World.Create<BuffService>();
             World.Inject<IBuffService>(_buffs);
-            _handler = World.Create<HiddenHandler>();
+            _handler = World.UseReal<IPetSkillBarService, PetSkillBarService>().UseReal<ITeamPresenceService, TeamPresenceService>()
+                .Create<HiddenHandler>();
         }
 
         [TestMethod]
@@ -52,6 +60,79 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsTrue(_session.Character.Invisible);
             Assert.AreEqual(CamouflageType.Hidden, _session.Character.Camouflage);
+        }
+
+        [TestMethod]
+        public async Task TheTeamLeavesTheMapUntilTheHiddenPlayerIsRevealed()
+        {
+            var player = _session.Character;
+            var pet = await PetBesideThePlayerAsync();
+
+            await HideAsync();
+            Assert.IsNull(pet.Entity);
+            Assert.AreEqual(-3, _session.LastPackets.OfType<PetskiPacket>().Last().FirstSkillVNum);
+
+            await _buffs.RemoveAsync(player, HideCardId);
+            await _handler.Handle(new HiddenChangedEvent(player));
+
+            Assert.IsNotNull(pet.Entity);
+            Assert.AreEqual(-1, _session.LastPackets.OfType<PetskiPacket>().Last().FirstSkillVNum);
+        }
+
+        [TestMethod]
+        public async Task TheTeamStaysOutWhileThePlayerIsHalfHidden()
+        {
+            var pet = await PetBesideThePlayerAsync();
+
+            await HideAsync([BCardEffect.QuestInvisibleBeyondFiveSpaces]);
+
+            Assert.IsNotNull(pet.Entity);
+        }
+
+        [TestMethod]
+        public async Task HidingKeepsTheHealthAPetHasFromItsCards()
+        {
+            var pet = await PetBesideThePlayerAsync();
+            var entity = pet.Entity.NotNull();
+            entity.BuffState().NotNull()[OtherCardId] = new BuffInstance(OtherCardId, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,
+                [new BCardDto { Type = BCardEffect.MaxHpmpMaximumHpIncreased.Type(), SubType = BCardEffect.MaxHpmpMaximumHpIncreased.SubType(), FirstData = 100 }]);
+            entity.MaxHp = pet.MaxHp + 100;
+            entity.Hp = pet.MaxHp + 60;
+
+            await HideAsync();
+            await RevealAsync();
+
+            Assert.AreEqual(pet.MaxHp + 60, pet.Entity.NotNull().Hp);
+        }
+
+        [TestMethod]
+        public async Task ACompanionGainedWhileHiddenIsShownWithItsOwner()
+        {
+            await HideAsync();
+            var pet = await PetBesideThePlayerAsync();
+            var onlookers = new Mock<ISessionGroup>();
+            _session.Character.MapInstance.Sessions = onlookers.Object;
+
+            await RevealAsync();
+
+            var shown = onlookers.Invocations.SelectMany(i => i.Arguments)
+                .SelectMany(argument => argument as IEnumerable<IPacket> ?? (argument is IPacket packet ? [packet] : []));
+            Assert.HasCount(1, shown.OfType<InPacket>().Where(p => p.VisualId == pet.MateTransportId).ToList());
+        }
+
+        private async Task RevealAsync()
+        {
+            await _buffs.RemoveAsync(_session.Character, HideCardId);
+            await _handler.Handle(new HiddenChangedEvent(_session.Character));
+        }
+
+        private async Task<Mate> PetBesideThePlayerAsync()
+        {
+            var player = _session.Character;
+            var pet = TestMates.Pet(player.CharacterId);
+            player.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(player, player.MapInstance, 1, 1, World.Create<PartnerSkillCatalog>());
+            return pet;
         }
 
         [TestMethod]
