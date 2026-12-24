@@ -522,6 +522,9 @@ same damage means only one of the two is being read.
 
 ### Experience from a kill
 
+- [ ] Wearing a specialist card, double-click a Specialist Card of Experience (5502): "The experience values
+      have been increased to 100%", transformed the experience bar fills, and the next kill raises the
+      card's level. A second one straight away is refused with "already at 100%" and stays in the bag
 - [ ] Transformed with a specialist card of level 20 or more, kill a monster of your level, then one
       20 levels below you: the card's bar moves about a tenth as far on the second kill
 - [ ] In a party, let one member die and leave them unrevived, then kill a monster with another member:
@@ -8014,7 +8017,12 @@ his `MaxHp` to see the end, keep it to see his leaps.
       times today
 - [ ] On entering the cave every member reads that line;
       after the win it says 4. After a member's fifth win of the day, starting again from the gate is
-      refused with the yellow line that the raid's daily limit is reached
+      refused with the yellow line that the raid's daily limit is reached, and a second one that the
+      Ticket of the Elemental Journey Through Time lets them take part again. That member's own seal
+      is refused with the same lines and stays in the bag
+- [ ] With a win of Lord Draco or Glacerus used today, double-click a Ticket of the Elemental Journey
+      Through Time (5511): a yellow line per raid says its daily limit has been reset, the ticket is used up
+      and the raid can be won five times again. With no win today the ticket stays
 - [ ] Over two runs, the fireballs and the summons land on different cells each leap and each run
 - [ ] Not verifiable yet, as one trace with two leaps is all there is: what sets a leap off (taken to
       be the clock above), whether the summons come at every leap or only while none is left, where

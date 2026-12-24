@@ -245,6 +245,12 @@ namespace NosCore.Data.Enumerations.Items
         // EffectValue is the experience the user's family receives.
         FamilyExperience = 1061,
 
+        // Gives back today's wins of the raids that name the item as their ticket.
+        RaidWinsReset = 1062,
+
+        // Fills the experience of the worn specialist card up to its next level.
+        SpecialistExperienceFill = 1063,
+
         BuffPotions = 6600,
         MarriageSeparation = 6969
     }

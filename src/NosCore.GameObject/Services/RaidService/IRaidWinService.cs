@@ -25,6 +25,9 @@ namespace NosCore.GameObject.Services.RaidService
 
         Task TellWinsLeftAsync(PlayerComponentBundle member, ScriptedInstanceDefinition definition);
 
+        // Gives the character today's wins of the raids back, and returns whether any had been used.
+        Task<bool> ResetWinsAsync(PlayerComponentBundle player, IEnumerable<ScriptedInstanceDefinition> raids);
+
         Task CountWinAsync(ClientSession winner, ScriptedInstanceDefinition definition);
     }
 }

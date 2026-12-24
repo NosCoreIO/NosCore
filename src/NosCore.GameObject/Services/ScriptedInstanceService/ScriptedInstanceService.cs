@@ -150,17 +150,39 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public Task<ScriptedInstance?> GetRaidByAmuletAsync(short amuletVNum) =>
             FindRaidAsync(raid => raid.RequiredWorn?.VNum == amuletVNum);
 
+        public async Task<IReadOnlyList<ScriptedInstanceDefinition>> GetRaidsByWinsResetItemAsync(short itemVNum)
+        {
+            var raids = new List<ScriptedInstanceDefinition>();
+            await foreach (var entrance in FindRaidsAsync(raid => raid.WinsResetItem == itemVNum))
+            {
+                if (entrance.Definition is { } raid && raids.All(r => r.Id != raid.Id))
+                {
+                    raids.Add(raid);
+                }
+            }
+
+            return raids;
+        }
+
         private async Task<ScriptedInstance?> FindRaidAsync(Func<ScriptedInstanceDefinition, bool> matches)
+        {
+            await foreach (var entrance in FindRaidsAsync(matches))
+            {
+                return entrance;
+            }
+
+            return null;
+        }
+
+        private async IAsyncEnumerable<ScriptedInstance> FindRaidsAsync(Func<ScriptedInstanceDefinition, bool> matches)
         {
             foreach (var entrance in _byMap.Values.SelectMany(s => s).Where(s => s.Type == ScriptedInstanceType.Raid))
             {
                 if (await LoadAsync(entrance) && entrance.Definition is { } raid && matches(raid))
                 {
-                    return entrance;
+                    yield return entrance;
                 }
             }
-
-            return null;
         }
 
         public IReadOnlyList<ScriptedInstance> GetByMap(short mapId)

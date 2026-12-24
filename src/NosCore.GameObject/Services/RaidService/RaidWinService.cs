@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
 using NosCore.GameObject.Ecs;
@@ -21,6 +22,7 @@ namespace NosCore.GameObject.Services.RaidService
     // The count starts again at midnight UTC.
     public class RaidWinService(IClock clock) : IRaidWinService
     {
+        private const byte ItemName = 2;
         private const byte RaidByBoss = 8;
         private const byte RaidByText = 16;
 
@@ -49,6 +51,11 @@ namespace NosCore.GameObject.Services.RaidService
                 {
                     refused = true;
                     await SendLimitLineAsync(member.Character, Game18NConstString.RaidEntriesLimitReached, definition, 0);
+                    if (definition.WinsResetItem is { } ticket)
+                    {
+                        await member.Character.SendPacketAsync(member.Character.GenerateSayi(SayColorType.Yellow,
+                            Game18NConstString.UseItemToJoinRaid, ItemName, ticket));
+                    }
                 }
             }
 
@@ -61,6 +68,18 @@ namespace NosCore.GameObject.Services.RaidService
             {
                 await SendWinsLeftAsync(member, definition, WinsLeft(member, definition.Id, definition.WinsPerDay));
             }
+        }
+
+        public async Task<bool> ResetWinsAsync(PlayerComponentBundle player, IEnumerable<ScriptedInstanceDefinition> raids)
+        {
+            var used = raids.Where(raid => WinsToday(player, raid.Id) > 0).ToList();
+            foreach (var raid in used)
+            {
+                player.RaidWins = player.RaidWins?.SetItem(raid.Id, new RaidWins(clock.GetCurrentInstant(), 0));
+                await SendLimitLineAsync(player, Game18NConstString.RaidEntriesLimitReset, raid, raid.WinsPerDay);
+            }
+
+            return used.Count > 0;
         }
 
         public async Task CountWinAsync(ClientSession winner, ScriptedInstanceDefinition definition)
