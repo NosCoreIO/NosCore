@@ -1917,6 +1917,8 @@ A card's 2ST effects start only once its Delay (TIME c2, tenths of a second) has
 
 - [ ] Under Illusion (PvP) (card 4032) at low HP and MP, neither bar fills while standing or sitting,
       a health potion stays in the bag, and both bars start filling again once the card ends
+- [ ] Eat a snack or a meal, then `$Buff 4032`: no green numbers and no change of the bars while the card
+      lasts; the ticks missed meanwhile are lost and the rest heal once it ends
 
 ### Cleansing effects — BCard type 43 subtypes 21 and 22, type 24 subtypes 51 and 52
 
