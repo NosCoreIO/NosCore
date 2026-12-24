@@ -7510,6 +7510,8 @@ other buffs.
 - [ ] Clear a time-space whose window lists a Sound Flower, such as `timespace-24`: the reward has none
 - [ ] Press Draw Item on that second clear: the bonus and drawn items come, and the special slot, filled on
       the first clear, stays empty
+- [ ] Fill the bag and the parcel box, then clear a time-space for the first time and press Draw Item: the
+      special item is shown and posted all the same, and the other slots stay empty
 - [ ] Fail a time-space never cleared twice and enter through the Loser Mode button. Kills raise neither the
       experience bars nor the running score and drop nothing; a cleared room still adds 50
 - [ ] Clear it: the window is marked as a Loser Mode clear with 0 monsters and no draw, but keeps its points,

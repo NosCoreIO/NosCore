@@ -25,6 +25,7 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.TimeSpaces;
@@ -58,17 +59,17 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private sealed class Script : InstanceScript
         {
-            public bool Wins { get; init; }
+            public bool? Wins { get; init; }
 
             public Script(ScriptedInstanceDefinition definition) => Definition = definition;
 
             public override void OnFirstEnter(IInstanceRun run)
             {
-                if (Wins)
+                if (Wins == true)
                 {
                     run.Succeed();
                 }
-                else
+                else if (Wins == false)
                 {
                     run.Fail();
                 }
@@ -98,8 +99,9 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             World.UseReal<ITimeSpaceClearRewardService, TimeSpaceClearRewardService>();
             World.Inject(new Lazy<ITimeSpaceRewardService>(World.Create<TimeSpaceRewardService>));
             var delivery = World.Freeze<Mock<IItemDeliveryService>>();
-            delivery.Setup(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>()))
-                .Callback((PlayerComponentBundle _, IItemInstance item) => _delivered.Add(item.ItemVNum))
+            delivery.Setup(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>(),
+                    It.IsAny<ItemOverflow>(), null))
+                .Callback((PlayerComponentBundle _, IItemInstance item, ItemOverflow _, IPacket? _) => _delivered.Add(item.ItemVNum))
                 .ReturnsAsync(DeliveryResult.Inventory);
         }
 
@@ -254,14 +256,28 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
-        public async Task AFullParcelBoxLeavesTheRefusedItemsOutOfTheChest()
+        public async Task AFullParcelBoxStillTakesTheSpecialItem()
         {
-            await new Spec("When the bag and the parcel box are both full, the chest shows only what was handed out")
-                .Given(TheBagAndTheParcelBoxAreFullForTheSpecialItem)
+            await new Spec("When the bag and the parcel box are both full, the special item, given only once, is still posted and the chest shows it alone")
+                .Given(TheBagAndTheParcelBoxAreFull)
                 .AndAsync(TheTimeSpaceWasWon)
                 .WhenAsync(ThePlayerOpensTheChest)
                 .Then(TheChestShouldOpen)
-                .And(TheChestShouldShowTheBonusAndDrawnItemsButNotTheSpecialOne)
+                .And(TheChestShouldShowOnlyTheSpecialItem)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AChestAskedForBeforeTheWinIsSettledStaysClosed()
+        {
+            await new Spec("A chest asked for between the win and its ending stays closed, and opens in full afterwards")
+                .GivenAsync(TheTimeSpaceIsEntered)
+                .And(TheTimeSpaceIsWonButNotYetEnded)
+                .WhenAsync(ThePlayerOpensTheChest)
+                .Then(TheChestShouldNotOpen)
+                .AndAsync(_SecondsPass, 1)
+                .AndAsync(ThePlayerOpensTheChest)
+                .And(ThePlayerShouldReceiveTheBonusSpecialAndDrawnItems)
                 .ExecuteAsync();
         }
 
@@ -352,9 +368,13 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private Task TheTimeSpaceWasWonInLoserMode() => EndAsync(wins: true, inLoserMode: true);
 
+        private Task TheTimeSpaceIsEntered() => EndAsync(wins: null);
+
+        private void TheTimeSpaceIsWonButNotYetEnded() => _run.Succeed();
+
         private Task TheTimeSpaceWasLost() => EndAsync(wins: false);
 
-        private async Task EndAsync(bool wins, bool inLoserMode = false)
+        private async Task EndAsync(bool? wins, bool inLoserMode = false)
         {
             var room = World.CreateTimeSpaceRoom();
             var script = new Script(_definition) { Wins = wins };
@@ -391,22 +411,24 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         // The delivery service sends what does not fit to the parcel box and says it did not fit.
         private void TheBagIsFull() =>
             World.Freeze<Mock<IItemDeliveryService>>()
-                .Setup(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>()))
-                .Callback((PlayerComponentBundle _, IItemInstance item) => _delivered.Add(item.ItemVNum))
+                .Setup(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>(),
+                    It.IsAny<ItemOverflow>(), null))
+                .Callback((PlayerComponentBundle _, IItemInstance item, ItemOverflow _, IPacket? _) => _delivered.Add(item.ItemVNum))
                 .ReturnsAsync(DeliveryResult.ParcelBox);
 
-        private void TheBagAndTheParcelBoxAreFullForTheSpecialItem() =>
+        private void TheBagAndTheParcelBoxAreFull() =>
             World.Freeze<Mock<IItemDeliveryService>>()
-                .Setup(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>()))
-                .ReturnsAsync((PlayerComponentBundle _, IItemInstance item) =>
-                    item.ItemVNum == Special ? DeliveryResult.Refused : DeliveryResult.Inventory);
+                .Setup(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>(),
+                    It.IsAny<ItemOverflow>(), null))
+                .ReturnsAsync((PlayerComponentBundle _, IItemInstance _, ItemOverflow overflow, IPacket? _) =>
+                    overflow == ItemOverflow.AlwaysParcel ? DeliveryResult.ParcelBox : DeliveryResult.Refused);
 
-        private void TheChestShouldShowTheBonusAndDrawnItemsButNotTheSpecialOne()
+        private void TheChestShouldShowOnlyTheSpecialItem()
         {
             var repay = _session.LastPackets.OfType<RepayPacket>().Single();
-            Assert.AreEqual(Bonus, repay.BonusRewards.Single().ItemId);
-            Assert.IsNull(repay.SpecialRewards.Single().ItemId);
-            Assert.AreEqual(Drawn, repay.DrawnReward.ItemId);
+            Assert.IsNull(repay.BonusRewards.Single().ItemId);
+            Assert.AreEqual(Special, repay.SpecialRewards.Single().ItemId);
+            Assert.IsNull(repay.DrawnReward.ItemId);
         }
 
         private void NoRewardShouldBeRefused() =>

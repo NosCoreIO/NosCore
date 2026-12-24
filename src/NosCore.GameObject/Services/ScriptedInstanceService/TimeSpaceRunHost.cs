@@ -59,7 +59,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         private static EffObPacket DeathMark => new() { IsVisible = false, EffectId = DeathEffect };
 
-        private readonly HashSet<long> _firstClears = [];
+        private HashSet<long>? _firstClears;
 
         private int _livesLost;
 
@@ -68,7 +68,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public ScriptedInstance Entrance => entrance;
 
         // Read once the run is won: the clear is recorded before the reward is drawn.
-        public bool IsFirstClearOf(long characterId) => _firstClears.Contains(characterId);
+        public bool IsFirstClearOf(long characterId) => _firstClears?.Contains(characterId) == true;
+
+        // False between the win and its ending, when a chest would open without its special item.
+        public bool KnowsFirstClears => _firstClears != null;
 
         public string Name => $"scripted instance {entrance.ScriptedInstanceId}";
 
@@ -116,7 +119,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            _firstClears.UnionWith(participants.Where(c => !WasClearedBy(c)).Select(c => c.CharacterId));
+            _firstClears = [.. participants.Where(c => !WasClearedBy(c)).Select(c => c.CharacterId)];
             await run.Players().PayBeforeTheyLeaveAsync(winners =>
                 winners.ForEveryPlayerAtOnceAsync((_, character) => RewardAsync(run, character)));
         }

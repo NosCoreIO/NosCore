@@ -48,7 +48,7 @@ namespace NosCore.GameObject.Services.InventoryService
             }
 
             // A full parcel box refuses a player who can still make room, not one who is gone.
-            if (!leaving && !await HasParcelRoomForAsync(player, 1))
+            if (!leaving && overflow != ItemOverflow.AlwaysParcel && !await HasParcelRoomForAsync(player, 1))
             {
                 return DeliveryResult.Refused;
             }

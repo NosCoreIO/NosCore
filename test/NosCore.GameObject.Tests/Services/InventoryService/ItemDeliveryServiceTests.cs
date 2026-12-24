@@ -116,6 +116,17 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         [TestMethod]
+        public async Task AnItemGivenOnlyOnceIsPostedToAFullParcelBox()
+        {
+            await ParcelBoxHoldsAsync(World.WorldConfiguration.Value.ParcelBoxSize);
+            FillMain();
+            var item = World.GenerateItemProvider().Create(1012, 5);
+
+            Assert.AreEqual(DeliveryResult.Refused, await _delivery.DeliverAsync(_session.Character, item));
+            Assert.AreEqual(DeliveryResult.ParcelBox, await _delivery.DeliverAsync(_session.Character, item, ItemOverflow.AlwaysParcel));
+        }
+
+        [TestMethod]
         public async Task AFailedParcelSendKeepsTheItemAndLogsIt()
         {
             _mail.Setup(m => m.ShowStoredMailAsync(It.IsAny<long>())).ReturnsAsync(false);
