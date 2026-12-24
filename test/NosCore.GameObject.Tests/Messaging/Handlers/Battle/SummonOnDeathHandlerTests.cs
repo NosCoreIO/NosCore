@@ -9,6 +9,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.GameObject.Ecs.Extensions;
+using NodaTime;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
@@ -166,12 +169,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 new BCardDto { Type = BCardEffect.SummonTwoMonstersOnDefence.Type(), SubType = BCardEffect.SummonTwoMonstersOnDefence.SubType(), FirstData = 5, SecondData = PiiVnum });
             _random.SetupSequence(r => r.Next(0, 100)).Returns(9).Returns(5);
 
-            await new SummonOnDefenceHandler(Summons()).Handle(new EntityDamagedEvent(Pod(), Pod(), 10, false, 90, 100));
+            await DefenceHandler().Handle(new EntityDamagedEvent(Pod(), Pod(), 10, false, 90, 100));
 
             Assert.AreEqual(1, _map.EnumerateMonsters().Count(m => m.NpcMonster?.NpcMonsterVNum == PiiVnum));
 
             _random.SetupSequence(r => r.Next(0, 100)).Returns(50).Returns(4);
-            await new SummonOnDefenceHandler(Summons()).Handle(new EntityDamagedEvent(Pod(), Pod(), 10, false, 80, 90));
+            await DefenceHandler().Handle(new EntityDamagedEvent(Pod(), Pod(), 10, false, 80, 90));
 
             Assert.AreEqual(3, _map.EnumerateMonsters().Count(m => m.NpcMonster?.NpcMonsterVNum == PiiVnum));
         }
@@ -181,9 +184,41 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         {
             DeathCards(new BCardDto { Type = BCardEffect.SummonMonsterOnDefence.Type(), SubType = BCardEffect.SummonMonsterOnDefence.SubType(), FirstData = 100, SecondData = PiiVnum });
 
-            await new SummonOnDefenceHandler(Summons()).Handle(new EntityDamagedEvent(Pod(), Pod(), 100, true, 0, 100));
+            await DefenceHandler().Handle(new EntityDamagedEvent(Pod(), Pod(), 100, true, 0, 100));
 
             Assert.AreEqual(1, _map.EnumerateMonsters().Count());
+        }
+
+        [TestMethod]
+        public async Task ArmourWithADefenceSummonCardCallsAMonsterOnTheWearersSideForTwentySeconds()
+        {
+            var session = await World.CreateSessionAsync();
+            session.Character.Level = 60;
+            var wearer = session.Character;
+            wearer.BuffState().NotNull()[1] = new BuffInstance(1, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,
+                [new BCardDto { Type = BCardEffect.SummonMonsterOnDefence.Type(), SubType = BCardEffect.SummonMonsterOnDefence.SubType(), FirstData = 2, SecondData = PiiVnum }]);
+            _random.SetupSequence(r => r.Next(0, 100)).Returns(2).Returns(1);
+
+            await DefenceHandler().Handle(new EntityDamagedEvent(Pod(), wearer, 10, false, 90, 100));
+            Assert.IsFalse(Helpers(wearer).Any());
+
+            await DefenceHandler().Handle(new EntityDamagedEvent(Pod(), wearer, 10, false, 80, 90));
+
+            var helper = Helpers(wearer).Single();
+            Assert.IsTrue(helper.FightsForPlayers());
+            Assert.AreEqual(60, helper.Level);
+            Assert.AreEqual(World.Clock.GetCurrentInstant() + Duration.FromSeconds(20), helper.Summon()?.DisappearsAt);
+        }
+
+        private static List<MonsterComponentBundle> Helpers(PlayerComponentBundle wearer) =>
+            wearer.MapInstance.EnumerateMonsters().Where(m => m.NpcMonster?.NpcMonsterVNum == PiiVnum).ToList();
+
+        private SummonOnDefenceHandler DefenceHandler()
+        {
+            var summons = Summons();
+            World.Inject<ILastingEffectService>(World.Create<LastingEffectService>());
+            World.Inject<IBuffService>(World.Create<BuffService>());
+            return new(summons, World.Create<HeldEffectService>());
         }
 
         private SummonOnDeathHandler Handler() => new(_catalog.Object, Summons());

@@ -12,14 +12,13 @@ using NosCore.GameObject.Services.BattleService;
 
 namespace NosCore.GameObject.Messaging.Handlers.Battle
 {
-    // Only monsters: on worn armour the summoned monster's side is not known.
     [UsedImplicitly]
-    public sealed class SummonOnDefenceHandler(ISummonService summonService)
+    public sealed class SummonOnDefenceHandler(ISummonService summonService, IHeldEffectService heldEffects)
     {
         [UsedImplicitly]
         public Task Handle(EntityDamagedEvent evt) =>
-            evt.Killed || evt.Target is not MonsterComponentBundle { MapInstance: not null } monster
+            evt.Killed || evt.Target is not (MonsterComponentBundle or PlayerComponentBundle) || evt.Target.MapInstance == null
                 ? Task.CompletedTask
-                : summonService.SummonOnDefenceAsync(monster);
+                : summonService.SummonOnDefenceAsync(evt.Target, heldEffects.Of(evt.Target));
     }
 }

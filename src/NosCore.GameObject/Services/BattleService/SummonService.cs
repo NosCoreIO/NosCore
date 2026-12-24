@@ -37,8 +37,8 @@ public interface ISummonService
     // Type 38 subtypes 1 and 2 on a monster's own cards: its monsters come out on its cell once its MP runs out.
     Task SummonOutOfMpAsync(MonsterComponentBundle monster);
 
-    /// <summary>Rolls a monster's 104/31 and 104/32 cards when it is hit: one or two monsters of their second value appear.</summary>
-    Task SummonOnDefenceAsync(MonsterComponentBundle monster);
+    /// <summary>Rolls the 104/31 and 104/32 cards of whoever was hit: one or two monsters of their second value appear on its side.</summary>
+    Task SummonOnDefenceAsync(IAliveEntity target, IEnumerable<BCardDto> cards);
 
     // Type 77 subtype 1 on an attacker's own cards: on a lucky attack it calls monsters that fight on its side.
     Task SummonAlliesAsync(IAliveEntity attacker);
@@ -87,6 +87,9 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
     // In the trace an ally that never attacks dies by its own hand about five seconds after it appears.
     private static readonly Duration AllyLifetime = Duration.FromSeconds(5);
 
+    // In the traces the monster a worn armour calls leaves 19 to 20 seconds after it appears.
+    private static readonly Duration DefenderLifetime = Duration.FromSeconds(20);
+
     // Drawn twice from the summon to its summoner as the HP flows back.
     private const int ReturnHpEffect = 4328;
 
@@ -108,16 +111,15 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
             _ => 0,
         }, spread: 0);
 
-    public Task SummonOnDefenceAsync(MonsterComponentBundle monster) => monster.NpcMonster is not { } kind
-        ? Task.CompletedTask
-        : SpawnAsync(monster, combatCatalog.GetNpcBCards(kind.NpcMonsterVNum), card => card.Effect() switch
-        {
-            BCardEffect.SummonMonsterOnDefence => random.RollsPercent(card.FirstData) ? 1 : 0,
-            BCardEffect.SummonTwoMonstersOnDefence => random.RollsPercent(card.FirstData) ? 2 : 0,
-            _ => 0,
-        });
+    public Task SummonOnDefenceAsync(IAliveEntity target, IEnumerable<BCardDto> cards) => SpawnAsync(target, cards, card => card.Effect() switch
+    {
+        BCardEffect.SummonMonsterOnDefence => random.RollsPercent(card.FirstData) ? 1 : 0,
+        BCardEffect.SummonTwoMonstersOnDefence => random.RollsPercent(card.FirstData) ? 2 : 0,
+        _ => 0,
+    }, target.FightsForPlayers() ? AllySpread : Spread, DefenderLifetime);
 
-    private Task SpawnAsync(IAliveEntity source, IEnumerable<BCardDto> cards, Func<BCardDto, int> countOf, int spread = Spread)
+    private Task SpawnAsync(IAliveEntity source, IEnumerable<BCardDto> cards, Func<BCardDto, int> countOf, int spread = Spread,
+        Duration? allyLifetime = null)
     {
         var summons = new List<NpcMonsterDto>();
         foreach (var card in cards)
@@ -144,7 +146,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
                 var (x, y) = CellNear(map.Map, source.PositionX, source.PositionY, spread);
                 if (source.FightsForPlayers())
                 {
-                    await SpawnAllyAsync(map, source, npcMonster, x, y);
+                    await SpawnAllyAsync(map, source, npcMonster, x, y, lifetime: allyLifetime);
                     continue;
                 }
 
@@ -509,7 +511,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
     private int Offset(int nearest, int farthest) => random.Next(nearest, farthest + 1) * (random.Next(0, 2) == 0 ? -1 : 1);
 
     private async Task<MonsterComponentBundle> SpawnAllyAsync(MapInstance map, IAliveEntity summoner, NpcMonsterDto npcMonster, short x, short y,
-        bool fights = true, byte direction = 0)
+        bool fights = true, byte direction = 0, Duration? lifetime = null)
     {
         var monster = map.SpawnMonster(npcMonster, x, y, false);
         monster.Level = summoner.Level;
@@ -517,7 +519,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
         monster.IsHostile = fights && (monster.IsHostile || npcMonster.DisappearAfterHitting || npcMonster.LosesHpOverTime);
         monster.Direction = direction;
         monster.World.AddComponent(monster.Entity, new SummonerComponent(summoner.Entity, summoner.FightsForPlayers(),
-            npcMonster.DisappearAfterSeconds ? clock.GetCurrentInstant().Plus(AllyLifetime) : null));
+            (lifetime ?? (npcMonster.DisappearAfterSeconds ? AllyLifetime : null)) is { } stays ? clock.GetCurrentInstant().Plus(stays) : null));
         await map.SendPacketAsync(monster.GenerateIn());
         return monster;
     }

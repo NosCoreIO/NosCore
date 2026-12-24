@@ -1425,6 +1425,8 @@ The client draws no bar for it; the cards tell where it stands.
 - [ ] Give a monster a 104/31 row (FirstData chance, SecondData monster vnum) and hit it without
       killing it: the named monster appears next to it at that chance; 104/32 brings two
 - [ ] A blow that kills the monster summons nothing
+- [ ] Wear one of the Orc bone armours (4477, 4480, 4483) and let monsters hit you: about one hit in fifty calls a
+      monster beside you that attacks the monsters around, never you, and leaves after 20 seconds
 
 ### NosMate team blessings on a kill or a knock-out — BCard type 111
 
