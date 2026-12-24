@@ -31,6 +31,8 @@ namespace NosCore.Parser.Parsers
     {
         public Task ImportAsync(ImportInput input) => ParseAsync(input.Folder);
 
+        private const byte EveryClassButAdventurer = 0b11110;
+
         private readonly ILogger<ItemParser> _logger = loggerFactory.CreateLogger<ItemParser>();
         private readonly ConditionalWeakTable<Dictionary<string, string[][]>, ItemRow> _rows = new();
         //  VNUM	{VNum}	{Price}
@@ -75,8 +77,8 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.OnlyForBoundItems, chunk => BoundItemsOnly.VNums.Contains(Convert.ToInt16(chunk["VNUM"][0][2])),
                     source: "BoundItemsOnly", description: "Only works on equipment bound to its user's character")
                 .Field(x => x.Flag6, "FLAG", 0, 20, "Set on 17 upgrade materials (soul gems, dragon parts, completion stones, guardian angels); the client never reads it")
-                .Field(x => x.Sex, chunk => chunk["FLAG"][0][18] == "1" ? (byte)1 : chunk["FLAG"][0][17] == "1" ? (byte)2 : (byte)0,
-                    source: "FLAG[16] + FLAG[17]", description: "Genders allowed, one bit per GenderType: 1=male only, 2=female only, 0=any")
+                .Field(x => x.Sex, chunk => ImportSex(chunk),
+                    source: "FLAG[16] + FLAG[17], or DATA[3] (hair waxes)", description: "Genders allowed, one bit per GenderType: 1=male only, 2=female only, 0=any")
                 .Field(x => x.IsColored, "FLAG", 0, 16, "Uses design slot for color")
                 .Field(x => x.RequireBinding, "FLAG", 0, 15, "Binds to its wearer, after the client's question")
                 .Field(x => x.Flag4, "FLAG", 0, 14, "Used on another item: double-clicking it picks a target item instead of sending u_i")
@@ -369,6 +371,17 @@ namespace NosCore.Parser.Parsers
             return row.ItemType == ItemType.Special && row.Effect == ItemEffectType.HiddenTimeSpaceStone
                 ? Convert.ToInt16(row.Data[5])
                 : (short)0;
+        }
+
+        private byte ImportSex(Dictionary<string, string[][]> chunk)
+        {
+            var row = Row(chunk);
+            if (row.ItemType == ItemType.Magical && row.Effect == ItemEffectType.ApplyHairStyle)
+            {
+                return Convert.ToByte(row.Data[5]);
+            }
+
+            return chunk["FLAG"][0][18] == "1" ? (byte)1 : chunk["FLAG"][0][17] == "1" ? (byte)2 : (byte)0;
         }
 
         private int ImportEffectValue(Dictionary<string, string[][]> chunk)
@@ -699,6 +712,12 @@ namespace NosCore.Parser.Parsers
                 : item.ItemType == ItemType.Box && item.ItemSubType == 3 ? ItemEffectType.BoxEffect
                 : item.ItemType == ItemType.Event && item.EffectValue > 1 ? ItemEffectType.PlayEffect
                 : item.Effect;
+
+            // Style 0 is the plain haircut an adventurer starts with; every other one is refused to them.
+            if (item is { ItemType: ItemType.Magical, Effect: ItemEffectType.ApplyHairStyle, EffectValue: not 0 })
+            {
+                item.Class = EveryClassButAdventurer;
+            }
 
             if (item is { ItemType: ItemType.Special, Effect: ItemEffectType.ApplySkinPartner })
             {

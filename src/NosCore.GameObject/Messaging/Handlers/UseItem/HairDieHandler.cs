@@ -8,7 +8,9 @@ using System;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.PlayerRefreshService;
+using NosCore.Networking;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
@@ -34,6 +36,14 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             var session = evt.ClientSession;
+            if (!item.FitsClass(session.Character.Class) || !item.FitsGender(session.Character.Gender))
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, item.FitsClass(session.Character.Class)
+                    ? Game18NConstString.NotCorrectGenderForItem
+                    : Game18NConstString.CantUseItem));
+                return;
+            }
+
             if (isColor)
             {
                 var next = item.EffectValue == 99

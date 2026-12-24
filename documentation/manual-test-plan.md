@@ -3811,11 +3811,19 @@ Re-run the parser first: it marks card 1424 and the last champion level that sti
       goes off over the character for everyone on the map, with its sound
 - [ ] An Airwaves gum (1332) shows the chewing emote over the character and is used up
 
+### Potions that only give or take a card
+
+- [ ] Use a Relic of the Great Orc Heroes (2409), a Fairy Attack Potion (13795) and a Raid Attack Potion (13796):
+      each is used up and its icon shows, five minutes for the relic and ten for the potions
+- [ ] `$Buff 963`, then an Anti-Venom Potion (9555): the icon goes. The same with 971 and an Anti-Cold Potion (9556)
+- [ ] `$Buff 965`, then Zombie Dragon Energy (9558): the fog goes and its user is stunned for eight seconds
+
 ### Ice Flower Oil
 
 - [ ] `$CreateItem 5929` (Ice Flower Oil) and double-click it: one is used up, "effect activated"
       shows and a buff icon with 10 minutes appears
 - [ ] Use another one: the time left goes up by 10 minutes, and never past two hours
+- [ ] A Heat Resistance Potion (5930) gives the same ten minutes of the same buff
 - [ ] Strong Ice Flower Oil (5916) fills the buff to two hours; at two hours a further oil is kept
 - [ ] With the character window (`p`) open, use an oil: melee, ranged and magic defence each
       rise by 5% straight away, without changing map
@@ -6052,6 +6060,13 @@ A male character with the Faux Hawk Undercut and a female one with Choppy Bangs 
       the map sees it too, and one dye is used up
 - [ ] Use the dyes again on the dyed hair, or on any other hairstyle: "You can only use it with
       punk and bomb hairstyles." appears and the dyes stay
+
+### Hair waxes
+
+- [ ] As an adventurer, use a Super Hair Gel (2161): "You cannot use this item." shows, the hair and the gel stay
+- [ ] As a male swordsman, use a Choppy Bangs Hair Wax (2537): "The item can only be used by the other gender." shows
+      and the wax stays; a Jelly Rolls Hair Wax (2534) changes the hair and is used up
+- [ ] A Hairstyle Potion (2130) works for an adventurer of either gender
 
 ### Speech bubble
 

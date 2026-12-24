@@ -1388,5 +1388,23 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(53, _savedItems.Single(i => i.VNum == 335).LevelMinimum);
             Assert.AreEqual(0, _savedItems.Single(i => i.VNum == 4342).LevelMinimum);
         }
+
+        [TestMethod]
+        public async Task ItemParser_AHairWaxIsForOneGenderAndNoAdventurer()
+        {
+            var content = string.Join("\n#========================================================\n",
+                CreateItemData(vnum: 2130, indexType: 2, indexSubType: 4, data: "11\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"),
+                CreateItemData(vnum: 2161, indexType: 2, indexSubType: 4, data: "11\t0\t2\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"),
+                CreateItemData(vnum: 2537, indexType: 2, indexSubType: 4, data: "11\t0\t11\t2\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+            CreateTestFile(content);
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var limits = _savedItems.ToDictionary(i => i.VNum, i => (i.Class, i.Sex));
+            Assert.AreEqual(((byte)0, (byte)0), limits[2130]);
+            Assert.AreEqual(((byte)0b11110, (byte)0), limits[2161]);
+            Assert.AreEqual(((byte)0b11110, (byte)2), limits[2537]);
+        }
     }
 }
