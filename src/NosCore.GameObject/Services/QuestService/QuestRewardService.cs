@@ -92,7 +92,7 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
     }
 
     private IEnumerable<QuestRewardDto> RewardsOf(short questId) =>
-        questQuestRewards.Where(l => l.QuestId == questId)
+        questQuestRewards.Where(l => l.QuestId == questId).OrderBy(l => l.Position)
             .Select(l => questRewards.FirstOrDefault(r => r.QuestRewardId == l.QuestRewardId))
             .OfType<QuestRewardDto>();
 }
