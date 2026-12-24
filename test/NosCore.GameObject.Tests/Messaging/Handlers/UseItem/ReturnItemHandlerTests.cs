@@ -22,6 +22,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MapEntryService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -242,6 +243,27 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .Then(ItemShouldBeConsumed)
                 .And(MapChangeShouldBeTo_, (short)2550, (short)20, (short)33)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AmuletToAnAreaThatRefusesThePlayerIsKept()
+        {
+            await new Spec("An Amulet of Return whose point lies in an area the player may not enter says there is no way back and is kept")
+                .Given(ItemInInventory_, TeleportEffectValue.AmuletOfReturn)
+                .And(AReturnPointIsSaved)
+                .And(TheReturnPointRefusesThePlayer)
+                .WhenAsync(UsingItemWithMode_, (byte)0)
+                .Then(SayMessageShouldBe_, Game18NConstString.CantBack)
+                .And(ItemShouldBeKept)
+                .And(NoMapChange)
+                .ExecuteAsync();
+        }
+
+        private void TheReturnPointRefusesThePlayer()
+        {
+            World.Freeze<Mock<IMapEntryService>>().Setup(s => s.RefusalFor(It.IsAny<PlayerComponentBundle>(), 2550))
+                .Returns(new MsgiPacket { Message = Game18NConstString.YouMustBeChampionLevelOr });
+            _handler = World.Create<ReturnItemHandler>();
         }
 
         [TestMethod]

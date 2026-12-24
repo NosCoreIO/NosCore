@@ -67,6 +67,10 @@ namespace NosCore.Parser.Tests
         [DataRow((short)241, MapTypeType.Act62)]
         [DataRow((short)260, MapTypeType.Act32)]
         [DataRow((short)261, MapTypeType.Oasis)]
+        [DataRow((short)264, MapTypeType.Act1)]
+        [DataRow((short)265, MapTypeType.Act9)]
+        [DataRow((short)2613, MapTypeType.Oasis)]
+        [DataRow((short)2614, MapTypeType.Oasis)]
         [DataRow((short)2630, MapTypeType.Act7)]
         [DataRow((short)2638, MapTypeType.Act7)]
         [DataRow((short)2641, MapTypeType.Act7)]
@@ -193,7 +197,7 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task AMapNoRangeCoversGetsNoType()
         {
-            GivenMaps(2614, 2621);
+            GivenMaps(2612, 2621);
 
             await _parser.InsertMapTypeMapsAsync();
 

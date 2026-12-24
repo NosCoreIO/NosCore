@@ -324,6 +324,7 @@ namespace NosCore.Tests.Shared
             Fixture.Inject(_maps);
             MapInstanceGeneratorService = Fixture.Create<MapInstanceGeneratorService>();
             Fixture.Inject<IMapInstanceGeneratorService>(MapInstanceGeneratorService);
+            Fixture.UseReal<GameObject.Services.MapEntryService.IMapEntryService, GameObject.Services.MapEntryService.MapEntryService>();
         }
 
         public static Task<TestWorld> CreateAsync() => CreateAsync(new DbContextOptionsBuilder<NosCoreContext>()

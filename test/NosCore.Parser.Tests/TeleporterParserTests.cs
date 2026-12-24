@@ -321,22 +321,14 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        public void EachLandOfLifeAsksForTheChampionLevelItsButtonNames()
-        {
-            Assert.AreEqual((byte)30, TeleporterFares.MinimumHeroLevel(NrunRunnerType.EnterLandOfLife, null));
-            Assert.AreEqual((byte)60, TeleporterFares.MinimumHeroLevel(NrunRunnerType.EnterAdvancedLandOfLife, null));
-            Assert.AreEqual((byte)80, TeleporterFares.MinimumHeroLevel(NrunRunnerType.EnterExpertLandOfLife, null));
-        }
-
-        [TestMethod]
-        public async Task ALandOfLifeEntryIsRecordedWithItsChampionLevel()
+        public async Task ALandOfLifeEntryIsRecordedForFree()
         {
             await _parser.InsertTeleportersAsync([Captured.Talk(NrunRunnerType.EnterAdvancedLandOfLife, 0, 1899), Captured.Arrival(2751, 40, 50)]);
 
             var teleporter = _saved.Single(s => s.MapNpcId == 1899);
             Assert.AreEqual(NrunRunnerType.EnterAdvancedLandOfLife, teleporter.Runner);
             Assert.AreEqual((short)2751, teleporter.MapId);
-            Assert.AreEqual((byte)60, teleporter.MinimumHeroLevel);
+            Assert.AreEqual((byte)0, teleporter.MinimumHeroLevel, "the level is the map's own rule");
             Assert.AreEqual(0L, teleporter.Fare);
         }
 

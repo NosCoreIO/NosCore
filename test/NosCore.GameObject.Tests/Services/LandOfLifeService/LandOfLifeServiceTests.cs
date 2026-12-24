@@ -42,7 +42,7 @@ namespace NosCore.GameObject.Tests.Services.LandOfLifeService
         private ClientSession _session;
         private Mock<IMapChangeService> _mapChange;
         private LandService _service;
-        private bool _allowed;
+        private Game18NConstString? _refusal;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -73,8 +73,8 @@ namespace NosCore.GameObject.Tests.Services.LandOfLifeService
         public async Task FamilyMembersGetInWhileTheLandIsOpen()
         {
             await new Spec("A family member with time left gets in during an open hour")
-                .WhenAsync(ThePlayerAsksToGoIn)
-                .Then(ThePlayerMayGoIn_, true)
+                .When(ThePlayerAsksToGoIn)
+                .Then(ThePlayerMayGoIn)
                 .ExecuteAsync();
         }
 
@@ -83,9 +83,8 @@ namespace NosCore.GameObject.Tests.Services.LandOfLifeService
         {
             await new Spec("Only family members can enter")
                 .Given(ThePlayerHasNoFamily)
-                .WhenAsync(ThePlayerAsksToGoIn)
-                .Then(ThePlayerMayGoIn_, false)
-                .And(ThePlayerShouldBeTold_, Game18NConstString.LandOfLifeOnlyFamilyMember)
+                .When(ThePlayerAsksToGoIn)
+                .Then(ThePlayerIsRefusedWith_, Game18NConstString.LandOfLifeOnlyFamilyMember)
                 .ExecuteAsync();
         }
 
@@ -94,9 +93,8 @@ namespace NosCore.GameObject.Tests.Services.LandOfLifeService
         {
             await new Spec("The land is closed every other hour")
                 .Given(TheLocalHourIs_, 13)
-                .WhenAsync(ThePlayerAsksToGoIn)
-                .Then(ThePlayerMayGoIn_, false)
-                .And(ThePlayerShouldBeTold_, Game18NConstString.NotAuthorised)
+                .When(ThePlayerAsksToGoIn)
+                .Then(ThePlayerIsRefusedWith_, Game18NConstString.NotAuthorised)
                 .ExecuteAsync();
         }
 
@@ -130,9 +128,8 @@ namespace NosCore.GameObject.Tests.Services.LandOfLifeService
                 .WhenAsync(_MinutesArePassedInside, 1)
                 .Then(ThePlayerShouldBeTold_, Game18NConstString.MustLeaveLandOfLife)
                 .And(ThePlayerShouldHaveBeenSentToThePortal_Times, 1)
-                .WhenAsync(ThePlayerAsksToGoIn)
-                .Then(ThePlayerMayGoIn_, false)
-                .And(ThePlayerShouldBeTold_, Game18NConstString.YouCannotEnterLandOfLife)
+                .When(ThePlayerAsksToGoIn)
+                .Then(ThePlayerIsRefusedWith_, Game18NConstString.YouCannotEnterLandOfLife)
                 .ExecuteAsync();
         }
 
@@ -142,8 +139,8 @@ namespace NosCore.GameObject.Tests.Services.LandOfLifeService
             await new Spec("The two hours are back the next day")
                 .GivenAsync(_MinutesArePassedInside, 120)
                 .And(ADayPasses)
-                .WhenAsync(ThePlayerAsksToGoIn)
-                .Then(ThePlayerMayGoIn_, true)
+                .When(ThePlayerAsksToGoIn)
+                .Then(ThePlayerMayGoIn)
                 .ExecuteAsync();
         }
 
@@ -169,7 +166,7 @@ namespace NosCore.GameObject.Tests.Services.LandOfLifeService
 
         private void ThePlayerIsAlive_(bool alive) => _session.Character.IsAlive = alive;
 
-        private async Task ThePlayerAsksToGoIn() => _allowed = await _service.CanEnterAsync(_session);
+        private void ThePlayerAsksToGoIn() => _refusal = _service.RefusalFor(_session.Character);
 
         private Task ThePlayerAsksForTheTimeLeft() => _service.ShowTimeLeftAsync(_session);
 
@@ -181,7 +178,9 @@ namespace NosCore.GameObject.Tests.Services.LandOfLifeService
             }
         }
 
-        private void ThePlayerMayGoIn_(bool allowed) => Assert.AreEqual(allowed, _allowed);
+        private void ThePlayerMayGoIn() => Assert.IsNull(_refusal);
+
+        private void ThePlayerIsRefusedWith_(Game18NConstString reason) => Assert.AreEqual(reason, _refusal);
 
         private void TheTimeLeftShouldBe_(int minutes) =>
             PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.RemainingLandOfLifeTime, 4, minutes),

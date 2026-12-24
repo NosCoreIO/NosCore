@@ -16,6 +16,7 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MapEntryService;
 using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -28,7 +29,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
     [UsedImplicitly]
     [OnGuri(GuriPacketType.FriendshipWings)]
     public sealed class FriendshipWingsHandler(IInventoryService inventoryService, IFriendHub friendHub, ISessionRegistry sessionRegistry,
-        IMapChangeService mapChangeService, IClock clock)
+        IMapChangeService mapChangeService, IClock clock, IMapEntryService mapEntryService)
     {
         private const int Request = 1;
         private const int Travel = 2;
@@ -87,11 +88,26 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            if (!character.MapInstance.Kind.IsOpenWorld
-                || !friend.Value.MapInstance.Kind.IsOpenWorld
-                || (friend.Value.MapInstance.IsAct4 && friend.Value.Faction != character.Faction))
+            if (!character.MapInstance.Kind.IsOpenWorld)
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanOnlyMoveOnGeneralField));
+                return;
+            }
+
+            if (!friend.Value.MapInstance.Kind.IsOpenWorld)
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotMoveBecauseFriendNotOnGeneralField));
+                return;
+            }
+
+            if (friend.Value.MapInstance.IsAct4 && friend.Value.Faction != character.Faction)
             {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CanNotBeUsedHere));
+                return;
+            }
+
+            if (!await mapEntryService.CanEnterAsync(session, friend.Value.MapId))
+            {
                 return;
             }
 

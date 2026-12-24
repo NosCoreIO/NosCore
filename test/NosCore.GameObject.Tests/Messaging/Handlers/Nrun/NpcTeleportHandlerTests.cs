@@ -16,7 +16,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.LandOfLifeService;
+using NosCore.GameObject.Services.MapEntryService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
@@ -61,7 +61,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1 } }));
             _handler = new NpcTeleportHandler(World.InventoryService, _mapChangeService.Object, _teleporters,
-                Mock.Of<ILandOfLifeService>());
+                Mock.Of<IMapEntryService>(s => s.CanEnterAsync(It.IsAny<ClientSession>(), It.IsAny<short>()) == Task.FromResult(true)));
         }
 
         [TestMethod]

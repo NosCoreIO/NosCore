@@ -17,6 +17,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceAccessService;
+using NosCore.GameObject.Services.MapEntryService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MoritiusShipService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
@@ -121,6 +122,17 @@ namespace NosCore.GameObject.Tests.Services.MoritiusShipService
             _session.Character.IsAlive = false;
 
             await _service.BoardAsync(_session, MoritiusShip.Mukrash);
+
+            Assert.AreEqual(0, _runs.Count);
+        }
+
+        [TestMethod]
+        public async Task APlayerMoritiusRefusesStaysAshore()
+        {
+            World.Freeze<Mock<IMapEntryService>>()
+                .Setup(s => s.CanEnterAsync(_session, World.Spot(MapSpotType.MoritiusShipLanding).MapId)).ReturnsAsync(false);
+
+            await World.Create<ShipService>().BoardAsync(_session, MoritiusShip.Mukrash);
 
             Assert.AreEqual(0, _runs.Count);
         }

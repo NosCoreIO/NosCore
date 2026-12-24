@@ -16,6 +16,7 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MapEntryService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
@@ -29,7 +30,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     // The desert wing works only where the place of revival is the desert's, and the bugle is never used up.
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.Teleport)]
-    public sealed class ReturnItemHandler(IInventoryService inventoryService, IRespawnService respawnService, IMapChangeService mapChangeService, IClock clock)
+    public sealed class ReturnItemHandler(IInventoryService inventoryService, IRespawnService respawnService, IMapChangeService mapChangeService, IClock clock,
+        IMapEntryService mapEntryService)
     {
         private const byte SaveAnswered = 1;
         private const byte DontSaveAnswered = 2;
@@ -132,6 +134,12 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             var (mapId, x, y) = returnPoint.Value;
+            if (mapEntryService.RefusalFor(session.Character, mapId) != null)
+            {
+                await SayAsync(session, Game18NConstString.CantBack);
+                return;
+            }
+
             switch (evt.Packet.Mode)
             {
                 case 0:
