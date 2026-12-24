@@ -10,6 +10,7 @@ using NosCore.GameObject.Infrastructure;
 using NodaTime;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MateService;
+using NosCore.Packets.Enumerations;
 using System.Threading.Tasks;
 
 
@@ -19,6 +20,6 @@ namespace NosCore.PacketHandlers.Command
         : PacketHandler<InvisibleCommandPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(InvisibleCommandPacket changeClassPacket, ClientSession session) =>
-            session.Character.SetHiddenAsync(!session.Character.Invisible, clock.GetCurrentInstant(), partnerSkillCatalog);
+            session.Character.SetHidingAsync(session.Character.Invisible ? CamouflageType.Shown : CamouflageType.Hidden, clock.GetCurrentInstant(), partnerSkillCatalog);
     }
 }

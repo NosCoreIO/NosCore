@@ -99,18 +99,18 @@ namespace NosCore.Parser.Parsers
                 card.RunePowerLevel = rune.Level;
             }
 
-            if (CardEffects.ByCardId.TryGetValue(card.CardId, out var effect)
-                && card.BCards?.Any(b => b.Type == effect.Type && b.SubType == effect.SubType) != true)
-            {
-                card.BCards = [.. card.BCards ?? [], new BCardDto
+            var listed = (card.BCards ?? []).Select(b => b.Effect()).ToHashSet();
+            card.BCards = [.. card.BCards ?? [], .. CardEffects.ByCardId.GetValueOrDefault(card.CardId, [])
+                .Where(effect => !listed.Contains(effect.Effect))
+                .Select(effect => new BCardDto
                 {
                     CardId = card.CardId,
-                    Type = effect.Type,
-                    SubType = effect.SubType,
+                    Type = effect.Effect.Type(),
+                    SubType = effect.Effect.SubType(),
                     FirstData = effect.FirstData,
                     SecondData = effect.SecondData,
-                }];
-            }
+                    ThirdData = effect.ThirdData,
+                })];
         }
 
         public List<BCardDto> AddBCards(Dictionary<string, string[][]> chunks)

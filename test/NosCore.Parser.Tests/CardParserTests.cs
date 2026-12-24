@@ -184,17 +184,19 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        public async Task CardParser_SleepEndsWithTheFirstHitTaken()
+        [DataRow((short)36, DisplayName = "Sleep")]
+        [DataRow((short)608, DisplayName = "Magical Fetters")]
+        public async Task CardParser_SomeCardsEndWithTheFirstHitTaken(short cardId)
         {
-            CreateTestFile(CreateCardData(cardId: 36));
+            CreateTestFile(CreateCardData(cardId: cardId));
 
             var parser = World.Create<CardParser>();
             await parser.InsertCardsAsync(_tempFolder);
 
-            var card = _savedBCards.Single(b => b.CardId == 36);
+            var card = _savedBCards.Single(b => b.CardId == cardId);
             Assert.AreEqual(BCardEffect.BuffEndsAfterHitCount, card.Effect());
             Assert.AreEqual(1, card.FirstData);
-            Assert.AreEqual(36, card.SecondData);
+            Assert.AreEqual(cardId, card.SecondData);
         }
 
         [TestMethod]

@@ -2672,8 +2672,20 @@ As an archer wearing the Scout card (`$CreateItem 4498`), transformed:
 - [ ] Not verifiable yet: the falcon drawn circling the pursued entity, and the window closing
       when the falcon lets go, since nothing is sent for either until a trace shows the lines.
       Ambush (skill 1123) hides its caster through its card 559, which has no time in the data,
-      so the caster shows again at the next buff tick. The traps some skills drop at a cell
-      (Mobile Trap, Giant Swirl, Fog Arrow's smog) and the ambush raid do nothing yet
+      so it lasts until the caster attacks
+- [ ] Cast Ambush (1123) and attack: you turn from hidden to half hidden (`cl` 2) for seven seconds, however often you
+      attack, and Ambush Raid (560) shows
+- [ ] With Ambush - Preparation 1 (567) held, the attack out of Ambush brings Position 1 (562) and the next one, during
+      the raid, Sniper Position 1 (564). Read from the client's texts, never seen on the official game
+- [ ] Not verifiable yet: Head Shot (566) after a snipe attack
+
+### Darkness and Magical Fetters
+
+- [ ] As an Avenging Angel (4488) cast Magical Fetters (1187) and let a monster hit you: the icon goes with the first
+      blow that hurts, a miss leaves it
+- [ ] `$Buff 613` (Darkness): you are half hidden (`cl` 2) for six seconds, and an attack of yours or a blow that hurts ends it
+- [ ] While one player is hidden or half hidden, bring a second one onto the map: it receives the first one's `in` and
+      then their `cl`, 1 or 2
 
 ### Hits around a target
 

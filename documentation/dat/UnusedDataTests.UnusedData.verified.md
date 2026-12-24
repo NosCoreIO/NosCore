@@ -50,10 +50,7 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 65 | 12 | FireCannoneerRangeBuffAoeDecreased | The radius of all area attacks is reduced by %s. | 2 cards |
 | 65 | 21 | FireCannoneerRangeBuffFlinch | Flinch from %s of the opponent's blocks. | 2 cards |
 | 66 | 21 | VulcanoElementBuffReducesEnemyAttack | Reduces the effectiveness of the enemy's attack strengthening buffs. | 2 cards |
-| 69 | 31 | FalconSkillAmbush | Carry out a targeted ambush on the opponent. | 2 cards |
-| 72 | 51 | FearSkillProduceWhenAmbushe | There is a %s%% probability of a %s being produced after an ambush attack. | 2 cards |
 | 73 | 11 | SniperAttackChanceCausing | After a snipe attack, there is a %s%% chance of causing %s. | 2 cards |
-| 73 | 31 | SniperAttackProduceChance | There is a %s%% probability of %s being produced after an ambush attack. | 2 cards |
 | 79 | 51 | ArenaCameraSeeHiddenAllies | You can now see hidden characters in your vicinity. | 2 cards |
 | 82 | 11 | AngerSkillAttackInRangeNotLocation | Attacks all enemies in visual range. Except at a certain location. | 2 skills |
 | 113 | 12 | SquadAndGravitySquadDefenceIncreased | Your squads' defence is increased (%s + level x %s). | 2 cards |

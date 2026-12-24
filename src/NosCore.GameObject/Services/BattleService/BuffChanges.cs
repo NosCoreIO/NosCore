@@ -34,7 +34,7 @@ public static class BuffChanges
             await gameEvents.RaiseAsync(new FairyLookChangedEvent(target));
         }
 
-        if (buff.BCards.Any(b => Hiding.Hides(b.Effect())))
+        if (buff.BCards.Any(b => Hiding.Hides(b.Effect()) || b.Effect() == Hiding.HalfHides))
         {
             await gameEvents.RaiseAsync(new HiddenChangedEvent(target));
         }
