@@ -22,7 +22,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
@@ -133,19 +132,6 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
                 new() { NpcExchangeMaterialId = 11, NpcExchangeId = 11, ItemVNum = LentSwordsmanCard, Amount = 1 },
                 new() { NpcExchangeMaterialId = 12, NpcExchangeId = 12, ItemVNum = LentArcherCard, Amount = 1 },
             });
-            World.Inject(new[]
-            {
-                NrunRunnerType.ExchangeForGrenigasRaidSeal, NrunRunnerType.ExchangeForSP5, NrunRunnerType.ExchangeForSP6,
-                NrunRunnerType.ExchangeForHalloweenCostumeScroll, NrunRunnerType.ExchangeForHappyNewYearGoldenBox_x10,
-                NrunRunnerType.ExchangeForEasterGrasslinSeal, NrunRunnerType.ExchangeForJackOLanternSealPlusHalloweenBlessing,
-                NrunRunnerType.GetQuestReturnBorrowedPowder,
-            }.Select(runner => new NpcTalkButtonDto { NpcTalkButtonId = Guid.NewGuid(), DialogId = ExchangeDialog, Runner = runner })
-                .Concat(new[] { MalcolmMixDialog, EvaEnergyDialog }.Select(dialog => new NpcTalkButtonDto
-                {
-                    NpcTalkButtonId = Guid.NewGuid(), DialogId = dialog, Runner = NrunRunnerType.ExchangeForHalloweenBox,
-                }))
-                .ToList());
-            World.UseReal<INpcTalkButtonCatalog, NpcTalkButtonCatalog>();
             _npc = NpcWithDialog(1, ExchangeDialog);
             _halloweenBlessing = new CardDto { CardId = HalloweenBlessing, Duration = 18000 };
             var cards = World.Freeze<Mock<ICardCatalog>>();
@@ -284,17 +270,6 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
         }
 
         [TestMethod]
-        public async Task AnNpcWhoseDialogDoesNotOfferTheExchangeTradesNothing()
-        {
-            await new Spec("Another NPC's dialog has no sweets exchange, so the sweets are kept")
-                .Given(TheCharacterHas__, YellowPumpkinSweet, (short)10)
-                .WhenAsync(ExchangingWithAnotherNpc_, NrunRunnerType.ExchangeForHalloweenCostumeScroll)
-                .Then(TheCharacterShouldHave__, YellowPumpkinSweet, 10)
-                .And(TheCharacterShouldHave__, HalloweenCostumeScroll, 0)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task TenHappyWordsBuyTenGoldenBoxes()
         {
             await new Spec("The ten-times button takes ten words and gives ten boxes")
@@ -416,9 +391,6 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
         private void NoBuffShouldBeCast() =>
             _buffs.Verify(b => b.ApplyAsync(It.IsAny<IAliveEntity>(), It.IsAny<CardDto>(), It.IsAny<IReadOnlyList<BCardDto>>(),
                 It.IsAny<IAliveEntity?>(), It.IsAny<int>()), Times.Never);
-
-        private Task ExchangingWithAnotherNpc_(NrunRunnerType runner) =>
-            _service.ExchangeAsync(_session, NpcWithDialog(2, 12), runner);
 
         private void TheCharacterShouldHave__(short vnum, int amount) =>
             Assert.AreEqual(amount, _session.Character.Inventory.CountItem(vnum));

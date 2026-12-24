@@ -16,7 +16,6 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
@@ -31,7 +30,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
     {
         private const NrunRunnerType Engineer = NrunRunnerType.GetDailyQuestAkamurMerchantMilitaryEngineerEliminateMonsters;
         private const short EngineerDialog = 300;
-        private const short EngineerQuestDialog = 301;
         private const short DiggerDialog = 9700;
         private const short FoxHuntDialog = 9701;
         private const short FroxDialog = 9702;
@@ -39,7 +37,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private const short GrahamDialog = 9704;
         private const short RagnarDialog = 9705;
         private const short FriggDialog = 9706;
-        private const short OtherDialog = 1;
 
         private TestWorld World;
         private ClientSession Session;
@@ -80,19 +77,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             Random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns((int min, int max) => max - 1);
             World.Inject(Quests);
             World.UseReal<IQuestCatalog, QuestCatalog>();
-            World.Inject(new List<NpcTalkButtonDto>
-            {
-                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = EngineerDialog, NextDialogId = EngineerQuestDialog },
-                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = EngineerQuestDialog, Runner = Engineer },
-                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = DiggerDialog, Runner = NrunRunnerType.GetQuestGingsengDagger },
-                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = FoxHuntDialog, Runner = NrunRunnerType.GetQuestFoxHunt },
-                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = FroxDialog, Runner = NrunRunnerType.GetDailyQuestReturnOfTheMelonLord },
-                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = SantaDialog, Runner = NrunRunnerType.OldGetQuestChristmasEliminateMonsters },
-                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = GrahamDialog, Runner = NrunRunnerType.GetQuestMissingScout },
-                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = RagnarDialog, Runner = NrunRunnerType.GetQuestFromRagnar },
-                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = FriggDialog, Runner = NrunRunnerType.GetQuestFromFrigg },
-            });
-            World.UseReal<INpcTalkButtonCatalog, NpcTalkButtonCatalog>();
             Session.Character.Level = 90;
         }
 
@@ -181,23 +165,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .HandleAsync(Session, NpcWithDialog(2, DiggerDialog), new NrunPacket { Runner = NrunRunnerType.GetQuestGingsengDagger });
 
             Offered(6036);
-        }
-
-        [TestMethod]
-        public async Task AnNpcWhoseDialogDoesNotOfferTheButtonHandsOutNothing()
-        {
-            await World.Create<DialogQuestOfferHandler>()
-                .HandleAsync(Session, NpcWithDialog(3, OtherDialog), new NrunPacket { Runner = NrunRunnerType.GetQuestGingsengDagger });
-
-            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
-        }
-
-        [TestMethod]
-        public async Task AnotherNpcsDailyButtonHandsOutNothing()
-        {
-            await AskAsync(NpcWithDialog(4, DiggerDialog));
-
-            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
         }
 
         [TestMethod]

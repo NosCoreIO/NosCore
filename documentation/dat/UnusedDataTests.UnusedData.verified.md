@@ -152,7 +152,8 @@ Columns of the imported tables no server code reads, other than to copy the row.
 | MapType | MapTypeName |
 | NpcMonster | CanOnlyBeDmgedByJajamaruLastSkill, CantTargetInfo, CellMinRange, CellSize, DashSpeed, GiveDamagePercentage, HasDash, HasMode, IsPercent, IsPercentileDmg, IsValhallaPartner, Limiter, OnDefenseOnlyOnce, RangeThreshold, RegenerateHpOverTime, SpriteSize, TakeDamages, VisibleOnMinimapAsGreenDot |
 | NpcMonsterSkill | Force |
-| Quest | AutoFinish, Desc, SpecialData, StartDialogId, Title |
+| NpcTalkButton | NextDialogId |
+| Quest | AutoFinish, Desc, SpecialData, Title |
 | QuestReward | Design, Upgrade |
 | ReputationLevel | MaxReputation |
 | RespawnMapType | Name |

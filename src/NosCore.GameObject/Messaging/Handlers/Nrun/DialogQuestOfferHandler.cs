@@ -9,12 +9,10 @@ using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
 using NosCore.Data.StaticEntities;
-using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
@@ -31,8 +29,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         List<QuestDto> quests,
         IQuestCatalog questCatalog,
         IRandomProvider random,
-        IClock clock,
-        INpcTalkButtonCatalog npcTalkButtons) : INrunEventHandler
+        IClock clock) : INrunEventHandler
     {
         public bool Handles(NrunRunnerType runner) => quests.Any(q => q.OfferedBy == runner);
 
@@ -45,7 +42,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             var character = session.Character;
             var runner = packet.Runner;
             var offers = quests.Where(q => q.OfferedBy == runner && character.HasDoneRequiredQuest(q)).ToList();
-            if (offers.Count == 0 || target is not NpcComponentBundle npc || !npcTalkButtons.Offers(npc, runner))
+            if (offers.Count == 0)
             {
                 return Task.CompletedTask;
             }

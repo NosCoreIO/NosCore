@@ -1374,8 +1374,15 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonster { NpcMonsterVNum = BrokerVNum, Name = "broker", Level = 1, MaxHp = 100 });
             await context.SaveChangesAsync();
             context.Add(new MapNpc { MapNpcId = Broker, MapId = Town, MapX = BrokerX, MapY = BrokerY, VNum = BrokerVNum, Dialog = BrokerDialog });
-            AddDialogLines(context, BrokerDialog, NrunRunnerType.ChangeClass, NrunRunnerType.SetPlaceOfRevival,
-                NrunRunnerType.OpenNosBazaar, NrunRunnerType.OpenBankFacilities);
+            foreach (var profession in new[] { CharacterClassType.Swordsman, CharacterClassType.Archer, CharacterClassType.Mage })
+            {
+                context.Add(new NpcTalkButton
+                {
+                    NpcTalkButtonId = Guid.NewGuid(), DialogId = BrokerDialog, Runner = NrunRunnerType.ChangeClass, Argument = (short)profession
+                });
+            }
+
+            AddDialogLines(context, BrokerDialog, NrunRunnerType.SetPlaceOfRevival, NrunRunnerType.OpenNosBazaar, NrunRunnerType.OpenBankFacilities);
             await context.SaveChangesAsync();
             await SeedMarketAsync(context);
             await SeedFamilyManagerAsync(context);

@@ -31,7 +31,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             var character = session.Character;
             var done = character.Quests.Values.FirstOrDefault(q => q.CompletedOn == null && q.ObjectivesCompletedOn != null
                 && q.Quest.EndDialogId is { } dialog
-                && npcTalkButtons.DialogOffers((short)dialog, packet.Runner, packet.Type));
+                && npcTalkButtons.DialogOffers(dialog, packet.Runner, packet.Type));
             if (done != null)
             {
                 await questService.ClaimQuestAsync(character, done.Slot);
