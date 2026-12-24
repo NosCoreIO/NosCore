@@ -235,13 +235,23 @@ namespace NosCore.Parser.Parsers
                 {
                     MapTypeId = MapTypeType.Act8,
                     GivesChampionExperience = true,
+                    GoldMultiplier = 10,
                     MapTypeName = "Act8",
+                    PotionDelay = 300
+                },
+                new()
+                {
+                    MapTypeId = MapTypeType.LandOfLife,
+                    GivesChampionExperience = true,
+                    GoldMultiplier = 10,
+                    MapTypeName = "LandOfLife",
                     PotionDelay = 300
                 },
                 new()
                 {
                     MapTypeId = MapTypeType.Act9,
                     GivesChampionExperience = true,
+                    GoldMultiplier = 10,
                     MapTypeName = "Act9",
                     PotionDelay = 300
                 },
@@ -249,6 +259,7 @@ namespace NosCore.Parser.Parsers
                 {
                     MapTypeId = MapTypeType.Act10,
                     GivesChampionExperience = true,
+                    GoldMultiplier = 10,
                     MapTypeName = "Act10",
                     PotionDelay = 300
                 },

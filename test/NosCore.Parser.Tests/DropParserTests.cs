@@ -90,6 +90,7 @@ namespace NosCore.Parser.Tests
                 MapTypeType.SunnyPlain, MapTypeType.Fernon, MapTypeType.FernonF,
                 MapTypeType.Cliff, MapTypeType.CometPlain, MapTypeType.LandOfTheDead,
                 MapTypeType.Act7, MapTypeType.CelestialSpire,
+                MapTypeType.Act8, MapTypeType.LandOfLife, MapTypeType.Act9, MapTypeType.Act10,
             })
             {
                 Assert.IsTrue(_savedDrops.Any(d => d.MapTypeId == mapType),
@@ -108,7 +109,8 @@ namespace NosCore.Parser.Tests
             {
                 MapTypeType.Act1, MapTypeType.Act2, MapTypeType.Act3, MapTypeType.Act4,
                 MapTypeType.Act51, MapTypeType.Act52, MapTypeType.Act61A, MapTypeType.Act61D,
-                MapTypeType.Act62,
+                MapTypeType.Act62, MapTypeType.Act7, MapTypeType.CelestialSpire, MapTypeType.Act8,
+                MapTypeType.LandOfLife, MapTypeType.Act9, MapTypeType.Act10,
             })
             {
                 Assert.IsTrue(_savedDrops.Any(d => d.VNum == goldVNum && d.MapTypeId == mapType),
@@ -117,13 +119,16 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow(2630, MapTypeType.Act8, DisplayName = "Dragon Gem on the Dragonveil maps")]
+        [DataRow(2630, MapTypeType.LandOfLife, DisplayName = "Dragon Gem in the Land of Life")]
+        [DataRow(2660, MapTypeType.LandOfLife, DisplayName = "Runic Dragon Powder")]
         [DataRow(5872, MapTypeType.Act62, DisplayName = "Tattered Diary")]
         [DataRow(5866, MapTypeType.Act62, DisplayName = "Bloodstained Testament")]
         [DataRow(2446, MapTypeType.Act62, DisplayName = "Fragment of the Fernon Tree")]
         [DataRow(5880, MapTypeType.Act61A, DisplayName = "Holy Blood")]
         [DataRow(2815, MapTypeType.Act61A, DisplayName = "Soul of Innocence")]
         [DataRow(5881, MapTypeType.Act61D, DisplayName = "Dark Energy Stone")]
-        public async Task TheItemsActSixQuestsAskForDropOnTheirMapsOnce(int vnum, MapTypeType mapType)
+        public async Task TheItemsOfAMapTypeDropThereOnce(int vnum, MapTypeType mapType)
         {
             await new DropParser(_dropDaoMock.Object).InsertDropAsync();
 

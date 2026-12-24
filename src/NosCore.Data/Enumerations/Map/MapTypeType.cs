@@ -38,6 +38,7 @@ namespace NosCore.Data.Enumerations.Map
         Act8 = 27,
         Act9 = 28,
         Act10 = 29,
-        Act7 = 30
+        Act7 = 30,
+        LandOfLife = 31
     }
 }

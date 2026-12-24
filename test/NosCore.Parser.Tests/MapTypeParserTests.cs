@@ -53,7 +53,11 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         [DataRow(MapTypeType.Act7)]
         [DataRow(MapTypeType.CelestialSpire)]
-        public void MoritiusMonstersCarryTenTimesTheGold(MapTypeType type) =>
+        [DataRow(MapTypeType.Act8)]
+        [DataRow(MapTypeType.LandOfLife)]
+        [DataRow(MapTypeType.Act9)]
+        [DataRow(MapTypeType.Act10)]
+        public void MonstersFromAct7OnCarryTenTimesTheGold(MapTypeType type) =>
             Assert.AreEqual(10, (int)_saved.Single(m => m.MapTypeId == type).GoldMultiplier);
 
         [TestMethod]

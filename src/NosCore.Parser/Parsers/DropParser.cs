@@ -17,6 +17,27 @@ namespace NosCore.Parser.Parsers
     {
         public Task ImportAsync(ImportInput input) => InsertDropAsync();
 
+        // From Act 7 on the chances are estimates.
+        private static readonly (short VNum, int Amount, int Chance)[] CommonFieldLoot =
+        [
+            (1004, 1, 300), (1007, 1, 300), (1012, 1, 7000), (1078, 1, 500), (1114, 1, 100), (1237, 1, 150), (1239, 1, 100),
+            (2098, 1, 100), (2099, 1, 100), (2101, 1, 100), (2207, 1, 300), (5854, 1, 300), (5855, 1, 300),
+        ];
+
+        private static readonly (MapTypeType MapType, (short VNum, int Amount, int Chance)[] OwnLoot)[] LateActs =
+        [
+            (MapTypeType.Act7, [(2282, 1, 1000), (2410, 2, 1500), (2411, 3, 1500), (2416, 2, 1500), (2417, 3, 1500), (2620, 1, 100), (2621, 1, 100), (2622, 1, 100)]),
+            (MapTypeType.CelestialSpire, [(2282, 1, 1000), (2407, 2, 1500), (2411, 3, 1500), (2416, 2, 1500), (2417, 3, 1500), (2620, 1, 100), (2621, 1, 100), (2622, 1, 100)]),
+            (MapTypeType.Act8, [(2282, 1, 1000), (2630, 1, 100)]),
+            (MapTypeType.LandOfLife,
+            [
+                (1023, 1, 100), (1024, 1, 100), (1025, 1, 100), (2283, 1, 700), (2284, 1, 300), (2285, 1, 100),
+                (2630, 1, 100), (2660, 1, 100), (4649, 1, 30), (4652, 1, 30), (4656, 1, 30),
+            ]),
+            (MapTypeType.Act9, []),
+            (MapTypeType.Act10, []),
+        ];
+
         public DropDto GenerateDropDto(short vnum, int amount, short? monsterVNum, int dropChance, MapTypeType mapTypeId)
         {
             return new DropDto
@@ -193,52 +214,6 @@ namespace NosCore.Parser.Parsers
                 GenerateDropDto(5855, 1, null, 100, MapTypeType.Oasis),
                 GenerateDropDto(5999, 1, null, 3000, MapTypeType.Oasis ),
 
-                // Act 7. The chances are estimates.
-                GenerateDropDto(1004, 1, null, 300, MapTypeType.Act7),
-                GenerateDropDto(1007, 1, null, 300, MapTypeType.Act7),
-                GenerateDropDto(1012, 1, null, 7000, MapTypeType.Act7),
-                GenerateDropDto(1078, 1, null, 500, MapTypeType.Act7),
-                GenerateDropDto(1114, 1, null, 100, MapTypeType.Act7),
-                GenerateDropDto(1237, 1, null, 150, MapTypeType.Act7),
-                GenerateDropDto(1239, 1, null, 100, MapTypeType.Act7),
-                GenerateDropDto(2098, 1, null, 100, MapTypeType.Act7),
-                GenerateDropDto(2099, 1, null, 100, MapTypeType.Act7),
-                GenerateDropDto(2101, 1, null, 100, MapTypeType.Act7),
-                GenerateDropDto(2207, 1, null, 300, MapTypeType.Act7),
-                GenerateDropDto(2282, 1, null, 1000, MapTypeType.Act7),
-                GenerateDropDto(2410, 2, null, 1500, MapTypeType.Act7),
-                GenerateDropDto(2411, 3, null, 1500, MapTypeType.Act7),
-                GenerateDropDto(2416, 2, null, 1500, MapTypeType.Act7),
-                GenerateDropDto(2417, 3, null, 1500, MapTypeType.Act7),
-                GenerateDropDto(2620, 1, null, 100, MapTypeType.Act7),
-                GenerateDropDto(2621, 1, null, 100, MapTypeType.Act7),
-                GenerateDropDto(2622, 1, null, 100, MapTypeType.Act7),
-                GenerateDropDto(5854, 1, null, 300, MapTypeType.Act7),
-                GenerateDropDto(5855, 1, null, 300, MapTypeType.Act7),
-
-                // Celestial Spire, estimated like Act 7
-                GenerateDropDto(1004, 1, null, 300, MapTypeType.CelestialSpire),
-                GenerateDropDto(1007, 1, null, 300, MapTypeType.CelestialSpire),
-                GenerateDropDto(1012, 1, null, 7000, MapTypeType.CelestialSpire),
-                GenerateDropDto(1078, 1, null, 500, MapTypeType.CelestialSpire),
-                GenerateDropDto(1114, 1, null, 100, MapTypeType.CelestialSpire),
-                GenerateDropDto(1237, 1, null, 150, MapTypeType.CelestialSpire),
-                GenerateDropDto(1239, 1, null, 100, MapTypeType.CelestialSpire),
-                GenerateDropDto(2098, 1, null, 100, MapTypeType.CelestialSpire),
-                GenerateDropDto(2099, 1, null, 100, MapTypeType.CelestialSpire),
-                GenerateDropDto(2101, 1, null, 100, MapTypeType.CelestialSpire),
-                GenerateDropDto(2207, 1, null, 300, MapTypeType.CelestialSpire),
-                GenerateDropDto(2282, 1, null, 1000, MapTypeType.CelestialSpire),
-                GenerateDropDto(2407, 2, null, 1500, MapTypeType.CelestialSpire),
-                GenerateDropDto(2411, 3, null, 1500, MapTypeType.CelestialSpire),
-                GenerateDropDto(2416, 2, null, 1500, MapTypeType.CelestialSpire),
-                GenerateDropDto(2417, 3, null, 1500, MapTypeType.CelestialSpire),
-                GenerateDropDto(2620, 1, null, 100, MapTypeType.CelestialSpire),
-                GenerateDropDto(2621, 1, null, 100, MapTypeType.CelestialSpire),
-                GenerateDropDto(2622, 1, null, 100, MapTypeType.CelestialSpire),
-                GenerateDropDto(5854, 1, null, 300, MapTypeType.CelestialSpire),
-                GenerateDropDto(5855, 1, null, 300, MapTypeType.CelestialSpire),
- 
                 // Act4
                 GenerateDropDto(1004, 1, null, 1000, MapTypeType.Act4),
                 GenerateDropDto(1007, 1, null, 1000, MapTypeType.Act4),
@@ -586,6 +561,8 @@ namespace NosCore.Parser.Parsers
                 GenerateDropDto(1211, 1, null, 250, MapTypeType.LandOfTheDead),
                 GenerateDropDto(5119, 1, null, 100, MapTypeType.LandOfTheDead )
             };
+            drops.AddRange(LateActs.SelectMany(late => CommonFieldLoot.Concat(late.OwnLoot)
+                .Select(loot => GenerateDropDto(loot.VNum, loot.Amount, null, loot.Chance, late.MapType))));
             await DropRows.SyncAsync(dropDao, (await dropDao.Where(s => s.MonsterVNum == null).ToListAsync()), drops);
         }
     }

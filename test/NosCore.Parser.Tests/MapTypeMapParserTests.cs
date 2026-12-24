@@ -150,7 +150,7 @@ namespace NosCore.Parser.Tests
             await _parser.InsertMapTypeMapsAsync();
 
             CollectionAssert.AreEquivalent(
-                new[] { MapTypeType.Act8, MapTypeType.Act8, MapTypeType.Act9, MapTypeType.Act10 },
+                new[] { MapTypeType.Act8, MapTypeType.LandOfLife, MapTypeType.Act9, MapTypeType.Act10 },
                 _saved.Select(m => m.MapTypeId).ToArray());
         }
 

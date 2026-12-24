@@ -105,11 +105,11 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             var act4Maps = mapTypeMaps.Where(m => m.MapTypeId is MapTypeType.Act4 or MapTypeType.Act42)
                 .Select(m => m.MapId).ToHashSet();
             var expansionActs = mapTypeMaps
-                .Where(m => m.MapTypeId is MapTypeType.Act8 or MapTypeType.Act9 or MapTypeType.Act10)
+                .Where(m => m.MapTypeId is MapTypeType.Act8 or MapTypeType.LandOfLife or MapTypeType.Act9 or MapTypeType.Act10)
                 .GroupBy(m => m.MapId)
                 .ToDictionary(g => g.Key, g => g.First().MapTypeId switch
                 {
-                    MapTypeType.Act8 => (byte)8,
+                    MapTypeType.Act8 or MapTypeType.LandOfLife => (byte)8,
                     MapTypeType.Act9 => (byte)9,
                     _ => (byte)10,
                 });
