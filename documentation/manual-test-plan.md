@@ -588,7 +588,8 @@ same damage means only one of the two is being read.
       and its target, with -1 -1 0 for a basic attack and the skill's own cast animation and effect
       otherwise, whether or not the skill has a cast time
 - [ ] A monster's basic attacks are never closer together than its basic cooldown counted in fifths
-      of a second: one with a basic cooldown of 10 hits you at most once every 2 seconds
+      of a second: one with a basic cooldown of 10 hits you at most once every 2.4 seconds, the first
+      0.4 second step of the map after the cooldown ends
 
 ### Status effects on a player — Blackout, Freeze, Sleep, Knockdown, Blind, casting failed
 
@@ -6557,7 +6558,7 @@ A level 15 character on NosVille Meadows (map 2) sees time-spaces 1 to 4.
       two panels show it
 - [ ] In time-spaces 39, 51, 52, 54, 56, 58 and 62, target a monster its script names in `MonsterLevel`: its
       panel shows that level (253 is level 55 in 39, 116, 119 and 122 are level 56 in 52, 147 is level 59 in
-      58), not the level it has in the field
+      58), not the level it has in the field. In 52 the 122s of the two-minute hold-out on map 4615 are level 60
 - [ ] Hit a monster, then step onto a time-space stone within 16 seconds: no panel opens and the
       yellow chat line "You cannot enter when you're in combat." shows; after 20 seconds without
       fighting the panel opens

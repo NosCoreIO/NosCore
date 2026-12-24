@@ -549,20 +549,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task ASwingIsNotRepeatedBeforeItsCooldownElapses()
+        [DataRow((short)8, 2000)]
+        [DataRow((short)9, 2000)]
+        [DataRow((short)10, 2400)]
+        [DataRow((short)12, 2800)]
+        public async Task ASwingIsRepeatedOnTheFirstMapTickAfterItsCooldown(short cooldown, int milliseconds)
         {
-            var monster = SpawnMonster(4, 1);
+            const int mapTick = 400;
+            var monster = SpawnMonster(4, 1, m => m.BasicCooldown = cooldown);
             PlacePlayer(4, 2);
 
             await _ai.TickAsync(monster);
-            await _ai.TickAsync(monster);
+            for (var elapsed = mapTick; elapsed < milliseconds; elapsed += mapTick)
+            {
+                World.Clock.Advance(Duration.FromMilliseconds(mapTick));
+                await _ai.TickAsync(monster);
+            }
             SwingsAtThePlayer(Times.Once());
 
-            World.Clock.Advance(Duration.FromMilliseconds(1000));
-            await _ai.TickAsync(monster);
-            SwingsAtThePlayer(Times.Once());
-
-            World.Clock.Advance(Duration.FromMilliseconds(1000));
+            World.Clock.Advance(Duration.FromMilliseconds(mapTick));
             await _ai.TickAsync(monster);
             SwingsAtThePlayer(Times.Exactly(2));
         }
@@ -576,7 +581,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 [AttackTime(BCardEffect.ModeAttackTimeDecreased, 4)], monster);
 
             await _ai.TickAsync(monster);
-            World.Clock.Advance(Duration.FromMilliseconds(1200));
+            World.Clock.Advance(Duration.FromMilliseconds(1600));
             await _ai.TickAsync(monster);
 
             SwingsAtThePlayer(Times.Exactly(2));
@@ -973,11 +978,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             PlacePlayer(4, 2);
 
             await _ai.TickAsync(monster);
-            World.Clock.Advance(Duration.FromMilliseconds(milliseconds - 100));
+            World.Clock.Advance(Duration.FromMilliseconds(milliseconds));
             await _ai.TickAsync(monster);
             SwingsAtThePlayer(Times.Once());
 
-            World.Clock.Advance(Duration.FromMilliseconds(100));
+            World.Clock.Advance(Duration.FromMilliseconds(400));
             await _ai.TickAsync(monster);
             SwingsAtThePlayer(Times.Exactly(2));
         }
@@ -1036,7 +1041,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await ai.TickAsync(monster);
             random.Verify(r => r.Next(0, 100), Times.Once());
 
-            World.Clock.Advance(Duration.FromMilliseconds(2000));
+            World.Clock.Advance(Duration.FromMilliseconds(2400));
             await ai.TickAsync(monster);
             random.Verify(r => r.Next(0, 100), Times.Exactly(2));
         }
@@ -1113,7 +1118,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await ai.TickAsync(monster);
 
             CastsSkill(503, Times.Once());
-            World.Clock.Advance(Duration.FromMilliseconds(100));
+            World.Clock.Advance(Duration.FromMilliseconds(200));
             await ai.TickAsync(monster);
             CastsSkill(503, Times.Exactly(2));
         }
@@ -1180,7 +1185,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await ai.TickAsync(monster);
 
             CastsSkill(503, Times.Once());
-            World.Clock.Advance(Duration.FromMilliseconds(100));
+            World.Clock.Advance(Duration.FromMilliseconds(200));
             await ai.TickAsync(monster);
             await Eventually.TrueAsync(() => monster.CastingUntil == Instant.MinValue);
             CastsSkill(503, Times.Exactly(2));
@@ -1232,7 +1237,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await ai.TickAsync(monster);
             CastsSkill(1226, Times.Never());
 
-            World.Clock.Advance(Duration.FromMilliseconds(100));
+            World.Clock.Advance(Duration.FromMilliseconds(200));
             await ai.TickAsync(monster);
             CastsSkill(1226, Times.Once());
         }
