@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Messaging;
 using NosCore.Algorithm.DignityService;
 using NosCore.Core.I18N;
 using NosCore.Data.Enumerations.Interaction;
@@ -31,7 +32,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
     public class TimeSpaceEntryService(IInventoryService inventoryService, IScriptedInstanceService scriptedInstanceService,
             IMapChangeService mapChangeService, ISessionRegistry sessionRegistry,
             ITimeSpaceRecordService timeSpaceRecordService, IDignityService dignityService, IItemCatalog itemCatalog,
-            IGameLanguageLocalizer gameLanguageLocalizer)
+            IGameLanguageLocalizer gameLanguageLocalizer, IGameEventDispatcher gameEvents)
         : ITimeSpaceEntryService
     {
         private const int LoserModeClockScale = 2;
@@ -177,7 +178,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             if (loserMode)
             {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.RewardLimitedObserverMode));
-                await character.LoseDignityAsync(dignityService, dignityService.LoserModeCost);
+                await character.LoseDignityAsync(dignityService, gameEvents, dignityService.LoserModeCost);
             }
         }
 

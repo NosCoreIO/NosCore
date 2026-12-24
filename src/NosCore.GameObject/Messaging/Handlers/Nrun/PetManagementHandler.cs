@@ -49,7 +49,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             switch ((PetManagementAction?)packet.Type)
             {
                 case PetManagementAction.JoinTeam:
-                    if (!await CheckLevelAsync(character, mate))
+                    if (!await CanBringAsync(character, mate))
                     {
                         return;
                     }
@@ -106,7 +106,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                         return;
                     }
 
-                    if (!await CheckLevelAsync(character, mate))
+                    if (!await CanBringAsync(character, mate))
                     {
                         return;
                     }
@@ -124,7 +124,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                     if (mate.IsTeamMember
                         || character.Mates.Values.Any(s => s.IsTeamMember && s.MateType == mate.MateType)
                         || !character.TryCompleteDelay(DelayPacketType.Invocation, (action, mate.MateTransportId), clock.GetCurrentInstant())
-                        || !await CheckLevelAsync(character, mate))
+                        || !await CanBringAsync(character, mate))
                     {
                         return;
                     }
@@ -143,15 +143,21 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             await mateBlessingService.BlessAsync(character);
         }
 
-        private static async Task<bool> CheckLevelAsync(PlayerComponentBundle character, Services.MateService.Mate mate)
+        private static async Task<bool> CanBringAsync(PlayerComponentBundle character, Services.MateService.Mate mate)
         {
-            if (character.Level >= mate.Level)
+            if (!character.CanBringMates())
             {
-                return true;
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.DignityTooLawForNosmate));
+                return false;
             }
 
-            await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantSetNosmateWithHigherLevel));
-            return false;
+            if (character.Level < mate.Level)
+            {
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantSetNosmateWithHigherLevel));
+                return false;
+            }
+
+            return true;
         }
 
         private async Task JoinAsync(PlayerComponentBundle character, Services.MateService.Mate mate)

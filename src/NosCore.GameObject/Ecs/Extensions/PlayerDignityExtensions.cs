@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Messaging;
 using NosCore.Algorithm.DignityService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.Packets.Enumerations;
@@ -32,8 +34,13 @@ public static class PlayerDignityExtensions
         return (short)(loss * (100 - reduction) / 100);
     }
 
+    public static bool CanCapture(this PlayerComponentBundle player) => player.DignityIcon < DignityType.Unqualified;
+
+    public static bool CanBringMates(this PlayerComponentBundle player) => player.DignityIcon < DignityType.Failed;
+
     // Dignity never drops below the floor of the lowest band.
-    public static async Task LoseDignityAsync(this PlayerComponentBundle player, IDignityService dignityService, short amount)
+    public static async Task LoseDignityAsync(this PlayerComponentBundle player, IDignityService dignityService,
+        IGameEventDispatcher gameEvents, short amount)
     {
         var (_, floor) = dignityService.GetDignity(DignityType.Failed);
         var lost = (short)Math.Min(amount, Math.Max(0, player.Dignity - floor));
@@ -43,10 +50,15 @@ public static class PlayerDignityExtensions
         }
 
         var shownBefore = player.ShownIcon;
+        var tierBefore = player.DignityIcon;
         player.Dignity -= lost;
         await player.SendPacketAsync(player.GenerateSayi(SayColorType.Red, Game18NConstString.DignityReduced, 4, -lost));
         await player.SendPacketAsync(player.GenerateFd());
         await player.ShowIconChangeAsync(shownBefore);
+        if (player.DignityIcon > tierBefore)
+        {
+            await gameEvents.RaiseAsync(new DignityTierLostEvent(player));
+        }
     }
 
     // The client is sent a gain in the same colour as a loss.

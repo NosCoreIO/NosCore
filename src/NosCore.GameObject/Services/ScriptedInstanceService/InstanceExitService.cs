@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Messaging;
 using System;
 using System.Threading.Tasks;
 using NosCore.Algorithm.DignityService;
@@ -22,7 +23,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
     public sealed class InstanceExitService(IScriptedInstanceService scriptedInstanceService, IRaidTeamService raidTeams,
             IDignityService dignityService, IEquipmentStatsService equipmentStatsService,
-            IItemDeliveryService itemDeliveryService, IItemGenerationService itemGenerationService)
+            IItemDeliveryService itemDeliveryService, IItemGenerationService itemGenerationService,
+            IGameEventDispatcher gameEvents)
         : IInstanceExitService, ISingletonService
     {
         public async Task LeaveAsync(ClientSession session)
@@ -51,7 +53,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 // A give-up that used the last life fails the run, which charges the dignity itself.
                 if (gaveUp && run.EndState == null)
                 {
-                    await session.Character.LoseDignityAsync(dignityService, session.Character.DignityPenalty(dignityService, equipmentStatsService));
+                    await session.Character.LoseDignityAsync(dignityService, gameEvents, session.Character.DignityPenalty(dignityService, equipmentStatsService));
                 }
             }
 

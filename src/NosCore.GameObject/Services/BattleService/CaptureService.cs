@@ -91,6 +91,13 @@ namespace NosCore.GameObject.Services.BattleService
                 return true;
             }
 
+            if (!owner.CanCapture())
+            {
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.DignityTooLowToCapture));
+                await owner.SendPacketAsync(Cancel(skill.SkillVnum));
+                return true;
+            }
+
             var canBeCaught = taming == null ? monster.NpcMonster.CanCatch : monster.NpcMonster.BaseStarRating == taming.FirstData;
             if (!canBeCaught)
             {
@@ -191,7 +198,7 @@ namespace NosCore.GameObject.Services.BattleService
         }
 
         // Capturing only works on the open maps and in time-spaces: not in Glacernon, raids, arenas
-        // or event maps. Which dignity is too low to capture is not known yet (#4578).
+        // or event maps.
         private static bool IsCaptureArea(MapInstanceGenerationService.MapInstance map) =>
             !map.IsAct4 && map.Kind.AllowsCapture;
 
