@@ -47,6 +47,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Map
             await new Spec("A player who moves to another map loses the card holding their stored damage")
                 .WhenAsync(ThePlayerArrivesFromAnotherMap_, true)
                 .Then(TheCardShouldBeRemoved_, true)
+                .And(TheStoredDamageShouldBe_, 0)
                 .ExecuteAsync();
         }
 
@@ -56,11 +57,18 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Map
             await new Spec("A player placed again on the map they were on keeps their stored damage")
                 .WhenAsync(ThePlayerArrivesFromAnotherMap_, false)
                 .Then(TheCardShouldBeRemoved_, false)
+                .And(TheStoredDamageShouldBe_, 500)
                 .ExecuteAsync();
         }
 
-        private Task ThePlayerArrivesFromAnotherMap_(bool another) =>
-            _handler.Handle(new MapInstanceEnteredEvent(_session, World.GetBaseMap(0), another ? _otherMap : World.GetBaseMap(0)));
+        private Task ThePlayerArrivesFromAnotherMap_(bool another)
+        {
+            var character = _session.Character;
+            character.StoredDamage = 500;
+            return _handler.Handle(new MapInstanceEnteredEvent(_session, World.GetBaseMap(0), another ? _otherMap : World.GetBaseMap(0)));
+        }
+
+        private void TheStoredDamageShouldBe_(int damage) => Assert.AreEqual(damage, _session.Character.StoredDamage);
 
         private void TheCardShouldBeRemoved_(bool removed)
         {

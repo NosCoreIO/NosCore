@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.GameObject.BCardEffects;
@@ -12,6 +13,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.Networking;
 using NosCore.Data.Enumerations.Character;
 
@@ -28,14 +30,7 @@ public sealed class MateVitalityService(IBuffService buffService, IPartnerSkillC
 {
     public async Task RefreshAsync(MateComponentBundle mate)
     {
-        var totals = new VitalityTotals();
-        foreach (var card in buffService.GetActiveBuffs(mate).SelectMany(buff => buff.BCards))
-        {
-            BCardEffectDispatch.ApplyVitality(new BCardLineContext<VitalityTotals>(totals, card, mate.Level));
-        }
-
-        var maxHp = Raised(mate.Mate.MaxHp, totals.Hp, totals.HpPercent);
-        var maxMp = Raised(mate.Mate.MaxMp, totals.Mp, totals.MpPercent);
+        var (maxHp, maxMp) = MaximaOf(mate.Mate, buffService.GetActiveBuffs(mate));
         if (mate.MaxHp == maxHp && mate.MaxMp == maxMp)
         {
             return;
@@ -55,6 +50,17 @@ public sealed class MateVitalityService(IBuffService buffService, IPartnerSkillC
         await owner.SendPacketAsync(mate.Mate.MateType == MateType.Pet
             ? mate.Mate.GenerateScp()
             : mate.Mate.GenerateScn(owner.Inventory, partnerSkillCatalog));
+    }
+
+    public static (int Hp, int Mp) MaximaOf(Mate mate, IEnumerable<BuffInstance> buffs)
+    {
+        var totals = new VitalityTotals();
+        foreach (var card in buffs.SelectMany(buff => buff.BCards))
+        {
+            BCardEffectDispatch.ApplyVitality(new BCardLineContext<VitalityTotals>(totals, card, mate.Level));
+        }
+
+        return (Raised(mate.MaxHp, totals.Hp, totals.HpPercent), Raised(mate.MaxMp, totals.Mp, totals.MpPercent));
     }
 
     private static int Raised(int maximum, int points, int percent) =>

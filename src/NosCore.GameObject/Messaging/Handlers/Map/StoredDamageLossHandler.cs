@@ -11,7 +11,7 @@ using NosCore.GameObject.Services.BattleService;
 
 namespace NosCore.GameObject.Messaging.Handlers.Map
 {
-    // The card that holds a skill's stored damage ends when its bearer moves to another map.
+    // What a skill stored, and the card that would spend it, are lost when their bearer moves to another map.
     [UsedImplicitly]
     public sealed class StoredDamageLossHandler(IBuffService buffService)
     {
@@ -23,9 +23,11 @@ namespace NosCore.GameObject.Messaging.Handlers.Map
                 return;
             }
 
+            var character = evt.ClientSession.Character;
+            character.StoredDamage = 0;
             foreach (var effect in StoredDamage.Spending)
             {
-                await buffService.RemoveEffectAsync(evt.ClientSession.Character, effect);
+                await buffService.RemoveEffectAsync(character, effect);
             }
         }
     }

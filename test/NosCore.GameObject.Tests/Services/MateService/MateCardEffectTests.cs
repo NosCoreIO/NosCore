@@ -70,6 +70,29 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public async Task ALevelGainedUnderACardRefillsToTheRaisedMaximum()
+        {
+            await new Spec("A pet that gains a level under a card that raises its maximum HP is full, and stays so")
+                .GivenAsync(ThePetHolds_Of_, BCardEffect.MaxHpmpMaximumHpIncreased, 100)
+                .When(ThePetGainsALevel)
+                .AndAsync(TheMapTicks)
+                .Then(ThePetShouldBeFullWith_MoreThanItsOwn, 100)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALevelLostUnderACardKeepsWhatTheRaisedMaximumHolds()
+        {
+            await new Spec("A pet that loses a level under such a card keeps the HP its raised maximum still holds")
+                .GivenAsync(ThePetHolds_Of_, BCardEffect.MaxHpmpMaximumHpIncreased, 100)
+                .AndAsync(TheMapTicks)
+                .And(ThePetIsHealedToItsMaximum)
+                .When(ThePetIsFittedToItsLevel)
+                .Then(ThePetShouldBeFullWith_MoreThanItsOwn, 100)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheMaximumFallsBackWithTheCard()
         {
             await new Spec("When the card ends the pet is back at its own maximum, with no more HP than that")
@@ -136,6 +159,20 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _owner.LastPackets.Clear();
             World.Clock.Advance(Duration.FromSeconds(2));
             return _buffs.TickAsync(Pet);
+        }
+
+        private void ThePetGainsALevel()
+        {
+            _pet.Level++;
+            _pet.RefillAfterLevelUp();
+        }
+
+        private void ThePetIsFittedToItsLevel() => _pet.FitToLevel();
+
+        private void ThePetShouldBeFullWith_MoreThanItsOwn(int more)
+        {
+            Assert.AreEqual(_pet.MaxHp + more, Pet.MaxHp);
+            Assert.AreEqual(Pet.MaxHp, Pet.Hp);
         }
 
         private void ThePetIsHealedToItsMaximum() => _pet.Refill();

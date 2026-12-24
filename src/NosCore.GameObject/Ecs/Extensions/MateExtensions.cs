@@ -331,8 +331,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             }
 
             entity.Level = mate.Level;
-            entity.MaxHp = mate.MaxHp;
-            entity.MaxMp = mate.MaxMp;
+            (entity.MaxHp, entity.MaxMp) = MateVitalityService.MaximaOf(mate, entity.BuffState()?.Values ?? []);
             return entity;
         }
 
