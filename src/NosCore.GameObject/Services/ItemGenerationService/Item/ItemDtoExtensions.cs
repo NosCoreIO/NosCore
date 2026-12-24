@@ -12,6 +12,16 @@ namespace NosCore.GameObject.Services.ItemGenerationService.Item
 {
     public static class ItemDtoExtensions
     {
+        private const byte PartnerWeaponSubType = 12;
+        private const byte PartnerArmorSubType = 4;
+
+        public static bool IsPartnerGear(this ItemDto item) => item.EquipmentSlot switch
+        {
+            EquipmentType.MainWeapon => item.ItemSubType == PartnerWeaponSubType,
+            EquipmentType.Armor => item.ItemSubType == PartnerArmorSubType,
+            _ => false
+        };
+
         public static bool FitsClass(this ItemDto item, CharacterClassType characterClass) =>
             item.Class == 0 || ((item.Class >> (byte)characterClass) & 1) == 1;
 

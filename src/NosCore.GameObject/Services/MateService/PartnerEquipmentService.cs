@@ -15,6 +15,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.MateService
@@ -23,8 +24,6 @@ namespace NosCore.GameObject.Services.MateService
             IPartnerSkillCatalog partnerSkillCatalog, IClock clock)
         : IPartnerEquipmentService, ISingletonService
     {
-        private const byte PartnerWeaponSubType = 12;
-        private const byte PartnerArmorSubType = 4;
         private const byte PartnerSpecialistSubType = 4;
 
         public async Task WearAsync(PlayerComponentBundle character, NoscorePocketType from, short slot, byte partnerSlot)
@@ -91,7 +90,7 @@ namespace NosCore.GameObject.Services.MateService
 
         private Game18NConstString? WearRefusal(PlayerComponentBundle character, Mate mate, ItemDto item)
         {
-            if (!CanWear(item.EquipmentSlot, item.ItemType, item.ItemSubType) || !FitsAttackType(item, mate))
+            if (!CanWear(item) || !FitsAttackType(item, mate))
             {
                 return Game18NConstString.PartnerCanNotUseThatEquipment;
             }
@@ -126,11 +125,10 @@ namespace NosCore.GameObject.Services.MateService
             item.EquipmentSlot is not (EquipmentType.Sp or EquipmentType.MainWeapon or EquipmentType.Armor)
             || item.AttackType == (AttackType)mate.NpcMonster.AttackClass;
 
-        private static bool CanWear(EquipmentType slot, ItemType itemType, byte subType) => slot switch
+        private static bool CanWear(ItemDto item) => item.EquipmentSlot switch
         {
-            EquipmentType.Sp => itemType == ItemType.Specialist && subType == PartnerSpecialistSubType,
-            EquipmentType.MainWeapon => subType == PartnerWeaponSubType,
-            EquipmentType.Armor => subType == PartnerArmorSubType,
+            EquipmentType.Sp => item.ItemType == ItemType.Specialist && item.ItemSubType == PartnerSpecialistSubType,
+            EquipmentType.MainWeapon or EquipmentType.Armor => item.IsPartnerGear(),
             EquipmentType.Gloves or EquipmentType.Boots => true,
             _ => false
         };

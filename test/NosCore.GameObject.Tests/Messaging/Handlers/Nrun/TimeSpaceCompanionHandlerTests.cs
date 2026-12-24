@@ -31,6 +31,7 @@ using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Mates;
@@ -119,7 +120,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             Assert.AreEqual(Companion, partner.VNum);
             Assert.AreEqual(MateType.Partner, partner.MateType);
             Assert.AreEqual(CompanionLevel, partner.Level);
-            Assert.IsFalse(partner.IsTeamMember);
+            Assert.IsTrue(partner.IsTeamMember);
+            Assert.AreEqual((_room.MapInstanceId, (short)1, (short)1),
+                (partner.Entity?.MapInstance.MapInstanceId, partner.Entity?.PositionX, partner.Entity?.PositionY));
             Assert.AreEqual(_session.Character.CharacterId, partner.CharacterId);
 
             PacketAssert.AreEqual(new CtlPacket { Type = VisualType.Npc, PetId = partner.MateTransportId, Action = 3, Unknown = 0 },
@@ -135,6 +138,25 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             }, _session.LastPackets.OfType<SayiPacket>().Single());
             Assert.IsTrue(_session.LastPackets.OfType<PclearPacket>().Any());
             Assert.AreEqual(Companion, _session.LastPackets.OfType<ScnPacket>().Single().NpcMonsterVNum);
+            Assert.AreEqual(partner.MateTransportId, _session.LastPackets.OfType<PinitPacket>().Single().PinitSubPackets.NotNull().Single().NotNull().VisualId);
+        }
+
+        [TestMethod]
+        public async Task TheCompanionGoesHomeWhileAnotherPartnerIsOut()
+        {
+            var mate = World.Create<IMateService>().Adopt(new MateDto
+            {
+                CharacterId = _session.Character.CharacterId, VNum = 319, MateType = MateType.Partner, Level = 40, IsTeamMember = true
+            }, new NpcMonsterDto { NpcMonsterVNum = 319 }, []);
+            _session.Character.Mates[mate.MateTransportId] = mate;
+            await TalkOpenAsync();
+
+            await AnswerAsync(Companion);
+
+            var partner = _session.Character.Mates.Values.Single(m => m.VNum == Companion);
+            Assert.IsFalse(partner.IsTeamMember);
+            Assert.IsNull(partner.Entity);
+            Assert.IsFalse(_session.LastPackets.OfType<PinitPacket>().Any());
         }
 
         [TestMethod]

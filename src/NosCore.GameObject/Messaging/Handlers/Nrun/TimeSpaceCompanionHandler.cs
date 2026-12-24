@@ -15,6 +15,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Networking;
@@ -27,12 +28,13 @@ using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
-    // A time-space talk's offer to take its companion along: the NPC leaves the room and stays with
-    // the player as a partner.
+    // A time-space talk's offer to take its companion along: the NPC leaves the room and the player
+    // gets it as a partner, who joins at once unless another partner is out.
     [UsedImplicitly]
     public sealed class TimeSpaceCompanionHandler(IScriptedInstanceService scriptedInstanceService,
         IMateService mateService, INpcMonsterCatalog npcMonsters,
-        IPartnerSkillCatalog partnerSkillCatalog, ILoyaltyService loyaltyService) : INrunEventHandler
+        IPartnerSkillCatalog partnerSkillCatalog, ILoyaltyService loyaltyService, IGameEventDispatcher gameEvents,
+        IPartnerStarterGearService starterGear) : INrunEventHandler
     {
         private const byte JoinedAction = 3;
         private const int JoinedEffect = 198;
@@ -74,6 +76,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return false;
             }
 
+            var joins = !player.Mates.Values.Any(m => m.MateType == MateType.Partner && m.IsTeamMember);
             var partner = mateService.Adopt(new MateDto
             {
                 CharacterId = player.CharacterId,
@@ -83,9 +86,10 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 Loyalty = loyaltyService.MaxLoyalty,
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
-                IsTeamMember = false
+                IsTeamMember = joins
             }, monster, player.Mates.Values);
             player.Mates[partner.MateTransportId] = partner;
+            starterGear.Dress(player, partner);
 
             await player.SendPacketAsync(new CtlPacket
             {
@@ -93,11 +97,22 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             });
             await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.SomeoneJoinGroup,
                 NpcNameArgument, companion.VNum));
+            if (joins)
+            {
+                await partner.SpawnAsync(player, player.MapInstance, player.PositionX, player.PositionY, partnerSkillCatalog);
+                await partner.RefreshMovementAsync(gameEvents);
+            }
+
             await player.MapInstance.SendPacketAsync(player.GenerateEff(JoinedEffect));
             await player.MapInstance.SendPacketAsync(new EffectPacket
             {
                 EffectType = VisualType.Npc, VisualEntityId = partner.MateTransportId, Id = JoinedEffect
             });
+            if (joins)
+            {
+                await player.SendPartyPanelAsync();
+            }
+
             await player.SendPacketsAsync(player.GenerateMateRoster(partnerSkillCatalog));
             return true;
         }

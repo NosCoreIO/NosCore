@@ -29,7 +29,6 @@ namespace NosCore.GameObject.Services.MateService
     {
         public static readonly Duration ChangeInterval = Duration.FromSeconds(10);
         private static readonly Duration FightWindow = Duration.FromSeconds(15);
-        private const short FightLoss = 1;
 
         public Task KnockedOutAsync(PlayerComponentBundle owner, Mate mate) => LoseAsync(owner, mate, loyaltyService.KnockOutLoss);
 
@@ -57,7 +56,7 @@ namespace NosCore.GameObject.Services.MateService
                     else if (pet.Entity is { IsAlive: true } entity
                         && (now - entity.LastAttack <= FightWindow || now - entity.LastDamaged <= FightWindow))
                     {
-                        await LoseAsync(owner, pet, FightLoss);
+                        await LoseAsync(owner, pet, loyaltyService.FightLoss);
                     }
                 }
             }

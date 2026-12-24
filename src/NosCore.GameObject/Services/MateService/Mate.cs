@@ -102,6 +102,12 @@ namespace NosCore.GameObject.Services.MateService
         public short Concentrate { get; set; }
 
         /// <inheritdoc cref="DamageMinimum" />
+        public byte CriticalChance { get; set; }
+
+        /// <inheritdoc cref="DamageMinimum" />
+        public short CriticalRate { get; set; }
+
+        /// <inheritdoc cref="DamageMinimum" />
         public short CloseDefence { get; set; }
 
         /// <inheritdoc cref="DamageMinimum" />

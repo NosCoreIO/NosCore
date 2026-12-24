@@ -16,6 +16,7 @@ using NosCore.Algorithm.MateExperienceService;
 using NosCore.Algorithm.MateHpService;
 using NosCore.Algorithm.MateMpService;
 using NosCore.Algorithm.MateStatService;
+using NosCore.Algorithm.PartnerStatService;
 using NosCore.Core.Services.IdService;
 using NosCore.Dao.Interfaces;
 using NosCore.GameObject.Services.InventoryService;
@@ -72,7 +73,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                     (rows.Where(predicate.Compile()).ToList()).AsAsyncQueryable());
 
             return new MateServiceImpl(dao.Object, new NpcMonsterCatalog(creatures.ToList()),
-                new IdService<Mate>(2000000), new MateStatsService(new MateExperienceService(), new MateHpService(), new MateMpService(), new MateStatService()), NullLogger<MateServiceImpl>.Instance, TestLocalizers.Log,
+                new IdService<Mate>(2000000), new MateStatsService(new MateExperienceService(), new MateHpService(), new MateMpService(), new MateStatService(), new PartnerStatService()), NullLogger<MateServiceImpl>.Instance, TestLocalizers.Log,
                 new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService(), new Moq.Mock<IGameEventDispatcher>().Object);
         }
 
