@@ -308,6 +308,18 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         }
 
         [TestMethod]
+        public async Task ARaidClosedWithItsPlayersOutStopsWatchingItsMeteors()
+        {
+            await new Spec("A raid closed because its last player has gone home no longer looks at its meteors ten times a second")
+                .GivenAsync(TheRaidBeginsAsync)
+                .AndAsync(TheFirstRoundBeginsAsync)
+                .AndAsync(_SecondsPassAsync, 2)
+                .WhenAsync(TheRaidIsClosedAsync)
+                .ThenAsync(TheMeteorsShouldNoLongerBeWatchedAsync)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         [DataRow(300, 1600)]
         [DataRow(1600, 2900)]
         public async Task TheCastAndTheBurstDoNotWaitForTheRunsTick(int casts, int bursts)
@@ -578,6 +590,16 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
                 await World.Clock.WhenArmedAsync(armed - 1);
                 await Run.RunHostAsync(() => Task.CompletedTask);
             }
+        }
+
+        private Task TheRaidIsClosedAsync() => Run.Host.ClosedAsync(Run);
+
+        private async Task TheMeteorsShouldNoLongerBeWatchedAsync()
+        {
+            var watching = World.Clock.ArmedTimers;
+            World.Clock.AdvanceMilliseconds(100);
+            var watchedAgain = World.Clock.WhenArmedAsync(watching - 1);
+            Assert.AreNotSame(watchedAgain, await Task.WhenAny(watchedAgain, Task.Delay(TimeSpan.FromMilliseconds(500))));
         }
 
         private Task TheFirstRoundBeginsAsync() => TheWaitRunsDownTo_SecondsAsync(0);
