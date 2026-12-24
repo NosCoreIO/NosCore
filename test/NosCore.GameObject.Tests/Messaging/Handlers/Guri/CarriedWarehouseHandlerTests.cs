@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NodaTime;
 using System.Collections.Generic;
@@ -99,11 +100,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         [TestMethod]
-        public async Task WithoutAPartnerBackpackItsStorageStaysClosed()
+        public async Task WithoutAPartnerBackpackThePlayerIsToldToBuyOne()
         {
             await UsingAsync(GuriPacketType.PartnerBackpack);
 
-            Assert.AreEqual(0, _session.LastPackets.Count);
+            Assert.AreEqual(Game18NConstString.KeepItemsInPartnerInvetoryUsingPartnerBackpack, _session.LastPackets.OfType<SayiPacket>().Single().Message);
+            Assert.AreEqual(0, _session.LastPackets.OfType<PStashAllPacket>().Single().WarehouseSize);
         }
 
         [TestMethod]

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.ServerPackets.Warehouse;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.Services.MateService;
@@ -38,6 +39,11 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                     => warehouseService.OpenAsync(session, WarehouseType.Warehouse),
                 GuriPacketType.PartnerBackpack when session.Character.StaticBonusList.Any(s => s.StaticBonusType == StaticBonusType.PetBackPack)
                     => warehouseService.OpenAsync(session, WarehouseType.PetWarehouse),
+                GuriPacketType.PartnerBackpack => session.SendPacketsAsync(
+                [
+                    session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.KeepItemsInPartnerInvetoryUsingPartnerBackpack),
+                    new PStashAllPacket()
+                ]),
                 _ => Task.CompletedTask
             };
         }

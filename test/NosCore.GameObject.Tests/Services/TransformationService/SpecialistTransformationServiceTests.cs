@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.Buff;
+using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Ecs.Lifecycles;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -63,6 +65,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                     World.Create<NosCore.GameObject.Services.BattleService.SunWolfService>(), World.Clock, World.Create<IGameEventDispatcher>()),
                 new SpecialistCardService(new SpecialistPointService()),
                 World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
+                World.Create<NosCore.GameObject.Services.BattleService.BuffService>(),
                 TimeSpaces.Object,
                 World.WorldConfiguration);
         }
@@ -532,6 +535,23 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .Then(ShouldEndWith_, SpecialistTransformationOutcome.TransformWhileCasting)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        [DataRow(BuffType.Bad, SpecialistTransformationOutcome.UnderBadEffect)]
+        [DataRow(BuffType.Good, SpecialistTransformationOutcome.Handled)]
+        public async Task UntransformingUnderABadEffectIsRefused(BuffType effect, SpecialistTransformationOutcome outcome)
+        {
+            await new Spec("Only a bad effect keeps the player transformed")
+                .Given(CharacterHasSpEquipped)
+                .And(CharacterIsTransformed)
+                .And(CharacterIsUnderA_Effect, effect)
+                .WhenAsync(AttemptingToTransform)
+                .Then(ShouldEndWith_, outcome)
+                .ExecuteAsync();
+        }
+
+        private void CharacterIsUnderA_Effect(BuffType effect) =>
+            Session.Character.BuffState()?.TryAdd(1, new BuffInstance(1, effect, null, World.Clock.GetCurrentInstant(), NodaTime.Instant.MaxValue, []));
 
         [TestMethod]
         public async Task UntransformingWhileACastWindsUpIsRefused()

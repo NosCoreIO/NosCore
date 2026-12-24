@@ -32,6 +32,13 @@ namespace NosCore.GameObject.Services.MinilandService
         public bool IsFull(ISessionRegistry sessionRegistry) =>
             sessionRegistry.GetClientSessionsByMapInstance(MapInstanceId).Count(s => s.Character.CharacterId != OwnerId) >= MaxVisitors;
 
+        public MlvisitPacket GenerateMlvisit() => new()
+        {
+            TotalVisits = VisitCount,
+            DailyVisits = DailyVisitCount,
+            Unknown = MaxVisitors
+        };
+
         public MlInfoBrPacket GenerateMlinfobr()
         {
             return new MlInfoBrPacket

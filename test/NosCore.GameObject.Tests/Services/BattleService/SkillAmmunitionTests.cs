@@ -87,7 +87,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task AnEmptyBowReloadsFromABox()
         {
             await new Spec("A shot from an empty bow opens a box of arrows, says so, and leaves 99 shots")
-                .Given(TheCharacterWears_, Bow)
+                .Given(TheCharacterIsA_, CharacterClassType.Archer)
+                .And(TheCharacterWears_, Bow)
                 .And(TheCharacterKnowsASkillFiringTheMainWeapon)
                 .And(TheCharacterCarries_Of_, (short)3, Arrows)
                 .WhenAsync(TheCastIsChecked_AndSpent)
@@ -130,14 +131,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ACrossbowReloadsWithAmmoLine()
         {
-            await new Spec("A secondary crossbow reloads from bolts with the ammo line")
-                .Given(TheCharacterWears_, Crossbow)
+            await new Spec("A swordsman's crossbow reloads from bolts and says so")
+                .Given(TheCharacterIsA_, CharacterClassType.Swordsman)
+                .And(TheCharacterWears_, Crossbow)
                 .And(TheCharacterKnowsASkillFiringTheSecondaryWeapon)
                 .And(TheCharacterCarries_Of_, (short)1, Bolts)
                 .WhenAsync(TheCastIsChecked_AndSpent)
                 .Then(TheCharacterShouldCarry_Of_, 0, Bolts)
                 .And(TheWeaponShouldHold_Shots, 99)
-                .And(TheReloadLineShouldBe_, Game18NConstString.AmmoReloaded)
+                .And(TheReloadLineShouldBe_, Game18NConstString.BoltsReloaded)
                 .ExecuteAsync();
         }
 
@@ -185,6 +187,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(_weapon, _session.Character.CharacterId),
                 NoscorePocketType.Wear, (short)item.EquipmentSlot);
         }
+
+        private void TheCharacterIsA_(CharacterClassType characterClass) => _session.Character.Class = characterClass;
 
         private void TheWeaponHolds_Shots(byte shots) => _weapon.Ammo = shots;
 

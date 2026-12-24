@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -156,6 +158,23 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void ResistanceIs(int modifier) =>
             _resistance.Setup(r => r.ChanceModifier(_target, It.IsAny<CardDto>(), It.IsAny<IReadOnlyCollection<BuffInstance>>()))
                 .Returns(modifier);
+
+        [TestMethod]
+        [DataRow(-100, 1)]
+        [DataRow(0, 0)]
+        public async Task APlayerWhoResistsABadCardIsTold(int modifier, int lines)
+        {
+            var world = await TestWorld.CreateAsync();
+            var session = await world.CreateSessionAsync();
+            _target = session.Character;
+            _resistance.Setup(r => r.ChanceModifier(It.IsAny<IAliveEntity>(), It.IsAny<CardDto>(), It.IsAny<IReadOnlyCollection<BuffInstance>>()))
+                .Returns(modifier);
+
+            await Inflict(Declares(BCardEffect.BuffChanceCausing, 100, StunCardId));
+
+            Assert.AreEqual(lines, session.LastPackets.OfType<SayiPacket>().Count(p => p is
+                { Type: SayColorType.WhiteTimeout, Message: Game18NConstString.ImmunitizedAgainstEffect }));
+        }
 
         [TestMethod]
         public async Task AFailedRollAppliesNothing()

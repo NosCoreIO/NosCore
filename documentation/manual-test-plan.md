@@ -701,7 +701,7 @@ Arrows (2083) for the Archer's bow. Each cast of a skill using that weapon spend
 - [ ] `$CreateItem 2083 2` and attack again: the chat shows "Arrows reloaded.", the Etc bag shows one
       box left, and the weapon's info card shows 99 of 100 ammo
 - [ ] 99 more casts empty the bow; the next one opens the second box with the same line
-- [ ] As a Swordsman, a crossbow skill (Crossbow Shot) reloads from Crossbow Bolts with "Ammo
+- [ ] As a Swordsman, a crossbow skill (Crossbow Shot) reloads from Crossbow Bolts with "Bolts
       reloaded."; a sword skill spends none of the crossbow's shots
 - [ ] As an Adventurer, the catapult's Slingshot reloads from Catapult Ammo with "Ammo reloaded."
 - [ ] A Sorcerer's spell gun never asks for ammunition
@@ -1966,6 +1966,7 @@ A card's 2ST effects start only once its Delay (TIME c2, tenths of a second) has
 - [ ] Wear the Antique Mask ("60% resistance to the effect: Flame Poison and lower") and let
       Flame Poison be put on you repeatedly: it lands on about two attempts in five instead of
       every one, and a weaker card of the same family is resisted the same way
+- [ ] Each time a player resists a bad card, they read so in white in the chat
 
 ### Costume attack and defence bonuses
 
@@ -3166,6 +3167,8 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 - [ ] Wear a specialist card whose instance carries attack and defence, hit a monster, then
       transform and hit it again: the transformed hits are larger by about the card's attack
 - [ ] Untransform: the hits go back to the untransformed size
+- [ ] While a bad effect (a bleeding, for example) runs on you, try to untransform: a line in the middle of the
+      screen refuses and the card stays on; once the effect ends it comes off
 - [ ] Put a skill on the quick bar while transformed, untransform and transform again: the
       bar shows the normal skills while untransformed and that skill again once transformed
 - [ ] After re-running the parser on an existing database, transform with a card at
@@ -4019,6 +4022,8 @@ Two clients, A and B.
       `char_sc` and `gidx` naming you between your `cond` and the `c_map` that enters the map
 - [ ] In your miniland and in a friend's: the portal by the left edge is drawn, and walking onto it
       puts you back where you were before entering
+- [ ] B visits A's open miniland while A stands elsewhere on the channel: A's client is sent the new visit
+      counts (`mlvisit`: in all, today)
 - [ ] A opens their miniland, B visits, A closes it: B is sent back to their own map and A's
       miniland keeps working on the next visit
 - [ ] Lock your miniland, take away an object that stands in it, log out and in again and walk
@@ -4099,6 +4104,8 @@ The maximum comes from the parser, so re-run it on an existing database first.
 - [ ] `$CreateItem 2156` and use it: the reputation window shows dignity 100 higher, a
       "Dignity increased: +100" line appears in chat (in the same colour as a loss), a message pops up in
       the middle of the screen, the character glows and the item is gone
+- [ ] Set dignity to -1000 and give up a time-space: "Dignity is at minimum." shows in red in the chat and
+      dignity stays
 - [ ] `$CreateItem 2168` and use it: dignity lands on 100, and the chat line names only the
       points actually added
 - [ ] Use another one at 100: the chat says dignity is at maximum, and the item is used up all the same
@@ -4189,7 +4196,8 @@ Needs two characters on the same channel. The commending one must be level 31 or
       commend other players." line appears and nothing changes
 - [ ] At level 31 after an hour online: a green "You have commended <name>." line for the
       sender, a green "You have been commended by <name>." line for the other player, and
-      the other player's compliment count in their info window goes up by one
+      the other player's compliment count in their info window goes up by one, on the
+      client of everyone on that map and without anybody relogging
 - [ ] Commend again the same day, from either character on the same account: a red "You
       can only commend the player once per day and account." line appears
 - [ ] In Glacernon (`$Teleport` to an Act 4 map), commend: a red "You cannot commend other
@@ -5455,6 +5463,8 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
       `n_run 201` naming it too: no quest is handed out, and the world log shows nothing at error level.
 - [ ] In the same way, `n_run 17 0` and `n_run 16 1` naming an NPC whose own pages hold neither line do
       nothing, also when its dialog has an "End Dialogue" button.
+- [ ] Use a skill and talk to an NPC at once: a line in the middle of the screen refuses; 3 seconds later the
+      dialog opens
 - [ ] Open Raphael's dialog and send `n_run 3006 <id>` with a quest id that none of his buttons names:
       nothing is handed out.
 - [ ] Holding a score quest, clear its time-space (Time-Space Challenge in the quest's dialog, or the
@@ -5580,6 +5590,8 @@ Run the parser again first, so the quests' interim talks and the Pyjama card pri
 - [ ] In Glacernon an angel types `$Party <demon>`: "You cannot make a party with members of the
       other faction." appears and the demon gets no invite. Two angels there still party, and an
       angel and a demon outside Glacernon still party.
+- [ ] A invites B again while they are in the same party: A reads "Already in the requested party." and B is
+      not asked
 - [ ] B opens a private shop and A invites B to a party: A reads "You cannot accept characters
       who have opened a private shop." and B gets no question
 
@@ -5670,6 +5682,8 @@ own message, in the client's language.
       put
 - [ ] Tick "Hat is invisible" and "Lock UI": each box stays ticked, unticks on a second click,
       and is still ticked after a relog
+- [ ] Ticking "Lock UI" shows "UI elements are now locked." in the middle of the screen, unticking it "UI
+      elements are now unlocked"
 - [ ] Tick "Toggle CD" and "Toggle HP": each box stays ticked, unticks on a second click, and is still
       ticked after a relog
 - [ ] Set a mix of options, log out and back in: every checkbox in the options window is
@@ -5787,6 +5801,8 @@ warehouse (3005) placed in the miniland; `mates.sh` adds a pet and a partner out
 - [ ] With the partner backpack bought, the partner's icon asks "Do you want to open your
       partner's backpack?" and Confirm opens the Partner's Backpack with 50 slots; deposit and
       withdraw work there too, and its content is separate from the warehouse
+- [ ] Without a partner backpack, opening it shows the client's hint about the Partner's Backpack in the chat
+      and an empty window
 - [ ] Log out and back in: stored items are still in their slots
 - [ ] Close the warehouse, open it again from the pet basket and deposit: the deposit works
       as before
@@ -7814,6 +7830,8 @@ confirms "Do you want to create the raid map?".
       follow a second later with the HP they had. Nobody gets a box
 - [ ] With 0 lives left, a member closes the client instead: it ends the same way for the others. One who leaves with
       the exit button of the raid team panel costs no life, at 0 lives or before
+- [ ] During a run, "Leave" in the team window is refused with a line in the middle of the screen; the raid's
+      exit button still works, and the others read who left in the chat
 - [ ] A member above the raid's level range joins: the others read "As <name>'s level does not
       correspond to that of the raid, the player will not be included in the lives or rewards
       received.", and once the raid starts the panel counts one life fewer than the team has members

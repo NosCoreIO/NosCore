@@ -87,6 +87,17 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         [TestMethod]
+        public async Task InvitingAMemberOfOnesOwnPartyIsRefused()
+        {
+            await PartyAsync(0, 1);
+
+            await InviteAsync(0, 1);
+
+            Assert.AreEqual(Game18NConstString.AlreadyInGroup, LastInfo(0));
+            Assert.IsFalse(_sessions[1].LastPackets.OfType<Dlgi2Packet>().Any());
+        }
+
+        [TestMethod]
         public async Task TwoPartiesCannotInviteEachOther()
         {
             await PartyAsync(0, 1);

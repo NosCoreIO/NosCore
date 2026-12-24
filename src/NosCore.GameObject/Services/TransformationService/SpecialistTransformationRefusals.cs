@@ -24,6 +24,7 @@ public static class SpecialistTransformationRefusals
         SpecialistTransformationOutcome.TransformWhileCasting => I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantTransfromWhileUsingSkill),
         SpecialistTransformationOutcome.OutsideItsTimeSpace => I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantTransformHere),
         SpecialistTransformationOutcome.CancelWhileCasting => I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantCancelWhileUsingSkill),
+        SpecialistTransformationOutcome.UnderBadEffect => I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantReverseWithBadEffect),
         _ => null,
     };
 }

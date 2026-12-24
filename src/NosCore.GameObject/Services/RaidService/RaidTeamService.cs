@@ -458,7 +458,7 @@ namespace NosCore.GameObject.Services.RaidService
             }
             else if (run != null)
             {
-                await teamBroadcast.TellAsync(team, characterId, Game18NConstString.PlayerLeftTeam2, name);
+                await teamBroadcast.ChatAsync(team, characterId, Game18NConstString.PlayerLeftTeam1, name);
             }
             else
             {

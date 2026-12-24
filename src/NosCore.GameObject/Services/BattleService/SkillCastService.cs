@@ -176,9 +176,12 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
         if (weapon.Ammo is null or 0)
         {
             await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow,
-                weapon.Item.EquipmentSlot == EquipmentType.MainWeapon
-                    ? Game18NConstString.ArrowsReloaded
-                    : Game18NConstString.AmmoReloaded));
+                character.Class switch
+                {
+                    CharacterClassType.Archer => Game18NConstString.ArrowsReloaded,
+                    CharacterClassType.Swordsman => Game18NConstString.BoltsReloaded,
+                    _ => Game18NConstString.AmmoReloaded
+                }));
             await character.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(character, weapon.Item.AmmunitionVNum, 1));
             weapon.Ammo = weapon.Item.MaximumAmmo;
         }

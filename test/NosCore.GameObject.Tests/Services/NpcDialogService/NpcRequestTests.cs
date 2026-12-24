@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.ServerPackets.UI;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -65,7 +66,7 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
                 GameEvents.Object, World.NpcDialogService,
                 World.Create<NosCore.GameObject.Services.MapTeleporterService.MapTeleporterService>(),
                 World.Create<MinilandSignpostService>(),
-                shopOpening);
+                shopOpening, World.Clock);
 
         [TestMethod]
         public async Task TalkingToASignpostSendsTheCharacterIntoItsOwnersMiniland()
@@ -76,6 +77,20 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
                 .Then(TheCharacterShouldBeInTheMiniland)
                 .And(NoDialogShouldBeRecorded)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(2, true)]
+        [DataRow(3, false)]
+        public async Task ASkillJustUsedKeepsNpcsFromAnswering(int secondsAgo, bool refused)
+        {
+            ASignpostOfAnOpenMinilandStandsBesideTheCharacter();
+            _session.Character.LastSkillUse = World.Clock.GetCurrentInstant() - NodaTime.Duration.FromSeconds(secondsAgo);
+
+            await TheCharacterTalksToTheSignpost();
+
+            Assert.AreEqual(refused, _session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.CanNotUseInCombat));
+            Assert.AreEqual(!refused, _session.Character.MapInstanceId == World.MinilandId);
         }
 
         private const long SignpostOwnerId = 999;

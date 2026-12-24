@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.Buff;
+using System.Linq;
 using NosCore.GameObject.Services.InventoryService;
 using Microsoft.Extensions.Options;
 using NodaTime;
@@ -58,7 +60,7 @@ public interface ISpecialistTransformationService
 
 public sealed class SpecialistTransformationService(IClock clock, ITransformationService transformationService,
         ISpecialistCardService specialistCardService,
-        ISkillCastService skillCastService, IScriptedInstanceService scriptedInstanceService,
+        ISkillCastService skillCastService, IBuffService buffService, IScriptedInstanceService scriptedInstanceService,
         IOptions<WorldConfiguration> worldConfiguration)
     : ISpecialistTransformationService
 {
@@ -95,6 +97,11 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
 
         if (character.UseSp)
         {
+            if (buffService.GetActiveBuffs(character).Any(buff => buff.BuffType == BuffType.Bad))
+            {
+                return SpecialistTransformationOutcome.UnderBadEffect;
+            }
+
             character.LastSp = clock.GetCurrentInstant();
             await transformationService.RemoveSpAsync(session);
             return SpecialistTransformationOutcome.Handled;

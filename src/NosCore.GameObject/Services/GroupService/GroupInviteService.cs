@@ -43,6 +43,11 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
             return new GroupInviteRefusal(Game18NConstString.PlayerIsRaidMember);
         }
 
+        if (inviter.Group.Count > 1 && inviter.Group == invited.Group)
+        {
+            return new GroupInviteRefusal(Game18NConstString.AlreadyInGroup);
+        }
+
         if (inviter.Shop != null)
         {
             return new GroupInviteRefusal(Game18NConstString.CannotBeMemberWhileShop);

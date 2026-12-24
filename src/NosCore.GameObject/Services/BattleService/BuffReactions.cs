@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.Enumerations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -415,6 +416,17 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
     }
 
     public async Task<bool> ResistsAsync(IAliveEntity target, CardDto card)
+    {
+        var resists = await TurnsAwayAsync(target, card);
+        if (resists && card.BuffType == BuffType.Bad && target is PlayerComponentBundle player)
+        {
+            await player.SendPacketAsync(player.GenerateSayi(SayColorType.WhiteTimeout, Game18NConstString.ImmunitizedAgainstEffect));
+        }
+
+        return resists;
+    }
+
+    private async Task<bool> TurnsAwayAsync(IAliveEntity target, CardDto card)
     {
         if (card.BuffType == BuffType.Good)
         {
