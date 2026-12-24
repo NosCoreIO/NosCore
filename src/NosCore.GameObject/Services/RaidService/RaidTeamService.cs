@@ -91,6 +91,11 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
+            if (raid.Definition is { } limited && await raidWins.RefuseSpentMembersAsync([leader], limited))
+            {
+                return;
+            }
+
             Game18NConstString? refusal = null;
             using (await Group.MembershipLock.AcquireAsync())
             {

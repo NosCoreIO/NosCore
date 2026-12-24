@@ -35,6 +35,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         Task<ScriptedInstance?> GetRaidByAmuletAsync(short amuletVNum);
 
+        Task<IReadOnlyList<ScriptedInstanceDefinition>> GetRaidsByWinsResetItemAsync(short itemVNum);
+
         Task<ScriptedInstanceRun?> InstantiateAsync(ScriptedInstance entrance);
 
         Task<IInstanceScript?> LoadScriptAsync(string script);

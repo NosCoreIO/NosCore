@@ -8,6 +8,7 @@
 public class DracoRaid : BossRaidScript
 {
     private const short LordDraco = 2034;
+    private const short TicketOfTheElementalJourney = 5511;
     private const short Fireball = 2048;
     private const short FlameGiant = 2043;
     private const short LavaSpirit = 2044;
@@ -24,7 +25,7 @@ public class DracoRaid : BossRaidScript
     {
         Levels(75, 99);
         Teams(5, 15);
-        WinsPerDay(5);
+        WinsPerDay(5, resetBy: TicketOfTheElementalJourney);
         Requires(5500, 1);
         Clock(TimeSpan.FromHours(1));
         Start(16, 38);

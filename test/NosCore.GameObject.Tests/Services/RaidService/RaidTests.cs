@@ -774,6 +774,18 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task ASealIsKeptByALeaderWithNoWinLeftToday()
+        {
+            await new Spec("A player who already won the raid as often as the day allows cannot open a team with its seal, and keeps it")
+                .Given(TheRaidAllows_WinsADay, WinsPerDay)
+                .And(Player_Won_TimesToday, 0, (int)WinsPerDay)
+                .WhenAsync(Player_UsesTheSealAsync, 0)
+                .Then(Player_WasToldTheyHaveNoWinLeft, 0)
+                .And(Player_KeepsTheSealOutsideATeam, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task WinningARaidLimitedPerDayUsesOneWin()
         {
             await new Spec("Winning a raid limited to a number of wins a day uses one of them, and the winner is told how many remain")
@@ -2866,6 +2878,12 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 ArgumentType = 8,
                 Game18NArguments = { Boss, 0 }
             }, _players[player].LastPackets.OfType<SayiPacket>().Last(s => s.Message == Game18NConstString.RaidEntriesLimitReached));
+
+        private void Player_KeepsTheSealOutsideATeam(int player)
+        {
+            Assert.IsNull(_players[player].Character.Group.Raid);
+            Assert.AreEqual(1, _players[player].Character.Inventory.CountItem(Seal));
+        }
 
         private void Player_HoldsAClaw(int player) =>
             Assert.AreEqual(1, _players[player].Character.Inventory.CountItem(Claw));

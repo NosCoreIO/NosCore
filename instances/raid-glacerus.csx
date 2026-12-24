@@ -5,12 +5,13 @@ public class GlacerusRaid : BossRaidScript
 {
     private const short Glacerus = 2049;
     private const short MysticalGlacierStone = 4504;
+    private const short TicketOfTheElementalJourney = 5511;
 
     public GlacerusRaid() : base(17, "raid-glacerus", Glacerus)
     {
         Levels(80, 99);
         Teams(5, 15);
-        WinsPerDay(5, Game18NConstString.GlacerusIceCold);
+        WinsPerDay(5, Game18NConstString.GlacerusIceCold, resetBy: TicketOfTheElementalJourney);
         Requires(5512, 1);
         RequiresWornAmulet(MysticalGlacierStone, Game18NConstString.GlacerusAmuletNeeded);
         Clock(TimeSpan.FromHours(1));

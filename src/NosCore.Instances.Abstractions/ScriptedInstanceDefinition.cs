@@ -99,6 +99,9 @@ namespace NosCore.Instances.Abstractions
         // How many times a day a character may win the raid; 0 when it has no limit.
         public byte WinsPerDay { get; init; }
 
+        // The item that gives a character today's wins back.
+        public short? WinsResetItem { get; init; }
+
         // The client's text for the raid in the daily limit lines; without one they name it by its boss.
         public Game18NConstString? RaidName { get; init; }
 

@@ -126,6 +126,21 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task EachRaidIsFoundOnceByTheItemThatGivesItsWinsBack()
+        {
+            var definition = InstanceDefinitionBuilder.Named(17, "raid", "raid").LimitedToWinsPerDay(5, resetBy: 5511).Build();
+            var loader = new Mock<IInstanceScriptLoader>();
+            loader.Setup(l => l.LoadAsync("raid")).ReturnsAsync(Mock.Of<IInstanceScript>(i => i.Definition == definition));
+            var service = Create([
+                new ScriptedInstanceDto { ScriptedInstanceId = 7, MapId = 1, Type = ScriptedInstanceType.Raid, Script = "raid" },
+                new ScriptedInstanceDto { ScriptedInstanceId = 8, MapId = 1, Type = ScriptedInstanceType.Raid, Script = "raid" },
+            ], [], new Mock<IMapInstanceGeneratorService>(), loader);
+
+            Assert.AreEqual((short)17, (await service.GetRaidsByWinsResetItemAsync(5511)).Single().Id);
+            Assert.AreEqual(0, (await service.GetRaidsByWinsResetItemAsync(5512)).Count);
+        }
+
+        [TestMethod]
         public void TheMarkerCarriesTheRowKeyTheClientWillSendBack()
         {
             var packet = Build(TimeSpace(42, 1, 10, 20, levelMinimum: 55)).GenerateWp(1, BelowEveryLevel, NoneCleared).Single();
