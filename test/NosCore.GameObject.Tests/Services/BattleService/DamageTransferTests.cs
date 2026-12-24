@@ -134,8 +134,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await Blow(1000);
 
             Assert.AreEqual(2000 - throughTheShield, Protector.Character.Hp);
-            Buffs.Verify(b => b.CountDamageTakenAsync(It.IsAny<IAliveEntity>(), throughTheShield),
+            Buffs.Verify(b => b.CountDamageTakenAsync(It.IsAny<IAliveEntity>(), It.IsAny<int>()),
                 Times.Exactly(counted));
+            var protectorId = Protector.Character.CharacterId;
+            Buffs.Verify(b => b.CountDamageTakenAsync(It.Is<IAliveEntity>(e => e.VisualId == protectorId), throughTheShield), Times.Exactly(counted));
         }
 
         [TestMethod]

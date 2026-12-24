@@ -56,7 +56,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 [Card(BCardEffect.BuffEndsAfterDamageTaken, 500, GlassId)]),
             [SpiritId] = (new CardDto { CardId = SpiritId, Duration = 3000, BuffType = BuffType.Good, Level = 1, TimeoutBuff = NextSpiritId, TimeoutBuffChance = 100 },
                 [Card(BCardEffect.SeSpecialistEndsOnDamageTaken, SpiritId, 50)]),
-            [NextSpiritId] = (new CardDto { CardId = NextSpiritId, Duration = 1500, BuffType = BuffType.Good, Level = 2 }, []),
+            [NextSpiritId] = (new CardDto { CardId = NextSpiritId, Duration = 1500, BuffType = BuffType.Good, Level = 2 },
+                [Card(BCardEffect.SeSpecialistEndsOnDamageTaken, NextSpiritId, 40)]),
             [OneShotId] = (new CardDto { CardId = OneShotId, Duration = 600, BuffType = BuffType.Good, Level = 4 },
                 [Card(BCardEffect.SpecialDamageAndExplosionsEffectEndsAfterAttacks, 2, OneShotId)]),
             [PoisonId] = (new CardDto { CardId = PoisonId, Duration = 600, BuffType = BuffType.Bad, Level = 3 },
@@ -152,7 +153,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsTrue(_service.HasBuff(_target, SpiritId));
             Assert.IsFalse(_service.HasBuff(_target, NextSpiritId));
 
-            await _service.CountDamageTakenAsync(_target, 1);
+            await _service.CountDamageTakenAsync(_target, 45000);
             Assert.IsFalse(_service.HasBuff(_target, SpiritId));
             Assert.IsTrue(_service.HasBuff(_target, NextSpiritId));
         }

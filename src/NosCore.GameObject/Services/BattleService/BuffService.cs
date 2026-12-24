@@ -562,7 +562,8 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             return;
         }
 
-        foreach (var (cardId, buff) in buffs)
+        // The card that follows an ended one is not hurt by the same blow.
+        foreach (var (cardId, buff) in buffs.ToArray())
         {
             if (buff.BCards.FirstOrDefault(b => b.Effect() == BCardEffect.SeSpecialistEndsOnDamageTaken) is not { } limit)
             {
