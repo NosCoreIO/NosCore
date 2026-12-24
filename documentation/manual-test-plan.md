@@ -2697,6 +2697,8 @@ Check how often gold falls with a normal build. To check the amounts outside the
       twenty-five a Large Health or Mana Potion
 - [ ] In the Oasis, about three kills in a hundred leave a Raid Seal of Twisted Yertirand
 - [ ] On the Act 3 field maps, about one kill in five leaves a common cooking ingredient
+- [ ] In the Lost Desert (188), about one kill in twelve leaves item 2118, which no monster lists as its own drop
+- [ ] On map 4, about one kill in fifty leaves a Wild Sound Flower (1086); picking it up gives its quest
 
 ### Items left on the ground
 
