@@ -120,6 +120,25 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task ALeverPulledBackStillCountsForTheDoorItSharesWithTheSideRooms()
+        {
+            var script = await LoadAsync("timespace-519");
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+            run.SwitchedOn[(10, 1)] = 1;
+            script.OnButtonUsed(run, 10, 1);
+
+            foreach (var room in new[] { 11, 13 })
+            {
+                script.OnRoomCleared(run, room);
+                run.Cleared.Add(room);
+            }
+
+            Assert.IsFalse(run.IsButtonOn(10, 1));
+            Assert.IsTrue(run.IsPortalOpen(12, 14));
+        }
+
+        [TestMethod]
         [DataRow("timespace-33", 6, 7, "unlock(5->8)")]
         [DataRow("timespace-33", 10, 9, "unlock(8->11)")]
         [DataRow("timespace-35", 6, 5, "unlock(4->7)")]

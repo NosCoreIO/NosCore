@@ -102,10 +102,11 @@ namespace NosCore.Instances.Abstractions
             return Run.IsPortalOpen(from, to);
         }
 
+        // Also once a time-space's lever has been pulled back since.
         public bool WasUsed(IButton button)
         {
             var handle = ButtonHandle.Of(button);
-            return Run.IsButtonOn(handle.Room, handle.Id);
+            return Run.TimesSwitchedOn(handle.Room, handle.Id) > 0;
         }
 
         // False while the room's own OnCleared steps run.

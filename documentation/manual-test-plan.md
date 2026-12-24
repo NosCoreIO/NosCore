@@ -6917,6 +6917,8 @@ negative going north.
 - [ ] 519: killing the Morningstar Boing in (-1,-3) opens the door from (0,-2) to (-1,-2)
 - [ ] 519: the door from (0,-6) to (0,-7) stays shut until (-1,-2) and (1,-5) are cleared and
       the lever in (-1,-5) is pulled, in any order
+- [ ] 519, two players: one pulls the lever in (-1,-5) twice and stays, the other clears (-1,-2) and (1,-5): the
+      door from (0,-6) to (0,-7) opens all the same
 - [ ] 519: killing the Imp in (0,-7) wins the run even with other monsters alive
 - [ ] 520: the door from (0,-3) to (0,-4) opens once the sculpture in (-2,-1) is moved and the
       120 s in (2,-1) is survived, in either order
