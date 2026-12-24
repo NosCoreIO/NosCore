@@ -9,12 +9,17 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
+using NosCore.Dao;
+using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Tests.Shared;
@@ -83,6 +88,38 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 .And(BubblesLeftShouldBe_, 1)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AMutedPlayersTextIsNotShownAndTheBubbleIsKept()
+        {
+            await new Spec("A muted player puts no text over the character, keeps the bubble and is told how long is left")
+                .Given(ABubbleInTheInventory)
+                .AndAsync(ThePlayerIsMutedFor_Minutes, 45)
+                .WhenAsync(Typing_, "Hello there")
+                .Then(NoBubbleShouldBeGiven)
+                .And(BubblesLeftShouldBe_, 1)
+                .And(ThePlayerIsToldOf_MinutesLeft, 45L)
+                .ExecuteAsync();
+        }
+
+        private async Task ThePlayerIsMutedFor_Minutes(int minutes)
+        {
+            var now = World.Clock.GetCurrentInstant();
+            await World.PenaltyLogDao.TryInsertOrUpdateAsync(new PenaltyLogDto
+            {
+                AccountId = _session.Account.AccountId,
+                Penalty = PenaltyType.Muted,
+                DateStart = now,
+                DateEnd = now + Duration.FromMinutes(minutes),
+                AdminName = "admin",
+                Reason = "test",
+            }).OrThrowAsync();
+            World.UseReal<IPenaltyService, PenaltyService>();
+        }
+
+        private void ThePlayerIsToldOf_MinutesLeft(long minutes) =>
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.RemainingPunishment, 4, minutes),
+                _session.LastPackets.OfType<SayiPacket>().Single());
 
         private void ABubbleInTheInventory()
         {

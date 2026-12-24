@@ -16,12 +16,13 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.PenaltyService;
 
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
     [OnGuri(GuriPacketType.TextInputReply)]
-    public sealed class SpeechBubbleHandler(IInventoryService inventoryService, IClock clock)
+    public sealed class SpeechBubbleHandler(IInventoryService inventoryService, IPenaltyService penaltyService, IClock clock)
     {
         // The window the bubble opens, which the client's reply repeats.
         public const uint TextInputArgument = 4;
@@ -40,7 +41,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             var bubble = character.Inventory.Values.FirstOrDefault(i => i.Type == NoscorePocketType.Etc
                 && i.ItemInstance.Item.ItemType == ItemType.Magical
                 && i.ItemInstance.Item.Effect == ItemEffectType.SpeechBubble);
-            if (bubble == null)
+            if (bubble == null || await penaltyService.RefuseMutedSpeakerAsync(evt.ClientSession))
             {
                 return;
             }
