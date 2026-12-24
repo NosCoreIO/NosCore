@@ -163,6 +163,7 @@ public sealed class BattleStatsProvider(
         var stats = FromMonster(mate.NpcMonster, level) with
         {
             IsMonster = false,
+            IsMate = true,
             OwnAttackKind = null,
             MinHit = mate.DamageMinimum,
             MaxHit = mate.DamageMaximum,
