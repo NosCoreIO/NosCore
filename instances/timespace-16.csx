@@ -84,7 +84,7 @@ public class TimeSpace16 : TimeSpaceScript
                 .Say(Game18NConstString.NewGoal));
         thirdLever.OnEnter(r => r.Dialog(6079).Say(LanguageKey.TIMESPACE_USE_LEVER_TO_ESCAPE))
             .OnDialogClosed(6079, r => r
-                .Spawn(Monster(20).At(7, 10), Commander().At(14, 18).Bonus())
+                .Spawn(Monster(20).At(7, 10), Commander().At(14, 18))
                 .Say(Game18NConstString.NewGoal));
         thirdLever.OnKills(1, r => r.Spawn(Monster(58).At(6, 18), Monster(58).At(10, 21)));
 
@@ -115,7 +115,7 @@ public class TimeSpace16 : TimeSpaceScript
             .OnDialogClosed(6079, r => r
                 .Spawn(
                     Monster(58).At(20, 20),
-                    Monster(58).At(8, 20).Bonus(),
+                    Monster(58).At(8, 20),
                     Commander().At(14, 18))
                 .Say(Game18NConstString.NewGoal));
         fourthLever.OnKills(2, r => r.Spawn(Monster(58).At(23, 18)));
@@ -135,7 +135,7 @@ public class TimeSpace16 : TimeSpaceScript
         fifthLever.Spawn(
             Monster(58).At(9, 17),
             Monster(58).At(9, 14).Talk(6079),
-            Commander().At(14, 22).Bonus());
+            Commander().At(14, 22));
         fifthLever.OnKills(2, r => r.Spawn(Monster(58).At(11, 21), Monster(58).At(19, 22)));
         fifthLever.OnEnter(r => r.Dialog(6079).Say(LanguageKey.TIMESPACE_USE_LEVER_TO_ESCAPE))
             .OnDialogClosed(6079, r => r
@@ -145,7 +145,7 @@ public class TimeSpace16 : TimeSpaceScript
         deadEnd.Spawn(Monster(20).At(15, 17), Monster(58).At(9, 9));
         deadEnd.OnKills(1, r => r.Spawn(Monster(66).At(16, 18)))
             .OnKills(2, r => r.Spawn(Monster(58).At(22, 11)))
-            .OnKills(3, r => r.Spawn(Monster(58).At(9, 17).Bonus(), Monster(58).At(23, 18)))
+            .OnKills(3, r => r.Spawn(Monster(58).At(9, 17), Monster(58).At(23, 18)))
             .OnKills(4, r => r.Spawn(Monster(66).At(12, 12)))
             .OnKills(5, r => r.Spawn(Monster(66).At(17, 13)));
         deadEnd.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_DARK_GARGS_NOT_HERE))

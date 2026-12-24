@@ -45,7 +45,7 @@ public class TimeSpace18 : TimeSpaceScript
         firstAmbush.Connect(new(14, 28), hall, new(14, 1), backLocked: false);
         firstAmbush.OnEnter(r => r.Dialog(6090))
             .OnDialogClosed(6090, r => r.Spawn(
-                Monster(338).At(21, 14).Bonus(),
+                Monster(338).At(21, 14),
                 Monster(338).At(17, 20),
                 Monster(338).At(16, 10)))
             .OnCleared(r => r
@@ -59,7 +59,7 @@ public class TimeSpace18 : TimeSpaceScript
         var (secondAmbushToHall, _) = secondAmbush.Connect(new(1, 15), hall, new(28, 15), backLocked: false);
         secondAmbush.OnEnter(r => r.Dialog(6092))
             .OnDialogClosed(6092, r => r.Spawn(
-                Monster(338).At(19, 10).Bonus(),
+                Monster(338).At(19, 10),
                 Monster(338).At(15, 10),
                 Monster(338).At(11, 10)))
             .OnCleared(r => r
@@ -67,7 +67,7 @@ public class TimeSpace18 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6093));
-        secondAmbush.OnKills(3, r => r.Spawn(Monster(338).At(11, 22), Monster(338).At(15, 22).Bonus(), Monster(338).At(22, 22)));
+        secondAmbush.OnKills(3, r => r.Spawn(Monster(338).At(11, 22), Monster(338).At(15, 22), Monster(338).At(22, 22)));
 
         var (_, thirdAmbushToHall) = hall.Connect(new(1, 15), thirdAmbush, new(28, 15), locked: false, backLocked: true);
 
@@ -93,7 +93,7 @@ public class TimeSpace18 : TimeSpaceScript
                     Monster(72).At(25, 15),
                     Monster(72).At(20, 17),
                     Monster(72).At(10, 18),
-                    Monster(72).At(6, 16).Bonus())
+                    Monster(72).At(6, 16))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(fourthAmbushToCrossing, fourthAmbushToWestTurn)
@@ -133,12 +133,12 @@ public class TimeSpace18 : TimeSpaceScript
         descent.OnEnter(r => r.Dialog(6098));
         descent.Spawn(
             Monster(338).At(14, 12).Talk(6098),
-            Monster(338).At(9, 23).Bonus(),
+            Monster(338).At(9, 23),
             Monster(338).At(9, 21),
             Monster(338).At(9, 19),
             Monster(338).At(9, 17),
             Monster(338).At(9, 15),
-            Monster(338).At(9, 13).Bonus(),
+            Monster(338).At(9, 13),
             Monster(338).At(7, 10),
             Monster(338).At(9, 7),
             Monster(338).At(10, 6),
@@ -155,7 +155,7 @@ public class TimeSpace18 : TimeSpaceScript
             Monster(338).At(18, 21),
             Monster(338).At(18, 18),
             Monster(338).At(17, 15).Talk(6099),
-            Monster(338).At(12, 17).Bonus(),
+            Monster(338).At(12, 17),
             Monster(338).At(15, 15),
             Monster(338).At(13, 20),
             Monster(338).At(12, 18),

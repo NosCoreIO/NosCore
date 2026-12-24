@@ -43,7 +43,7 @@ public class TimeSpace6 : TimeSpaceScript
             Monster(33).At(14, 13),
             Monster(33).At(5, 14));
         firstCorridor.OnKills(1, r => r.Spawn(Monster(63).At(14, 19)))
-            .OnKills(2, r => r.Spawn(Monster(63).At(21, 14).Bonus()));
+            .OnKills(2, r => r.Spawn(Monster(63).At(21, 14)));
         firstCorridor.OnEnter(r => r.Say(LanguageKey.TIMESPACE_NO_SHAME_IN_FLEEING));
 
         northCorridor.Connect(new(28, 15), northEast, new(1, 15), locked: false);
@@ -87,7 +87,7 @@ public class TimeSpace6 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(91))
                 .Say(Game18NConstString.DoorOpenedSomewhere)
                 .Say(Game18NConstString.FindKey));
-        keyRoom.Spawn(Monster(130).At(15, 20), Monster(130).At(12, 15).Bonus());
+        keyRoom.Spawn(Monster(130).At(15, 20), Monster(130).At(12, 15));
         keyRoom.OnKills(2, r => r.Spawn(Monster(130).At(18, 19), Monster(130).At(20, 18)))
             .OnKills(3, r => r.Spawn(Monster(130).At(20, 12)));
         keyRoom.OnEnter(r => r.Say(LanguageKey.TIMESPACE_FIND_KEY_FOR_BONUS_TIME));
@@ -97,7 +97,7 @@ public class TimeSpace6 : TimeSpaceScript
         westCorridor.Spawn(
             Monster(98).At(23, 13),
             Monster(98).At(13, 11),
-            Monster(98).At(11, 17).Bonus());
+            Monster(98).At(11, 17));
         westCorridor.OnKills(1, r => r.Spawn(Monster(63).At(10, 18), Monster(63).At(21, 19)));
 
         var (_, bonusToWestEnd) = westEnd.Connect(new(14, 28), bonusRoom, new(14, 1), locked: false, backLocked: true);
@@ -110,7 +110,7 @@ public class TimeSpace6 : TimeSpaceScript
         westEnd.OnEnter(r => r.Say(LanguageKey.TIMESPACE_NO_SHAME_IN_FLEEING));
 
         var (bonusToSouthWest, _) = bonusRoom.Connect(new(28, 15), southWest, new(1, 15), backLocked: false);
-        bonusRoom.Spawn(Monster(10).At(12, 19).Bonus(), Monster(10).At(10, 11));
+        bonusRoom.Spawn(Monster(10).At(12, 19), Monster(10).At(10, 11));
         bonusRoom.OnKills(1, r => r.Spawn(Monster(98).At(9, 14)))
             .OnKills(2, r => r.Spawn(Monster(98).At(15, 8), Monster(10).At(19, 19)));
         bonusRoom.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ENEMIES_FOR_BONUS_TIME))

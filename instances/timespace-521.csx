@@ -56,7 +56,7 @@ public class TimeSpace521 : TimeSpaceScript
             Monster(142).At(21, 20),
             Monster(59).At(20, 14),
             Monster(142).At(20, 9),
-            Monster(142).At(18, 16).Bonus(),
+            Monster(142).At(18, 16),
             Monster(67).At(16, 12),
             Monster(59).At(14, 20),
             Monster(59).At(14, 9),
@@ -71,7 +71,7 @@ public class TimeSpace521 : TimeSpaceScript
 
         room5.Spawn(
             Monster(67).At(24, 14),
-            Monster(67).At(19, 13).Bonus(),
+            Monster(67).At(19, 13),
             Monster(67).At(12, 11),
             Monster(84).At(16, 8),
             Monster(84).At(12, 18),
@@ -83,7 +83,7 @@ public class TimeSpace521 : TimeSpaceScript
             Monster(138).At(17, 15).Level(37),
             Monster(138).At(14, 14).Level(37),
             Monster(138).At(13, 17).Level(37),
-            Monster(60).At(13, 10).Bonus(),
+            Monster(60).At(13, 10),
             Monster(60).At(10, 17));
         room6.OnCleared(r => r
                 .OpenDoor(room6ToRoom5)
@@ -117,7 +117,7 @@ public class TimeSpace521 : TimeSpaceScript
                 .StopRoomClock());
 
         room10.Spawn(
-            Monster(142).At(23, 15).Bonus(),
+            Monster(142).At(23, 15),
             Monster(142).At(19, 12),
             Monster(142).At(17, 17),
             Monster(138).At(14, 10),
@@ -126,7 +126,7 @@ public class TimeSpace521 : TimeSpaceScript
             Monster(142).At(9, 15));
 
         room11.Spawn(
-            Monster(138).At(21, 14).Bonus(),
+            Monster(138).At(21, 14),
             Monster(22).At(16, 18),
             Monster(22).At(16, 12),
             Monster(138).At(15, 15),
@@ -151,7 +151,7 @@ public class TimeSpace521 : TimeSpaceScript
 
         room14.Spawn(
             Monster(142).At(24, 12),
-            Monster(142).At(19, 15).Bonus(),
+            Monster(142).At(19, 15),
             Monster(67).At(19, 10),
             Monster(137).At(9, 15),
             Monster(67).At(10, 11),

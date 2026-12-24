@@ -141,8 +141,6 @@ namespace NosCore.Instances.Abstractions
         // One of these counts, picked on each spawn.
         IMonster CountOneOf(params int[] copies);
 
-        IMonster Bonus();
-
         // One of those a target locker counts, marked as such for the players.
         IMonster Target();
 

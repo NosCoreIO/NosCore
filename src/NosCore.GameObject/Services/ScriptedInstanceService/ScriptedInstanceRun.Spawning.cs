@@ -87,8 +87,6 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return npcMonster;
         }
 
-        internal bool TakeAwaitedMark(int room) => _markAwaited.TryRemove(room, out _);
-
         internal void BossAppeared(MapInstance room, MonsterComponentBundle monster, short vNum)
         {
             _bosses.TryAdd((room, (int)monster.VisualId), 0);

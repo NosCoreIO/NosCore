@@ -33,7 +33,7 @@ public class TimeSpace63 : TimeSpaceScript
                 .Spawn(
                     Monster(950).At(28, 26), Monster(243).At(28, 24), Monster(243).At(20, 27), Monster(950).At(15, 26),
                     Monster(243).At(15, 24), Monster(243).At(14, 28), Monster(254).At(13, 24),
-                    Monster(266).At(21, 22).Bonus().OnDeath(e => e
+                    Monster(266).At(21, 22).OnDeath(e => e
                         .Dismiss(950)
                         .Say(Game18NConstString.QuickMissionComplete)
                         .Dialog(6313)

@@ -16,7 +16,11 @@ public sealed class StopRoomClockHandler : IScriptVerbHandler<StopRoomClockVerb>
 {
     public void Handle(ScriptedInstanceRun run, StopRoomClockVerb verb)
     {
-        run.RoomClocks.Remove(verb.Room);
+        if (run.RoomClocks.Remove(verb.Room, out var clock) && run.Elapsed >= clock.End)
+        {
+            run.ScoreRoom(verb.Room);
+        }
+
         var room = run.Room(verb.Room);
         run.Queue(() => room.SendPacketAsync(new EventPacket
         {

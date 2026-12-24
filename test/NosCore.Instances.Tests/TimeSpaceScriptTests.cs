@@ -609,13 +609,12 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public void CountAndBonusApplyToEveryCopy()
+        public void CountAppliesToEveryCopy()
         {
-            new Spec("Two bonus copies stand on the same spot")
-                .Given(TheFirstRoomHoldsTwoBonusGruntsAt_, new Spot(4, 4))
+            new Spec("Two copies stand on the same spot")
+                .Given(TheFirstRoomHoldsTwoGruntsAt_, new Spot(4, 4))
                 .When(TheRunStarts)
                 .Then(TheMonstersShouldStandAt_, new[] { new Spot(4, 4), new Spot(4, 4) })
-                .And(EveryMonsterShouldBeABonus)
                 .Execute();
         }
 
@@ -623,12 +622,12 @@ namespace NosCore.Instances.Tests
         public void AMonsterIsAValueToBuildOn()
         {
             var grunt = Declared.Mob(Grunt);
-            _first.Spawn(grunt.At(1, 1), grunt.At(2, 2).Bonus());
+            _first.Spawn(grunt.At(1, 1), grunt.At(2, 2).Target());
 
             Script.OnFirstEnter(_run);
 
             CollectionAssert.AreEqual(new[] { (new Spot(1, 1), false), (new Spot(2, 2), true) },
-                _run.Summoned.Select(s => (s.At, s.IsBonus)).ToArray());
+                _run.Summoned.Select(s => (s.At, s.IsTarget)).ToArray());
         }
 
         [TestMethod]
@@ -925,8 +924,8 @@ namespace NosCore.Instances.Tests
         private void TheFirstRoomHoldsAGruntWithin_CellsOf_(short radius, Spot spot) =>
             _first.Spawn(Declared.Mob(Grunt).Around(spot.X, spot.Y, radius));
 
-        private void TheFirstRoomHoldsTwoBonusGruntsAt_(Spot spot) =>
-            _first.Spawn(Declared.Mob(Grunt).At(spot.X, spot.Y).Bonus().Count(2));
+        private void TheFirstRoomHoldsTwoGruntsAt_(Spot spot) =>
+            _first.Spawn(Declared.Mob(Grunt).At(spot.X, spot.Y).Count(2));
 
         private void TheFirstRoomIsClearedAfterTwoGrunts() => _first.ClearedAfter(2, Grunt);
 
@@ -1048,8 +1047,6 @@ namespace NosCore.Instances.Tests
 
         private void TheMonstersShouldStandAt_(Spot[] spots) =>
             CollectionAssert.AreEqual(spots, _run.Summoned.Select(s => s.At).ToArray());
-
-        private void EveryMonsterShouldBeABonus() => Assert.IsTrue(_run.Summoned.All(s => s.IsBonus));
 
         private void TheThresholdsOfMonster_ShouldBe_(int index, byte[] percents) =>
             CollectionAssert.AreEqual(percents, (_run.Summoned[index].OnHpBelow ?? []).Select(t => t.Percent).ToArray());

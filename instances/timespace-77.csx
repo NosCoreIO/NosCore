@@ -45,7 +45,7 @@ public class TimeSpace77 : TimeSpaceScript
         firstFight.Spawn(Npc(464).At(21, 30).Ally(), Npc(460).At(17, 31).Ally());
         firstFight.OnEnter(r => r.Dialog(7160))
             .OnDialogClosed(7160, r => r
-                .Spawn(Monster(477).At(20, 23), Monster(485).At(12, 20).Bonus())
+                .Spawn(Monster(477).At(20, 23), Monster(485).At(12, 20))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(firstFightDoors)
@@ -62,7 +62,7 @@ public class TimeSpace77 : TimeSpaceScript
         secondFight.OnEnter(r => r.Dialog(7161))
             .OnDialogClosed(7161, r => r
                 .Spawn(
-                    Monster(477).At(21, 22).Bonus(),
+                    Monster(477).At(21, 22),
                     Monster(485).At(16, 16),
                     Monster(485).At(12, 17))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
@@ -79,7 +79,7 @@ public class TimeSpace77 : TimeSpaceScript
         path.Spawn(Npc(464).At(21, 26).Ally(), Npc(460).At(16, 27).Ally());
         path.Spawn(
             Monster(485).At(29, 20),
-            Monster(485).At(21, 19).Bonus(),
+            Monster(485).At(21, 19),
             Monster(485).At(14, 21));
         path.OnKills(1, r => r.Spawn(Monster(486).At(25, 15)))
             .OnKills(4, r => r.Spawn(Monster(486).At(18, 15)))
@@ -97,7 +97,7 @@ public class TimeSpace77 : TimeSpaceScript
                 .Spawn(
                     Monster(477).At(22, 20),
                     Monster(485).At(17, 14),
-                    Monster(485).At(11, 17).Bonus())
+                    Monster(485).At(11, 17))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(thirdFightDoors)
@@ -117,7 +117,7 @@ public class TimeSpace77 : TimeSpaceScript
         lastRoom.OnEnter(r => r.Dialog(7163))
             .OnDialogClosed(7163, r => r
                 .Spawn(
-                    Monster(477).At(51, 45).Bonus(),
+                    Monster(477).At(51, 45),
                     Monster(485).At(47, 44),
                     Monster(485).At(45, 49))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))

@@ -34,12 +34,12 @@ public class TimeSpace44 : TimeSpaceScript
 
         firstHall.Connect(new(46, 18), secondHall, new(2, 20), locked: false);
         firstHall.Spawn(
-            Monster(154).At(35, 18).Bonus(),
+            Monster(154).At(35, 18),
             Monster(154).At(30, 14),
             Monster(154).At(28, 24),
             Monster(154).At(26, 19),
             Monster(154).At(26, 15),
-            Monster(154).At(24, 23).Bonus(),
+            Monster(154).At(24, 23),
             Monster(154).At(22, 13),
             Monster(154).At(19, 14),
             Monster(154).At(14, 22),
@@ -49,9 +49,9 @@ public class TimeSpace44 : TimeSpaceScript
         var (_, firstBattleWest) = secondHall.Connect(new(46, 18), firstBattle, new(2, 20), locked: false, backLocked: true);
         secondHall.Spawn(
             Monster(154).At(35, 19),
-            Monster(154).At(32, 24).Bonus(),
+            Monster(154).At(32, 24),
             Monster(154).At(32, 14),
-            Monster(154).At(26, 26).Bonus(),
+            Monster(154).At(26, 26),
             Monster(154).At(26, 15),
             Monster(154).At(20, 14),
             Monster(154).At(19, 23),
@@ -61,16 +61,16 @@ public class TimeSpace44 : TimeSpaceScript
 
         var (firstBattleEast, _) = firstBattle.Connect(new(46, 18), eastHall, new(2, 20), backLocked: false);
         firstBattle.Spawn(
-            Monster(154).At(37, 21).Bonus(),
+            Monster(154).At(37, 21),
             Monster(154).At(34, 13),
             Monster(154).At(30, 26),
             Monster(154).At(28, 13),
-            Monster(154).At(25, 23).Bonus());
-        firstBattle.OnKills(5, r => r.Spawn(Monster(80).At(20, 13).Bonus(), Monster(71).At(22, 15)))
-            .OnKills(6, r => r.Spawn(Monster(71).At(16, 14), Monster(92).At(19, 24).Bonus()))
-            .OnKills(7, r => r.Spawn(Monster(80).At(15, 15).Bonus()))
-            .OnKills(9, r => r.Spawn(Monster(92).At(12, 17), Monster(80).At(13, 13).Bonus()))
-            .OnKills(10, r => r.Spawn(Monster(71).At(24, 14).Bonus()));
+            Monster(154).At(25, 23));
+        firstBattle.OnKills(5, r => r.Spawn(Monster(80).At(20, 13), Monster(71).At(22, 15)))
+            .OnKills(6, r => r.Spawn(Monster(71).At(16, 14), Monster(92).At(19, 24)))
+            .OnKills(7, r => r.Spawn(Monster(80).At(15, 15)))
+            .OnKills(9, r => r.Spawn(Monster(92).At(12, 17), Monster(80).At(13, 13)))
+            .OnKills(10, r => r.Spawn(Monster(71).At(24, 14)));
         firstBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(firstBattleEast, firstBattleWest)
@@ -80,32 +80,32 @@ public class TimeSpace44 : TimeSpaceScript
         eastHall.Connect(new(24, 36), firstStair, new(24, 3), locked: false);
         eastHall.Spawn(
             Monster(154).At(36, 16),
-            Monster(154).At(32, 23).Bonus(),
+            Monster(154).At(32, 23),
             Monster(154).At(31, 12),
             Monster(154).At(24, 21),
             Monster(154).At(24, 13),
             Monster(154).At(18, 24),
-            Monster(154).At(12, 14).Bonus());
+            Monster(154).At(12, 14));
 
         var (_, secondBattleNorth) = firstStair.Connect(new(24, 36), secondBattle, new(24, 3), locked: false, backLocked: true);
         firstStair.Spawn(
-            Monster(154).At(32, 23).Bonus(),
+            Monster(154).At(32, 23),
             Monster(154).At(27, 13),
             Monster(154).At(26, 24),
-            Monster(154).At(26, 17).Bonus(),
+            Monster(154).At(26, 17),
             Monster(154).At(22, 24),
             Monster(154).At(21, 13));
 
         var (secondBattleSouth, _) = secondBattle.Connect(new(24, 36), southEastHall, new(24, 3), backLocked: false);
         secondBattle.Spawn(
-            Monster(154).At(35, 21).Bonus(),
+            Monster(154).At(35, 21),
             Monster(154).At(33, 23),
             Monster(154).At(29, 24),
             Monster(89).At(24, 19));
-        secondBattle.OnKills(1, r => r.Spawn(Monster(154).At(16, 24).Bonus()))
+        secondBattle.OnKills(1, r => r.Spawn(Monster(154).At(16, 24)))
             .OnKills(2, r => r.Spawn(Monster(154).At(17, 12)))
             .OnKills(5, r => r.Spawn(Monster(80).At(24, 13), Monster(71).At(24, 14)))
-            .OnKills(7, r => r.Spawn(Monster(92).At(12, 17).Bonus(), Monster(80).At(15, 15).Bonus()))
+            .OnKills(7, r => r.Spawn(Monster(92).At(12, 17), Monster(80).At(15, 15)))
             .OnKills(8, r => r.Spawn(Monster(71).At(16, 14)))
             .OnKills(10, r => r.Spawn(Monster(92).At(19, 24), Monster(80).At(20, 13)))
             .OnKills(11, r => r.Spawn(Monster(89).At(21, 23)))
@@ -118,30 +118,30 @@ public class TimeSpace44 : TimeSpaceScript
 
         southEastHall.Connect(new(2, 20), southHall, new(46, 18), locked: false);
         southEastHall.Spawn(
-            Monster(154).At(36, 19).Bonus(),
+            Monster(154).At(36, 19),
             Monster(154).At(32, 15),
             Monster(154).At(26, 25),
             Monster(154).At(25, 9),
-            Monster(154).At(23, 18).Bonus(),
+            Monster(154).At(23, 18),
             Monster(154).At(17, 14),
-            Monster(154).At(15, 25).Bonus(),
-            Monster(154).At(13, 19).Bonus());
+            Monster(154).At(15, 25),
+            Monster(154).At(13, 19));
 
         var (_, thirdBattleEast) = southHall.Connect(new(2, 20), thirdBattle, new(46, 18), locked: false, backLocked: true);
         southHall.Spawn(
             Monster(154).At(34, 19),
-            Monster(154).At(34, 13).Bonus(),
+            Monster(154).At(34, 13),
             Monster(154).At(30, 23),
             Monster(154).At(27, 23),
             Monster(154).At(25, 19),
             Monster(154).At(22, 13),
-            Monster(154).At(13, 18).Bonus(),
+            Monster(154).At(13, 18),
             Monster(154).At(12, 15));
 
         var (thirdBattleWest, _) = thirdBattle.Connect(new(2, 20), southWestHall, new(46, 18), backLocked: false);
-        thirdBattle.Spawn(Monster(71).At(22, 15).Bonus(), Monster(89).At(21, 24).Bonus());
+        thirdBattle.Spawn(Monster(71).At(22, 15), Monster(89).At(21, 24));
         thirdBattle.OnKills(1, r => r.Spawn(Monster(154).At(17, 14)))
-            .OnKills(2, r => r.Spawn(Monster(154).At(16, 24).Bonus()));
+            .OnKills(2, r => r.Spawn(Monster(154).At(16, 24)));
         thirdBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(thirdBattleEast, thirdBattleWest)
@@ -153,11 +153,11 @@ public class TimeSpace44 : TimeSpaceScript
             Monster(154).At(38, 18),
             Monster(154).At(30, 12),
             Monster(154).At(28, 23),
-            Monster(154).At(24, 17).Bonus(),
+            Monster(154).At(24, 17),
             Monster(154).At(22, 15),
             Monster(154).At(22, 22),
-            Monster(154).At(18, 26).Bonus(),
-            Monster(154).At(12, 17).Bonus());
+            Monster(154).At(18, 26),
+            Monster(154).At(12, 17));
         southWestHall.Spawn(Item(1042).At(36, 20), Item(1042).At(36, 19));
 
         var (firstHoldoutNorth, _) = firstHoldout.Connect(new(24, 3), westHall, new(24, 36), backLocked: false);
@@ -175,13 +175,13 @@ public class TimeSpace44 : TimeSpaceScript
 
         var (_, secondHoldoutWest) = westHall.Connect(new(46, 18), secondHoldout, new(2, 20), locked: false, backLocked: true);
         westHall.Spawn(
-            Monster(154).At(37, 21).Bonus(),
-            Monster(154).At(27, 24).Bonus(),
+            Monster(154).At(37, 21),
+            Monster(154).At(27, 24),
             Monster(154).At(25, 18),
             Monster(154).At(23, 20),
             Monster(154).At(19, 25),
             Monster(154).At(18, 14),
-            Monster(154).At(12, 17).Bonus());
+            Monster(154).At(12, 17));
 
         var (secondHoldoutEast, lastBattleWest) = secondHoldout.Connect(new(46, 18), lastBattle, new(2, 20));
         secondHoldout.OnEnter(r => r
@@ -202,10 +202,10 @@ public class TimeSpace44 : TimeSpaceScript
                 .Spawn(
                     Monster(154).At(36, 19),
                     Monster(154).At(33, 24),
-                    Monster(154).At(32, 14).Bonus(),
+                    Monster(154).At(32, 14),
                     Monster(154).At(27, 24),
                     Monster(155).At(24, 21),
-                    Monster(155).At(24, 16).Bonus(),
+                    Monster(155).At(24, 16),
                     Monster(154).At(22, 14),
                     Monster(154).At(18, 25),
                     Monster(154).At(14, 21),
@@ -225,7 +225,7 @@ public class TimeSpace44 : TimeSpaceScript
                     Monster(154).At(33, 24),
                     Monster(154).At(29, 13),
                     Monster(154).At(27, 24),
-                    Monster(154).At(25, 15).Bonus(),
+                    Monster(154).At(25, 15),
                     Monster(154).At(24, 21),
                     Monster(154).At(24, 18),
                     Monster(154).At(23, 24),

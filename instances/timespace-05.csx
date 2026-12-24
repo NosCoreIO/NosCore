@@ -32,7 +32,7 @@ public class TimeSpace5 : TimeSpaceScript
         room2.OnEnter(r => r.Dialog(6020));
 
         room3.Spawn(Monster(129).At(10, 17), Monster(129).At(10, 12));
-        room3.OnKills(1, r => r.Spawn(Monster(129).At(14, 9).Bonus()))
+        room3.OnKills(1, r => r.Spawn(Monster(129).At(14, 9)))
             .OnKills(3, r => r.Spawn(Monster(55).At(20, 14)))
             .OnKills(4, r => r.Spawn(Monster(55).At(13, 13)));
         room3.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_WATCH_OUT_ENEMIES))
@@ -45,7 +45,7 @@ public class TimeSpace5 : TimeSpaceScript
         room4.OnEnter(r => r.Dialog(6021));
 
         room5.ClearedAfter(1, 270);
-        room5.Spawn(Monster(55).At(13, 21), Monster(270).At(17, 16).FallsAt(50).Bonus());
+        room5.Spawn(Monster(55).At(13, 21), Monster(270).At(17, 16).FallsAt(50));
         room5.OnKills(1, r => r.Spawn(Monster(55).At(13, 16), Monster(55).At(18, 20)));
         room5.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_BOSS_APPROACHING))
             .OnCleared(r => r
@@ -61,7 +61,7 @@ public class TimeSpace5 : TimeSpaceScript
                 .Spawn(
                     Monster(55).At(22, 22),
                     Monster(55).At(20, 14),
-                    Monster(270).At(17, 14).Bonus())
+                    Monster(270).At(17, 14))
                 .Objective(LanguageKey.TIMESPACE_GOAL_BOSS_APPEARED))
             .OnCleared(r => r
                 .Dismiss()

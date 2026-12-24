@@ -73,7 +73,7 @@ public class TimeSpace631 : TimeSpaceScript
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
         southRoom.Spawn(
-            Monster(147).At(16, 12).Bonus(),
+            Monster(147).At(16, 12),
             Monster(147).At(12, 9),
             Monster(147).At(9, 7))
             .OnCleared(r => r
@@ -86,7 +86,7 @@ public class TimeSpace631 : TimeSpaceScript
 
         lowerRoom.Spawn(
             Monster(150).At(13, 22),
-            Monster(153).At(12, 11).Bonus(),
+            Monster(153).At(12, 11),
             Monster(150).At(11, 22));
         lowerRoom.OnKills(2, r => r.Spawn(Monster(147).At(6, 8), Monster(147).At(6, 11), Monster(147).At(6, 14)))
             .OnKills(5, r => r.Spawn(Monster(147).At(18, 8), Monster(147).At(18, 13), Monster(147).At(19, 11)));
@@ -95,7 +95,7 @@ public class TimeSpace631 : TimeSpaceScript
         leverRoom.Spawn(
             Monster(153).At(21, 16),
             Monster(153).At(17, 17),
-            Monster(153).At(7, 8).Bonus(),
+            Monster(153).At(7, 8),
             Monster(153).At(8, 5));
         leverRoom.OnKills(1, r => r.Spawn(Monster(149).At(15, 5)))
             .OnKills(2, r => r.Spawn(Monster(149).At(18, 7)))
@@ -113,7 +113,7 @@ public class TimeSpace631 : TimeSpaceScript
             Monster(147).At(15, 12),
             Monster(147).At(15, 11),
             Monster(147).At(10, 12),
-            Monster(147).At(10, 11).Bonus())
+            Monster(147).At(10, 11))
             .OnCleared(r => r
             .Unlock(westRoomToWestCrossing)
             .Say(Game18NConstString.ADoorHasOpened)
@@ -174,7 +174,7 @@ public class TimeSpace631 : TimeSpaceScript
                 .StopRoomClock()));
 
         northEastRoom.Spawn(
-            Monster(150).At(6, 15).Bonus(),
+            Monster(150).At(6, 15),
             Monster(147).At(5, 9),
             Monster(147).At(5, 11),
             Monster(147).At(11, 19))
@@ -187,7 +187,7 @@ public class TimeSpace631 : TimeSpaceScript
 
         northRoom.Spawn(
             Monster(147).At(17, 16),
-            Monster(150).At(13, 1).Bonus(),
+            Monster(150).At(13, 1),
             Monster(150).At(10, 1),
             Monster(147).At(6, 14));
         northRoom.OnKills(2, r => r.Spawn(Monster(153).At(12, 6), Monster(153).At(16, 4)))

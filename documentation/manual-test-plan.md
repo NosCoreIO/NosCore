@@ -7720,6 +7720,10 @@ each flashing (the marked monster) while it is the one to kill. Kill nothing bef
       three monsters stand at once, one of them flashing, kill the flashing one first and wait for
       another to start flashing. Then kill one that is not flashing: it adds only 1 to 4. The one now
       flashing then adds 6 to 9, not 11 to 14, so the run of marked kills started over
+- [ ] Every room with monsters has one of them flashing, also in a time-space such as `timespace-01`, and it
+      is not always the same one from run to run
+- [ ] In `timespace-11`, the room with the red clock: nothing flashes while the clock runs, emptying the
+      room of a wave adds no 50, and the 50 comes once, as the clock runs out
 - [ ] The Mission Clear window counts up to the clear's points: the running score shown when the
       run ended, plus 30% of it (rounded down) for the "Perfect" stamp on monsters, 10% for the one on
       rooms and 30% for the one on NPCs, plus 5 for each whole percent of the clock left when the run

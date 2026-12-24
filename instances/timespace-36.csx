@@ -37,19 +37,19 @@ public class TimeSpace36 : TimeSpaceScript
         firstPass.Spawn(
             Monster(67).At(14, 26),
             Monster(61).At(12, 16),
-            Monster(61).At(11, 9).Bonus());
+            Monster(61).At(11, 9));
         firstPass.OnKills(1, r => r.Spawn(Monster(61).At(18, 14)))
             .OnKills(2, r => r.Spawn(Monster(61).At(17, 17)))
             .OnKills(3, r => r.Spawn(Monster(67).At(7, 16)))
-            .OnKills(5, r => r.Spawn(Monster(67).At(19, 9).Bonus(), Monster(67).At(22, 15).Bonus()));
+            .OnKills(5, r => r.Spawn(Monster(67).At(19, 9), Monster(67).At(22, 15)));
 
         var (firstBattleNorth, _) = firstBattle.Connect(new(14, 1), secondPass, new(14, 28), backLocked: false);
         firstBattle.Spawn(Npc(116).At(19, 21).Ally(), Npc(122).At(14, 19).Ally(), Npc(122).At(10, 19).Ally());
-        firstBattle.Spawn(Monster(149).At(22, 15), Monster(149).At(12, 10).Bonus());
-        firstBattle.OnKills(2, r => r.Spawn(Monster(152).At(8, 16), Monster(149).At(17, 10).Bonus()))
-            .OnKills(3, r => r.Spawn(Monster(152).At(15, 17).Bonus()))
-            .OnKills(4, r => r.Spawn(Monster(152).At(21, 19).Bonus()))
-            .OnKills(5, r => r.Spawn(Monster(152).At(7, 12).Bonus()));
+        firstBattle.Spawn(Monster(149).At(22, 15), Monster(149).At(12, 10));
+        firstBattle.OnKills(2, r => r.Spawn(Monster(152).At(8, 16), Monster(149).At(17, 10)))
+            .OnKills(3, r => r.Spawn(Monster(152).At(15, 17)))
+            .OnKills(4, r => r.Spawn(Monster(152).At(21, 19)))
+            .OnKills(5, r => r.Spawn(Monster(152).At(7, 12)));
         firstBattle.OnEnter(r => r.Dialog(6151).Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(firstBattleNorth, firstBattleEast)
@@ -57,20 +57,20 @@ public class TimeSpace36 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(150)));
 
         var (_, secondBattleSouth) = secondPass.Connect(new(14, 1), secondBattle, new(14, 28), locked: false, backLocked: true);
-        secondPass.Spawn(Monster(67).At(20, 16), Monster(67).At(19, 9).Bonus());
+        secondPass.Spawn(Monster(67).At(20, 16), Monster(67).At(19, 9));
         secondPass.OnKills(1, r => r.Spawn(Monster(61).At(18, 14)))
             .OnKills(2, r => r.Spawn(Monster(61).At(17, 17)))
-            .OnKills(3, r => r.Spawn(Monster(67).At(7, 16).Bonus()));
+            .OnKills(3, r => r.Spawn(Monster(67).At(7, 16)));
 
         var (secondBattleEast, _) = secondBattle.Connect(new(28, 15), firstCamp, new(1, 15), backLocked: false);
         secondBattle.Spawn(Npc(116).At(19, 21).Ally(), Npc(122).At(15, 19).Ally(), Npc(122).At(10, 19).Ally(),
             Npc(116).At(5, 18).Ally());
-        secondBattle.Spawn(Monster(149).At(22, 15).Bonus(), Monster(149).At(12, 10));
-        secondBattle.OnKills(2, r => r.Spawn(Monster(152).At(8, 16).Bonus(), Monster(149).At(17, 10).Bonus()))
+        secondBattle.Spawn(Monster(149).At(22, 15), Monster(149).At(12, 10));
+        secondBattle.OnKills(2, r => r.Spawn(Monster(152).At(8, 16), Monster(149).At(17, 10)))
             .OnKills(3, r => r.Spawn(Monster(152).At(17, 15)))
             .OnKills(4, r => r.Spawn(Monster(152).At(21, 19)))
-            .OnKills(5, r => r.Spawn(Monster(152).At(7, 12).Bonus()))
-            .OnKills(7, r => r.Spawn(Monster(146).At(10, 13).Bonus(), Monster(146).At(20, 13).Bonus()));
+            .OnKills(5, r => r.Spawn(Monster(152).At(7, 12)))
+            .OnKills(7, r => r.Spawn(Monster(146).At(10, 13), Monster(146).At(20, 13)));
         secondBattle.OnEnter(r => r.Dialog(6151).Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(secondBattleEast, secondBattleSouth)
@@ -88,10 +88,10 @@ public class TimeSpace36 : TimeSpaceScript
             Npc(122).At(10, 19).Ally(),
             Npc(116).At(6, 19).Ally());
         thirdBattle.Spawn(
-            Monster(149).At(22, 15).Bonus(),
-            Monster(149).At(12, 10).Bonus(),
+            Monster(149).At(22, 15),
+            Monster(149).At(12, 10),
             Monster(149).At(4, 14));
-        thirdBattle.OnKills(2, r => r.Spawn(Monster(152).At(8, 16), Monster(149).At(17, 10).Bonus()))
+        thirdBattle.OnKills(2, r => r.Spawn(Monster(152).At(8, 16), Monster(149).At(17, 10)))
             .OnKills(3, r => r.Spawn(Monster(152).At(17, 15), Monster(149).At(24, 13)))
             .OnKills(4, r => r.Spawn(Monster(152).At(21, 19)))
             .OnKills(6, r => r.Spawn(Monster(146).At(10, 13), Monster(146).At(20, 13)));
@@ -103,22 +103,22 @@ public class TimeSpace36 : TimeSpaceScript
 
         var (_, fourthBattleWest) = thirdPass.Connect(new(28, 15), fourthBattle, new(1, 15), locked: false, backLocked: true);
         thirdPass.Spawn(
-            Monster(67).At(15, 27).Bonus(),
+            Monster(67).At(15, 27),
             Monster(61).At(10, 16),
-            Monster(61).At(13, 9).Bonus());
-        thirdPass.OnKills(1, r => r.Spawn(Monster(61).At(18, 14).Bonus()))
+            Monster(61).At(13, 9));
+        thirdPass.OnKills(1, r => r.Spawn(Monster(61).At(18, 14)))
             .OnKills(2, r => r.Spawn(Monster(61).At(17, 17)))
             .OnKills(3, r => r.Spawn(Monster(67).At(7, 16)))
-            .OnKills(5, r => r.Spawn(Monster(67).At(19, 9).Bonus(), Monster(67).At(22, 15)));
+            .OnKills(5, r => r.Spawn(Monster(67).At(19, 9), Monster(67).At(22, 15)));
 
         var (fourthBattleNorth, _) = fourthBattle.Connect(new(15, 1), fourthPass, new(14, 28), backLocked: false);
         fourthBattle.Spawn(Npc(122).At(17, 19).Ally(), Npc(122).At(14, 19).Ally(), Npc(122).At(10, 19).Ally(),
             Npc(116).At(6, 19).Ally());
-        fourthBattle.Spawn(Monster(149).At(12, 10).Bonus(), Monster(149).At(4, 14));
-        fourthBattle.OnKills(2, r => r.Spawn(Monster(152).At(8, 16), Monster(149).At(22, 15).Bonus()))
+        fourthBattle.Spawn(Monster(149).At(12, 10), Monster(149).At(4, 14));
+        fourthBattle.OnKills(2, r => r.Spawn(Monster(152).At(8, 16), Monster(149).At(22, 15)))
             .OnKills(3, r => r.Spawn(Monster(152).At(15, 17), Monster(149).At(17, 10)))
-            .OnKills(4, r => r.Spawn(Monster(152).At(21, 19).Bonus()))
-            .OnKills(5, r => r.Spawn(Monster(149).At(24, 13).Bonus()));
+            .OnKills(4, r => r.Spawn(Monster(152).At(21, 19)))
+            .OnKills(5, r => r.Spawn(Monster(149).At(24, 13)));
         fourthBattle.OnEnter(r => r.Dialog(6151).Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(fourthBattleNorth, fourthBattleWest)
@@ -130,11 +130,11 @@ public class TimeSpace36 : TimeSpaceScript
             Monster(67).At(15, 27),
             Monster(142).At(16, 20),
             Monster(61).At(12, 15),
-            Monster(61).At(12, 11).Bonus());
+            Monster(61).At(12, 11));
         fourthPass.OnKills(1, r => r.Spawn(Monster(61).At(18, 14)))
             .OnKills(2, r => r.Spawn(Monster(61).At(17, 17)))
             .OnKills(3, r => r.Spawn(Monster(67).At(7, 16)))
-            .OnKills(5, r => r.Spawn(Monster(67).At(19, 9).Bonus(), Monster(67).At(22, 15).Bonus()))
+            .OnKills(5, r => r.Spawn(Monster(67).At(19, 9), Monster(67).At(22, 15)))
             .OnKills(6, r => r.Spawn(Monster(142).At(15, 13)))
             .OnKills(7, r => r.Spawn(Monster(142).At(7, 12)));
 
@@ -148,7 +148,7 @@ public class TimeSpace36 : TimeSpaceScript
         fifthBattle.Spawn(
             Monster(149).At(22, 15),
             Monster(149).At(12, 10),
-            Monster(149).At(4, 14).Bonus());
+            Monster(149).At(4, 14));
         fifthBattle.OnKills(2, r => r.Spawn(Monster(152).At(8, 16), Monster(149).At(17, 10)))
             .OnKills(3, r => r.Spawn(Monster(152).At(15, 17), Monster(149).At(24, 13)))
             .OnKills(4, r => r.Spawn(Monster(152).At(21, 19)))
@@ -167,29 +167,29 @@ public class TimeSpace36 : TimeSpaceScript
         fifthPass.Spawn(
             Monster(67).At(14, 26),
             Monster(61).At(11, 15),
-            Monster(61).At(9, 9).Bonus());
+            Monster(61).At(9, 9));
         fifthPass.OnKills(1, r => r.Spawn(Monster(61).At(18, 14)))
             .OnKills(2, r => r.Spawn(Monster(61).At(17, 17)))
-            .OnKills(3, r => r.Spawn(Monster(67).At(7, 16).Bonus()))
-            .OnKills(5, r => r.Spawn(Monster(67).At(19, 9).Bonus(), Monster(67).At(22, 15).Bonus()));
+            .OnKills(3, r => r.Spawn(Monster(67).At(7, 16)))
+            .OnKills(5, r => r.Spawn(Monster(67).At(19, 9), Monster(67).At(22, 15)));
 
         var exit = lastStand.Exit(new(14, 1));
         lastStand.Spawn(Npc(122).At(20, 21).Ally(), Npc(122).At(14, 22).Ally(), Npc(329).At(14, 20).Ally(),
             Npc(122).At(8, 21).Ally());
         lastStand.OnEnter(r => r.Dialog(6154))
             .OnDialogClosed(6154, r => r.Spawn(
-                Monster(149).At(22, 15).Bonus(),
+                Monster(149).At(22, 15),
                 Monster(149).At(12, 10),
-                Monster(149).At(4, 14).Bonus()))
+                Monster(149).At(4, 14)))
             .OnCleared(r => r
                 .Unlock(exit)
                 .OpenDoor(lastStandSouth)
                 .Dialog(6155));
-        lastStand.OnKills(2, r => r.Spawn(Monster(152).At(8, 16), Monster(149).At(17, 10).Bonus()))
-            .OnKills(3, r => r.Spawn(Monster(152).At(16, 15), Monster(149).At(24, 13).Bonus()))
+        lastStand.OnKills(2, r => r.Spawn(Monster(152).At(8, 16), Monster(149).At(17, 10)))
+            .OnKills(3, r => r.Spawn(Monster(152).At(16, 15), Monster(149).At(24, 13)))
             .OnKills(4, r => r.Spawn(Monster(152).At(21, 19)))
-            .OnKills(5, r => r.Spawn(Monster(152).At(7, 12).Bonus()))
-            .OnKills(7, r => r.Spawn(Monster(146).At(10, 13), Monster(146).At(20, 13).Bonus()))
+            .OnKills(5, r => r.Spawn(Monster(152).At(7, 12)))
+            .OnKills(7, r => r.Spawn(Monster(146).At(10, 13), Monster(146).At(20, 13)))
             .OnKills(8, r => r.Spawn(Monster(149).At(11, 15)))
             .OnKills(9, r => r.Spawn(Monster(149).At(18, 15)));
     }

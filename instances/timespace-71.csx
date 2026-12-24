@@ -49,7 +49,7 @@ public class TimeSpace71 : TimeSpaceScript
                     Monster(377).At(9, 12),
                     Monster(377).At(31, 23),
                     Monster(377).At(29, 12),
-                    Monster(377).At(10, 16).Bonus(),
+                    Monster(377).At(10, 16),
                     Monster(377).At(10, 10),
                     Monster(377).At(15, 22),
                     Monster(377).At(19, 23),
@@ -74,7 +74,7 @@ public class TimeSpace71 : TimeSpaceScript
             Monster(377).At(32, 23),
             Monster(377).At(26, 18),
             Monster(377).At(25, 27),
-            Monster(377).At(32, 18).Bonus());
+            Monster(377).At(32, 18));
 
         var (westCrossingNorth, northHoldoutDoor) = westCrossing.Connect(new(20, 5), northHoldout, new(20, 35));
         var (westCrossingSouth, _) = westCrossing.Connect(new(20, 35), southDen, new(20, 5), backLocked: false);
@@ -82,7 +82,7 @@ public class TimeSpace71 : TimeSpaceScript
         westCrossing.OnEnter(r => r.Dialog(7130))
             .OnDialogClosed(7130, r => r
                 .Spawn(
-                    Monster(377).At(19, 18).Bonus(),
+                    Monster(377).At(19, 18),
                     Monster(377).At(25, 28),
                     Monster(377).At(13, 5),
                     Monster(377).At(31, 19),
@@ -107,7 +107,7 @@ public class TimeSpace71 : TimeSpaceScript
 
         // A second pack comes as the first one is down.
         westDen.Spawn(
-                Monster(377).At(26, 21).Bonus(),
+                Monster(377).At(26, 21),
                 Monster(377).At(30, 18),
                 Monster(377).At(22, 33),
                 Monster(377).At(22, 22),
@@ -171,7 +171,7 @@ public class TimeSpace71 : TimeSpaceScript
                     Monster(377).At(12, 32),
                     Monster(377).At(18, 5),
                     Monster(377).At(11, 32),
-                    Monster(377).At(34, 17).Bonus(),
+                    Monster(377).At(34, 17),
                     Monster(377).At(22, 8),
                     Monster(377).At(25, 10),
                     Monster(377).At(31, 28))
@@ -184,7 +184,7 @@ public class TimeSpace71 : TimeSpaceScript
                     Monster(377).At(21, 14),
                     Monster(377).At(29, 29),
                     Monster(377).At(15, 30),
-                    Monster(377).At(21, 15).Bonus(),
+                    Monster(377).At(21, 15),
                     Monster(377).At(24, 7),
                     Monster(377).At(11, 25),
                     Monster(377).At(14, 19),
@@ -210,7 +210,7 @@ public class TimeSpace71 : TimeSpaceScript
                     Monster(377).At(30, 24),
                     Monster(377).At(9, 27),
                     Monster(377).At(15, 5),
-                    Monster(377).At(34, 26).Bonus(),
+                    Monster(377).At(34, 26),
                     Monster(377).At(17, 26),
                     Monster(377).At(12, 29),
                     Monster(482).At(19, 19).OnDeath(d => d.Succeed()))

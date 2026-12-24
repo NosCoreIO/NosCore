@@ -63,7 +63,7 @@ public class TimeSpace520 : TimeSpaceScript
             Monster(137).At(13, 10),
             Monster(137).At(12, 22),
             Monster(59).At(10, 17),
-            Monster(59).At(6, 18).Bonus());
+            Monster(59).At(6, 18));
         room3.Lever(new(14, 15)).OnUse(r => r.OpenDoor(room3ToRoom4).Say(Game18NConstString.NewGoal));
 
         room4.Spawn(
@@ -75,7 +75,7 @@ public class TimeSpace520 : TimeSpaceScript
             Monster(141).At(10, 14),
             Monster(141).At(12, 11),
             Monster(67).At(8, 18),
-            Monster(67).At(8, 13).Bonus());
+            Monster(67).At(8, 13));
         var northSculpture = room4.Sculpture(new(15, 15), 1048, 1049).OnUse(r =>
         {
             r.Unlock(room4ToRoom3)
@@ -97,7 +97,7 @@ public class TimeSpace520 : TimeSpaceScript
             Monster(59).At(16, 18),
             Monster(59).At(12, 15),
             Monster(137).At(11, 9),
-            Monster(59).At(9, 17).Bonus(),
+            Monster(59).At(9, 17),
             Monster(137).At(7, 12));
         room5.Lever(new(16, 16)).OnUse(r => r.OpenDoor(room5ToRoom6).Say(Game18NConstString.NewGoal));
 
@@ -150,7 +150,7 @@ public class TimeSpace520 : TimeSpaceScript
 
         room9.Spawn(
             Monster(84).At(19, 13),
-            Monster(84).At(20, 16).Bonus(),
+            Monster(84).At(20, 16),
             Monster(138).At(20, 18),
             Monster(138).At(18, 13),
             Monster(138).At(16, 10),
@@ -169,7 +169,7 @@ public class TimeSpace520 : TimeSpaceScript
             Monster(23).At(18, 17),
             Monster(23).At(18, 13),
             Monster(23).At(14, 18),
-            Monster(23).At(13, 13).Bonus());
+            Monster(23).At(13, 13));
 
         room13.OnCleared(r => r
                 .OpenDoor(room13ToRoom12)
@@ -180,10 +180,10 @@ public class TimeSpace520 : TimeSpaceScript
             Monster(60).At(21, 12),
             Monster(60).At(17, 15),
             Monster(61).At(14, 15),
-            Monster(60).At(10, 16).Bonus(),
+            Monster(60).At(10, 16),
             Monster(60).At(8, 12),
             Monster(61).At(5, 17),
-            Monster(62).At(13, 12).Bonus());
+            Monster(62).At(13, 12));
         room14.ClearedAfter(1, 62);
         room14.OnCleared(r => r
                 .OpenDoor(room14ToRoom13)
@@ -212,7 +212,7 @@ public class TimeSpace520 : TimeSpaceScript
         room17.Spawn(
             Monster(67).At(21, 17),
             Monster(67).At(22, 11),
-            Monster(143).At(18, 14).Bonus(),
+            Monster(143).At(18, 14),
             Monster(67).At(17, 21),
             Monster(67).At(16, 11),
             Monster(143).At(15, 18),
@@ -227,7 +227,7 @@ public class TimeSpace520 : TimeSpaceScript
             .Unlock(room11ToRoom18));
 
         room18.Spawn(
-            Monster(61).At(21, 14).Bonus(),
+            Monster(61).At(21, 14),
             Monster(139).At(16, 16),
             Monster(61).At(14, 25),
             Monster(139).At(11, 16),

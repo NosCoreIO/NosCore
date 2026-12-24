@@ -33,7 +33,7 @@ public class TimeSpace17 : TimeSpaceScript
         var (crossroadsToYard, _) = crossroads.Connect(new(28, 15), yard, new(1, 15), backLocked: false);
         var (_, trainingToCrossroads) = crossroads.Connect(new(14, 28), training, new(14, 1), locked: false, backLocked: true);
 
-        training.Spawn(Monster(66).At(17, 13).Bonus(), Monster(66).At(9, 15));
+        training.Spawn(Monster(66).At(17, 13), Monster(66).At(9, 15));
         training.Spawn(Npc(318).At(11, 15));
         training.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_TOM_FIGHTS_MONSTERS))
             .OnCleared(r => r
@@ -46,10 +46,10 @@ public class TimeSpace17 : TimeSpaceScript
         var (_, firstDuelToYard) = yard.Connect(new(14, 1), firstDuel, new(14, 28), locked: false, backLocked: true);
         var (yardToGauntlet, _) = yard.Connect(new(29, 15), gauntlet, new(1, 15), backLocked: false);
         yard.Spawn(
-            Monster(58).At(25, 13).Bonus(),
-            Monster(58).At(20, 11).Bonus(),
+            Monster(58).At(25, 13),
+            Monster(58).At(20, 11),
             Monster(58).At(14, 8));
-        yard.OnKills(1, r => r.Spawn(Monster(58).At(6, 14).Bonus()))
+        yard.OnKills(1, r => r.Spawn(Monster(58).At(6, 14)))
             .OnKills(2, r => r.Spawn(Monster(58).At(12, 20)))
             .OnKills(4, r => r.Spawn(Monster(66).At(20, 17)))
             .OnKills(5, r => r.Spawn(Monster(66).At(11, 17), Monster(66).At(16, 13)));
@@ -67,7 +67,7 @@ public class TimeSpace17 : TimeSpaceScript
 
         gauntlet.Connect(new(14, 28), secondDuel, new(14, 1), locked: false);
         gauntlet.Spawn(
-            Monster(58).At(21, 13).Bonus(),
+            Monster(58).At(21, 13),
             Monster(58).At(15, 15),
             Monster(58).At(12, 19));
         gauntlet.OnKills(1, r => r.Spawn(Monster(58).At(7, 14), Monster(58).At(10, 10)))

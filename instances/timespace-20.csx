@@ -64,13 +64,13 @@ public class TimeSpace20 : TimeSpaceScript
 
         room7.OnEnter(r => r.Say(LanguageKey.TIMESPACE_TOP_DOOR_OPENED));
 
-        room8.Spawn(Monster(100).At(22, 17), Monster(100).At(22, 10).Bonus());
+        room8.Spawn(Monster(100).At(22, 17), Monster(100).At(22, 10));
         room8.OnKills(1, r => r.Spawn(Monster(100).At(9, 14)))
             .OnKills(2, r => r.Spawn(Monster(141).At(7, 18)))
             .OnKills(4, r => r.Spawn(Monster(141).At(14, 18)))
             .OnKills(5, r => r.Spawn(Monster(141).At(24, 18)))
             .OnKills(6, r => r.Spawn(Monster(141).At(17, 18)))
-            .OnKills(7, r => r.Spawn(Monster(65).At(16, 12).Bonus()));
+            .OnKills(7, r => r.Spawn(Monster(65).At(16, 12)));
         room8.Sculpture(new(17, 15), 1048, 1049).OnUse(r => r
             .Say(Game18NConstString.ObjectHasBeenMoved)
             .Say(Game18NConstString.NewGoal));
@@ -110,7 +110,7 @@ public class TimeSpace20 : TimeSpaceScript
             Monster(58).At(19, 13),
             Monster(58).At(18, 20),
             Monster(58).At(15, 19),
-            Monster(58).At(14, 11).Bonus(),
+            Monster(58).At(14, 11),
             Monster(58).At(11, 19),
             Monster(58).At(9, 11));
         room12.OnKills(5, r => r.Spawn(Monster(65).At(7, 15), Monster(65).At(12, 16)));
@@ -126,7 +126,7 @@ public class TimeSpace20 : TimeSpaceScript
         room13.Spawn(
             Monster(56).At(21, 16),
             Monster(56).At(15, 19),
-            Monster(56).At(10, 10).Bonus(),
+            Monster(56).At(10, 10),
             Monster(56).At(9, 13));
         room13.OnKills(3, r => r.Spawn(Monster(56).At(22, 13)))
             .OnKills(4, r => r.Spawn(Monster(56).At(4, 15)))
@@ -147,10 +147,10 @@ public class TimeSpace20 : TimeSpaceScript
             Monster(58).At(21, 20),
             Monster(58).At(19, 9),
             Monster(58).At(16, 22),
-            Monster(58).At(13, 22).Bonus(),
-            Monster(58).At(13, 9).Bonus());
+            Monster(58).At(13, 22),
+            Monster(58).At(13, 9));
         room14.OnKills(7, r => r.Spawn(Monster(141).At(8, 13), Monster(141).At(10, 7), Monster(141).At(10, 20)))
-            .OnKills(8, r => r.Spawn(Monster(59).At(17, 14).Bonus()));
+            .OnKills(8, r => r.Spawn(Monster(59).At(17, 14)));
         room14.Spawn(
             Npc(320).At(18, 17).Escort(),
             Npc(320).At(15, 11).Escort(),

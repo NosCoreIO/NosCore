@@ -95,19 +95,19 @@ public class TimeSpace54 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(122).At(14, 7)));
 
         Ambush(room2, 6270, Monster(119).At(21, 19), Monster(119).At(19, 12), Monster(116).At(17, 14),
-                Monster(119).At(16, 7), Monster(116).At(14, 9), Monster(315).At(14, 12).Bonus())
+                Monster(119).At(16, 7), Monster(116).At(14, 9), Monster(315).At(14, 12))
             .OnCleared(r => r
                 .OpenDoor(room2ToRoom1, room2ToRoom3)
                 .Say(LanguageKey.TIMESPACE_KENEL_WITHDREW));
 
-        Ambush(room4, 6271, Monster(119).At(21, 19), Monster(119).At(19, 12), Monster(116).At(17, 14).Bonus(),
+        Ambush(room4, 6271, Monster(119).At(21, 19), Monster(119).At(19, 12), Monster(116).At(17, 14),
                 Monster(119).At(16, 7), Monster(116).At(14, 9), Monster(315).At(14, 12))
             .OnCleared(r => r
                 .OpenDoor(room4ToRoom3, room4ToRoom6)
                 .AddTime(TimeSpan.FromSeconds(200))
                 .Say(LanguageKey.TIMESPACE_KENEL_DISAPPEARED));
 
-        Ambush(room9, 6272, Monster(119).At(21, 19), Monster(119).At(19, 12), Monster(116).At(17, 14).Bonus(),
+        Ambush(room9, 6272, Monster(119).At(21, 19), Monster(119).At(19, 12), Monster(116).At(17, 14),
                 Monster(119).At(16, 7), Monster(116).At(14, 9), Monster(315).At(14, 12))
             .OnCleared(r => r
                 .OpenDoor(room9ToRoom13, room9ToRoom8, room9ToRoom12, room9ToRoom10)
@@ -115,7 +115,7 @@ public class TimeSpace54 : TimeSpaceScript
                 .Say(LanguageKey.TIMESPACE_KENEL_DISAPPEARED));
 
         room13.OnEnter(r => r.Say(LanguageKey.TIMESPACE_DANGEROUS_PLACE_WE_ARE_LOST))
-            .Spawn(Monster(245).At(13, 18), Monster(236).At(14, 17), Monster(236).At(11, 19), Monster(236).At(5, 12).Bonus(),
+            .Spawn(Monster(245).At(13, 18), Monster(236).At(14, 17), Monster(236).At(11, 19), Monster(236).At(5, 12),
                 Monster(236).At(5, 12), Monster(245).At(8, 10))
             .OnKills(1, r => r.Spawn(Monster(236).At(15, 15)))
             .OnKills(2, r => r.Spawn(Monster(236).At(14, 13)))
@@ -129,7 +129,7 @@ public class TimeSpace54 : TimeSpaceScript
         room17.Spawn(Npc(247).At(19, 15).Ally(), Npc(247).At(19, 10).Ally(), Npc(335).At(18, 13).Ally())
             .OnEnter(r => r.Dialog(6274))
             .OnDialogClosed(6274, r => r.Spawn(
-                Monster(116).At(22, 10).Bonus(), Monster(116).At(18, 20), Monster(119).At(13, 10), Monster(315).At(14, 12)))
+                Monster(116).At(22, 10), Monster(116).At(18, 20), Monster(119).At(13, 10), Monster(315).At(14, 12)))
             .OnKills(1, r => r.Spawn(Monster(116).At(19, 6)))
             .OnKills(2, r => r.Spawn(Monster(116).At(21, 14), Monster(116).At(21, 18)))
             .OnKills(4, r => r.Spawn(Monster(122).At(12, 20)))

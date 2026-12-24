@@ -44,7 +44,7 @@ public class TimeSpace8 : TimeSpaceScript
                 .Spawn(
                     Monster(130).At(21, 9),
                     Monster(130).At(18, 18),
-                    Imp().At(19, 14).FallsAt(70).Bonus())
+                    Imp().At(19, 14).FallsAt(70))
                 .Objective(LanguageKey.TIMESPACE_GOAL_IMPS_ATTACK))
             .OnKills(2, r => r.Spawn(Monster(130).At(24, 15)))
             .OnCleared(r => r
@@ -78,7 +78,7 @@ public class TimeSpace8 : TimeSpaceScript
             .OnDialogClosed(6042, r => r
                 .Spawn(
                     Monster(98).At(11, 18),
-                    Imp().At(17, 14).FallsAt(40).Bonus())
+                    Imp().At(17, 14).FallsAt(40))
                 .Objective(LanguageKey.TIMESPACE_GOAL_IMPS_ATTACK))
             .OnKills(1, r => r.Spawn(Monster(130).At(23, 17)))
             .OnKills(2, r => r.Spawn(Monster(130).At(21, 12)))
@@ -96,7 +96,7 @@ public class TimeSpace8 : TimeSpaceScript
 
         var (guardToFourth, _) = guardRoom.Connect(new(28, 15), fourthNest, new(1, 15));
         guardRoom.Spawn(
-            Monster(63).At(8, 16).Bonus(),
+            Monster(63).At(8, 16),
             Imp().At(15, 14).FallsAt(30));
         guardRoom.ClearedAfter(1, SmallImp);
         guardRoom.Spawn(Npc(320).At(15, 7).Protected().Ally());
@@ -117,7 +117,7 @@ public class TimeSpace8 : TimeSpaceScript
             .OnDialogClosed(6048, r => r.Spawn(
                 Monster(129).At(15, 21),
                 Imp().At(19, 15),
-                Imp().At(19, 10).Bonus())
+                Imp().At(19, 10))
                 .Objective())
             .OnKills(1, r => r.Spawn(Monster(129).At(10, 15), Monster(129).At(16, 8)))
             .OnKills(2, r => r.Spawn(Monster(130).At(19, 7)))

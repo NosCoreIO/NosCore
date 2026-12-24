@@ -68,7 +68,7 @@ public class TimeSpace80 : TimeSpaceScript
 
         sandRoom.Spawn(
             Monster(1204).At(26, 18),
-            Monster(1204).At(17, 24).Bonus(),
+            Monster(1204).At(17, 24),
             Monster(1204).At(9, 28),
             Monster(1204).At(25, 12),
             Monster(1204).At(16, 18))
@@ -84,14 +84,14 @@ public class TimeSpace80 : TimeSpaceScript
                 Monster(1204).At(14, 22)));
 
         passage.Spawn(
-            Monster(1204).At(7, 14).Bonus(),
+            Monster(1204).At(7, 14),
             Monster(1204).At(24, 22),
             Monster(1204).At(21, 18),
             Monster(1204).At(6, 12),
             Monster(1204).At(20, 19));
 
         smogRoom.Spawn(
-            Monster(1204).At(12, 6).Bonus(),
+            Monster(1204).At(12, 6),
             Monster(1204).At(10, 24),
             Monster(1204).At(9, 12))
             .Spawn(Npc(2007).At(20, 20), Npc(2007).At(17, 15), Npc(2007).At(12, 17))
@@ -103,7 +103,7 @@ public class TimeSpace80 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(1206).At(15, 22), Monster(1207).At(20, 24)));
 
         spiritHall.Spawn(
-            Monster(1207).At(20, 20).Bonus(),
+            Monster(1207).At(20, 20),
             Monster(1204).At(13, 19),
             Monster(1204).At(16, 14),
             Monster(1204).At(16, 11))
@@ -114,13 +114,13 @@ public class TimeSpace80 : TimeSpaceScript
             .Unlock(spiritHallToSmogRoom));
 
         spiritRoom.Spawn(
-            Monster(1206).At(18, 27).Bonus(),
-            Monster(1205).At(15, 28).Bonus(),
+            Monster(1206).At(18, 27),
+            Monster(1205).At(15, 28),
             Monster(1205).At(27, 14))
             .Spawn(Npc(2007).At(25, 23), Npc(2007).At(21, 16), Npc(2007).At(21, 11), Npc(2007).At(19, 25), Npc(2007).At(17, 13), Npc(2007).At(16, 21), Npc(2007).At(12, 20), Npc(2007).At(10, 10));
 
         spiritCorridor.Spawn(
-            Monster(1207).At(16, 14).Bonus(),
+            Monster(1207).At(16, 14),
             Monster(1207).At(22, 20))
             .Spawn(Npc(2007).At(24, 14), Npc(2007).At(23, 20), Npc(2007).At(21, 25), Npc(2007).At(20, 16), Npc(2007).At(17, 24), Npc(2007).At(17, 19), Npc(2007).At(17, 13), Npc(2007).At(17, 10), Npc(2007).At(14, 18), Npc(2007).At(14, 13), Npc(2007).At(12, 18));
 
@@ -129,18 +129,18 @@ public class TimeSpace80 : TimeSpaceScript
 
         northSpirits.Spawn(
             Monster(1207).At(21, 6),
-            Monster(1204).At(13, 10).Bonus(),
+            Monster(1204).At(13, 10),
             Monster(1207).At(8, 6))
             .Spawn(Npc(2007).At(20, 21), Npc(2007).At(19, 10), Npc(2007).At(16, 15), Npc(2007).At(14, 21));
 
         lastCorridor.Spawn(
             Monster(1204).At(26, 6),
-            Monster(1204).At(20, 12).Bonus(),
+            Monster(1204).At(20, 12),
             Monster(1204).At(12, 17))
             .Spawn(Npc(2007).At(22, 23), Npc(2007).At(21, 19), Npc(2007).At(19, 14), Npc(2007).At(17, 24), Npc(2007).At(16, 10), Npc(2007).At(15, 17), Npc(2007).At(12, 22));
 
         temple.Spawn(
-            Monster(1204).At(15, 15).Bonus(),
+            Monster(1204).At(15, 15),
             Monster(1185).At(13, 8),
             Monster(1185).At(28, 23),
             Monster(1184).At(25, 23),
@@ -156,7 +156,7 @@ public class TimeSpace80 : TimeSpaceScript
             .OnKills(6, r => r.Spawn(Monster(1185).At(25, 19)));
 
         westHall.Spawn(
-            Monster(1207).At(15, 19).Bonus(),
+            Monster(1207).At(15, 19),
             Monster(1205).At(18, 14),
             Monster(1206).At(15, 18),
             Monster(1204).At(9, 9))
@@ -166,9 +166,9 @@ public class TimeSpace80 : TimeSpaceScript
             Monster(1185).At(27, 19),
             Monster(1185).At(21, 9),
             Monster(1184).At(24, 9),
-            Monster(1184).At(6, 17).Bonus(),
+            Monster(1184).At(6, 17),
             Monster(1184).At(27, 10),
-            Monster(1908).At(15, 14).Bonus())
+            Monster(1908).At(15, 14))
             .OnEnter(r => r.Dialog(9479))
             .OnCleared(r => r
             .Unlock(travellerRoomToWestHall)
@@ -184,7 +184,7 @@ public class TimeSpace80 : TimeSpaceScript
 
         exitRoom.Spawn(
             Monster(1184).At(19, 12),
-            Monster(1185).At(12, 13).Bonus(),
+            Monster(1185).At(12, 13),
             Monster(1185).At(19, 12),
             Monster(1185).At(10, 10),
             Monster(1184).At(20, 22),

@@ -42,14 +42,14 @@ public class TimeSpace7 : TimeSpaceScript
 
         room2.OnEnter(r => r.Dialog(6030));
 
-        room3.Spawn(Monster(63).At(8, 10).Bonus(), Monster(98).At(7, 16));
+        room3.Spawn(Monster(63).At(8, 10), Monster(98).At(7, 16));
         room3.OnKills(1, r => r.Spawn(Monster(63).At(18, 11)))
             .OnKills(2, r => r.Spawn(Monster(98).At(18, 18)))
             .OnKills(3, r => r.Spawn(Monster(98).At(22, 15)));
 
         room4.Spawn(
             Monster(55).At(14, 8),
-            Monster(55).At(10, 19).Bonus(),
+            Monster(55).At(10, 19),
             Monster(55).At(10, 9),
             Monster(55).At(4, 17));
         room4.OnKills(1, r => r.Spawn(Monster(55).At(20, 19)))
@@ -57,7 +57,7 @@ public class TimeSpace7 : TimeSpaceScript
 
         room5.Spawn(Monster(27).At(12, 16));
         room5.OnKills(1, r => r.Spawn(Monster(63).At(10, 13)))
-            .OnKills(2, r => r.Spawn(Monster(63).At(18, 14).Bonus()))
+            .OnKills(2, r => r.Spawn(Monster(63).At(18, 14)))
             .OnKills(3, r => r.Spawn(Monster(63).At(22, 12)));
 
         room6.OnEnter(r => r.Say(Game18NConstString.NewGoal).Dialog(6031));

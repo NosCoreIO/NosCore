@@ -79,23 +79,23 @@ public class TimeSpace45 : TimeSpaceScript
         }
 
         Arena(room3, 6225, room3ToRoom2, room3ToRoom4, false,
-            Monster(154).At(33, 25).Bonus(), Monster(154).At(26, 9), Monster(154).At(22, 6), Monster(155).At(19, 29));
+            Monster(154).At(33, 25), Monster(154).At(26, 9), Monster(154).At(22, 6), Monster(155).At(19, 29));
 
         Arena(room4, 6226, room4ToRoom3, room4ToRoom5, false,
             Monster(154).At(33, 25), Monster(154).At(26, 9), Monster(154).At(24, 32), Monster(154).At(22, 6),
-            Monster(154).At(15, 6), Monster(155).At(19, 29).Bonus());
+            Monster(154).At(15, 6), Monster(155).At(19, 29));
 
         Arena(room5, 6227, room5ToRoom4, room5ToRoom6, true,
-            Monster(154).At(33, 25), Monster(154).At(26, 9), Monster(154).At(23, 33).Bonus(), Monster(154).At(22, 6),
+            Monster(154).At(33, 25), Monster(154).At(26, 9), Monster(154).At(23, 33), Monster(154).At(22, 6),
             Monster(155).At(19, 29));
         room5.Spawn(Item(1042).At(19, 37), Item(1042).At(21, 37));
 
         Arena(room6, 6228, room6ToRoom5, room6ToRoom7, true,
-            Monster(154).At(33, 25), Monster(154).At(26, 9), Monster(154).At(23, 33).Bonus(), Monster(154).At(22, 6),
+            Monster(154).At(33, 25), Monster(154).At(26, 9), Monster(154).At(23, 33), Monster(154).At(22, 6),
             Monster(155).At(29, 20), Monster(155).At(19, 29));
 
         Arena(room7, 6229, room7ToRoom6, room7ToRoom8, true,
-            Monster(154).At(33, 25).Bonus(), Monster(154).At(26, 9), Monster(154).At(23, 33), Monster(154).At(22, 6),
+            Monster(154).At(33, 25), Monster(154).At(26, 9), Monster(154).At(23, 33), Monster(154).At(22, 6),
             Monster(155).At(29, 20), Monster(155).At(19, 29));
         room7.Spawn(Item(1042).At(18, 37), Item(1042).At(20, 37), Item(1042).At(21, 37));
 
@@ -104,7 +104,7 @@ public class TimeSpace45 : TimeSpaceScript
             .OnDialogClosed(6230, r => r
                 .Spawn(
                     Monster(154).At(31, 27), Monster(154).At(30, 23), Monster(154).At(28, 31), Monster(154).At(23, 23),
-                    Monster(154).At(22, 31), Monster(154).At(16, 23).Bonus(), Monster(154).At(15, 32), Monster(154).At(11, 20),
+                    Monster(154).At(22, 31), Monster(154).At(16, 23), Monster(154).At(15, 32), Monster(154).At(11, 20),
                     Monster(155).At(30, 36), Monster(155).At(30, 20), Monster(155).At(26, 27), Monster(155).At(20, 38),
                     Monster(155).At(20, 19), Monster(155).At(14, 26), Monster(155).At(10, 36), Monster(155).At(7, 14),
                     Monster(155).At(3, 28), Monster(155).At(2, 19))

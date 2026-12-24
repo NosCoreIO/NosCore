@@ -44,7 +44,7 @@ public class TimeSpace10 : TimeSpaceScript
         var (hubToLower, _) = hub.Connect(new(14, 28), lowerHub, new(14, 1), backLocked: false);
         var (hubToWest, _) = hub.Connect(new(1, 14), westLever, new(28, 14), backLocked: false);
         hub.Spawn(Monster(131).At(21, 18), Monster(131).At(8, 17));
-        hub.OnKills(1, r => r.Spawn(Monster(19).At(14, 12), Monster(131).At(23, 14).Bonus()))
+        hub.OnKills(1, r => r.Spawn(Monster(19).At(14, 12), Monster(131).At(23, 14)))
             .OnKills(2, r => r.Spawn(Monster(131).At(12, 19)))
             .OnKills(4, r => r.Spawn(Monster(57).At(11, 10), Monster(57).At(20, 10)))
             .OnKills(5, r => r.Spawn(Monster(57).At(15, 17)));
@@ -72,7 +72,7 @@ public class TimeSpace10 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Spawn(
                     Monster(129).At(25, 19),
-                    Monster(129).At(25, 17).Bonus(),
+                    Monster(129).At(25, 17),
                     Monster(129).At(22, 22),
                     Monster(129).At(19, 23),
                     Monster(56).At(16, 16),
@@ -85,7 +85,7 @@ public class TimeSpace10 : TimeSpaceScript
                 .OpenDoor(westLeverToSculpture)
                 .Say(Game18NConstString.NewGoal));
         westLever.Spawn(Monster(18).At(21, 9));
-        westLever.OnKills(1, r => r.Spawn(Monster(131).At(8, 12).Bonus()));
+        westLever.OnKills(1, r => r.Spawn(Monster(131).At(8, 12)));
 
         westSculpture.OnEnter(r => r.Say(LanguageKey.TIMESPACE_SEALED_SCULPTURE))
             .OnCleared(r => r
@@ -101,7 +101,7 @@ public class TimeSpace10 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Spawn(
                     Monster(130).At(15, 15),
-                    Monster(130).At(15, 8).Bonus(),
+                    Monster(130).At(15, 8),
                     Monster(130).At(13, 18),
                     Monster(18).At(7, 11)));
         westSculpture.OnKills(4, r => r.Spawn(Monster(57).At(18, 20)))
@@ -119,7 +119,7 @@ public class TimeSpace10 : TimeSpaceScript
                 .Say(Game18NConstString.NewGoal));
         lowerEastLever.Spawn(
             Monster(129).At(17, 8),
-            Monster(129).At(16, 5).Bonus(),
+            Monster(129).At(16, 5),
             Monster(129).At(10, 4),
             Monster(129).At(7, 14));
 
@@ -144,7 +144,7 @@ public class TimeSpace10 : TimeSpaceScript
 
         var (_, lowerWestSculptureToWest) = lowerWest.Connect(new(1, 15), lowerWestSculpture, new(28, 15), locked: false, backLocked: true);
         lowerWest.Spawn(
-            Monster(19).At(25, 20).Bonus(),
+            Monster(19).At(25, 20),
             Monster(19).At(25, 9),
             Monster(19).At(22, 20),
             Monster(19).At(22, 9),
@@ -155,11 +155,11 @@ public class TimeSpace10 : TimeSpaceScript
             Monster(19).At(12, 20),
             Monster(19).At(12, 9),
             Monster(19).At(10, 20),
-            Monster(19).At(10, 9).Bonus(),
+            Monster(19).At(10, 9),
             Monster(19).At(7, 20),
             Monster(19).At(7, 9),
             Monster(19).At(4, 20),
-            Monster(19).At(4, 9).Bonus());
+            Monster(19).At(4, 9));
 
         lowerWestSculpture.OnEnter(r => r.Say(LanguageKey.TIMESPACE_SEALED_SCULPTURE))
             .OnCleared(r => r
@@ -177,7 +177,7 @@ public class TimeSpace10 : TimeSpaceScript
                 .Spawn(
                     Monster(129).At(9, 22),
                     Monster(129).At(9, 7),
-                    Monster(19).At(7, 13).Bonus(),
+                    Monster(19).At(7, 13),
                     Monster(129).At(5, 17),
                     Monster(129).At(5, 12)));
         lowerWestSculpture.OnKills(2, r => r.Spawn(Monster(57).At(10, 20)))
@@ -224,7 +224,7 @@ public class TimeSpace10 : TimeSpaceScript
             .OnDialogClosed(6060, r => r.Spawn(
                 Monster(130).At(14, 11),
                 Monster(130).At(13, 21),
-                Monster(130).At(13, 15).Bonus(),
+                Monster(130).At(13, 15),
                 Monster(130).At(11, 19),
                 Monster(130).At(11, 17),
                 Monster(130).At(10, 11))

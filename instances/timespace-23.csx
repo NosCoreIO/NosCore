@@ -61,7 +61,7 @@ public class TimeSpace23 : TimeSpaceScript
             Monster(118).At(10, 13),
             Monster(118).At(8, 12),
             Monster(115).At(7, 15),
-            Monster(115).At(7, 12).Bonus(),
+            Monster(115).At(7, 12),
             Monster(116).At(6, 12),
             Monster(115).At(4, 12),
             Monster(118).At(3, 12),
@@ -74,14 +74,14 @@ public class TimeSpace23 : TimeSpaceScript
         var (secondFightToThird, thirdFightToSecond) = secondFight.Connect(new(23, 12), thirdFight, new(1, 12));
         secondFight.Spawn(
             Monster(116).At(19, 14),
-            Monster(115).At(17, 14).Bonus(),
+            Monster(115).At(17, 14),
             Monster(121).At(17, 13),
             Monster(121).At(16, 9),
             Monster(115).At(15, 10),
             Monster(118).At(15, 8),
             Monster(118).At(12, 9),
             Monster(115).At(12, 7),
-            Monster(118).At(11, 7).Bonus(),
+            Monster(118).At(11, 7),
             Monster(121).At(14, 8),
             Monster(115).At(9, 2),
             Monster(118).At(9, 4));
@@ -99,7 +99,7 @@ public class TimeSpace23 : TimeSpaceScript
             Monster(115).At(10, 14),
             Monster(116).At(9, 12),
             Monster(115).At(4, 13),
-            Monster(118).At(3, 10).Bonus(),
+            Monster(118).At(3, 10),
             Monster(115).At(1, 13));
         thirdFight.Spawn(Npc(311).At(9, 15), Npc(311).At(8, 11), Npc(311).At(7, 14), Npc(311).At(5, 10), Npc(311).At(2, 14), Npc(311).At(1, 10));
         thirdFight.OnCleared(r => r
@@ -116,7 +116,7 @@ public class TimeSpace23 : TimeSpaceScript
             Monster(121).At(14, 8),
             Monster(118).At(13, 10),
             Monster(116).At(11, 9),
-            Monster(115).At(7, 9).Bonus(),
+            Monster(115).At(7, 9),
             Monster(118).At(10, 8),
             Monster(116).At(13, 9),
             Monster(115).At(7, 12),
@@ -154,11 +154,11 @@ public class TimeSpace23 : TimeSpaceScript
                     Monster(121).At(15, 8),
                     Monster(118).At(14, 10),
                     Monster(118).At(12, 8),
-                    Monster(121).At(11, 10).Bonus(),
+                    Monster(121).At(11, 10),
                     Monster(115).At(10, 8),
                     Monster(115).At(9, 10),
                     Monster(121).At(8, 8),
-                    Monster(115).At(6, 9).Bonus())
+                    Monster(115).At(6, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(firstGuardToSecond, firstGuardToRetreat)
@@ -168,7 +168,7 @@ public class TimeSpace23 : TimeSpaceScript
         secondGuard.OnEnter(r => r.Dialog(6204))
             .OnDialogClosed(6204, r => r
                 .Spawn(
-                    Monster(121).At(15, 8).Bonus(),
+                    Monster(121).At(15, 8),
                     Monster(118).At(14, 10),
                     Monster(118).At(12, 8),
                     Monster(121).At(11, 10),

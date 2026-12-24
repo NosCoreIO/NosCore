@@ -113,7 +113,7 @@ public class TimeSpace37 : TimeSpaceScript
         briefing.OnEnter(r => r.Dialog(6156));
 
         crossroads.Spawn(
-            Monster(85).At(17, 18).Bonus(),
+            Monster(85).At(17, 18),
             Monster(85).At(18, 9),
             Monster(85).At(13, 17));
         crossroads.OnKills(1, r => r.Spawn(Monster(85).At(9, 11)))
@@ -123,7 +123,7 @@ public class TimeSpace37 : TimeSpaceScript
 
         northWoods.Spawn(
             Monster(138).At(25, 18),
-            Monster(138).At(18, 13).Bonus(),
+            Monster(138).At(18, 13),
             Monster(138).At(7, 20));
         northWoods.OnKills(3, r => r.Spawn(Monster(73).At(9, 9), Monster(73).At(18, 9)))
             .OnKills(4, r => r.Spawn(Monster(61).At(13, 14)))
@@ -133,7 +133,7 @@ public class TimeSpace37 : TimeSpaceScript
 
         northPath.Spawn(
             Monster(85).At(22, 19),
-            Monster(85).At(17, 10).Bonus(),
+            Monster(85).At(17, 10),
             Monster(85).At(17, 14));
         northPath.OnKills(1, r => r.Spawn(Monster(85).At(9, 11)))
             .OnKills(3, r => r.Spawn(Monster(62).At(15, 20)))
@@ -146,14 +146,14 @@ public class TimeSpace37 : TimeSpaceScript
         northGate.Spawn(
             Monster(85).At(17, 15),
             Monster(85).At(20, 7),
-            Monster(85).At(15, 21).Bonus(),
+            Monster(85).At(15, 21),
             Monster(62).At(8, 16),
             Monster(62).At(19, 14));
         northGate.OnKills(1, r => r.Spawn(Monster(85).At(9, 11)))
             .OnKills(3, r => r.Spawn(Monster(62).At(15, 20)))
             .OnKills(6, r => r.Spawn(Monster(75).At(13, 12)));
 
-        kenkoDen.Spawn(Monster(152).At(20, 14), Monster(152).At(18, 9).Bonus())
+        kenkoDen.Spawn(Monster(152).At(20, 14), Monster(152).At(18, 9))
             .OnEnter(r => r.Dialog(6157))
             .OnCleared(r => r
             .Unlock(kenkoDenToNorthGate)
@@ -168,7 +168,7 @@ public class TimeSpace37 : TimeSpaceScript
         middlePath.Spawn(
             Monster(138).At(18, 18),
             Monster(138).At(17, 16),
-            Monster(138).At(12, 25).Bonus());
+            Monster(138).At(12, 25));
         middlePath.OnKills(3, r => r.Spawn(Monster(73).At(9, 9), Monster(73).At(18, 9)))
             .OnKills(4, r => r.Spawn(Monster(61).At(13, 14)))
             .OnKills(5, r => r.Spawn(Monster(61).At(8, 16)))
@@ -176,7 +176,7 @@ public class TimeSpace37 : TimeSpaceScript
             .OnKills(8, r => r.Spawn(Monster(69).At(13, 11), Monster(69).At(20, 14)));
 
         westCell.Spawn(
-            Monster(84).At(23, 18).Bonus(),
+            Monster(84).At(23, 18),
             Monster(84).At(17, 18),
             Monster(84).At(11, 18),
             Monster(84).At(6, 16))
@@ -193,7 +193,7 @@ public class TimeSpace37 : TimeSpaceScript
             Monster(138).At(22, 13),
             Monster(138).At(18, 11),
             Monster(138).At(13, 11),
-            Monster(138).At(8, 12).Bonus())
+            Monster(138).At(8, 12))
             .OnEnter(r => r.Say(LanguageKey.TIMESPACE_WRONGLY_LOCKED_UP));
         eastCell.OnKills(1, r => r.Spawn(Monster(138).At(12, 19), Monster(138).At(18, 19)))
             .OnKills(4, r => r.Spawn(Monster(62).At(8, 16)))
@@ -205,7 +205,7 @@ public class TimeSpace37 : TimeSpaceScript
 
         southDen.Spawn(
             Monster(149).At(22, 12),
-            Monster(149).At(17, 12).Bonus(),
+            Monster(149).At(17, 12),
             Monster(149).At(12, 12),
             Monster(152).At(12, 16))
             .OnEnter(r => r.Dialog(6157))
@@ -220,7 +220,7 @@ public class TimeSpace37 : TimeSpaceScript
             .OnKills(6, r => r.Spawn(Monster(147).At(10, 18), Monster(147).At(18, 8)));
 
         kenkoHall.Spawn(
-            Monster(149).At(22, 12).Bonus(),
+            Monster(149).At(22, 12),
             Monster(149).At(17, 12),
             Monster(149).At(12, 12),
             Monster(147).At(18, 8))
@@ -247,14 +247,14 @@ public class TimeSpace37 : TimeSpaceScript
         eastPath.Spawn(
             Monster(85).At(25, 16),
             Monster(85).At(18, 5),
-            Monster(85).At(20, 17).Bonus());
+            Monster(85).At(20, 17));
         eastPath.OnKills(1, r => r.Spawn(Monster(85).At(9, 11)))
             .OnKills(3, r => r.Spawn(Monster(62).At(15, 20)))
             .OnKills(4, r => r.Spawn(Monster(62).At(8, 16), Monster(62).At(19, 14)))
             .OnKills(6, r => r.Spawn(Monster(75).At(13, 12)));
 
         lastDen.Spawn(
-            Monster(149).At(22, 12).Bonus(),
+            Monster(149).At(22, 12),
             Monster(149).At(17, 12),
             Monster(149).At(12, 12))
             .OnEnter(r => r.Dialog(6158))
@@ -270,7 +270,7 @@ public class TimeSpace37 : TimeSpaceScript
         secondReturn.Spawn(
             Monster(138).At(23, 20),
             Monster(138).At(25, 15),
-            Monster(138).At(10, 10).Bonus());
+            Monster(138).At(10, 10));
         secondReturn.OnKills(3, r => r.Spawn(Monster(73).At(9, 9), Monster(73).At(18, 9)))
             .OnKills(4, r => r.Spawn(Monster(61).At(13, 14)))
             .OnKills(5, r => r.Spawn(Monster(61).At(8, 16)))
@@ -279,7 +279,7 @@ public class TimeSpace37 : TimeSpaceScript
 
         thirdReturn.Spawn(
             Monster(85).At(18, 5),
-            Monster(85).At(18, 9).Bonus(),
+            Monster(85).At(18, 9),
             Monster(85).At(15, 22));
         thirdReturn.OnKills(1, r => r.Spawn(Monster(85).At(9, 11)))
             .OnKills(3, r => r.Spawn(Monster(62).At(15, 20)))
@@ -288,7 +288,7 @@ public class TimeSpace37 : TimeSpaceScript
 
         exitRoom.Spawn(
             Monster(149).At(22, 12),
-            Monster(149).At(17, 12).Bonus(),
+            Monster(149).At(17, 12),
             Monster(149).At(12, 12))
             .Spawn(Npc(319).At(20, 16))
             .OnEnter(r => r.Dialog(6159))

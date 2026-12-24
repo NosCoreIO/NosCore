@@ -41,7 +41,7 @@ public class TimeSpace406 : TimeSpaceScript
         southHub.Connect(new(39, 21), eastLever, new(4, 21), locked: false);
         var (southHubWest, westHallEast) = southHub.Connect(new(4, 18), westHall, new(38, 21));
 
-        eastLever.Spawn(Monster(183).At(32, 18).Bonus(), Monster(183).At(28, 24), Monster(183).At(16, 15), Monster(183).At(15, 23));
+        eastLever.Spawn(Monster(183).At(32, 18), Monster(183).At(28, 24), Monster(183).At(16, 15), Monster(183).At(15, 23));
         eastLever.Lever(new(32, 23))
             .OnUse(r => r.OpenDoor(southHubWest));
 
@@ -51,7 +51,7 @@ public class TimeSpace406 : TimeSpaceScript
             Monster(181).At(18, 27),
             Monster(180).At(16, 18),
             Monster(180).At(8, 24),
-            Monster(180).At(8, 17).Bonus());
+            Monster(180).At(8, 17));
         westHall.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(westHallEast, southHubNorth)
@@ -70,7 +70,7 @@ public class TimeSpace406 : TimeSpaceScript
                     Monster(253).At(31, 28),
                     Monster(253).At(30, 8),
                     Monster(253).At(29, 21),
-                    Monster(253).At(15, 18).Bonus(),
+                    Monster(253).At(15, 18),
                     Monster(253).At(13, 9),
                     Monster(253).At(12, 29),
                     Monster(502).At(20, 15))
@@ -91,7 +91,7 @@ public class TimeSpace406 : TimeSpaceScript
             Monster(181).At(32, 21),
             Monster(181).At(33, 13),
             Monster(177).At(26, 25),
-            Monster(181).At(17, 21).Bonus(),
+            Monster(181).At(17, 21),
             Monster(177).At(15, 30),
             Monster(177).At(10, 18));
 
@@ -115,10 +115,10 @@ public class TimeSpace406 : TimeSpaceScript
 
         greylander.Connect(new(23, 38), maples, new(21, 4), locked: false);
         greylander.Portal(new(4, 18), eastHoldout, new(38, 21), locked: false);
-        greylander.Spawn(Monster(181).At(27, 33), Monster(475).At(19, 21), Monster(181).At(11, 14).Bonus());
+        greylander.Spawn(Monster(181).At(27, 33), Monster(475).At(19, 21), Monster(181).At(11, 14));
 
         var (_, farEastHoldoutWest) = maples.Connect(new(38, 24), farEastHoldout, new(4, 21), locked: false, backLocked: true);
-        maples.Spawn(Monster(190).At(30, 27).Bonus(), Monster(191).At(16, 20));
+        maples.Spawn(Monster(190).At(30, 27), Monster(191).At(16, 20));
         maples.OnKills(1, r => r.Spawn(Monster(191).At(29, 12)));
 
         farEastHoldout.OnEnter(r => r
@@ -133,7 +133,7 @@ public class TimeSpace406 : TimeSpaceScript
                 .Dismiss());
 
         greenLizards.Portal(new(21, 4), mothHoldout, new(23, 38), locked: false);
-        greenLizards.Spawn(Monster(180).At(29, 8).Bonus(), Monster(180).At(26, 32), Monster(180).At(15, 7));
+        greenLizards.Spawn(Monster(180).At(29, 8), Monster(180).At(26, 32), Monster(180).At(15, 7));
         greenLizards.OnKills(1, r => r.Spawn(Monster(180).At(22, 17)))
             .OnKills(2, r => r.Spawn(Monster(180).At(13, 24)));
 
@@ -153,14 +153,14 @@ public class TimeSpace406 : TimeSpaceScript
 
         westGreylander.Portal(new(38, 21), mothHoldout, new(4, 18), locked: false);
         westGreylander.Connect(new(17, 38), wollets, new(25, 4), locked: false);
-        westGreylander.Spawn(Monster(177).At(34, 25), Monster(475).At(17, 20).Bonus(), Monster(177).At(8, 26));
+        westGreylander.Spawn(Monster(177).At(34, 25), Monster(475).At(17, 20), Monster(177).At(8, 26));
 
         var (_, farWestHoldoutEast) = wollets.Connect(new(4, 21), farWestHoldout, new(38, 21), locked: false, backLocked: true);
         wollets.Spawn(
             Monster(177).At(31, 9),
             Monster(183).At(32, 27),
             Monster(177).At(20, 18),
-            Monster(177).At(11, 28).Bonus(),
+            Monster(177).At(11, 28),
             Monster(183).At(9, 14));
 
         farWestHoldout.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(120)))
@@ -202,7 +202,7 @@ public class TimeSpace406 : TimeSpaceScript
                     Monster(192).At(29, 26),
                     Monster(192).At(15, 27),
                     Monster(192).At(13, 7),
-                    Monster(192).At(10, 21).Bonus(),
+                    Monster(192).At(10, 21),
                     Monster(519).At(20, 16))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_THE_BOSS))
             .OnKills(2, r => r.Spawn(Monster(181).At(21, 25), Monster(181).At(28, 9)))

@@ -54,7 +54,7 @@ public class TimeSpace519 : TimeSpaceScript
 
         room4.Spawn(
             Monster(59).At(21, 16),
-            Monster(59).At(17, 13).Bonus(),
+            Monster(59).At(17, 13),
             Monster(137).At(15, 18),
             Monster(22).At(15, 13),
             Monster(137).At(14, 11),
@@ -73,7 +73,7 @@ public class TimeSpace519 : TimeSpaceScript
         room6.Spawn(
             Monster(67).At(24, 14),
             Monster(142).At(19, 11),
-            Monster(142).At(18, 16).Bonus(),
+            Monster(142).At(18, 16),
             Monster(67).At(14, 21),
             Monster(142).At(15, 12),
             Monster(137).At(12, 16),
@@ -86,7 +86,7 @@ public class TimeSpace519 : TimeSpaceScript
             Monster(84).At(15, 17),
             Monster(84).At(14, 12),
             Monster(84).At(13, 20),
-            Monster(138).At(13, 16).Level(37).Bonus(),
+            Monster(138).At(13, 16).Level(37),
             Monster(84).At(13, 10),
             Monster(139).At(9, 14));
         room7.ClearedAfter(1, 139);
@@ -99,12 +99,12 @@ public class TimeSpace519 : TimeSpaceScript
         room8.Spawn(
             Monster(138).At(23, 18),
             Monster(67).At(21, 12),
-            Monster(142).At(21, 21).Bonus(),
+            Monster(142).At(21, 21),
             Monster(138).At(15, 16),
             Monster(142).At(16, 8),
             Monster(142).At(14, 19),
             Monster(67).At(14, 12),
-            Monster(142).At(13, 8).Bonus(),
+            Monster(142).At(13, 8),
             Monster(142).At(10, 9),
             Monster(138).At(9, 17));
         room8.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(100)))
@@ -118,7 +118,7 @@ public class TimeSpace519 : TimeSpaceScript
             Monster(67).At(24, 15),
             Monster(138).At(19, 19),
             Monster(138).At(17, 14),
-            Monster(67).At(14, 9).Bonus(),
+            Monster(67).At(14, 9),
             Monster(67).At(15, 22),
             Monster(138).At(14, 13),
             Monster(67).At(12, 14));
@@ -127,7 +127,7 @@ public class TimeSpace519 : TimeSpaceScript
             Monster(84).At(19, 15),
             Monster(84).At(18, 11),
             Monster(84).At(17, 23),
-            Monster(67).At(13, 11).Bonus(),
+            Monster(67).At(13, 11),
             Monster(67).At(12, 17),
             Monster(67).At(10, 14),
             Monster(144).At(9, 12));
@@ -144,7 +144,7 @@ public class TimeSpace519 : TimeSpaceScript
             Monster(143).At(16, 19),
             Monster(143).At(16, 10),
             Monster(143).At(13, 12),
-            Monster(143).At(11, 20).Bonus(),
+            Monster(143).At(11, 20),
             Monster(143).At(11, 14),
             Monster(143).At(10, 10),
             Monster(144).At(20, 14));
@@ -160,7 +160,7 @@ public class TimeSpace519 : TimeSpaceScript
             Monster(137).At(19, 11),
             Monster(82).At(16, 22),
             Monster(82).At(16, 19),
-            Monster(82).At(16, 11).Bonus(),
+            Monster(82).At(16, 11),
             Monster(82).At(16, 7),
             Monster(60).At(9, 13),
             Monster(60).At(9, 11));
@@ -179,7 +179,7 @@ public class TimeSpace519 : TimeSpaceScript
 
         room14.Spawn(
             Monster(139).At(22, 15),
-            Monster(84).At(18, 15).Bonus(),
+            Monster(84).At(18, 15),
             Monster(84).At(15, 15),
             Monster(143).At(9, 15),
             Monster(143).At(6, 15),

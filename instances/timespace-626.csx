@@ -63,11 +63,11 @@ public class TimeSpace626 : TimeSpaceScript
                 .Say(Game18NConstString.NewGoal));
 
         room3.Spawn(
-            Monster(381).At(21, 12).Bonus(),
-            Monster(381).At(18, 12).Bonus(),
+            Monster(381).At(21, 12),
+            Monster(381).At(18, 12),
             Monster(381).At(12, 12),
-            Monster(381).At(9, 12).Bonus());
-        room3.OnKills(4, r => r.Spawn(Monster(355).At(15, 9).Bonus()));
+            Monster(381).At(9, 12));
+        room3.OnKills(4, r => r.Spawn(Monster(355).At(15, 9)));
         room3.OnCleared(r => r
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Say(Game18NConstString.NewGoal)

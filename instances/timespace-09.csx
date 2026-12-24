@@ -72,7 +72,7 @@ public class TimeSpace9 : TimeSpaceScript
         var (_, eastLeverToEastHall) = eastHall.Connect(new(17, 9), eastLever, new(0, 9), locked: false, backLocked: true);
         eastHall.Spawn(Monster(105).At(7, 7).Level(18), Monster(105).At(3, 9).Level(18));
         eastHall.OnKills(1, r => r.Spawn(Monster(105).At(14, 9).Level(18)))
-            .OnKills(3, r => r.Spawn(Monster(108).At(10, 9).Level(19).Bonus(), Monster(108).At(12, 8).Level(19)));
+            .OnKills(3, r => r.Spawn(Monster(108).At(10, 9).Level(19), Monster(108).At(12, 8).Level(19)));
 
         eastLever.Lever(new(9, 9)).OnUse(r => r
             .Say(Game18NConstString.NewGoal)
@@ -92,7 +92,7 @@ public class TimeSpace9 : TimeSpaceScript
         shaft.Spawn(Monster(108).At(10, 10), Monster(108).At(9, 4).Level(19));
 
         var (_, crossroadsToLowerShaft) = lowerShaft.Connect(new(8, 17), crossroads, new(8, 0), locked: false, backLocked: true);
-        lowerShaft.Spawn(Monster(105).At(10, 5).Level(18), Monster(105).At(8, 7).Level(18).Bonus());
+        lowerShaft.Spawn(Monster(105).At(10, 5).Level(18), Monster(105).At(8, 7).Level(18));
 
         var (crossroadsToGallery, _) = crossroads.Connect(new(17, 9), gallery, new(0, 9), backLocked: false);
         var (crossroadsToSouthHall, southHallToCrossroads) = crossroads.Connect(new(8, 17), southHall, new(8, 0));
@@ -124,7 +124,7 @@ public class TimeSpace9 : TimeSpaceScript
             .Unlock(crossroadsToGallery));
         southLever.OnEnter(r => r.Dialog(6180))
             .OnDialogClosed(6180, r => r
-                .Spawn(Monster(105).At(10, 5).Bonus(), Monster(105).At(8, 5))
+                .Spawn(Monster(105).At(10, 5), Monster(105).At(8, 5))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(southLeverToSouthHall)
@@ -134,12 +134,12 @@ public class TimeSpace9 : TimeSpaceScript
         southLever.OnKills(1, r => r.Spawn(Monster(108).At(10, 8)));
 
         gallery.Connect(new(17, 9), farGallery, new(0, 9), locked: false);
-        gallery.Spawn(Monster(108).At(1, 9).Level(19).Bonus());
+        gallery.Spawn(Monster(108).At(1, 9).Level(19));
         gallery.OnKills(1, r => r.Spawn(Monster(108).At(6, 8).Level(19)));
 
         var (_, galleryLeverToFarGallery) = farGallery.Connect(new(17, 9), galleryLever, new(0, 9), locked: false, backLocked: true);
         farGallery.Spawn(Monster(105).At(5, 8), Monster(105).At(3, 10).Level(18));
-        farGallery.OnKills(1, r => r.Spawn(Monster(108).At(12, 9).Level(19), Monster(108).At(16, 8).Level(19).Bonus()));
+        farGallery.OnKills(1, r => r.Spawn(Monster(108).At(12, 9).Level(19), Monster(108).At(16, 8).Level(19)));
 
         galleryLever.Lever(new(9, 9)).OnUse(r => r.Say(Game18NConstString.NewGoal));
         galleryLever.OnEnter(r => r.Dialog(6181))
@@ -207,14 +207,14 @@ public class TimeSpace9 : TimeSpaceScript
         antechamber.Spawn(
             Monster(105).At(17, 10).Level(18),
             Monster(105).At(15, 9).Level(18),
-            Monster(106).At(13, 8).Bonus(),
+            Monster(106).At(13, 8),
             Monster(108).At(10, 8).Level(19));
 
         den.OnKills(5, r => r.Spawn(Monster(109).At(19, 19)));
         den.OnEnter(r => r.Dialog(6187))
             .OnDialogClosed(6187, r => r
                 .Spawn(
-                    Monster(105).At(29, 19).Bonus(),
+                    Monster(105).At(29, 19),
                     Monster(105).At(26, 15),
                     Monster(105).At(25, 13),
                     Monster(105).At(10, 19),

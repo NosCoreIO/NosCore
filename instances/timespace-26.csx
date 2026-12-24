@@ -30,11 +30,11 @@ public class TimeSpace26 : TimeSpaceScript
         battlefield.Spawn(Npc(311).At(25, 34), Npc(311).At(22, 45), Npc(311).At(22, 42), Npc(311).At(22, 39), Npc(311).At(22, 36), Npc(311).At(22, 33), Npc(311).At(22, 29), Npc(311).At(22, 26), Npc(311).At(20, 45), Npc(311).At(20, 42), Npc(311).At(20, 39), Npc(311).At(20, 36), Npc(311).At(20, 33), Npc(311).At(20, 29), Npc(311).At(20, 26));
         battlefield.OnEnter(r => r.Dialog(6125))
             .OnDialogClosed(6125, r => r.Spawn(
-                Monster(151).At(31, 42).Level(38).Bonus(),
+                Monster(151).At(31, 42).Level(38),
                 Monster(145).At(31, 26).Level(38),
                 Monster(151).At(24, 46).Level(38),
                 Monster(145).At(24, 19).Level(38),
-                Monster(145).At(30, 16).Level(38).Bonus(),
+                Monster(145).At(30, 16).Level(38),
                 Monster(145).At(30, 25).Level(38),
                 Monster(145).At(30, 32).Level(38))
                 .Objective())
@@ -53,21 +53,21 @@ public class TimeSpace26 : TimeSpaceScript
 
         passage.Connect(new(23, 12), hall, new(1, 12), locked: false);
         passage.Spawn(Monster(145).At(11, 5));
-        passage.OnKills(1, r => r.Spawn(Monster(145).At(14, 6), Monster(145).At(14, 10).Bonus()));
+        passage.OnKills(1, r => r.Spawn(Monster(145).At(14, 6), Monster(145).At(14, 10)));
         passage.Spawn(Npc(311).At(21, 12), Npc(311).At(15, 13), Npc(311).At(17, 8), Npc(311).At(16, 15), Npc(311).At(18, 10));
 
         hall.Connect(new(23, 12), corner, new(1, 12), locked: false);
         hall.Spawn(Monster(148).At(19, 11), Monster(148).At(13, 13));
-        hall.OnKills(2, r => r.Spawn(Monster(148).At(20, 14).Bonus()));
+        hall.OnKills(2, r => r.Spawn(Monster(148).At(20, 14)));
 
         corner.Connect(new(12, 23), approach, new(12, 1), locked: false);
-        corner.Spawn(Monster(145).At(8, 13), Monster(145).At(10, 10).Bonus());
+        corner.Spawn(Monster(145).At(8, 13), Monster(145).At(10, 10));
         corner.OnKills(1, r => r.Spawn(Monster(148).At(10, 17)))
             .OnKills(2, r => r.Spawn(Monster(148).At(10, 18)));
 
         approach.Connect(new(23, 12), stand, new(1, 27), locked: false, backLocked: true);
         approach.Spawn(
-            Monster(151).At(21, 13).Bonus(),
+            Monster(151).At(21, 13),
             Monster(148).At(11, 9),
             Monster(145).At(12, 10));
         approach.OnKills(2, r => r.Spawn(Monster(151).At(17, 14)))

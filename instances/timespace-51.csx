@@ -95,47 +95,47 @@ public class TimeSpace51 : TimeSpaceScript
         room2.Spawn(Npc(315).At(10, 13))
             .OnEnter(r => r.Dialog(6253));
 
-        Patrol(room3, Monster(235).At(21, 17), Monster(244).At(18, 15).Bonus(), Monster(235).At(15, 20));
-        Patrol(room4, Monster(235).At(22, 16).Bonus(), Monster(244).At(20, 17), Monster(235).At(14, 22));
-        Patrol(room8, Monster(235).At(19, 17), Monster(244).At(19, 18), Monster(235).At(12, 21).Bonus());
-        Patrol(room9, Monster(235).At(19, 15), Monster(244).At(21, 8), Monster(235).At(19, 23).Bonus());
-        Patrol(room12, Monster(235).At(12, 22).Bonus(), Monster(244).At(22, 13), Monster(235).At(18, 22));
-        Patrol(room16, Monster(235).At(12, 13), Monster(244).At(23, 12), Monster(235).At(16, 20).Bonus());
+        Patrol(room3, Monster(235).At(21, 17), Monster(244).At(18, 15), Monster(235).At(15, 20));
+        Patrol(room4, Monster(235).At(22, 16), Monster(244).At(20, 17), Monster(235).At(14, 22));
+        Patrol(room8, Monster(235).At(19, 17), Monster(244).At(19, 18), Monster(235).At(12, 21));
+        Patrol(room9, Monster(235).At(19, 15), Monster(244).At(21, 8), Monster(235).At(19, 23));
+        Patrol(room12, Monster(235).At(12, 22), Monster(244).At(22, 13), Monster(235).At(18, 22));
+        Patrol(room16, Monster(235).At(12, 13), Monster(244).At(23, 12), Monster(235).At(16, 20));
 
-        Battle(room5, Monster(244).At(20, 11), Monster(241).At(13, 18), Monster(241).At(8, 13).Bonus())
+        Battle(room5, Monster(244).At(20, 11), Monster(241).At(13, 18), Monster(241).At(8, 13))
             .Spawn(Npc(323).At(5, 14).Ally())
             .OnCleared(r => r
                 .OpenDoor(room5ToRoom4, room3ToRoom6)
                 .Dialog(6254));
 
-        Battle(room6, Monster(244).At(20, 11), Monster(241).At(13, 18), Monster(241).At(10, 12).Bonus())
+        Battle(room6, Monster(244).At(20, 11), Monster(241).At(13, 18), Monster(241).At(10, 12))
             .Spawn(Npc(122).At(19, 9).Ally(), Npc(315).At(14, 7).Ally(), Npc(122).At(14, 5).Ally(), Npc(122).At(11, 6).Ally())
             .OnCleared(r => r
                 .OpenDoor(room6ToRoom3, room6ToRoom7)
                 .AddTime(TimeSpan.FromSeconds(300))
                 .Dialog(6255));
 
-        Battle(room10, Monster(244).At(20, 11), Monster(241).At(11, 17), Monster(241).At(7, 13).Bonus())
+        Battle(room10, Monster(244).At(20, 11), Monster(241).At(11, 17), Monster(241).At(7, 13))
             .Spawn(Npc(323).At(8, 14).Ally())
             .OnCleared(r => r
                 .OpenDoor(room10ToRoom11)
                 .Dialog(6256));
 
-        Battle(room13, Monster(244).At(20, 11).Bonus(), Monster(241).At(13, 18), Monster(241).At(10, 12))
+        Battle(room13, Monster(244).At(20, 11), Monster(241).At(13, 18), Monster(241).At(10, 12))
             .Spawn(Npc(122).At(17, 21).Ally(), Npc(122).At(15, 20).Ally(), Npc(329).At(14, 22).Ally(), Npc(122).At(11, 21).Ally())
             .OnCleared(r => r
                 .OpenDoor(room13ToRoom12, room13ToRoom14)
                 .AddTime(TimeSpan.FromSeconds(200))
                 .Dialog(6257));
 
-        Battle(room14, Monster(244).At(20, 11), Monster(241).At(13, 18).Bonus(), Monster(241).At(10, 12))
+        Battle(room14, Monster(244).At(20, 11), Monster(241).At(13, 18), Monster(241).At(10, 12))
             .Spawn(Npc(323).At(15, 21).Ally())
             .OnCleared(r => r
                 .OpenDoor(room14ToRoom15, room14ToRoom13)
                 .Dialog(6258));
 
         room17.OnEnter(r => r.Dialog(6259))
-            .OnDialogClosed(6259, r => r.Spawn(Monster(329).At(14, 16).Bonus()))
+            .OnDialogClosed(6259, r => r.Spawn(Monster(329).At(14, 16)))
             .OnCleared(r => r
                 .OpenDoor(room17Exit)
                 .Dialog(6260));
