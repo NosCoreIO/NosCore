@@ -616,6 +616,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow((short)0, 800)]
         [DataRow((short)8, 2000)]
         [DataRow((short)9, 2000)]
         [DataRow((short)10, 2400)]
@@ -1230,7 +1231,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await ai.TickAsync(monster);
 
             CastsSkill(425, Times.Once());
-            World.Clock.Advance(Duration.FromMilliseconds(300));
+            World.Clock.Advance(Duration.FromMilliseconds(800));
             await ai.TickAsync(monster);
             CastsSkill(425, Times.Exactly(2));
         }
@@ -1253,7 +1254,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await ai.TickAsync(monster);
             CastsSkill(425, Times.Once());
 
-            World.Clock.Advance(Duration.FromMilliseconds(400));
+            World.Clock.Advance(Duration.FromMilliseconds(800));
             await ai.TickAsync(monster);
             CastsSkill(425, Times.Exactly(2));
         }

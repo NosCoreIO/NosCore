@@ -7942,6 +7942,8 @@ confirms "Do you want to create the raid map?".
       132,152; the one at 109,139 moves them to 82,22
 - [ ] Bringing the Cuby at 32,95 below half its HP calls 13 Wild Piis; the one at 108,6 calls
       Soft Pii Pods and Soft Piis. Killing either outright calls nothing
+- [ ] A Cuby in a fight strikes a little more than once a second at most, and the player it hits can keep
+      striking back
 - [ ] Once the eleven Cubies are down and the three levers pulled (in any order), "A door has
       opened" appears and the portal at 154,11 leads to the square (2512) at 26,40, where Mother
       Cuby waits at 26,28. Its way back stays shut

@@ -117,11 +117,14 @@ public sealed class AttackBehaviour(
     private List<BCardDto> HeldCards(INonPlayableEntity entity) => buffService.GetActiveBuffs(entity).SelectMany(buff => buff.BCards).ToList();
 
     public static Duration BasicCooldown(NpcMonsterDto npcMonster) =>
-        Duration.FromMilliseconds(Math.Max(BasicCooldownStepMs, npcMonster.BasicCooldown * BasicCooldownStepMs));
+        Duration.FromMilliseconds(Math.Max(ShortestPauseMs, npcMonster.BasicCooldown * BasicCooldownStepMs));
 
     // A monster's cooldowns, basic and skill alike, count fifths of a second where a player's skill
     // cooldown counts tenths: no monster casts a skill again sooner than twice its Skill.dat cooldown.
     private const int BasicCooldownStepMs = 200;
+
+    // In the traces a Cuby, whose basic cooldown is 0, never strikes twice within 0.6 seconds.
+    private const int ShortestPauseMs = 600;
 
     // In the traces a Sun Wolf strikes every 1.2 seconds, a tenth for each step of its basic cooldown.
     private const int SunWolfCooldownStepMs = 100;
@@ -130,7 +133,7 @@ public sealed class AttackBehaviour(
     private ChosenSkill BasicAttack(INonPlayableEntity entity)
     {
         var npcMonster = entity.NpcMonster;
-        var cooldownMs = Math.Max(BasicCooldownStepMs, (npcMonster.BasicCooldown + AttackTimeChange(entity)) * (entity.IsSunWolf() ? SunWolfCooldownStepMs : BasicCooldownStepMs));
+        var cooldownMs = Math.Max(ShortestPauseMs, (npcMonster.BasicCooldown + AttackTimeChange(entity)) * (entity.IsSunWolf() ? SunWolfCooldownStepMs : BasicCooldownStepMs));
         if (BasicAttackSkill(catalog.GetSkills(npcMonster.NpcMonsterVNum)) is { } basic
             && skillCatalog.GetSkill(basic.SkillVNum) is { } dto)
         {
