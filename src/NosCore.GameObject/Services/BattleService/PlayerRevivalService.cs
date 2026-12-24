@@ -26,6 +26,7 @@ using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using NodaTime;
 using NosCore.GameObject.Ecs.Lifecycles;
+using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Items;
@@ -62,6 +63,7 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
     IBuffService buffService,
     ICardCatalog cardCatalog,
     IItemCatalog itemCatalog,
+    INpcMonsterCatalog npcMonsters,
     IServicePriceCatalog prices,
     ILandOfDeathService landOfDeathService,
     ILevelRequirementService levelRequirementService,
@@ -74,6 +76,12 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
     public static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(30);
     public static readonly TimeSpan InstantCombatNoticeDelay = TimeSpan.FromMilliseconds(2300);
     public static readonly TimeSpan InstantCombatReturnDelay = TimeSpan.FromMilliseconds(300);
+
+    // Measured on packet traces without times, so both are close rather than exact.
+    public static readonly TimeSpan SealDelay = TimeSpan.FromSeconds(2);
+    public static readonly TimeSpan SealTime = TimeSpan.FromSeconds(15);
+    private const int SealEffect = 4802;
+    private const int SealedVitalsPercent = 50;
 
     public async Task AnswerAsync(ClientSession session, RevivalType type)
     {
@@ -202,13 +210,18 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
 
     private async Task ReviveAtSavePointAsync(ClientSession session, IPacket? onArrival)
     {
+        // The save point gives a single point of HP and MP back.
+        session.Character.SetVitals(1, 1);
+        await StandUpAtSavePointAsync(session, onArrival);
+    }
+
+    private async Task StandUpAtSavePointAsync(ClientSession session, IPacket? onArrival)
+    {
         var character = session.Character;
         var respawnMapTypeId = respawnService.ResolveRevivalMapTypeId(character);
         var (mapId, x, y) = respawnService.GetRespawnLocation(character, respawnMapTypeId);
 
-        // The save point gives a single point of HP and MP back, and the player only counts as alive once
-        // they have left the map they died on.
-        character.SetVitals(1, 1);
+        // The player only counts as alive once they have left the map they died on.
         await mapChangeService.ChangeMapAsync(session, mapId, x, y);
         if (onArrival != null)
         {
@@ -244,6 +257,69 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
                 NosCoreMetrics.RecordFailure(FailureBoundary.ReviveTimeout);
             }
         });
+    }
+
+    public void SealUntilReturn(PlayerComponentBundle player)
+    {
+        var mapInstanceId = player.MapInstance?.MapInstanceId;
+        var fellAt = clock.GetCurrentInstant();
+        if (!player.TryAwaitSeal(fellAt)) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(SealDelay, time);
+                var morph = npcMonsters.GetNpcMonster(MonsterRole.GlacernonSeal)?.NpcMonsterVNum ?? 0;
+                if (SessionStillOn(player, mapInstanceId) is not { } session
+                    || !await player.OnMapAsync(() => Task.FromResult(player.TrySeal(fellAt, morph))))
+                {
+                    return;
+                }
+
+                await ShowSealAsync(session);
+                await Task.Delay(SealTime, time);
+                session = SessionStillOn(player, mapInstanceId);
+                if (session == null || !await player.OnMapAsync(() => Task.FromResult(player.TryBreakSeal(fellAt))))
+                {
+                    return;
+                }
+
+                try
+                {
+                    await StandUpAtSavePointAsync(session, null);
+                }
+                catch
+                {
+                    player.FailToRevive();
+                    throw;
+                }
+            }
+            catch (Exception e)
+            {
+                logger.LogError(e, logLanguage[LogLanguageKey.REVIVE_TIMEOUT_FAILED], player.CharacterId);
+                NosCoreMetrics.RecordFailure(FailureBoundary.ReviveTimeout);
+            }
+        });
+    }
+
+    private ClientSession? SessionStillOn(PlayerComponentBundle player, Guid? mapInstanceId) =>
+        !player.HasLeft && player.MapInstance?.MapInstanceId == mapInstanceId
+            ? sessionRegistry.GetSessionByCharacterId(player.CharacterId)
+            : null;
+
+    private async Task ShowSealAsync(ClientSession session)
+    {
+        var character = session.Character;
+        character.SetVitals(Math.Max(1, character.MaxHp * SealedVitalsPercent / 100), Math.Max(1, character.MaxMp * SealedVitalsPercent / 100));
+        if (character.MapInstance is { } map)
+        {
+            await map.SendPacketAsync(character.GenerateEff(SealEffect));
+            await map.SendPacketAsync(character.GenerateCMode());
+        }
+
+        await BroadcastReviveAsync(session, character.PositionX, character.PositionY, inPlace: false);
+        await session.SendPacketAsync(character.GenerateCond());
+        await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.EnemyStolePowerOfProtection));
     }
 
     public void ReturnFromInstantCombatSoon(PlayerComponentBundle player)

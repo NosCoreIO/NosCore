@@ -29,8 +29,8 @@ using NosCore.GameObject.Services.EquipmentService;
 namespace NosCore.GameObject.Messaging.Handlers.PlayerFell
 {
     // Anywhere without rules of its own, the revive question waits 30 seconds, then sends the player
-    // to the save point. A fall to an enemy in Glacernon costs no dignity and counts toward the faction
-    // war; reviving at the save point there means the faction's citadel.
+    // to the save point. A fall to an enemy in Glacernon costs no dignity, counts toward the faction
+    // war and asks nothing: the player is sealed for a while and then goes back to their citadel.
     //
     // Dialog text id depends on level:
     //   - lvl <= 20: ContinueHereFree (570)      — revive in place is free.
@@ -84,6 +84,13 @@ namespace NosCore.GameObject.Messaging.Handlers.PlayerFell
             await player.SendPacketAsync(player.GenerateFd());
             await player.SendPacketAsync(new EffObPacket { EffectId = DeathEffect });
 
+            if (factionEnemy is { } defeatedBy)
+            {
+                playerRevivalService.SealUntilReturn(player);
+                await questService.OnEnemyPlayerDefeatedAsync(defeatedBy);
+                return;
+            }
+
             var question = levelRequirementService.RevivesForFree(player.Level)
                 ? Game18NConstString.ContinueHereFree
                 : Game18NConstString.ContinueHereTenSeeds;
@@ -95,12 +102,6 @@ namespace NosCore.GameObject.Messaging.Handlers.PlayerFell
                 Question = question,
             });
             playerRevivalService.ReviveAtSavePointUnlessAnswered(player);
-
-            // Last, so a failure in the enemy's quests still leaves the victim with the revive dialog.
-            if (factionEnemy is { } defeatedBy)
-            {
-                await questService.OnEnemyPlayerDefeatedAsync(defeatedBy);
-            }
         }
     }
 }

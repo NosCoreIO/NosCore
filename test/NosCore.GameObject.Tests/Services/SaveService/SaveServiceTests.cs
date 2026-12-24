@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Messaging;
 using NosCore.Algorithm.LoyaltyService;
 using NosCore.GameObject.Mapping;
@@ -227,6 +228,21 @@ namespace NosCore.GameObject.Tests.Services.SaveService
 
             Assert.AreEqual(first.StaticBonusId, bonus.StaticBonusId);
             Assert.AreEqual(first.StaticBonusId, second.StaticBonusId);
+        }
+
+        [TestMethod]
+        public async Task ACharacterSavedWhileSealedIsStoredDead()
+        {
+            Session.Character.Hp = 50;
+            Session.Character.IsAlive = false;
+            Session.Character.DownState = LifeState.Sealed;
+            var characterId = Session.Character.CharacterId;
+
+            Assert.IsTrue(await Service.SaveAsync(Session));
+
+            var stored = await World.CharacterDao.FirstOrDefaultAsync(s => s.CharacterId == characterId);
+            Assert.AreEqual(0, stored?.Hp);
+            Assert.AreEqual(50, Session.Character.Hp);
         }
 
         private async Task<NosCore.GameObject.Services.MateService.Mate> OwnedPetAsync()

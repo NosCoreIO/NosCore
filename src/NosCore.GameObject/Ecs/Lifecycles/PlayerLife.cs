@@ -24,12 +24,21 @@ public static class PlayerLife
 
         life.Configure(LifeState.Fallen)
             .Permit(LifeTrigger.Ask, LifeState.AwaitingAnswer)
+            .Permit(LifeTrigger.AwaitSeal, LifeState.AwaitingSeal)
             .Permit(LifeTrigger.Revive, LifeState.Reviving)
             .Permit(LifeTrigger.StandUp, LifeState.Alive);
 
         life.Configure(LifeState.AwaitingAnswer)
             .Permit(LifeTrigger.Revive, LifeState.Reviving)
             .Permit(LifeTrigger.TimeOut, LifeState.Reviving)
+            .Permit(LifeTrigger.StandUp, LifeState.Alive);
+
+        life.Configure(LifeState.AwaitingSeal)
+            .Permit(LifeTrigger.Seal, LifeState.Sealed)
+            .Permit(LifeTrigger.StandUp, LifeState.Alive);
+
+        life.Configure(LifeState.Sealed)
+            .Permit(LifeTrigger.BreakSeal, LifeState.Reviving)
             .Permit(LifeTrigger.StandUp, LifeState.Alive);
 
         life.Configure(LifeState.Reviving)
@@ -56,6 +65,31 @@ public static class PlayerLife
     // fallen again since.
     public static bool TryTimeOut(this PlayerComponentBundle player, Instant askedAt) =>
         player.ReviveAskedAt == askedAt && Of(player).TryFire(LifeTrigger.TimeOut);
+
+    public static bool TryAwaitSeal(this PlayerComponentBundle player, Instant fellAt)
+    {
+        if (!Of(player).TryFire(LifeTrigger.AwaitSeal))
+        {
+            return false;
+        }
+
+        player.ReviveAskedAt = fellAt;
+        return true;
+    }
+
+    public static bool TrySeal(this PlayerComponentBundle player, Instant fellAt, int morph)
+    {
+        if (player.ReviveAskedAt != fellAt || !Of(player).TryFire(LifeTrigger.Seal))
+        {
+            return false;
+        }
+
+        player.MonsterMorph = morph;
+        return true;
+    }
+
+    public static bool TryBreakSeal(this PlayerComponentBundle player, Instant fellAt) =>
+        player.ReviveAskedAt == fellAt && Of(player).TryFire(LifeTrigger.BreakSeal);
 
     public static bool TryStartReviving(this PlayerComponentBundle player) => Of(player).TryFire(LifeTrigger.Revive);
 

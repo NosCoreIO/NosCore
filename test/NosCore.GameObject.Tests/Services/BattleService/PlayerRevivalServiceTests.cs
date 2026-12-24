@@ -11,7 +11,9 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Extensions.Logging;
 using Moq;
+using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Interaction;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Networking.ClientSession;
@@ -22,6 +24,7 @@ using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Event;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -41,6 +44,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private int _armedBeforeQuestion;
         private bool _answered;
 
+        private const short SealVNum = 1564;
+
         [TestInitialize]
         public async Task SetupAsync()
         {
@@ -51,6 +56,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var respawn = World.Freeze<Mock<IRespawnService>>();
             respawn.Setup(r => r.GetRespawnLocation(It.IsAny<PlayerComponentBundle>(), It.IsAny<RespawnType?>()))
                 .Returns(((short)1, (short)50, (short)60));
+            World.Freeze<Mock<INpcMonsterCatalog>>().Setup(c => c.GetNpcMonster(MonsterRole.GlacernonSeal))
+                .Returns(new NpcMonsterDto { NpcMonsterVNum = SealVNum });
             _landOfDeath = World.Freeze<Mock<ILandOfDeathService>>();
             _service = World.Create<PlayerRevivalService>();
         }
@@ -191,6 +198,80 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .WhenAsync(TheInstantCombatReturnIsScheduledAsync)
                 .Then(ThePlayerShouldNotBeSentToTheSavePoint)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerDefeatedInGlacernonGetsUpSealed()
+        {
+            await new Spec("A player an enemy brought down in Glacernon gets up as a seal with half their HP and MP")
+                .Given(ThePlayerIsDead)
+                .AndAsync(ThePlayerIsSealed)
+                .Then(ThePlayerShouldLookLikeASealWithHalfTheirHp)
+                .And(ThePlayerShouldNotBeSentToTheSavePoint)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASealedPlayerCannotBuyTheirWayOut()
+        {
+            await new Spec("Nothing a sealed player answers brings them back early")
+                .Given(ThePlayerIsDead)
+                .AndAsync(ThePlayerIsSealed)
+                .WhenAsync(ThePlayerAsksForARevival)
+                .Then(ThePlayerShouldLookLikeASealWithHalfTheirHp)
+                .And(ThePlayerShouldNotBeSentToTheSavePoint)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASealedPlayerGoesBackToTheirCitadelWithHalfTheirHp()
+        {
+            await new Spec("Once the seal breaks the player is back in their citadel, in their own look and with half their HP")
+                .Given(ThePlayerIsDead)
+                .AndAsync(ThePlayerIsSealed)
+                .WhenAsync(TheSealBreaks)
+                .Then(ThePlayerShouldBeAlive)
+                .And(ThePlayerShouldBeThemselvesAtTheSavePointWithHalfTheirHp)
+                .ExecuteAsync();
+        }
+
+        private async Task ThePlayerIsSealed()
+        {
+            var armed = World.Clock.ArmedTimers;
+            _service.SealUntilReturn(_session.Character);
+            await World.Clock.WhenArmedAsync(armed);
+            World.Clock.AdvanceSeconds((long)PlayerRevivalService.SealDelay.TotalSeconds);
+            await World.Clock.WhenArmedAsync(armed);
+        }
+
+        private Task ThePlayerAsksForARevival() => _service.AnswerAsync(_session, RevivalType.InPlace);
+
+        private async Task TheSealBreaks()
+        {
+            var watch = Stopwatch.StartNew();
+            World.Clock.AdvanceSeconds((long)PlayerRevivalService.SealTime.TotalSeconds);
+            while (!_session.Character.IsAlive && watch.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                await Task.Delay(10);
+            }
+        }
+
+        private void ThePlayerShouldLookLikeASealWithHalfTheirHp()
+        {
+            var player = _session.Character;
+            Assert.IsTrue(player.IsSealed);
+            Assert.AreEqual((int)SealVNum, player.Look.Morph);
+            Assert.AreEqual(player.MaxHp / 2, player.Hp);
+            Assert.AreEqual((int)SealVNum, player.MapInstance.LastPackets.OfType<CModePacket>().Single().Morph);
+            Assert.AreEqual(Game18NConstString.EnemyStolePowerOfProtection, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+        }
+
+        private void ThePlayerShouldBeThemselvesAtTheSavePointWithHalfTheirHp()
+        {
+            var player = _session.Character;
+            Assert.AreEqual(0, player.Look.Morph);
+            Assert.AreEqual(player.MaxHp / 2, player.Hp);
+            _mapChange.Verify(m => m.ChangeMapAsync(_session, 1, 50, 60), Times.Once);
         }
 
         private void TheInstantCombatReturnIsScheduled()

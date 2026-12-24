@@ -33,11 +33,16 @@ From the killing blow until the player stands again. (`PlayerLife`)
 stateDiagram-v2
 	Alive --> Fallen : Fall
 	Fallen --> AwaitingAnswer : Ask
+	Fallen --> AwaitingSeal : AwaitSeal
 	Fallen --> Reviving : Revive
 	Fallen --> Alive : StandUp
 	AwaitingAnswer --> Reviving : Revive
 	AwaitingAnswer --> Reviving : TimeOut
 	AwaitingAnswer --> Alive : StandUp
+	AwaitingSeal --> Sealed : Seal
+	AwaitingSeal --> Alive : StandUp
+	Sealed --> Reviving : BreakSeal
+	Sealed --> Alive : StandUp
 	Reviving --> Fallen : FailToRevive
 	Reviving --> Alive : StandUp
 [*] --> Alive

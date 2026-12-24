@@ -138,6 +138,12 @@ namespace NosCore.GameObject.Services.SaveService
                 character.MapY = character.PositionY;
             }
             var characterDto = CharacterMapping.Save(character);
+            // Leaving while sealed is leaving dead: the player comes back in their side's citadel.
+            if (character.IsSealed)
+            {
+                characterDto.Hp = 0;
+            }
+
             // A fall in an instance is the instance's to deal with, and leaving it stands the player up;
             // stored dead, they would come back at their save point instead of where they went in.
             if (character.MapInstance is { Kind.IsOpenWorld: false } && characterDto.Hp <= 0)
