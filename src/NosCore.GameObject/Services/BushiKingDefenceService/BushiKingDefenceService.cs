@@ -483,8 +483,6 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
             Message = message,
         };
 
-        private static byte Percent(int hp, int maxHp) => maxHp > 0 ? (byte)Math.Clamp((long)hp * 100 / maxHp, 0, 100) : (byte)0;
-
         private sealed class Soldier(MonsterComponentBundle monster, BushiKingSide side)
         {
             public MonsterComponentBundle Monster => monster;
@@ -650,7 +648,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                     PositionX = -1,
                     PositionY = -1,
                     TargetIsAlive = true,
-                    HpPercentage = falls ? (byte)1 : Math.Max((byte)1, Percent(left, soldier.MaxHp)),
+                    HpPercentage = BarPercentages.StruckHp(left, soldier.MaxHp, true),
                     Damage = (uint)(before - left),
                     HitMode = SuPacketHitMode.SuccessAttack,
                     SkillTypeMinusOne = 0,
@@ -722,7 +720,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                     PositionX = -1,
                     PositionY = -1,
                     TargetIsAlive = true,
-                    HpPercentage = Math.Max((byte)1, Percent(Math.Max(0, left), target.MaxHp)),
+                    HpPercentage = BarPercentages.StruckHp(Math.Max(0, left), target.MaxHp, true),
                     Damage = 0,
                     HitMode = SuPacketHitMode.SuccessAttack,
                     SkillTypeMinusOne = 0,
@@ -945,7 +943,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                     PositionX = 0,
                     PositionY = 0,
                     TargetIsAlive = left > 0,
-                    HpPercentage = Percent(left, king.MaxHp),
+                    HpPercentage = BarPercentages.StruckHp(left, king.MaxHp, left > 0),
                     Damage = (uint)damage,
                     HitMode = SuPacketHitMode.SuccessAttack,
                     SkillTypeMinusOne = 0,

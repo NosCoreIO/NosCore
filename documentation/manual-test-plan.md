@@ -490,6 +490,8 @@ same damage means only one of the two is being read.
 - [ ] In a party, let one member die and leave them unrevived, then kill a monster with another member:
       the dead member's level, job and hero bars do not move; the living members get the same share as
       with the dead member alive
+- [ ] In a party, let one member die: their HP bar in the party panel keeps a sliver (1 %) instead of
+      emptying, and their MP bar stays where it was
 - [ ] In a time-space, stay in the first room while a party member kills a monster in the next: your bars
       move as if you stood beside them, and theirs move by their share only
 - [ ] Let your pet or partner kill a monster of your level on its own, without hitting it yourself: your

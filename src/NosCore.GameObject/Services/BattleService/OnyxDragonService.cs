@@ -80,7 +80,7 @@ public sealed class OnyxDragonService(INpcMonsterCatalog npcMonsters, TimeProvid
                     PositionX = -1,
                     PositionY = -1,
                     TargetIsAlive = target.IsAlive,
-                    HpPercentage = target.MaxHp > 0 ? (byte)(target.Hp * 100 / target.MaxHp) : (byte)0,
+                    HpPercentage = BarPercentages.StruckHp(target.Hp, target.MaxHp, target.IsAlive),
                     Damage = (uint)damage,
                     HitMode = SuPacketHitMode.SuccessAttack,
                     SkillTypeMinusOne = 0,

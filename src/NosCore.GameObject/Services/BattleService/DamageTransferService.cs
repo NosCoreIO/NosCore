@@ -66,7 +66,7 @@ public sealed class DamageTransferService(IBuffService buffService, IMagicArmour
             PositionX = NoCell,
             PositionY = NoCell,
             TargetIsAlive = protector.IsAlive,
-            HpPercentage = protector.MaxHp > 0 ? (byte)(protector.Hp * 100L / protector.MaxHp) : (byte)0,
+            HpPercentage = BarPercentages.StruckHp(protector.Hp, protector.MaxHp, protector.IsAlive),
             Damage = (uint)share,
             HitMode = SuPacketHitMode.SuccessAttack,
             SkillTypeMinusOne = 1,

@@ -95,7 +95,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }
 
             Assert.IsNotNull(strike, "a strike on a soldier of the other side");
-            Assert.AreEqual((192u, (byte)50), (strike.Damage, strike.HpPercentage));
+            Assert.AreEqual((192u, (byte)64), (strike.Damage, strike.HpPercentage));
             await red.ExpectSinceAsync<ToriaClosePacket>(struck, null, "the attack button shut");
             await red.ExpectSinceAsync<ToriaOpenPacket>(struck, null, "the attack button open again");
         }

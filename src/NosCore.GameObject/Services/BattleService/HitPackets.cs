@@ -82,7 +82,7 @@ public static class HitPackets
             PositionX = presentation.X,
             PositionY = presentation.Y,
             TargetIsAlive = target.IsAlive || outcome.FellEarly,
-            HpPercentage = target.MaxHp > 0 ? (byte)(target.Hp * 100 / target.MaxHp) : (byte)0,
+            HpPercentage = BarPercentages.StruckHp(target.Hp, target.MaxHp, target.IsAlive || outcome.FellEarly),
             Damage = (uint)outcome.Damage,
             HitMode = Drawn(origin, skill, outcome.HitMode, presentation.InArea),
             TargetCurrentHp = target.Hp,

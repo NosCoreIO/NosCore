@@ -11,6 +11,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging;
@@ -125,7 +126,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 AttackAnimation = 11,
                 SkillEffect = 0,
                 TargetIsAlive = true,
-                HpPercentage = (byte)(nearby.Hp * 100 / nearby.MaxHp),
+                HpPercentage = BarPercentages.StruckHp(nearby.Hp, nearby.MaxHp, true),
                 Damage = ExplosionDamage,
                 HitMode = SuPacketHitMode.AttackedInAoe,
                 TargetCurrentHp = nearby.Hp,

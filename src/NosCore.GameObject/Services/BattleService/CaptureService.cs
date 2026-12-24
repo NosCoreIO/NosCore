@@ -123,7 +123,6 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             var maxHp = monster.NpcMonster.MaxHp;
-            var hpPercent = maxHp > 0 ? monster.Hp * 100 / maxHp : 100;
             if (maxHp <= 0 || monster.Hp * 100L > maxHp * (long)CaptureHpThresholdPercent)
             {
                 await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CaptureTooMuchLife));
@@ -135,12 +134,12 @@ namespace NosCore.GameObject.Services.BattleService
             {
                 await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default,
                     taming == null ? Game18NConstString.CaptureFailed : Game18NConstString.TamingFailed));
-                await monster.MapInstance.SendPacketAsync(Animation(owner, monster, hpPercent, EscapedAnimation));
+                await monster.MapInstance.SendPacketAsync(Animation(owner, monster, EscapedAnimation));
                 return true;
             }
 
             // Claimed before anything is awaited, so a second capture or a kill cannot take it as well.
-            var caughtAt = Animation(owner, monster, hpPercent, CaughtAnimation);
+            var caughtAt = Animation(owner, monster, CaughtAnimation);
             monster.Update(static (ref HealthComponent health) =>
             {
                 health.Hp = 0;
@@ -209,8 +208,7 @@ namespace NosCore.GameObject.Services.BattleService
             await monster.MapInstance.SendPacketAsync(monster.GenerateOut());
         }
 
-        private static SuPacket Animation(PlayerComponentBundle owner, MonsterComponentBundle monster, int hpPercent,
-            short animation) => new()
+        private static SuPacket Animation(PlayerComponentBundle owner, MonsterComponentBundle monster, short animation) => new()
         {
             VisualType = VisualType.Player,
             VisualId = owner.VisualId,
@@ -221,7 +219,7 @@ namespace NosCore.GameObject.Services.BattleService
             PositionX = -1,
             PositionY = -1,
             TargetIsAlive = true,
-            HpPercentage = (byte)hpPercent,
+            HpPercentage = BarPercentages.StruckHp(monster.Hp, monster.NpcMonster.MaxHp, true),
             Damage = 0,
             HitMode = SuPacketHitMode.NoDamageSuccess,
             SkillTypeMinusOne = 0,

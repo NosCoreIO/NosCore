@@ -148,7 +148,7 @@ public sealed class SummonedStrikeService(IBattleStatsProvider statsProvider, IR
             PositionX = NoCell,
             PositionY = NoCell,
             TargetIsAlive = target.IsAlive,
-            HpPercentage = target.MaxHp > 0 ? (byte)(target.Hp * 100L / target.MaxHp) : (byte)0,
+            HpPercentage = BarPercentages.StruckHp(target.Hp, target.MaxHp, target.IsAlive),
             Damage = (uint)outcome.Damage,
             HitMode = outcome.HitMode,
             SkillTypeMinusOne = 1,

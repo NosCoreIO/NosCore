@@ -16,6 +16,7 @@ using NosCore.Data.EventPackets;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Networking.ClientSession;
@@ -360,7 +361,7 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
                 .And(ARedPlayerStands_CellsFromTheBlueSoldier, 4)
                 .WhenAsync(TheRedPlayerStrikesTheBlueSoldierAsync)
                 .Then(TheBlueSoldierShouldHave_Hp, SoldierHp - 192)
-                .And(TheFieldShouldSeeTheStrikeFor_Leaving_Percent, 192, 50)
+                .And(TheFieldShouldSeeTheStrikeFor_Leaving_Percent, 192, 64)
                 .And(TheFieldShouldSeeTheRedPlayerSwing)
                 .And(TheRedPlayerShouldHave_ActionPoints, 0)
                 .And(TheRedPlayerShouldNotHaveBeenShownTheirPoints)
@@ -1406,7 +1407,7 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
                 PositionX = -1,
                 PositionY = -1,
                 TargetIsAlive = true,
-                HpPercentage = (byte)((long)Blue.Character.Hp * 100 / Blue.Character.MaxHp),
+                HpPercentage = BarPercentages.StruckHp(Blue.Character.Hp, Blue.Character.MaxHp, true),
                 Damage = 0,
                 HitMode = SuPacketHitMode.SuccessAttack,
                 SkillTypeMinusOne = 0,

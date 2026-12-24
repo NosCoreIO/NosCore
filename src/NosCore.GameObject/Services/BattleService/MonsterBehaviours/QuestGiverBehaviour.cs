@@ -157,7 +157,7 @@ public sealed class QuestGiverBehaviour(
             AttackAnimation = skill?.AttackAnimation ?? 0,
             SkillEffect = skill?.Effect,
             TargetIsAlive = true,
-            HpPercentage = player.MaxHp > 0 ? (byte)(player.Hp * 100 / player.MaxHp) : (byte)0,
+            HpPercentage = BarPercentages.StruckHp(player.Hp, player.MaxHp, true),
             Damage = 0,
             HitMode = SuPacketHitMode.NoDamageSuccess,
             TargetCurrentHp = player.Hp,

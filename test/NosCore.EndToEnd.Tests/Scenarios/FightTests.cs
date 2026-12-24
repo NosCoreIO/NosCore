@@ -90,7 +90,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 TimeSpan.FromSeconds(20));
             var damage = (int)blow.Damage;
             Assert.IsTrue(blow.TargetIsAlive, "she is still alive");
-            Assert.AreEqual((MostHp - damage) * 100 / MostHp, blow.HpPercentage, "the part of her HP she has left");
+            Assert.AreEqual((MostHp - damage) / (MostHp / 100), blow.HpPercentage, "the part of her HP she has left");
             var stat = await alice.ExpectSinceAsync<StatPacket>(hit, p => p.Hp < MostHp, "her HP after the blow");
             Assert.AreEqual(MostHp - damage, stat.Hp);
         }
