@@ -339,7 +339,7 @@ namespace NosCore.Parser.Parsers
                     IsSecondLevelScaled = EffectValue.IsSecondLevelScaled(int.Parse(chunk["BUFF"][0][4 + 5 * i])),
                     FirstData = (short)value.Value,
                     SecondData = (short)(int.Parse(chunk["BUFF"][0][4 + 5 * i]) / 4),
-                    ThirdData = (short)(int.Parse(chunk["BUFF"][0][6 + 5 * i]) / 4)
+                    Recipient = (BCardRecipient)byte.Parse(chunk["BUFF"][0][6 + 5 * i])
                 };
                 list.Add(comb);
             }

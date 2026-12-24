@@ -15,6 +15,8 @@ public enum OnHitTrigger
 
     // On the holder, when the holder lands a hit.
     SelfWhenHitting,
+    SelfWhenHittingWithMainWeapon,
+    SelfWhenHittingWithSecondaryWeapon,
 
     // On the holder, when a hit lands on the holder.
     SelfWhenHit,

@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
+using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -17,6 +18,8 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -39,6 +42,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private const short ParalysingToxin = 22;
         private const short DefenceNeutralisingToxin = 23;
         private const short DizzyingVenom = 24;
+        private const short PieceVNum = 4449;
+        private const short WornCard = 772;
+        private Mock<IItemCatalog> _items;
         private bool _secondaryWeapon;
 
         [TestInitialize]
@@ -53,6 +59,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _gear.Setup(g => g.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             _catalog = World.Freeze<Mock<INpcCombatCatalog>>();
             _catalog.Setup(c => c.GetNpcBCards(It.IsAny<short>())).Returns(System.Array.Empty<BCardDto>());
+            _items = World.Freeze<Mock<IItemCatalog>>();
             _service = World.Create<OnHitBuffService>();
         }
 
@@ -437,6 +444,101 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _gear.Setup(g => g.Resolve(It.Is<IAliveEntity>(e => e.VisualId == id))).Returns(EquipmentStats.None with
             {
                 BCards = [new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = chance, SecondData = cardId }]
+            });
+        }
+
+        [TestMethod]
+        [DataRow(EquipmentType.MainWeapon, false, true)]
+        [DataRow(EquipmentType.MainWeapon, true, false)]
+        [DataRow(EquipmentType.SecondaryWeapon, true, true)]
+        [DataRow(EquipmentType.SecondaryWeapon, false, false)]
+        [DataRow(EquipmentType.Armor, false, false)]
+        public async Task AWornWeaponRollsItsCardForTheEnemyOnItsOwnHits(EquipmentType slot, bool secondaryWeaponHit, bool rolls)
+        {
+            WearPiece(_attacker, slot, BCardRecipient.Enemy, BCardEffect.BuffChanceCausing);
+
+            await _service.TriggerAsync(_attacker.Character, _defender.Character, false, [], secondaryWeaponHit);
+
+            if (rolls)
+            {
+                VerifyInflicted(_defender, _attacker, 8, WornCard);
+            }
+            else
+            {
+                NothingIsRolled();
+            }
+        }
+
+        [TestMethod]
+        [DataRow(EquipmentType.MainWeapon, false)]
+        [DataRow(EquipmentType.SecondaryWeapon, true)]
+        public async Task AWornWeaponGivesItsWearerTheCardMeantForThem(EquipmentType slot, bool secondaryWeaponHit)
+        {
+            WearPiece(_attacker, slot, BCardRecipient.Caster, BCardEffect.BuffChanceCausing);
+
+            await _service.TriggerAsync(_attacker.Character, _defender.Character, false, [], secondaryWeaponHit);
+
+            VerifyInflicted(_attacker, _attacker, 8, WornCard);
+        }
+
+        [TestMethod]
+        [DataRow(EquipmentType.Armor)]
+        [DataRow(EquipmentType.Hat)]
+        [DataRow(EquipmentType.CostumeSuit)]
+        public async Task OtherWornPiecesRollWhenTheirWearerIsHit(EquipmentType slot)
+        {
+            WearPiece(_defender, slot, BCardRecipient.Enemy, BCardEffect.BuffChanceCausing);
+            await _service.TriggerAsync(_attacker.Character, _defender.Character, false, [], false);
+            VerifyInflicted(_attacker, _defender, 8, WornCard);
+
+            WearPiece(_defender, slot, BCardRecipient.Caster, BCardEffect.BuffChanceCausing);
+            await _service.TriggerAsync(_attacker.Character, _defender.Character, false, [], false);
+            VerifyInflicted(_defender, _defender, 8, WornCard);
+        }
+
+        [TestMethod]
+        public async Task AWornWeaponDoesNothingWhenItsWearerIsHit()
+        {
+            WearPiece(_defender, EquipmentType.MainWeapon, BCardRecipient.Enemy, BCardEffect.BuffChanceCausing);
+
+            await _service.TriggerAsync(_attacker.Character, _defender.Character, false, [], false);
+
+            NothingIsRolled();
+        }
+
+        [TestMethod]
+        public async Task AnItemThatIsNotWornGearRollsNothing()
+        {
+            WearPiece(_attacker, EquipmentType.MainWeapon, BCardRecipient.Enemy, BCardEffect.BuffChanceCausing, NoscorePocketType.Main);
+
+            await _service.TriggerAsync(_attacker.Character, _defender.Character, false, [], false);
+
+            NothingIsRolled();
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task AWornPieceSpreadsItsAllianceCardOnlyWhenItsWearerIsHit(bool wearerIsHit)
+        {
+            var wearer = wearerIsHit ? _defender : _attacker;
+            WearPiece(wearer, EquipmentType.CostumeSuit, BCardRecipient.Caster, BCardEffect.ApplyToAllianceChance);
+
+            await _service.TriggerAsync(_attacker.Character, _defender.Character, false, [], false);
+
+            var id = wearer.Character.VisualId;
+            _buffs.Verify(b => b.SpreadToAlliesAsync(It.Is<IAliveEntity>(e => e.VisualId == id),
+                It.Is<BCardDto>(c => c.SecondData == WornCard)), wearerIsHit ? Times.Once() : Times.Never());
+        }
+
+        private void WearPiece(ClientSession wearer, EquipmentType slot, BCardRecipient recipient, BCardEffect effect,
+            NoscorePocketType pocket = NoscorePocketType.Equipment)
+        {
+            _items.Setup(i => i.GetItem(PieceVNum)).Returns(new Item { VNum = PieceVNum, Type = pocket, EquipmentSlot = slot });
+            var id = wearer.Character.VisualId;
+            _gear.Setup(g => g.Resolve(It.Is<IAliveEntity>(e => e.VisualId == id))).Returns(EquipmentStats.None with
+            {
+                BCards = [new BCardDto { ItemVNum = PieceVNum, Type = effect.Type(), SubType = effect.SubType(), FirstData = 8, SecondData = WornCard, Recipient = recipient }]
             });
         }
 

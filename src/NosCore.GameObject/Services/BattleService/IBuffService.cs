@@ -65,6 +65,9 @@ public interface IBuffService
     // Ends every buff that carries the effect.
     Task RemoveEffectAsync(IAliveEntity target, BCardEffect effect);
 
+    // Rolls, for each ally within 5 cells of the bearer, the card a line gives to the alliance.
+    Task SpreadToAlliesAsync(IAliveEntity bearer, BCardDto bCard);
+
     // Counts a hit that took HP off the target, for the cards that end after enough of them.
     Task CountHitTakenAsync(IAliveEntity target, int damage);
 

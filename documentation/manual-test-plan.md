@@ -1242,6 +1242,17 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Hold one good card and get hit by skill 1510 (card 2426 Shadowfall, 87/41, 50%), putting the good card back
       after each removal: about every second landing takes it away
 
+### Worn pieces with a chance to cause a card — BCard types 25/11, 86/21 and 22/12
+
+- [ ] Attack a monster with a main weapon that carries 25/11 for the enemy (item 4452, 8%): now and then the card lands
+      on the monster. Hits with the secondary weapon never cause it, and a secondary weapon's card (item 4465) only
+      comes from its own hits
+- [ ] Wear the Robe of Darkness (item 132, 3%) and let monsters hit you: now and then card 43 lands on the attacker
+- [ ] Wear an armour whose card is for its wearer (item 4984, 2%): it lands on you when you are hit, not when you attack
+- [ ] Wear the Groovy Beach Costume (item 4267, 5%) with a second player within 5 cells and get hit: now and then the
+      second player gets card 443
+- [ ] Hit another player with the Kris (item 290) as secondary weapon: each hit takes 100 MP from them
+
 ### Cards that cause or remove another card on their bearer — BCard type 25 subtypes 1 and 3
 
 - [ ] `$Buff 919` (Voodoo doll, 25/1 100%): Deadly Blackout (66) lands on you with it
