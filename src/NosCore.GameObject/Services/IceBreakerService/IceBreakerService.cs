@@ -300,7 +300,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
             var gold = rewardService.GetGold(bracket);
             await character.OnPlayersMapAsync(() =>
             {
-                character.Gold = Math.Min(worldConfiguration.Value.MaxGoldAmount, character.Gold + gold);
+                character.EarnGold(gold, worldConfiguration.Value.MaxGoldAmount);
                 character.Dignity = Math.Max(character.Dignity, (short)100);
                 return character.SendPacketAsync(character.GenerateGold());
             });

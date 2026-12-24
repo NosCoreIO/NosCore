@@ -244,7 +244,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.LevelRewardInInventory, 4, wave + 1));
                 if (gold > 0)
                 {
-                    character.Gold = Math.Min(worldConfiguration.Value.MaxGoldAmount, character.Gold + gold);
+                    character.EarnGold(gold, worldConfiguration.Value.MaxGoldAmount);
                     await session.SendPacketAsync(character.GenerateGold());
                     await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.VictoryReceivedGold, 4, gold));
                 }
@@ -318,7 +318,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
             var gold = rewardService.GetGold(character.Level);
             await character.OnPlayersMapAsync(() =>
             {
-                character.Gold = Math.Min(worldConfiguration.Value.MaxGoldAmount, character.Gold + gold);
+                character.EarnGold(gold, worldConfiguration.Value.MaxGoldAmount);
                 return character.SendPacketAsync(character.GenerateGold());
             });
             var reputation = rewardService.GetReputation(character.Level);

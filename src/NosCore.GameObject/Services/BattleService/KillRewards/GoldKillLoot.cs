@@ -100,16 +100,13 @@ public sealed class GoldKillLoot(
 
     private async Task GiveAsync(PlayerComponentBundle player, ItemDto gold, long amount)
     {
-        var maxGold = worldConfiguration.Value.MaxGoldAmount;
         var bonus = lootBonus.GoldBonus(player, amount);
-        if (player.Gold + amount + bonus > maxGold)
+        if (player.EarnGold(amount + bonus, worldConfiguration.Value.MaxGoldAmount) < amount + bonus)
         {
-            player.Gold = maxGold;
             await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MaxGoldReached));
         }
         else
         {
-            player.Gold += amount + bonus;
             await player.SendPacketAsync(player.GenerateGoldReceived(amount, gold.Name[player.AccountLanguage], bonus));
         }
 
