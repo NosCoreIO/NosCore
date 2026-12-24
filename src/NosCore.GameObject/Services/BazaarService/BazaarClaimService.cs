@@ -104,7 +104,7 @@ namespace NosCore.GameObject.Services.BazaarService
                 Price = listing.Price,
                 RemainingAmount = collected.SoldAmount,
                 Amount = listing.Amount,
-                Taxes = (short)collected.Taxes,
+                Taxes = collected.Taxes,
                 Total = collected.Gold + collected.Taxes,
                 ItemVNum = bz.ItemInstance.ItemVNum
             });

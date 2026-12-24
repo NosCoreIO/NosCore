@@ -112,7 +112,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.SendAsync(Befriend(alice));
             await alice.ExpectAsync(Lists(bob), "Bob in Alice's list");
 
-            await alice.SendAsync(new BtkPacket { CharacterId = bob.CharacterId, Message = "lunch at noon" });
+            await alice.SendAsync(new BtkPacket { CharacterId = bob.CharacterId, CharacterName = "Bob", Message = "lunch at noon" });
 
             PacketAssert.AreEqual(new TalkPacket { CharacterId = alice.CharacterId, Message = "lunch at noon" }, await bob.ExpectAsync<TalkPacket>());
         }

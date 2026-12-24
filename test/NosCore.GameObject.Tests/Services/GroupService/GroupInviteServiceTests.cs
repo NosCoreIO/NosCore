@@ -149,12 +149,47 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         public async Task InvitingAPlayerWithAnOpenShopIsRefused()
         {
             await new Spec("Inviting a player whose private shop is open tells the inviter they cannot take them in")
-                .Given(Session1HasAShopOpen)
+                .Given(Session_HasAShopOpen, 1)
                 .WhenAsync(Session0InvitesSession1Async)
                 .Then(Session0ShouldBeTold_, Game18NConstString.CannotAcceptCharacterWhileShop)
                 .And(Session1ShouldNotBeInvited)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AShopkeeperCannotInviteAnyone()
+        {
+            await new Spec("A player keeping a private shop who invites someone is told they cannot be a member")
+                .Given(Session_HasAShopOpen, 0)
+                .WhenAsync(Session0InvitesSession1Async)
+                .Then(Session0ShouldBeTold_, Game18NConstString.CannotBeMemberWhileShop)
+                .And(Session1ShouldNotBeInvited)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(0, Game18NConstString.CannotBeMemberWhileShop)]
+        [DataRow(1, Game18NConstString.CannotAcceptCharacterWhileShop)]
+        public async Task AcceptingWhileEitherKeepsAShopSaysWhyAndKeepsTheInvitation(int shopkeeper, Game18NConstString message)
+        {
+            await new Spec("Accepting an invitation while either player keeps a private shop forms no party and says why")
+                .Given(Session1HasGroupRequestFromSession0)
+                .And(Session_HasAShopOpen, shopkeeper)
+                .WhenAsync(Session0AcceptsSession1RequestAsync)
+                .Then(Session0ShouldBeTold_, message)
+                .And(NeitherSessionShouldBeInAParty)
+                .ExecuteAsync();
+            await new Spec("Once the shop is closed the same invitation can still be accepted")
+                .Given(Session_ClosesTheirShop, shopkeeper)
+                .WhenAsync(Session0AcceptsSession1RequestAsync)
+                .Then(BothSessionsShouldBeInTheSameParty)
+                .ExecuteAsync();
+        }
+
+        private void Session_ClosesTheirShop(int session) => Sessions[session].Character.Shop = null;
+
+        private void BothSessionsShouldBeInTheSameParty() =>
+            Assert.AreSame(Sessions[0].Character.Group, Sessions[1].Character.Group);
 
         [TestMethod]
         public async Task AMemberOfAFullPartyIsToldSoInsteadOfInviting()
@@ -517,7 +552,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             Sessions[2].Character.JoinGroup(team);
         }
 
-        private void Session1HasAShopOpen() => Sessions[1].Character.Shop = new NosCore.GameObject.Services.ShopService.Shop();
+        private void Session_HasAShopOpen(int session) => Sessions[session].Character.Shop = new NosCore.GameObject.Services.ShopService.Shop();
 
         private void Session1And2AreInATeam()
         {

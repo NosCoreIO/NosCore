@@ -105,7 +105,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var alice = await EnterAsync(alicePlayer);
             var his = bob.Mark();
 
-            await alice.SendAsync(new BtkPacket { CharacterId = bob.CharacterId, Message = "over here" });
+            await alice.SendAsync(new BtkPacket { CharacterId = bob.CharacterId, CharacterName = "Bob", Message = "over here" });
 
             await bob.ExpectSinceAsync<TalkPacket>(his, p => p.CharacterId == alice.CharacterId && p.Message == "over here", "her message");
         }

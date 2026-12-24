@@ -121,6 +121,16 @@ public class MinilandVisitService(IInventoryService inventoryService, ISessionRe
             return;
         }
 
+        if (character.InExchangeOrShop)
+        {
+            if (character.InShop)
+            {
+                await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CannotMinilandInShop));
+            }
+
+            return;
+        }
+
         // Only from the open world or another miniland: an instance has its own way out.
         if (!character.MapInstance.Kind.IsOpenWorld
             && minilandService.GetMinilandFromMapInstanceId(character.MapInstance.MapInstanceId) == null)
