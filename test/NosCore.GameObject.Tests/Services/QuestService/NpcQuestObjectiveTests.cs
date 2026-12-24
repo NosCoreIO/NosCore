@@ -14,12 +14,14 @@ using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Messaging.Handlers.Quest;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.QuestService.Handlers;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.Quest;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -84,6 +86,29 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .WhenAsync(TalkingTo_, QuestGiverVNum)
                 .Then(QuestShouldBeComplete)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TalkingToTheNpcPlaysAnUnansweredChoiceAgain()
+        {
+            var choice = new Dialog1QuestHandler(
+                [new QuestDto { QuestId = 6146, RequiredQuestId = 6145, OfferedBy = NrunRunnerType.QuestGamblingDebtsPayGold }],
+                new NpcTalkButtonCatalog([new NpcTalkButtonDto { DialogId = 3020, Runner = NrunRunnerType.QuestGamblingDebtsPayGold }]));
+            var held = new CharacterQuest
+            {
+                QuestId = 6145,
+                Quest = new GameObject.Services.QuestService.Quest
+                {
+                    QuestId = 6145, QuestType = QuestType.Dialog1, StartDialogId = 3020, QuestObjectives = [Objective(QuestGiverVNum)]
+                }
+            };
+            Session.Character.Quests.TryAdd(Guid.NewGuid(), held);
+            Session.LastPackets.Clear();
+
+            var isDone = await choice.OnNpcTalkedAsync(Session.Character, new NpcMonsterDto { NpcMonsterVNum = QuestGiverVNum }, held);
+
+            Assert.IsFalse(isDone);
+            Assert.IsTrue(Session.LastPackets.OfType<QstlistPacket>().Single().QuestSubPackets.Single().QuestToShowInfo);
         }
 
         [TestMethod]

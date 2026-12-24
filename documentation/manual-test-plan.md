@@ -5625,6 +5625,8 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
 - [ ] At level 50+, when Gambling Debts (2) opens on its talk, "Give him 2 million gold" finishes it and
       hands out Biting the Bullet; "That's too much. Let's talk to Teodor Topp." hands out Negotiations
       instead. Once one is taken, the other adds nothing.
+- [ ] Close that talk without answering and click Ragnar on Rock Canyon: the quest stays in the quest window and the
+      talk with the two answers opens again
 - [ ] At level 80+, once The Forgotten Masters is done, the Water Heroine's "New Information" hands out
       New Information. Manysales' "Filled with evil energy" in Kovolt Town hands out Like You're Possessed.
 
