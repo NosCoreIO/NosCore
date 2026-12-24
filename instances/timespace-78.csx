@@ -132,7 +132,7 @@ public class TimeSpace78 : TimeSpaceScript
             thirdBattle.Portal(new(26, 34), fourthBattle, new(26, 7))
         };
         thirdBattle.Spawn(
-            Monster(483).At(36, 19),
+            Monster(483).At(34, 21),
             Monster(485).At(27, 25),
             Monster(483).At(27, 17),
             Monster(485).At(27, 14),
@@ -169,7 +169,7 @@ public class TimeSpace78 : TimeSpaceScript
             fifthBattle.Portal(new(48, 18), fourthBattle, new(9, 16)),
             fifthBattle.Portal(new(6, 18), sixthBattle, new(48, 18))
         };
-        fifthBattle.Spawn(Monster(485).At(34, 13), Monster(485).At(20, 14));
+        fifthBattle.Spawn(Monster(485).At(34, 13), Monster(485).At(19, 13));
         fifthBattle.OnKills(2, r => r.Spawn(Monster(485).At(13, 17), Monster(485).At(21, 23)))
             .OnKills(3, r => r.Spawn(Monster(485).At(29, 28), Monster(485).At(34, 22)))
             .OnKills(4, r => r.Spawn(Monster(486).At(29, 16)))
@@ -191,7 +191,7 @@ public class TimeSpace78 : TimeSpaceScript
         };
         sixthBattle.Spawn(
             Monster(485).At(42, 17),
-            Monster(485).At(29, 16),
+            Monster(485).At(31, 15),
             Monster(485).At(15, 15));
         sixthBattle.OnKills(3, r => r.Spawn(Monster(485).At(23, 22), Monster(485).At(33, 24)))
             .OnKills(5, r => r.Spawn(Monster(486).At(16, 19), Monster(486).At(23, 29), Monster(486).At(25, 17)))

@@ -139,14 +139,13 @@ public class TimeSpace69 : TimeSpaceScript
 
         // Treekun comes with the third wave; its fall ends the fight and sends its yaks away.
         var (treekunNorth, _) = treekun.Connect(new(21, 5), clearing, new(22, 37), backLocked: false);
+        treekun.Spawn(Monster(179).At(12, 21).Talk(7121));
         treekun.ClearedAfter(1, 466)
             .OnKills(1, r => r.Spawn(Monster(446).At(15, 15).Level(73)))
             .OnKills(2, r => r.Spawn(Monster(447).At(25, 15).Level(73)))
             .OnKills(3, r => r.Spawn(Monster(466).At(20, 9).Level(75), Monster(447).At(12, 7), Monster(446).At(29, 10)))
             .OnEnter(r => r.Dialog(7121))
-            .OnDialogClosed(7121, r => r
-                .Spawn(Monster(179).At(12, 21))
-                .Say(Game18NConstString.NewGoal))
+            .OnDialogClosed(7121, r => r.Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
                 .Dismiss()
                 .OpenDoor(treekunNorth, treekunSouth)

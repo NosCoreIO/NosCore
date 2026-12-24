@@ -7351,6 +7351,10 @@ test stone at it and drop `MaxHp` of monsters 26, 30 and 31.
 - [ ] In `timespace-45`, the last arena brings in one more monster on almost every kill until the 31st,
       three on the 30th and two on the 31st
 - [ ] In `timespace-81`, someone stands in the last room, behind the broken seal, when the closing talk opens
+- [ ] In `timespace-80`, the monsters of the rooms that open with a talk come once it is closed, and another
+      talk follows the fight in five rooms. The Traveller gives up at 70% of their HP; the others then
+      leave and the doors open
+- [ ] In `timespace-69`, the monster that carries the talk of Treekun's room stands there from the start
 - [ ] In `timespace-08`, killing a room's Small Imp opens its door at once and the other monsters
       leave, even when the guard soldier lands the kill; in the two rooms with two Imps (the second
       one appears when the first falls in the last room) only the last Imp does it

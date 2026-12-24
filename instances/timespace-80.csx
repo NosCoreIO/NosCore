@@ -75,7 +75,8 @@ public class TimeSpace80 : TimeSpaceScript
             .OnCleared(r => r
             .Unlock(sandRoomToEntrance)
             .Unlock(sandRoomToPassage)
-            .Say(Game18NConstString.ADoorHasOpened));
+            .Say(Game18NConstString.ADoorHasOpened)
+            .Say(Game18NConstString.QuickMissionComplete));
         sandRoom.OnKills(5, r => r.Spawn(
                 Monster(1204).At(9, 13),
                 Monster(1204).At(19, 15),
@@ -98,20 +99,23 @@ public class TimeSpace80 : TimeSpaceScript
             .OnCleared(r => r
             .Unlock(smogRoomToSpiritHall)
             .Say(Game18NConstString.ADoorHasOpened)
-            .Unlock(smogRoomToPassage));
+            .Unlock(smogRoomToPassage)
+            .Dialog(9472));
         smogRoom.OnKills(2, r => r.Spawn(Monster(1205).At(9, 12), Monster(1205).At(20, 6)))
             .OnKills(4, r => r.Spawn(Monster(1206).At(15, 22), Monster(1207).At(20, 24)));
 
-        spiritHall.Spawn(
-            Monster(1207).At(20, 20),
-            Monster(1204).At(13, 19),
-            Monster(1204).At(16, 14),
-            Monster(1204).At(16, 11))
-            .Spawn(Npc(2007).At(23, 20), Npc(2007).At(22, 15), Npc(2007).At(16, 22), Npc(2007).At(15, 13), Npc(2007).At(8, 14))
+        spiritHall.Spawn(Npc(2007).At(23, 20), Npc(2007).At(22, 15), Npc(2007).At(16, 22), Npc(2007).At(15, 13), Npc(2007).At(8, 14))
             .OnEnter(r => r.Dialog(9473))
+            .OnDialogClosed(9473, r => r.Spawn(
+                Monster(1207).At(20, 20),
+                Monster(1204).At(13, 19),
+                Monster(1204).At(16, 14),
+                Monster(1204).At(16, 11)))
             .OnCleared(r => r
             .Unlock(spiritHallToSpiritRoom)
-            .Unlock(spiritHallToSmogRoom));
+            .Unlock(spiritHallToSmogRoom)
+            .Say(Game18NConstString.ADoorHasOpened)
+            .Dialog(9474));
 
         spiritRoom.Spawn(
             Monster(1206).At(18, 27),
@@ -139,21 +143,21 @@ public class TimeSpace80 : TimeSpaceScript
             Monster(1204).At(12, 17))
             .Spawn(Npc(2007).At(22, 23), Npc(2007).At(21, 19), Npc(2007).At(19, 14), Npc(2007).At(17, 24), Npc(2007).At(16, 10), Npc(2007).At(15, 17), Npc(2007).At(12, 22));
 
-        temple.Spawn(
-            Monster(1204).At(15, 15),
-            Monster(1185).At(13, 8),
-            Monster(1185).At(28, 23),
-            Monster(1184).At(25, 23),
-            Monster(1184).At(19, 23),
-            Monster(1185).At(27, 21))
-            .Spawn(Npc(2007).At(21, 12), Npc(2007).At(20, 20), Npc(2007).At(15, 9), Npc(2007).At(14, 20))
+        temple.Spawn(Npc(2007).At(21, 12), Npc(2007).At(20, 20), Npc(2007).At(15, 9), Npc(2007).At(14, 20))
             .OnEnter(r => r.Dialog(9477))
+            .OnDialogClosed(9477, r => r.Spawn(
+                Monster(1204).At(15, 15),
+                Monster(1185).At(13, 8),
+                Monster(1185).At(28, 23),
+                Monster(1184).At(25, 23),
+                Monster(1184).At(19, 23)))
             .OnCleared(r => r
             .Unlock(templeToLastCorridor)
             .Say(Game18NConstString.ADoorHasOpened)
-            .Unlock(templeToWestHall));
+            .Unlock(templeToWestHall)
+            .Dialog(9478));
         temple.OnKills(4, r => r.Spawn(Monster(1184).At(25, 13), Monster(1184).At(28, 6), Monster(1184).At(24, 26)))
-            .OnKills(6, r => r.Spawn(Monster(1185).At(25, 19)));
+            .OnKills(6, r => r.Spawn(Monster(1185).At(25, 19), Monster(1185).At(27, 21)));
 
         westHall.Spawn(
             Monster(1207).At(15, 19),
@@ -162,19 +166,21 @@ public class TimeSpace80 : TimeSpaceScript
             Monster(1204).At(9, 9))
             .Spawn(Npc(2007).At(22, 12), Npc(2007).At(18, 16), Npc(2007).At(17, 10), Npc(2007).At(13, 18), Npc(2007).At(9, 11));
 
-        travellerRoom.Spawn(
-            Monster(1185).At(27, 19),
-            Monster(1185).At(21, 9),
-            Monster(1184).At(24, 9),
-            Monster(1184).At(6, 17),
-            Monster(1184).At(27, 10),
-            Monster(1908).At(15, 14))
-            .OnEnter(r => r.Dialog(9479))
+        travellerRoom.ClearedAfter(1, 1908);
+        travellerRoom.OnEnter(r => r.Dialog(9479))
+            .OnDialogClosed(9479, r => r.Spawn(
+                Monster(1185).At(27, 19),
+                Monster(1185).At(21, 9),
+                Monster(1184).At(24, 9),
+                Monster(1184).At(6, 17),
+                Monster(1184).At(27, 10),
+                Monster(1908).At(15, 14).FallsAt(70)))
             .OnCleared(r => r
+            .Dismiss()
             .Unlock(travellerRoomToWestHall)
             .Unlock(travellerRoomToExitRoom)
-            .Dialog(9480)
-            .Say(Game18NConstString.ADoorHasOpened));
+            .Say(Game18NConstString.ADoorHasOpened)
+            .Dialog(9480));
         travellerRoom.OnKills(2, r => r.Spawn(
                 Monster(1184).At(10, 11),
                 Monster(1184).At(11, 12),
@@ -182,22 +188,25 @@ public class TimeSpace80 : TimeSpaceScript
                 Monster(1185).At(23, 27),
                 Monster(1185).At(17, 24)));
 
-        exitRoom.Spawn(
-            Monster(1184).At(19, 12),
-            Monster(1185).At(12, 13),
-            Monster(1185).At(19, 12),
-            Monster(1185).At(10, 10),
-            Monster(1184).At(20, 22),
-            Monster(1184).At(21, 18),
-            Monster(1184).At(13, 7),
-            Monster(1184).At(12, 11),
-            Monster(1185).At(13, 25))
-            .OnEnter(r => r.Dialog(9481))
+        exitRoom.OnEnter(r => r.Dialog(9481))
+            .OnDialogClosed(9481, r => r.Spawn(
+                Monster(1184).At(19, 12),
+                Monster(1185).At(12, 13),
+                Monster(1185).At(19, 12),
+                Monster(1185).At(10, 10),
+                Monster(1184).At(20, 22),
+                Monster(1184).At(21, 18),
+                Monster(1184).At(13, 7)))
             .OnCleared(r => r
             .Unlock(exitRoomToTravellerRoom)
             .Say(Game18NConstString.ADoorHasOpened)
-            .Unlock(exitRoomExit));
-        exitRoom.OnKills(6, r => r.Spawn(Monster(1184).At(22, 16), Monster(1184).At(27, 9)))
+            .Unlock(exitRoomExit)
+            .Dialog(9482));
+        exitRoom.OnKills(6, r => r.Spawn(
+                Monster(1184).At(22, 16),
+                Monster(1184).At(27, 9),
+                Monster(1184).At(12, 11),
+                Monster(1185).At(13, 25)))
             .OnKills(9, r => r.Spawn(
                 Monster(1184).At(27, 21),
                 Monster(1184).At(16, 22),
