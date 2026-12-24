@@ -69,7 +69,7 @@ public class TimeSpace3 : TimeSpaceScript
 
         room6.Spawn(
             Monster(9).At(23, 18),
-            Monster(54).At(13, 10).Bonus(),
+            Monster(54).At(13, 10),
             Monster(9).At(12, 13));
         room6.OnKills(2, r => r.Spawn(Monster(9).At(18, 12), Monster(54).At(19, 10)));
         room6.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_WATCH_OUT_ENEMIES))
@@ -78,7 +78,7 @@ public class TimeSpace3 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(70))
                 .Say(LanguageKey.TIMESPACE_ALL_MONSTERS_DEFEATED));
 
-        room7.Spawn(Monster(54).At(12, 10), Monster(54).At(8, 15).Bonus());
+        room7.Spawn(Monster(54).At(12, 10), Monster(54).At(8, 15));
         room7.OnKills(2, r => r.Spawn(Monster(54).At(19, 17)))
             .OnKills(3, r => r.Spawn(Monster(54).At(19, 11)))
             .OnKills(4, r => r.Spawn(Monster(129).At(10, 12)))
@@ -88,7 +88,7 @@ public class TimeSpace3 : TimeSpaceScript
                 .OpenDoor(room7ToRoom8)
                 .Say(LanguageKey.TIMESPACE_ALL_MONSTERS_DEFEATED));
 
-        room8.Spawn(Monster(54).At(21, 20), Monster(54).At(9, 15).Bonus());
+        room8.Spawn(Monster(54).At(21, 20), Monster(54).At(9, 15));
         room8.OnKills(1, r => r.Spawn(Monster(129).At(18, 19)))
             .OnKills(2, r => r.Spawn(Monster(54).At(18, 23)));
         room8.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_WATCH_OUT_ENEMIES))

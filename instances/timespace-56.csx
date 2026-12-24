@@ -57,14 +57,14 @@ public class TimeSpace56 : TimeSpaceScript
         camp.Spawn(Npc(117).At(12, 17))
             .OnEnter(r => r.Dialog(6281));
 
-        Patrol(firstPatrol, Monster(236).At(18, 18).Bonus(), Monster(236).At(15, 7));
+        Patrol(firstPatrol, Monster(236).At(18, 18), Monster(236).At(15, 7));
 
         cellBlock.OnEnter(r => r.Dialog(6282))
             .OnDialogClosed(6282, r => r.Spawn(
                 Monster(325).At(45, 33),
                 Monster(325).At(44, 27),
                 Monster(122).At(37, 43),
-                Monster(122).At(37, 27).Bonus(),
+                Monster(122).At(37, 27),
                 Monster(122).At(35, 40),
                 Monster(122).At(35, 34),
                 Monster(326).At(43, 34),
@@ -80,8 +80,8 @@ public class TimeSpace56 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Dialog(6283));
 
-        Patrol(secondPatrol, Monster(236).At(17, 19), Monster(236).At(18, 10).Bonus());
-        Patrol(thirdPatrol, Monster(236).At(15, 16).Bonus(), Monster(236).At(12, 6));
+        Patrol(secondPatrol, Monster(236).At(17, 19), Monster(236).At(18, 10));
+        Patrol(thirdPatrol, Monster(236).At(15, 16), Monster(236).At(12, 6));
 
         siege.OnEnter(r => r
                 .StartRoomClock(TimeSpan.FromSeconds(180))
@@ -124,19 +124,19 @@ public class TimeSpace56 : TimeSpaceScript
                 .OpenDoor(siegeToThirdPatrol, siegeToFourthPatrol)
                 .Dialog(6284));
 
-        Patrol(fourthPatrol, Monster(236).At(23, 19), Monster(236).At(16, 3).Bonus());
+        Patrol(fourthPatrol, Monster(236).At(23, 19), Monster(236).At(16, 3));
 
         ambush.OnEnter(r => r.Dialog(6285))
             .OnDialogClosed(6285, r => r.Spawn(
                 Monster(147).At(11, 10),
-                Monster(147).At(10, 17).Bonus(),
+                Monster(147).At(10, 17),
                 Monster(147).At(9, 13),
                 Monster(316).At(12, 13)))
             .OnCleared(r => r
                 .OpenDoor(ambushToFourthPatrol, ambushToFirstRaid)
                 .Dialog(6286));
 
-        Raid(firstRaid, Monster(150).At(33, 46), Monster(153).At(26, 49).Bonus());
+        Raid(firstRaid, Monster(150).At(33, 46), Monster(153).At(26, 49));
         firstRaid.OnCleared(r => r
             .OpenDoor(firstRaidToAmbush, firstRaidToInfirmary)
             .AddTime(TimeSpan.FromSeconds(100))
@@ -145,7 +145,7 @@ public class TimeSpace56 : TimeSpaceScript
         infirmary.Spawn(Npc(117).At(12, 14))
             .OnEnter(r => r.Say(LanguageKey.TIMESPACE_INJURED_KOVOLTS).Dialog(6287));
 
-        Raid(secondRaid, Monster(150).At(33, 46).Bonus(), Monster(153).At(26, 49));
+        Raid(secondRaid, Monster(150).At(33, 46), Monster(153).At(26, 49));
         secondRaid
             .OnKills(4, r => r.Spawn(Monster(147).At(43, 18)))
             .OnKills(5, r => r.Spawn(Monster(147).At(39, 20)))
@@ -157,8 +157,8 @@ public class TimeSpace56 : TimeSpaceScript
                 .OpenDoor(secondRaidToInfirmary, secondRaidToFifthPatrol)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        Patrol(fifthPatrol, Monster(236).At(24, 24).Bonus(), Monster(236).At(13, 18));
-        Patrol(sixthPatrol, Monster(236).At(16, 25).Bonus(), Monster(236).At(14, 12));
+        Patrol(fifthPatrol, Monster(236).At(24, 24), Monster(236).At(13, 18));
+        Patrol(sixthPatrol, Monster(236).At(16, 25), Monster(236).At(14, 12));
 
         hideout.Spawn(Npc(335).At(13, 17), Npc(307).At(11, 15))
             .OnEnter(r => r.Say(LanguageKey.TIMESPACE_KORRKOAREN_HAS_FALLEN).Dialog(6288));

@@ -92,7 +92,7 @@ public class TimeSpace59 : TimeSpaceScript
             Monster(122).At(41, 27),
             Monster(122).At(35, 27),
             Monster(122).At(29, 27),
-            Monster(122).At(25, 27).Bonus(),
+            Monster(122).At(25, 27),
             Monster(122).At(17, 27),
             Monster(315).At(34, 41))
             .Spawn(Npc(326).At(34, 16).Escort(), Npc(335).At(31, 16).Escort())
@@ -120,7 +120,7 @@ public class TimeSpace59 : TimeSpaceScript
             Monster(240).At(18, 10),
             Monster(228).At(15, 17),
             Monster(243).At(14, 20),
-            Monster(240).At(14, 10).Bonus(),
+            Monster(240).At(14, 10),
             Monster(243).At(11, 20),
             Monster(240).At(10, 10))
             .OnCleared(r => r
@@ -132,7 +132,7 @@ public class TimeSpace59 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(265).At(21, 15)));
 
         room6.Spawn(
-            Monster(205).At(22, 15).Bonus(),
+            Monster(205).At(22, 15),
             Monster(205).At(21, 9),
             Monster(240).At(19, 13),
             Monster(240).At(18, 11),
@@ -152,7 +152,7 @@ public class TimeSpace59 : TimeSpaceScript
             Monster(235).At(21, 9),
             Monster(246).At(18, 15),
             Monster(246).At(18, 11),
-            Monster(235).At(17, 20).Bonus(),
+            Monster(235).At(17, 20),
             Monster(235).At(16, 8),
             Monster(238).At(15, 20),
             Monster(238).At(15, 17),
@@ -174,7 +174,7 @@ public class TimeSpace59 : TimeSpaceScript
             Monster(228).At(15, 17),
             Monster(243).At(14, 20),
             Monster(240).At(14, 10),
-            Monster(243).At(13, 18).Bonus(),
+            Monster(243).At(13, 18),
             Monster(240).At(10, 10))
             .OnCleared(r => r
                 .OpenDoor(room11ToRoom12)
@@ -184,7 +184,7 @@ public class TimeSpace59 : TimeSpaceScript
 
         room12.Spawn(
             Monster(205).At(22, 15),
-            Monster(205).At(21, 9).Bonus(),
+            Monster(205).At(21, 9),
             Monster(240).At(19, 13),
             Monster(240).At(18, 11),
             Monster(240).At(17, 13),
@@ -201,7 +201,7 @@ public class TimeSpace59 : TimeSpaceScript
 
         room15.Spawn(
             Monster(240).At(21, 10),
-            Monster(240).At(18, 10).Bonus(),
+            Monster(240).At(18, 10),
             Monster(228).At(15, 17),
             Monster(243).At(16, 19),
             Monster(240).At(14, 10),
@@ -219,7 +219,7 @@ public class TimeSpace59 : TimeSpaceScript
         room17.Spawn(
             Monster(243).At(21, 9),
             Monster(258).At(15, 18),
-            Monster(258).At(15, 17).Bonus(),
+            Monster(258).At(15, 17),
             Monster(258).At(15, 16),
             Monster(258).At(14, 18),
             Monster(258).At(14, 17),

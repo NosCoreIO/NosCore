@@ -20,7 +20,6 @@ namespace NosCore.Instances.Abstractions
     // Runs once, the first time the monster's HP falls below Percent of its maximum.
     public readonly record struct HpThreshold(byte Percent, Action<IInstanceRun> Step);
 
-    // A bonus monster flashes while alive, and each one killed in a row adds to the run's combo.
     // OnDeath runs when this particular monster falls, OnHit on each hit it survives. Whatever its kind, a monster
     // a script brings in notices the players near it; IsHostile: false keeps it from noticing anyone until it is
     // attacked. A monster with a Dialog carries that talk of its room until someone closes it. A boss shows
@@ -30,7 +29,7 @@ namespace NosCore.Instances.Abstractions
     // around it by skill, whoever decided the cast. SummonSpread is how far from it the monsters its skills bring in appear.
     // It faces Direction and appears with Effect. Its Strength is its kind's in the instance unless it is given one. One with FallsAtPercent dies on
     // the hit that leaves it with less than that share of its maximum HP.
-    public readonly record struct MonsterSpawn(short VNum, Spot At, bool IsHostile = true, bool IsBonus = false,
+    public readonly record struct MonsterSpawn(short VNum, Spot At, bool IsHostile = true,
         Action<IInstanceRun>? OnDeath = null, short Dialog = 0, Action<IInstanceRun>? OnHit = null,
         IReadOnlyList<HpThreshold>? OnHpBelow = null, bool IsBoss = false, bool IsTarget = false,
         Game18NConstString? Says = null, IReadOnlyList<short>? OrderedSkills = null,

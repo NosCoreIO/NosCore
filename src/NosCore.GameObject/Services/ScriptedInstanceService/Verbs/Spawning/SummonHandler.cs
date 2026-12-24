@@ -61,12 +61,6 @@ public sealed class SummonHandler(IMonsterLevelService monsterLevels) : IScriptV
                     monster.HpThresholds = spawn.OnHpBelow ?? [];
                 }
 
-                var markAwaited = run.TakeAwaitedMark(verb.Room);
-                if (spawn.IsBonus || markAwaited)
-                {
-                    ScriptedInstanceRun.Mark(monster);
-                }
-
                 List<IPacket> appearing = [monster.GenerateIn(spawn.Effect)];
                 if (spawn.IsBoss)
                 {
@@ -82,5 +76,7 @@ public sealed class SummonHandler(IMonsterLevelService monsterLevels) : IScriptV
                 return mapInstance.SendPacketsAsync(appearing);
             });
         }
+
+        run.MarkOneMonster(verb.Room);
     }
 }

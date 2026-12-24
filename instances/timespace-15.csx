@@ -41,7 +41,7 @@ public class TimeSpace15 : TimeSpaceScript
         var (floor1ToFloor2, floor2ToFloor1) = floor1.Connect(new(8, 0), floor2, new(8, 17));
         floor1.Spawn(Npc(320).At(8, 13), Npc(320).At(8, 3), Npc(320).At(8, 9), Npc(320).At(7, 5), Npc(320).At(6, 6), Npc(320).At(5, 10), Npc(320).At(5, 8), Npc(337).At(3, 9).Escort());
         floor1.Spawn(
-            Monster(109).At(11, 6).Bonus(),
+            Monster(109).At(11, 6),
             Monster(111).At(9, 14),
             Monster(109).At(9, 12),
             Monster(108).At(8, 7).Talk(6190));
@@ -60,7 +60,7 @@ public class TimeSpace15 : TimeSpaceScript
             .OnDialogClosed(6190, r => r
                 .Spawn(
                     Monster(109).At(11, 9),
-                    Monster(109).At(11, 6).Bonus(),
+                    Monster(109).At(11, 6),
                     Monster(111).At(9, 3),
                     Monster(108).At(8, 9),
                     Monster(108).At(8, 7))
@@ -89,11 +89,11 @@ public class TimeSpace15 : TimeSpaceScript
         floor4.Spawn(Npc(320).At(14, 9), Npc(320).At(12, 10), Npc(320).At(9, 12), Npc(320).At(9, 10), Npc(320).At(9, 7), Npc(320).At(7, 7), Npc(320).At(6, 10), Npc(320).At(4, 9), Npc(320).At(6, 7));
         floor4.Spawn(
             Monster(108).At(16, 9),
-            Monster(105).At(13, 7).Bonus(),
+            Monster(105).At(13, 7),
             Monster(111).At(11, 11),
             Monster(105).At(11, 7),
             Monster(111).At(11, 6),
-            Monster(111).At(3, 8).Bonus(),
+            Monster(111).At(3, 8),
             Monster(108).At(2, 9).Talk(6190));
         floor4.OnEnter(r => r
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
@@ -143,7 +143,7 @@ public class TimeSpace15 : TimeSpaceScript
                 .Say(LanguageKey.TIMESPACE_STRIKE_CENTRE_FLOOR, 7))
             .OnDialogClosed(6190, r => r
                 .Spawn(
-                    Monster(108).At(16, 9).Bonus(),
+                    Monster(108).At(16, 9),
                     Monster(105).At(13, 7),
                     Monster(111).At(11, 11),
                     Monster(105).At(11, 7),
@@ -164,7 +164,7 @@ public class TimeSpace15 : TimeSpaceScript
                 .Spawn(
                     Monster(108).At(16, 9),
                     Monster(105).At(13, 7),
-                    Monster(111).At(11, 11).Bonus(),
+                    Monster(111).At(11, 11),
                     Monster(111).At(6, 12),
                     Monster(111).At(6, 5),
                     Monster(108).At(2, 9))
@@ -182,7 +182,7 @@ public class TimeSpace15 : TimeSpaceScript
                 .Spawn(
                     Monster(108).At(16, 9),
                     Monster(111).At(10, 9),
-                    Monster(105).At(10, 8).Bonus(),
+                    Monster(105).At(10, 8),
                     Monster(111).At(9, 4),
                     Monster(111).At(6, 12),
                     Monster(111).At(6, 5),

@@ -35,14 +35,14 @@ public class TimeSpace69 : TimeSpaceScript
         firstHall.Spawn(
                 Monster(182).At(23, 31),
                 Monster(182).At(22, 35),
-                Monster(182).At(15, 16).Bonus(),
+                Monster(182).At(15, 16),
                 Monster(182).At(17, 10))
             .OnKills(2, r => r.Spawn(Monster(180).At(25, 12)));
 
         var (firstBattleNorth, _) = firstBattle.Connect(new(21, 5), secondBattle, new(22, 37), backLocked: false);
         firstBattle.Spawn(
                 Monster(173).At(27, 23),
-                Monster(173).At(22, 23).Bonus(),
+                Monster(173).At(22, 23),
                 Monster(173).At(17, 22))
             .OnKills(3, r => r.Spawn(Monster(180).At(18, 31), Monster(182).At(26, 16)))
             .OnKills(4, r => r.Spawn(Monster(180).At(16, 14), Monster(180).At(27, 33)))
@@ -55,7 +55,7 @@ public class TimeSpace69 : TimeSpaceScript
         var (secondBattleNorth, _) = secondBattle.Connect(new(21, 5), secondHall, new(22, 37), backLocked: false);
         secondBattle.Spawn(
                 Monster(186).At(24, 12),
-                Monster(182).At(25, 26).Bonus(),
+                Monster(182).At(25, 26),
                 Monster(182).At(20, 17))
             .OnKills(1, r => r.Spawn(Monster(183).At(15, 23), Monster(186).At(18, 31)))
             .OnKills(3, r => r.Spawn(Monster(186).At(25, 18)))
@@ -67,7 +67,7 @@ public class TimeSpace69 : TimeSpaceScript
 
         secondHall.Connect(new(21, 5), thirdBattle, new(22, 37), locked: false);
         secondHall.Spawn(
-                Monster(182).At(20, 24).Bonus(),
+                Monster(182).At(20, 24),
                 Monster(182).At(15, 16),
                 Monster(182).At(14, 24))
             .OnKills(2, r => r.Spawn(Monster(182).At(30, 25)))
@@ -78,7 +78,7 @@ public class TimeSpace69 : TimeSpaceScript
         thirdBattle.Spawn(
                 Monster(186).At(24, 16),
                 Monster(182).At(19, 22),
-                Monster(182).At(14, 14).Bonus())
+                Monster(182).At(14, 14))
             .OnKills(2, r => r.Spawn(Monster(182).At(17, 15)))
             .OnKills(3, r => r.Spawn(Monster(188).At(16, 11)))
             .OnKills(4, r => r.Spawn(Monster(186).At(23, 28), Monster(186).At(26, 20)))
@@ -93,7 +93,7 @@ public class TimeSpace69 : TimeSpaceScript
         fourthBattle.Spawn(
                 Monster(173).At(24, 20),
                 Monster(173).At(22, 28),
-                Monster(173).At(19, 25).Bonus(),
+                Monster(173).At(19, 25),
                 Monster(192).At(18, 20),
                 Monster(173).At(17, 31))
             .OnKills(2, r => r.Spawn(Monster(192).At(15, 23)))
@@ -112,7 +112,7 @@ public class TimeSpace69 : TimeSpaceScript
             .OnEnter(r => r.Dialog(7120))
             .OnDialogClosed(7120, r => r
                 .Spawn(
-                    Monster(188).At(26, 21).Bonus(),
+                    Monster(188).At(26, 21),
                     Monster(188).At(19, 20),
                     Monster(182).At(15, 23))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
@@ -126,7 +126,7 @@ public class TimeSpace69 : TimeSpaceScript
         var (secondYaksNorth, treekunSouth) = secondYaks.Connect(new(21, 5), treekun, new(22, 37));
         secondYaks.Spawn(
                 Monster(192).At(25, 25),
-                Monster(193).At(13, 21).Bonus())
+                Monster(193).At(13, 21))
             .ClearedAfter(1, 447)
             .OnKills(2, r => r.Spawn(Monster(192).At(18, 24), Monster(193).At(20, 22)))
             .OnKills(3, r => r.Spawn(Monster(447).At(21, 13).Level(73), Monster(446).At(13, 16)))
@@ -145,7 +145,7 @@ public class TimeSpace69 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(466).At(20, 9).Level(75), Monster(447).At(12, 7), Monster(446).At(29, 10)))
             .OnEnter(r => r.Dialog(7121))
             .OnDialogClosed(7121, r => r
-                .Spawn(Monster(179).At(12, 21).Bonus())
+                .Spawn(Monster(179).At(12, 21))
                 .Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
                 .Dismiss()

@@ -48,7 +48,7 @@ public class TimeSpace73 : TimeSpaceScript
         firstHall.Spawn(
                 Monster(177).At(34, 25),
                 Monster(177).At(17, 25),
-                Monster(177).At(14, 15).Bonus())
+                Monster(177).At(14, 15))
             .OnKills(1, r => r.Spawn(Monster(177).At(28, 18)))
             .OnKills(2, r => r.Spawn(Monster(177).At(9, 28), Monster(177).At(19, 20)));
 
@@ -60,7 +60,7 @@ public class TimeSpace73 : TimeSpaceScript
         var (recturusSouth, _) = recturus.Connect(new(22, 38), westBend, new(21, 4), backLocked: false);
         recturus.Spawn(Npc(464).At(21, 8).Escort());
         recturus.Spawn(
-                Monster(177).At(25, 20).Bonus(),
+                Monster(177).At(25, 20),
                 Monster(177).At(17, 19))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
@@ -69,7 +69,7 @@ public class TimeSpace73 : TimeSpaceScript
 
         westBend.Connect(new(38, 24), westTurn, new(4, 18), locked: false);
         westBend.Spawn(
-                Monster(177).At(30, 18).Bonus(),
+                Monster(177).At(30, 18),
                 Monster(478).At(27, 34),
                 Monster(177).At(11, 15))
             .OnKills(1, r => r.Spawn(Monster(177).At(23, 15)))
@@ -79,7 +79,7 @@ public class TimeSpace73 : TimeSpaceScript
         var (_, ambushNorth) = westTurn.Connect(new(23, 38), ambush, new(22, 4), locked: false, backLocked: true);
         westTurn.Spawn(
                 Monster(193).At(28, 25),
-                Monster(193).At(19, 28).Bonus(),
+                Monster(193).At(19, 28),
                 Monster(193).At(11, 19))
             .OnKills(2, r => r.Spawn(Monster(193).At(21, 12), Monster(191).At(27, 19)));
 
@@ -87,7 +87,7 @@ public class TimeSpace73 : TimeSpaceScript
         ambush.OnEnter(r => r.Dialog(7141))
             .OnDialogClosed(7141, r => r
                 .Spawn(
-                    Monster(177).At(28, 16).Bonus(),
+                    Monster(177).At(28, 16),
                     Monster(483).At(21, 23))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS)
                 .Say(Game18NConstString.NewGoal))
@@ -103,7 +103,7 @@ public class TimeSpace73 : TimeSpaceScript
         crossroads.Connect(new(19, 39), southBattle, new(21, 4), locked: false);
         crossroads.Connect(new(4, 18), westPassage, new(38, 24), locked: false);
         crossroads.Spawn(
-                Monster(177).At(31, 33).Bonus(),
+                Monster(177).At(31, 33),
                 Monster(177).At(24, 11),
                 Monster(469).At(20, 25),
                 Monster(181).At(19, 13))
@@ -112,14 +112,14 @@ public class TimeSpace73 : TimeSpaceScript
 
         eastHall.Connect(new(38, 21), eastBend, new(4, 21), locked: false);
         eastHall.Spawn(
-                Monster(177).At(34, 14).Bonus(),
+                Monster(177).At(34, 14),
                 Monster(177).At(22, 18),
                 Monster(177).At(9, 24))
             .OnKills(2, r => r.Spawn(Monster(177).At(19, 13), Monster(177).At(20, 27), Monster(177).At(29, 23)));
 
         eastBend.Connect(new(25, 4), eastTurn, new(23, 38), locked: false);
         eastBend.Spawn(
-                Monster(177).At(30, 21).Bonus(),
+                Monster(177).At(30, 21),
                 Monster(181).At(25, 16),
                 Monster(181).At(8, 24),
                 Monster(181).At(8, 18))
@@ -128,14 +128,14 @@ public class TimeSpace73 : TimeSpaceScript
 
         var (_, eastBattleDoor) = eastTurn.Connect(new(4, 18), eastBattle, new(38, 24), locked: false, backLocked: true);
         eastTurn.Spawn(
-                Monster(193).At(30, 29).Bonus(),
+                Monster(193).At(30, 29),
                 Monster(193).At(16, 12),
                 Monster(193).At(14, 29))
             .OnKills(1, r => r.Spawn(Monster(191).At(23, 23)))
             .OnKills(2, r => r.Spawn(Monster(193).At(23, 29)));
 
         eastBattle.Spawn(
-                Monster(193).At(25, 25).Bonus(),
+                Monster(193).At(25, 25),
                 Monster(193).At(17, 21))
             .OnKills(2, r => r.Spawn(Monster(192).At(19, 16), Monster(192).At(26, 17)))
             .OnKills(4, r => r.Spawn(Monster(483).Anywhere().Count(3)))
@@ -150,21 +150,21 @@ public class TimeSpace73 : TimeSpaceScript
         westHall.Connect(new(4, 18), farHall, new(38, 21), locked: false);
         westHall.Spawn(
                 Monster(177).At(27, 16),
-                Monster(181).At(18, 31).Bonus(),
+                Monster(181).At(18, 31),
                 Monster(469).At(14, 24))
             .OnKills(1, r => r.Spawn(Monster(469).At(22, 23)))
             .OnKills(2, r => r.Spawn(Monster(177).At(12, 14), Monster(177).At(18, 23), Monster(177).At(23, 30)));
 
         var (_, farBattleDoor) = farHall.Connect(new(17, 38), farBattle, new(25, 4), locked: false, backLocked: true);
         farHall.Spawn(
-                Monster(192).At(26, 19).Bonus(),
+                Monster(192).At(26, 19),
                 Monster(469).At(19, 27))
             .OnKills(1, r => r.Spawn(Monster(193).At(20, 34), Monster(193).At(31, 28)))
             .OnKills(2, r => r.Spawn(Monster(193).At(12, 26), Monster(192).At(19, 18)));
 
         farBattle.Spawn(
                 Monster(193).At(23, 8),
-                Monster(469).At(19, 17).Bonus())
+                Monster(469).At(19, 17))
             .OnKills(2, r => r.Spawn(Monster(483).At(26, 28), Monster(483).At(15, 24)))
             .OnKills(3, r => r.Spawn(Monster(193).At(11, 25)))
             .OnKills(4, r => r.Spawn(Monster(469).At(26, 24)))
@@ -177,7 +177,7 @@ public class TimeSpace73 : TimeSpaceScript
         southBattle.Connect(new(4, 20), southHall, new(38, 21), locked: false);
         southBattle.Spawn(
                 Monster(469).At(25, 24),
-                Monster(193).At(12, 27).Bonus())
+                Monster(193).At(12, 27))
             .OnKills(2, r => r.Spawn(Monster(193).At(21, 20), Monster(193).At(30, 30)))
             .OnKills(4, r => r.Spawn(Monster(193).At(15, 10)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
@@ -188,12 +188,12 @@ public class TimeSpace73 : TimeSpaceScript
         var (_, southWestBattleDoor) = southHall.Connect(new(4, 21), southWestBattle, new(38, 21), locked: false, backLocked: true);
         southHall.Spawn(
                 Monster(191).At(12, 14),
-                Monster(193).At(11, 24).Bonus())
+                Monster(193).At(11, 24))
             .OnKills(2, r => r.Spawn(Monster(193).At(19, 29), Monster(177).At(27, 25), Monster(193).At(33, 14)));
 
         southWestBattle.Spawn(
                 Monster(193).At(23, 33),
-                Monster(469).At(18, 27).Bonus())
+                Monster(469).At(18, 27))
             .OnKills(2, r => r.Spawn(Monster(483).Anywhere().Count(2)))
             .OnKills(3, r => r.Spawn(Monster(193).At(22, 15), Monster(469).At(28, 26)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
@@ -204,7 +204,7 @@ public class TimeSpace73 : TimeSpaceScript
         var exit = lastBattle.Exit(new(38, 21));
         exit.OnReached(r => r.Say(Game18NConstString.PleaseWait));
         lastBattle.Spawn(
-                Monster(192).At(29, 29).Bonus(),
+                Monster(192).At(29, 29),
                 Monster(192).At(30, 19),
                 Monster(469).At(21, 25))
             .OnKills(3, r => r.Spawn(Monster(193).At(13, 27), Monster(193).At(25, 12)))

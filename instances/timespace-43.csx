@@ -64,7 +64,7 @@ public class TimeSpace43 : TimeSpaceScript
             .Dialog(6169)
             .Say(Game18NConstString.NewGoal));
 
-        room3.Spawn(Monster(134).At(24, 17).Bonus(), Monster(71).At(23, 13))
+        room3.Spawn(Monster(134).At(24, 17), Monster(71).At(23, 13))
             .OnKills(2, r => r.Spawn(Monster(134).At(11, 17), Monster(88).At(13, 19)))
             .OnKills(3, r => r.Spawn(Monster(134).At(16, 13)))
             .OnKills(5, r => r.Spawn(Monster(92).At(17, 14), Monster(134).At(20, 14)))
@@ -75,7 +75,7 @@ public class TimeSpace43 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(120))
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        room5.Spawn(Monster(134).At(24, 17), Monster(71).At(24, 14).Bonus(), Monster(134).At(24, 10))
+        room5.Spawn(Monster(134).At(24, 17), Monster(71).At(24, 14), Monster(134).At(24, 10))
             .OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(100)))
             .OnKills(1, r => r.Spawn(Monster(88).At(13, 17)))
             .OnKills(3, r => r.Spawn(Monster(134).At(16, 13)))
@@ -87,7 +87,7 @@ public class TimeSpace43 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(150))
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        room6.Spawn(Monster(134).At(24, 17).Bonus())
+        room6.Spawn(Monster(134).At(24, 17))
             .OnKills(1, r => r.Spawn(Monster(134).At(11, 19), Monster(88).At(13, 17), Monster(71).At(24, 14)))
             .OnKills(4, r => r.Spawn(Monster(134).At(16, 13), Monster(88).At(20, 14), Monster(134).At(20, 24)))
             .OnKills(5, r => r.Spawn(Monster(71).At(17, 24)))
@@ -97,7 +97,7 @@ public class TimeSpace43 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(150))
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        room8.Spawn(Monster(92).At(22, 16), Monster(71).At(19, 23).Bonus())
+        room8.Spawn(Monster(92).At(22, 16), Monster(71).At(19, 23))
             .OnKills(2, r => r.Spawn(Monster(88).At(13, 17), Monster(134).At(16, 13), Monster(134).At(24, 10)))
             .OnKills(4, r => r.Spawn(Monster(71).At(24, 14)))
             .OnKills(5, r => r.Spawn(Monster(134).At(24, 17)))
@@ -107,7 +107,7 @@ public class TimeSpace43 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(150))
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        room9.Spawn(Monster(134).At(23, 16), Monster(88).At(22, 17), Monster(134).At(20, 14).Bonus())
+        room9.Spawn(Monster(134).At(23, 16), Monster(88).At(22, 17), Monster(134).At(20, 14))
             .Spawn(Item(1042).At(36, 19))
             .OnKills(3, r => r.Spawn(Monster(88).At(13, 17), Monster(134).At(16, 12), Monster(71).At(17, 23)))
             .OnKills(5, r => r.Spawn(Monster(134).At(24, 24)))
@@ -118,7 +118,7 @@ public class TimeSpace43 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(150))
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        room10.Spawn(Monster(134).At(24, 17).Bonus())
+        room10.Spawn(Monster(134).At(24, 17))
             .OnKills(1, r => r.Spawn(Monster(71).At(24, 14)))
             .OnKills(2, r => r.Spawn(Monster(134).At(24, 10)))
             .OnKills(3, r => r.Spawn(Monster(88).At(13, 17), Monster(134).At(16, 13), Monster(71).At(17, 24)))

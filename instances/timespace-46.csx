@@ -29,21 +29,21 @@ public class TimeSpace46 : TimeSpaceScript
         var (villageOut, eastPathBack) = village.Connect(new(29, 14), eastPath, new(1, 14));
         village.OnEnter(r => r.Dialog(6233))
             .OnDialogClosed(6233, r => r
-                .Spawn(Monster(79).At(15, 13), Monster(79).At(9, 19).Bonus())
+                .Spawn(Monster(79).At(15, 13), Monster(79).At(9, 19))
                 .Objective(LanguageKey.TIMESPACE_GOAL_WATCH_OUT_ENEMIES))
             .OnCleared(r => r
                 .Unlock(villageOut, villageBack)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
-        village.OnKills(2, r => r.Spawn(Monster(200).At(11, 7).Bonus(), Monster(79).At(21, 19).Bonus()))
+        village.OnKills(2, r => r.Spawn(Monster(200).At(11, 7), Monster(79).At(21, 19)))
             .OnKills(3, r => r.Spawn(Monster(200).At(18, 9)))
-            .OnKills(5, r => r.Spawn(Monster(92).At(12, 14), Monster(200).At(21, 14).Bonus()))
+            .OnKills(5, r => r.Spawn(Monster(92).At(12, 14), Monster(200).At(21, 14)))
             .OnKills(6, r => r.Spawn(Monster(92).At(18, 14)));
 
         var (eastPathOut, squareBack) = eastPath.Connect(new(15, 0), square, new(15, 28));
         eastPath.Spawn(
-            Monster(80).At(20, 14).Bonus(),
+            Monster(80).At(20, 14),
             Monster(80).At(19, 18),
             Monster(80).At(13, 11));
         eastPath.OnKills(1, r => r.Spawn(Monster(88).At(11, 14)))
@@ -51,7 +51,7 @@ public class TimeSpace46 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(232).At(13, 8)))
             .OnKills(4, r => r.Spawn(Monster(232).At(21, 20)))
             .OnKills(5, r => r.Spawn(Monster(91).At(16, 13)))
-            .OnKills(6, r => r.Spawn(Monster(232).At(21, 10).Bonus()));
+            .OnKills(6, r => r.Spawn(Monster(232).At(21, 10)));
         eastPath.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_WATCH_OUT_ENEMIES))
             .OnCleared(r => r
                 .Unlock(eastPathOut, eastPathBack)
@@ -64,7 +64,7 @@ public class TimeSpace46 : TimeSpaceScript
         square.OnEnter(r => r.Dialog(6234))
             .OnDialogClosed(6234, r => r
                 .Spawn(
-                    Monster(91).At(17, 14).Bonus(),
+                    Monster(91).At(17, 14),
                     Monster(88).At(14, 15),
                     Monster(91).At(12, 13))
                 .Objective(LanguageKey.TIMESPACE_GOAL_UNEXPECTED_ATTACK))
@@ -73,23 +73,23 @@ public class TimeSpace46 : TimeSpaceScript
                 .Dialog(6235));
         square.OnKills(2, r => r.Spawn(Monster(88).At(12, 15), Monster(91).At(20, 15)))
             .OnKills(4, r => r.Spawn(Monster(232).At(7, 15), Monster(92).At(11, 8)))
-            .OnKills(6, r => r.Spawn(Monster(232).At(20, 11).Bonus()))
-            .OnKills(7, r => r.Spawn(Monster(92).At(19, 9).Bonus()))
+            .OnKills(6, r => r.Spawn(Monster(232).At(20, 11)))
+            .OnKills(7, r => r.Spawn(Monster(92).At(19, 9)))
             .OnKills(8, r => r.Spawn(Monster(232).At(21, 19)));
 
         var (northPathOut, clearingBack) = northPath.Connect(new(15, 0), clearing, new(15, 28));
         northPath.Spawn(
             Monster(135).At(21, 15),
             Monster(135).At(19, 18),
-            Monster(135).At(19, 12).Bonus(),
+            Monster(135).At(19, 12),
             Monster(135).At(13, 11));
         northPath.OnKills(1, r => r.Spawn(Monster(88).At(14, 15)))
-            .OnKills(2, r => r.Spawn(Monster(88).At(15, 16).Bonus()))
+            .OnKills(2, r => r.Spawn(Monster(88).At(15, 16)))
             .OnKills(3, r => r.Spawn(Monster(88).At(15, 18)))
-            .OnKills(6, r => r.Spawn(Monster(92).At(11, 12).Bonus(), Monster(92).At(17, 15).Bonus()))
+            .OnKills(6, r => r.Spawn(Monster(92).At(11, 12), Monster(92).At(17, 15)))
             .OnKills(7, r => r.Spawn(Monster(92).At(17, 19)))
-            .OnKills(8, r => r.Spawn(Monster(200).At(17, 8).Bonus()))
-            .OnKills(10, r => r.Spawn(Monster(200).At(20, 9).Bonus(), Monster(200).At(23, 13)));
+            .OnKills(8, r => r.Spawn(Monster(200).At(17, 8)))
+            .OnKills(10, r => r.Spawn(Monster(200).At(20, 9), Monster(200).At(23, 13)));
         northPath.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_UNEXPECTED_ATTACK))
             .OnCleared(r => r
                 .Unlock(northPathOut, northPathBack)
@@ -101,15 +101,15 @@ public class TimeSpace46 : TimeSpaceScript
         clearing.Spawn(
             Monster(135).At(21, 15),
             Monster(135).At(19, 18),
-            Monster(135).At(19, 12).Bonus(),
+            Monster(135).At(19, 12),
             Monster(135).At(13, 11));
         clearing.OnKills(1, r => r.Spawn(Monster(88).At(14, 18)))
             .OnKills(2, r => r.Spawn(Monster(88).At(15, 16)))
             .OnKills(3, r => r.Spawn(Monster(88).At(15, 18)))
-            .OnKills(6, r => r.Spawn(Monster(92).At(11, 12).Bonus(), Monster(92).At(17, 15)))
-            .OnKills(7, r => r.Spawn(Monster(92).At(17, 19).Bonus()))
+            .OnKills(6, r => r.Spawn(Monster(92).At(11, 12), Monster(92).At(17, 15)))
+            .OnKills(7, r => r.Spawn(Monster(92).At(17, 19)))
             .OnKills(8, r => r.Spawn(Monster(200).At(17, 8)))
-            .OnKills(10, r => r.Spawn(Monster(200).At(20, 9).Bonus(), Monster(200).At(23, 13)));
+            .OnKills(10, r => r.Spawn(Monster(200).At(20, 9), Monster(200).At(23, 13)));
         clearing.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(clearingOut, clearingBack)
@@ -119,10 +119,10 @@ public class TimeSpace46 : TimeSpaceScript
         lair.OnEnter(r => r.Dialog(6236))
             .OnDialogClosed(6236, r => r
                 .Spawn(
-                    Monster(134).At(23, 15).Bonus(),
+                    Monster(134).At(23, 15),
                     Monster(134).At(19, 15),
-                    Monster(134).At(15, 19).Bonus(),
-                    Monster(134).At(11, 15).Bonus(),
+                    Monster(134).At(15, 19),
+                    Monster(134).At(11, 15),
                     Monster(134).At(7, 15))
                 .Objective(LanguageKey.TIMESPACE_GOAL_UNEXPECTED_ATTACK))
             .OnCleared(r => r
@@ -130,14 +130,14 @@ public class TimeSpace46 : TimeSpaceScript
                 .OpenDoor(lairBack)
                 .Dialog(6237));
         lair.OnKills(5, r => r.Spawn(
-                Monster(80).At(9, 16).Bonus(),
+                Monster(80).At(9, 16),
                 Monster(80).At(15, 16),
-                Monster(80).At(21, 16).Bonus()))
-            .OnKills(8, r => r.Spawn(Monster(94).At(12, 13).Bonus(), Monster(94).At(17, 13).Bonus()))
+                Monster(80).At(21, 16)))
+            .OnKills(8, r => r.Spawn(Monster(94).At(12, 13), Monster(94).At(17, 13)))
             .OnKills(10, r => r.Spawn(
-                Monster(244).At(9, 11).Bonus(),
-                Monster(244).At(15, 11).Bonus(),
-                Monster(244).At(21, 11).Bonus()));
+                Monster(244).At(9, 11),
+                Monster(244).At(15, 11),
+                Monster(244).At(21, 11)));
     }
 }
 

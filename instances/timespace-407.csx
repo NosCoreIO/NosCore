@@ -39,7 +39,7 @@ public class TimeSpace407 : TimeSpaceScript
         };
         firstGate.Spawn(
             Monster(477).At(36, 10),
-            Monster(520).At(28, 22).Bonus(),
+            Monster(520).At(28, 22),
             Monster(520).At(18, 9),
             Monster(477).At(12, 13),
             Monster(477).At(10, 23));
@@ -62,7 +62,7 @@ public class TimeSpace407 : TimeSpaceScript
             Monster(483).At(22, 20),
             Monster(520).At(19, 11),
             Monster(485).At(12, 12),
-            Monster(485).At(11, 22).Bonus());
+            Monster(485).At(11, 22));
         secondGate.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_THE_ENEMY))
             .OnKills(3, r => r.Spawn(Monster(485).At(16, 27), Monster(520).At(26, 7), Monster(483).At(30, 17), Monster(485).At(37, 24)))
             .OnKills(5, r => r.Spawn(
@@ -78,7 +78,7 @@ public class TimeSpace407 : TimeSpaceScript
             thirdGate.Portal(new(26, 7), fourthGate, new(26, 34)),
             thirdGate.Portal(new(26, 34), secondGate, new(26, 7))
         };
-        thirdGate.Spawn(Monster(520).At(41, 16), Monster(486).At(40, 23), Monster(486).At(37, 11), Monster(520).At(28, 24).Bonus());
+        thirdGate.Spawn(Monster(520).At(41, 16), Monster(486).At(40, 23), Monster(486).At(37, 11), Monster(520).At(28, 24));
         thirdGate.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_THE_ENEMY))
             .OnKills(3, r => r.Spawn(
                 Monster(486).At(13, 24),
@@ -108,7 +108,7 @@ public class TimeSpace407 : TimeSpaceScript
             Monster(486).At(24, 21),
             Monster(520).At(14, 23),
             Monster(486).At(15, 14),
-            Monster(520).At(11, 16).Bonus());
+            Monster(520).At(11, 16));
         fourthGate.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_THE_ENEMY))
             .OnKills(3, r => r.Spawn(
                 Monster(486).At(17, 18),
@@ -133,7 +133,7 @@ public class TimeSpace407 : TimeSpaceScript
             Monster(520).At(22, 22),
             Monster(485).At(15, 18),
             Monster(486).At(11, 12),
-            Monster(517).At(25, 12).Bonus());
+            Monster(517).At(25, 12));
         jabinielRoom.ClearedAfter(1, 517);
         jabinielRoom.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ANGEL_JABINIEL))
             .OnKills(3, r => r.Spawn(Monster(520).At(16, 26), Monster(520).At(30, 17), Monster(486).At(40, 11), Monster(486).At(40, 20)))
@@ -158,7 +158,7 @@ public class TimeSpace407 : TimeSpaceScript
             israelRoom.Portal(new(26, 34), jabinielRoom, new(26, 7))
         };
         israelRoom.Spawn(
-            Monster(520).At(38, 25).Bonus(),
+            Monster(520).At(38, 25),
             Monster(485).At(38, 13),
             Monster(520).At(37, 9),
             Monster(520).At(30, 14),
@@ -190,7 +190,7 @@ public class TimeSpace407 : TimeSpaceScript
             Monster(520).At(26, 22),
             Monster(520).At(18, 27),
             Monster(520).At(12, 20),
-            Monster(519).At(27, 10).Bonus());
+            Monster(519).At(27, 10));
         reedwhanelRoom.ClearedAfter(1, 519);
         reedwhanelRoom.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ANGEL_REEDWHANEL))
             .OnCleared(r => r
@@ -212,7 +212,7 @@ public class TimeSpace407 : TimeSpaceScript
             Monster(520).At(33, 13),
             Monster(520).At(30, 31),
             Monster(485).At(30, 7),
-            Monster(520).At(20, 18).Bonus(),
+            Monster(520).At(20, 18),
             Monster(517).At(19, 9),
             Monster(485).At(18, 31),
             Monster(520).At(15, 13),

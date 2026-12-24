@@ -53,7 +53,7 @@ public class TimeSpace75 : TimeSpaceScript
                 .Spawn(
                     Monster(485).At(54, 47),
                     Monster(485).At(47, 46),
-                    Monster(477).At(44, 28).Bonus())
+                    Monster(477).At(44, 28))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(firstFightDoors)
@@ -69,7 +69,7 @@ public class TimeSpace75 : TimeSpaceScript
         secondFight.Spawn(Npc(460).At(51, 53).Ally());
         secondFight.OnEnter(r => r.Dialog(7150))
             .OnDialogClosed(7150, r => r
-                .Spawn(Monster(477).At(53, 51).Bonus(), Monster(477).At(51, 48))
+                .Spawn(Monster(477).At(53, 51), Monster(477).At(51, 48))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(secondFightDoors)
@@ -90,7 +90,7 @@ public class TimeSpace75 : TimeSpaceScript
             .OnDialogClosed(7151, r => r
                 .Spawn(
                     Monster(477).At(53, 50),
-                    Monster(477).At(50, 46).Bonus())
+                    Monster(477).At(50, 46))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(thirdFightDoors)
@@ -110,7 +110,7 @@ public class TimeSpace75 : TimeSpaceScript
                 .Spawn(
                     Monster(477).At(50, 45),
                     Monster(477).At(43, 33),
-                    Monster(477).At(56, 46).Bonus())
+                    Monster(477).At(56, 46))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(fourthFightDoors)
@@ -126,7 +126,7 @@ public class TimeSpace75 : TimeSpaceScript
         fifthFight.OnEnter(r => r.Dialog(7153))
             .OnDialogClosed(7153, r => r
                 .Spawn(
-                    Monster(477).At(54, 46).Bonus(),
+                    Monster(477).At(54, 46),
                     Monster(477).At(50, 46),
                     Monster(477).At(45, 50))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
@@ -148,7 +148,7 @@ public class TimeSpace75 : TimeSpaceScript
                 .Spawn(
                     Monster(477).At(29, 16),
                     Monster(477).At(23, 16),
-                    Monster(477).At(17, 14).Bonus())
+                    Monster(477).At(17, 14))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
                 .Unlock(lastRoomDoor)

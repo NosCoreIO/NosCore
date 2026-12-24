@@ -138,14 +138,14 @@ public class TimeSpace14 : TimeSpaceScript
             Monster(136).At(14, 20),
             Monster(136).At(10, 16),
             Monster(58).At(7, 12));
-        room8.OnKills(1, r => r.Spawn(Monster(58).At(17, 15), Monster(58).At(21, 13).Bonus()));
+        room8.OnKills(1, r => r.Spawn(Monster(58).At(17, 15), Monster(58).At(21, 13)));
         room8.LeverOnOneOf([new(16, 12), new(19, 15), new(22, 23), new(18, 13), new(20, 21)]).OnUse(r => r
             .OpenDoor(room8ToRoom9)
             .AddTime(TimeSpan.FromSeconds(100))
             .Say(LanguageKey.TIMESPACE_LEVER_OVER_THERE));
         room8.OnEnter(r => r.Say(LanguageKey.TIMESPACE_LEVER_OVER_THERE));
 
-        room9.Spawn(Monster(56).At(10, 17), Monster(56).At(13, 12).Bonus());
+        room9.Spawn(Monster(56).At(10, 17), Monster(56).At(13, 12));
         room9.OnKills(1, r => r.Spawn(Monster(56).At(14, 22)))
             .OnKills(2, r => r.Spawn(Monster(56).At(14, 6)))
             .OnKills(3, r => r.Spawn(Monster(136).At(10, 14), Monster(136).At(13, 18)))
@@ -157,7 +157,7 @@ public class TimeSpace14 : TimeSpaceScript
 
         room10.OnEnter(r => r.Dialog(6077).Say(LanguageKey.TIMESPACE_EXIT_IN_SIGHT));
 
-        room11.Spawn(Monster(58).At(16, 17), Monster(58).At(14, 10).Bonus());
+        room11.Spawn(Monster(58).At(16, 17), Monster(58).At(14, 10));
         room11.OnKills(1, r => r.Spawn(Monster(66).At(10, 14), Monster(66).At(19, 16)))
             .OnKills(3, r => r.Spawn(Monster(140).At(7, 16)))
             .OnKills(5, r => r.Spawn(Monster(140).At(10, 10)));
@@ -170,7 +170,7 @@ public class TimeSpace14 : TimeSpaceScript
         room12.Spawn(
             Monster(102).At(21, 13),
             Monster(102).At(16, 13),
-            Monster(102).At(13, 16).Bonus());
+            Monster(102).At(13, 16));
         room12.OnKills(2, r => r.Spawn(Monster(136).At(23, 17)))
             .OnKills(3, r => r.Spawn(Monster(136).At(11, 11), Monster(136).At(15, 23)));
         room12.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_ENEMIES_KILL_THEM))

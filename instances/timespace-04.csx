@@ -42,7 +42,7 @@ public class TimeSpace4 : TimeSpaceScript
                 .OpenDoor(room3ToRoom4)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Say(Game18NConstString.QuickMissionComplete));
-        room3.OnKills(1, r => r.Spawn(Monster(129).At(17, 10).Bonus()))
+        room3.OnKills(1, r => r.Spawn(Monster(129).At(17, 10)))
             .OnKills(3, r => r.Spawn(Monster(129).At(21, 18)));
 
         room4.Spawn(Monster(129).At(10, 19));

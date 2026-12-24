@@ -32,6 +32,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Npcs;
@@ -2574,24 +2575,6 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
-        public async Task AMarkedReplacementKeepsTheMarkToItselfAsync()
-        {
-            var run = Run(new Script
-            {
-                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), IsBonus: true,
-                        OnDeath: d => d.Summon(1, new MonsterSpawn(Grunt, new Spot(3, 1), IsBonus: true))),
-                    new MonsterSpawn(Grunt, new Spot(2, 1)))
-            });
-            await run.StartAsync();
-            var marked = _first.EnumerateMonsters().Single(m => m.IsBonus);
-            marked.IsAlive = false;
-
-            await run.MonsterKilledAsync(_first.MapInstanceId, Grunt, isBonus: true, marked.DeathStep, killerLevel: 1, scorer: Scorer);
-
-            Assert.AreEqual(3, _first.EnumerateMonsters().Single(m => m.IsAlive && m.IsBonus).PositionX);
-        }
-
-        [TestMethod]
         public async Task AMonstersKillStepRunsWhenItFellsAPlayerAsync()
         {
             var run = await StartWithAGruntCallingHelpOnAKillAsync();
@@ -2739,20 +2722,32 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
-        public async Task ABonusMonsterFlashesAndRemembersItIsABonusAsync()
+        public async Task OneMonsterOfARoomFlashesAsync()
         {
             var run = Run(new Script
             {
-                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), IsBonus: true), new MonsterSpawn(Grunt, new Spot(2, 1)))
+                Enter = r =>
+                {
+                    r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1)), new MonsterSpawn(Grunt, new Spot(2, 1)));
+                    r.Summon(1, new MonsterSpawn(Grunt, new Spot(3, 1)));
+                }
             });
 
             await run.StartAsync();
 
-            var monsters = _first.EnumerateMonsters().OrderBy(s => s.PositionX).ToList();
-            Assert.IsTrue(monsters[0].IsBonus);
-            Assert.AreEqual(826, monsters[0].Effect);
-            Assert.IsFalse(monsters[1].IsBonus);
-            Assert.AreEqual(0, monsters[1].Effect);
+            Assert.AreEqual(826, _first.EnumerateMonsters().Single(m => m.IsBonus).Effect);
+            Assert.AreEqual(2, _first.EnumerateMonsters().Count(m => m.Effect == 0));
+        }
+
+        [TestMethod]
+        public async Task ARunWithoutAScoreMarksNoMonsterAsync()
+        {
+            _host = new Host();
+            var run = Run(new Script { Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1))) });
+
+            await run.StartAsync();
+
+            Assert.IsFalse(_first.EnumerateMonsters().Any(m => m.IsBonus));
         }
 
         [TestMethod]
@@ -2760,7 +2755,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             var run = Run(new Script
             {
-                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), IsBonus: true), new MonsterSpawn(Grunt, new Spot(2, 1)))
+                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1)), new MonsterSpawn(Grunt, new Spot(2, 1)))
             });
             await run.StartAsync();
             var marked = _first.EnumerateMonsters().Single(m => m.IsBonus);
@@ -2768,7 +2763,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt, isBonus: true, killerLevel: 1);
 
-            var next = _first.EnumerateMonsters().Single(m => m.PositionX == 2);
+            var next = _first.EnumerateMonsters().Single(m => m.IsAlive);
             Assert.IsTrue(next.IsBonus);
             Assert.AreEqual(826, next.Effect);
         }
@@ -2778,7 +2773,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             var run = Run(new Script
             {
-                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), IsBonus: true,
+                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1),
                     OnDeath: d => d.Summon(1, new MonsterSpawn(Grunt, new Spot(3, 1)))))
             });
             await run.StartAsync();
@@ -2790,6 +2785,57 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var summoned = _first.EnumerateMonsters().Single(m => m.PositionX == 3);
             Assert.IsTrue(summoned.IsBonus);
             Assert.AreEqual(826, summoned.Effect);
+        }
+
+        [TestMethod]
+        public async Task ARoomClockTakesTheMarkOffUntilItRunsOutAsync()
+        {
+            var run = Run(new Script { Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1))) });
+            await run.StartAsync();
+            var marked = _first.EnumerateMonsters().Single();
+            Assert.IsTrue(marked.IsBonus);
+
+            await run.RunStepAsync(_first.MapInstanceId, r =>
+            {
+                r.StartRoomClock(1, TimeSpan.FromSeconds(60));
+                r.Summon(1, new MonsterSpawn(Grunt, new Spot(2, 1)));
+            });
+
+            Assert.IsFalse(_first.EnumerateMonsters().Any(m => m.IsBonus || m.Effect != 0));
+            var sent = _first.LastPackets.OfType<EffectPacket>().Single();
+            Assert.AreEqual((marked.VisualId, 0), (sent.VisualEntityId, sent.Id));
+
+            await run.RunStepAsync(_first.MapInstanceId, r =>
+            {
+                r.StopRoomClock(1);
+                r.Summon(1, new MonsterSpawn(Grunt, new Spot(3, 1)));
+            });
+
+            Assert.AreEqual(1, _first.EnumerateMonsters().Count(m => m.IsBonus));
+        }
+
+        [TestMethod]
+        public async Task ARoomOnItsClockScoresOnceWhenTheClockRunsOutAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r =>
+                {
+                    r.StartRoomClock(1, TimeSpan.FromSeconds(60));
+                    r.At(TimeSpan.FromSeconds(60), over => over.StopRoomClock(1));
+                    r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1)));
+                }
+            });
+            var player = await PlayerInFirstRoomAsync();
+            await run.StartAsync();
+
+            await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            Assert.AreEqual(0, run.ScoreOf(player.Character.CharacterId));
+
+            World.Clock.AdvanceSeconds(60);
+            await run.TickAsync();
+
+            Assert.AreEqual(50, run.ScoreOf(player.Character.CharacterId));
         }
 
         [TestMethod]

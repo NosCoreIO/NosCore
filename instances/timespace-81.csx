@@ -36,7 +36,7 @@ public class TimeSpace81 : TimeSpaceScript
 
         var (firstFightOut, _) = firstFight.Connect(new(23, 2), protectorsHall, new(16, 38), backLocked: false);
         firstFight.Spawn(
-            Monster(1042).At(22, 16).Bonus(),
+            Monster(1042).At(22, 16),
             Monster(1043).At(22, 5),
             Monster(1045).At(20, 6),
             Monster(1045).At(26, 7),
@@ -51,7 +51,7 @@ public class TimeSpace81 : TimeSpaceScript
         var (turnedOut, houndsBack) = turnedProtectors.Connect(new(23, 2), hounds, new(8, 30));
         turnedProtectors.OnEnter(r => r.Dialog(9486))
             .OnDialogClosed(9486, r => r.Spawn(
-                Monster(1045).At(27, 11).Bonus(),
+                Monster(1045).At(27, 11),
                 Monster(2010).At(5, 9),
                 Monster(2010).At(26, 17),
                 Monster(2010).At(17, 14)))
@@ -62,7 +62,7 @@ public class TimeSpace81 : TimeSpaceScript
 
         var (houndsOut, brokenLeverBack) = hounds.Connect(new(23, 2), brokenLever, new(11, 30));
         hounds.Spawn(
-            Monster(1045).At(19, 19).Bonus(),
+            Monster(1045).At(19, 19),
             Monster(1045).At(17, 11).OnFirstKill(r => r.Spawn(Monster(1042).At(22, 7))),
             Monster(1045).At(13, 11),
             Monster(1045).At(7, 7),
@@ -80,7 +80,7 @@ public class TimeSpace81 : TimeSpaceScript
             .OnEnter(r => r.Dialog(9490))
             .OnDialogClosed(9490, r => r.Spawn(
                 Monster(1045).At(6, 13),
-                Monster(2010).At(22, 9).Bonus(),
+                Monster(2010).At(22, 9),
                 Monster(2010).At(17, 8),
                 Monster(2010).At(10, 17),
                 Monster(2010).At(8, 10),
@@ -91,21 +91,21 @@ public class TimeSpace81 : TimeSpaceScript
             .OnCleared(r => r.OpenDoor(brokenLeverBack, brokenLeverWest).Dialog(9491));
 
         westPath.Connect(new(2, 16), spiderPath, new(38, 16), locked: false);
-        westPath.Spawn(Monster(1043).At(12, 20).Bonus(), Monster(1042).At(35, 20));
+        westPath.Spawn(Monster(1043).At(12, 20), Monster(1042).At(35, 20));
 
         spiderPath.Connect(new(2, 16), westCrossing, new(29, 24), locked: false);
-        spiderPath.Spawn(Monster(1043).At(18, 16).Bonus(), Monster(1043).At(26, 17));
+        spiderPath.Spawn(Monster(1043).At(18, 16), Monster(1043).At(26, 17));
 
         westCrossing.Connect(new(8, 30), southPath, new(16, 1), locked: false);
         westCrossing.Connect(new(23, 2), northPath, new(16, 38), locked: false);
         westCrossing.Spawn(
-            Monster(1042).At(27, 6).Bonus(),
+            Monster(1042).At(27, 6),
             Monster(1042).At(24, 8),
             Monster(1042).At(13, 17),
             Monster(1042).At(26, 12));
 
         var (_, siegeBack) = southPath.Connect(new(16, 38), siege, new(23, 2), locked: false, backLocked: true);
-        southPath.Spawn(Monster(1045).At(19, 34).Bonus(), Monster(1045).At(16, 15));
+        southPath.Spawn(Monster(1045).At(19, 34), Monster(1045).At(16, 15));
 
         siege.OnEnter(r => r
                 .StartRoomClock(TimeSpan.FromSeconds(200))
@@ -120,27 +120,27 @@ public class TimeSpace81 : TimeSpaceScript
             .OnClockOut(r => r.Dismiss(1042, 1043, 1045).OpenDoor(siegeBack));
 
         var (_, trapBack) = northPath.Connect(new(16, 1), trapLever, new(8, 30), locked: false, backLocked: true);
-        northPath.Spawn(Monster(1042).At(19, 8).Bonus(), Monster(1042).At(21, 16));
+        northPath.Spawn(Monster(1042).At(19, 8), Monster(1042).At(21, 16));
 
         trapLever.OnEnter(r => r.Dialog(9492))
             .OnCleared(r => r.OpenDoor(trapBack, brokenLeverNorth).Dialog(9493));
         trapLever.Lever(new(6, 6)).OnUse(r => r.Spawn(
-            Monster(1043).At(20, 26).Bonus()
+            Monster(1043).At(20, 26)
                 .OnFirstKill(r => r.Spawn(Pack(1045, (19, 10), (23, 24), (9, 25)))),
             Monster(1042).At(5, 13)));
 
         var (ambushOut, _) = ambush.Connect(new(16, 1), houndPath, new(16, 38), backLocked: false);
-        ambush.Spawn(Monster(1045).At(21, 14).Bonus(), Monster(1045).At(12, 5))
+        ambush.Spawn(Monster(1045).At(21, 14), Monster(1045).At(12, 5))
             .OnCleared(r => r.OpenDoor(ambushBack, ambushOut).Say(Game18NConstString.QuickMissionComplete));
         ambush.OnKills(1, r => r.Spawn(Monster(1042).At(12, 5), Monster(1043).At(15, 8)));
 
         houndPath.Connect(new(16, 1), eastCrossing, new(8, 30), locked: false);
-        houndPath.Spawn(Monster(1045).At(15, 17).Bonus(), Monster(1045).At(16, 3));
+        houndPath.Spawn(Monster(1045).At(15, 17), Monster(1045).At(16, 3));
 
         eastCrossing.Connect(new(29, 24), eastPath, new(2, 16), locked: false);
         var (_, secondAmbushBack) = eastCrossing.Connect(new(23, 2), secondAmbush, new(16, 38), locked: false, backLocked: true);
         eastCrossing.Spawn(
-            Monster(1045).At(22, 19).Bonus(),
+            Monster(1045).At(22, 19),
             Monster(1045).At(24, 15),
             Monster(1045).At(8, 14),
             Monster(1045).At(23, 7),
@@ -148,16 +148,16 @@ public class TimeSpace81 : TimeSpaceScript
 
         var (secondAmbushOut, lastLeverBack) = secondAmbush.Connect(new(16, 1), lastLever, new(8, 30));
         secondAmbush.Spawn(
-            Monster(1045).At(14, 29).Bonus().OnFirstKill(r => r.Spawn(Monster(1042).At(13, 28))),
+            Monster(1045).At(14, 29).OnFirstKill(r => r.Spawn(Monster(1042).At(13, 28))),
             Monster(1045).At(12, 27))
             .OnCleared(r => r.OpenDoor(secondAmbushBack, secondAmbushOut).Say(Game18NConstString.QuickMissionComplete));
         secondAmbush.OnKills(1, r => r.Spawn(Monster(1043).At(13, 23), Monster(1042).At(17, 21)));
 
         var (eastPathOut, sealRoomBack) = eastPath.Connect(new(38, 16), sealRoom, new(1, 7));
-        eastPath.Spawn(Monster(1042).At(11, 17).Bonus(), Monster(1042).At(34, 18));
+        eastPath.Spawn(Monster(1042).At(11, 17), Monster(1042).At(34, 18));
 
         lastLever.Lever(new(7, 6)).OnUse(r => r.Spawn(
-            Monster(1045).At(11, 19).Bonus()
+            Monster(1045).At(11, 19)
                 .OnFirstKill(r => r.Spawn(Monster(1042).At(10, 14), Monster(1043).At(7, 12))),
             Monster(1045).At(11, 19),
             Monster(1045).At(14, 6),
@@ -171,7 +171,7 @@ public class TimeSpace81 : TimeSpaceScript
         sealRoom.Spawn(Protectors((22, 11), (11, 25), (12, 24), (21, 30), (21, 27), (21, 24), (21, 21), (21, 17)))
             .OnEnter(r => r.Dialog(9495))
             .OnDialogClosed(9495, r => r
-                .Spawn(Monster(1049).At(26, 13).Bonus())
+                .Spawn(Monster(1049).At(26, 13))
                 .Spawn(Pack(1049, (12, 11), (22, 26), (13, 26), (17, 10), (14, 26)))
                 .Spawn(Pack(2010, (14, 8), (10, 14), (7, 24), (15, 25), (19, 8), (12, 19), (17, 12), (24, 8))))
             .OnCleared(r => r.OpenDoor(sealRoomBack, sealRoomOut).Dialog(9496));

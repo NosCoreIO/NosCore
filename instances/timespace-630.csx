@@ -65,7 +65,7 @@ public class TimeSpace630 : TimeSpaceScript
 
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        northRoom.Spawn(Monster(147).At(10, 14).Bonus())
+        northRoom.Spawn(Monster(147).At(10, 14))
             .OnCleared(r => r
             .Unlock(northRoomToCrossroads)
             .Say(Game18NConstString.ADoorHasOpened)
@@ -75,7 +75,7 @@ public class TimeSpace630 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(147).At(8, 11), Monster(150).At(17, 5)));
         northSculpture.OnUse(r => r.Say(Game18NConstString.NewGoal));
 
-        eastCorridor.Spawn(Monster(153).At(13, 9).Bonus())
+        eastCorridor.Spawn(Monster(153).At(13, 9))
             .OnCleared(r => r
             .Unlock(eastCorridorToEastCrossing)
             .Unlock(eastCorridorToCrossroads)
@@ -85,7 +85,7 @@ public class TimeSpace630 : TimeSpaceScript
 
         southRoom.Spawn(
             Monster(153).At(17, 16),
-            Monster(153).At(18, 16).Bonus(),
+            Monster(153).At(18, 16),
             Monster(150).At(12, 16),
             Monster(153).At(8, 15),
             Monster(153).At(7, 15))
@@ -143,7 +143,7 @@ public class TimeSpace630 : TimeSpaceScript
                 .StopRoomClock()));
         holdoutSculpture.OnUse(r => r.Say(Game18NConstString.NewGoal));
 
-        southPassage.Spawn(Monster(147).At(8, 12).Bonus(), Monster(147).At(7, 11))
+        southPassage.Spawn(Monster(147).At(8, 12), Monster(147).At(7, 11))
             .OnCleared(r => r
             .Unlock(southPassageToLowerCrossing)
             .Say(Game18NConstString.ADoorHasOpened)
@@ -161,7 +161,7 @@ public class TimeSpace630 : TimeSpaceScript
             Monster(60).At(16, 13),
             Monster(60).At(16, 11),
             Monster(60).At(15, 10),
-            Monster(60).At(14, 17).Bonus(),
+            Monster(60).At(14, 17),
             Monster(60).At(14, 15),
             Monster(60).At(14, 9),
             Monster(60).At(13, 9),
@@ -180,7 +180,7 @@ public class TimeSpace630 : TimeSpaceScript
             Monster(60).At(5, 14)));
 
         westRoom.Spawn(
-            Monster(149).At(10, 17).Bonus(),
+            Monster(149).At(10, 17),
             Monster(149).At(10, 6),
             Monster(149).At(7, 15),
             Monster(149).At(7, 7));

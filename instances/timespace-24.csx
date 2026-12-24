@@ -123,7 +123,7 @@ public class TimeSpace24 : TimeSpaceScript
                 .Spawn(
                     Monster(112).At(37, 41),
                     Monster(112).At(37, 38),
-                    Monster(112).At(37, 35).Bonus(),
+                    Monster(112).At(37, 35),
                     Monster(112).At(37, 31),
                     Monster(112).At(37, 27),
                     Monster(110).At(34, 38),
@@ -134,7 +134,7 @@ public class TimeSpace24 : TimeSpaceScript
                 .Unlock(campToWay)
                 .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(LanguageKey.TIMESPACE_DEMONS_CRUSH_KOVOLTS));
-        camp.OnKills(4, r => r.Spawn(Monster(110).At(33, 31), Monster(110).At(35, 26).Bonus()))
+        camp.OnKills(4, r => r.Spawn(Monster(110).At(33, 31), Monster(110).At(35, 26)))
             .OnKills(5, r => r.Spawn(Monster(110).At(33, 35)))
             .OnKills(6, r => r.Spawn(Monster(110).At(35, 36)))
             .OnKills(8, r => r.Spawn(Monster(110).At(35, 41), Monster(110).At(36, 32)))

@@ -125,13 +125,13 @@ public class TimeSpace62 : TimeSpaceScript
                 .Dialog(6305)
                 .Say(Game18NConstString.NewGoal));
 
-        room3.Spawn(Monster(261).At(11, 8).Bonus(), Monster(261).At(7, 11))
+        room3.Spawn(Monster(261).At(11, 8), Monster(261).At(7, 11))
             .OnKills(1, r => r.Spawn(Monster(256).At(7, 4)))
             .OnKills(2, r => r.Spawn(Monster(256).At(7, 13), Monster(256).At(9, 8)));
 
-        Demons(room5, Monster(261).At(11, 8).Bonus(), Monster(261).At(4, 9));
+        Demons(room5, Monster(261).At(11, 8), Monster(261).At(4, 9));
 
-        room6.Spawn(Monster(246).At(9, 11), Monster(228).At(8, 6).Bonus(), Monster(246).At(7, 7))
+        room6.Spawn(Monster(246).At(9, 11), Monster(228).At(8, 6), Monster(246).At(7, 7))
             .OnKills(2, r => r.Spawn(Monster(261).At(7, 13), Monster(231).At(8, 10)))
             .OnKills(3, r => r.Spawn(Monster(261).At(10, 8)))
             .OnKills(4, r => r.Spawn(Monster(256).At(10, 14)))
@@ -140,9 +140,9 @@ public class TimeSpace62 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(200))
                 .Say(LanguageKey.TIMESPACE_EVERY_MONSTER_ELIMINATED));
 
-        Demons(room7, Monster(261).At(7, 13), Monster(261).At(7, 10).Bonus());
+        Demons(room7, Monster(261).At(7, 13), Monster(261).At(7, 10));
 
-        room9.Spawn(Monster(228).At(8, 13), Monster(228).At(10, 14).Bonus())
+        room9.Spawn(Monster(228).At(8, 13), Monster(228).At(10, 14))
             .Spawn(Item(1042).At(5, 14))
             .OnKills(1, r => r.Spawn(Monster(246).At(6, 11)))
             .OnKills(2, r => r.Spawn(Monster(246).At(11, 10)))
@@ -154,9 +154,9 @@ public class TimeSpace62 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(120))
                 .Say(LanguageKey.TIMESPACE_EVERY_MONSTER_ELIMINATED));
 
-        Demons(room11, Monster(261).At(12, 9), Monster(261).At(5, 7).Bonus());
+        Demons(room11, Monster(261).At(12, 9), Monster(261).At(5, 7));
 
-        room12.Spawn(Monster(255).At(10, 15), Monster(255).At(8, 10), Monster(255).At(7, 15).Bonus())
+        room12.Spawn(Monster(255).At(10, 15), Monster(255).At(8, 10), Monster(255).At(7, 15))
             .Spawn(Item(1042).At(6, 11))
             .OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(180)))
             .Every(TimeSpan.FromSeconds(30), Reinforce, times: 6)
@@ -167,14 +167,14 @@ public class TimeSpace62 : TimeSpaceScript
                 .Dialog(6306)
                 .Say(Game18NConstString.NewGoal));
 
-        Demons(room14, Monster(261).At(11, 10).Bonus(), Monster(261).At(6, 10));
+        Demons(room14, Monster(261).At(11, 10), Monster(261).At(6, 10));
 
         room15.Spawn(Item(1042).At(49, 13), Item(1042).At(29, 58), Item(1042).At(27, 58))
             .OnEnter(r => r.Dialog(6307))
             .OnDialogClosed(6307, r => r
                 .Spawn(
                     Monster(150).At(41, 52), Monster(150).At(41, 48), Monster(150).At(41, 45), Monster(150).At(41, 42),
-                    Monster(150).At(41, 31).Bonus(), Monster(150).At(41, 28), Monster(150).At(41, 25), Monster(150).At(41, 21),
+                    Monster(150).At(41, 31), Monster(150).At(41, 28), Monster(150).At(41, 25), Monster(150).At(41, 21),
                     Monster(147).At(36, 51), Monster(147).At(36, 47), Monster(147).At(36, 30), Monster(147).At(36, 24),
                     Monster(147).At(36, 21), Monster(147).At(35, 41), Monster(147).At(33, 39), Monster(147).At(33, 31),
                     Monster(147).At(32, 34), Monster(147).At(31, 37), Monster(316).At(35, 35))
@@ -188,16 +188,16 @@ public class TimeSpace62 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(600))
                 .Dialog(6308));
 
-        Demons(room17, Monster(261).At(9, 12).Bonus(), Monster(261).At(9, 13));
+        Demons(room17, Monster(261).At(9, 12), Monster(261).At(9, 13));
 
         room18.OnEnter(r => r
             .Say(LanguageKey.TIMESPACE_CENIL_SURROUNDED_BY_DEMONS)
             .Dialog(6309)
             .Say(Game18NConstString.NewGoal));
 
-        Demons(room19, Monster(261).At(12, 5), Monster(261).At(11, 10).Bonus());
+        Demons(room19, Monster(261).At(12, 5), Monster(261).At(11, 10));
 
-        Demons(room21, Monster(261).At(8, 12).Bonus(), Monster(261).At(7, 8));
+        Demons(room21, Monster(261).At(8, 12), Monster(261).At(7, 8));
 
         room24.Spawn(Item(1042).At(27, 16), Item(1042).At(25, 16), Item(1042).At(17, 16), Item(1042).At(15, 16))
             .ClearedAfter(20, 254)
@@ -207,7 +207,7 @@ public class TimeSpace62 : TimeSpaceScript
             .OnDialogClosed(6310, r => r
                 .Spawn(
                     Monster(253).At(32, 21), Monster(253).At(30, 21), Monster(253).At(28, 21), Monster(253).At(25, 21),
-                    Monster(253).At(21, 21).Bonus(), Monster(253).At(17, 21), Monster(253).At(13, 21), Monster(253).At(10, 21))
+                    Monster(253).At(21, 21), Monster(253).At(17, 21), Monster(253).At(13, 21), Monster(253).At(10, 21))
                 .Say(Game18NConstString.NewGoal))
             .OnKills(7, r => r.Spawn(Monster(254).At(16, 30)))
             .OnKills(8, r => r.Spawn(

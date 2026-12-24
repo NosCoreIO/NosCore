@@ -45,7 +45,7 @@ public class TimeSpace629 : TimeSpaceScript
 
         westRoom.Spawn(
             Monster(150).At(19, 12),
-            Monster(153).At(10, 12).Bonus(),
+            Monster(153).At(10, 12),
             Monster(153).At(10, 7),
             Monster(153).At(9, 17))
             .OnCleared(r => r
@@ -67,9 +67,9 @@ public class TimeSpace629 : TimeSpaceScript
             Monster(61).At(13, 6),
             Monster(61).At(9, 14),
             Monster(61).At(9, 8),
-            Monster(61).At(8, 10).Bonus()));
+            Monster(61).At(8, 10)));
 
-        eastRoom.Spawn(Monster(147).At(11, 12).Bonus())
+        eastRoom.Spawn(Monster(147).At(11, 12))
             .OnCleared(r => r
             .Unlock(eastRoomToNorthEastRoom)
             .Unlock(eastRoomToCrossroads)
@@ -78,7 +78,7 @@ public class TimeSpace629 : TimeSpaceScript
         eastRoom.OnKills(1, r => r.Spawn(Monster(147).At(13, 8), Monster(147).At(13, 17)))
             .OnKills(2, r => r.Spawn(Monster(150).At(18, 12)));
 
-        northEastRoom.Spawn(Monster(147).At(15, 8).Bonus(), Monster(150).At(12, 7))
+        northEastRoom.Spawn(Monster(147).At(15, 8), Monster(150).At(12, 7))
             .OnCleared(r => r
             .Unlock(northEastRoomToEastRoom)
             .Say(Game18NConstString.ADoorHasOpened)

@@ -21,6 +21,7 @@ public sealed class StartRoomClockHandler : IScriptVerbHandler<StartRoomClockVer
     {
         var start = run.RoomClockStarts[verb.Room] = run.RoomClockStarts.GetValueOrDefault(verb.Room) + 1;
         run.RoomClocks[verb.Room] = new RoomClock(start, run.Elapsed + verb.Length);
+        run.TakeTheMarkOff(verb.Room);
         var room = run.Room(verb.Room);
         var deciseconds = (int)(verb.Length.TotalMilliseconds / 100);
         run.Queue(() => room.SendPacketAsync(new EventPacket

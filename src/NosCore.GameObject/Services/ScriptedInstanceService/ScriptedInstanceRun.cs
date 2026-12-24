@@ -75,7 +75,6 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly HashSet<(int Room, int Dialog)> _closedDialogs = [];
         private readonly Dictionary<int, int> _roomDialogs = [];
         private readonly HashSet<int> _heldClears = [];
-        private readonly ConcurrentDictionary<int, byte> _markAwaited = new();
         private readonly Dictionary<(ObjectiveKind Kind, short VNum), int> _objectiveProgress = [];
 
         private readonly ConcurrentDictionary<long, byte> _chestsOpened = new();
@@ -263,7 +262,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
                     if (isBonus)
                     {
-                        PassTheMark(room.Value);
+                        MarkOneMonster(room.Value);
                     }
 
                     if (!_lockers.TryGetValue(room.Value, out var remaining))
@@ -349,7 +348,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            // A room on its own clock is not over when one wave dies, so its objective stays up.
+            // A room on its own clock is not over when one wave dies: its objective stays up, and it scores when the clock runs out.
             if (!_roomClocks.ContainsKey(room) && _roomObjectives.Remove(room))
             {
                 foreach (var session in SessionsIn(room))
@@ -359,13 +358,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
 
             // Added before the script hears of the clear, so a clear that ends the run is shown before its score.
-            // Every player in the room scores it, whoever made the last kill.
-            if (!IsOver)
+            if (!_roomClocks.ContainsKey(room))
             {
-                foreach (var player in PlayersOf(_rooms[room]).ToList())
-                {
-                    AddToScore(player.CharacterId, _host.RoomClearedPoints);
-                }
+                ScoreRoom(room);
             }
 
             var beforeScript = _pending.Count;
@@ -403,38 +398,54 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
         }
 
-        // Packet traces move the mark to a living monster of the same room, picked at random, or to the next
-        // one summoned there when none is left.
-        private void PassTheMark(int room)
+        // Every player in the room scores it, whoever made the last kill.
+        internal void ScoreRoom(int room)
         {
+            if (IsOver)
+            {
+                return;
+            }
+
+            foreach (var player in PlayersOf(_rooms[room]).ToList())
+            {
+                AddToScore(player.CharacterId, _host.RoomClearedPoints);
+            }
+        }
+
+        // Packet traces show one marked monster, picked at random, in any room with monsters unless its clock runs.
+        internal void MarkOneMonster(int room)
+        {
+            if (!_host.ShowsScore || _roomClocks.ContainsKey(room))
+            {
+                return;
+            }
+
             var mapInstance = _rooms[room];
             _pending.Add(() => OnRoom(mapInstance, () =>
             {
                 var alive = mapInstance.EnumerateMonsters().Where(m => m.IsAlive && !m.IsSummoned()).ToList();
-                if (alive.Any(m => m.IsBonus))
+                if (alive.Count > 0 && !alive.Any(m => m.IsBonus))
                 {
-                    return Task.CompletedTask;
-                }
-
-                if (alive.Count == 0)
-                {
-                    _markAwaited.TryAdd(room, 0);
-                }
-                else
-                {
-                    Mark(alive[_random.Next(0, alive.Count)]);
+                    var marked = alive[_random.Next(0, alive.Count)];
+                    marked.IsBonus = true;
+                    marked.Effect = BonusEffect;
+                    marked.EffectDelay = BonusEffectDelay;
                 }
 
                 return Task.CompletedTask;
             }));
         }
 
-        internal static void Mark(MonsterComponentBundle monster)
+        internal void TakeTheMarkOff(int room) => OnRoomLater(_rooms[room], async () =>
         {
-            monster.IsBonus = true;
-            monster.Effect = BonusEffect;
-            monster.EffectDelay = BonusEffectDelay;
-        }
+            foreach (var monster in _rooms[room].EnumerateMonsters().Where(m => m.IsBonus).ToList())
+            {
+                var unmarked = monster;
+                unmarked.IsBonus = false;
+                unmarked.Effect = 0;
+                await _rooms[room].SendPacketAsync(unmarked.GenerateEff(0));
+            }
+        });
 
         // Each player's running score is shown to that player alone.
         private void AddToScore(long characterId, int points)

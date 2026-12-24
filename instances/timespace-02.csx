@@ -47,7 +47,7 @@ public class TimeSpace2 : TimeSpaceScript
                 .Dialog(6007));
 
         room4.Spawn(Monster(54).At(9, 15), Monster(54).At(8, 10));
-        room4.OnKills(1, r => r.Spawn(Monster(54).At(15, 9).Bonus()));
+        room4.OnKills(1, r => r.Spawn(Monster(54).At(15, 9)));
         room4.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_IS_IT_A_DEAD_END))
             .OnCleared(r => r
                 .OpenDoor(room4ToRoom3)
@@ -56,7 +56,7 @@ public class TimeSpace2 : TimeSpaceScript
 
         room7.OnEnter(r => r.Dialog(6011));
 
-        room8.Spawn(Monster(54).At(11, 19), Monster(54).At(8, 18).Bonus());
+        room8.Spawn(Monster(54).At(11, 19), Monster(54).At(8, 18));
         room8.OnKills(1, r => r.Spawn(Monster(9).At(10, 10)));
         room8.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_DEAD_END_HURRY))
             .OnCleared(r => r

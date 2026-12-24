@@ -69,7 +69,7 @@ public class TimeSpace22 : TimeSpaceScript
                     Monster(114).At(10, 20),
                     Monster(117).At(9, 23),
                     Monster(114).At(9, 10),
-                    Monster(117).At(9, 6).Bonus(),
+                    Monster(117).At(9, 6),
                     Monster(114).At(8, 17),
                     Monster(117).At(8, 12))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
@@ -96,7 +96,7 @@ public class TimeSpace22 : TimeSpaceScript
                     Monster(114).At(11, 10),
                     Monster(114).At(11, 7),
                     Monster(120).At(8, 17),
-                    Monster(120).At(8, 15).Bonus(),
+                    Monster(120).At(8, 15),
                     Monster(120).At(8, 11),
                     Monster(117).At(6, 8),
                     Monster(117).At(5, 13),
@@ -126,7 +126,7 @@ public class TimeSpace22 : TimeSpaceScript
                     Monster(120).At(14, 21),
                     Monster(120).At(14, 19),
                     Monster(120).At(14, 15),
-                    Monster(120).At(14, 12).Bonus(),
+                    Monster(120).At(14, 12),
                     Monster(120).At(14, 8),
                     Monster(117).At(14, 8),
                     Monster(117).At(14, 6))
@@ -142,7 +142,7 @@ public class TimeSpace22 : TimeSpaceScript
 
         var (guardPostToCompanion, _) = guardPost.Connect(new(12, 1), companion, new(12, 23));
         guardPost.Spawn(
-            Monster(120).At(22, 13).Bonus(),
+            Monster(120).At(22, 13),
             Monster(120).At(20, 14),
             Monster(120).At(13, 10),
             Monster(120).At(12, 21),
@@ -175,7 +175,7 @@ public class TimeSpace22 : TimeSpaceScript
         var (firstAmbushToSecond, _) = firstAmbush.Connect(new(23, 12), secondAmbush, new(1, 12));
         firstAmbush.Spawn(
             Monster(338).At(12, 22),
-            Monster(338).At(10, 19).Bonus(),
+            Monster(338).At(10, 19),
             Monster(338).At(13, 16),
             Monster(338).At(10, 11),
             Monster(338).At(12, 9));
@@ -207,7 +207,7 @@ public class TimeSpace22 : TimeSpaceScript
             Monster(338).At(7, 16));
         thirdAmbush.OnKills(2, r => r.Spawn(Monster(338).At(15, 18)))
             .OnKills(3, r => r.Spawn(Monster(338).At(19, 11)))
-            .OnKills(4, r => r.Spawn(Monster(338).At(20, 13).Bonus()))
+            .OnKills(4, r => r.Spawn(Monster(338).At(20, 13)))
             .OnKills(5, r => r.Spawn(Monster(338).At(23, 12), Monster(338).At(23, 13)));
         thirdAmbush.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
@@ -217,7 +217,7 @@ public class TimeSpace22 : TimeSpaceScript
         var (fourthAmbushToWay, _) = fourthAmbush.Connect(new(12, 23), way, new(12, 1));
         fourthAmbush.Spawn(
             Monster(338).At(13, 17),
-            Monster(338).At(9, 20).Bonus(),
+            Monster(338).At(9, 20),
             Monster(338).At(9, 17));
         fourthAmbush.OnKills(2, r => r.Spawn(Monster(338).At(13, 20)))
             .OnKills(3, r => r.Spawn(Monster(338).At(17, 12), Monster(338).At(18, 13), Monster(338).At(21, 12)))

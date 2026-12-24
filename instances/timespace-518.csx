@@ -48,7 +48,7 @@ public class TimeSpace518 : TimeSpaceScript
             Monster(140).At(16, 19),
             Monster(57).At(16, 11),
             Monster(140).At(14, 14),
-            Monster(58).At(11, 17).Bonus(),
+            Monster(58).At(11, 17),
             Monster(58).At(7, 13));
         mimicRoom.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_PORTAL_OPENS_ONCE_ALL_DEFEATED))
             .OnCleared(r => r
@@ -58,9 +58,9 @@ public class TimeSpace518 : TimeSpaceScript
         northPassage.Connect(new(28, 15), emptyPassage, new(1, 15), locked: false);
         northPassage.Connect(new(14, 28), centre, new(14, 1), locked: false);
         northPassage.Spawn(
-            Monster(99).At(20, 18).Bonus(),
+            Monster(99).At(20, 18),
             Monster(13).At(20, 14),
-            Monster(99).At(16, 11).Bonus(),
+            Monster(99).At(16, 11),
             Monster(141).At(11, 18),
             Monster(13).At(14, 12));
 
@@ -70,10 +70,10 @@ public class TimeSpace518 : TimeSpaceScript
         var (northCornerSouth, _) = northCorner.Connect(new(14, 28), eastPassage, new(14, 1), backLocked: false);
         northCorner.Spawn(
             Monster(58).At(18, 18),
-            Monster(1).At(16, 15).Bonus(),
-            Monster(58).At(15, 13).Bonus(),
+            Monster(1).At(16, 15),
+            Monster(58).At(15, 13),
             Monster(58).At(13, 16),
-            Monster(136).At(12, 19).Bonus(),
+            Monster(136).At(12, 19),
             Monster(136).At(9, 13));
         northCorner.Spawn(Item(1042).At(20, 6));
         northCorner.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_PORTAL_OPENS_ONCE_ALL_DEFEATED))
@@ -91,8 +91,8 @@ public class TimeSpace518 : TimeSpaceScript
             Monster(66).At(17, 10),
             Monster(66).At(17, 18),
             Monster(20).At(16, 15),
-            Monster(140).At(15, 10).Bonus(),
-            Monster(136).At(13, 20).Bonus(),
+            Monster(140).At(15, 10),
+            Monster(136).At(13, 20),
             Monster(136).At(11, 13));
         bonusRoom.OnEnter(r => r
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_IN_TWO_MINUTES_FOR_BONUS)
@@ -114,7 +114,7 @@ public class TimeSpace518 : TimeSpaceScript
             Monster(13).At(18, 16),
             Monster(99).At(17, 13),
             Monster(141).At(15, 20),
-            Monster(13).At(13, 15).Bonus());
+            Monster(13).At(13, 15));
 
         southCentre.Connect(new(14, 1), centre, new(14, 28), locked: false);
         var (_, trapNorth) = southCentre.Connect(new(14, 28), trap, new(14, 1), locked: false, backLocked: true);
@@ -122,9 +122,9 @@ public class TimeSpace518 : TimeSpaceScript
         southCentre.Spawn(
             Monster(99).At(17, 18),
             Monster(13).At(16, 15),
-            Monster(99).At(16, 11).Bonus(),
+            Monster(99).At(16, 11),
             Monster(141).At(13, 19),
-            Monster(13).At(13, 15).Bonus());
+            Monster(13).At(13, 15));
 
         var demonRoomDoors = new[]
         {
@@ -136,8 +136,8 @@ public class TimeSpace518 : TimeSpaceScript
         demonRoom.Spawn(
             Monster(66).At(20, 13),
             Monster(66).At(21, 17),
-            Monster(66).At(14, 20).Bonus(),
-            Monster(5).At(11, 14).Bonus());
+            Monster(66).At(14, 20),
+            Monster(5).At(11, 14));
         demonRoom.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_DEMONS_TO_OPEN_EXIT))
             .OnCleared(r => r
                 .OpenDoor(demonRoomDoors)
@@ -148,9 +148,9 @@ public class TimeSpace518 : TimeSpaceScript
         westWing.Spawn(
             Monster(99).At(16, 14),
             Monster(13).At(18, 16),
-            Monster(99).At(14, 12).Bonus(),
+            Monster(99).At(14, 12),
             Monster(141).At(13, 19),
-            Monster(13).At(12, 14).Bonus());
+            Monster(13).At(12, 14));
 
         westCentre.Connect(new(28, 15), centre, new(1, 15), locked: false);
         westCentre.Portal(new(14, 28), demonRoom, new(14, 1), locked: false);
@@ -161,29 +161,29 @@ public class TimeSpace518 : TimeSpaceScript
             Monster(140).At(15, 18),
             Monster(140).At(11, 14),
             Monster(12).At(11, 16),
-            Monster(58).At(11, 11).Bonus());
+            Monster(58).At(11, 11));
 
         centre.Spawn(
-            Monster(13).At(23, 10).Bonus(),
-            Monster(58).At(18, 12).Bonus(),
+            Monster(13).At(23, 10),
+            Monster(58).At(18, 12),
             Monster(99).At(18, 20),
             Monster(140).At(16, 11),
-            Monster(65).At(15, 18).Bonus(),
+            Monster(65).At(15, 18),
             Monster(99).At(10, 13));
 
         var (_, huntRoomNorth) = eastWing.Connect(new(14, 28), huntRoom, new(15, 1), locked: false, backLocked: true);
         eastWing.Spawn(
             Monster(99).At(17, 16),
             Monster(13).At(19, 15),
-            Monster(99).At(18, 10).Bonus(),
+            Monster(99).At(18, 10),
             Monster(141).At(12, 21),
-            Monster(13).At(14, 16).Bonus());
+            Monster(13).At(14, 16));
 
         huntRoom.Connect(new(1, 15), exitRoom, new(28, 15), backLocked: false);
         huntRoom.Spawn(
-            Monster(136).At(20, 17).Bonus(),
+            Monster(136).At(20, 17),
             Monster(136).At(18, 10),
-            Monster(140).At(17, 19).Bonus(),
+            Monster(140).At(17, 19),
             Monster(136).At(12, 19),
             Monster(140).At(9, 12));
         huntRoom.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
@@ -199,7 +199,7 @@ public class TimeSpace518 : TimeSpaceScript
         trap.Spawn(
             Monster(57).At(18, 12),
             Monster(57).At(17, 17),
-            Monster(57).At(13, 9).Bonus(),
+            Monster(57).At(13, 9),
             Monster(57).At(10, 16),
             Monster(271).At(13, 13));
         trap.OnEnter(r => r
@@ -215,7 +215,7 @@ public class TimeSpace518 : TimeSpaceScript
         leverRoom.Spawn(
             Monster(141).At(20, 16),
             Monster(136).At(19, 12),
-            Monster(58).At(16, 9).Bonus(),
+            Monster(58).At(16, 9),
             Monster(136).At(11, 11),
             Monster(141).At(10, 17));
         leverRoom.OnEnter(r => r.Say(LanguageKey.TIMESPACE_SEE_LEVER_IN_CENTRE));

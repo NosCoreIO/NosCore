@@ -102,24 +102,24 @@ public class TimeSpace48 : TimeSpaceScript
         room2.OnEnter(r => r.Dialog(6238));
 
         room3.Spawn(
-            Monster(154).At(29, 26).Bonus(),
+            Monster(154).At(29, 26),
             Monster(154).At(24, 17),
             Monster(154).At(23, 25));
 
         room4.Spawn(
-            Monster(154).At(30, 26).Bonus(),
+            Monster(154).At(30, 26),
             Monster(154).At(23, 18),
             Monster(154).At(25, 13),
             Monster(154).At(19, 13));
         room4.OnKills(2, r => r.Spawn(Monster(154).At(19, 24)))
             .OnKills(3, r => r.Spawn(Monster(154).At(30, 13)));
 
-        room5.Spawn(Monster(154).At(26, 25).Bonus());
+        room5.Spawn(Monster(154).At(26, 25));
         room5.OnKills(1, r => r.Spawn(Monster(154).At(24, 15), Monster(154).At(33, 15)))
             .OnKills(2, r => r.Spawn(Monster(154).At(36, 22)));
 
         room6.Spawn(
-            Monster(235).At(23, 15).Bonus(),
+            Monster(235).At(23, 15),
             Monster(235).At(16, 14),
             Monster(235).At(15, 15))
             .OnCleared(r => r
@@ -131,7 +131,7 @@ public class TimeSpace48 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(95).At(24, 13), Monster(235).At(24, 17), Monster(235).At(36, 17)))
             .OnKills(7, r => r.Spawn(Monster(95).At(28, 13)));
 
-        room7.Spawn(Monster(154).At(25, 24).Bonus(), Monster(154).At(27, 26));
+        room7.Spawn(Monster(154).At(25, 24), Monster(154).At(27, 26));
         room7.OnKills(2, r => r.Spawn(
                 Monster(154).At(16, 24),
                 Monster(154).At(19, 26),
@@ -139,7 +139,7 @@ public class TimeSpace48 : TimeSpaceScript
                 Monster(154).At(25, 22)));
 
         room8.Spawn(
-            Monster(154).At(36, 14).Bonus(),
+            Monster(154).At(36, 14),
             Monster(154).At(24, 28),
             Monster(154).At(24, 17),
             Monster(154).At(19, 23));
@@ -148,7 +148,7 @@ public class TimeSpace48 : TimeSpaceScript
         room9.Spawn(
             Monster(235).At(26, 14),
             Monster(235).At(18, 15),
-            Monster(235).At(14, 15).Bonus())
+            Monster(235).At(14, 15))
             .OnCleared(r => r
                 .OpenDoor(room9ToRoom8, room9ToRoom10)
                 .Say(Game18NConstString.QuickMissionComplete)
@@ -164,17 +164,17 @@ public class TimeSpace48 : TimeSpaceScript
             Monster(154).At(21, 21),
             Monster(154).At(29, 23),
             Monster(154).At(23, 15),
-            Monster(154).At(18, 27).Bonus());
+            Monster(154).At(18, 27));
         room10.OnKills(3, r => r.Spawn(Monster(154).At(28, 14), Monster(154).At(34, 14)))
             .OnKills(4, r => r.Spawn(Monster(154).At(16, 14)));
 
-        room11.Spawn(Monster(154).At(32, 24), Monster(154).At(17, 26).Bonus());
+        room11.Spawn(Monster(154).At(32, 24), Monster(154).At(17, 26));
         room11.OnKills(1, r => r.Spawn(Monster(154).At(24, 17)))
             .OnKills(2, r => r.Spawn(Monster(154).At(24, 14)))
             .OnKills(3, r => r.Spawn(Monster(154).At(31, 25)));
 
         room12.Spawn(
-            Monster(235).At(26, 16).Bonus(),
+            Monster(235).At(26, 16),
             Monster(235).At(19, 15),
             Monster(235).At(14, 15))
             .OnEnter(r => r.Dialog(6240))
@@ -190,7 +190,7 @@ public class TimeSpace48 : TimeSpaceScript
         room13.Spawn(
             Monster(154).At(28, 22),
             Monster(154).At(24, 31),
-            Monster(154).At(20, 26).Bonus(),
+            Monster(154).At(20, 26),
             Monster(154).At(24, 16),
             Monster(154).At(32, 24));
         room13.OnKills(3, r => r.Spawn(Monster(154).At(24, 13)));
@@ -200,7 +200,7 @@ public class TimeSpace48 : TimeSpaceScript
         room15.Spawn(
             Monster(235).At(25, 15),
             Monster(235).At(18, 15),
-            Monster(235).At(14, 15).Bonus())
+            Monster(235).At(14, 15))
             .OnEnter(r => r.Dialog(6242))
             .OnCleared(r => r
                 .OpenDoor(room15ToRoom14, room15ToRoom16)
@@ -216,11 +216,11 @@ public class TimeSpace48 : TimeSpaceScript
         room16.Spawn(
             Monster(154).At(27, 20),
             Monster(154).At(26, 15),
-            Monster(154).At(27, 22).Bonus());
+            Monster(154).At(27, 22));
 
         room17.Spawn(
             Monster(154).At(19, 24),
-            Monster(154).At(21, 12).Bonus(),
+            Monster(154).At(21, 12),
             Monster(154).At(36, 18));
         room17.OnKills(2, r => r.Spawn(Monster(154).At(12, 18)))
             .OnKills(3, r => r.Spawn(Monster(154).At(13, 21), Monster(154).At(35, 22)));
@@ -236,7 +236,7 @@ public class TimeSpace48 : TimeSpaceScript
             Monster(76).At(25, 19),
             Monster(76).At(25, 13),
             Monster(76).At(24, 22),
-            Monster(76).At(22, 25).Bonus(),
+            Monster(76).At(22, 25),
             Monster(76).At(13, 18)));
         room18.OnKills(1, r => r.Spawn(Monster(232).At(28, 25)))
             .OnKills(2, r => r.Spawn(Monster(244).At(32, 14)))
@@ -250,11 +250,11 @@ public class TimeSpace48 : TimeSpaceScript
 
         room19.Spawn(
             Monster(154).At(37, 21),
-            Monster(154).At(35, 25).Bonus(),
+            Monster(154).At(35, 25),
             Monster(154).At(35, 21));
 
         room20.Spawn(
-            Monster(154).At(32, 25).Bonus(),
+            Monster(154).At(32, 25),
             Monster(154).At(30, 26),
             Monster(154).At(13, 16),
             Monster(154).At(16, 23),

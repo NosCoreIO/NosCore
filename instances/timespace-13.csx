@@ -45,7 +45,7 @@ public class TimeSpace13 : TimeSpaceScript
         room2.OnEnter(r => r.Dialog(6070));
 
         room3.Spawn(
-            Monster(56).At(20, 17).Bonus(),
+            Monster(56).At(20, 17),
             Monster(56).At(17, 10),
             Monster(56).At(6, 14));
         room3.OnEnter(r => r
@@ -55,7 +55,7 @@ public class TimeSpace13 : TimeSpaceScript
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room4.Spawn(
-            Monster(15).At(16, 14).Bonus(),
+            Monster(15).At(16, 14),
             Monster(58).At(13, 17),
             Monster(15).At(10, 12));
         room4.OnEnter(r => r
@@ -67,7 +67,7 @@ public class TimeSpace13 : TimeSpaceScript
         room5.OnEnter(r => r.Say(LanguageKey.TIMESPACE_ONLY_TRACES_OF_FIGHTING));
 
         room7.Spawn(
-            Monster(136).At(19, 22).Bonus(),
+            Monster(136).At(19, 22),
             Monster(136).At(15, 12),
             Monster(15).At(8, 14));
         room7.OnEnter(r => r

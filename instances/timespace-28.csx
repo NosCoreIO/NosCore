@@ -46,7 +46,7 @@ public class TimeSpace28 : TimeSpaceScript
                 Monster(59).At(10, 7),
                 Monster(59).At(10, 12),
                 Monster(59).At(10, 16),
-                Monster(59).At(10, 21).Bonus(),
+                Monster(59).At(10, 21),
                 Monster(59).At(12, 19),
                 Monster(59).At(13, 10),
                 Monster(59).At(13, 13),
@@ -57,7 +57,7 @@ public class TimeSpace28 : TimeSpaceScript
             .SayToRoom(Game18NConstString.ADoorHasOpened)
             .SayToRoom(Game18NConstString.NewGoal));
 
-        room4.Spawn(Monster(145).At(13, 14).Bonus());
+        room4.Spawn(Monster(145).At(13, 14));
         room4.OnKills(1, r => r.Spawn(
                 Monster(137).At(4, 15),
                 Monster(137).At(6, 10),
@@ -69,7 +69,7 @@ public class TimeSpace28 : TimeSpaceScript
                 Monster(137).At(11, 9),
                 Monster(137).At(13, 19),
                 Monster(137).At(14, 12),
-                Monster(137).At(14, 23).Bonus(),
+                Monster(137).At(14, 23),
                 Monster(137).At(15, 6),
                 Monster(137).At(15, 9),
                 Monster(137).At(16, 19),
@@ -80,7 +80,7 @@ public class TimeSpace28 : TimeSpaceScript
             .SayToRoom(Game18NConstString.ADoorHasOpened)
             .SayToRoom(Game18NConstString.NewGoal));
 
-        room5.Spawn(Monster(145).At(17, 16), Monster(145).At(13, 14).Bonus());
+        room5.Spawn(Monster(145).At(17, 16), Monster(145).At(13, 14));
         room5.OnKills(1, r => r.Spawn(
                 Monster(23).At(10, 10),
                 Monster(23).At(10, 12),
@@ -103,7 +103,7 @@ public class TimeSpace28 : TimeSpaceScript
         room6.Spawn(
             Monster(145).At(17, 15),
             Monster(145).At(15, 12),
-            Monster(145).At(12, 15).Bonus());
+            Monster(145).At(12, 15));
         room6.OnKills(1, r => r.Spawn(
                 Monster(137).At(5, 10),
                 Monster(137).At(5, 16),
@@ -115,7 +115,7 @@ public class TimeSpace28 : TimeSpaceScript
                 Monster(137).At(10, 10),
                 Monster(137).At(11, 20),
                 Monster(137).At(13, 6),
-                Monster(137).At(13, 12).Bonus(),
+                Monster(137).At(13, 12),
                 Monster(137).At(13, 17),
                 Monster(137).At(14, 9),
                 Monster(137).At(14, 21),
@@ -128,7 +128,7 @@ public class TimeSpace28 : TimeSpaceScript
             .SayToRoom(Game18NConstString.NewGoal));
 
         room7.Spawn(
-            Monster(145).At(18, 18).Bonus(),
+            Monster(145).At(18, 18),
             Monster(145).At(19, 13),
             Monster(145).At(11, 18),
             Monster(145).At(10, 12));

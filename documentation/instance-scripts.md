@@ -60,7 +60,7 @@ public class TimeSpace9 : TimeSpaceScript
             Monster(105).At(7, 7),
             Monster(105).At(3, 9));
         eastHall.OnKills(1, r => r.Spawn(Monster(105).At(14, 9)))
-            .OnKills(3, r => r.Spawn(Monster(108).At(10, 9).Bonus(), Monster(108).At(12, 8)));
+            .OnKills(3, r => r.Spawn(Monster(108).At(10, 9), Monster(108).At(12, 8)));
     }
 }
 
@@ -114,7 +114,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `OnKills(n, step)` | On the kill that brings the room's count to n, whichever of its monsters falls; dismissed monsters do not count; `Killed` on the event is the monster that fell, and the room's own clear has not been counted yet |
 | `OnDialogClosed(dialog, step)` | The first time that dialog is closed |
 | `Every(interval, step, from, times)` | While the room's clock runs: `from` after it starts (at once by default), then every interval, whenever someone is inside; only the first `times` calls when it is given |
-| `OnClockOut(step)` | When the room's clock runs out; the clock is taken down after the step |
+| `OnClockOut(step)` | When the room's clock runs out; the clock is taken down after the step, and the room scores as a cleared one |
 | `OnItemCollected(vnum, step)` | Each time someone in the room picks up an item of that vnum |
 
 ### Monsters
@@ -133,7 +133,6 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `CountOneOf(a, b, …)` | One of those counts, picked on each spawn |
 | `Target()` | One of those a `ClearedAfterTargets` locker counts |
 | `SummonsWithin(radius)` | How far from itself the monsters its own skills bring in may appear |
-| `Bonus()` | Flashes while alive and counts towards the combo |
 | `Talk(dialog)` | Clicking it opens that NPC dialog and it can't be attacked, until the room's own `Dialog(dialog)` is closed |
 | `Says(line)` | A client line it speaks over its head as it appears; NPCs take it too |
 | `OnDeath(step)` | When this monster falls. A room's next monsters come by its count of kills instead: `OnKills` |

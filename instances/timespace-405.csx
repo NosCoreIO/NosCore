@@ -74,7 +74,7 @@ public class TimeSpace405 : TimeSpaceScript
         kupeiFight.ClearedAfter(1, 515);
         kupeiFight.OnEnter(r => r.Dialog(7325))
             .OnDialogClosed(7325, r => r
-                .Spawn(Monster(477).At(14, 15), Monster(515).At(21, 23).Bonus())
+                .Spawn(Monster(477).At(14, 15), Monster(515).At(21, 23))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_THE_BOSS))
             .OnCleared(r => r
                 .Dismiss()
@@ -122,7 +122,7 @@ public class TimeSpace405 : TimeSpaceScript
 
         lizardPassage.Portal(new(38, 20), yakHoldout, new(4, 20), locked: false);
         lizardPassage.Portal(new(21, 38), lastHoldout, new(22, 4), locked: false);
-        lizardPassage.Spawn(Monster(179).At(33, 33).Bonus(), Monster(179).At(19, 33), Monster(179).At(16, 18));
+        lizardPassage.Spawn(Monster(179).At(33, 33), Monster(179).At(19, 33), Monster(179).At(16, 18));
         lizardPassage.OnKills(1, r => r.Spawn(Monster(179).At(31, 17)));
 
         var lastHoldoutDoors = new[]
@@ -150,7 +150,7 @@ public class TimeSpace405 : TimeSpaceScript
         angelRoom.ClearedAfter(1, 518);
         angelRoom.OnEnter(r => r.Dialog(7328))
             .OnDialogClosed(7328, r => r
-                .Spawn(Monster(520).At(33, 14), Monster(518).At(22, 18).Bonus())
+                .Spawn(Monster(520).At(33, 14), Monster(518).At(22, 18))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_THE_BOSS))
             .OnCleared(r => r
                 .Dismiss()

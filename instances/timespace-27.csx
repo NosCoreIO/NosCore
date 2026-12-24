@@ -65,9 +65,9 @@ public class TimeSpace27 : TimeSpaceScript
         var (denToStand, standToDen) = den.Connect(new(14, 28), stand, new(20, 5));
         den.Spawn(
             Monster(22).At(16, 17),
-            Monster(22).At(16, 10).Bonus(),
+            Monster(22).At(16, 10),
             Monster(137).At(11, 18),
-            Monster(137).At(11, 13).Bonus());
+            Monster(137).At(11, 13));
         den.OnKills(2, r => r.Spawn(Monster(142).At(16, 20)))
             .OnKills(3, r => r.Spawn(Monster(142).At(19, 14)))
             .OnKills(4, r => r.Spawn(Monster(142).At(13, 10), Monster(67).At(21, 11)))
@@ -111,10 +111,10 @@ public class TimeSpace27 : TimeSpaceScript
             Monster(59).At(15, 16),
             Monster(59).At(8, 9));
         lair.OnKills(1, r => r.Spawn(Monster(59).At(12, 18)))
-            .OnKills(2, r => r.Spawn(Monster(142).At(15, 19).Bonus(), Monster(142).At(21, 14)))
+            .OnKills(2, r => r.Spawn(Monster(142).At(15, 19), Monster(142).At(21, 14)))
             .OnKills(4, r => r.Spawn(
                 Monster(198).At(11, 13),
-                Monster(198).At(23, 18).Bonus(),
+                Monster(198).At(23, 18),
                 Monster(198).At(13, 23),
                 Monster(198).At(11, 9)));
     }

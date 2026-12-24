@@ -143,11 +143,11 @@ public class TimeSpace47 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(217).At(16, 10), Monster(217).At(17, 21)))
             .OnKills(6, r => r.Spawn(Monster(226).At(15, 14), Monster(229).At(16, 13)));
 
-        Scouts(room2, 8, Monster(91).At(19, 15), Monster(79).At(17, 10).Bonus(), Monster(91).At(9, 10));
+        Scouts(room2, 8, Monster(91).At(19, 15), Monster(79).At(17, 10), Monster(91).At(9, 10));
 
-        Scouts(room3, 8, Monster(91).At(20, 16).Bonus(), Monster(79).At(17, 8), Monster(91).At(7, 12));
+        Scouts(room3, 8, Monster(91).At(20, 16), Monster(79).At(17, 8), Monster(91).At(7, 12));
 
-        room4.Spawn(Monster(92).At(13, 18), Monster(92).At(13, 16), Monster(92).At(15, 10).Bonus())
+        room4.Spawn(Monster(92).At(13, 18), Monster(92).At(13, 16), Monster(92).At(15, 10))
             .OnKills(1, r => r.Spawn(Monster(89).At(19, 12)))
             .OnKills(3, r => r.Spawn(Monster(89).At(19, 14)))
             .OnKills(5, r => r.Spawn(Monster(217).At(19, 7), Monster(217).At(20, 9)))
@@ -158,9 +158,9 @@ public class TimeSpace47 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Say(LanguageKey.TIMESPACE_VICTORY_BONUS_TIME, 100 * r.ClockScale));
 
-        Bears(room5, Monster(200).At(20, 16).Bonus(), Monster(200).At(17, 14), Monster(232).At(14, 9));
+        Bears(room5, Monster(200).At(20, 16), Monster(200).At(17, 14), Monster(232).At(14, 9));
 
-        room6.Spawn(Monster(223).At(15, 16).Bonus())
+        room6.Spawn(Monster(223).At(15, 16))
             .OnKills(1, r => r.Spawn(
                 Monster(244).At(11, 11), Monster(244).At(15, 9), Monster(244).At(19, 11), Monster(244).At(22, 15)))
             .OnKills(2, r => r.Spawn(Monster(244).At(7, 15)))
@@ -168,19 +168,19 @@ public class TimeSpace47 : TimeSpaceScript
                 .OpenDoor(room6ToRoom7, room6ToRoom5, room6ToRoom9, room6ToRoom14)
                 .Say(LanguageKey.TIMESPACE_ALL_MONSTERS_DEFEATED));
 
-        Scouts(room7, 9, Monster(91).At(17, 12).Bonus(), Monster(79).At(20, 11), Monster(91).At(8, 9));
+        Scouts(room7, 9, Monster(91).At(17, 12), Monster(79).At(20, 11), Monster(91).At(8, 9));
 
-        Wolves(room8, Monster(79).At(19, 18).Bonus(), Monster(79).At(18, 13))
+        Wolves(room8, Monster(79).At(19, 18), Monster(79).At(18, 13))
             .OnCleared(r => r
                 .OpenDoor(room8ToRoom11, room8ToRoom9, room8ToRoom7)
                 .AddTime(TimeSpan.FromSeconds(60))
                 .Say(LanguageKey.TIMESPACE_WAY_IS_CLEAR_BONUS_TIME, 60 * r.ClockScale));
 
-        Bears(room9, Monster(200).At(26, 14).Bonus(), Monster(200).At(13, 16), Monster(232).At(11, 16));
+        Bears(room9, Monster(200).At(26, 14), Monster(200).At(13, 16), Monster(232).At(11, 16));
 
         room11.Spawn(
                 Monster(89).At(20, 11), Monster(223).At(17, 18), Monster(223).At(17, 16), Monster(223).At(17, 21),
-                Monster(217).At(15, 9), Monster(89).At(12, 21).Bonus(), Monster(223).At(11, 14), Monster(217).At(8, 20),
+                Monster(217).At(15, 9), Monster(89).At(12, 21), Monster(223).At(11, 14), Monster(217).At(8, 20),
                 Monster(89).At(7, 15))
             .Spawn(Item(1042).At(23, 5), Item(1042).At(24, 5))
             .OnCleared(r => r
@@ -188,7 +188,7 @@ public class TimeSpace47 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(120))
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        room12.Spawn(Monster(92).At(15, 19).Bonus(), Monster(92).At(17, 13), Monster(92).At(14, 9))
+        room12.Spawn(Monster(92).At(15, 19), Monster(92).At(17, 13), Monster(92).At(14, 9))
             .OnKills(1, r => r.Spawn(Monster(89).At(23, 12)))
             .OnKills(3, r => r.Spawn(Monster(89).At(22, 14)))
             .OnKills(5, r => r.Spawn(Monster(217).At(19, 7), Monster(217).At(20, 9)))
@@ -198,7 +198,7 @@ public class TimeSpace47 : TimeSpaceScript
                 .OpenDoor(room12ToRoom13, room12ToRoom10, room12ToRoom21)
                 .Say(LanguageKey.TIMESPACE_ALL_MONSTERS_DEFEATED));
 
-        Bears(room13, Monster(200).At(26, 13), Monster(200).At(24, 17), Monster(232).At(13, 12).Bonus());
+        Bears(room13, Monster(200).At(26, 13), Monster(200).At(24, 17), Monster(232).At(13, 12));
 
         room14.Spawn(Item(1042).At(25, 23))
             .OnEnter(r => r.Say(LanguageKey.TIMESPACE_CHOOSE_ONE_OF_FOUR_SEALED_KEYS));
@@ -208,9 +208,9 @@ public class TimeSpace47 : TimeSpaceScript
             .Say(Game18NConstString.FindKey)
             .Say(Game18NConstString.NewGoal));
 
-        Scouts(room15, 8, Monster(91).At(21, 5).Bonus(), Monster(79).At(18, 7), Monster(91).At(6, 10));
+        Scouts(room15, 8, Monster(91).At(21, 5), Monster(79).At(18, 7), Monster(91).At(6, 10));
 
-        Bears(room16, Monster(200).At(19, 19), Monster(200).At(17, 11), Monster(232).At(17, 7).Bonus())
+        Bears(room16, Monster(200).At(19, 19), Monster(200).At(17, 11), Monster(232).At(17, 7))
             .OnEnter(r => r.Say(LanguageKey.TIMESPACE_FIND_THE_TREASURE_AND_LEAVE));
 
         room17.Spawn(Item(1001).At(15, 20), Item(1001).At(13, 20), Item(1001).At(12, 20), Item(1001).At(10, 20))
@@ -220,7 +220,7 @@ public class TimeSpace47 : TimeSpaceScript
                 .Say(LanguageKey.TIMESPACE_PORTAL_HAS_OPENED)
                 .Say(Game18NConstString.NewGoal));
 
-        room18.Spawn(Monster(92).At(15, 19), Monster(92).At(15, 14).Bonus(), Monster(92).At(13, 10))
+        room18.Spawn(Monster(92).At(15, 19), Monster(92).At(15, 14), Monster(92).At(13, 10))
             .Spawn(Item(1059).At(25, 6))
             .OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(100)))
             .OnKills(1, r => r.Spawn(Monster(89).At(19, 12)))
@@ -234,9 +234,9 @@ public class TimeSpace47 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(150))
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        Scouts(room20, 8, Monster(91).At(21, 18).Bonus(), Monster(79).At(23, 5), Monster(91).At(4, 7));
+        Scouts(room20, 8, Monster(91).At(21, 18), Monster(79).At(23, 5), Monster(91).At(4, 7));
 
-        Wolves(room21, Monster(79).At(19, 18).Bonus(), Monster(79).At(18, 13))
+        Wolves(room21, Monster(79).At(19, 18), Monster(79).At(18, 13))
             .Spawn(Item(1042).At(25, 24), Item(1042).At(24, 5))
             .OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(120)))
             .OnClockOut(r => r
