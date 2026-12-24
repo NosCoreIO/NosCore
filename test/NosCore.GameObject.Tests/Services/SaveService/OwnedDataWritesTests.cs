@@ -36,6 +36,8 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             [typeof(InventoryItemInstanceDto)] = [typeof(CharacterCreationService), typeof(InventoryPart)],
             [typeof(MateDto)] = [typeof(GameObject.Services.MateService.MateService)],
             [typeof(QuicklistEntryDto)] = [typeof(CharacterCreationService), typeof(QuicklistPart)],
+            [typeof(RaidHelpDto)] = [typeof(RaidRecordPart)],
+            [typeof(RaidWinDto)] = [typeof(RaidRecordPart)],
             [typeof(RespawnDto)] = [typeof(RespawnPart)],
             [typeof(StaticBonusDto)] = [typeof(StaticBonusPart)],
             [typeof(StaticBuffDto)] = [typeof(StaticBuffService)],

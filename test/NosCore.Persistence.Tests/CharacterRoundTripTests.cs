@@ -56,7 +56,7 @@ namespace NosCore.Persistence.Tests
             typeof(Entities.BazaarItem), typeof(Entities.CharacterActPart),
             typeof(Entities.CharacterRelation),
             typeof(Entities.FamilyCharacter), typeof(Entities.FamilyWait), typeof(Entities.Mail), typeof(Entities.MallDelivery),
-            typeof(Entities.RaidHelp), typeof(Entities.RaidWin), typeof(Entities.TimeSpaceRecord), typeof(Entities.Warehouse),
+            typeof(Entities.TimeSpaceRecord), typeof(Entities.Warehouse),
         ];
 
         private readonly Dictionary<string, object?> _before = [];
@@ -135,7 +135,7 @@ namespace NosCore.Persistence.Tests
                 typeof(Entities.InventoryItemInstance), typeof(Entities.CharacterQuest), typeof(Entities.QuicklistEntry),
                 typeof(Entities.StaticBonus), typeof(Entities.StaticBuff), typeof(Entities.Title), typeof(Entities.Respawn),
                 typeof(Entities.Mate), typeof(Entities.Miniland), typeof(Entities.CharacterSkill), typeof(Entities.CompletedTimeSpace),
-                typeof(Entities.CharacterFish),
+                typeof(Entities.CharacterFish), typeof(Entities.RaidHelp), typeof(Entities.RaidWin),
             };
 
             Assert.AreEqual(string.Join(", ", saved.Concat(StoredAsTheyChange).Select(t => t.Name).Order()), string.Join(", ", owned.Select(t => t.Name).Order()),
@@ -184,6 +184,8 @@ namespace NosCore.Persistence.Tests
             Add(context, new Entities.CharacterSkill());
             Add(context, new Entities.CompletedTimeSpace());
             Add(context, new Entities.CharacterFish());
+            Add(context, new Entities.RaidHelp());
+            Add(context, new Entities.RaidWin());
             Add(context, new Entities.QuicklistEntry());
             Add(context, new Entities.StaticBonus());
             Add(context, new Entities.StaticBuff());

@@ -754,7 +754,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             await new Spec("Joining a team for a raid limited per day tells the joiner how many wins they have left today")
                 .Given(TheRaidAllows_WinsADay, WinsPerDay)
-                .AndAsync(Player_Won_TimesTodayAsync, 1, 2)
+                .And(Player_Won_TimesToday, 1, 2)
                 .WhenAsync(ATeamOf_Async, 2)
                 .Then(Player_WasToldTheyHave_WinsLeft, 1, (byte)(WinsPerDay - 2))
                 .ExecuteAsync();
@@ -766,7 +766,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             await new Spec("A member who already won the raid as often as the day allows keeps the team out, and is told so")
                 .Given(TheRaidAllows_WinsADay, WinsPerDay)
                 .AndAsync(ATeamOf_Async, 2)
-                .AndAsync(Player_Won_TimesTodayAsync, 1, (int)WinsPerDay)
+                .And(Player_Won_TimesToday, 1, (int)WinsPerDay)
                 .WhenAsync(TheLeaderStartsAsync)
                 .Then(TheRaidHasNotStarted)
                 .And(Player_WasToldTheyHaveNoWinLeft, 1)
@@ -2821,12 +2821,12 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private void TheRaidAllows_WinsADay(byte wins) => _raid = new Raid(winsPerDay: wins);
 
-        private async Task Player_Won_TimesTodayAsync(int player, int times)
+        private void Player_Won_TimesToday(int player, int times)
         {
             var wins = World.Create<RaidWinService>();
             for (var i = 0; i < times; i++)
             {
-                await wins.CountWinAsync(_players[player].Character.CharacterId, _raid.Definition.Id, WinsPerDay);
+                wins.CountWin(_players[player].Character, _raid.Definition.Id, WinsPerDay);
             }
         }
 

@@ -367,7 +367,7 @@ namespace NosCore.GameObject.Services.RaidService
             var recommended = winners.Count(w => w.Level >= raid.EffectiveLevelMinimum && w.Level <= raid.EffectiveLevelMaximum);
             await winners.Where(w => w.IsAboveLevel).Select(w => w.Session).ForEachPlayerAsync(async (_, helper) =>
             {
-                if (!await raidHelpService.TryRecordAsync(helper.CharacterId, definition.Id))
+                if (!raidHelpService.TryRecord(helper, definition.Id))
                 {
                     return;
                 }

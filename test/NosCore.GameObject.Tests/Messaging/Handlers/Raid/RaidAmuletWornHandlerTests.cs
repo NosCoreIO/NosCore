@@ -53,7 +53,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Raid
         public async Task PuttingOnARaidsAmuletTellsTheWinsLeftToday()
         {
             TheAmuletOpens(InstanceDefinitionBuilder.Named(RaidId, "raid", "raid").LimitedToWinsPerDay(5, Game18NConstString.GlacerusIceCold));
-            await World.Create<RaidWinService>().CountWinAsync(_session.Character.CharacterId, RaidId, 5);
+            World.Create<RaidWinService>().CountWin(_session.Character, RaidId, 5);
 
             await WearAsync(Amulet);
 

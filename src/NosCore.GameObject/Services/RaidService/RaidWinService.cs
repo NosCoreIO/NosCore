@@ -4,49 +4,35 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging;
 using NodaTime;
-using NosCore.Dao.Interfaces;
-using NosCore.Data.Dto;
-using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
-using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Services.RaidService
 {
     // The count starts again at midnight UTC.
-    public class RaidWinService(IDao<RaidWinDto, Guid> raidWinDao, IClock clock, ILogger<RaidWinService> logger,
-        ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IRaidWinService
+    public class RaidWinService(IClock clock) : IRaidWinService
     {
         private const byte RaidByBoss = 8;
         private const byte RaidByText = 16;
 
-        public async Task<byte> WinsLeftAsync(long characterId, short raidId, byte perDay) =>
-            Left(await FindAsync(characterId, raidId), clock.GetCurrentInstant(), perDay);
+        public byte WinsLeft(PlayerComponentBundle player, short raidId, byte perDay) =>
+            (byte)Math.Max(0, perDay - WinsToday(player, raidId));
 
-        public async Task<byte> CountWinAsync(long characterId, short raidId, byte perDay)
+        public byte CountWin(PlayerComponentBundle player, short raidId, byte perDay)
         {
-            var now = clock.GetCurrentInstant();
-            var win = await FindAsync(characterId, raidId);
-            var wins = (byte)(WinsOn(win, now) + 1);
-            win ??= new RaidWinDto { Id = Guid.NewGuid(), CharacterId = characterId, RaidId = raidId };
-            win.LastWonAt = now;
-            win.Wins = wins;
-            if (await raidWinDao.TryInsertOrUpdateAsync(win) == null)
-            {
-                logger.LogError(logLanguage[LogLanguageKey.RAID_WIN_NOT_SAVED], characterId, raidId);
-            }
-
-            return Left(win, now, perDay);
+            var wins = (byte)(WinsToday(player, raidId) + 1);
+            player.RaidWins = (player.RaidWins ?? ImmutableDictionary<short, RaidWins>.Empty)
+                .SetItem(raidId, new RaidWins(clock.GetCurrentInstant(), wins));
+            return WinsLeft(player, raidId, perDay);
         }
 
         public async Task<bool> RefuseSpentMembersAsync(IReadOnlyCollection<ClientSession> members, ScriptedInstanceDefinition definition)
@@ -59,7 +45,7 @@ namespace NosCore.GameObject.Services.RaidService
             var refused = false;
             foreach (var member in members)
             {
-                if (await WinsLeftAsync(member.Character.CharacterId, definition.Id, definition.WinsPerDay) == 0)
+                if (WinsLeft(member.Character, definition.Id, definition.WinsPerDay) == 0)
                 {
                     refused = true;
                     await SendLimitLineAsync(member.Character, Game18NConstString.RaidEntriesLimitReached, definition, 0);
@@ -73,8 +59,7 @@ namespace NosCore.GameObject.Services.RaidService
         {
             if (definition is { WinsPerDay: > 0 })
             {
-                await SendWinsLeftAsync(member, definition,
-                    await WinsLeftAsync(member.CharacterId, definition.Id, definition.WinsPerDay));
+                await SendWinsLeftAsync(member, definition, WinsLeft(member, definition.Id, definition.WinsPerDay));
             }
         }
 
@@ -83,7 +68,7 @@ namespace NosCore.GameObject.Services.RaidService
             if (definition is { WinsPerDay: > 0 })
             {
                 await SendWinsLeftAsync(winner.Character, definition,
-                    await CountWinAsync(winner.Character.CharacterId, definition.Id, definition.WinsPerDay));
+                    CountWin(winner.Character, definition.Id, definition.WinsPerDay));
             }
         }
 
@@ -98,13 +83,8 @@ namespace NosCore.GameObject.Services.RaidService
                 _ => Task.CompletedTask
             };
 
-        private Task<RaidWinDto?> FindAsync(long characterId, short raidId) =>
-            raidWinDao.Where(w => w.CharacterId == characterId && w.RaidId == raidId).FirstOrDefaultAsync();
-
-        private static byte WinsOn(RaidWinDto? win, Instant now) =>
-            win != null && win.LastWonAt.InUtc().Date == now.InUtc().Date ? win.Wins : (byte)0;
-
-        private static byte Left(RaidWinDto? win, Instant now, byte perDay) =>
-            (byte)Math.Max(0, perDay - WinsOn(win, now));
+        private byte WinsToday(PlayerComponentBundle player, short raidId) =>
+            player.RaidWins?.GetValueOrDefault(raidId) is { } wins
+            && wins.LastWonAt.InUtc().Date == clock.GetCurrentInstant().InUtc().Date ? wins.Count : (byte)0;
     }
 }
