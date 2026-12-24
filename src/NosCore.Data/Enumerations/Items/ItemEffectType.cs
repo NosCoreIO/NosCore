@@ -59,6 +59,7 @@ namespace NosCore.Data.Enumerations.Items
 
         // EffectValue names the loa whose tattoos the pattern can ink.
         TattooPattern = 606,
+        RaidInventoryUpgrade = 607,
 
         RenamingCard = 767,
         MedalOfErenia = 201,

@@ -3681,6 +3681,16 @@ The loa switch items (9578-9580, 9583-9585) get their effects from the parser to
 - [ ] The Legendary Medal of Honour (`$CreateItem 5892`) adds 30 000
 - [ ] A Specialist Card Holder (`$CreateItem 287`) does not grant reputation
 
+### Bag sizes and the raid inventory ticket
+
+Re-run the parser first: the 30 days of the ticket come from it.
+
+- [ ] Open the bag: Equip and Main have 48 open slots, Etc has 84. A knapsack or medal adds the same number to all three
+- [ ] Open the raid inventory with the icon beside "Find Item" and scroll down: 49 slots are open, the last two rows are dark
+- [ ] `$CreateItem 13756` and use it: the client asks "Use the item.", then green chat says the effect is active and the
+      ticket is gone. Scroll the raid inventory: all 63 slots are open, and still are after a relog
+- [ ] Use a second ticket (13756 or the permanent 13757) while one is active: it is refused and stays in the bag
+
 ### Experience medals
 
 Re-run the parser first: the medals' durations and bonuses come from it.

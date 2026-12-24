@@ -21,6 +21,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -113,6 +114,22 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        [DataRow(30, false)]
+        [DataRow(0, true)]
+        public async Task ARaidInventoryTicketOpensTheLastRaidSlotsForItsDays(int days, bool permanent)
+        {
+            await new Spec("A raid inventory ticket opens the raid inventory's last slots, for its days or for good")
+                .Given(ItemInInventoryWithEffect_, ItemEffectType.RaidInventoryUpgrade)
+                .And(ItemHasEffectValueDays_, days)
+                .WhenAsync(UsingTheItem)
+                .Then(StaticBonusListShouldContain_, StaticBonusType.RaidInventoryUpgrade)
+                .And(TheBonusShouldBePermanent_, permanent)
+                .And(ItemStackCountShouldBe_, (short)0)
+                .And(TheClientShouldOpen_ExtraRaidSlots, 14)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task DuplicatePermanentBackPackGrantIsRejected()
         {
             await new Spec("A permanent knapsack is refused while a BackPack bonus is active")
@@ -168,6 +185,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void StaticBonusListShouldContain_(StaticBonusType type) =>
             Assert.IsTrue(_session.Character.StaticBonusList.Any(b => b.StaticBonusType == type));
+
+        private void TheBonusShouldBePermanent_(bool permanent) =>
+            Assert.AreEqual(permanent, _session.Character.StaticBonusList.Last().DateEnd is null);
+
+        private void TheClientShouldOpen_ExtraRaidSlots(int slots) =>
+            Assert.AreEqual(slots, _session.LastPackets.OfType<ExtsPacket>().Single().Unknown);
 
         private void StaticBonusDateEndShouldBeNull() =>
             Assert.IsNull(_session.Character.StaticBonusList.Last().DateEnd);

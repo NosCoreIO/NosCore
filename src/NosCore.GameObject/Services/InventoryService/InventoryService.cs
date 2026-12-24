@@ -24,6 +24,8 @@ namespace NosCore.GameObject.Services.InventoryService
     public class InventoryService(IOptions<WorldConfiguration> configuration, ILogger<InventoryService> logger,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IInventoryService
     {
+        public const byte RaidInventoryUpgradeSlots = 14;
+
         public const int WornSlots = (int)EquipmentType.MiniPet + 1;
 
         public int GetMaxSlots(InventoryHolder holder, NoscorePocketType pocket) => pocket switch
@@ -31,8 +33,12 @@ namespace NosCore.GameObject.Services.InventoryService
             NoscorePocketType.Wear => WornSlots,
             NoscorePocketType.FirstPartnerInventory
                 or NoscorePocketType.SecondPartnerInventory or NoscorePocketType.ThirdPartnerInventory => 17,
-            NoscorePocketType.Main or NoscorePocketType.Equipment or NoscorePocketType.Etc
+            NoscorePocketType.Main or NoscorePocketType.Equipment
                 => configuration.Value.BackpackSize + BonusSlots(holder.StaticBonuses),
+            NoscorePocketType.Etc
+                => configuration.Value.BackpackSize + configuration.Value.EtcAdditionalSlots + BonusSlots(holder.StaticBonuses),
+            NoscorePocketType.Raid when holder.StaticBonuses.Any(s => s.StaticBonusType == StaticBonusType.RaidInventoryUpgrade)
+                => configuration.Value.PocketSizes.GetValueOrDefault(pocket) + RaidInventoryUpgradeSlots,
             _ => configuration.Value.PocketSizes.GetValueOrDefault(pocket),
         };
 

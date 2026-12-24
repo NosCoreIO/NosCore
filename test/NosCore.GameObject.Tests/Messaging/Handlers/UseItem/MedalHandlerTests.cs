@@ -187,7 +187,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             var exts = Session.LastPackets.OfType<ExtsPacket>().Last();
             var size = World.WorldConfiguration.Value.BackpackSize;
-            Assert.AreEqual((size + slots, size + slots, size + slots), (exts.MainExtension, exts.EquipmentExtension, exts.EtcExtension));
+            var etcSize = size + World.WorldConfiguration.Value.EtcAdditionalSlots;
+            Assert.AreEqual((size + slots, size + slots, etcSize + slots), (exts.MainExtension, exts.EquipmentExtension, exts.EtcExtension));
         }
 
         private void TheMessageShouldBe_(Game18NConstString message) =>

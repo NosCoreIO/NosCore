@@ -61,9 +61,19 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         {
             StaticBonuses.Add(new StaticBonusDto { StaticBonusType = StaticBonusType.BackPack });
 
-            Assert.AreEqual((15, 15, 15), (Service.GetMaxSlots(Holder, NoscorePocketType.Main),
+            Assert.AreEqual((15, 15, 51), (Service.GetMaxSlots(Holder, NoscorePocketType.Main),
                 Service.GetMaxSlots(Holder, NoscorePocketType.Equipment), Service.GetMaxSlots(Holder, NoscorePocketType.Etc)));
             Assert.AreEqual(45, Service.GetMaxSlots(Holder, NoscorePocketType.Specialist));
+        }
+
+        [TestMethod]
+        public void TheRaidInventoryTicketAddsFourteenSlotsToTheRaidInventoryOnly()
+        {
+            Assert.AreEqual((49, 39), (Service.GetMaxSlots(Holder, NoscorePocketType.Raid), Service.GetMaxSlots(Holder, NoscorePocketType.Etc)));
+
+            StaticBonuses.Add(new StaticBonusDto { StaticBonusType = StaticBonusType.RaidInventoryUpgrade });
+
+            Assert.AreEqual((63, 39), (Service.GetMaxSlots(Holder, NoscorePocketType.Raid), Service.GetMaxSlots(Holder, NoscorePocketType.Etc)));
         }
 
         [TestMethod]

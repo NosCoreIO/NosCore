@@ -52,6 +52,9 @@ namespace NosCore.Core.Configuration
 
         public byte BackpackSize { get; set; }
 
+        // The Etc pocket is this much larger than Main and Equipment.
+        public byte EtcAdditionalSlots { get; set; } = 36;
+
 #pragma warning disable CA2227 // Collection properties should be read only
         // Main, Equipment and Etc take BackpackSize instead.
         public Dictionary<NoscorePocketType, byte> PocketSizes { get; set; } = new()
@@ -60,7 +63,7 @@ namespace NosCore.Core.Configuration
             [NoscorePocketType.Specialist] = 45,
             [NoscorePocketType.Costume] = 60,
             [NoscorePocketType.Mount] = 20,
-            [NoscorePocketType.Raid] = 63,
+            [NoscorePocketType.Raid] = 49,
         };
 #pragma warning restore CA2227 // Collection properties should be read only
 
