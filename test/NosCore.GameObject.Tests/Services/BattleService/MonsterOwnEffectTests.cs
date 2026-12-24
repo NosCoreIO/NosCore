@@ -32,9 +32,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         private void Carries(BCardEffect effect, int first, int second, byte slot = 0,
-            BCardRecipient recipient = BCardRecipient.None) =>
+            BCardRecipient recipient = BCardRecipient.None, bool levelScaled = false) =>
             Catalog.Setup(c => c.GetNpcBCards(Monster.NpcMonster.NpcMonsterVNum)).Returns(
-                [new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = first, SecondData = second, Slot = slot, Recipient = recipient }]);
+                [new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = first, SecondData = second, Slot = slot, Recipient = recipient, IsLevelScaled = levelScaled }]);
 
         [TestMethod]
         [DataRow((byte)4, (byte)0, -90)]
@@ -72,6 +72,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await World.Create<DamageLeechService>().DrainAsync(Monster, target, []);
 
             Assert.AreEqual(left, target.Mp);
+        }
+
+        [TestMethod]
+        public async Task ItsHitTakesMoreMpTheHigherItsLevel()
+        {
+            var target = (await World.CreateSessionAsync()).Character;
+            target.Mp = 1000;
+            Monster.Level = 47;
+            Carries(BCardEffect.HealingBurningAndCastingDecreaseMp, 2, 0, recipient: BCardRecipient.Enemy, levelScaled: true);
+
+            await World.Create<DamageLeechService>().DrainAsync(Monster, target, []);
+
+            Assert.AreEqual(1000 - 2 * 47, target.Mp);
         }
     }
 }

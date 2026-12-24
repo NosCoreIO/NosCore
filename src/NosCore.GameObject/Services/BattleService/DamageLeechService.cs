@@ -204,7 +204,7 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
     // On a card this effect empties its bearer's own bar; a monster aims it at whoever it hits.
     private int MpTakenByHit(IAliveEntity attacker) => lastingEffects.Of(attacker).Lines
         .Where(c => c.Recipient == BCardRecipient.Enemy && c.Effect() == BCardEffect.HealingBurningAndCastingDecreaseMp)
-        .Sum(c => c.FirstData);
+        .Sum(c => BattleStatsProvider.ScaleByLevel(c, attacker.Level));
 
     // A buff's card with an interval drains on the pulse instead (BuffService).
     private IEnumerable<BCardDto> DrainSources(IAliveEntity attacker, IReadOnlyList<BCardDto> skillCards) => skillCards
