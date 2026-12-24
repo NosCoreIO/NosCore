@@ -45,6 +45,8 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     private static readonly IReadOnlyCollection<BuffInstance> EmptyBuffs = Array.Empty<BuffInstance>();
     private static readonly IReadOnlyList<BuffInstance> EmptyExpired = Array.Empty<BuffInstance>();
 
+    public Task SpreadToAlliesAsync(IAliveEntity bearer, BCardDto bCard) => Reactions.SpreadAsync(bearer, bCard, 1);
+
     public Task ApplyAsync(IAliveEntity target, CardDto card, IReadOnlyList<BCardDto> bCards, IAliveEntity? caster, int overrideDuration = -1) =>
         ApplyAsync(target, card, bCards, caster, caster?.Level, overrideDuration);
 

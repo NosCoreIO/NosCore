@@ -109,6 +109,20 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow("0", BCardRecipient.None)]
+        [DataRow("1", BCardRecipient.Enemy)]
+        [DataRow("2", BCardRecipient.Caster)]
+        public async Task ItemParser_ReadsWhoAnEffectIsFor(string field, BCardRecipient expected)
+        {
+            CreateTestFile(CreateItemData(vnum: 4449, buff: $"25\t32\t3088\t0\t{field}\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(expected, _savedBCards.Single().Recipient);
+        }
+
+        [TestMethod]
         public async Task ItemParser_RangedWeaponsReloadFromTheirClassAmmunition()
         {
             const string separator = "\n#========================================================\n";

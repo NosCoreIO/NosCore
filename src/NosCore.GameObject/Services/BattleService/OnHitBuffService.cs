@@ -7,21 +7,25 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.BCardEffects;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.BattleService;
 
 // Gear, buffs and a monster's own cards that give a chance, on a landed hit, to put a card on the
 // opponent or on oneself: FirstData is the chance, SecondData the card. Each line's effect class says
-// when it rolls and on whom (OnHitTrigger). A weapon card only rolls on a hit with that weapon.
+// when it rolls and on whom (OnHitTrigger). A weapon card only rolls on a hit with that weapon. A worn piece's plain
+// chance to cause a card (25/11) says on whom, and the piece says when: weapons roll on the wearer's own hits,
+// everything else on the hits the wearer takes.
 public sealed class OnHitBuffService(IBuffService buffService, IHeldEffectService heldEffects,
-        INpcCombatCatalog npcCombatCatalog)
+        INpcCombatCatalog npcCombatCatalog, IItemCatalog itemCatalog)
     : IOnHitBuffService
 {
     public async Task TriggerAsync(IAliveEntity attacker, IAliveEntity defender, bool defenderKilled,
@@ -37,6 +41,7 @@ public sealed class OnHitBuffService(IBuffService buffService, IHeldEffectServic
                     ? OnHitTrigger.EnemyWhenHittingWithSecondaryWeapon
                     : OnHitTrigger.EnemyWhenHittingWithMainWeapon);
             await InflictAsync(defender, defender, defenderCards, OnHitTrigger.SelfWhenHit);
+            await SpreadWornCardsAsync(defender, defenderCards);
             if (skillElement == ElementType.Dark)
             {
                 await InflictAsync(defender, defender, defenderCards, OnHitTrigger.SelfWhenHitByDarkness);
@@ -49,7 +54,10 @@ public sealed class OnHitBuffService(IBuffService buffService, IHeldEffectServic
             }
         }
 
-        await InflictAsync(attacker, attacker, attackerCards, OnHitTrigger.SelfWhenHitting);
+        await InflictAsync(attacker, attacker, attackerCards, OnHitTrigger.SelfWhenHitting,
+            usesSecondaryWeapon
+                ? OnHitTrigger.SelfWhenHittingWithSecondaryWeapon
+                : OnHitTrigger.SelfWhenHittingWithMainWeapon);
         await InflictMonsterSelfCardsAsync(attacker, skillBCards);
         await InflictAsync(attacker, defender, defenderCards, OnHitTrigger.AttackerWhenHit);
     }
@@ -88,9 +96,38 @@ public sealed class OnHitBuffService(IBuffService buffService, IHeldEffectServic
         return cards.Count == 0 ? Task.CompletedTask : buffService.InflictCardsAsync(attacker, attacker, cards);
     }
 
+    private OnHitTrigger? TriggerOf(BCardDto bCard) =>
+        BCardEffectDispatch.OnHitTriggerOf(bCard.Effect())
+        ?? (bCard.Effect() == BCardEffect.BuffChanceCausing ? WornTriggerOf(bCard) : null);
+
+    private OnHitTrigger? WornTriggerOf(BCardDto bCard) => (WornSlotOf(bCard), bCard.Recipient) switch
+    {
+        (null, _) => null,
+        (EquipmentType.MainWeapon, BCardRecipient.Enemy) => OnHitTrigger.EnemyWhenHittingWithMainWeapon,
+        (EquipmentType.MainWeapon, BCardRecipient.Caster) => OnHitTrigger.SelfWhenHittingWithMainWeapon,
+        (EquipmentType.SecondaryWeapon, BCardRecipient.Enemy) => OnHitTrigger.EnemyWhenHittingWithSecondaryWeapon,
+        (EquipmentType.SecondaryWeapon, BCardRecipient.Caster) => OnHitTrigger.SelfWhenHittingWithSecondaryWeapon,
+        (_, BCardRecipient.Enemy) => OnHitTrigger.AttackerWhenHit,
+        (_, BCardRecipient.Caster) => OnHitTrigger.SelfWhenHit,
+        _ => null,
+    };
+
+    private EquipmentType? WornSlotOf(BCardDto bCard) =>
+        bCard.ItemVNum is { } vnum && itemCatalog.GetItem(vnum) is { Type: NoscorePocketType.Equipment } item
+            ? item.EquipmentSlot
+            : null;
+
+    private async Task SpreadWornCardsAsync(IAliveEntity wearer, IReadOnlyList<BCardDto> cards)
+    {
+        foreach (var card in cards.Where(c => c.Effect() == BCardEffect.ApplyToAllianceChance && WornSlotOf(c) is not null))
+        {
+            await buffService.SpreadToAlliesAsync(wearer, card);
+        }
+    }
+
     private Task InflictAsync(IAliveEntity target, IAliveEntity caster, IReadOnlyList<BCardDto> cards, params OnHitTrigger[] triggers)
     {
-        var chances = cards.Where(c => BCardEffectDispatch.OnHitTriggerOf(c.Effect()) is { } trigger && triggers.Contains(trigger))
+        var chances = cards.Where(c => TriggerOf(c) is { } trigger && triggers.Contains(trigger))
             .Select(c => new BCardDto
             {
                 Type = BCardEffect.BuffChanceCausing.Type(),

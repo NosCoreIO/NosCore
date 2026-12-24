@@ -6,13 +6,13 @@
 
 namespace NosCore.Data.Enumerations.Buff
 {
-    // Who a monster's own card lands on. Only monster cards carry one, and only Enemy is acted on so far.
+    // Who the effect of a monster or an item lands on.
     public enum BCardRecipient : byte
     {
         None = 0,
-        // Whatever the monster hits.
+        // Whoever its holder fights.
         Enemy = 1,
-        // The monster itself.
+        // The monster itself, or the item's wearer.
         Caster = 2
     }
 }
