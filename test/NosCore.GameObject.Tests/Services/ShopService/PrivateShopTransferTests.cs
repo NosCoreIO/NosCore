@@ -18,6 +18,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.ShopService;
 using NosCore.GameObject.Services.TransferService;
 using NosCore.Packets;
@@ -186,6 +187,32 @@ namespace NosCore.GameObject.Tests.Services.ShopService
                 .And(TheOwnerShouldHave_Gold, 0L)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ASaleGoesThroughWhenABlowClosesTheShopMeanwhile()
+        {
+            await new Spec("A sale being stored goes through when a blow closes the shop, and the closed shop is not shown again")
+                .GivenAsync(TheOwnerOpensTheShop)
+                .And(TheShopClosesWhileTheSaleIsStored)
+                .WhenAsync(TheBuyerBuys_FromShopSlot_, (short)3, (short)1)
+                .Then(TheBuyerShouldHold_, 3)
+                .And(TheOwnerShouldHave_Gold, 300L)
+                .And(TheOwnerShouldHaveNoShop)
+                .And(TheBuyerShouldNotBeShownTheShop)
+                .ExecuteAsync();
+        }
+
+        private void TheShopClosesWhileTheSaleIsStored()
+        {
+            World.Freeze<Mock<ISaveService>>().Setup(s => s.SaveTogetherAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<PlayerComponentBundle>()))
+                .Returns(async () =>
+                {
+                    await TheOwnerClosesTheShop();
+                    return true;
+                });
+        }
+
+        private void TheBuyerShouldNotBeShownTheShop() => Assert.IsFalse(_buyer.LastPackets.OfType<NInvPacket>().Any());
 
         [TestMethod]
         public async Task BuyingPartOfAStackLeavesTheRestWithTheOwner()

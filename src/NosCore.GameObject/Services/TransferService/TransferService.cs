@@ -16,6 +16,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Shared.I18N;
@@ -59,7 +60,8 @@ namespace NosCore.GameObject.Services.TransferService
             var changes = new Changes();
             try
             {
-                if (Apply(sides, changes) && await saveService.SaveTogetherAsync(first, second))
+                if (Apply(sides, changes)
+                    && await MapExecutor.StepAwayAsync(() => saveService.SaveTogetherAsync(first, second)))
                 {
                     return changes.Packets;
                 }

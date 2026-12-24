@@ -14,6 +14,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.SaveService;
 using NosCore.Shared.I18N;
 
@@ -35,7 +36,7 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
         var stored = false;
         try
         {
-            stored = await saveService.SaveAsync(session, store);
+            stored = await SaveOffMapAsync(session, store);
         }
         finally
         {
@@ -61,9 +62,9 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
         var stored = false;
         try
         {
-            stored = await saveService.SaveAsync(session, async () =>
+            stored = await SaveOffMapAsync(session, async () =>
             {
-                if (await take() is not { } arrival || session.Character.Gold + arrival.Gold < 0)
+                if (await take() is not { } arrival)
                 {
                     return false;
                 }
@@ -79,8 +80,12 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
                     }
                 }
 
+                if (!session.Character.TryAddGold(arrival.Gold))
+                {
+                    return false;
+                }
+
                 arrived = arrival;
-                session.Character.Gold += arrival.Gold;
                 return arrival.Item is not { } moved || await DropIfStackedAwayAsync(moved.Id, placed);
             });
         }
@@ -108,7 +113,7 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
         var bought = false;
         try
         {
-            paid = await saveService.SaveAsync(session);
+            paid = await SaveOffMapAsync(session);
             bought = paid && await buy();
         }
         finally
@@ -118,7 +123,7 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
                 await GiveBackAsync(session, payment);
                 if (paid)
                 {
-                    await saveService.SaveAsync(session);
+                    await SaveOffMapAsync(session);
                 }
             }
         }
@@ -130,6 +135,10 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
 
         return bought;
     }
+
+    // Everybody else on the map plays on while the character is stored.
+    private Task<bool> SaveOffMapAsync(ClientSession session, Func<Task<bool>>? alongside = null) =>
+        MapExecutor.StepAwayAsync(() => alongside == null ? saveService.SaveAsync(session) : saveService.SaveAsync(session, alongside));
 
     private static bool TryTake(ClientSession session, Payment payment)
     {
@@ -181,7 +190,7 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
 
     private void TakeBack(ClientSession session, BagArrival? arrived, List<PlacedStack> placed)
     {
-        session.Character.Gold -= arrived?.Gold ?? 0;
+        session.Character.TryAddGold(-(arrived?.Gold ?? 0));
         if (placed.Count > 0 && !session.Character.Inventory.TryUndoPlacement(placed))
         {
             logger.LogError(logLanguage[LogLanguageKey.BAG_TRANSFER_KEPT], session.Character.CharacterId,
