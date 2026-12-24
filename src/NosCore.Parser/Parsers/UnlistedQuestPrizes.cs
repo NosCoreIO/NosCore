@@ -10,7 +10,7 @@ using System.Collections.Generic;
 namespace NosCore.Parser.Parsers
 {
     // Prizes qstprize.dat does not list. The closing dialog of a specialist card quest line hands over the
-    // card, and claiming the line's last quest pays it out: the Pyjama card, then the first and second
+    // card, and claiming the line's last quest pays it out: the Pyjama card, then the first to fourth
     // card of the character's class.
     public static class UnlistedQuestPrizes
     {
@@ -19,7 +19,8 @@ namespace NosCore.Parser.Parsers
             new(2007, QuestRewardType.WearItem, 900),
             new(2013, QuestRewardType.ClassItem, 901, 903, 905),
             new(2020, QuestRewardType.ClassItem, 902, 904, 906),
-            new(2134, QuestRewardType.WearItem, 914),
+            new(2095, QuestRewardType.ClassItem, 909, 911, 913),
+            new(2134, QuestRewardType.ClassItem, 910, 912, 914),
         ];
     }
 

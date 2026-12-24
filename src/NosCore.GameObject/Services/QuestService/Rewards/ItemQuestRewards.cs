@@ -45,7 +45,7 @@ public abstract class ItemQuestReward(IQuestItemRewardService items) : IQuestRew
 
     public SayiPacket? ChatLine(PlayerComponentBundle character, QuestRewardSlot slot) => items.ChatLine(character, slot);
 
-    public QuestRewardSlot WindowSlot(QuestRewardSlot slot) => slot;
+    public virtual QuestRewardSlot WindowSlot(QuestRewardSlot slot) => slot;
 
     protected static IEnumerable<short> AllData(QuestRewardDto reward) =>
         new int?[] { reward.Data, reward.SecondData, reward.ThirdData, reward.FourthData }
@@ -79,6 +79,9 @@ public sealed class ClassItemQuestReward(IQuestItemRewardService items, IItemCat
     protected override IEnumerable<short> Candidates(PlayerComponentBundle character, QuestRewardDto reward) =>
         AllData(reward).Where(vnum => itemCatalog.GetItem(vnum) is { } item
             && (item.Class == 0 || ((item.Class >> (byte)character.Class) & 1) == 1));
+
+    // The quest window announces the chosen item as a plain one.
+    public override QuestRewardSlot WindowSlot(QuestRewardSlot slot) => slot with { Type = QuestRewardType.WearItem };
 }
 
 // Data: the item.

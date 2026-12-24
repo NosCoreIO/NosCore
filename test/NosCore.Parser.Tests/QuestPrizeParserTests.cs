@@ -62,14 +62,19 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        public async Task QuestPrizeParser_StoresTheSp4CardThatQstprizeDoesNotList()
+        [DataRow(2013, 901, 903, 905)]
+        [DataRow(2020, 902, 904, 906)]
+        [DataRow(2095, 909, 911, 913)]
+        [DataRow(2134, 910, 912, 914)]
+        public async Task QuestPrizeParser_StoresEachClassesCardOfASpecialistQuestLine(int questId, int swordsman, int archer, int mage)
         {
             var world = await TestWorld.CreateAsync();
             world.Inject(_daoMock.Object);
             await world.Create<QuestPrizeParser>().ImportUnlistedQuestPrizesAsync();
 
-            var card = _saved.Single(r => r.QuestRewardId == -2134);
-            Assert.AreEqual((QuestRewardType.WearItem, 914, 1), (card.RewardType, card.Data, card.Amount));
+            var card = _saved.Single(r => r.QuestRewardId == -questId);
+            Assert.AreEqual((QuestRewardType.ClassItem, swordsman, archer, mage, 1),
+                (card.RewardType, card.Data, card.SecondData, card.ThirdData, card.Amount));
         }
 
         [TestMethod]
