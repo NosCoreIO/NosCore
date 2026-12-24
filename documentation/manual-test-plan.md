@@ -8118,13 +8118,17 @@ them on a specialist card. The map (2009) and the sheep (monster 9) come from a 
       below zero), the striker gains 20 and one kill, and both lines of the ranking change for everyone
 - [ ] The fallen character reads that it revives in 20 seconds, cannot be struck again meanwhile, and
       20 seconds later stands on another cell with full HP, still a sheep, under Odin's Blessing
+- [ ] Four minutes after the catching opened "1 minute until the game ends." shows in the middle of the screen
 - [ ] Five minutes after the catching opened the final ranking shows; closing it (Escape) sends the
       character back where it came from in its own look, and one that does nothing is sent back
-      30 seconds later
+      11 seconds later
+- [ ] With the final ranking everyone above 0 points gets Wolf in Sheep's Clothing Gift Boxes and Acorns, each
+      with a yellow line in the chat: 3 and 15 for the first, 2 and 10 for the second, 1 and 10 for the third,
+      1 and 7 for the others. Of two players with the same score the one who reached it first ranks higher.
+      A player on 0 points or below gets nothing, whatever the rank
 - [ ] Stop the world server, move `sheep-farm.csx` out of `instances/`, start it again and run
       `$Event SheepFarm`: no question appears and the world server logs no error
-- [ ] Not verifiable yet: what the best ranked players receive, how many players a farm takes before
-      a second one opens and whether too few call it off, whether members of one group can strike
+- [ ] Not verifiable yet: how many players a farm takes before a second one opens and whether too few call it off, whether members of one group can strike
       each other, and the grey screen a fallen player's client is sent (`eff_ob`)
 
 ### Bushi King Defence

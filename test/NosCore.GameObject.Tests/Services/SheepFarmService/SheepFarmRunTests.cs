@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
@@ -19,6 +20,9 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
@@ -50,6 +54,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         private Mock<IMapChangeService> _mapChange;
         private Mock<ITransformationService> _transformation;
         private Mock<IBuffService> _buffs;
+        private Mock<IItemDeliveryService> _delivery;
         private readonly Mock<ISessionGroup> _room = new();
         private MapInstance _map;
         private ClientSession _hunter;
@@ -85,6 +90,9 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
             _transformation.Setup(t => t.RemoveSpAsync(It.IsAny<ClientSession>()))
                 .Callback((ClientSession session) => session.Character.TransformBack()).Returns(Task.CompletedTask);
             _buffs = World.Freeze<Mock<IBuffService>>();
+            _delivery = World.Freeze<Mock<IItemDeliveryService>>();
+            World.Freeze<Mock<IItemGenerationService>>().Setup(g => g.Create(It.IsAny<short>(), It.IsAny<short>()))
+                .Returns((short vNum, short amount) => Mock.Of<IItemInstance>(i => i.ItemVNum == vNum && i.Amount == amount));
             var cards = World.Freeze<Mock<ICardCatalog>>();
             cards.Setup(c => c.GetCard(SheepFarm.RevivalCard)).Returns(new CardDto { CardId = SheepFarm.RevivalCard });
             cards.Setup(c => c.GetCardBCards(SheepFarm.RevivalCard)).Returns([]);
@@ -355,6 +363,73 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         }
 
         [TestMethod]
+        public async Task TheBestRankedAreGivenTheMost()
+        {
+            await new Spec("Players are paid by their rank on the final ranking")
+                .GivenAsync(TheRaidBeginsAsync)
+                .AndAsync(TheCatchingOpensAsync)
+                .And(_HasScored_AtSecond_, _hunter, 40, 100)
+                .And(_HasScored_AtSecond_, _other, 60, 200)
+                .WhenAsync(TheRaidEndsAsync)
+                .Then(_ShouldBeGiven_GiftBoxesAnd_Coins, _other, (short)3, (short)15)
+                .And(_ShouldBeGiven_GiftBoxesAnd_Coins, _hunter, (short)2, (short)10)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task OfTwoEqualScoresTheFirstReachedRanksHigher()
+        {
+            await new Spec("Of two players with the same score the one who reached it first is ranked higher")
+                .GivenAsync(TheRaidBeginsAsync)
+                .AndAsync(TheCatchingOpensAsync)
+                .And(_HasScored_AtSecond_, _hunter, 40, 200)
+                .And(_HasScored_AtSecond_, _other, 40, 100)
+                .WhenAsync(TheRaidEndsAsync)
+                .Then(_ShouldBeGiven_GiftBoxesAnd_Coins, _other, (short)3, (short)15)
+                .And(_ShouldBeGiven_GiftBoxesAnd_Coins, _hunter, (short)2, (short)10)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(0)]
+        [DataRow(-20)]
+        public async Task APlayerWithoutPointsIsGivenNothing(int score)
+        {
+            await new Spec("A player who ends on no points is given nothing, even in second place")
+                .GivenAsync(TheRaidBeginsAsync)
+                .AndAsync(TheCatchingOpensAsync)
+                .And(_HasScored_AtSecond_, _hunter, 40, 100)
+                .And(_HasScored_AtSecond_, _other, score, 100)
+                .WhenAsync(TheRaidEndsAsync)
+                .Then(_ShouldBeGiven_GiftBoxesAnd_Coins, _hunter, (short)3, (short)15)
+                .And(_ShouldBeGivenNothing, _other)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(1, 3, 15)]
+        [DataRow(2, 2, 10)]
+        [DataRow(3, 1, 10)]
+        [DataRow(4, 1, 7)]
+        [DataRow(9, 1, 7)]
+        public void EachRankHasItsPrize(int rank, int giftBoxes, int coins) =>
+            Assert.AreEqual(((short)giftBoxes, (short)coins), SheepFarm.Prize(rank));
+
+        [TestMethod]
+        public async Task TheLastMinuteIsAnnouncedOnce()
+        {
+            await new Spec("Four minutes after the catching opened the farm is told once that a minute is left")
+                .GivenAsync(TheRaidBeginsAsync)
+                .AndAsync(TheCatchingOpensAsync)
+                .WhenAsync(_SecondsPassAsync, 230)
+                .Then(TheLastMinuteShouldHaveBeenTold_Times, 0)
+                .AndAsync(_SecondsPassAsync, 10)
+                .AndAsync(_SecondsPassAsync, 1)
+                .Then(TheLastMinuteShouldHaveBeenTold_Times, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task GoingBackGivesThePlayerTheirOwnLookAgain()
         {
             await new Spec("A player sent back leaves the raid's look and ranking behind and returns to their map")
@@ -385,7 +460,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         {
             _armed = World.Clock.ArmedTimers;
             Assert.IsTrue(_service.TryStart(false));
-            await UntilAsync(() => _other.LastPackets.OfType<QnamliPacket>().Any());
+            await UntilAsync(() => new[] { _hunter, _other }.All(s => s.LastPackets.OfType<QnamliPacket>().Any()));
         }
 
         private Task _SignsUpAsync(ClientSession session) => _service.SignUpAsync(session);
@@ -502,6 +577,36 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         {
             World.Clock.AdvanceSeconds((int)SheepFarm.DownTime.TotalSeconds);
             return _run.NotNull().Host.HudTickAsync(_run.NotNull());
+        }
+
+        private void _HasScored_AtSecond_(ClientSession session, int score, int second) =>
+            session.Character.SheepFarm = new SheepFarmHunter(score, ScoredAt: Instant.FromUnixTimeSeconds(second));
+
+        private async Task _SecondsPassAsync(int seconds)
+        {
+            World.Clock.AdvanceSeconds(seconds);
+            await _run.NotNull().Host.TickAsync(_run.NotNull());
+        }
+
+        private void TheLastMinuteShouldHaveBeenTold_Times(int times) =>
+            Assert.AreEqual(times, Broadcast().OfType<MsgiPacket>().Count(p => p.Message == Game18NConstString.ServerWillShutdownInAMinute));
+
+        private void _ShouldBeGiven_GiftBoxesAnd_Coins(ClientSession session, short giftBoxes, short coins)
+        {
+            var id = session.Character.CharacterId;
+            foreach (var (vNum, amount) in new[] { (SheepFarm.GiftBox, giftBoxes), (SheepFarm.Coin, coins) })
+            {
+                _delivery.Verify(d => d.DeliverAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
+                    It.Is<IItemInstance>(i => i.ItemVNum == vNum && i.Amount == amount), It.IsAny<ItemOverflow>(),
+                    It.IsAny<IPacket>()), Times.Once);
+            }
+        }
+
+        private void _ShouldBeGivenNothing(ClientSession session)
+        {
+            var id = session.Character.CharacterId;
+            _delivery.Verify(d => d.DeliverAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
+                It.IsAny<IItemInstance>(), It.IsAny<ItemOverflow>(), It.IsAny<IPacket>()), Times.Never);
         }
 
         private Task TheRaidEndsAsync()

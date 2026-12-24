@@ -18,6 +18,8 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.EventService;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.LobbyService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -50,6 +52,8 @@ namespace NosCore.GameObject.Services.SheepFarmService
         ISessionRegistry sessionRegistry,
         ITransformationService transformationService,
         IBuffService buffService,
+        IItemGenerationService itemGenerationService,
+        IItemDeliveryService itemDelivery,
         ICardCatalog cardCatalog,
         IGameEventDispatcher gameEvents,
         IHeuristic distanceCalculator,
@@ -74,8 +78,13 @@ namespace NosCore.GameObject.Services.SheepFarmService
         public static readonly TimeSpan CatchCooldown = TimeSpan.FromSeconds(10);
         public static readonly TimeSpan DownTime = TimeSpan.FromSeconds(20);
 
-        // No packet trace shows a player left on the farm longer than 8 s after the ranking.
-        public static readonly TimeSpan ReturnDelay = TimeSpan.FromSeconds(30);
+        public static readonly TimeSpan ReturnDelay = TimeSpan.FromSeconds(11);
+
+        // The farm is told so once, a minute before the ranking closes.
+        public static readonly TimeSpan LastMinute = TimeSpan.FromMinutes(4);
+
+        public const short GiftBox = 5951;
+        public const short Coin = 5947;
 
         private static readonly int[] StartWarnings = [30, 10, 5, 3, 2, 1];
 
@@ -85,6 +94,8 @@ namespace NosCore.GameObject.Services.SheepFarmService
         // The client puts the number that follows into the line.
         private const byte NumberArgument = 4;
 
+        // The client reads what follows as an item and an amount.
+        private const byte ItemAndAmount = 2;
 
         private const uint CatchAnimation = 11;
 
@@ -97,6 +108,15 @@ namespace NosCore.GameObject.Services.SheepFarmService
         public bool IsRunning => Lobby.IsRunning;
 
         public static TimeSpan CountdownLength => EventCountdown.Length;
+
+        // By rank on the final ranking, from 1.
+        public static (short GiftBoxes, short Coins) Prize(int rank) => rank switch
+        {
+            1 => (3, 15),
+            2 => (2, 10),
+            3 => (1, 10),
+            _ => (1, 7),
+        };
 
         public bool TryStart(bool withCountdown) => Lobby.TryStart(withCountdown);
 
@@ -313,6 +333,10 @@ namespace NosCore.GameObject.Services.SheepFarmService
             await session.SendPacketAsync(new SrlstPacket { Type = SrlstType.Close });
         }
 
+        private Task PayAsync(PlayerComponentBundle player, short vNum, short amount) =>
+            itemDelivery.DeliverAsync(player, itemGenerationService.Create(vNum, amount), ItemOverflow.Refuse,
+                player.GenerateSayi(SayColorType.Yellow, Game18NConstString.ReceivedThisItem, ItemAndAmount, vNum, amount));
+
         private static BSInfoPacket Waiting(BsInfoMode mode, short seconds) => new()
         {
             Mode = mode,
@@ -334,6 +358,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
         {
             private Instant? _opensAt;
             private bool _open;
+            private bool _lastMinuteTold;
             private int _warned;
 
             public string Name => Script;
@@ -351,12 +376,23 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
             public async Task TickAsync(ScriptedInstanceRun run)
             {
-                if (_open || _opensAt is not { } opensAt)
+                if (_opensAt is not { } opensAt)
                 {
                     return;
                 }
 
                 var left = (opensAt - service.Clock.GetCurrentInstant()).TotalSeconds;
+                if (_open)
+                {
+                    if (!_lastMinuteTold && -left >= LastMinute.TotalSeconds)
+                    {
+                        _lastMinuteTold = true;
+                        await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ServerWillShutdownInAMinute));
+                    }
+
+                    return;
+                }
+
                 if (left <= 0)
                 {
                     _open = true;
@@ -460,8 +496,26 @@ namespace NosCore.GameObject.Services.SheepFarmService
                 await player.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.WillReviveInTwentySeconds));
             }
 
-            public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) =>
-                run.BroadcastAsync(new SrlstPacket { Type = SrlstType.End });
+            // Whoever reached a score first ranks before the others with the same one. In the packet traces every
+            // player who ended above 0 points was paid, and none who ended on 0 or below, not even in third place.
+            public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
+            {
+                await run.BroadcastAsync(new SrlstPacket { Type = SrlstType.End });
+                var ranking = run.Players().Where(s => s.HasPlayerEntity && s.Character.SheepFarm != null)
+                    .Select(s => (Player: s.Character, Hunter: s.Character.SheepFarm.GetValueOrDefault()))
+                    .OrderByDescending(r => r.Hunter.Score).ThenBy(r => r.Hunter.ScoredAt).ToList();
+                for (var i = 0; i < ranking.Count; i++)
+                {
+                    if (ranking[i].Hunter.Score <= 0)
+                    {
+                        break;
+                    }
+
+                    var (giftBoxes, coins) = Prize(i + 1);
+                    await service.PayAsync(ranking[i].Player, GiftBox, giftBoxes);
+                    await service.PayAsync(ranking[i].Player, Coin, coins);
+                }
+            }
 
             public Task ReturnAsync(ClientSession session) => service.ReturnAsync(session);
 
@@ -480,7 +534,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
             private async Task CaughtAsync(ScriptedInstanceRun run, PlayerComponentBundle player, SheepFarmHunter hunter, Instant now)
             {
-                hunter = hunter with { CatchesAgainAt = now.Plus(Duration.FromTimeSpan(CatchCooldown)) };
+                hunter = hunter with { ScoredAt = now, CatchesAgainAt = now.Plus(Duration.FromTimeSpan(CatchCooldown)) };
                 player.SheepFarm = hunter;
                 await run.BroadcastAsync(new GuriPacket
                 {
@@ -497,7 +551,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
             private async Task FellAsync(ScriptedInstanceRun run, PlayerComponentBundle victim, SheepFarmHunter prey,
                 PlayerComponentBundle killer, Instant now)
             {
-                prey = prey with { Score = prey.Score - PlayerPoints, RevivesAt = now.Plus(Duration.FromTimeSpan(DownTime)) };
+                prey = prey with { Score = prey.Score - PlayerPoints, ScoredAt = now, RevivesAt = now.Plus(Duration.FromTimeSpan(DownTime)) };
                 victim.SheepFarm = prey;
                 await victim.OnMapAsync(() =>
                 {
