@@ -7330,7 +7330,8 @@ test stone at it and drop `MaxHp` of monsters 26, 30 and 31.
       and no red room clock while the talk is up; closing it with End Dialogue brings the monsters in,
       shows the room's objective and starts its clock when it has them (for example room 2 of
       `timespace-19`, the first after the start). How the room ends does not change: a door, a lever,
-      a Small Imp, a clock running out or the end of the run, as described for that time-space
+      a Small Imp, a clock running out or the end of the run, as described for that time-space. A
+      monster that carries the talk itself stands there from the start
 - [ ] In `timespace-10`, moving the sculpture in the room east of the first hub (map 4107) opens
       talk 6055 and brings its monsters in. Close the talk with End Dialogue and kill them: the door
       opens with "A door has opened." and the clock gains 100 seconds
@@ -7347,15 +7348,14 @@ test stone at it and drop `MaxHp` of monsters 26, 30 and 31.
 - [ ] In any time-space, a room's doors open and its square on the map turns white about two seconds after
       its last monster falls, not at the same moment. Monsters that come by the number of kills still
       come at once
-- [ ] In `timespace-08`, killing a room's Small Imp opens its door two seconds later and the other monsters
 - [ ] In `timespace-45`, the last arena brings in one more monster on almost every kill until the 31st,
-      three on the 30th and two on the 31st
+      three on the 30th and two on the 31st. Leave one of its ten 155s standing until then: the tenth ends the run
 - [ ] In `timespace-81`, someone stands in the last room, behind the broken seal, when the closing talk opens
 - [ ] In `timespace-80`, the monsters of the rooms that open with a talk come once it is closed, and another
       talk follows the fight in five rooms. The Traveller gives up at 70% of their HP; the others then
       leave and the doors open
 - [ ] In `timespace-69`, the monster that carries the talk of Treekun's room stands there from the start
-- [ ] In `timespace-08`, killing a room's Small Imp opens its door at once and the other monsters
+- [ ] In `timespace-08`, killing a room's Small Imp opens its door two seconds later and the other monsters
       leave, even when the guard soldier lands the kill; in the two rooms with two Imps (the second
       one appears when the first falls in the last room) only the last Imp does it
 - [ ] In `timespace-11`, the third room shows a red five-minute clock and brings a wave of
