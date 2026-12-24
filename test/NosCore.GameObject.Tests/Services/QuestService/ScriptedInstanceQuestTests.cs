@@ -148,6 +148,17 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task TheQuestWindowCountsTheRaidsWon()
+        {
+            await new Spec("The quest window counts the wins of a raid to win twice")
+                .Given(CharacterHasQuest_For_Times, QuestType.WinRaid, TimeSpaceId, 2)
+                .WhenAsync(Winning_, ScriptedInstanceType.Raid, TimeSpaceId)
+                .Then(TheQuestWindowShouldRead_Of_, 1, 2)
+                .And(QuestShouldBeOpen)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AScoreAtTheRequiredOneCompletesAScoreQuest()
         {
             await new Spec("Clearing the named time-space with the required score completes a score quest")

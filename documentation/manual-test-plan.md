@@ -8848,6 +8848,7 @@ A level 90 character on chapter 18 of the main story (`script 18`).
 - [ ] Quest 3260 (time-space 70): the quest window shows 0/1; clearing the time-space says time-space
       72 is completed (1/1) before "Quest complete" and the window shows 1/1. Quest 3252 (time-space
       69) says "Time-Space Stone completed 1/1" instead
+- [ ] Quest 6159 (win the Chicken King raid): the quest window shows 0/1, and 1/1 after the raid is won
 - [ ] Quest 3271 (collect 5 of item 1258 from monster 177): the drops show the quest marker;
       picking one up says "Collected 1258 n/5" and the item never appears in the bag
 - [ ] Quest 3281 (item 1295 in time-space 71): picking it up says it was collected from the

@@ -145,6 +145,7 @@ namespace NosCore.GameObject.Services.QuestService
             Packets.Enumerations.QuestType.CollectInRaid => true,
             Packets.Enumerations.QuestType.TransmitGold => true,
             Packets.Enumerations.QuestType.TimesSpace => true,
+            Packets.Enumerations.QuestType.WinRaid => true,
             Packets.Enumerations.QuestType.CollectMapEntity => true,
             Packets.Enumerations.QuestType.FlowerQuest => true,
             Packets.Enumerations.QuestType.TamePets => true,
