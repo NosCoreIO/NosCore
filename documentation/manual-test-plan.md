@@ -219,6 +219,8 @@ several times.
 - [ ] On quest 1560 (Hunt Vampie, chapter 2) walk to the quest giver at Mine Plains 146,126: a Vampie
       appears next to you and attacks; killing it completes the quest. Stand there without the quest,
       or after the kill: nothing more appears
+- [ ] On quest 1563 (three Vampies at Mine Plains 52,86) stay next to the quest giver and shoot each Vampie as it
+      appears: all three are drawn and can be targeted, however fast the next one follows the kill
 - [ ] On quest 1586 (four Underworld Devils per wave) kill the wave next to the quest giver: about four seconds
       later the next wave of four appears, until the count is reached; a wave still alive holds the
       next one back

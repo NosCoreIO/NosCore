@@ -42,7 +42,6 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         private readonly ILogLanguageLocalizer<LogLanguageKey> _logLanguage;
 
         private readonly Lock _sleepLock = new();
-        private readonly Lock _spawnLock = new();
         private bool _isSleeping;
         private bool _isSleepingRequest;
         private ConcurrentDictionary<int, MonsterComponentBundle> _monsters;
@@ -221,6 +220,12 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
 
         private readonly Lock _summonLock = new();
 
+        // An id is never handed out twice: a client still playing a death would take the newcomer
+        // of the same id off the screen with it.
+        private int _lastMonsterId;
+
+        private int _lastNpcId;
+
         public ISessionGroup Sessions { get; set; }
 
         public ConcurrentQueue<IPacket> LastPackets { get; }
@@ -278,6 +283,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                 entries[x.MapMonsterId] = monster;
             }
             _monsters = new ConcurrentDictionary<int, MonsterComponentBundle>(entries);
+            _lastMonsterId = entries.Keys.DefaultIfEmpty().Max();
         }
 
         // The grid can have grown a wall where a walker was recorded; one left there could never take a
@@ -290,9 +296,9 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         public MonsterComponentBundle SpawnMonster(NpcMonsterDto npcMonster, short positionX, short positionY, bool isMoving,
             bool? isHostile = null)
         {
-            lock (_spawnLock)
+            lock (_summonLock)
             {
-                var monsterId = _monsters.IsEmpty ? 1 : _monsters.Keys.Max() + 1;
+                var monsterId = ++_lastMonsterId;
                 var entity = EcsWorld.CreateMonster(
                     monsterId,
                     npcMonster,
@@ -328,6 +334,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                 entries[x.MapNpcId] = new NpcComponentBundle(entity, EcsWorld);
             }
             _npcs = new ConcurrentDictionary<int, NpcComponentBundle>(entries);
+            _lastNpcId = entries.Keys.DefaultIfEmpty().Max();
         }
 
         // Placed and summoned NPCs stay down once killed.
@@ -335,7 +342,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         {
             lock (_summonLock)
             {
-                var id = _npcs.IsEmpty ? 1 : _npcs.Keys.Max() + 1;
+                var id = ++_lastNpcId;
                 var entity = EcsWorld.CreateNpc(id, npcMonster, this, x, y, 0, x, y,
                     false, false, null, 0, 0, null, respawns: false);
                 var npc = new NpcComponentBundle(entity, EcsWorld);
@@ -348,7 +355,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         {
             lock (_summonLock)
             {
-                var id = _monsters.IsEmpty ? 1 : _monsters.Keys.Max() + 1;
+                var id = ++_lastMonsterId;
                 var entity = EcsWorld.CreateMonster(id, npcMonster, this, x, y, direction, x, y,
                     npcMonster.CanWalk, isHostile, false);
                 var monster = new MonsterComponentBundle(entity, EcsWorld);
@@ -364,7 +371,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         {
             lock (_summonLock)
             {
-                var id = _npcs.IsEmpty ? 1 : _npcs.Keys.Max() + 1;
+                var id = ++_lastNpcId;
                 var entity = EcsWorld.CreateNpc(id, npcMonster, this, x, y, 0, x, y, isMoving, false, null, 0, 0, null,
                     respawns: false);
                 var npc = new NpcComponentBundle(entity, EcsWorld);

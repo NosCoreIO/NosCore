@@ -68,6 +68,32 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
                 World.SessionGroupFactory, World.SessionRegistry);
 
         [TestMethod]
+        public void TheIdOfAMonsterThatLeftIsNotGivenToTheNext()
+        {
+            var map = NewMap();
+            var kind = new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 1 };
+            var gone = map.SpawnMonster(kind, 0, 0, false);
+            var goneId = gone.VisualId;
+            map.RemoveMonster(gone);
+
+            Assert.AreNotEqual(goneId, map.SpawnMonster(kind, 0, 0, false).VisualId);
+            Assert.AreNotEqual(goneId, map.SummonMonster(kind, 0, 0, false).VisualId);
+        }
+
+        [TestMethod]
+        public void TheIdOfAnNpcThatLeftIsNotGivenToTheNext()
+        {
+            var map = NewMap();
+            var kind = new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 1 };
+            var gone = map.PlaceNpc(kind, 0, 0);
+            var goneId = gone.VisualId;
+            map.RemoveNpc(gone);
+
+            Assert.AreNotEqual(goneId, map.PlaceNpc(kind, 0, 0).VisualId);
+            Assert.AreNotEqual(goneId, map.SummonNpc(kind, 0, 0).VisualId);
+        }
+
+        [TestMethod]
         public void AWalkerRecordedOnAWallLivesAroundTheClosestOpenCell()
         {
             var map = WalledMap();
