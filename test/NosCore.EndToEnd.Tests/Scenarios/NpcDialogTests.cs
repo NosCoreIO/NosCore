@@ -5,7 +5,9 @@
 //
 
 using System;
+using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Algorithm.HpService;
 using NosCore.Algorithm.MpService;
@@ -75,6 +77,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var stored = await Harness.StoredAsync(player.CharacterId);
             Assert.AreEqual(CharacterClassType.Swordsman, stored.Class);
             Assert.AreEqual(1, stored.JobLevel, "the job level starts again");
+            Assert.AreNotEqual(FactionType.Neutral, stored.Faction, "a side was joined");
+            await using var context = Harness.Database.CreateContext();
+            var worn = await context.Set<InventoryItemInstance>().AsNoTracking()
+                .Where(i => i.CharacterId == player.CharacterId && i.Type == NoscorePocketType.Wear)
+                .Select(i => i.ItemInstance.ItemVNum).ToListAsync();
+            CollectionAssert.AreEquivalent(
+                new[] { WorldData.SwordsmanSword, WorldData.SwordsmanCrossbow, WorldData.SwordsmanArmor }, worn);
         }
 
         [TestMethod]
@@ -84,6 +93,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             {
                 c.Level = 15;
                 c.JobLevel = 20;
+                c.Mp = 1;
             });
             await using var dora = await TalkingToTheBrokerAsync(player);
             var asked = dora.Mark();
@@ -92,8 +102,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var hp = (int)new HpService().GetHp(CharacterClassType.Archer, 15);
             var mp = (int)new MpService().GetMp(CharacterClassType.Archer, 15);
-            await dora.ExpectSinceAsync<StatPacket>(asked, p => p.HpMaximum == hp && p.Hp == hp && p.MpMaximum == mp && p.Mp == mp,
-                "the archer's full bars");
+            await dora.ExpectSinceAsync<StatPacket>(asked, p => p.HpMaximum == hp && p.Hp == hp && p.MpMaximum == mp && p.Mp < mp,
+                "the archer's maxima, with the health full and the mana as it was");
             await dora.ExpectSinceAsync<CondPacket>(asked, p => p.VisualType == VisualType.Player && p.VisualId == dora.CharacterId
                 && p.Speed == new SpeedService().GetSpeed(CharacterClassType.Archer), "the archer's speed");
             await dora.ExpectSinceAsync<ScPacket>(asked, null, "the stats sent again");

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -12,18 +13,24 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.MateService;
+using NosCore.Packets.Enumerations;
+using NosCore.GameObject.Services.SkillService;
+using NosCore.Core.Configuration;
+using NosCore.GameObject.Services.FactionService;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
+using FactionType = NosCore.Packets.Enumerations.FactionType;
 
 namespace NosCore.GameObject.Tests.Services.CharacterService
 {
@@ -46,6 +53,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 .Setup(s => s.Refresh(It.IsAny<PlayerComponentBundle>()))
                 .Callback<PlayerComponentBundle>(p => p.MaxHp = p.Class == CharacterClassType.Swordsman ? SwordsmanMaxHp : 100)
                 .Returns(true);
+            World.UseReal<IFactionService, GameObject.Services.FactionService.FactionService>();
             _gameEvents = World.Freeze<Mock<IGameEventDispatcher>>();
         }
 
@@ -92,6 +100,85 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 .Then(TheMateListShouldBeSentAfterItIsCleared_, (short)9)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task JobExperienceManaAndQuickBarAreKept()
+        {
+            await new Spec("A class change starts the job over but keeps its experience, the mana left and the quick bar")
+                .Given(TheCharacterIsAnAdventurerWith_MaxHp, 100)
+                .And(TheCharacterHas_JobExperienceAnd_Mana, 80L, 5)
+                .And(TheQuickBarHolds_InSlot_, (short)16, (short)8)
+                .WhenAsync(ChangingClassTo_, CharacterClassType.Mage)
+                .Then(TheCharacterShouldHave_JobExperienceAnd_Mana, 80L, 5)
+                .And(TheQuickBarShouldHold_InSlot_, (short)16, (short)8)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(0, FactionType.Angel, Game18NConstString.Angel)]
+        [DataRow(1, FactionType.Demon, Game18NConstString.Demon)]
+        public async Task TheNewClassJoinsAFaction(int roll, FactionType faction, Game18NConstString name)
+        {
+            await new Spec("A character without a faction joins one as its class changes")
+                .Given(TheCharacterIsAnAdventurerWith_MaxHp, 100)
+                .And(TheDrawIs_, roll)
+                .WhenAsync(ChangingClassTo_, CharacterClassType.Archer)
+                .Then(TheFactionShouldBe_, faction)
+                .And(ThePowerOf_ShouldBeAnnounced, name)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task OnlyTheConfiguredSkillsAreGiven()
+        {
+            World.WorldConfiguration.Value.BasicSkills = new()
+            {
+                [nameof(CharacterClassType.Mage)] = new() { [StarterOrigin.CreateAndUpgrade] = [260, 261] }
+            };
+            var skills = World.Freeze<Mock<ISkillService>>();
+            await ChangingClassTo_(CharacterClassType.Mage);
+
+            skills.Verify(s => s.GrantAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<short>()), Times.Exactly(2));
+            skills.Verify(s => s.GrantAsync(It.IsAny<PlayerComponentBundle>(), 260), Times.Once);
+            skills.Verify(s => s.SendSkillBarAsync(It.IsAny<PlayerComponentBundle>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AFactionAlreadyJoinedIsKept()
+        {
+            await new Spec("A character that has a faction keeps it as its class changes")
+                .Given(TheCharacterIsAnAdventurerWith_MaxHp, 100)
+                .And(TheDrawIs_, 0)
+                .And(TheCharacterIsOf_, FactionType.Demon)
+                .WhenAsync(ChangingClassTo_, CharacterClassType.Archer)
+                .Then(TheFactionShouldBe_, FactionType.Demon)
+                .ExecuteAsync();
+        }
+
+        private void TheCharacterHas_JobExperienceAnd_Mana(long experience, int mana)
+        {
+            _session.Character.JobLevelXp = experience;
+            _session.Character.MaxMp = 100;
+            _session.Character.Mp = mana;
+        }
+
+        private void TheCharacterShouldHave_JobExperienceAnd_Mana(long experience, int mana) =>
+            Assert.AreEqual((1, experience, mana), (_session.Character.JobLevel, _session.Character.JobLevelXp, _session.Character.Mp));
+
+        private void TheQuickBarHolds_InSlot_(short skill, short slot) =>
+            _session.Character.QuicklistEntries = [new QuicklistEntryDto { Id = Guid.NewGuid(), QuickListIndex = 0, Slot = slot, Type = 1, IconType = 1, IconVNum = skill }];
+
+        private void TheQuickBarShouldHold_InSlot_(short skill, short slot) =>
+            Assert.AreEqual((skill, slot), (_session.Character.QuicklistEntries.Single().IconVNum, _session.Character.QuicklistEntries.Single().Slot));
+
+        private void TheDrawIs_(int roll) => World.Freeze<Mock<IRandomProvider>>().Setup(s => s.Next(0, 2)).Returns(roll);
+
+        private void TheCharacterIsOf_(FactionType faction) => _session.Character.SetFaction(faction);
+
+        private void TheFactionShouldBe_(FactionType faction) => Assert.AreEqual(faction, _session.Character.Faction);
+
+        private void ThePowerOf_ShouldBeAnnounced(Game18NConstString name) => Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>()
+            .Any(p => p.Message == Game18NConstString.ObtainedPowerLatheoreEgg && p.ArgumentType == 12 && Convert.ToInt32(p.Game18NArguments.Single()) == (int)name));
 
         private async Task TheCharacterOwnsAPet_(short vNum)
         {

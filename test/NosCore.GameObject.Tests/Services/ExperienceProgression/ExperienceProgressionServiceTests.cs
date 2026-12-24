@@ -585,7 +585,7 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
         private void TheClassSkillsShouldBeLearned()
         {
             var characterId = Session.Character.CharacterId;
-            Skills.Verify(s => s.LearnClassSkillsAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == characterId), true), Times.Once);
+            Skills.Verify(s => s.LearnAdventurerSkillsAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == characterId), true), Times.Once);
         }
     }
 }
