@@ -156,6 +156,23 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(1, _nearby.Character.Hp);
         }
 
+        [TestMethod]
+        public async Task AnExplosionTakesNothingFromSomeoneWhoseHpCannotBeLost()
+        {
+            var wiggler = Spawn(10, 11);
+            Explodes(wiggler);
+            var spared = _nearby.Character.VisualId;
+            World.Freeze<Mock<IBuffService>>()
+                .Setup(b => b.HasEffect(It.Is<IAliveEntity>(e => e.VisualId == spared),
+                    BCardEffect.TimeCircleSkillsDisableHpConsumption))
+                .Returns(true);
+
+            await SwingsAtTheTargetAsync(wiggler);
+
+            Assert.AreEqual(FullHp, _nearby.Character.Hp);
+            Assert.AreEqual(FullHp - ExplosionDamage, _target.Character.Hp);
+        }
+
         private void TheExplosionTook(int damage)
         {
             Assert.AreEqual(FullHp - damage, _target.Character.Hp);

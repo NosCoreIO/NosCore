@@ -40,7 +40,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
                 {
                     switch (bcard.Effect())
                     {
-                        case BCardEffect.SpecialEffectsDecreaseKillerHp when !IsImmuneToTheCry(killer):
+                        case BCardEffect.SpecialEffectsDecreaseKillerHp when !IsImmuneToTheCry(killer) && !buffService.KeepsHp(killer):
                             var damage = killer.MaxHp * bcard.FirstData / 100;
                             killer.Hp = Math.Max(1, killer.Hp - damage);
                             adjusted = true;

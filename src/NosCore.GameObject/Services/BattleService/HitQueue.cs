@@ -410,7 +410,8 @@ public sealed class HitQueue(
             await buffService.InflictCardsAsync(target, request.Origin, blow.PowerCards);
         }
 
-        if (blow.IsPvp && !killed && !blow.Blocked && blow.Attacker.PvpShell.MpDrain > 0 && !blow.Defender.PvpShell.ProtectedFromManaDrain)
+        if (blow.IsPvp && !killed && !blow.Blocked && blow.Attacker.PvpShell.MpDrain > 0 && !blow.Defender.PvpShell.ProtectedFromManaDrain
+            && !buffService.KeepsMp(target))
         {
             target.Mp = Math.Max(0, target.Mp - blow.Attacker.PvpShell.MpDrain);
         }

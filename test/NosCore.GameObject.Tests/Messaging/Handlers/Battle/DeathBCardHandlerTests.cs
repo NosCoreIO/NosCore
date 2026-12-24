@@ -98,6 +98,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         }
 
         [TestMethod]
+        public async Task TheCryTakesNothingFromAKillerWhoseHpCannotBeLost()
+        {
+            await new Spec("A card under which HP cannot be lost holds against the cry")
+                .Given(TheCharacterHas_HpOutOf_, 1000, 1000)
+                .And(TheCharactersHpCannotBeLost)
+                .WhenAsync(TheCharacterKillsTheMandra)
+                .Then(TheCharacterShouldHave_Hp, 1000)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task OtherResistancesDoNotBlockTheCry()
         {
             await new Spec("Only the special immunity stops the cry")
@@ -127,6 +138,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 new(1, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,
                     new[] { new BCardDto { Type = BCardType.CardType.Buff, SubType = 41 } }),
             });
+
+        private void TheCharactersHpCannotBeLost() =>
+            _buffs.Setup(b => b.HasEffect(It.IsAny<IAliveEntity>(), BCardEffect.TimeCircleSkillsDisableHpConsumption)).Returns(true);
 
         private Task TheCharacterKillsTheMandra() =>
             new DeathBCardHandler(_catalog.Object, Effects.Held(_buffs.Object, _equipment.Object, _passives.Object), _buffs.Object)

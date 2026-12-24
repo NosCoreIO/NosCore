@@ -309,6 +309,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ATargetWhoseMpCannotBeLostKeepsIt()
+        {
+            Attacker.Mp = 0;
+            Target.Mp = 100;
+            BuffService.Setup(b => b.HasEffect(Target, BCardEffect.TimeCircleSkillsDisableMpConsumption)).Returns(true);
+
+            await DrainWith(Card(BCardEffect.DrainAndStealLeechEnemyMp, 100, 20),
+                Card(BCardEffect.ReflectionRemainingMpLostChance, 100, 50));
+
+            Assert.AreEqual(100, Target.Mp);
+            Assert.AreEqual(0, Attacker.Mp);
+        }
+
+        [TestMethod]
         public async Task ConvertingTakesHpFromTheTargetAsMpScaledByLevel()
         {
             Attacker.Mp = 0;

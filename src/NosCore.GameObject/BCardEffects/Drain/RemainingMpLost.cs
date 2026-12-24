@@ -17,7 +17,7 @@ public sealed class RemainingMpLost : IBCardDrainEffect, IBCardPulseEffect
     {
         if (context.Totals.Random.RollsPercent(context.Card.FirstData))
         {
-            context.Totals.Target.Mp -= context.Totals.Target.Mp * Math.Clamp(context.Card.SecondData, 0, 100) / 100;
+            context.Totals.Target.Mp -= context.Totals.MpToTake * Math.Clamp(context.Card.SecondData, 0, 100) / 100;
         }
     }
 
