@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Time;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NodaTime;
@@ -44,7 +45,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
             var characters = saved.Where(c => !online.ContainsKey(c.CharacterId)).Concat(online.Values
                     .Where(c => c.ServerId == serverId && c.State == CharacterState.Active))
                 .Where(c => !c.IsMasterArenaResetDue(instant));
-            var now = instant.InZone(DateTimeZoneProviders.Tzdb.GetSystemDefault()).LocalDateTime;
+            var now = ServerCalendar.Local.At(instant);
             return Build(characters, now);
         }
 

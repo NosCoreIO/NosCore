@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Time;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -32,12 +33,8 @@ public sealed class LandOfLifeService(IClock clock, IMapChangeService mapChangeS
     private readonly HashSet<short> _lands = mapTypeMaps
         .Where(m => m.MapTypeId == MapTypeType.LandOfLife).Select(m => m.MapId).ToHashSet();
 
-    private readonly DateTimeZone _zone = DateTimeZoneProviders.Tzdb.GetSystemDefault();
-
-    private ZonedDateTime Now => clock.GetCurrentInstant().InZone(_zone);
-
     // Asgobas hunts every other hour, from one in the morning on. Nobody gets in meanwhile.
-    private bool IsAsgobasHunting => Now.Hour % 2 == 1;
+    private bool IsAsgobasHunting => ServerCalendar.Local.At(clock.GetCurrentInstant()).Hour % 2 == 1;
 
     public bool IsLandOfLife(short mapId) => _lands.Contains(mapId);
 
@@ -85,7 +82,8 @@ public sealed class LandOfLifeService(IClock clock, IMapChangeService mapChangeS
     }
 
     private int MinutesLeft(PlayerComponentBundle character) =>
-        character.LandOfLifeResetAt.InZone(_zone).Date == Now.Date ? MinutesPerDay - character.LandOfLifeMinutes : MinutesPerDay;
+        ServerCalendar.Local.IsSameDay(character.LandOfLifeResetAt, clock.GetCurrentInstant())
+            ? MinutesPerDay - character.LandOfLifeMinutes : MinutesPerDay;
 
     // The cell of the person whose menu leads to the land.
     private (short MapId, short X, short Y)? Portal(short landMapId)

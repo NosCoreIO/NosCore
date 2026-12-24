@@ -326,7 +326,7 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
         [TestMethod]
         public void TheHudCountsDownToTheMonthlyReset()
         {
-            World.Clock.Reset(Instant.FromUtc(2026, 11, 30, 23, 0));
+            World.Clock.Reset(ServerTime.At(2026, 11, 30, 23, 0));
             var fc = _service.GenerateFc(_demon.Character);
             Assert.AreEqual(FactionType.Demon, fc.Faction);
             Assert.AreEqual(60, fc.MinutesUntilReset);

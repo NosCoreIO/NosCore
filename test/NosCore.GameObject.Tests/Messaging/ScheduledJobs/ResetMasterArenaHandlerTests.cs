@@ -25,14 +25,14 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            World.Clock.Reset(Instant.FromUtc(2026, 12, 1, 0, 0, 30));
+            World.Clock.Reset(ServerTime.At(2026, 12, 1, 0, 0, 30));
         }
 
         [TestMethod]
         public async Task ANewMonthClearsMasterPointsAndEntries()
         {
             await new Spec("A new month clears an online character's master points and entries")
-                .Given(TheCharacterWasLastResetAt, Instant.FromUtc(2026, 11, 2, 12, 0))
+                .Given(TheCharacterWasLastResetAt, ServerTime.At(2026, 11, 2, 12, 0))
                 .And(TheCharacterHas_PointsAnd_Entries, 12, 3)
                 .WhenAsync(TheResetJobRuns)
                 .Then(TheCharacterShouldHave_PointsAnd_Entries, 0, 0)
@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
         public async Task ACharacterAlreadyResetThisMonthKeepsItsProgress()
         {
             await new Spec("A character already reset this month keeps what it earned since")
-                .Given(TheCharacterWasLastResetAt, Instant.FromUtc(2026, 12, 1, 0, 0, 10))
+                .Given(TheCharacterWasLastResetAt, ServerTime.At(2026, 12, 1, 0, 0, 10))
                 .And(TheCharacterHas_PointsAnd_Entries, 2, 1)
                 .WhenAsync(TheResetJobRuns)
                 .Then(TheCharacterShouldHave_PointsAnd_Entries, 2, 1)

@@ -3771,6 +3771,12 @@ The loa switch items (9578-9580, 9583-9585) get their effects from the parser to
 - [ ] Set a NosMerchant Medal's `DateEnd` in `StaticBonus` to two hours and two minutes from now and log in: two
       minutes later a red line names the medal and "2 hour(s)" left, and an hour after that "1 hour(s)"
 
+### Bonuses that ran out while away
+
+- [ ] Give a character a family experience booster, set its `DateEnd` in `StaticBonus` to the past while logged out, log
+      in and use another booster at once: the new one runs for its full time, counted from now
+- [ ] Log in the same way with an ended medal: its expiry line shows on arrival, not up to a minute later
+
 ### Medals of Honour
 
 - [ ] `$CreateItem 5899` and use it, confirming the client's "Use the item." box: a green
@@ -6178,8 +6184,8 @@ player in the arena who is not registered.
 
 ### Arena of Masters monthly reset
 
-Master points and Arena of Masters entries are cleared once per month, from midnight UTC on the
-first. `Character.MasterArenaResetAt` records the last clear; set it to a date in the previous
+Master points and Arena of Masters entries are cleared once per month, from midnight on the first,
+server time. `Character.MasterArenaResetAt` records the last clear; set it to a date in the previous
 month to make one due without waiting.
 
 - [ ] Use an Arena of Masters Ticket so the character has an entry, and win a Masters match so it
@@ -6701,7 +6707,8 @@ Open the family window's Missions button and pick "Daily Challenges" in the filt
 - [ ] Winning an Instant Combat completes it: every member sees the unlock message, the family
       gets its 3 000 FXP and the entry shows today's date
 - [ ] A second win by the same member on the same day does not count
-- [ ] The next day the mission shows as not started, with its total kept
+- [ ] At 05:00 server time, not at midnight, a finished daily mission shows as not started, with its
+      total kept. A member who stays online sees it within a minute. An unfinished one keeps its count
 - [ ] Winning the Mother Cuby raid moves "[Daily] Complete the Mother Cuby Raid 5 Times" to
       "[1/5]" and leaves the other raids' missions untouched
 - [ ] A second Mother Cuby win by the same member on the same day does not count; another
@@ -8915,11 +8922,12 @@ character next to NPC 2541 with dialog 9771, whose first page offers daily quest
 
 ### Daily quests
 
-The quests whose title ends in "(Daily)" can be taken again once a day has passed since they were
-done. Use the "Quests offered in NPC dialogs" scene with daily quest 7516 already completed.
+The quests whose title ends in "(Daily)" can be taken again from the next server day, which
+starts at midnight on the clock the client shows. Use the "Quests offered in NPC dialogs" scene with daily quest 7516 already completed.
 
-- [ ] Done two days ago: pressing "Calm down!" hands the quest out again
-- [ ] Done three hours ago: "The quest can only be completed once per day." shows and no quest is added
+- [ ] Done yesterday, even ten minutes ago across midnight: pressing "Calm down!" hands the quest out again
+- [ ] Done earlier today: "The quest can only be completed once per day." shows and no quest is added
+- [ ] Stay logged in across midnight with the daily quest done: within a minute the dialog offers it again without a relog
 - [ ] A story quest done before (for example the rookie training quests 100 to 113) is never handed
       out a second time
 
@@ -9023,7 +9031,7 @@ Quest".
 - [ ] The list shows "Catch the Biggest Fish" with the hand-in tick, not the blue offer mark
 - [ ] Pressing it completes 6819: "Quest complete", and it leaves the quest window
 - [ ] After a relog the list still treats 6818 and 6819 as done
-- [ ] A daily quest done more than a day ago is offered again after a relog
+- [ ] A daily quest done the day before is offered again after a relog
 
 ### Time-space and raid wins
 
@@ -9408,12 +9416,12 @@ Use a character that has never logged in before, or one whose points were spent 
 - [ ] Wearing armour whose shell has "Reduced production point consumption: 20%", each reward
       takes 80 points instead of 100, and 80 points are enough to start a game without the
       "no production points" question
-- [ ] Spend some points, wait past midnight UTC while still logged in: within a minute the
+- [ ] Spend some points, wait past midnight while still logged in: within a minute the
       points are back to 2000 and the daily visit count is 0
 - [ ] Spend some points, log out and back in the same day: the points are unchanged; log in
-      after midnight UTC: they are back to 2000
+      after midnight: they are back to 2000
 - [ ] Visits to the miniland do not change its points
-- [ ] Have a second player visit the miniland a few times, then wait past midnight UTC while the
+- [ ] Have a second player visit the miniland a few times, then wait past midnight while the
       owner is logged in: within a minute the owner gets 2 reputation per visit of the day, with
       the "reputation increased" chat line, and the day's visit count goes back to 0. An owner who
       was offline at midnight gets the same reputation, silently, at their next login
@@ -9812,10 +9820,10 @@ get their objective. Two members of the same family, one on each team, take part
 
 ## Daily specialist points
 
-- [ ] Spend some basic SP points, then log in after midnight UTC: the SP bar under the portrait is full
+- [ ] Spend some basic SP points, then log in after midnight: the SP bar under the portrait is full
       again, and the additional points are what they were
-- [ ] Stay logged in across midnight UTC: within a minute the SP bar fills up without relogging
-- [ ] Spend points, relog the same UTC day: the bar keeps what was left
+- [ ] Stay logged in across midnight: within a minute the SP bar fills up without relogging
+- [ ] Spend points, relog the same day: the bar keeps what was left
 - [ ] Fight while transformed: the SP bar moves every 5 seconds rather than every second, and once the
       fight ends it shows what the last seconds used
 

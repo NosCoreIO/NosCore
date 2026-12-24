@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Time;
 using NodaTime;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs;
@@ -15,20 +16,11 @@ namespace NosCore.GameObject.Services.FactionWarService;
 // reset countdown runs out.
 public static class GlacernonSeason
 {
-    public static Instant StartOf(Instant now)
-    {
-        var today = now.InUtc().Date;
-        return new LocalDate(today.Year, today.Month, 1).AtStartOfDayInZone(DateTimeZone.Utc).ToInstant();
-    }
-
-    public static Instant NextStart(Instant now) =>
-        StartOf(now).InUtc().LocalDateTime.PlusMonths(1).InUtc().ToInstant();
-
-    public static bool IsCurrent(this CharacterDto character, Instant now) => character.Act4ResetAt >= StartOf(now);
+    public static bool IsCurrent(this CharacterDto character, Instant now) => character.Act4ResetAt >= ServerCalendar.Local.StartOfMonth(now);
 
     public static bool ResetAct4IfDue(ref Act4RecordComponent record, Instant now)
     {
-        if (record.Act4ResetAt >= StartOf(now))
+        if (record.Act4ResetAt >= ServerCalendar.Local.StartOfMonth(now))
         {
             return false;
         }

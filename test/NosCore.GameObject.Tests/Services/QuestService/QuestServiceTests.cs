@@ -915,7 +915,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [TestMethod]
         public async Task ADailyQuestDoneEarlierTodayCannotBeTakenAgain()
         {
-            await new Spec("A daily quest done a few hours ago waits for the next day")
+            await new Spec("A daily quest done in the first minutes of the day waits for the next day")
                 .Given(DailyQuestCompletedHoursAgo)
                 .WhenAsync(AddingSameDailyQuest)
                 .Then(DailyQuestShouldBeHeldOnce)
@@ -1571,6 +1571,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private void DailyQuestCompletedYesterday()
         {
+            World.Clock.Reset(ServerTime.At(2026, 12, 2, 0, 5));
             var quest = new Quest
             {
                 QuestId = 2,
@@ -1582,15 +1583,15 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             {
                 QuestId = 2,
                 Quest = quest,
-                CompletedOn = World.Clock.GetCurrentInstant().Minus(NodaTime.Duration.FromDays(2))
+                CompletedOn = ServerTime.At(2026, 12, 1, 23, 50)
             });
         }
 
         private void DailyQuestCompletedHoursAgo()
         {
             DailyQuestCompletedYesterday();
-            Session.Character.Quests.Values.Single(q => q.QuestId == 2).CompletedOn =
-                World.Clock.GetCurrentInstant().Minus(NodaTime.Duration.FromHours(3));
+            World.Clock.Reset(ServerTime.At(2026, 12, 2, 23, 50));
+            Session.Character.Quests.Values.Single(q => q.QuestId == 2).CompletedOn = ServerTime.At(2026, 12, 2, 0, 5);
         }
 
         private void DailyQuestShouldBeHeldOnce()

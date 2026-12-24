@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Time;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Services.MailService;
 using NosCore.Packets.Enumerations;
@@ -81,7 +82,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
                     {
                         TitleType = MailDto.Title == MailSenders.NosMall ? (byte)1 : (byte)4,
                         Unknown2 = 0,
-                        Date = MailDto.Date.ToString("yyMMddHHmm", new DateTimeFormatInfo()),
+                        Date = ServerCalendar.Local.At(MailDto.Date).ToString("yyMMddHHmm", new DateTimeFormatInfo()),
                         Title = box == MailBoxType.Sent ? ReceiverName : MailDto.Title,
                         AttachmentVNum = ItemInstance.ItemVNum,
                         AttachmentAmount = ItemInstance.Amount,
@@ -97,7 +98,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
                 Id = (short)MailId,
                 Unknown = 0,
                 IsOpened = MailDto.IsOpened,
-                DateTime = MailDto.Date.ToString("yyMMddHHmm", new DateTimeFormatInfo()),
+                DateTime = ServerCalendar.Local.At(MailDto.Date).ToString("yyMMddHHmm", new DateTimeFormatInfo()),
                 SenderName = box == MailBoxType.Sent ? ReceiverName : SenderName,
                 Title = MailDto.Title,
                 Message = MailDto.Message

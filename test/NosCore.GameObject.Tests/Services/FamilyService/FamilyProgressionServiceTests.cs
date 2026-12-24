@@ -365,15 +365,15 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
-        public async Task ADailyMissionStartsOverTheNextDay()
+        public async Task AnUnfinishedDailyMissionCarriesOnTheNextDay()
         {
             await WinAsync(MemberId);
             World.Clock.AdvanceDays(1);
 
             var gain = (await WinAsync(MemberId)).NotNull();
 
-            Assert.AreEqual(0, gain.CompletedQuestIds.Count);
-            Assert.AreEqual(1, Quest(InstantCombats).NotNull().Progress);
+            CollectionAssert.AreEqual(new[] { InstantCombats }, gain.CompletedQuestIds.ToArray());
+            Assert.AreEqual(2, Quest(InstantCombats).NotNull().Progress);
         }
 
         [TestMethod]

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Time;
 using NodaTime;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.ServerPackets.UI;
@@ -18,7 +19,7 @@ public sealed class ServerClockStep(IClock clock) : IWorldEntryStep
 
     public Task SendAsync(ClientSession session)
     {
-        var now = clock.GetCurrentInstant().InZone(DateTimeZoneProviders.Tzdb.GetSystemDefault()).TimeOfDay;
+        var now = ServerCalendar.Local.At(clock.GetCurrentInstant()).TimeOfDay;
         return session.SendPacketAsync(new NowTimePacket { Hour = (byte)now.Hour, Minute = (byte)now.Minute, Second = (byte)now.Second });
     }
 }

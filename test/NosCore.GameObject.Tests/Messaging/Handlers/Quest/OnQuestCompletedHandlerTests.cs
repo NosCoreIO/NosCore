@@ -32,6 +32,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.Clock.Reset(ServerTime.At(2026, 12, 2, 1, 0));
             Session = await World.CreateSessionAsync();
             Session.Character.Quests = new ConcurrentDictionary<Guid, CharacterQuest>();
             QuestService = World.Freeze<Mock<IQuestService>>();
@@ -99,9 +100,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
         }
 
         [TestMethod]
-        public async Task ADailyQuestDoneMoreThanADayAgoCanBeTakenAgain()
+        public async Task ADailyQuestDoneTheDayBeforeCanBeTakenAgain()
         {
-            Done(6040, isDaily: true, hoursAgo: 25);
+            Done(6040, isDaily: true, hoursAgo: 2);
             var quest = Done(6041);
 
             await World.Create<OnQuestCompletedHandler>().Handle(new QuestCompletedEvent(Session.Character, quest));

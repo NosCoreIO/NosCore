@@ -4,22 +4,17 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
-using Microsoft.Extensions.Options;
 using NodaTime;
-using NosCore.Core.Configuration;
-using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
-using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
     [UsedImplicitly]
-    public sealed class RemoveTimeoutStaticBonusesHandler(IInventoryService inventoryService,
+    public sealed class RemoveTimeoutStaticBonusesHandler(IExpiredBonusService expiredBonusService,
         IClock clock,
         ISessionRegistry sessionRegistry)
     {
@@ -31,26 +26,8 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
             var now = clock.GetCurrentInstant();
             return sessionRegistry.ForEachPlayerAsync(async session =>
             {
-                var character = session.Character;
-                await session.SendPacketsAsync(character.GenerateLastHoursWarnings(now, Period));
-                var expired = character.StaticBonusList.Where(s => s.DateEnd != null && s.DateEnd < now).ToList();
-                if (expired.Count == 0)
-                {
-                    return;
-                }
-
-                character.StaticBonusList.RemoveAll(expired.Contains);
-                foreach (var bonus in expired)
-                {
-                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, bonus.StaticBonusType switch
-                    {
-                        StaticBonusType.MedalOfErenia => Game18NConstString.MedalEreniaExpired,
-                        StaticBonusType.AdventurersMedal => Game18NConstString.AdventurerMedalExpired,
-                        _ => Game18NConstString.MagicItemExpired,
-                    }));
-                }
-
-                await session.SendPacketAsync(character.GenerateExts(inventoryService));
+                await session.SendPacketsAsync(session.Character.GenerateLastHoursWarnings(now, Period));
+                await expiredBonusService.RemoveExpiredAsync(session.Character);
             });
         }
     }

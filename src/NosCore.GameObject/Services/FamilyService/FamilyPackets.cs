@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Time;
 using NodaTime;
 using NosCore.Algorithm.FamilyExperienceService;
 using NosCore.Core.I18N;
@@ -77,7 +78,7 @@ public static class FamilyPackets
 
     private static int CompletionDate(Instant completedAt)
     {
-        var date = completedAt.InUtc().Date;
+        var date = ServerCalendar.Local.DayOf(completedAt);
         return date.Year * 10000 + date.Month * 100 + date.Day;
     }
 

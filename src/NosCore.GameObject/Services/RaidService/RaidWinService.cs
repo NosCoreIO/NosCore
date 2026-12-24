@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Time;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -19,7 +20,7 @@ using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.RaidService
 {
-    // The count starts again at midnight UTC.
+    // The count starts again at midnight.
     public class RaidWinService(IClock clock) : IRaidWinService
     {
         private const byte ItemName = 2;
@@ -104,6 +105,6 @@ namespace NosCore.GameObject.Services.RaidService
 
         private byte WinsToday(PlayerComponentBundle player, short raidId) =>
             player.RaidWins?.GetValueOrDefault(raidId) is { } wins
-            && wins.LastWonAt.InUtc().Date == clock.GetCurrentInstant().InUtc().Date ? wins.Count : (byte)0;
+            && ServerCalendar.Local.IsSameDay(wins.LastWonAt, clock.GetCurrentInstant()) ? wins.Count : (byte)0;
     }
 }

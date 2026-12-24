@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Time;
 using NosCore.Algorithm.LevelRequirementService;
 using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.I18N;
@@ -613,7 +614,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
         private LocalDateTime? NextOpening()
         {
-            var now = clock.GetCurrentInstant().InZone(DateTimeZoneProviders.Tzdb.GetSystemDefault()).LocalDateTime;
+            var now = ServerCalendar.Local.At(clock.GetCurrentInstant());
             return worldConfiguration.Value.Events
                 .Where(e => e.Type == EventType.TalentArena)
                 .Select(e => EventSchedule.Start(e, now, TimeSpan.Zero))

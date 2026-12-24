@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Tests.Shared;
 using NosCore.GameObject.Ecs.Components;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
@@ -20,23 +21,14 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         private bool _reset;
 
         [TestMethod]
-        public void TheSeasonStartsOnTheFirstOfTheMonth()
-        {
-            new Spec("The season starts at midnight UTC on the first of the month")
-                .Then(TheSeasonOf_ShouldStartAt_, Instant.FromUtc(2026, 11, 29, 18, 0), Instant.FromUtc(2026, 11, 1, 0, 0))
-                .And(TheSeasonOf_ShouldStartAt_, Instant.FromUtc(2027, 1, 1, 0, 0), Instant.FromUtc(2027, 1, 1, 0, 0))
-                .Execute();
-        }
-
-        [TestMethod]
         public void TheFirstResetOfAMonthClearsEverything()
         {
             new Spec("The first reset of a month clears points and entries and records when")
-                .Given(TheLastResetWasAt, Instant.FromUtc(2026, 10, 31, 23, 59))
-                .When(ResettingAt, Instant.FromUtc(2026, 11, 1, 0, 1))
+                .Given(TheLastResetWasAt, ServerTime.At(2026, 10, 31, 23, 59))
+                .When(ResettingAt, ServerTime.At(2026, 11, 1, 0, 1))
                 .Then(AResetShouldHaveHappened, true)
                 .And(TheCharacterShouldHave_PointsAnd_Entries, 0, 0)
-                .And(TheLastResetShouldBe, Instant.FromUtc(2026, 11, 1, 0, 1))
+                .And(TheLastResetShouldBe, ServerTime.At(2026, 11, 1, 0, 1))
                 .Execute();
         }
 
@@ -44,15 +36,12 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         public void ASecondResetInTheSameMonthDoesNothing()
         {
             new Spec("A second reset in the same month leaves points and entries alone")
-                .Given(TheLastResetWasAt, Instant.FromUtc(2026, 11, 1, 0, 1))
-                .When(ResettingAt, Instant.FromUtc(2026, 11, 30, 23, 59))
+                .Given(TheLastResetWasAt, ServerTime.At(2026, 11, 1, 0, 1))
+                .When(ResettingAt, ServerTime.At(2026, 11, 30, 23, 59))
                 .Then(AResetShouldHaveHappened, false)
                 .And(TheCharacterShouldHave_PointsAnd_Entries, 9, 4)
                 .Execute();
         }
-
-        private static void TheSeasonOf_ShouldStartAt_(Instant now, Instant start) =>
-            Assert.AreEqual(start, MasterArenaSeason.StartOf(now));
 
         private void TheLastResetWasAt(Instant at) => _character.MasterArenaResetAt = at;
 
