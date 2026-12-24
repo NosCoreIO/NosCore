@@ -108,15 +108,14 @@ public class MasterHubGenerator : IIncrementalGenerator
 
         sb.AppendLine("        }");
         sb.AppendLine();
-        sb.AppendLine("        public static void IncludeMasterHubReceivers(this global::Wolverine.WolverineOptions options)");
-        sb.AppendLine("        {");
+        sb.AppendLine("        public static global::System.Collections.Generic.IReadOnlyCollection<global::System.Type> Receivers { get; } =");
+        sb.AppendLine("        [");
         foreach (var hub in implemented)
         {
-            sb.Append("            options.Discovery.IncludeType(typeof(global::").Append(hub.Namespace).Append('.')
-                .Append(hub.HubName).AppendLine("Receiver));");
+            sb.Append("            typeof(global::").Append(hub.Namespace).Append('.').Append(hub.HubName).AppendLine("Receiver),");
         }
 
-        sb.AppendLine("        }");
+        sb.AppendLine("        ];");
         sb.AppendLine("    }");
         sb.AppendLine("}");
         context.AddSource("MasterHubs.g.cs", SourceText.From(sb.ToString(), Encoding.UTF8));

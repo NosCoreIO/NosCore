@@ -16,6 +16,17 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     public class StartupTests
     {
         [TestMethod]
+        public async Task TheServersStartWithoutAWarning()
+        {
+            var warnings = Harness.Stack.StartupLines.Where(line => ProblemLevels.Any(level => line.Contains(level, StringComparison.Ordinal)));
+
+            Assert.AreEqual("", string.Join(Environment.NewLine, warnings));
+            await Task.CompletedTask;
+        }
+
+        private static readonly string[] ProblemLevels = [": WARN ", ": EROR ", ": FATL "];
+
+        [TestMethod]
         [DataRow("NosCore.MasterServer")]
         [DataRow("NosCore.LoginServer")]
         [DataRow("NosCore.WorldServer")]

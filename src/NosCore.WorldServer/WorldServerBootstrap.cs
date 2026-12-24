@@ -91,9 +91,8 @@ namespace NosCore.WorldServer
         private const string Title = "NosCore - WorldServer";
         private const string ConsoleText = "WORLD SERVER - NosCoreIO";
 
-        private static void InitializeConfiguration(string[] args, IServiceCollection services)
+        private static void InitializeConfiguration(IConfiguration conf, IServiceCollection services)
         {
-            var conf = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "logger.yml", "world.yml" });
             var worldConfiguration = conf.Get<WorldConfiguration>()
                 ?? throw new InvalidOperationException("The WorldConfiguration section could not be read.");
             var model = DatabaseReadiness.EnsureUpToDate(worldConfiguration.Database.ConnectionString);
@@ -107,8 +106,11 @@ namespace NosCore.WorldServer
             CultureInfo.DefaultThreadCurrentCulture = new(worldConfiguration.Language.ToString());
         }
 
+        // Game events and NPC dialog choices are dispatched by NosCore itself, so Wolverine
+        // only takes the channel messages and what is published on its bus.
         private static bool HandlesBusMessage(Type type) =>
-            type.Namespace?.StartsWith(typeof(IGameEventDispatcher).Namespace ?? "", StringComparison.Ordinal) == true
+            type is { IsClass: true, IsAbstract: false }
+            && type.Namespace?.StartsWith(typeof(IGameEventDispatcher).Namespace ?? "", StringComparison.Ordinal) == true
             && !type.IsAssignableTo(typeof(INrunEventHandler))
             && type.GetMethods(BindingFlags.Public | BindingFlags.Instance).Any(method =>
                 method.Name is "Handle" or "HandleAsync"
@@ -194,27 +196,19 @@ namespace NosCore.WorldServer
 
         private static IHost BuildHost(string[] args)
         {
-            var configuration = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "world.yml" });
+            var configuration = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "logger.yml", "world.yml" });
             var server = configuration.Get<ServerConfiguration>() ?? new ServerConfiguration();
             return Host.CreateDefaultBuilder(args)
                 .UseNosCoreLogging("NosCore.WorldServer")
                 .UseNosCoreWolverine(configuration, InterChannelNode.For("NosCore.WorldServer", "world", server.Host, server.Port) with { HearsNews = true },
-                    opts =>
-                    {
-                        // Game events and NPC dialog choices are dispatched by NosCore itself, so Wolverine
-                        // only takes the channel messages and what is published on its bus.
-                        opts.Discovery.DisableConventionalDiscovery();
-                        opts.Discovery.IncludeType(typeof(ChannelMessageHandler));
-                        opts.Discovery.CustomizeHandlerDiscovery(query =>
-                            query.Includes.WithCondition("handles a bus message", HandlesBusMessage));
-                    })
+                    [typeof(ChannelMessageHandler), .. typeof(IGameEventDispatcher).Assembly.GetExportedTypes().Where(HandlesBusMessage)])
                 .UseServiceProviderFactory(new AutofacServiceProviderFactory())
                 .ConfigureContainer<ContainerBuilder>(InitializeContainer)
                 .ConfigureServices((hostContext, services) =>
                 {
                     ConsoleHelper.SetTitle(Title);
 
-                    InitializeConfiguration(args, services);
+                    InitializeConfiguration(configuration, services);
 
                     services.AddLogging(builder => builder.AddFilter("Microsoft", LogLevel.Warning));
                     services.AddNosCoreTelemetry("NosCore.WorldServer");

@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -40,13 +41,8 @@ namespace NosCore.GameObject.Messaging
         // retries to move.
         private static readonly TimeSpan ScheduledMessagePolling = TimeSpan.FromSeconds(5);
 
-        // Pinning ApplicationAssembly scopes Wolverine's default scan so it doesn't
-        // sweep every loaded native runtime DLL looking for IWolverineExtension impls
-        // — that's what produced the "To disable automatic Wolverine extension finding"
-        // startup notice. Handler convention stays enabled unless the caller turns it
-        // off, so new *Handler classes are picked up without an explicit registration.
         public static IHostBuilder UseNosCoreWolverine(this IHostBuilder builder, IConfiguration configuration,
-            InterChannelNode node, Action<WolverineOptions>? configure = null)
+            InterChannelNode node, IReadOnlyCollection<Type> handlers)
         {
             var messaging = configuration.GetSection("Messaging").Get<MessagingConfiguration>() ?? new MessagingConfiguration();
             var database = configuration.GetSection("Database").Get<SqlConnectionConfiguration>()
@@ -63,15 +59,20 @@ namespace NosCore.GameObject.Messaging
             return builder.UseWolverine(opts =>
             {
                 opts.ServiceName = node.ServiceName;
-                opts.ApplicationAssembly = typeof(WolverineHostExtensions).Assembly;
 
                 // The handlers are generated ahead of time into the server's own project, so no server
-                // carries a compiler. A handler added or changed since then fails the start until the
-                // server is run once with `codegen`.
+                // carries a compiler. Every handler is also named here, so one added or changed since
+                // then fails the start until the server is run once with `codegen`.
                 var server = Assembly.GetEntryAssembly()
                     ?? throw new InvalidOperationException("The server assembly is needed to find its generated handlers");
+                opts.ApplicationAssembly = server;
+                opts.Discovery.DisableConventionalDiscovery();
+                foreach (var handler in handlers)
+                {
+                    opts.Discovery.IncludeType(handler);
+                }
+
                 opts.CodeGeneration.TypeLoadMode = TypeLoadMode.Static;
-                opts.CodeGeneration.ApplicationAssembly = server;
                 opts.CodeGeneration.GeneratedCodeOutputPath = Path.Combine(AppContext.BaseDirectory,
                     "..", "..", "src", server.GetName().Name ?? "", "Internal", "Generated");
 
@@ -83,7 +84,6 @@ namespace NosCore.GameObject.Messaging
                 opts.Policies.Add<TransientFailureRetryPolicy>();
                 opts.UseSystemTextJsonForSerialization(ConfigureMessageSerialization);
                 ConfigureTransport(opts, messaging, database, node);
-                configure?.Invoke(opts);
             }, ExtensionDiscovery.ManualOnly);
         }
 

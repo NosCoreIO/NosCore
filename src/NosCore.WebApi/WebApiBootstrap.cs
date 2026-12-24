@@ -11,6 +11,7 @@ using Autofac.Extensions.DependencyInjection;
 using Serilog;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -48,13 +49,13 @@ namespace NosCore.WebApi
             var builder = WebApplication.CreateBuilder(args);
             builder.Services.AddControllers()
                 .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
-            builder.Services.AddRazorPages();
+            builder.Services.AddProblemDetails();
             builder.Services.AddHealthChecks()
                 .AddDbContextCheck<NosCoreContext>("database");
             builder.Services.AddNosCoreTelemetry("NosCore.WebApi", includeAspNetCore: true);
             builder.Services.AddSystemClock();
             var conf = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "logger.yml", "api.yml" });
-            builder.Host.UseNosCoreLogging("NosCore.WebApi");
+            builder.Host.UseNosCoreLogging("NosCore.WebApi", handlesMessages: false);
             var loginConfiguration = conf.Get<ApiConfiguration>()
                 ?? throw new InvalidOperationException("The ApiConfiguration section could not be read.");
             var model = DatabaseReadiness.EnsureUpToDate(loginConfiguration.Database.ConnectionString);
@@ -71,11 +72,12 @@ namespace NosCore.WebApi
             builder.Services.AddSingleton<JwtSigning>();
             builder.Services.ConfigureOptions<Authentication.ConfigureJwtBearerOptions>();
             builder.Services.AddAuthentication(c => c.DefaultScheme = JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+            // Sign-in is by token alone, so no key is made for cookies.
+            builder.Services.Configure<KeyManagementOptions>(o => o.AutoGenerateKeys = false);
             builder.Services.AddAuthorization();
 
             builder.Host.UseNosCoreWolverine(conf,
-                InterChannelNode.For("NosCore.WebApi", "webapi", loginConfiguration.Host, loginConfiguration.Port),
-                opts => opts.Discovery.DisableConventionalDiscovery());
+                InterChannelNode.For("NosCore.WebApi", "webapi", loginConfiguration.Host, loginConfiguration.Port), []);
             builder.Host.UseServiceProviderFactory(new AutofacServiceProviderFactory());
             builder.Host.ConfigureContainer<ContainerBuilder>(
                 containerBuilder =>
@@ -94,12 +96,8 @@ namespace NosCore.WebApi
             var app = builder.Build();
             if (!app.Environment.IsDevelopment())
             {
-                app.UseExceptionHandler("/Error");
-                app.UseHsts();
+                app.UseExceptionHandler();
             }
-
-            app.UseHttpsRedirection();
-            app.UseStaticFiles();
 
             app.UseRouting();
             app.UseRateLimiter();
@@ -107,7 +105,6 @@ namespace NosCore.WebApi
             app.UseAuthentication();
             app.UseAuthorization();
 
-            app.MapRazorPages();
             app.MapControllers();
             app.MapHealthEndpoints();
             return app;
