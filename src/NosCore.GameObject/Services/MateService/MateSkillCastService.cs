@@ -7,26 +7,36 @@
 using System;
 using System.Threading.Tasks;
 using NodaTime;
+using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.PathFinder.Interfaces;
+using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.MateService
 {
     // What a skill cast from a NosMate's skill bar has to pass and what it costs, for a partner and a pet alike.
-    internal static class MateSkillCast
+    public interface IMateSkillCastService
+    {
+        Task<bool> CastAsync(PlayerComponentBundle owner, Mate mate, SkillDto skill, IAliveEntity target,
+            SpPartnerRank rank = SpPartnerRank.NotIdentifiedYet);
+    }
+
+    public sealed class MateSkillCastService(IBattleService battleService, IHeuristic distanceCalculator, IClock clock,
+        IHeldEffectService heldEffects, IBuffService buffService) : IMateSkillCastService, ISingletonService
     {
         private const int MinimumCooldownMs = 200;
 
-        public static async Task<bool> CastAsync(PlayerComponentBundle owner, Mate mate, SkillDto skill, IAliveEntity target,
-            IBattleService battleService, IHeuristic distanceCalculator, Instant now,
+        public async Task<bool> CastAsync(PlayerComponentBundle owner, Mate mate, SkillDto skill, IAliveEntity target,
             SpPartnerRank rank = SpPartnerRank.NotIdentifiedYet)
         {
+            var now = clock.GetCurrentInstant();
             if (!mate.IsTeamMember
                 || mate.Entity is not { } entity
                 || target.MapInstance != entity.MapInstance)
@@ -40,7 +50,8 @@ namespace NosCore.GameObject.Services.MateService
                 return false;
             }
 
-            if (entity.Mp < skill.MpCost)
+            var mpCost = buffService.KeepsMp(entity) ? 0 : SkillCosts.Mp(entity, heldEffects.Of(entity), skill.MpCost);
+            if (entity.Mp < mpCost)
             {
                 return false;
             }
@@ -55,8 +66,10 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             entity.NextUsableAt[skill.SkillVNum] =
-                now.Plus(Duration.FromMilliseconds(Math.Max(MinimumCooldownMs, skill.Cooldown * 100)));
-            entity.Mp -= skill.MpCost;
+                now.Plus(Duration.FromMilliseconds(Math.Max(MinimumCooldownMs, SkillCosts.Cooldown(entity, heldEffects.Of(entity), skill.Cooldown * 100,
+                    DamageCalculator.KindOf(skill.Type, CharacterClassType.Adventurer, skill.UsesSecondaryWeapon)))));
+            entity.Mp -= mpCost;
+            await buffService.ApplyCastingEffectsAsync(entity, mpCost, skill.Kind == SkillKind.Attack);
             await owner.SendPacketAsync(mate.GeneratePst());
             return true;
         }

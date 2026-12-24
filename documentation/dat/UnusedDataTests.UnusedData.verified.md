@@ -82,13 +82,11 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 54 | 11 | LordCalvinasInflictDamageAtLocation | Inflict %s%% damage on the players at the set location. | 1 skill |
 | 55 | 41 | SeSpecialistLowerHpStrongerEffect | The lower your HP, the stronger the effect. | 1 skill |
 | 56 | 41 | FourthGlacernonFamilyRaidPvpResistancesIncreased | In PvP all elemental resistances are increased by %s. | 1 monster |
-| 58 | 42 | BearSpiritNextSkillDamageFromStoredNegated | The damage of the next skill is increased by the damage stored by Soulripper (min. %s, max. %s). | 1 card |
 | 60 | 41 | InflictSkillAttackFromRageBar | Attack power is increased by %s%% of the Rage bar. | 1 card |
 | 60 | 51 | InflictSkillRageBarIncreasedSecond | The Rage bar increases by %s%%. | 1 card |
 | 60 | 52 | InflictSkillRageBarReducedSecond | Reduces the Rage bar by %s%%. | 1 card |
 | 61 | 11 |  |  | 1 skill |
 | 65 | 31 | FireCannoneerRangeBuffTeleportToFishingSpot | If you use 'Teleport to Fishing Spot', you'll be taken to your chosen location. | 1 card |
-| 65 | 42 | FireCannoneerRangeBuffStoresDamageNegated | Stores %s%% of the damage caused by this skill (max. %s per target). | 1 skill |
 | 66 | 11 | VulcanoElementBuffSkillsIncreased | The fiery skills of the volcano are increased by %s. | 1 card |
 | 74 | 11 | FrozenDebuffMovementLocked | Lost all body control. Other players can liberate you from the eternal ice. | 1 card |
 | 74 | 21 |  |  | 1 skill |

@@ -75,6 +75,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             });
             _service = World.UseReal<INpcCombatCatalog, NpcCombatCatalog>()
                 .UseReal<IPetSkillBarService, PetSkillBarService>()
+                .UseReal<IMateSkillCastService, MateSkillCastService>()
                 .Create<PetSkillService>();
 
             _pet = TestMates.Pet(_session.Character.CharacterId);

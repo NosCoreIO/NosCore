@@ -58,9 +58,6 @@ public sealed class DamageReflectionService(IBuffService buffService, IHeldEffec
             await buffService.RemoveEffectAsync(attacker, BCardEffect.SeSpecialistEndsOnDamageTaken);
         }
 
-        if (attacker is PlayerComponentBundle player)
-        {
-            await player.SendPacketAsync(player.GenerateStat());
-        }
+        await attacker.ShowOwnBarsAsync();
     }
 }

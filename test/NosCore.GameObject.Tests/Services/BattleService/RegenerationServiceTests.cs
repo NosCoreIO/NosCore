@@ -200,6 +200,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMateWhoseCardStopsRecoveryRegainsNothing()
+        {
+            Session.Character.MaxHp = 100_000;
+            var mate = SpawnMate();
+            World.Freeze<Mock<IBuffService>>().Setup(b => b.HasEffect(It.Is<IAliveEntity>(e => e is MateComponentBundle),
+                BCardEffect.TimeCircleSkillsDisableHpRecovery)).Returns(true);
+            World.Clock.Advance(Duration.FromSeconds(5));
+            await TickAsync();
+            await TickAfterAsync(2);
+
+            Assert.IsTrue(Session.Character.Hp > 1);
+            Assert.AreEqual(1, mate.Hp);
+        }
+
+        [TestMethod]
         public async Task ATeamMateRegainsAFlatAmountWhileItsOwnerRests()
         {
             Session.Character.IsSitting = true;

@@ -34,13 +34,12 @@ using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.UI;
-using NosCore.PathFinder.Interfaces;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.MateService
 {
-    public sealed class PartnerSpecialistService(IInventoryService inventoryService, IClock clock, IPartnerSkillCatalog partnerSkillCatalog, IBattleService battleService,
-            IHeuristic distanceCalculator, IPartnerSkillRankService partnerSkillRankService,
+    public sealed class PartnerSpecialistService(IInventoryService inventoryService, IClock clock, IPartnerSkillCatalog partnerSkillCatalog, IMateSkillCastService skillCast,
+            IPartnerSkillRankService partnerSkillRankService,
             IPartnerAgilityService partnerAgilityService, IRandomProvider random, TimeProvider time,
             IGameEventDispatcher gameEvents)
         : IPartnerSpecialistService, ISingletonService
@@ -65,8 +64,7 @@ namespace NosCore.GameObject.Services.MateService
             var skills = Skills(owner, partner);
             var index = skills.ToList().FindIndex(s => s?.CastId == slot);
             if (index < 0 || skills[index] is not { } skill
-                || !await MateSkillCast.CastAsync(owner, partner, skill, target, battleService, distanceCalculator,
-                    clock.GetCurrentInstant(), card.PartnerSkillRank(index)))
+                || !await skillCast.CastAsync(owner, partner, skill, target, card.PartnerSkillRank(index)))
             {
                 return false;
             }
@@ -91,12 +89,15 @@ namespace NosCore.GameObject.Services.MateService
                 }
 
                 partner.PendingResets[slot] = readyAt;
+                var left = (short)((readyAt - now).TotalMilliseconds / 100);
+                // A card can have made this cooldown longer than the skill's own.
+                var cooldown = Math.Max(skill.Cooldown, left);
                 await owner.SendPacketAsync(new PsrPacket
                 {
                     Type = CoolingDown,
                     SkillSlot = (byte)slot,
-                    Maximum = skill.Cooldown,
-                    Value = (short)Math.Max(0, skill.Cooldown - (int)((readyAt - now).TotalMilliseconds / 100)),
+                    Maximum = cooldown,
+                    Value = (short)(cooldown - left),
                 });
             }
         }

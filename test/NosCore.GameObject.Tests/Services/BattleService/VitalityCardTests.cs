@@ -99,8 +99,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [DataRow(BCardEffect.MaxHpmpMaximumHpDecreased, -30, 0)]
         [DataRow(BCardEffect.MaxHpmpMaximumMpIncreased, 0, 30)]
         [DataRow(BCardEffect.MaxHpmpMaximumMpDecreased, 0, -30)]
-        [DataRow(BCardEffect.MaxHpmpMaximumHpmpIncreased, 30, 30)]
-        [DataRow(BCardEffect.MaxHpmpMaximumHpmpDecreased, -30, -30)]
         public void AFlatCardMovesTheMaximaByItsValue(BCardEffect effect, int hpDelta, int mpDelta)
         {
             WearHatWith(Card(effect, 30));
@@ -120,6 +118,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [DataRow(BCardEffect.RecoveryMaxMpDecreased, 0, -10)]
         [DataRow(BCardEffect.NoDefeatAndNoDamageMaxHpIncreased, 10, 0)]
         [DataRow(BCardEffect.NoDefeatAndNoDamageMaxHpDecreased, -10, 0)]
+        [DataRow(BCardEffect.MaxHpmpMaximumHpmpIncreased, 10, 10)]
+        [DataRow(BCardEffect.MaxHpmpMaximumHpmpDecreased, -10, -10)]
         public void APercentCardScalesTheMaxima(BCardEffect effect, int hpPercent, int mpPercent)
         {
             WearHatWith(Card(effect, 10));
@@ -158,7 +158,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public void TheMaximaNeverDropBelowOne()
         {
-            WearHatWith(Card(BCardEffect.MaxHpmpMaximumHpmpDecreased, 1_000_000));
+            WearHatWith(Card(BCardEffect.MaxHpmpMaximumHpmpDecreased, 1_000));
 
             Assert.AreEqual(1, _session.Character.MaxHp);
             Assert.AreEqual(1, _session.Character.MaxMp);

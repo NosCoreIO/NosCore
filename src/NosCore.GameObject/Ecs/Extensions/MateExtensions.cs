@@ -112,9 +112,9 @@ namespace NosCore.GameObject.Ecs.Extensions
                 LightResistance = mate.NpcMonster.LightResistance,
                 DarkResistance = mate.NpcMonster.DarkResistance,
                 Hp = mate.CurrentHp,
-                MaxHp = mate.MaxHp,
+                MaxHp = mate.CurrentMaxHp,
                 Mp = mate.CurrentMp,
-                MaxMp = mate.MaxMp,
+                MaxMp = mate.CurrentMaxMp,
                 IsTeamMember = mate.IsTeamMember,
                 XpLoad = mate.XpLoad,
                 CanPickUp = mate.CanPickUp,
@@ -214,9 +214,9 @@ namespace NosCore.GameObject.Ecs.Extensions
                 LightResistance = mate.NpcMonster.LightResistance + gear.LightResistance,
                 DarkResistance = mate.NpcMonster.DarkResistance + gear.DarkResistance,
                 Hp = mate.CurrentHp,
-                HpMax = mate.MaxHp,
+                HpMax = mate.CurrentMaxHp,
                 Mp = mate.CurrentMp,
-                MpMax = mate.MaxMp,
+                MpMax = mate.CurrentMaxMp,
                 IsTeamMember = mate.IsTeamMember,
                 LevelXp = (int)mate.XpLoad,
                 Name = mate.WireName(),
@@ -282,8 +282,8 @@ namespace NosCore.GameObject.Ecs.Extensions
         {
             if (mate.Entity is { } entity)
             {
-                mate.Hp = entity.Hp;
-                mate.Mp = entity.Mp;
+                mate.Hp = Math.Min(entity.Hp, mate.MaxHp);
+                mate.Mp = Math.Min(entity.Mp, mate.MaxMp);
             }
         }
 
@@ -331,8 +331,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             }
 
             entity.Level = mate.Level;
-            entity.MaxHp = mate.MaxHp;
-            entity.MaxMp = mate.MaxMp;
+            (entity.MaxHp, entity.MaxMp) = MateVitalityService.MaximaOf(mate, entity.BuffState()?.Values ?? []);
             return entity;
         }
 
@@ -387,8 +386,8 @@ namespace NosCore.GameObject.Ecs.Extensions
                 Type = VisualType.Npc,
                 VisualId = mate.MateTransportId,
                 GroupOrder = (int)mate.MateType,
-                HpLeft = BarPercentages.PartyHp(mate.CurrentHp, mate.MaxHp),
-                MpLeft = BarPercentages.Mp(mate.CurrentMp, mate.MaxMp),
+                HpLeft = BarPercentages.PartyHp(mate.CurrentHp, mate.CurrentMaxHp),
+                MpLeft = BarPercentages.Mp(mate.CurrentMp, mate.CurrentMaxMp),
                 HpLoad = mate.CurrentHp,
                 MpLoad = mate.CurrentMp,
                 Race = 0,

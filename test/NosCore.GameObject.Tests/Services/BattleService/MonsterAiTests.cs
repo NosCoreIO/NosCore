@@ -1169,6 +1169,29 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ACardThatLengthensCooldownsSlowsAMonstersSkills()
+        {
+            var skill = new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, Cooldown = 10 };
+            var ai = AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = 425, Rate = 100 }]);
+            var monster = SpawnMonster(4, 1, m => { m.BasicCooldown = 1; m.BasicRange = 5; });
+            PlacePlayer(4, 2);
+            await _buffs.ApplyAsync(monster, new CardDto { CardId = 589, Duration = 600 }, [new BCardDto
+            {
+                CardId = 589, Type = BCardEffect.MoraleSkillCooldownIncreased.Type(),
+                SubType = BCardEffect.MoraleSkillCooldownIncreased.SubType(), FirstData = 50,
+            }], _session.Character);
+
+            await ai.TickAsync(monster);
+            World.Clock.Advance(Duration.FromMilliseconds(2800));
+            await ai.TickAsync(monster);
+            CastsSkill(425, Times.Once());
+
+            World.Clock.Advance(Duration.FromMilliseconds(400));
+            await ai.TickAsync(monster);
+            CastsSkill(425, Times.Exactly(2));
+        }
+
+        [TestMethod]
         public async Task ABasicAttackSkillReachesAsFarAsTheMonstersBasicRange()
         {
             var skill = new SkillDto { SkillVNum = 1231, CastId = 0, Range = 1, Cooldown = 30 };

@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                     EquipmentSlot = EquipmentType.Sp, ItemSubType = 4, Morph = 2333, PartnerSkillSet = SkillSet
                 }
             });
-            _specialists = World.Create<PartnerSpecialistService>();
+            _specialists = World.UseReal<IMateSkillCastService, MateSkillCastService>().Create<PartnerSpecialistService>();
         }
 
         [TestMethod]

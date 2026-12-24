@@ -32,7 +32,6 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
     : ISkillCastService
 {
     private const int ReagentsPerCast = 1;
-    private const int MaximumCooldownDecrease = 80;
 
     // The client counts a cooldown from its own press, so the next one arrives a little before it ends here.
     private static readonly Duration EarlyPress = Duration.FromMilliseconds(300);
@@ -60,8 +59,8 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
         }
 
         var decrease = Math.Clamp(lastingEffects.Of(character).Gear.MpConsumptionDecrease, 0, 100);
-        var percent = Percent(character, heldEffects.Of(character), BCardEffect.CastingManaForSkillsIncreased, BCardEffect.CastingManaForSkillsDecreased);
-        mpCost = (skill.Skill.MpCost + character.UpgradesOf(skill.Skill).Sum(u => u.MpCost)) * (100 - decrease) / 100 * Math.Max(0, 100 + percent) / 100;
+        mpCost = SkillCosts.Mp(character, heldEffects.Of(character),
+            (skill.Skill.MpCost + character.UpgradesOf(skill.Skill).Sum(u => u.MpCost)) * (100 - decrease) / 100);
         if (buffService.KeepsMp(character))
         {
             mpCost = 0;
@@ -157,18 +156,9 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
     public Duration CooldownOf(PlayerComponentBundle character, CharacterSkill skill) =>
         skill.CommittedCooldown ?? Cooldown(character, skill.Skill.Cooldown, skill.Skill.Type);
 
-    public Duration Cooldown(PlayerComponentBundle character, short cooldown, byte skillType)
-    {
-        var held = heldEffects.Of(character);
-        var percent = Percent(character, held, BCardEffect.MoraleSkillCooldownIncreased, BCardEffect.MoraleSkillCooldownDecreased);
-        if (DamageCalculator.KindOf(skillType, character.Class) == AttackKind.Magical)
-        {
-            percent += Percent(character, held, BCardEffect.AbsorbedSpiritMagicCooldownIncreased,
-                BCardEffect.AbsorbedSpiritMagicCooldownDecreased);
-        }
-
-        return Duration.FromMilliseconds(cooldown * 100L * (100 + Math.Max(-MaximumCooldownDecrease, percent)) / 100);
-    }
+    public Duration Cooldown(PlayerComponentBundle character, short cooldown, byte skillType) =>
+        Duration.FromMilliseconds(SkillCosts.Cooldown(character, heldEffects.Of(character), cooldown * 100,
+            DamageCalculator.KindOf(skillType, character.Class)));
 
     // Each cast with a weapon that takes ammunition spends one shot; an empty weapon first opens a box from the bag.
     private async Task ShootAsync(PlayerComponentBundle character, WearableInstance weapon)
@@ -235,9 +225,4 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
             .Sum(bCard => BattleStatsProvider.ScaleByLevel(bCard, character.Level));
         return random.RollsPercent(chance);
     }
-
-    private static int Percent(PlayerComponentBundle character, IReadOnlyList<BCardDto> held, BCardEffect increase, BCardEffect decrease) =>
-        held.Sum(bCard => bCard.Effect() == increase ? BattleStatsProvider.ScaleByLevel(bCard, character.Level)
-                : bCard.Effect() == decrease ? -BattleStatsProvider.ScaleByLevel(bCard, character.Level)
-                : 0);
 }

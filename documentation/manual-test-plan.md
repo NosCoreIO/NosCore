@@ -2494,7 +2494,7 @@ as card 0 carrying the bonus, and the next attack spends it.
 - [ ] Not verifiable yet: whether the value the live game shows for a charge matches the skill's
       flat bonus. A trace of a level 92 character shows a charge of 2724, far above any of these
 
-### Stored damage (Soulripper)
+### Stored damage (Soulripper, Iceberg Warning!)
 
 Soulripper (1649, specialist card 4583) puts aside 30% of what it does to each target, at most 3000
 a target, and leaves Concentrated Soul Force (860) on the caster for 20 seconds.
@@ -2503,6 +2503,11 @@ a target, and leaves Concentrated Soul Force (860) on the caster for 20 seconds.
       attack: it deals about 30% of the Soulripper hit more than usual (300 at the least), and the
       icon goes away. The attack after it is back to the usual damage
 - [ ] Use Soulripper, then walk through a portal: the icon is gone on the new map
+- [ ] Iceberg Warning! (1994, specialist card 8892) does the same with Ice Cold (4421) on the caster
+
+### Ancelloan's Apparition — BCard type 33 subtype 51
+
+- [ ] `$Buff 460`: maximum HP and MP go to four times what they were, and back when the card ends
 
 ### Skills that use up an item
 
@@ -4933,6 +4938,20 @@ Blessing of Water (card 1004, for the character) asks for 176, 581, 1446 and 261
 - [ ] Leave the Spire for any other map while Blessing of Water still runs: its icon goes away
 - [ ] Not verifiable yet: whether a blessing is renewed while you stay on a floor.
       The cards run 20 to 60 seconds and NosCore grants them each time a floor is entered
+
+### Cards on pets and partners
+
+Have a pet and a partner beside you. The Wild Keeper's Bear Spirit raises the maximum HP and MP of
+everyone it reaches by 10%.
+
+- [ ] Cast Bear Spirit: the maximum HP of the pet and of the partner goes up by 10%, in the bars beside
+      yours and in the pet window; it goes back when the card ends
+- [ ] Let a pet be poisoned: its bar beside yours goes down with each pulse, without a hit in between
+- [ ] A pet under a card that stops recovery (Heartache) no longer regains HP on its own while you rest
+- [ ] Give a partner a specialist card whose skill shortens cooldowns (Tiger Power): its other skills are
+      ready sooner, and the icons of the partner's bar count down that shorter time
+- [ ] Under a card that changes what skills cost, a pet's or partner's MP goes down by the changed amount
+- [ ] Put a card that lengthens cooldowns on a monster: it uses its skills less often
 
 ### NosMate trainers
 

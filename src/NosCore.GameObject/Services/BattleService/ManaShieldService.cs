@@ -36,11 +36,7 @@ public sealed class ManaShieldService(IHeldEffectService heldEffects, IGameEvent
         }
 
         target.Mp -= absorbed;
-        if (target is PlayerComponentBundle player)
-        {
-            await player.SendPacketAsync(player.GenerateStat());
-        }
-
+        await target.ShowOwnBarsAsync();
         if (target.Mp == 0)
         {
             await gameEvents.RaiseAsync(new MpDepletedEvent(target));

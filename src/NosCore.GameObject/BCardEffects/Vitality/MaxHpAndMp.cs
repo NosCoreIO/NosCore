@@ -8,14 +8,14 @@ using NosCore.Data.Enumerations.Buff;
 
 namespace NosCore.GameObject.BCardEffects.Vitality;
 
-// Subtype 51 moves both maxima together.
+// Subtype 51 moves both maxima together, by a percentage.
 [HandlesBCard(BCardEffect.MaxHpmpMaximumHpmpIncreased)]
 [HandlesBCard(BCardEffect.MaxHpmpMaximumHpmpDecreased, Reduces = true)]
 public sealed class MaxHpAndMp : IBCardVitalityEffect
 {
     public static void Apply(in BCardLineContext<VitalityTotals> context)
     {
-        context.Totals.Hp += context.Value;
-        context.Totals.Mp += context.Value;
+        context.Totals.HpPercent += context.Value;
+        context.Totals.MpPercent += context.Value;
     }
 }

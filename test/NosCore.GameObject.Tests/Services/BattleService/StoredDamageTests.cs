@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -29,6 +30,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
     public class StoredDamageTests
     {
         private const long StoringSkillId = 1649;
+        private const long OtherStoringSkillId = 1994;
         private const long AttackSkillId = 200;
         private const long DebuffSkillId = 230;
 
@@ -52,13 +54,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var skills = World.Freeze<Mock<ISkillResolver>>();
             skills.Setup(s => s.Resolve(It.IsAny<IAliveEntity>(), StoringSkillId))
                 .Returns(Skill(1649, Card(BCardEffect.FireCannoneerRangeBuffStoresDamage, 30, 3000)));
+            skills.Setup(s => s.Resolve(It.IsAny<IAliveEntity>(), OtherStoringSkillId))
+                .Returns(Skill(1994, Card(BCardEffect.FireCannoneerRangeBuffStoresDamageNegated, 30, 3000)));
             skills.Setup(s => s.Resolve(It.IsAny<IAliveEntity>(), AttackSkillId)).Returns(Skill(200));
             skills.Setup(s => s.Resolve(It.IsAny<IAliveEntity>(), DebuffSkillId)).Returns(Skill(230) with { Kind = SkillKind.Debuff });
             _active = [];
             _buffs = World.Freeze<Mock<IBuffService>>();
             _buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(() => _active);
-            _buffs.Setup(b => b.RemoveEffectAsync(It.IsAny<IAliveEntity>(), BCardEffect.BearSpiritNextSkillDamageFromStored))
-                .Callback(_active.Clear).Returns(Task.CompletedTask);
+            _buffs.Setup(b => b.RemoveEffectAsync(It.IsAny<IAliveEntity>(), It.IsAny<BCardEffect>()))
+                .Callback((IAliveEntity _, BCardEffect effect) => _active.RemoveAll(buff => buff.BCards.Any(card => card.Effect() == effect)))
+                .Returns(Task.CompletedTask);
         }
 
         private static SkillInfo Skill(short vnum, params BCardDto[] cards) =>
@@ -78,6 +83,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .AndAsync(TheCasterStoresDamage)
                 .WhenAsync(TheCasterUses_, AttackSkillId)
                 .Then(TheLastHitShouldCarry_, carried)
+                .And(TheCardShouldBeGone_, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task IcebergWarningStoresDamageForItsOwnCard()
+        {
+            await new Spec("The attack after Iceberg Warning carries what that skill stored and ends Ice Cold")
+                .Given(EveryHitDeals_, 2000)
+                .AndAsync(TheCasterUses_, OtherStoringSkillId)
+                .And(TheCasterGetsCard_With_, (short)4421, BCardEffect.BearSpiritNextSkillDamageFromStoredNegated)
+                .WhenAsync(TheCasterUses_, AttackSkillId)
+                .Then(TheLastHitShouldCarry_, 600)
                 .And(TheCardShouldBeGone_, true)
                 .ExecuteAsync();
         }
@@ -123,9 +141,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private async Task TheCasterStoresDamage()
         {
             await TheCasterUses_(StoringSkillId);
-            _active.Add(new BuffInstance(860, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,
-                [Card(BCardEffect.BearSpiritNextSkillDamageFromStored, 300, 30000)]));
+            TheCasterGetsCard_With_(860, BCardEffect.BearSpiritNextSkillDamageFromStored);
         }
+
+        private void TheCasterGetsCard_With_(short cardId, BCardEffect effect) => _active.Add(new BuffInstance(cardId, BuffType.Good,
+            null, Instant.MinValue, Instant.MaxValue, [Card(effect, 300, 30000)]));
 
         private async Task TheCasterUses_(long skillId) =>
             Assert.IsTrue(await World.Create<GameObject.Services.BattleService.BattleService>()
