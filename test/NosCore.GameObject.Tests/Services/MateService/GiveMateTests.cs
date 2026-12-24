@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Messaging;
 using NosCore.Algorithm.LoyaltyService;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -46,7 +47,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             World.Inject<INpcMonsterCatalog>(new NpcMonsterCatalog(monsters));
             Mates = new NosCore.GameObject.Services.MateService.MateService(World.MateDao, new NpcMonsterCatalog(monsters), new IdService<Mate>(1),
                 World.Create<MateStatsService>(), NullLogger<NosCore.GameObject.Services.MateService.MateService>.Instance,
-                TestLocalizers.Log, World.Create<PartnerSkillCatalog>(), new LoyaltyService());
+                TestLocalizers.Log, World.Create<PartnerSkillCatalog>(), new LoyaltyService(), World.Create<IGameEventDispatcher>());
         }
 
         private Task GiveAsync(short vnum, MateType type, byte level = 1) =>

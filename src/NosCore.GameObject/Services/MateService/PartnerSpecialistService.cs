@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -40,7 +41,8 @@ namespace NosCore.GameObject.Services.MateService
 {
     public sealed class PartnerSpecialistService(IInventoryService inventoryService, IClock clock, IPartnerSkillCatalog partnerSkillCatalog, IBattleService battleService,
             IHeuristic distanceCalculator, IPartnerSkillRankService partnerSkillRankService,
-            IPartnerAgilityService partnerAgilityService, IRandomProvider random, TimeProvider time)
+            IPartnerAgilityService partnerAgilityService, IRandomProvider random, TimeProvider time,
+            IGameEventDispatcher gameEvents)
         : IPartnerSpecialistService, ISingletonService
     {
         private const short CooldownSeconds = 30;
@@ -146,6 +148,7 @@ namespace NosCore.GameObject.Services.MateService
 
             partner.SpecialistMorph = specialist.Item.Morph;
             partner.SpecialistName = specialist.Item.PartnerSpecialistName;
+            partner.SpecialistSpeed = specialist.Item.Speed;
             entity.Morph = partner.Morph;
             await RefreshAsync(owner, partner, entity);
             await owner.SendPartyPanelAsync();
@@ -169,6 +172,7 @@ namespace NosCore.GameObject.Services.MateService
 
             partner.SpecialistMorph = null;
             partner.SpecialistName = 0;
+            partner.SpecialistSpeed = 0;
             var cooldownEndsAt = clock.GetCurrentInstant() + Duration.FromSeconds(CooldownSeconds);
             partner.SpecialistCooldownEndsAt = cooldownEndsAt;
             await owner.SendPacketAsync(new DpskiPacket());
@@ -201,7 +205,7 @@ namespace NosCore.GameObject.Services.MateService
         private async Task RefreshAsync(PlayerComponentBundle owner, Mate partner, MateComponentBundle entity)
         {
             var partnerSkills = Skills(owner, partner);
-            await owner.SendPacketAsync(partner.GenerateCond());
+            await partner.RefreshMovementAsync(gameEvents);
             await SendAsync(owner, entity.GenerateCMode());
             await owner.SendPacketAsync(partner.GenerateScn(owner.Inventory, partnerSkillCatalog));
             if (partner.SpecialistMorph != null)

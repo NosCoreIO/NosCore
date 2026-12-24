@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -327,6 +329,20 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             await RunAsync(2, home);
 
             Assert.IsTrue(home.IsTeamMember);
+        }
+
+        [TestMethod]
+        public async Task AMateStandingInTheMinilandHasItsSpeedWorkedOutWhenItJoins()
+        {
+            InOwnMiniland();
+            var events = World.Freeze<Mock<IGameEventDispatcher>>();
+            _handler = World.Create<PetManagementHandler>();
+            var home = Add(TestMates.Partner(_session.Character.CharacterId, false));
+            await home.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+
+            await RunAsync(2, home);
+
+            events.Verify(e => e.RaiseAsync(It.Is<MovementConditionChangedEvent>(m => m.Target.VisualId == home.MateTransportId)), Times.Once);
         }
     }
 }

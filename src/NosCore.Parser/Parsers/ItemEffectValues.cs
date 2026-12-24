@@ -22,6 +22,9 @@ namespace NosCore.Parser.Parsers
 
         public const int SpecialistMedalPoints = 30_000;
 
+        // Only the skins' descriptions give it; every one of them says the same.
+        public const byte PartnerSkinSpeed = 2;
+
         public static readonly IReadOnlyDictionary<short, int> ByVNum = new Dictionary<short, int>
             {
                 [5838] = 10,

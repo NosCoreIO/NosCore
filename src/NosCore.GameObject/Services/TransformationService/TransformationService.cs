@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.GroupService;
@@ -47,7 +48,7 @@ namespace NosCore.GameObject.Services.TransformationService
             BattleService.IVitalityService vitalityService,
             MateService.IPartnerSkillCatalog partnerSkillCatalog,
             SpecialistGaugeService.ISpecialistGaugeService specialistGaugeService,
-            BattleService.ISunWolfService sunWolves, TimeProvider time)
+            BattleService.ISunWolfService sunWolves, TimeProvider time, IGameEventDispatcher gameEvents)
         : ITransformationService
     {
         private const int SideEffectSeconds = 10;
@@ -296,7 +297,10 @@ namespace NosCore.GameObject.Services.TransformationService
 
             // Without a fresh party list the client keeps the returned mates marked as away.
             await character.SendPartyPanelAsync();
-            await session.SendPacketsAsync(team.Select(m => m.GenerateCond()));
+            foreach (var mate in team)
+            {
+                await mate.RefreshMovementAsync(gameEvents);
+            }
         }
     }
 }

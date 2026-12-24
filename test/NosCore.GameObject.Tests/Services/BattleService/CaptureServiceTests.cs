@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Messaging.Events;
 using NosCore.Algorithm.LoyaltyService;
 using System.Collections.Generic;
 using NosCore.Algorithm.CaptureRateService;
@@ -78,11 +79,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             _random = new Mock<IRandomProvider>();
             _random.Setup(r => r.Next(0, 100)).Returns(0);
+            World.UseRealHandlersOf<MovementConditionChangedEvent>();
             _mateService = new MateServiceImpl(World.MateDao, new NpcMonsterCatalog(new List<NpcMonsterDto> { creature }),
                 new IdService<Mate>(2000000), World.Create<MateStatsService>(), NullLogger<MateServiceImpl>.Instance, TestLocalizers.Log,
-                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService());
+                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService(), World.Create<IGameEventDispatcher>());
             _service = new CaptureService(_mateService,
-                new Mock<IGameEventDispatcher>().Object, World.Clock, _random.Object,
+                World.Create<IGameEventDispatcher>(), World.Clock, _random.Object,
                 World.DistanceCalculator,
                 World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService(), new LoyaltyService());
 

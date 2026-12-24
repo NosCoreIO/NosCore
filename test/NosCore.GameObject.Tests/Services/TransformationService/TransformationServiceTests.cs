@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Algorithm.SpeedService;
@@ -94,7 +95,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
                 Vitality.Object, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
                 World.Create<GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService>(),
-                World.Create<NosCore.GameObject.Services.BattleService.SunWolfService>(), World.Clock);
+                World.Create<NosCore.GameObject.Services.BattleService.SunWolfService>(), World.Clock, World.Create<IGameEventDispatcher>());
         }
 
         [TestMethod]

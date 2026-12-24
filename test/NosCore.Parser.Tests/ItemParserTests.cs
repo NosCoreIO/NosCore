@@ -679,6 +679,7 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(ItemEffectType.ApplySkinPartner, skin.Effect);
             Assert.AreEqual(317, skin.EffectValue);
             Assert.AreEqual((short)1100, skin.Morph);
+            Assert.AreEqual((byte)2, skin.Speed);
         }
 
         [TestMethod]

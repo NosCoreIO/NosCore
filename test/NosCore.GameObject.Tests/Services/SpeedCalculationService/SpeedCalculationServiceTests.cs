@@ -4,6 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using System.Collections.Generic;
@@ -316,6 +319,31 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
             });
             var speed = SpeedCalculationService.CalculateSpeed(charMock.Object);
             Assert.AreEqual(50, speed);
+        }
+
+        [TestMethod]
+        [DataRow((byte)3, (short)0, 12, DisplayName = "transformed")]
+        [DataRow((byte)0, (short)1100, 11, DisplayName = "in a skin")]
+        [DataRow((byte)3, (short)1100, 14, DisplayName = "transformed over a skin")]
+        [DataRow((byte)0, (short)1199, 9, DisplayName = "in a skin of another partner")]
+        public async Task APartnersCardAndSkinAddTheirSpeed(byte cardSpeed, short skin, int expected)
+        {
+            World.Inject<IItemCatalog>(new ItemCatalog(
+            [
+                new Item { VNum = 1103, ItemType = ItemType.Special, Effect = ItemEffectType.ApplySkinPartner, EffectValue = 317, Morph = 1100, Speed = 2 },
+                new Item { VNum = 1141, ItemType = ItemType.Special, Effect = ItemEffectType.ApplySkinPartner, EffectValue = 318, Morph = 1199, Speed = 2 }
+            ]));
+            var character = (await World.CreateSessionAsync()).Character;
+            var partner = TestMates.Partner(character.CharacterId);
+            partner.NpcMonster.Speed = 9;
+            partner.SpecialistSpeed = cardSpeed;
+            partner.Skin = skin;
+            await partner.SpawnAsync(character, character.MapInstance, 5, 5, World.Create<GameObject.Services.MateService.PartnerSkillCatalog>());
+
+            var speed = World.Create<GameObject.Services.SpeedCalculationService.SpeedCalculationService>()
+                .CalculateSpeed(partner.Entity.NotNull());
+
+            Assert.AreEqual((byte)expected, speed);
         }
     }
 }

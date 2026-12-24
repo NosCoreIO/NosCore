@@ -94,6 +94,45 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         }
 
         [TestMethod]
+        public async Task AMatesSpeedIsRecalculatedAndSentToItsOwner()
+        {
+            _speed.Setup(s => s.CalculateSpeed(It.IsAny<INonPlayableEntity>())).Returns(11);
+
+            await World.Create<MovementConditionHandler>().Handle(new MovementConditionChangedEvent(Pet));
+
+            Assert.AreEqual(11, Pet.Speed);
+            var cond = _session.LastPackets.OfType<CondPacket>().Single();
+            Assert.AreEqual(VisualType.Npc, cond.VisualType);
+            Assert.AreEqual(_pet.MateTransportId, cond.VisualId);
+            Assert.AreEqual(11, cond.Speed);
+            Assert.IsFalse(cond.NoMove);
+            Assert.IsFalse(cond.NoAttack);
+        }
+
+        [TestMethod]
+        public async Task AStunnedMatesOwnerIsToldItCannotMoveOrStrike()
+        {
+            _buffs.Setup(b => b.HasEffect(Pet, BCardEffect.MoveMovementImpossible)).Returns(true);
+            _buffs.Setup(b => b.HasEffect(Pet, BCardEffect.SpecialAttackNoAttack)).Returns(true);
+
+            await World.Create<MovementConditionHandler>().Handle(new MovementConditionChangedEvent(Pet));
+
+            var cond = _session.LastPackets.OfType<CondPacket>().Single();
+            Assert.IsTrue(cond.NoMove);
+            Assert.IsTrue(cond.NoAttack);
+        }
+
+        [TestMethod]
+        public async Task AMateLeftInTheMinilandIsRecalculatedWithoutAnyPacket()
+        {
+            _pet.IsTeamMember = false;
+
+            await World.Create<MovementConditionHandler>().Handle(new MovementConditionChangedEvent(Pet));
+
+            Assert.IsFalse(_session.LastPackets.OfType<CondPacket>().Any());
+        }
+
+        [TestMethod]
         public async Task AMonstersSpeedIsRecalculatedWithoutAnyPacket()
         {
             _speed.Setup(s => s.CalculateSpeed(It.IsAny<INonPlayableEntity>())).Returns(3);

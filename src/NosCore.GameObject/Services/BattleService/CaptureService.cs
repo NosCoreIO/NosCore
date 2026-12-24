@@ -191,7 +191,7 @@ namespace NosCore.GameObject.Services.BattleService
             await ShowCaughtAsync(owner, monster, caughtAt);
             if (mate.IsTeamMember)
             {
-                await owner.SendPacketAsync(mate.GenerateCond());
+                await mate.RefreshMovementAsync(gameEvents);
             }
 
             return true;

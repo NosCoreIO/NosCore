@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Messaging;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -27,7 +28,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     [UsedImplicitly]
     public sealed class PetManagementHandler(IMinilandService minilandService, IClock clock,
             IPartnerSpecialistService partnerSpecialistService, IPetSkillBarService petSkillBarService,
-            IMateBlessingService mateBlessingService, IPartnerSkillCatalog partnerSkillCatalog) : INrunEventHandler
+            IMateBlessingService mateBlessingService, IPartnerSkillCatalog partnerSkillCatalog,
+            IGameEventDispatcher gameEvents) : INrunEventHandler
     {
         private const int BarDuration = 3000;
 
@@ -162,15 +164,19 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
         private async Task JoinAsync(PlayerComponentBundle character, Services.MateService.Mate mate)
         {
-            if (!mate.TryJoin() || mate.Entity != null)
+            if (!mate.TryJoin())
             {
                 return;
             }
 
-            var mapInstance = character.MapInstance;
-            var (x, y) = MatePlacement.Beside(character, mapInstance.Map, mate);
-            await mate.SpawnAsync(character, mapInstance, x, y, partnerSkillCatalog);
-            await character.SendPacketAsync(mate.GenerateCond());
+            if (mate.Entity == null)
+            {
+                var mapInstance = character.MapInstance;
+                var (x, y) = MatePlacement.Beside(character, mapInstance.Map, mate);
+                await mate.SpawnAsync(character, mapInstance, x, y, partnerSkillCatalog);
+            }
+
+            await mate.RefreshMovementAsync(gameEvents);
         }
 
         // A mate that stays behind keeps the square it stood on as its Miniland spot; one leaving

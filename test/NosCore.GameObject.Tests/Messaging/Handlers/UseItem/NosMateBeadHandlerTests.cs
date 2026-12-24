@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Messaging;
 using NosCore.Algorithm.LoyaltyService;
 using NosCore.GameObject.Mapping;
 using System;
@@ -60,7 +61,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             World.Inject(monsters);
             World.Inject<IMateService>(new MateService(World.MateDao, new NpcMonsterCatalog(monsters), new IdService<Mate>(1),
                 World.Create<MateStatsService>(), NullLogger<MateService>.Instance,
-                TestLocalizers.Log, World.Create<PartnerSkillCatalog>(), new LoyaltyService()));
+                TestLocalizers.Log, World.Create<PartnerSkillCatalog>(), new LoyaltyService(), World.Create<IGameEventDispatcher>()));
             _handler = World.Create<NosMateBeadHandler>();
         }
 

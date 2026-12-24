@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
@@ -396,17 +398,11 @@ namespace NosCore.GameObject.Ecs.Extensions
             };
         }
 
-        public static CondPacket GenerateCond(this Mate mate)
-        {
-            return new CondPacket
-            {
-                VisualType = VisualType.Npc,
-                VisualId = mate.MateTransportId,
-                NoAttack = false,
-                NoMove = false,
-                Speed = mate.NpcMonster.Speed
-            };
-        }
+        // Works out the mate's speed again and tells its owner whether it can move and strike.
+        public static Task RefreshMovementAsync(this Mate mate, IGameEventDispatcher gameEvents) =>
+            mate.Entity is { } entity
+                ? gameEvents.RaiseAsync(new MovementConditionChangedEvent(entity))
+                : Task.CompletedTask;
 
         private static string WireName(this Mate mate) => string.IsNullOrEmpty(mate.Name) ? NoNameGiven : mate.Name;
 

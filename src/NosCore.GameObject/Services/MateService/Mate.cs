@@ -34,6 +34,9 @@ namespace NosCore.GameObject.Services.MateService
         /// <summary>The worn card's name, shown above the partner while it is transformed.</summary>
         public Game18NConstString SpecialistName { get; set; }
 
+        /// <summary>What the worn card adds to the partner's speed while it is transformed.</summary>
+        public byte SpecialistSpeed { get; set; }
+
         public short Morph => SpecialistMorph ?? (Skin != 0 ? Skin : (short)-1);
 
         public NoscorePocketType? EquipmentPocket =>

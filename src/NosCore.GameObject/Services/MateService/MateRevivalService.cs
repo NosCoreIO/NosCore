@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -42,6 +43,7 @@ namespace NosCore.GameObject.Services.MateService
         IPetSkillBarService petSkillBarService,
         IMateBlessingService mateBlessingService,
         IRandomProvider random,
+        IGameEventDispatcher gameEvents,
         ILogger<MateRevivalService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IMateRevivalService, ISingletonService
     {
         public static readonly Duration ReviveDelay = Duration.FromMinutes(3);
@@ -125,7 +127,7 @@ namespace NosCore.GameObject.Services.MateService
             {
                 await mate.DespawnAsync(mapInstance);
                 await mate.SpawnAsync(owner, mapInstance, mateX, mateY, partnerSkillCatalog);
-                await owner.SendPacketAsync(mate.GenerateCond());
+                await mate.RefreshMovementAsync(gameEvents);
             }
 
             await petSkillBarService.RefreshAsync(owner);
@@ -140,7 +142,7 @@ namespace NosCore.GameObject.Services.MateService
 
             var (x, y) = MatePlacement.Beside(owner, mapInstance.Map, mate);
             await mate.SpawnAsync(owner, mapInstance, x, y, partnerSkillCatalog);
-            await owner.SendPacketAsync(mate.GenerateCond());
+            await mate.RefreshMovementAsync(gameEvents);
             await owner.SendPacketAsync(mate.GeneratePst());
             await petSkillBarService.RefreshAsync(owner);
             await mateBlessingService.BlessAsync(owner);
@@ -171,7 +173,7 @@ namespace NosCore.GameObject.Services.MateService
             {
                 var (x, y) = MatePlacement.Beside(owner, mapInstance.Map, mate);
                 await mate.SpawnAsync(owner, mapInstance, x, y, partnerSkillCatalog);
-                await owner.SendPacketAsync(mate.GenerateCond());
+                await mate.RefreshMovementAsync(gameEvents);
             }
 
             await owner.SendPacketAsync(mate.GeneratePst());
