@@ -89,18 +89,18 @@ public class TimeSpace13 : TimeSpaceScript
             .OnDialogClosed(6073, r => r
                 .Spawn(
                     Monster(57).At(22, 14),
-                    Monster(57).At(10, 9).OnDeath(r => r
-                        .Spawn(
-                            Monster(57).At(10, 19).OnDeath(r => r.Spawn(Monster(58).At(20, 15))),
-                            Monster(57).At(14, 8).OnDeath(r => r.Spawn(Monster(58).At(9, 16))))),
+                    Monster(57).At(10, 9),
                     Monster(57).At(8, 13))
                 .Objective(LanguageKey.TIMESPACE_GOAL_SAVE_BOB))
+            .OnKills(2, r => r.Spawn(Monster(57).At(10, 19), Monster(57).At(14, 8)))
+            .OnKills(4, r => r.Spawn(Monster(58).At(9, 16)))
+            .OnKills(5, r => r.Spawn(Monster(58).At(20, 15)))
             .OnCleared(r => r
                 .Say(Game18NConstString.QuickMissionComplete)
                 .CompleteKillAll()
                 .Say(Game18NConstString.NewGoal)
-                .Dialog(6074)
-                .Succeed());
+                .Dialog(6074))
+            .OnDialogClosed(6074, r => r.Succeed());
     }
 }
 

@@ -31,7 +31,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
     public partial class ScriptedInstanceRun
     {
         private static readonly Duration ProtectedNpcFailDelay = Duration.FromMilliseconds(1500);
-        private const int EscortReach = 4;
+        private const int EscortReach = 5;
         private const int EscortJoinedEffect = 5004;
         private const byte EscortJoinedAction = 3;
 
@@ -131,7 +131,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             foreach (var (room, npcId) in _escorts)
             {
-                if (room.GetNpcById(npcId) is not { IsAlive: true, LeaderId: 0 } escort)
+                if (room.GetNpcById(npcId) is not { IsAlive: true, LeaderId: 0 } escort
+                    || _aggroService.Current(escort).HasTarget)
                 {
                     continue;
                 }

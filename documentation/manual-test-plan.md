@@ -6894,8 +6894,10 @@ on the mission map.
 A script marks an NPC as an escort with `new NpcSpawn(vnum, spot, IsEscort: true)`; Guards in
 Danger (`timespace-20`) does it for the five guards (vnum 320) of its last room.
 
-- [ ] An escort stands still until you walk within four cells of it; within about a second a
-      sparkle plays on it and it joins you
+- [ ] An escort stands still until you walk within five cells of it; within about a second a
+      sparkle plays on it and it joins you. While it fights it stays, and joins once the fight is over
+- [ ] The NPC to keep alive in `timespace-10` (vnum 317), `timespace-12` (337) and `timespace-14` (332), and
+      the second companion of `timespace-15` (337), join you this way and follow you to the last room
 - [ ] Once joined, it walks behind you as your pet and partner do, and keeps following when
       you walk across the room
 - [ ] A second player in the room sees the escort move with you
@@ -7106,8 +7108,10 @@ test stone at it and drop `MaxHp` of monsters 26, 30 and 31.
       one appears when the first falls in the last room) only the last Imp does it
 - [ ] In `timespace-11`, the third room shows a red five-minute clock and brings a wave of
       monsters every 30 seconds; when the clock runs out the monsters leave and both portals open
-- [ ] In `timespace-09` and `timespace-13`, killing the last room's monsters ends the run with
-      Mission Clear without an exit portal
+- [ ] In `timespace-09`, `timespace-13` and `timespace-29`, killing the last room's monsters opens a talk;
+      closing it ends the run with Mission Clear, without an exit portal
+- [ ] In the last room of `timespace-13`, the second kill brings two more monsters, the fourth and the fifth
+      one more each, whichever monsters you kill first
 - [ ] In `timespace-16`, using the seal in the last room starts a red one-minute clock with waves of
       monsters; when it runs out the monsters leave and the exit opens
 - [ ] In `timespace-14`, the mine room shows a red ten-minute clock and "The enemies are getting

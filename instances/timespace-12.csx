@@ -55,7 +55,7 @@ public class TimeSpace12 : TimeSpaceScript
             Npc(320).At(9, 20),
             Npc(322).At(12, 17),
             Npc(322).At(10, 15),
-            Npc(337).At(10, 14).Protected(),
+            Npc(337).At(10, 14).Protected().Escort(),
             Npc(320).At(10, 11),
             Npc(322).At(8, 23),
             Npc(322).At(8, 19));
