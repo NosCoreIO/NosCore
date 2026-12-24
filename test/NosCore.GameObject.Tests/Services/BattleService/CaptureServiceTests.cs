@@ -498,5 +498,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsNull(Caught);
             Assert.AreEqual(Game18NConstString.CaptureTooMuchLife, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
         }
+
+        [TestMethod]
+        public async Task ADisgracedPlayerCannotCapture()
+        {
+            _session.Character.Dignity = -401;
+
+            await Catching();
+
+            Assert.IsNull(Caught);
+            Assert.IsTrue(_monster.IsAlive);
+            Assert.AreEqual(Game18NConstString.DignityTooLowToCapture, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+            Assert.IsTrue(_session.LastPackets.OfType<CancelPacket>().Any(), "a refused cast must release the client");
+        }
+
+        [TestMethod]
+        public async Task APlayerOneTierAboveStillCaptures()
+        {
+            _session.Character.Dignity = -400;
+
+            await Catching();
+
+            Assert.IsNotNull(Caught);
+        }
     }
 }

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Messaging;
 using NosCore.Algorithm.LevelRequirementService;
 using NosCore.Algorithm.ReputationService;
 using System.Threading.Tasks;
@@ -42,7 +43,7 @@ namespace NosCore.GameObject.Messaging.Handlers.PlayerFell
         IDignityService dignityService, IEquipmentStatsService equipmentStatsService,
         IPlayerRevivalService playerRevivalService, IPenaltyService penaltyService,
         IReputationService reputationService, ILevelRequirementService levelRequirementService,
-        ISessionRegistry sessionRegistry)
+        ISessionRegistry sessionRegistry, IGameEventDispatcher gameEvents)
     {
         private const int DeathEffect = 4269;
 
@@ -63,7 +64,7 @@ namespace NosCore.GameObject.Messaging.Handlers.PlayerFell
             }
             else
             {
-                await player.LoseDignityAsync(dignityService, player.DeathDignityPenalty(dignityService, equipmentStatsService));
+                await player.LoseDignityAsync(dignityService, gameEvents, player.DeathDignityPenalty(dignityService, equipmentStatsService));
             }
 
             if (killer is { } winner)

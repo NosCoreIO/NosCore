@@ -1364,6 +1364,15 @@ Two players in the arena, each with a pet and a partner out.
 - [ ] Stand on the merchants' platform, or on a map without PvP: neither side's mates can strike the other
 - [ ] In Act 4, select a player of your own faction: your mates leave them alone
 
+### Dignity and NosMates
+
+- [ ] With a dignity of -401 or lower, cast Capture on a weak chicken: "You can not capture because your dignity level is
+      low." and nothing is caught; at -400 the capture is tried as usual
+- [ ] With a dignity of -801 or lower, tell a pet in your Miniland to join you: "You cannot bring any NosMates because your
+      dignity is too low." and it stays; summoning one from outside is refused with the same line
+- [ ] With a dignity of -790 and a pet and a partner out, die to a monster: the same line shows and both are gone from the
+      team panel; they stand in your Miniland
+
 ### Guardian angels on a knocked-out pet or partner
 
 - [ ] Hold a pet Guardian Angel (2089) with a pet in the team and let a monster knock the pet out: it

@@ -301,5 +301,32 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             Assert.IsFalse(foreign.IsTeamMember);
             Assert.AreEqual(0, _session.LastPackets.Count);
         }
+
+        [TestMethod]
+        [DataRow((short)2, DisplayName = "joining")]
+        [DataRow((short)7, DisplayName = "summoning")]
+        public async Task ADisgracedPlayerCannotBringAMate(short action)
+        {
+            _session.Character.Dignity = -801;
+            var home = Add(TestMates.Pet(_session.Character.CharacterId, false));
+
+            await RunAsync(action, home);
+
+            Assert.IsFalse(home.IsTeamMember);
+            Assert.AreEqual(Game18NConstString.DignityTooLawForNosmate,
+                _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+            Assert.IsFalse(_session.LastPackets.OfType<DelayPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task APlayerOneTierAboveStillBringsAMate()
+        {
+            _session.Character.Dignity = -800;
+            var home = Add(TestMates.Pet(_session.Character.CharacterId, false));
+
+            await RunAsync(2, home);
+
+            Assert.IsTrue(home.IsTeamMember);
+        }
     }
 }
