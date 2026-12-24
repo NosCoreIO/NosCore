@@ -213,7 +213,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task ATargetThatLeavesTheMapDuringTheCastEndsItForTheCaster()
+        public async Task ATargetThatLeavesTheMapDuringTheCastWastesIt()
         {
             var session = await World.CreateSessionAsync();
             IAliveEntity origin = session.Character;
@@ -224,10 +224,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Returns(Task.CompletedTask);
             session.LastPackets.Clear();
 
-            Assert.IsFalse(await _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
+            Assert.IsTrue(await _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
 
-            PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelAutoAttack, TargetId = 1 },
-                session.LastPackets.OfType<CancelPacket>().Single());
+            Assert.IsFalse(session.LastPackets.OfType<CancelPacket>().Any());
+            AssertWasted(session.Character.MapInstance.LastPackets.OfType<SuPacket>().Single(), origin);
             _hitQueue.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Never);
         }
 
@@ -369,17 +369,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task ACastWhoseTargetDiesMeanwhileLandsNothing()
+        public async Task ACastWhoseTargetDiesMeanwhileIsWasted()
         {
-            var origin = await PlayerAsync(100);
+            var session = await World.CreateSessionAsync();
+            IAliveEntity origin = session.Character;
             var target = Monster(100);
             SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { CastTime = 10 });
             _castDelay.Setup(d => d.WaitAsync(It.IsAny<NodaTime.Duration>()))
                 .Callback(() => Kill(target))
                 .Returns(Task.CompletedTask);
+            session.LastPackets.Clear();
 
-            Assert.IsFalse(await _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
+            Assert.IsTrue(await _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
+            AssertWasted(session.Character.MapInstance.LastPackets.OfType<SuPacket>().Single(), origin);
+            Assert.IsTrue(session.Character.PendingResets.ContainsKey(1));
             _hitQueue.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Never);
+        }
+
+        private static void AssertWasted(SuPacket packet, IAliveEntity origin)
+        {
+            Assert.AreEqual((origin.VisualType, origin.VisualId), (packet.TargetVisualType, packet.TargetId));
+            Assert.AreEqual((SuPacketHitMode.OutOfRange, 0u, true), (packet.HitMode, packet.Damage, packet.TargetIsAlive));
         }
 
         [TestMethod]

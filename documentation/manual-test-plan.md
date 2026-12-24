@@ -1889,7 +1889,8 @@ A skill's cast time (Skill.dat, tenths of a second) is waited out on the server,
 - [ ] Cast Slingshot (203, 1 s) at a monster: a cast bar and charging effect appear over the
       character, and the damage lands about a second later, not at once
 - [ ] A second character next to you sees the same wind-up
-- [ ] Kill the target with another character during the wind-up: the cast ends without a hit
+- [ ] Kill the target with another character during the wind-up: the cast still plays and hits nobody, not even
+      monsters beside the target, the MP is spent and the skill goes on cooldown
 - [ ] A monster with a cast-time skill stops chasing while it winds up, then resumes
 - [ ] A monster's cast time counts fifths of a second, less one: Lord Draco's breath (1223, cast time
       10) lands 1.8 seconds after its `ct`, a fireball's blast (1231, cast time 15) 2.8 seconds after

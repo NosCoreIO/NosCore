@@ -81,14 +81,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task ACastWhoseTargetDiesDuringTheWindUpOnlyEndsTheCast()
+        public async Task ACastWhoseTargetDiesDuringTheWindUpIsSpentOnNobody()
         {
-            await new Spec("A cast whose monster dies before the wind-up ends is refused with a cast cancel")
+            await new Spec("A cast whose monster dies before the wind-up ends goes through without a cancel")
                 .Given(TheSkillHasACastTime)
                 .And(TheMonsterDiesDuringTheWindUp)
                 .WhenAsync(TheCasterCasts)
-                .Then(TheCastShouldBeRefused)
-                .And(TheCancelShouldBe_, CancelPacketType.CancelCast)
+                .Then(TheCastShouldBeAccepted_, true)
+                .And(NoCancelShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -286,6 +286,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void TheCannotUseSkillHereLineShouldBeSent() =>
             PacketAssert.AreEqual(_caster.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CannotSkillHere),
                 _caster.LastPackets.OfType<SayiPacket>().Single());
+
+        private void NoCancelShouldBeSent() => Assert.IsFalse(_caster.LastPackets.OfType<CancelPacket>().Any());
 
         private void TheCancelShouldBe_(CancelPacketType type) =>
             PacketAssert.AreEqual(new CancelPacket { Type = type, TargetId = CastId },
