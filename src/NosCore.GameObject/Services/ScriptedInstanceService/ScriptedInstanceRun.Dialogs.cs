@@ -60,17 +60,19 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
 
             var closedRoom = _rooms[closed.Room];
-            _pending.Add(() => OnRoom(closedRoom, () =>
+            _pending.Add(() => OnRoom(closedRoom, async () =>
             {
                 foreach (var monster in closedRoom.EnumerateMonsters())
                 {
-                    if (monster.Dialog == closed.Dialog)
+                    if (monster.Dialog != closed.Dialog)
                     {
-                        monster.Dialog = null;
+                        continue;
                     }
-                }
 
-                return Task.CompletedTask;
+                    // A client only attacks a monster whose last appearance carried no talk.
+                    monster.Dialog = null;
+                    await closedRoom.SendPacketAsync(monster.GenerateIn());
+                }
             }));
 
             if (_openDialogs.Count == 0)
@@ -127,10 +129,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public void Dialog(int room, int dialog) => Do(new DialogVerb(room, dialog));
 
+        internal bool IsDialogClosed(int room, int dialog) => _closedDialogs.Contains((room, dialog));
+
         // The room's talk stays open until someone closes it, unless it was closed before.
         internal void HoldRoomDialog(int room, int dialog)
         {
-            if (!_closedDialogs.Contains((room, dialog)))
+            if (!IsDialogClosed(room, dialog))
             {
                 _roomDialogs[room] = dialog;
             }

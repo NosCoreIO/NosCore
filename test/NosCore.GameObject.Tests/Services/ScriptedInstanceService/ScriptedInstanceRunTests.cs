@@ -1631,7 +1631,34 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             var monster = _first.EnumerateMonsters().Single();
             Assert.IsNull(monster.Dialog);
-            Assert.AreEqual((short)0, monster.GenerateIn().InNonPlayerSubPacket.NotNull().Dialog);
+            Assert.AreEqual((short)0, _first.LastPackets.OfType<InPacket>().Last().InNonPlayerSubPacket.NotNull().Dialog);
+        }
+
+        [TestMethod]
+        public async Task ATalkAlreadyClosedIsNotOpenedAgainNorCarriedByALaterMonsterAsync()
+        {
+            var session = await PlayerInFirstRoomAsync();
+            var run = Run(new Script
+            {
+                Enter = r =>
+                {
+                    r.Dialog(1, 6028);
+                    r.PlaceButton(1, 1, new Spot(2, 2), 1055, 1056);
+                },
+                Button = r =>
+                {
+                    r.Dialog(1, 6028);
+                    r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), Dialog: 6028));
+                }
+            });
+            await run.StartAsync();
+            await run.DialogClosedAsync(session.Character.CharacterId);
+            session.LastPackets.Clear();
+
+            await run.UseButtonAsync(_first.MapInstanceId, 1, 1);
+
+            Assert.IsNull(_first.EnumerateMonsters().Single().Dialog);
+            Assert.IsFalse(session.LastPackets.OfType<NpcReqPacket>().Any());
         }
 
         [TestMethod]

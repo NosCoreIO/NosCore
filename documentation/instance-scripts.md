@@ -132,7 +132,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `Target()` | One of those a `ClearedAfterTargets` locker counts |
 | `SummonsWithin(radius)` | How far from itself the monsters its own skills bring in may appear |
 | `Bonus()` | Flashes while alive and counts towards the combo |
-| `Talk(dialog)` | Clicking it opens that NPC dialog, until the room's own `Dialog(dialog)` is closed |
+| `Talk(dialog)` | Clicking it opens that NPC dialog and it can't be attacked, until the room's own `Dialog(dialog)` is closed |
 | `Says(line)` | A client line it speaks over its head as it appears; NPCs take it too |
 | `OnDeath(step)` | When this monster falls |
 | `OnHit(step)` | On each hit it survives |

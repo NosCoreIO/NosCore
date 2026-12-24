@@ -152,7 +152,7 @@ public class TimeSpace6 : TimeSpaceScript
                         Monster(55).At(21, 18).OnDeath(r => r.Spawn(
                             Monster(55).At(12, 9).OnDeath(r => r.Spawn(Monster(27).At(16, 19))))))))))
                 .Objective(LanguageKey.TIMESPACE_GOAL_WATCH_OUT_ENEMIES));
-        way.OnEnter(r => r.Say(LanguageKey.TIMESPACE_ROOM_WITH_A_WAY_OUT))
+        way.OnEnter(r => r.Dialog(6028).Say(LanguageKey.TIMESPACE_ROOM_WITH_A_WAY_OUT))
             .OnCleared(r => r
                 .OpenDoor(exit)
                 .Dialog(6029));
