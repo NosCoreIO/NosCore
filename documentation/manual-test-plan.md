@@ -4769,12 +4769,13 @@ and the items in the Etc bag.
       experience, the pet plays its eating effect, the yellow chat line "Your pet has eaten
       everything." shows, and the food is used up. A pet at 3000
       loyalty does not eat it; a partner does not either
-- [ ] Fight with the pet following you: now and then a monster's hit lowers its loyalty by a
-      few points (reopen the pet window to see it). When the pet is knocked out its loyalty drops
-      by 50. At 0 it no longer attacks, and "Your pet's loyalty has fallen to 0!" and "Feed your
-      pet or go to your Miniland." show
+- [ ] Fight with the pet following you: its loyalty goes down by 1 every 10 seconds (reopen the pet
+      window to see it) and stops about 10 seconds after the last blow. When the pet is knocked out
+      its loyalty drops by 50. At 0 it no longer attacks, "Your pet's loyalty has fallen to 0!" shows in
+      the middle of the screen, and the chat says it in red together with "Feed your pet or go to your
+      Miniland." A partner in the same fight loses nothing
 - [ ] With the pet at 0 loyalty, go to your Miniland and wait: its loyalty rises by 100 every
-      5 seconds, up to 3000. On any other map it does not
+      10 seconds, up to 3000. On any other map it does not
 - [ ] Special Pet Food (2187): "The pet can collect items from now on." and the pet window shows
       the pick-up ability; a second one on the same pet stays in the bag
 - [ ] From then on, while that pet is out, it plays its pick-up sparkle (effect 3007) about every

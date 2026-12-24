@@ -59,7 +59,7 @@ namespace NosCore.GameObject.Services.MateService
             : RevivesAt == null ? MateState.WithOwner
             : MateState.Recovering;
 
-        public Instant NextLoyaltyGainAt { get; set; }
+        public Instant NextLoyaltyChangeAt { get; set; }
 
         /// <summary>Set on load and on level-up, like <see cref="MaxMp"/> and <see cref="XpLoad"/>.</summary>
         public int MaxHp { get; set; }

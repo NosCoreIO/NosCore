@@ -12,8 +12,6 @@ namespace NosCore.GameObject.Services.MateService
 {
     public interface IMateLoyaltyService
     {
-        Task HitAsync(PlayerComponentBundle owner, Mate mate);
-
         Task KnockedOutAsync(PlayerComponentBundle owner, Mate mate);
 
         Task TickAsync(MapInstance mapInstance);
