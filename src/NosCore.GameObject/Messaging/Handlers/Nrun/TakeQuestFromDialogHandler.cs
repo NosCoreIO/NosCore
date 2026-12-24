@@ -46,7 +46,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         public async Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
             if (packet.Type is not { } questId || quests.GetQuest(questId) is not { } offered
-                || target is not NpcComponentBundle npc || !npcTalkButtons.Offers(npc, packet.Runner, questId))
+                || target is not NpcComponentBundle npc || !npcTalkButtons.Offers(session.Character, npc, packet.Runner, questId))
             {
                 return;
             }

@@ -91,15 +91,15 @@ namespace NosCore.Parser.Tests
         public void Cleanup() => _folder.Dispose();
 
         private string Buttons() => string.Join(" ", _buttons
-            .OrderBy(b => b.DialogId).ThenBy(b => b.NextDialogId).ThenBy(b => b.Runner).ThenBy(b => b.Argument)
-            .Select(b => b.NextDialogId is { } next ? $"{b.DialogId}>{next}" : $"{b.DialogId}:{(short?)b.Runner}:{b.Argument}"));
+            .OrderBy(b => b.DialogId).ThenBy(b => b.Runner).ThenBy(b => b.Argument)
+            .Select(b => $"{b.DialogId}:{(short?)b.Runner}:{b.Argument}"));
 
         [TestMethod]
-        public async Task EachDialogKeepsItsRunAndTalkButtonsOnce()
+        public async Task EachDialogKeepsItsRunButtonsOnceAndNoPageTurns()
         {
             await _parser.ParseAsync(_folder);
 
-            Assert.AreEqual("1:14:0 1>54 54:3002:0 54:3002:1 54:3006:4530 9700:201:0", Buttons());
+            Assert.AreEqual("1:14:0 54:3002:0 54:3002:1 54:3006:4530 9700:201:0", Buttons());
         }
 
         [TestMethod]

@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Services.ArenaService
         private async Task<bool> CanEnterAsync(ClientSession session, NpcComponentBundle npc, short type)
         {
             var character = session.Character;
-            if (!npcTalkButtons.Offers(npc, NrunRunnerType.GoToArena, type)
+            if (!npcTalkButtons.Offers(character, npc, NrunRunnerType.GoToArena, type)
                 || !character.MapInstance.Kind.IsOpenWorld
                 || FindArena(type) == null)
             {

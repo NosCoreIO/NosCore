@@ -12,7 +12,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace NosCore.Database.Entities
 {
-    // A button of an npctalk.dat dialog: it either runs an n_run or opens another dialog.
+    // A button of an npctalk.dat dialog that runs an n_run.
     [StaticMetaData(LoadedMessage = LogLanguageKey.NPC_TALK_BUTTONS_LOADED)]
     public class NpcTalkButton : IStaticEntity
     {
@@ -27,6 +27,7 @@ namespace NosCore.Database.Entities
 
         public short Argument { get; set; }
 
+        // Always empty: no button of a dialog opens another one.
         public short? NextDialogId { get; set; }
     }
 }

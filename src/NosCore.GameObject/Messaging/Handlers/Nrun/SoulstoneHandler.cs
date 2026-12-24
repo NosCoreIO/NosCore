@@ -31,7 +31,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
-            if (packet.Type is not { } mapId || target is not NpcComponentBundle npc || !npcTalkButtons.Offers(npc, packet.Runner, mapId)
+            if (packet.Type is not { } mapId || target is not NpcComponentBundle npc || !npcTalkButtons.Offers(session.Character, npc, packet.Runner, mapId)
                 || mapInstances.GetBaseMapById(mapId)?.Map.RandomWalkableCell(random, CellAttempts) is not { } cell)
             {
                 return Task.CompletedTask;

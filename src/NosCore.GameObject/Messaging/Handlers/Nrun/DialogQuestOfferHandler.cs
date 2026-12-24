@@ -45,7 +45,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             var character = session.Character;
             var runner = packet.Runner;
             var offers = quests.Where(q => q.OfferedBy == runner && character.HasDoneRequiredQuest(q)).ToList();
-            if (offers.Count == 0 || target is not NpcComponentBundle npc || !npcTalkButtons.Offers(npc, runner))
+            if (offers.Count == 0 || target is not NpcComponentBundle npc || !npcTalkButtons.Offers(character, npc, runner))
             {
                 return Task.CompletedTask;
             }

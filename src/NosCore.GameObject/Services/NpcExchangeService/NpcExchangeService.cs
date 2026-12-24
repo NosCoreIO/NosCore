@@ -33,7 +33,7 @@ namespace NosCore.GameObject.Services.NpcExchangeService
 
         public async Task ExchangeAsync(ClientSession session, NpcComponentBundle npc, NrunRunnerType runner)
         {
-            if (!npcTalkButtons.Offers(npc, runner))
+            if (!npcTalkButtons.Offers(session.Character, npc, runner))
             {
                 return;
             }

@@ -13,7 +13,7 @@ public enum NrunOrigin
     // An item, a quest or a window that belongs to no NPC.
     Anywhere,
 
-    // A line of the NPC's dialog: refused unless that dialog, or one its lines open, has the runner.
+    // A line of the NPC's dialog: refused unless that dialog, or a talk of one of the player's quests, has the runner.
     DialogLine,
 
     // A window the NPC opens that npctalk.dat does not list, such as its shop menu, a quest talk or

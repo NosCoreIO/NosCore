@@ -22,6 +22,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using NosCore.Tests.Shared.BDD.Steps;
+using NosCore.GameObject.Services.QuestService;
 using Microsoft.Extensions.Logging;
 using SpecLight;
 using System;
@@ -253,6 +254,18 @@ namespace NosCore.PacketHandlers.Tests.Shops
         }
 
         [TestMethod]
+        public async Task ALineOfATalkOfOneOfThePlayersQuestsIsHandled()
+        {
+            await new Spec("A button of a held quest's closing talk is served although the NPC's own dialog lacks it")
+                .Given(NpcsStandAt_And_, (short)1, (short)1)
+                .And(ThePlayerHoldsAQuestClosedByTheBankDialog)
+                .AndAsync(TheCharacterTalksToNpc_, 102)
+                .WhenAsync(TheCharacterPicksAChoiceNamingAPlayer)
+                .Then(NpcHandlerShouldBeCalledWithNpc_, 102L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TalkingFromTooFarDoesNotOpenTheDialog()
         {
             await new Spec("Talking to an NPC out of reach opens no dialog, so its choices are ignored")
@@ -268,8 +281,17 @@ namespace NosCore.PacketHandlers.Tests.Shops
             new NpcTalkButtonCatalog(new List<NpcTalkButtonDto>
             {
                 new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = BankDialog, Runner = NrunRunnerType.OpenBankFacilities, Argument = 0 },
+                // An imported database that still holds a page link read as a link to another dialog.
+                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = MarketDialog, NextDialogId = BankDialog },
             }),
             handlers);
+
+        private void ThePlayerHoldsAQuestClosedByTheBankDialog() =>
+            _session.Character.Quests.TryAdd(Guid.NewGuid(), new CharacterQuest
+            {
+                QuestId = 1,
+                Quest = new GameObject.Services.QuestService.Quest { QuestId = 1, EndDialogId = BankDialog, QuestObjectives = [] },
+            });
 
         private void NpcsStandAt_And_(short x, short y) =>
             _session.WithNpcs(

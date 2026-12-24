@@ -31,7 +31,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
             if (packet.Type is not { } option
-                || target is not NpcComponentBundle npc || !npcTalkButtons.Offers(npc, packet.Runner, option)
+                || target is not NpcComponentBundle npc || !npcTalkButtons.Offers(session.Character, npc, packet.Runner, option)
                 || quests.FirstOrDefault(q => q.OfferedBy == packet.Runner && q.OfferOption == option) is not { } quest)
             {
                 return Task.CompletedTask;

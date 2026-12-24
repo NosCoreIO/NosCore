@@ -54,7 +54,7 @@ namespace NosCore.PacketHandlers.Shops
                     ? character.MapInstance.FindNpc(s => s.VisualId == packet.VisualId)
                     : handler.Origin == NrunOrigin.DialogLine ? FindQuestTalkNpc(character, packet) : null;
                 if (npc is not { } dialogNpc || !npcDialogService.IsOpenWith(character, dialogNpc)
-                    || (handler.Origin == NrunOrigin.DialogLine && !npcTalkButtons.Offers(dialogNpc, packet.Runner, handler.Option)))
+                    || (handler.Origin == NrunOrigin.DialogLine && !npcTalkButtons.Offers(character, dialogNpc, packet.Runner, handler.Option)))
                 {
                     logger.LogDebug(logLanguage[LogLanguageKey.NRUN_WITHOUT_DIALOG], packet.Runner, packet.VisualId);
                     return Task.CompletedTask;

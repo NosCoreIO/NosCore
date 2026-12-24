@@ -31,7 +31,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
     {
         private const NrunRunnerType Engineer = NrunRunnerType.GetDailyQuestAkamurMerchantMilitaryEngineerEliminateMonsters;
         private const short EngineerDialog = 300;
-        private const short EngineerQuestDialog = 301;
         private const short DiggerDialog = 9700;
         private const short FoxHuntDialog = 9701;
         private const short FroxDialog = 9702;
@@ -82,8 +81,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             World.UseReal<IQuestCatalog, QuestCatalog>();
             World.Inject(new List<NpcTalkButtonDto>
             {
-                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = EngineerDialog, NextDialogId = EngineerQuestDialog },
-                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = EngineerQuestDialog, Runner = Engineer },
+                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = EngineerDialog, Runner = Engineer },
                 new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = DiggerDialog, Runner = NrunRunnerType.GetQuestGingsengDagger },
                 new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = FoxHuntDialog, Runner = NrunRunnerType.GetQuestFoxHunt },
                 new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = FroxDialog, Runner = NrunRunnerType.GetDailyQuestReturnOfTheMelonLord },
