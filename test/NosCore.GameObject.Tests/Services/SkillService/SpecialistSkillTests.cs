@@ -173,6 +173,21 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         }
 
         [TestMethod]
+        public async Task RemovingTheCardDropsTheTimersOfItsSkillsOnly()
+        {
+            var ready = NodaTime.Instant.FromUtc(2026, 1, 1, 0, 0);
+            await _service.LoadSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 99);
+            var cast = _session.Character.Skills[901].Skill.CastId;
+            var other = (short)(cast + 100);
+            _session.Character.PendingResets[cast] = ready;
+            _session.Character.PendingResets[other] = ready;
+
+            await _service.UnloadSpecialistSkillsAsync(_session.Character);
+
+            CollectionAssert.AreEqual(new long[] { other }, _session.Character.PendingResets.Keys.ToArray());
+        }
+
+        [TestMethod]
         public async Task ClassSkillsSurviveTheTransformation()
         {
             _session.Character.Skills.TryAdd(200, new NosCore.GameObject.Services.BattleService.CharacterSkill

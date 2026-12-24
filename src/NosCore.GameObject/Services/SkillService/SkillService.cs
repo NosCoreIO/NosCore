@@ -115,6 +115,7 @@ namespace NosCore.GameObject.Services.SkillService
                          .ToList())
             {
                 character.Skills.TryRemove(entry.Key, out _);
+                character.PendingResets.Remove(entry.Value.Skill.CastId);
             }
         }
 
