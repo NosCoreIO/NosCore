@@ -14,6 +14,7 @@ public class TimeSpace18 : TimeSpaceScript
         Special(215, 1);
         Reward(2132, 1);
         Reward(1087, 1);
+        Reputation(280);
 
         var entrance = Room(4100, 0, 6);
         var meeting = Room(4100, 0, 7);

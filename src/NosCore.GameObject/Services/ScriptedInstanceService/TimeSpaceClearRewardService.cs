@@ -5,6 +5,7 @@
 //
 
 using Microsoft.Extensions.Options;
+using NosCore.Algorithm.ReputationService;
 using NosCore.Core.Configuration;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -19,13 +20,20 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
     public class TimeSpaceClearRewardService(IFamilyContributionService familyContributionService,
-            IOptions<WorldConfiguration> worldConfiguration, IPenaltyService penaltyService)
+            IOptions<WorldConfiguration> worldConfiguration, IPenaltyService penaltyService,
+            IReputationService reputationService)
         : ITimeSpaceClearRewardService
     {
-        public Task PayReputationAsync(PlayerComponentBundle character, ScriptedInstanceDefinition definition) =>
-            definition.Reputation > 0
-                ? character.GainReputationAsync(penaltyService, definition.Reputation)
-                : Task.CompletedTask;
+        public Task PayReputationAsync(PlayerComponentBundle character, ScriptedInstanceDefinition definition, byte levelPenalty)
+        {
+            var amount = ReputationFor(character, definition, levelPenalty);
+            return amount > 0 ? character.GainReputationAsync(penaltyService, amount) : Task.CompletedTask;
+        }
+
+        private long ReputationFor(PlayerComponentBundle character, ScriptedInstanceDefinition definition, byte levelPenalty) =>
+            character.CompletedTimeSpaces?.Contains(definition.Id) == true
+                ? reputationService.GetRepeatClearReputation(definition.Reputation, levelPenalty)
+                : definition.Reputation;
 
         public Task PayFamilyExperienceAsync(PlayerComponentBundle character, ScriptedInstanceDefinition definition) =>
             definition.FamilyExperience > 0 && character.Family is { } family

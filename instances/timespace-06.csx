@@ -11,6 +11,7 @@ public class TimeSpace6 : TimeSpaceScript
         Draw(716, 1);
         Special(2038, 5);
         Reward(2046, 1);
+        Reputation(150);
 
         var entrance = Room(4100, 0, 8);
         var mazeEntrance = Room(4101, 1, 8);

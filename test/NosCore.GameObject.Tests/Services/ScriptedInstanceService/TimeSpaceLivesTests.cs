@@ -466,10 +466,21 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             await new Spec("A player whose time-space failed, by time or by lives, loses their level in dignity and is told so")
                 .Given(ThePlayerHas_Dignity, (short)100)
-                .And(ThePlayerIsLevel_, (byte)3)
+                .And(ThePlayerIsLevel_, (byte)12)
                 .WhenAsync(TheFailureIsCharged)
-                .Then(ThePlayerShouldHave_Dignity, (short)97)
-                .And(ThePlayerShouldBeToldTheDignityChangedBy_, -3)
+                .Then(ThePlayerShouldHave_Dignity, (short)88)
+                .And(ThePlayerShouldBeToldTheDignityChangedBy_, -12)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFailedRunCostsANewCharacterNoDignity()
+        {
+            await new Spec("A player below level 10 whose time-space failed keeps their dignity")
+                .Given(ThePlayerHas_Dignity, (short)0)
+                .And(ThePlayerIsLevel_, (byte)9)
+                .WhenAsync(TheFailureIsCharged)
+                .Then(ThePlayerShouldHave_Dignity, (short)0)
                 .ExecuteAsync();
         }
 

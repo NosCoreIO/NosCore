@@ -13,6 +13,7 @@ public class TimeSpace17 : TimeSpaceScript
         Special(2101, 40);
         Reward(2099, 2);
         Reward(1087, 1);
+        Reputation(270);
 
         var entrance = Room(4203, 0, 8);
         var briefing = Room(4207, 0, 9);

@@ -19,6 +19,7 @@ public class TimeSpace8 : TimeSpaceScript
         Draw(1032, 1);
         Special(1017, 2);
         Reward(2028, 2);
+        Reputation(170);
 
         var entrance = Room(4100, 0, 8);
         var passage = Room(4101, 0, 9);

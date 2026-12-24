@@ -77,6 +77,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             World.WorldConfiguration.Value.MaxGoldAmount = 1_000_000;
             _session = await World.CreateSessionAsync();
             _definition = InstanceDefinitionBuilder.Named(1, "timespace", "timespace")
+                .ForLevels(20, 99)
                 .WithGold(500)
                 .WithReputation(30)
                 .WithFamilyExperience(200)
@@ -101,6 +102,27 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WhenAsync(TheTimeSpaceWasWon)
                 .Then(ThePlayerShouldHave_Gold_Reputation, 500L, 30L)
                 .And(TheReputationThenTheMissionRewardOf_GoldShouldBeAnnouncedBeforeTheScore, 500L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ClearingATimeSpaceAgainPaysAFifthOfItsReputation()
+        {
+            await new Spec("A time-space the player has already cleared pays a fifth of its reputation")
+                .Given(TheTimeSpaceWasClearedBefore)
+                .WhenAsync(TheTimeSpaceWasWon)
+                .Then(ThePlayerShouldHave_Gold_Reputation, 500L, 6L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ClearingATimeSpaceAgainAtTooHighALevelPaysNoReputation()
+        {
+            await new Spec("A player whose level costs them points earns no reputation from a repeat clear")
+                .Given(TheTimeSpaceWasClearedBefore)
+                .And(ThePlayerIsLevel_, (byte)80)
+                .WhenAsync(TheTimeSpaceWasWon)
+                .Then(ThePlayerShouldHave_Gold_Reputation, 500L, 0L)
                 .ExecuteAsync();
         }
 
@@ -268,6 +290,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             World.Clock.AdvanceSeconds(seconds);
             await _run.TickAsync();
         }
+
+        private void TheTimeSpaceWasClearedBefore() => _session.Character.CompletedTimeSpaces = [_definition.Id];
+
+        private void ThePlayerIsLevel_(byte level) => _session.Character.Level = level;
 
         private Task TheTimeSpaceWasWon() => EndAsync(wins: true);
 

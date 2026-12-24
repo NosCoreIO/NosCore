@@ -18,6 +18,7 @@ public class TimeSpace9 : TimeSpaceScript
         Draw(174, 1);
         Special(1016, 1);
         Reward(721, 1);
+        Reputation(270);
 
         var entrance = Room(4014, 3, 2);
         var picket = Room(4004, 4, 2);

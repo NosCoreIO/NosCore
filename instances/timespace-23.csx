@@ -13,6 +13,7 @@ public class TimeSpace23 : TimeSpaceScript
         Special(801, 1);
         Reward(1013, 1);
         Reward(1087, 1);
+        Reputation(495);
 
         var landing = Room(5203, 0, 0);
         var camp = Room(5204, 1, 0);

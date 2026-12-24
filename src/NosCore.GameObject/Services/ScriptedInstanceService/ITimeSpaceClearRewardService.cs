@@ -13,7 +13,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
     public interface ITimeSpaceClearRewardService
     {
         // A win pays these as it ends, in this order, before the score and the chest.
-        Task PayReputationAsync(PlayerComponentBundle character, ScriptedInstanceDefinition definition);
+        Task PayReputationAsync(PlayerComponentBundle character, ScriptedInstanceDefinition definition, byte levelPenalty);
 
         Task PayGoldAsync(PlayerComponentBundle character, ScriptedInstanceDefinition definition, int monstersKilled);
 

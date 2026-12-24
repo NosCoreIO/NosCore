@@ -15,6 +15,7 @@ public class TimeSpace22 : TimeSpaceScript
         Special(1028, 10);
         Reward(2131, 1);
         Reward(1087, 1);
+        Reputation(320);
 
         var entrance = Room(5203, 6, 9);
         var firstFight = Room(5203, 5, 9);

@@ -119,7 +119,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 var jobExperience = timeSpaceExperienceService.GetJobExperience(run.MonstersKilled);
                 if (entrance.Definition is { } definition)
                 {
-                    await RewardStepAsync(character, c => clearRewardService.PayReputationAsync(c, definition));
+                    await RewardStepAsync(character, c => clearRewardService.PayReputationAsync(c, definition, LevelPenalty(c)));
                     await RewardStepAsync(character, c => c.OnPlayersMapAsync(() => clearRewardService.PayGoldAsync(c, definition, run.MonstersKilled)));
                     await RewardStepAsync(character, c => clearRewardService.PayFamilyExperienceAsync(c, definition));
                 }
@@ -147,9 +147,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
         }
 
+        private byte LevelPenalty(PlayerComponentBundle character) =>
+            timeSpacePenaltyService.GetPointPenalty(character.Level, entrance.EffectiveLevelMinimum);
+
         private async Task<int> SendScoreAsync(ScriptedInstanceRun run, PlayerComponentBundle character, int experience, int jobExperience)
         {
-            var penalty = timeSpacePenaltyService.GetPointPenalty(character.Level, entrance.EffectiveLevelMinimum);
+            var penalty = LevelPenalty(character);
             if (penalty > 0)
             {
                 await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow,

@@ -306,6 +306,16 @@ namespace NosCore.Instances.Tests
             Assert.AreEqual(25, script.Definition.LevelMinimum);
         }
 
+        // A hidden time-space pays half as much again as an ordinary one of its level.
+        [TestMethod]
+        [DataRow("timespace-01", 50)]
+        [DataRow("timespace-05", 140)]
+        [DataRow("timespace-08", 170)]
+        [DataRow("timespace-09", 270)]
+        [DataRow("timespace-23", 495)]
+        public async Task ATimeSpacePaysReputationByItsLevel(string name, int reputation) =>
+            Assert.AreEqual(reputation, (await LoadAsync(name)).Definition.Reputation);
+
         [TestMethod]
         public async Task TheKovoltsFightBesideThePlayer()
         {

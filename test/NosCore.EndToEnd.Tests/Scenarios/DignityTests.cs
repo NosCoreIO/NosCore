@@ -29,7 +29,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task CompletingAQuestRestoresDignityToTheMaximumWithoutAnnouncingIt()
         {
-            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 30, 71, c => c.Dignity = -72);
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 30, 71, c =>
+            {
+                c.Level = 25;
+                c.Dignity = 80;
+            });
             await Harness.GiveQuestAsync(player, WorldData.PreyQuest);
             await using var alice = Harness.Client(player);
             await alice.EnterWorldAsync(player.Slot);
