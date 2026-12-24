@@ -45,17 +45,13 @@ public sealed class TattooSafeguardOperation(IInventoryService inventoryService,
 
     public override Task<IReadOnlyList<IPacket>> ExecuteAsync(ClientSession session, UpgradePacket packet)
     {
-        var character = session.Character;
         if ((byte)packet.InventoryType != ProtectedUpgradeMode
             || FindTattoo(session, packet) is not { } tattoo)
         {
             return Task.FromResult<IReadOnlyList<IPacket>>([]);
         }
 
-        var scroll = character.Inventory.Values.Select(i => i.ItemInstance.Item)
-            .Where(IsOpenedBy)
-            .MinBy(i => i.VNum);
-        return scroll is null
+        return this.OpeningItem(session.Character) is not { } scroll
             ? Task.FromResult<IReadOnlyList<IPacket>>(Refuse(Game18NConstString.NoTattooSafeScroll))
             : UpgradeAsync(session, tattoo, scroll.VNum);
     }

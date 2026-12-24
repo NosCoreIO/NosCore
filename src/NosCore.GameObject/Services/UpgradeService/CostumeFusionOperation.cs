@@ -74,9 +74,7 @@ public sealed class CostumeFusionOperation(IInventoryService inventoryService, I
             return null;
         }
 
-        var fusionVNum = inventory.Values.Select(i => i.ItemInstance.Item)
-            .Where(i => i.Effect == ItemEffectType.CostumeFusion)
-            .MinBy(i => i.VNum)?.VNum ?? 0;
+        var fusionVNum = this.OpeningItem(session.Character)?.VNum ?? 0;
         return new UpgradeContext(
             Source: source,
             Target: inventory.LoadBySlotAndType(slot2, (NoscorePocketType)type2),

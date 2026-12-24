@@ -3582,6 +3582,7 @@ success.
       changed." appears and nothing is spent
 - [ ] Try a 30-day costume: "Both materials must be permanent."; an unbound costume: "Both
       materials must be bound (not tradeable) to change the appearance."
+- [ ] Hold both Costume Fusion items (5874 and 9112): the one double-clicked to open the window is spent, the other stays
 - [ ] With less than a million gold, or without the Costume Fusion item, the fusion is refused
       and nothing is spent
 - [ ] A hat and a suit, or a men's and a unisex costume, cannot be fused: nothing is spent and the
