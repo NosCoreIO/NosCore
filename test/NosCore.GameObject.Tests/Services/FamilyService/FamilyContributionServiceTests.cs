@@ -55,6 +55,8 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             _service = World.Create<FamilyContributionService>();
         }
 
+        private Occurrence EarnedNow() => Match.Create<Occurrence>(earned => earned.At == World.Clock.GetCurrentInstant());
+
         [TestMethod]
         public async Task ReachingATenthLevelAbove20GivesTwentyTimesTheLevel()
         {
@@ -279,23 +281,23 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         private void EachOf_And_ShouldAdvance_With_(int first, int second, FamilyQuestObjective objective, int? parameter)
         {
             _hub.Verify(s => s.AdvanceMembersQuestsAsync(FamilyId, It.Is<IReadOnlyList<long>>(ids => ids.SequenceEqual(new long[] { first, second })),
-                objective, parameter, World.Clock.GetCurrentInstant()), Times.Once);
+                objective, parameter, EarnedNow()), Times.Once);
         }
 
         private void Member_ShouldAdvance_Once(int characterId, FamilyQuestObjective objective) =>
             _hub.Verify(s => s.AdvanceMembersQuestsAsync(FamilyId, It.Is<IReadOnlyList<long>>(ids => ids.Count(id => id == characterId) == 1),
-                objective, null, World.Clock.GetCurrentInstant()), Times.Once);
+                objective, null, EarnedNow()), Times.Once);
 
         private void Member_ShouldNotAdvance_(int characterId, FamilyQuestObjective objective) =>
             _hub.Verify(s => s.AdvanceMembersQuestsAsync(FamilyId, It.Is<IReadOnlyList<long>>(ids => ids.Contains(characterId)),
-                objective, It.IsAny<int?>(), World.Clock.GetCurrentInstant()), Times.Never);
+                objective, It.IsAny<int?>(), EarnedNow()), Times.Never);
 
         private Task AMemberWritesTheDailyMessage() => _service.DailyMessageWrittenAsync(FamilyId);
 
         private Task TheMemberDefeatsAnEnemyInGlacernon() => _service.GlacernonEnemyDefeatedAsync(FamilyId, CharacterId);
 
         private void TheMemberShouldAdvance_Once(FamilyQuestObjective objective) =>
-            _hub.Verify(s => s.AdvanceQuestsAsync(FamilyId, CharacterId, objective, 1, null, World.Clock.GetCurrentInstant()), Times.Once);
+            _hub.Verify(s => s.AdvanceQuestsAsync(FamilyId, CharacterId, objective, 1, null, EarnedNow()), Times.Once);
 
         private Task TheFamilyBeats_(Act4RaidType raid, bool inTenMinutes, bool withoutLoss) =>
             _service.GlacernonRaidWonAsync(FamilyId, raid, inTenMinutes, withoutLoss);
@@ -304,12 +306,12 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             CollectionAssert.AreEqual(new object[] { (byte)raid }, _logs.Single(s => s.Type == FamilyLogType.RaidWon).Arguments);
 
         private void TheFamilyShouldAdvance_With_Once(FamilyQuestObjective objective, int? parameter) =>
-            _hub.Verify(s => s.AdvanceQuestsAsync(FamilyId, null, objective, 1, parameter, World.Clock.GetCurrentInstant()), Times.Once);
+            _hub.Verify(s => s.AdvanceQuestsAsync(FamilyId, null, objective, 1, parameter, EarnedNow()), Times.Once);
 
         private void TheFamilyShouldNotAdvance_(FamilyQuestObjective objective)
         {
-            _hub.Verify(s => s.AdvanceQuestsAsync(It.IsAny<long>(), It.IsAny<long?>(), objective, It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<Instant>()), Times.Never);
-            _hub.Verify(s => s.AdvanceMembersQuestsAsync(It.IsAny<long>(), It.IsAny<IReadOnlyList<long>>(), objective, It.IsAny<int?>(), It.IsAny<Instant>()), Times.Never);
+            _hub.Verify(s => s.AdvanceQuestsAsync(It.IsAny<long>(), It.IsAny<long?>(), objective, It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<Occurrence>()), Times.Never);
+            _hub.Verify(s => s.AdvanceMembersQuestsAsync(It.IsAny<long>(), It.IsAny<IReadOnlyList<long>>(), objective, It.IsAny<int?>(), It.IsAny<Occurrence>()), Times.Never);
         }
 
         private Task Members_And_WinRaid_HelpedBy_(int first, int second, int raidId, int helper) =>
@@ -323,7 +325,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         private void EachOf_And_ShouldAdvanceRaid_(int first, int second, int raidId)
         {
             _hub.Verify(s => s.AdvanceMembersQuestsAsync(FamilyId, It.Is<IReadOnlyList<long>>(ids => ids.SequenceEqual(new long[] { first, second })),
-                FamilyQuestObjective.Raid, raidId, World.Clock.GetCurrentInstant()), Times.Once);
+                FamilyQuestObjective.Raid, raidId, EarnedNow()), Times.Once);
         }
 
         private void TheMemberUsesAnFxpBooster() => _boosted = true;
@@ -349,10 +351,10 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             _earned = await _service.ExperienceEarnedAsync(FamilyId, CharacterId, CharacterName, experience, _boosted);
 
         private void TheFamilyShouldHaveEarned_Once(int experience) =>
-            _hub.Verify(s => s.AddExperienceAsync(FamilyId, CharacterId, CharacterName, experience, World.Clock.GetCurrentInstant()), Times.Once);
+            _hub.Verify(s => s.AddExperienceAsync(FamilyId, CharacterId, CharacterName, experience, EarnedNow()), Times.Once);
 
         private void TheFamilyShouldHaveEarnedNothing() =>
-            _hub.Verify(s => s.AddExperienceAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<Instant>()), Times.Never);
+            _hub.Verify(s => s.AddExperienceAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<Occurrence>()), Times.Never);
 
         private void NothingShouldBeWrittenOrShown()
         {

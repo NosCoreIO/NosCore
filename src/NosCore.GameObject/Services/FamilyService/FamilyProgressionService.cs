@@ -12,6 +12,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using FamilyQuestKind = NosCore.Packets.Enumerations.FamilyQuestKind;
@@ -30,12 +31,12 @@ namespace NosCore.GameObject.Services.FamilyService
         IDao<FamilyQuestContributionDto, long> familyQuestContributionDao,
         List<FamilyQuestDto> familyQuests, IFamilyExperienceService familyExperienceService,
         IDaoTransactionScope daoTransactionScope, IFamilyLogService familyLogService,
-        IPubSubHub pubSubHub) : IFamilyProgressionService
+        IPubSubHub pubSubHub, IHandledReportService handledReports) : IFamilyProgressionService
     {
         public async Task<FamilyExperienceGain?> AddExperienceAsync(long familyId, long characterId, string characterName,
-            int experience, Instant earnedAt)
+            int experience, Occurrence earned)
         {
-            var gain = await StoreAsync(() => AddMemberExperienceAsync(familyId, characterId, experience, earnedAt));
+            var gain = await StoreAsync(familyId, earned, () => AddMemberExperienceAsync(familyId, characterId, experience, earned.At));
             if (gain != null)
             {
                 await familyLogService.AddAsync(familyId, FamilyLogType.FamilyXp, characterName, experience);
@@ -46,9 +47,9 @@ namespace NosCore.GameObject.Services.FamilyService
         }
 
         public async Task<FamilyExperienceGain?> AdvanceQuestsAsync(long familyId, long? characterId,
-            FamilyQuestObjective objective, int amount, int? parameter, Instant earnedAt)
+            FamilyQuestObjective objective, int amount, int? parameter, Occurrence earned)
         {
-            var gain = await StoreAsync(() => AdvanceAsync(familyId, characterId, objective, amount, parameter, earnedAt));
+            var gain = await StoreAsync(familyId, earned, () => AdvanceAsync(familyId, characterId, objective, amount, parameter, earned.At));
             if (gain != null)
             {
                 await AnnounceAsync(familyId, gain);
@@ -58,9 +59,9 @@ namespace NosCore.GameObject.Services.FamilyService
         }
 
         public async Task<FamilyExperienceGain?> AdvanceMembersQuestsAsync(long familyId, IReadOnlyList<long> characterIds,
-            FamilyQuestObjective objective, int? parameter, Instant earnedAt)
+            FamilyQuestObjective objective, int? parameter, Occurrence earned)
         {
-            var gain = await StoreAsync(() => AdvanceMembersAsync(familyId, characterIds, objective, parameter, earnedAt));
+            var gain = await StoreAsync(familyId, earned, () => AdvanceMembersAsync(familyId, characterIds, objective, parameter, earned.At));
             if (gain != null)
             {
                 await AnnounceAsync(familyId, gain);
@@ -92,17 +93,27 @@ namespace NosCore.GameObject.Services.FamilyService
             });
         }
 
-        private async Task<FamilyExperienceGain?> StoreAsync(Func<Task<FamilyExperienceGain?>> gainAsync)
+        private async Task<FamilyExperienceGain?> StoreAsync(long familyId, Occurrence earned,
+            Func<Task<FamilyExperienceGain?>> gainAsync)
         {
-            using var _ = await FamilyRowLock.Instance.AcquireAsync();
-            await using var transaction = daoTransactionScope.Begin();
-            var gain = await gainAsync();
-            if (gain != null)
+            using (await FamilyRowLock.Instance.AcquireAsync())
             {
-                await transaction.CommitAsync();
+                await using var transaction = daoTransactionScope.Begin();
+                if (await handledReports.TryBeginAsync(earned))
+                {
+                    var gain = await gainAsync();
+                    if (gain != null)
+                    {
+                        await transaction.CommitAsync();
+                    }
+
+                    return gain;
+                }
             }
 
-            return gain;
+            // Stored by a master that stopped before it was done, maybe before it told the channels.
+            await pubSubHub.AnnounceAsync(new FamilyChangedData { FamilyId = familyId });
+            return null;
         }
 
         private async Task<FamilyExperienceGain?> AddMemberExperienceAsync(long familyId, long characterId, int experience, Instant earnedAt)

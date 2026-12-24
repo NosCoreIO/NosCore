@@ -90,6 +90,8 @@ namespace NosCore.Database
 
         public virtual DbSet<FamilyWait>? FamilyWait { get; set; }
 
+        public virtual DbSet<HandledReport>? HandledReport { get; set; }
+
         public virtual DbSet<Fish>? Fish { get; set; }
 
         public virtual DbSet<FishingGround>? FishingGround { get; set; }

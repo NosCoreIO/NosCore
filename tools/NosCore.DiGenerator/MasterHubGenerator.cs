@@ -22,6 +22,7 @@ public class MasterHubGenerator : IIncrementalGenerator
     private const string ContactAttribute = "NosCore.GameObject.InterChannelCommunication.ContactAttribute";
     private const string HandWrittenAttribute = "NosCore.GameObject.InterChannelCommunication.HandWrittenAttribute";
     private const string ReportAttribute = "NosCore.GameObject.InterChannelCommunication.ReportAttribute";
+    private const string OccurrenceType = "NosCore.GameObject.InterChannelCommunication.Occurrence";
     private const string Communication = "global::NosCore.GameObject.InterChannelCommunication";
 
     private static readonly DiagnosticDescriptor MissingImplementation = new(
@@ -52,6 +53,14 @@ public class MasterHubGenerator : IIncrementalGenerator
         "NOSHUB004",
         "Master hub report has no answer",
         "'{0}' is a report, which the master may read much later, so it must return Task",
+        "NosCore.Hubs",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    private static readonly DiagnosticDescriptor ReportWithoutOccurrence = new(
+        "NOSHUB005",
+        "Master hub report names its occurrence",
+        "'{0}' is a report, which the master may read twice, so its last parameter must be an Occurrence",
         "NosCore.Hubs",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -150,6 +159,13 @@ public class MasterHubGenerator : IIncrementalGenerator
             if (isReport && returnType.IsGenericType)
             {
                 diagnostics.Add(new DiagnosticInfo(ReportWithAnswer, method.Locations.FirstOrDefault(),
+                    method.Name, string.Empty));
+                continue;
+            }
+
+            if (isReport && method.Parameters.LastOrDefault()?.Type.ToDisplayString() != OccurrenceType)
+            {
+                diagnostics.Add(new DiagnosticInfo(ReportWithoutOccurrence, method.Locations.FirstOrDefault(),
                     method.Name, string.Empty));
                 continue;
             }

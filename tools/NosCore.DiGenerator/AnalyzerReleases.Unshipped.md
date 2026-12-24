@@ -17,3 +17,4 @@ NOSHUB001 | NosCore.Hubs | Error | MasterHubGenerator, master hub has no impleme
 NOSHUB002 | NosCore.Hubs | Error | MasterHubGenerator, master hub method must return a Task
 NOSHUB003 | NosCore.Hubs | Error | MasterHubGenerator, master hub methods need distinct names
 NOSHUB004 | NosCore.Hubs | Error | MasterHubGenerator, master hub report has no answer
+NOSHUB005 | NosCore.Hubs | Error | MasterHubGenerator, master hub report names its occurrence
