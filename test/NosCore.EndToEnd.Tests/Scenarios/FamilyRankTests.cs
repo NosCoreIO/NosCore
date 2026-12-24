@@ -132,7 +132,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.SendAsync(new FamilyTodayPacket { Message = "fished all morning" });
             await bob.SendAsync(new FamilyTodayPacket { Message = "and all afternoon" });
 
-            await bob.ExpectAsync<InfoiPacket>(p => p.Message == Game18NConstString.OnlyOncePerDay, "the once-a-day notice");
+            await bob.ExpectAsync<InfoiPacket>(p => p.Message == Game18NConstString.QuotePublished, "the once-a-day notice");
             Assert.AreEqual("fished all morning", (await StoredMembershipAsync(member.CharacterId)).DailyMessage);
         }
 

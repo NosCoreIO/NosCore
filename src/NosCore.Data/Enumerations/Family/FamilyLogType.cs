@@ -23,6 +23,8 @@ namespace NosCore.Data.Enumerations.Family
         FamilyManaged = 10,
         UserManaged = 11,
         WareHouseAdded = 12,
-        WareHouseRemoved = 13
+        WareHouseRemoved = 13,
+        ChampionLevelUp = 14,
+        MissionCompleted = 15
     }
 }

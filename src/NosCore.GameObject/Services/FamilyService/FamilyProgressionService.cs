@@ -13,6 +13,7 @@ using NosCore.Data.Enumerations.Family;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using FamilyQuestKind = NosCore.Packets.Enumerations.FamilyQuestKind;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -69,6 +70,14 @@ namespace NosCore.GameObject.Services.FamilyService
 
         private async Task AnnounceAsync(long familyId, FamilyExperienceGain gain)
         {
+            foreach (var questId in gain.CompletedQuestIds)
+            {
+                if (familyQuests.Any(s => s.QuestId == questId && s.Kind == FamilyQuestKind.Mission))
+                {
+                    await familyLogService.AddAsync(familyId, FamilyLogType.MissionCompleted, questId);
+                }
+            }
+
             if (gain.LeveledUp)
             {
                 await familyLogService.AddAsync(familyId, FamilyLogType.FamilyLevelUp, gain.FamilyLevel);

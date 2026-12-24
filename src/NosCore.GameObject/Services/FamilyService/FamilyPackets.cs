@@ -38,7 +38,8 @@ public static class FamilyPackets
             FamilyName = family?.Name,
             FamilyLevel = family?.FamilyLevel ?? 0,
             // Without the three icon flags the client draws a stray string after the tag.
-            FamilyIcons = [0, 0, 0]
+            // Without a family the client takes the first icon for the family id and keeps the old family in its window.
+            FamilyIcons = family == null ? [] : [0, 0, 0]
         };
     }
 
@@ -178,7 +179,9 @@ public static class FamilyPackets
     {
         Entries = history.Select(s => (GhisSubPacket?)new GhisSubPacket
         {
-            Type = (Packets.Enumerations.FamilyLogType)s.FamilyLogType,
+            Type = s.FamilyLogType == FamilyLogType.MissionCompleted
+                ? Packets.Enumerations.FamilyLogType.MissionCompleted
+                : (Packets.Enumerations.FamilyLogType)s.FamilyLogType,
             FirstArgument = s.FirstArgument,
             SecondArgument = s.SecondArgument,
             ThirdArgument = s.ThirdArgument,

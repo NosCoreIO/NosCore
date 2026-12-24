@@ -155,20 +155,29 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
-        public async Task ADailyMessageFromTheLastDayCounts()
+        public async Task EveryTenthChampionLevelIsAnnounced()
         {
-            await new Spec("A daily message written 23 hours ago means today's is already written")
-                .Given(_WroteADailyMessage_HoursAgo, "Head", 23)
+            await new Spec("Going from champion level 9 to 21 announces champion levels 10 and 20 only")
+                .WhenAsync(GainingChampionLevelsFrom_To_, (byte)9, (byte)21)
+                .Then(TheChampionLevelsLoggedShouldBe_, new[] { "10", "20" })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADailyMessageSinceTheMorningResetCounts()
+        {
+            await new Spec("A daily message written when the family's day began means today's is already written")
+                .Given(_WroteADailyMessage_MinutesBeforeTheDayBegan, "Head", 0)
                 .WhenAsync(CheckingWhether_WroteToday, "Head")
                 .Then(ItShouldBe_, true)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task ADailyMessageOlderThanADayDoesNotCount()
+        public async Task ADailyMessageFromBeforeTheMorningResetDoesNotCount()
         {
-            await new Spec("A daily message written 25 hours ago leaves today's free")
-                .Given(_WroteADailyMessage_HoursAgo, "Head", 25)
+            await new Spec("A daily message written just before the family's day began leaves today's free")
+                .Given(_WroteADailyMessage_MinutesBeforeTheDayBegan, "Head", 1)
                 .WhenAsync(CheckingWhether_WroteToday, "Head")
                 .Then(ItShouldBe_, false)
                 .ExecuteAsync();
@@ -178,7 +187,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         public async Task AnotherMembersDailyMessageDoesNotCount()
         {
             await new Spec("Someone else's daily message, even one whose name starts the same, does not count")
-                .Given(_WroteADailyMessage_HoursAgo, "Headless", 1)
+                .Given(_WroteADailyMessage_MinutesBeforeTheDayBegan, "Headless", 0)
                 .WhenAsync(CheckingWhether_WroteToday, "Head")
                 .Then(ItShouldBe_, false)
                 .ExecuteAsync();
@@ -193,13 +202,19 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         private Task LevellingFrom_To_(byte previous, byte level) =>
             _service.AddLevelUpsAsync(FamilyId, "Head", previous, level);
 
-        private void _WroteADailyMessage_HoursAgo(string name, int hours) => _logs.Add(new FamilyLogDto
+        private Task GainingChampionLevelsFrom_To_(byte previous, byte level) =>
+            _service.AddChampionLevelUpsAsync(FamilyId, "Head", previous, level);
+
+        private void TheChampionLevelsLoggedShouldBe_(string[] levels) =>
+            CollectionAssert.AreEqual(levels, _logs.Where(s => s.FamilyLogType == FamilyLogType.ChampionLevelUp).Select(s => s.SecondArgument).ToArray());
+
+        private void _WroteADailyMessage_MinutesBeforeTheDayBegan(string name, int minutes) => _logs.Add(new FamilyLogDto
         {
             FamilyId = FamilyId,
             FamilyLogType = FamilyLogType.DailyMessage,
             FirstArgument = name,
             SecondArgument = "hello",
-            Timestamp = _clock.GetCurrentInstant() - Duration.FromHours(hours)
+            Timestamp = FamilyDay.StartOf(_clock.GetCurrentInstant()) - Duration.FromMinutes(minutes)
         });
 
         private async Task CheckingWhether_WroteToday(string name) =>

@@ -6247,6 +6247,8 @@ same map.
       sends nothing, also after they log in again. The wait is their row in `FamilyWait`: with
       `EndsAt` in the past the invite goes through. A dismissal starts no wait
 - [ ] After the head disbands a family, the head and the deputies wait three days and the others one
+- [ ] With the Family tab open, a member who leaves or is dismissed sees the tab empty at once, with "You
+      don't belong to a family!" and no family name, head or level
 - [ ] `%Familydismiss <name>` from the head or an assistant removes a lower rank and
       the tag disappears; nobody can dismiss the head or their own rank
 
@@ -6332,8 +6334,14 @@ windows"); the table shows the stored arguments:
 `select "FamilyLogType", "FirstArgument", "SecondArgument", "ThirdArgument", "FourthArgument", "Timestamp" from "FamilyLog" order by "Timestamp";`
 
 - [ ] `%Today <text>` from a member writes a row of type 1 with arguments `<name>`, `<text>`; a second
-      `%Today` from the same member within a day says `Only possible once per day` and
-      leaves both the member list line and the table unchanged
+      `%Today` from the same member before 5 AM says "The 'Quote of the Day' has already been
+      published. (Possible again from 5 AM)" and leaves both the member list line and the table
+      unchanged; after 5 AM the member can write again, even if the last one is an hour old
+- [ ] `%Today Hello family` shows "Hello family" in the member list and the history, with a space
+- [ ] Completing a family mission writes type 15 with its name's quest number, and the history tab says
+      "Family mission [<name>] completed"
+- [ ] A member going from champion level 9 to 10 by a kill writes type 14 with `<name>`, `10`, and the
+      history tab says "<name> > 10 champion level achieved"; 10 to 11 writes nothing
 - [ ] Accepting a `%Familyinvite` writes type 11 with `<inviter>`, `<newcomer>`; cancelling
       writes nothing
 - [ ] `%Familyleave` from the member and `%Familydismiss <name>` from the head each write
@@ -6365,6 +6373,7 @@ worth at least 10.
 - [ ] Before the kill the family window shows level 1 with `79 800 / 80 000`
 - [ ] The member kills a monster and reaches level 30: the level bar in the family window of
       both characters moves on its own to level 2 with `400 / 96 000`, without reopening it
+- [ ] Another player on their map is sent both members' family tags again with level 2
 - [ ] Both read "Family level increased to 2!"; the member is sent it right after their own
       "Your level has increased."
 - [ ] The history tab gains three lines, newest first, on both screens without reopening it:

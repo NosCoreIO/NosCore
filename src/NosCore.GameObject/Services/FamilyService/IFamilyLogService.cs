@@ -18,6 +18,8 @@ namespace NosCore.GameObject.Services.FamilyService
 
         Task AddLevelUpsAsync(long familyId, string characterName, byte previousLevel, byte level);
 
+        Task AddChampionLevelUpsAsync(long familyId, string characterName, byte previousLevel, byte level);
+
         /// <summary>The newest entries first, without the warehouse's own entries.</summary>
         Task<IReadOnlyList<FamilyLogDto>> GetHistoryAsync(long familyId);
 

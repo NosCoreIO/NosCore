@@ -35,6 +35,9 @@ namespace NosCore.GameObject.Services.FamilyService
             }
         }
 
+        public Task ChampionLevelledUpAsync(long familyId, string characterName, byte previousLevel, byte level) =>
+            familyLogService.AddChampionLevelUpsAsync(familyId, characterName, previousLevel, level);
+
         public async Task<bool> ExperienceEarnedAsync(long familyId, long characterId, string characterName, int experience,
             bool boosted)
         {

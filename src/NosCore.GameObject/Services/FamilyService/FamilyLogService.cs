@@ -24,6 +24,7 @@ namespace NosCore.GameObject.Services.FamilyService
         private const int ArgumentMaxLength = 255;
         private const int HistoryLength = 50;
         private const int WarehouseHistoryLength = 200;
+        private const int ChampionLevelsPerLine = 10;
 
         public async Task AddAsync(long familyId, FamilyLogType type, params object[] arguments)
         {
@@ -77,15 +78,26 @@ namespace NosCore.GameObject.Services.FamilyService
             }
         }
 
+        public async Task AddChampionLevelUpsAsync(long familyId, string characterName, byte previousLevel, byte level)
+        {
+            for (var reached = previousLevel + 1; reached <= level; reached++)
+            {
+                if (reached % ChampionLevelsPerLine == 0)
+                {
+                    await AddAsync(familyId, FamilyLogType.ChampionLevelUp, characterName, reached);
+                }
+            }
+        }
+
         public static bool IsAnnouncedLevel(int level) => level > 80 || (level > 20 && level % 10 == 0);
 
         public async Task<bool> HasWrittenDailyMessageTodayAsync(long familyId, string characterName)
         {
-            var since = clock.GetCurrentInstant() - Duration.FromDays(1);
+            var since = FamilyDay.StartOf(clock.GetCurrentInstant());
             return (await familyLogDao.Where(s => s.FamilyId == familyId
                     && s.FamilyLogType == FamilyLogType.DailyMessage
                     && s.FirstArgument == characterName
-                    && s.Timestamp > since).ToListAsync())
+                    && s.Timestamp >= since).ToListAsync())
                 .Count > 0;
         }
 
