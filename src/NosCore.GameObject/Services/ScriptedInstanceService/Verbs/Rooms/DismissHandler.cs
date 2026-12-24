@@ -9,10 +9,11 @@ using NosCore.Networking;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Shared.Enumerations;
 using JetBrains.Annotations;
+using NosCore.GameObject.Ecs.Extensions;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService.Verbs.Rooms;
 
-// Monsters taken away by the clear of their room count as killed, those taken away at any other time do not.
+// Monsters taken away by the clear of their room count as killed, except summons. Those taken away at any other time do not.
 // Dismissing the whole room also empties its count.
 [UsedImplicitly]
 public sealed class DismissHandler : IScriptVerbHandler<DismissVerb>
@@ -32,7 +33,7 @@ public sealed class DismissHandler : IScriptVerbHandler<DismissVerb>
             {
                 monster.IsAlive = false;
                 run.Aggro.Clear(monster);
-                if (countAsKills)
+                if (countAsKills && !monster.IsSummoned())
                 {
                     run.MonstersKilled++;
                 }

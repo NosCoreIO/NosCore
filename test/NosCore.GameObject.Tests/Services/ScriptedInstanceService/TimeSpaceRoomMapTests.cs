@@ -4,11 +4,13 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Arch.Core;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Map;
@@ -42,11 +44,14 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private ClientSession _partner;
         private ScriptedInstanceRun _run;
         private ScriptedInstanceDefinition? _definition;
+        private Script? _script;
         private readonly Dictionary<int, MapInstance> _rooms = [];
         private readonly Dictionary<int, Mock<ISessionGroup>> _roomSessions = [];
 
         private sealed class Script : InstanceScript
         {
+            public int? ClearSummonsIn { get; set; }
+
             public Script(ScriptedInstanceDefinition definition) => Definition = definition;
 
             public override void OnFirstEnter(IInstanceRun run) => run.StartClock(TimeSpan.FromSeconds(60));
@@ -56,6 +61,14 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 if (room == 2)
                 {
                     run.Summon(room, new MonsterSpawn(Grunt, new Spot(1, 1)));
+                }
+            }
+
+            public override void OnRoomCleared(IInstanceRun run, int room)
+            {
+                if (ClearSummonsIn is { } summonsIn)
+                {
+                    run.Summon(summonsIn, new MonsterSpawn(Grunt, new Spot(1, 1)));
                 }
             }
         }
@@ -133,6 +146,46 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WhenAsync(ThePlayerEntersRoom_, 3)
                 .Then(TheRunShouldBeShownRooms_, "3.10.1")
                 .WhenAsync(TheMonsterOfRoom_IsKilled, 2)
+                .Then(TheRunShouldBeShownRooms_, "3.10.0")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AClearThatBringsTheRoomsNextWaveLeavesItOpen()
+        {
+            await new Spec("A room whose clear summons its next wave is not filled in yet")
+                .Given(AThreeRoomTimeSpace)
+                .And(TheClearSummonsInRoom_, 2)
+                .AndAsync(ThePlayerEntersRoom_, 1)
+                .AndAsync(ThePlayerEntersRoom_, 2)
+                .WhenAsync(TheMonsterOfRoom_IsKilled, 2)
+                .Then(TheRunShouldBeShownRooms_, "")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AClearThatBringsMonstersToAnotherRoomFillsItsOwnIn()
+        {
+            await new Spec("A room whose clear summons monsters in another room is filled in at once")
+                .Given(AThreeRoomTimeSpace)
+                .And(TheClearSummonsInRoom_, 3)
+                .AndAsync(ThePlayerEntersRoom_, 1)
+                .AndAsync(ThePlayerEntersRoom_, 2)
+                .WhenAsync(TheMonsterOfRoom_IsKilled, 2)
+                .Then(TheRunShouldBeShownRooms_, "3.10.0")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASummonLeftBehindDoesNotOpenAClearedRoomAgain()
+        {
+            await new Spec("A cleared room left with the player's own trap still standing stays filled in")
+                .Given(AThreeRoomTimeSpace)
+                .AndAsync(ThePlayerEntersRoom_, 1)
+                .AndAsync(ThePlayerEntersRoom_, 2)
+                .AndAsync(TheMonsterOfRoom_IsKilled, 2)
+                .And(ASummonWhoseSummonerLeftStandsInRoom_, 2)
+                .WhenAsync(ThePlayerEntersRoom_, 3)
                 .Then(TheRunShouldBeShownRooms_, "3.10.0")
                 .ExecuteAsync();
         }
@@ -222,6 +275,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             _definition = definition;
             var script = new Script(definition);
+            _script = script;
             _run = World.CreateInstanceRun(
                 World.CreateTimeSpaceRunHost(new GameObject.Services.ScriptedInstanceService.ScriptedInstance { ScriptedInstanceId = 1, MapId = 1, Logic = script }),
                 script,
@@ -229,8 +283,16 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 new NpcMonsterCatalog([new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10, Level = 1 }]));
         }
 
+        private void TheClearSummonsInRoom_(int room) => _script.NotNull().ClearSummonsIn = room;
+
         private void AMonsterIsCalledInRoom_(int room) =>
             _rooms[room].SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10, Level = 1 }, 2, 2, true, isHostile: true);
+
+        private void ASummonWhoseSummonerLeftStandsInRoom_(int room)
+        {
+            var summon = _rooms[room].SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10, Level = 1 }, 2, 2, false);
+            summon.World.AddComponent(summon.Entity, new SummonerComponent(Entity.Null, true, null));
+        }
 
         private async Task TheMonsterOfRoom_IsKilled(int room)
         {

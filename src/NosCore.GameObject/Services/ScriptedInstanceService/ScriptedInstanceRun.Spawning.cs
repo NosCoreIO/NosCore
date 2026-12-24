@@ -109,9 +109,15 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         internal long? NewestArrival(int room) => _newestArrival.TryGetValue(room, out var characterId) ? characterId : null;
 
-        internal void Counted(int room)
+        internal void Summoned(int room)
         {
             MonstersSummoned++;
+            _clearBringsMonsters |= IsClearing(room);
+        }
+
+        internal void Counted(int room)
+        {
+            Summoned(room);
             _aliveByRoom[room] = _aliveByRoom.GetValueOrDefault(room) + 1;
         }
 

@@ -17,6 +17,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
@@ -313,6 +314,18 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             await new Spec("A room cleared by one kill whose clear takes the other monster away counts both")
                 .GivenAsync(ATimeSpaceWhoseFirstKillClearsTheRoom)
+                .AndAsync(_MonstersAreKilled, 1)
+                .WhenAsync(TheExitIsReached)
+                .Then(TheKillsShouldBe_AndTheMonstersPerfect, (short)2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASummonTakenAwayByTheClearOfItsRoomIsNoKill()
+        {
+            await new Spec("A room's clear that also takes the player's own summon away counts only the room's monsters")
+                .GivenAsync(ATimeSpaceWhoseFirstKillClearsTheRoom)
+                .And(ThePlayerHasASummonInTheRoom)
                 .AndAsync(_MonstersAreKilled, 1)
                 .WhenAsync(TheExitIsReached)
                 .Then(TheKillsShouldBe_AndTheMonstersPerfect, (short)2)
@@ -660,6 +673,12 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private Task ATimeSpaceWhoseFirstKillClearsTheRoom() =>
             ATimeSpaceAsync(true, script: new Script(true, false) { LocksWithOneKill = true });
+
+        private void ThePlayerHasASummonInTheRoom()
+        {
+            var summon = _room.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10, Level = 1 }, 2, 2, false);
+            summon.World.AddComponent(summon.Entity, new SummonerComponent(_session.Character.Entity, true, null));
+        }
 
         private void TheKillsShouldBe_AndTheMonstersPerfect(short kills)
         {
