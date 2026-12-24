@@ -188,6 +188,7 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
                 .AndAsync(Player_SignsUpAsync, 0)
                 .WhenAsync(TheSignUpClosesOnNothingAsync)
                 .Then(Player_ShouldBeTold_, 0, Game18NConstString.NotEnoughPlayersRegistered)
+                .And(Player_ReadsTheRefusalInRed, 0)
                 .And(Player_ShouldBeToldTheEventIsOn, 0)
                 .And(Player_ShouldSeeTheWaitWindow_, 0, BsInfoMode.Close)
                 .And(Player_ShouldNotBeInTheRaid, 0)
@@ -708,6 +709,10 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
 
         private void Player_ShouldBeToldTheEventIsOn(int player) =>
             Assert.IsTrue(_players[player].LastPackets.OfType<EsfPacket>().Any(p => p.Event == EsfEventType.DodgeMeteor));
+
+        private void Player_ReadsTheRefusalInRed(int player) =>
+            Assert.IsTrue(_players[player].LastPackets.OfType<SayiPacket>()
+                .Any(p => p.Type == SayColorType.Red && p.Message == Game18NConstString.NotEnoughPlayersRegistered));
 
         private void Player_ShouldBeTold_(int player, Game18NConstString message) =>
             Assert.IsTrue(_players[player].LastPackets.OfType<MsgiPacket>().Any(p => p.Type == MessageType.Default && p.Message == message));

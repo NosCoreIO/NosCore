@@ -16,6 +16,7 @@ using NosCore.Packets;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Entities;
@@ -244,6 +245,17 @@ namespace NosCore.GameObject.Ecs.Extensions
 
             return packet;
         }
+
+        // A refusal read in the middle of the screen and again in the chat.
+        public static IPacket[] GenerateRefusal(this IAliveEntity aliveEntity, Game18NConstString message) =>
+            [I18NPackets.Msgi(MessageType.Default, message), aliveEntity.GenerateSayi(SayColorType.Red, message)];
+
+        public static IPacket[] GenerateRefusal(this IAliveEntity aliveEntity, Game18NConstString message, byte argumentType,
+            params object[] arguments) =>
+        [
+            I18NPackets.Msgi(MessageType.Default, message, argumentType, arguments),
+            aliveEntity.GenerateSayi(SayColorType.Red, message, argumentType, arguments)
+        ];
 
         public static RevivePacket GenerateRevive(this IAliveEntity aliveEntity, int livesLeft = 0) => new()
         {

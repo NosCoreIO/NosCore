@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.ServerPackets.Chats;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -97,6 +98,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .Then(TheNosMateLeftTheMap)
                 .And(TheOwnerHas_SeedsLeft, 2)
                 .And(TheOwnerWasTold_, Game18NConstString.NosmateDeadThreeMinutes)
+                .And(TheChatSaysInYellowThatSeedsWereUsed)
                 .And(TheNosMateIsStillInTheTeam)
                 .ExecuteAsync();
         }
@@ -196,12 +198,14 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
-        public async Task AHeldGuardianAngelBringsThePetStraightBackWithHalfItsHealth()
+        public async Task AHeldGuardianAngelBringsThePetBackWithHalfItsHealth()
         {
-            await new Spec("A held guardian angel brings the pet straight back with half its health")
+            await new Spec("A held guardian angel brings the pet back a moment later with half its health")
                 .Given(TheOwnerHas_Seeds, (short)5)
                 .And(TheOwnerHoldsA_Angel_, ItemEffectType.PetGuardianAngel, 50)
                 .WhenAsync(TheNosMateDies)
+                .Then(TheNosMateLeftTheMap)
+                .WhenAsync(TheMapTicksAfter_Seconds, 2)
                 .Then(TheNosMateIsBackWith_PercentHealth, 50)
                 .And(TheOwnerHasNo_Angel, ItemEffectType.PetGuardianAngel)
                 .And(TheOwnerHas_SeedsLeft, 5)
@@ -216,6 +220,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .Given(TheOwnerTurnedPetRevivalOff)
                 .And(TheOwnerHoldsA_Angel_, ItemEffectType.PetGuardianAngel, 100)
                 .WhenAsync(TheNosMateDies)
+                .Then(TheNosMateLeftTheMap)
+                .WhenAsync(TheMapTicksAfter_Seconds, 2)
                 .Then(TheNosMateIsBackWith_PercentHealth, 100)
                 .And(TheNosMateIsStillInTheTeam)
                 .ExecuteAsync();
@@ -241,6 +247,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .And(TheOwnerHoldsA_Angel_, ItemEffectType.PetGuardianAngel, 50)
                 .And(TheChanceRolls_, 19)
                 .WhenAsync(TheNosMateDies)
+                .Then(TheNosMateLeftTheMap)
+                .WhenAsync(TheMapTicksAfter_Seconds, 2)
                 .Then(TheNosMateIsBackWith_PercentHealth, 50)
                 .And(TheOwnerStillHasA_Angel, ItemEffectType.PetGuardianAngel)
                 .ExecuteAsync();
@@ -254,6 +262,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .And(TheOwnerHoldsA_Angel_, ItemEffectType.PetGuardianAngel, 50)
                 .And(TheChanceRolls_, 20)
                 .WhenAsync(TheNosMateDies)
+                .Then(TheNosMateLeftTheMap)
+                .WhenAsync(TheMapTicksAfter_Seconds, 2)
                 .Then(TheNosMateIsBackWith_PercentHealth, 50)
                 .And(TheOwnerHasNo_Angel, ItemEffectType.PetGuardianAngel)
                 .ExecuteAsync();
@@ -363,6 +373,10 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
         private void TheOwnerHas_SeedsLeft(int amount) =>
             Assert.AreEqual(amount, _session.Character.Inventory.CountItem(SeedOfPowerVNum));
+
+        private void TheChatSaysInYellowThatSeedsWereUsed() =>
+            Assert.IsTrue(_session.LastPackets.OfType<SayiPacket>()
+                .Any(s => s.Type == SayColorType.Yellow && s.Message == Game18NConstString.FivePowerSeedUsed));
 
         private void TheOwnerWasTold_(Game18NConstString message) =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(s => s.Message == message));

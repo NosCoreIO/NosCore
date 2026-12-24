@@ -124,7 +124,7 @@ namespace NosCore.GameObject.Services.MateService
             var now = clock.GetCurrentInstant();
             if (partner.SpecialistCooldownEndsAt > now)
             {
-                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantTrasformWithSideEffect,
+                await owner.SendPacketsAsync(owner.GenerateRefusal(Game18NConstString.CantTrasformWithSideEffect,
                     4, (short)Math.Ceiling((partner.SpecialistCooldownEndsAt - now).TotalSeconds)));
                 return;
             }
@@ -228,13 +228,13 @@ namespace NosCore.GameObject.Services.MateService
 
             if (!partner.IsTeamMember)
             {
-                await SayAsync(owner, Game18NConstString.PartnerMustAccompanying);
+                await owner.SendPacketsAsync(owner.GenerateRefusal(Game18NConstString.PartnerMustAccompanying));
                 return;
             }
 
             if (partner.Specialist(owner.Inventory) is not { } card)
             {
-                await SayAsync(owner, Game18NConstString.EquipPartnerWithSpecialist);
+                await owner.SendPacketsAsync(owner.GenerateRefusal(Game18NConstString.EquipPartnerWithSpecialist));
                 return;
             }
 
@@ -257,14 +257,14 @@ namespace NosCore.GameObject.Services.MateService
 
             if (card.Agility < partnerAgilityService.MaxAgility)
             {
-                await SayAsync(owner, Game18NConstString.PartnerNeedAgility);
+                await owner.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.PartnerNeedAgility));
                 return;
             }
 
             card.SetPartnerSkillRank(skillSlot, RollRank());
             card.Agility = 0;
             await owner.SendPacketAsync(partner.GenerateScn(owner.Inventory, partnerSkillCatalog));
-            await SayAsync(owner, Game18NConstString.YourPartnerNowHasSkill);
+            await owner.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.YourPartnerNowHasSkill));
         }
 
         public async Task UseSkillTicketAsync(PlayerComponentBundle owner, InventoryItemInstance ticket, UseItemPacket packet)
@@ -278,13 +278,13 @@ namespace NosCore.GameObject.Services.MateService
 
             if (!partner.IsTeamMember)
             {
-                await SayAsync(owner, Game18NConstString.PartnerMustAccompanying);
+                await owner.SendPacketsAsync(owner.GenerateRefusal(Game18NConstString.PartnerMustAccompanying));
                 return;
             }
 
             if (partner.Specialist(owner.Inventory) is not { } card)
             {
-                await SayAsync(owner, Game18NConstString.EquipPartnerWithSpecialist);
+                await owner.SendPacketsAsync(owner.GenerateRefusal(Game18NConstString.EquipPartnerWithSpecialist));
                 return;
             }
 

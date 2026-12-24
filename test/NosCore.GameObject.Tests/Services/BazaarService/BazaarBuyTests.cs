@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.Services.BazaarService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -272,8 +273,9 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
 
         private void ShouldReceiveNotEnoughSpaceMessage()
         {
-            var packet = (InfoiPacket?)Session.LastPackets.FirstOrDefault(s => s is InfoiPacket);
-            Assert.IsTrue(packet?.Message == Game18NConstString.NotEnoughSpace);
+            PacketAssert.AreEqual(I18NPackets.Modali(1, Game18NConstString.NotEnoughSpace), Session.LastPackets.OfType<ModaliPacket>().Single());
+            PacketAssert.AreEqual(Session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace),
+                Session.LastPackets.OfType<SayiPacket>().Single());
         }
 
         private void CharacterHasGold_(long gold)

@@ -44,6 +44,10 @@ namespace NosCore.GameObject.Services.MateService
             if (card.Agility == partnerAgilityService.MaxAgility)
             {
                 await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PartnersAgilityMax));
+                if (partner.Entity is { } entity)
+                {
+                    await owner.SendPacketAsync(entity.GenerateSayi(SayColorType.Yellow, Game18NConstString.PartnersAgilityMax));
+                }
             }
         }
 

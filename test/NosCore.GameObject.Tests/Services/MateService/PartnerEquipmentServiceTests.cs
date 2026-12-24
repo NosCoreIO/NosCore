@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Extensions;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -147,8 +148,10 @@ namespace NosCore.GameObject.Tests.Services.MateService
             await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
 
             Assert.IsNull(Worn(EquipmentType.MainWeapon));
-            Assert.AreEqual(Game18NConstString.PartnerCanNotUseThatEquipment,
-                _session.LastPackets.OfType<SayiPacket>().Single().Message);
+            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PartnerCanNotUseThatEquipment),
+                _session.LastPackets.OfType<MsgiPacket>().Single());
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.PartnerCanNotUseThatEquipment),
+                _session.LastPackets.OfType<SayiPacket>().Single());
         }
 
         [TestMethod]

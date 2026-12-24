@@ -1495,8 +1495,8 @@ Two players in the arena, each with a pet and a partner out.
 ### Guardian angels on a knocked-out pet or partner
 
 - [ ] Hold a pet Guardian Angel (2089) with a pet in the team and let a monster knock the pet out: it
-      stands back up beside you with half its health, the client says the angel protected it, and one
-      angel is gone from the bag
+      is back beside you about a second and a half later with half its health, the client says the angel
+      protected it, and one angel is gone from the bag
 - [ ] Do the same with only a partner Guardian Angel (2329) held: the pet is sent home as before, while
       a knocked-out partner comes back
 - [ ] With the 100% angel (2664) the pet comes back with full health
@@ -9708,3 +9708,13 @@ get their objective. Two members of the same family, one on each team, take part
 - [ ] Invite someone and have them leave the question open for more than 30 seconds, then press Yes:
       nothing happens and neither joins a party; pressing No by then sends the inviter no refusal line
 - [ ] Invite the same player twice within 5 seconds: the second try shows the wait line with the seconds left
+
+## Refusals read in the middle of the screen and in the chat
+
+- [ ] Double-click a weapon of your own class onto a partner: "Your partner cannot use that equipment" shows in the middle
+      of the screen and again in red in the chat; gear above the partner's level does the same
+- [ ] Call the partner's specialist up again while it cools down: the seconds left show in both places too
+- [ ] Learn a partner skill below full agility: the refusal opens a small window with an OK button; a learned skill does too
+- [ ] Buy from the NosBazaar with a full bag: a window with an OK button says there is not enough space, and the chat
+      repeats it in yellow
+- [ ] Sign up alone for Bushi King Defence or Dodge Meteor: "Not enough players registered" is also in the chat in red

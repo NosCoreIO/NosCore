@@ -72,8 +72,8 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PetLoyaltyIsEmpty));
-            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FeedPetOrGoToMiniland));
+            await owner.SendPacketsAsync(owner.GenerateRefusal(Game18NConstString.PetLoyaltyIsEmpty));
+            await owner.SendPacketAsync(owner.GenerateSayi(SayColorType.Red, Game18NConstString.FeedPetOrGoToMiniland));
         }
 
         private Task RefreshAsync(PlayerComponentBundle owner, Mate mate) =>

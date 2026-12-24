@@ -5,6 +5,7 @@
 //
 
 using NosCore.Algorithm.LoyaltyService;
+using NosCore.Packets.ServerPackets.Chats;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -75,7 +76,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .WhenAsync(ThePetIsKnockedOutAsync)
                 .Then(ThePetShouldHave_Loyalty, (short)0)
                 .And(TheOwnerWasTold_, Game18NConstString.PetLoyaltyIsEmpty)
-                .And(TheOwnerWasTold_, Game18NConstString.FeedPetOrGoToMiniland)
+                .And(TheChatSaysInRed_, Game18NConstString.PetLoyaltyIsEmpty)
+                .And(TheChatSaysInRed_, Game18NConstString.FeedPetOrGoToMiniland)
                 .ExecuteAsync();
         }
 
@@ -134,6 +136,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
         private void TheOwnerSeesTheLoyalty_(short loyalty) =>
             Assert.AreEqual(loyalty, _session.LastPackets.OfType<ScpPacket>().Last().Loyalty);
+
+        private void TheChatSaysInRed_(Game18NConstString message) =>
+            Assert.IsTrue(_session.LastPackets.OfType<SayiPacket>().Any(p => p.Type == SayColorType.Red && p.Message == message));
 
         private void TheOwnerWasTold_(Game18NConstString message) =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == message));

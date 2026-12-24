@@ -79,7 +79,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .WhenAsync(TheOwnerLearnsSkill_, (byte)1)
                 .Then(Skill_ShouldBeRanked_, 1, SpPartnerRank.D)
                 .And(TheCardsAgilityShouldBe_, (byte)0)
-                .And(TheOwnerShouldBeTold_, Game18NConstString.YourPartnerNowHasSkill)
+                .And(TheOwnerShouldSeeTheWindow_, Game18NConstString.YourPartnerNowHasSkill)
                 .And(ScnShouldShowSkill_AtRank_, 1, SpPartnerRank.D)
                 .ExecuteAsync();
         }
@@ -105,7 +105,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .WhenAsync(TheOwnerLearnsSkill_, (byte)0)
                 .Then(Skill_ShouldBeRanked_, 0, SpPartnerRank.NotIdentifiedYet)
                 .And(TheCardsAgilityShouldBe_, (byte)99)
-                .And(TheOwnerShouldBeTold_, Game18NConstString.PartnerNeedAgility)
+                .And(TheOwnerShouldSeeTheWindow_, Game18NConstString.PartnerNeedAgility)
                 .ExecuteAsync();
         }
 
@@ -142,7 +142,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             await new Spec("A partner without a specialist card is told to wear one")
                 .GivenAsync(APartnerIsOut)
                 .WhenAsync(TheOwnerLearnsSkill_, (byte)0)
-                .Then(TheOwnerShouldBeTold_, Game18NConstString.EquipPartnerWithSpecialist)
+                .Then(TheOwnerShouldBeRefused_, Game18NConstString.EquipPartnerWithSpecialist)
                 .ExecuteAsync();
         }
 
@@ -155,7 +155,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .And(ThePartnerStaysHome)
                 .WhenAsync(TheOwnerLearnsSkill_, (byte)0)
                 .Then(Skill_ShouldBeRanked_, 0, SpPartnerRank.NotIdentifiedYet)
-                .And(TheOwnerShouldBeTold_, Game18NConstString.PartnerMustAccompanying)
+                .And(TheOwnerShouldBeRefused_, Game18NConstString.PartnerMustAccompanying)
                 .ExecuteAsync();
         }
 
@@ -258,6 +258,15 @@ namespace NosCore.GameObject.Tests.Services.MateService
         private void TheOwnerShouldBeTold_(Game18NConstString message) =>
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = message },
                 _session.LastPackets.OfType<MsgiPacket>().Single());
+
+        private void TheOwnerShouldBeRefused_(Game18NConstString message)
+        {
+            TheOwnerShouldBeTold_(message);
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Red, message), _session.LastPackets.OfType<SayiPacket>().Single());
+        }
+
+        private void TheOwnerShouldSeeTheWindow_(Game18NConstString message) =>
+            PacketAssert.AreEqual(I18NPackets.Modali(1, message), _session.LastPackets.OfType<ModaliPacket>().Single());
 
         private void ScnShouldShowSkill_AtRank_(int slot, SpPartnerRank rank)
         {
