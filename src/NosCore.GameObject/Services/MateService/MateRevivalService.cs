@@ -135,7 +135,7 @@ namespace NosCore.GameObject.Services.MateService
             var team = owner.Mates.Values.Where(s => s.IsTeamMember && s.Entity != null).ToList();
             foreach (var (mate, mateX, mateY) in MatePlacement.Arrange(x, y, mapInstance.Map, team))
             {
-                await mate.DespawnAsync(mapInstance);
+                await mate.WaitAwayAsync(mapInstance);
                 await mate.SpawnAsync(owner, mapInstance, mateX, mateY, partnerSkillCatalog);
                 await mate.RefreshMovementAsync(gameEvents);
             }

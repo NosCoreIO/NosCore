@@ -1494,6 +1494,8 @@ Two players in the arena, each with a pet and a partner out.
 - [ ] Transform a partner in a card with a speed bonus (4807): it keeps up better, and is back to its own pace once
       it turns back
 - [ ] Let a monster stun your pet, then order it to walk: it stays where it is until the icon beside its portrait is gone
+- [ ] With a pet and a partner out, cast Blood Oath, let a monster kill you and revive on the spot with Seeds of Power:
+      both stand beside you, and the icon beside each portrait is still there until its time is up
 
 ### Items refused on a pet
 
