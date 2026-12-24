@@ -4,6 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.Data.Enumerations.Character;
+using NosCore.GameObject.Services.MateService;
+using NosCore.GameObject.Networking;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -28,6 +32,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             var session = evt.ClientSession;
             return evt.Packet.Type switch
             {
+                GuriPacketType.PetBasket when session.Character.Mates.Values.Any(s => s is { MateType: MateType.Pet, State: MateState.Recovering })
+                    => session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PetIsDead)),
                 GuriPacketType.PetBasket when session.Character.StaticBonusList.Any(s => s.StaticBonusType == StaticBonusType.PetBasket)
                     => warehouseService.OpenAsync(session, WarehouseType.Warehouse),
                 GuriPacketType.PartnerBackpack when session.Character.StaticBonusList.Any(s => s.StaticBonusType == StaticBonusType.PetBackPack)

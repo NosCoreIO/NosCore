@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.ServerPackets.UI;
+using NodaTime;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -62,6 +64,20 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             await UsingAsync(GuriPacketType.PetBasket);
 
             Assert.AreEqual(1, _session.LastPackets.OfType<StashAllPacket>().Count());
+        }
+
+        [TestMethod]
+        public async Task AKnockedOutPetCannotCarryTheWarehouse()
+        {
+            Has(StaticBonusType.PetBasket);
+            var pet = TestMates.Pet(_session.Character.CharacterId);
+            pet.RevivesAt = World.Clock.GetCurrentInstant().Plus(Duration.FromMinutes(3));
+            _session.Character.Mates[pet.MateTransportId] = pet;
+
+            await UsingAsync(GuriPacketType.PetBasket);
+
+            Assert.IsFalse(_session.LastPackets.OfType<StashAllPacket>().Any());
+            Assert.AreEqual(Game18NConstString.PetIsDead, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
         }
 
         [TestMethod]

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Algorithm.LoyaltyService;
 using NosCore.Algorithm.LevelRequirementService;
 using System;
@@ -32,7 +33,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     public sealed class MateItemHandler(IInventoryService inventoryService, IMateService mateService, IMateStatsService mateStatsService,
         IMateProgressionService mateProgressionService, IPartnerSkillCatalog partnerSkillCatalog,
         ILevelRequirementService levelRequirementService, ILoyaltyService loyaltyService,
-        IGameEventDispatcher gameEvents)
+        ISessionRegistry sessionRegistry, IGameEventDispatcher gameEvents)
     {
         private const int LevelUpEffect = 6;
         private const int LevelUpAura = 198;
@@ -59,8 +60,19 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             var owner = evt.ClientSession.Character;
             // The client names the mate the player has selected as the target of the item.
-            if (evt.Packet.VisualType != VisualType.Npc || !owner.Mates.TryGetValue(evt.Packet.VisualId, out var mate))
+            if (evt.Packet.VisualType != VisualType.Npc)
             {
+                return;
+            }
+
+            if (!owner.Mates.TryGetValue(evt.Packet.VisualId, out var mate))
+            {
+                if (sessionRegistry.GetClientSessionsByMapInstance(owner.MapInstance.MapInstanceId)
+                    .Any(s => s.HasPlayerEntity && s.Character.Mates.ContainsKey(evt.Packet.VisualId)))
+                {
+                    await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotUseOnOtherPlayersNosMates));
+                }
+
                 return;
             }
 
@@ -205,6 +217,12 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         {
             if (mate.CanPickUp)
             {
+                return false;
+            }
+
+            if (!mate.IsTeamMember)
+            {
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.UseOnlyIfPetAccompanyingPlayer));
                 return false;
             }
 

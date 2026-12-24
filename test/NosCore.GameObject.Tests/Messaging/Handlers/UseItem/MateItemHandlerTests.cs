@@ -5,6 +5,7 @@
 //
 
 using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Algorithm.LoyaltyService;
 using NosCore.Algorithm.LevelRequirementService;
 using NosCore.GameObject.Mapping;
@@ -71,7 +72,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             World.Inject<NosCore.GameObject.Services.MateService.IMateStatsService>(World.Create<MateStatsService>());
             _handler = new MateItemHandler(World.InventoryService, mateService, World.Create<MateStatsService>(),
                 World.Create<NosCore.GameObject.Services.MateService.MateProgressionService>(),
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new LevelRequirementService(), new LoyaltyService(), World.Create<IGameEventDispatcher>());
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new LevelRequirementService(), new LoyaltyService(), World.SessionRegistry, World.Create<IGameEventDispatcher>());
         }
 
         [TestMethod]
@@ -458,6 +459,44 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             Assert.AreEqual(BobSkin, partner.Skin);
             Assert.AreEqual(1, Remaining());
+        }
+
+        [TestMethod]
+        public async Task PickUpTrainingNeedsThePetToBeOutAsync()
+        {
+            var pet = Owned(TestMates.Pet(_session.Character.CharacterId, isTeamMember: false));
+            Holding(TeacherItemEffectType.PetPickUpTraining);
+
+            await UseOnAsync(pet);
+
+            Assert.IsFalse(pet.CanPickUp);
+            Assert.AreEqual(1, Remaining());
+            Assert.AreEqual(Game18NConstString.UseOnlyIfPetAccompanyingPlayer, LastMessage());
+        }
+
+        [TestMethod]
+        public async Task AnotherPlayersPetIsRefusedAsync()
+        {
+            var other = await World.CreateSessionAsync();
+            World.SessionRegistry.Register(new SessionInfo
+            {
+                ChannelId = other.Channel.NotNull().Id,
+                SessionId = other.SessionId,
+                Sender = other,
+                AccountName = other.Account.Name,
+                Disconnect = () => Task.CompletedTask,
+                CharacterId = other.Character.CharacterId,
+                MapInstanceId = _session.Character.MapInstance.MapInstanceId
+            });
+            var pet = TestMates.Pet(other.Character.CharacterId);
+            other.Character.Mates[pet.MateTransportId] = pet;
+            Holding(TeacherItemEffectType.PetPickUpTraining);
+
+            await UseOnAsync(pet);
+
+            Assert.IsFalse(pet.CanPickUp);
+            Assert.AreEqual(1, Remaining());
+            Assert.AreEqual(Game18NConstString.CannotUseOnOtherPlayersNosMates, LastMessage());
         }
 
         private Mate Owned(Mate mate)
