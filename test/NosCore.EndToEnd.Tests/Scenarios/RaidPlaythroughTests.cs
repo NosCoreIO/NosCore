@@ -17,6 +17,7 @@ using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -117,7 +118,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                         "the invitation");
                     var joined = member.Mark();
                     await member.SendAsync(invitation.YesPacket ?? throw new AssertFailedException("the invitation carries no answer"));
-                    await member.ExpectSinceAsync(joined, Told(Game18NConstString.JoinedToTeam), "the member told they joined");
+                    await member.ExpectSinceAsync<Sayi2Packet>(joined, p => p.Message == Game18NConstString.JoinedToTeam, "the member told they joined");
                 }
 
                 var play = new TimeSpacePlayer(leader, OwnClock, raid: true, boss: PlayedRaids.Boss(script));

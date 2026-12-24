@@ -35,7 +35,7 @@ public static class MateLife
 
     public static bool TryJoin(this Mate mate) => Of(mate).TryFire(MateTrigger.Join);
 
-    public static bool TryKnockOut(this Mate mate, Instant revivesAt)
+    public static bool TryKnockOut(this Mate mate, Instant revivesAt, int revivalHealth = 100)
     {
         if (!Of(mate, revivesAt).TryFire(MateTrigger.KnockOut))
         {
@@ -43,6 +43,7 @@ public static class MateLife
         }
 
         mate.Hp = 0;
+        mate.RevivalHealth = revivalHealth;
         return true;
     }
 

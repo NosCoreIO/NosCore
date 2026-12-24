@@ -103,7 +103,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             foreach (var row in drawn)
             {
                 await session.SendPacketAsync(row.ItemGeneratedVNum == cellaVNum
-                    ? character.GenerateSayi(SayColorType.Green, Game18NConstString.CellaPowderItemAcquired,
+                    ? character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CellaPowderItemAcquired,
                         AmountArgument, (int)row.ItemGeneratedAmount)
                     : character.GenerateSayi(SayColorType.Green, Game18NConstString.SpecialItemAcquired,
                         ItemArgument, (int)row.ItemGeneratedVNum));

@@ -331,7 +331,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
             {
                 if (!enough)
                 {
-                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughPlayersRegistered));
+                    await session.SendPacketsAsync(session.Character.GenerateRefusal(Game18NConstString.NotEnoughPlayersRegistered));
                 }
 
                 await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));

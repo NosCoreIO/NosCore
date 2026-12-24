@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Algorithm.PartnerSkillRankService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -79,8 +80,20 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .WhenAsync(TheOwnerLearnsSkill_, (byte)1)
                 .Then(Skill_ShouldBeRanked_, 1, SpPartnerRank.D)
                 .And(TheCardsAgilityShouldBe_, (byte)0)
-                .And(TheOwnerShouldBeTold_, Game18NConstString.YourPartnerNowHasSkill)
+                .And(TheOwnerShouldSeeTheWindow_, Game18NConstString.YourPartnerNowHasSkill)
                 .And(ScnShouldShowSkill_AtRank_, 1, SpPartnerRank.D)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABarCutShortTeachesNothing()
+        {
+            await new Spec("An answer before the 3 second bar is over teaches nothing")
+                .GivenAsync(APartnerWearsTheCard)
+                .And(TheCardsAgilityIs_, (byte)100)
+                .WhenAsync(TheOwnerLearnsSkill_AndLetsTheBarRunFor_Milliseconds, (byte)1, 2900)
+                .Then(Skill_ShouldBeRanked_, 1, SpPartnerRank.NotIdentifiedYet)
+                .And(TheCardsAgilityShouldBe_, (byte)100)
                 .ExecuteAsync();
         }
 
@@ -105,7 +118,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .WhenAsync(TheOwnerLearnsSkill_, (byte)0)
                 .Then(Skill_ShouldBeRanked_, 0, SpPartnerRank.NotIdentifiedYet)
                 .And(TheCardsAgilityShouldBe_, (byte)99)
-                .And(TheOwnerShouldBeTold_, Game18NConstString.PartnerNeedAgility)
+                .And(TheOwnerShouldSeeTheWindow_, Game18NConstString.PartnerNeedAgility)
                 .ExecuteAsync();
         }
 
@@ -142,7 +155,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             await new Spec("A partner without a specialist card is told to wear one")
                 .GivenAsync(APartnerIsOut)
                 .WhenAsync(TheOwnerLearnsSkill_, (byte)0)
-                .Then(TheOwnerShouldBeTold_, Game18NConstString.EquipPartnerWithSpecialist)
+                .Then(TheOwnerShouldBeRefused_, Game18NConstString.EquipPartnerWithSpecialist)
                 .ExecuteAsync();
         }
 
@@ -155,7 +168,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .And(ThePartnerStaysHome)
                 .WhenAsync(TheOwnerLearnsSkill_, (byte)0)
                 .Then(Skill_ShouldBeRanked_, 0, SpPartnerRank.NotIdentifiedYet)
-                .And(TheOwnerShouldBeTold_, Game18NConstString.PartnerMustAccompanying)
+                .And(TheOwnerShouldBeRefused_, Game18NConstString.PartnerMustAccompanying)
                 .ExecuteAsync();
         }
 
@@ -237,14 +250,24 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
         private Task TheOwnerLearnsSkill_(byte slot)
         {
+            return TheOwnerLearnsSkill_AndLetsTheBarRunFor_Milliseconds(slot, 3000);
+        }
+
+        private async Task TheOwnerLearnsSkill_AndLetsTheBarRunFor_Milliseconds(byte slot, int milliseconds)
+        {
             _session.LastPackets.Clear();
-            return _specialists.LearnSkillAsync(_session.Character, _partner.PetSlot, slot);
+            await _specialists.LearnSkillAsync(_session.Character, _partner.PetSlot, slot, false);
+            if (_session.LastPackets.OfType<PdelayPacket>().Any())
+            {
+                World.Clock.Advance(Duration.FromMilliseconds(milliseconds));
+                await _specialists.LearnSkillAsync(_session.Character, _partner.PetSlot, slot, true);
+            }
         }
 
         private Task TheOwnerLearnsSkill_OnAnEmptySlot(byte slot)
         {
             _session.LastPackets.Clear();
-            return _specialists.LearnSkillAsync(_session.Character, (byte)(_partner.PetSlot + 1), slot);
+            return _specialists.LearnSkillAsync(_session.Character, (byte)(_partner.PetSlot + 1), slot, false);
         }
 
         private void NothingShouldBeSaid() =>
@@ -258,6 +281,15 @@ namespace NosCore.GameObject.Tests.Services.MateService
         private void TheOwnerShouldBeTold_(Game18NConstString message) =>
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = message },
                 _session.LastPackets.OfType<MsgiPacket>().Single());
+
+        private void TheOwnerShouldBeRefused_(Game18NConstString message)
+        {
+            TheOwnerShouldBeTold_(message);
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Red, message), _session.LastPackets.OfType<SayiPacket>().Single());
+        }
+
+        private void TheOwnerShouldSeeTheWindow_(Game18NConstString message) =>
+            PacketAssert.AreEqual(I18NPackets.Modali(1, message), _session.LastPackets.OfType<ModaliPacket>().Single());
 
         private void ScnShouldShowSkill_AtRank_(int slot, SpPartnerRank rank)
         {

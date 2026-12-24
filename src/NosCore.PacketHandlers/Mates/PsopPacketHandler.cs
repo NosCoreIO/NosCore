@@ -16,6 +16,6 @@ namespace NosCore.PacketHandlers.Mates
         : PacketHandler<PsopPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(PsopPacket packet, ClientSession session) =>
-            partnerSpecialistService.LearnSkillAsync(session.Character, packet.PetSlot, packet.SkillSlot);
+            partnerSpecialistService.LearnSkillAsync(session.Character, packet.PetSlot, packet.SkillSlot, packet.Option == 1);
     }
 }

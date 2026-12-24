@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Dao;
 using System;
 using System.Linq;
@@ -93,6 +95,37 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 .And(NoSpeakerWindowIsOpen)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ASecondSpeakerWaitsForAMinute()
+        {
+            await new Spec("A speaker within a minute of the last one is kept, and the player reads the seconds left")
+                .Given(ListenerAllowsHeroChat)
+                .And(TheLastSpeakerWasUsed_SecondsAgo, 20)
+                .WhenAsync(SpeakerIsUsed)
+                .Then(ListenerShouldNotHearIt)
+                .And(TheSpeakerItemIsStillThere)
+                .And(TheWaitShouldBe_Seconds, 40)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASpeakerWorksAgainAfterAMinute()
+        {
+            await new Spec("Once the minute is over the next speaker is heard")
+                .Given(ListenerAllowsHeroChat)
+                .And(TheLastSpeakerWasUsed_SecondsAgo, 60)
+                .WhenAsync(SpeakerIsUsed)
+                .Then(ListenerShouldHearIt)
+                .ExecuteAsync();
+        }
+
+        private void TheLastSpeakerWasUsed_SecondsAgo(int seconds) =>
+            _speaker.Character.SpeakerReadyAt = World.Clock.GetCurrentInstant().Plus(Duration.FromSeconds(60 - seconds));
+
+        private void TheWaitShouldBe_Seconds(int seconds) =>
+            PacketAssert.AreEqual(_speaker.Character.GenerateSayi(SayColorType.Green, Game18NConstString.RemainingCooldownSeconds, 4, seconds),
+                _speaker.LastPackets.OfType<SayiPacket>().Single());
 
         [TestMethod]
         public async Task AnAnswerWithoutAnOpenSpeakerWindowIsIgnored()

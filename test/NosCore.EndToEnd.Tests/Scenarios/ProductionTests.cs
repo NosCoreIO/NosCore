@@ -15,8 +15,10 @@ using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Production;
+using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 
@@ -30,7 +32,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
         private static PdtsePacket Produce(PdtsePacketType type) => new() { Type = type, VNum = WorldData.Charm };
 
-        private static bool Answered(IPacket packet) => packet is MlistMaterialsPacket or PdtiPacket or MsgiPacket;
+        private static bool Answered(IPacket packet) => packet is MlistMaterialsPacket or PdtiPacket or MsgiPacket or SayiPacket;
 
         private static async Task<int> StoredAsync(long characterId, short vnum)
         {
@@ -77,7 +79,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var again = alice.Mark();
             await alice.SendAsync(Produce(PdtsePacketType.Produce));
-            await alice.ExpectSinceAsync<MsgiPacket>(again, p => p.Message == Game18NConstString.RawMaterialsMissing, "one gem is not enough");
+            await alice.ExpectSinceAsync<SayiPacket>(again, p => p.Message == Game18NConstString.NotEnoughIngredients, "one gem is not enough");
         }
 
         [TestMethod]
@@ -109,7 +111,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.SendAsync(Produce(PdtsePacketType.Produce));
 
-            await alice.ExpectSinceAsync<MsgiPacket>(made, p => p.Message == Game18NConstString.RawMaterialsMissing, "the missing materials notice");
+            await alice.ExpectSinceAsync<SayiPacket>(made, p => p.Message == Game18NConstString.NotEnoughIngredients, "the missing materials notice");
             Assert.IsTrue(await alice.NoneSinceAsync<PdtiPacket>(made, null, TimeSpan.FromSeconds(1)), "no charm");
         }
 
@@ -144,8 +146,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.SendAsync(Produce(PdtsePacketType.Produce));
 
-            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NotEnoughSpace },
-                await alice.ExpectSinceAsync<MsgiPacket>(made, null, "the full bag notice"));
+            await alice.ExpectSinceAsync<SayiPacket>(made, p => p is { Type: SayColorType.Yellow, Message: Game18NConstString.FullInventory }, "the full bag notice");
+            await alice.ExpectSinceAsync<ShopEndPacket>(made, null, "the production window closing");
             Assert.IsTrue(await alice.NoneSinceAsync<PdtiPacket>(made, null, TimeSpan.FromSeconds(1)), "a charm was made");
             Assert.IsTrue(await alice.NoneSinceAsync<IvnPacket>(made, null, TimeSpan.Zero), "the bag changed");
             Assert.AreEqual(WorldData.GemsPerCharm + 1, await StoredAsync(player.CharacterId, WorldData.Gem));

@@ -16,6 +16,7 @@ using NosCore.Packets;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Entities;
@@ -245,6 +246,17 @@ namespace NosCore.GameObject.Ecs.Extensions
             return packet;
         }
 
+        // A refusal read in the middle of the screen and again in the chat.
+        public static IPacket[] GenerateRefusal(this IAliveEntity aliveEntity, Game18NConstString message) =>
+            [I18NPackets.Msgi(MessageType.Default, message), aliveEntity.GenerateSayi(SayColorType.Red, message)];
+
+        public static IPacket[] GenerateRefusal(this IAliveEntity aliveEntity, Game18NConstString message, byte argumentType,
+            params object[] arguments) =>
+        [
+            I18NPackets.Msgi(MessageType.Default, message, argumentType, arguments),
+            aliveEntity.GenerateSayi(SayColorType.Red, message, argumentType, arguments)
+        ];
+
         public static RevivePacket GenerateRevive(this IAliveEntity aliveEntity, int livesLeft = 0) => new()
         {
             VisualType = aliveEntity.VisualType,
@@ -285,8 +297,8 @@ namespace NosCore.GameObject.Ecs.Extensions
                 ? aliveEntity.GenerateSayi2(SayColorType.Green, Game18NConstString.ItemReceived, 9, amount, "+", bonus, goldName)
                 : aliveEntity.GenerateSayi2(SayColorType.Green, Game18NConstString.ItemReceived, 9, amount + bonus, goldName);
 
-        // Every player shop flag carries this value, open or closed.
-        private const long PersonalShopSign = 501;
+        // Every player shop flag carries this value, open or closed: the dialog a click on the shop opens.
+        public const int PersonalShopDialog = 501;
 
         public static ShopPacket GenerateShop(this IAliveEntity visualEntity, RegionType language)
         {
@@ -501,7 +513,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             {
                 VisualType = aliveEntity.VisualType,
                 VisualId = aliveEntity.VisualId,
-                Flag = PersonalShopSign
+                Flag = PersonalShopDialog
             };
         }
     }

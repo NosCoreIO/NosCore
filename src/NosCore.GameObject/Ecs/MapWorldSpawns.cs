@@ -144,7 +144,7 @@ public static class MapWorldSpawns
                 new NpcDataComponent(mate.VNum, mate.NpcMonster.Race, mate.Level, 0, mate.NpcMonster.Speed, 10),
                 new SpawnComponent(positionX, positionY, false, false),
                 mate.AmbientEffect(),
-                new TimingComponent(now, now, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue),
+                new TimingComponent(now, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue),
                 new NpcStateComponent(mate.NpcMonster, mapInstance, null, false),
                 new NpcShopComponent(null),
                 new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),

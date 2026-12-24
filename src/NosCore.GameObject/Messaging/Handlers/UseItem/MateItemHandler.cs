@@ -147,7 +147,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             mate.Level++;
             mate.Experience = ExperienceAfterLevelUpItem;
-            mate.Loyalty = (short)Math.Min(mate.Loyalty + loyalty, loyaltyService.MaxLoyalty);
+            mate.SetLoyalty(Math.Min(mate.Loyalty + loyalty, loyaltyService.MaxLoyalty));
             mateStatsService.ApplyLevel(mate);
             if (mate.RefillAfterLevelUp() is { } entity)
             {
@@ -196,7 +196,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return false;
             }
 
-            mate.Loyalty = (short)Math.Min(mate.Loyalty + loyaltyService.FoodGain, loyaltyService.MaxLoyalty);
+            mate.SetLoyalty(Math.Min(mate.Loyalty + loyaltyService.FoodGain, loyaltyService.MaxLoyalty));
             // The food's value is taken as the experience it gives; the description only says "to the appropriate level".
             await mateProgressionService.AddExperienceAsync(owner, mate, experience);
             if (mate.Entity is { } entity)
@@ -216,7 +216,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return false;
             }
 
-            mate.Loyalty = loyaltyService.MaxLoyalty;
+            mate.SetLoyalty(loyaltyService.MaxLoyalty);
             if (mate.Entity is { } entity)
             {
                 await owner.MapInstance.SendPacketAsync(entity.GenerateEff(PickUpEffect));

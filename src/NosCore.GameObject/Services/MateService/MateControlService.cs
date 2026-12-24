@@ -24,6 +24,8 @@ namespace NosCore.GameObject.Services.MateService
     public class MateControlService(IWalkService walkService, IMateAttackService mateAttackService, IBuffService buffService)
         : IMateControlService
     {
+        private const short AttackOrderEffect = 5005;
+
         public async Task<bool> MoveAsync(PlayerComponentBundle owner, long mateTransportId, short x, short y)
         {
             if (!TryGetOutMate(owner, mateTransportId, out var mate, out var entity))
@@ -103,6 +105,8 @@ namespace NosCore.GameObject.Services.MateService
 
             if (TryGetOutMate(owner, mateTransportId, out _, out var entity))
             {
+                // Every order to attack is acknowledged to the owner, whether or not a blow comes of it.
+                await owner.SendPacketAsync(entity.GenerateEff(AttackOrderEffect));
                 return await mateAttackService.BasicAttackAsync(entity, target);
             }
 

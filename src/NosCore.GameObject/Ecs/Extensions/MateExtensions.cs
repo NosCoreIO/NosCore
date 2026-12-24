@@ -41,15 +41,26 @@ namespace NosCore.GameObject.Ecs.Extensions
         private const string NoNameGiven = "@";
         public const short PickUpAuraDelayMilliseconds = 5000;
 
-        // A pet that picks up items shows it every few seconds while it is out.
+        private const short UnhappyEffect = 5003;
+        private const short UnhappyDelayMilliseconds = 10000;
+        private const short UnhappyLoyalty = 100;
+
+        // A pet that picks up items shows it every few seconds while it is out, and one low on loyalty that instead.
         public static EffectComponent AmbientEffect(this Mate mate) =>
-            mate.CanPickUp ? new EffectComponent(PickUpAuraEffect, PickUpAuraDelayMilliseconds) : new EffectComponent(0, 0);
+            mate.MateType == MateType.Pet && mate.Loyalty < UnhappyLoyalty ? new EffectComponent(UnhappyEffect, UnhappyDelayMilliseconds)
+            : mate.CanPickUp ? new EffectComponent(PickUpAuraEffect, PickUpAuraDelayMilliseconds) : new EffectComponent(0, 0);
 
         public static void RefreshAmbientEffect(this MateComponentBundle entity, Mate mate)
         {
             var effect = mate.AmbientEffect();
             entity.Effect = effect.Effect;
             entity.EffectDelay = effect.EffectDelay;
+        }
+
+        public static void SetLoyalty(this Mate mate, int loyalty)
+        {
+            mate.Loyalty = (short)loyalty;
+            mate.Entity?.RefreshAmbientEffect(mate);
         }
 
         public static Task RestAsync(this MateComponentBundle mate)

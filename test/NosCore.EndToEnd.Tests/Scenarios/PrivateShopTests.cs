@@ -19,6 +19,7 @@ using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
@@ -49,6 +50,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             new() { VisualType = VisualType.Player, VisualId = sellerId, Slot = 0, Amount = amount };
 
         private static RequestNpcPacket LookAt(TestClient seller) => new() { Type = VisualType.Player, TargetId = seller.CharacterId };
+
+        private static NrunPacket Browse(TestClient seller) =>
+            new() { Runner = NrunRunnerType.OpenShop, Type = 0, VisualType = VisualType.Player, VisualId = seller.CharacterId };
 
         private static Func<IPacket, bool> Sign(TestClient seller, string name) =>
             packet => packet is ShopPacket { VisualType: VisualType.Player, IsOpen: true, MenuType: ShopMenu, ShopType: 0 } shop
@@ -144,6 +148,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var looked = buyer.Mark();
             await buyer.SendAsync(LookAt(seller));
+            await buyer.ExpectSinceAsync<NpcReqPacket>(looked, p => p.TargetId == seller.CharacterId, "the shop's dialog");
+            await buyer.SendAsync(Browse(seller));
             return await buyer.ExpectSinceAsync(looked, Shelf(seller), "the shelf");
         }
 
@@ -496,7 +502,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             {
                 await using var bob = await Harness.EnterAsync("Bob", WorldData.Market, 47, 40);
                 await OpenAsync(alice, bob, "stall", (PocketType.Etc, 0, 5, 30));
-                await alice.SendAsync(LookAt(alice));
+                await alice.SendAsync(Browse(alice));
                 var asked = alice.Mark();
 
                 await alice.SendAsync(Buy(alice, 2));

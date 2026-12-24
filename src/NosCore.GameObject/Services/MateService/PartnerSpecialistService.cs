@@ -47,6 +47,8 @@ namespace NosCore.GameObject.Services.MateService
         private const short CooldownSeconds = 30;
         private const short CoolingDown = -10;
         private const short TransformDelayMilliseconds = 5000;
+        private const int LearnDelayMilliseconds = 3000;
+        private const DelayPacketType LearnDelayType = DelayPacketType.CancelThornBushInvocation;
         private const int TransformEffect = 196;
         private const uint TransformAnimation = 10;
 
@@ -124,7 +126,7 @@ namespace NosCore.GameObject.Services.MateService
             var now = clock.GetCurrentInstant();
             if (partner.SpecialistCooldownEndsAt > now)
             {
-                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantTrasformWithSideEffect,
+                await owner.SendPacketsAsync(owner.GenerateRefusal(Game18NConstString.CantTrasformWithSideEffect,
                     4, (short)Math.Ceiling((partner.SpecialistCooldownEndsAt - now).TotalSeconds)));
                 return;
             }
@@ -219,7 +221,7 @@ namespace NosCore.GameObject.Services.MateService
             await SendAsync(owner, entity.GenerateIn(partnerSkills));
         }
 
-        public async Task LearnSkillAsync(PlayerComponentBundle owner, byte petSlot, byte skillSlot)
+        public async Task LearnSkillAsync(PlayerComponentBundle owner, byte petSlot, byte skillSlot, bool barDone)
         {
             if (owner.Mates.Values.FirstOrDefault(s => s.MateType == MateType.Partner && s.PetSlot == petSlot) is not { } partner)
             {
@@ -228,13 +230,13 @@ namespace NosCore.GameObject.Services.MateService
 
             if (!partner.IsTeamMember)
             {
-                await SayAsync(owner, Game18NConstString.PartnerMustAccompanying);
+                await owner.SendPacketsAsync(owner.GenerateRefusal(Game18NConstString.PartnerMustAccompanying));
                 return;
             }
 
             if (partner.Specialist(owner.Inventory) is not { } card)
             {
-                await SayAsync(owner, Game18NConstString.EquipPartnerWithSpecialist);
+                await owner.SendPacketsAsync(owner.GenerateRefusal(Game18NConstString.EquipPartnerWithSpecialist));
                 return;
             }
 
@@ -257,14 +259,31 @@ namespace NosCore.GameObject.Services.MateService
 
             if (card.Agility < partnerAgilityService.MaxAgility)
             {
-                await SayAsync(owner, Game18NConstString.PartnerNeedAgility);
+                await owner.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.PartnerNeedAgility));
+                return;
+            }
+
+            var now = clock.GetCurrentInstant();
+            if (!barDone)
+            {
+                await owner.StartDelayAsync(new PdelayPacket
+                {
+                    Type = LearnDelayType,
+                    Delay = LearnDelayMilliseconds,
+                    Packet = new PsopPacket { PetSlot = petSlot, SkillSlot = skillSlot, Option = 1 }
+                }, (card.Id, skillSlot), now);
+                return;
+            }
+
+            if (!owner.TryCompleteDelay(LearnDelayType, (card.Id, skillSlot), now))
+            {
                 return;
             }
 
             card.SetPartnerSkillRank(skillSlot, RollRank());
             card.Agility = 0;
+            await owner.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.YourPartnerNowHasSkill));
             await owner.SendPacketAsync(partner.GenerateScn(owner.Inventory, partnerSkillCatalog));
-            await SayAsync(owner, Game18NConstString.YourPartnerNowHasSkill);
         }
 
         public async Task UseSkillTicketAsync(PlayerComponentBundle owner, InventoryItemInstance ticket, UseItemPacket packet)
@@ -278,13 +297,13 @@ namespace NosCore.GameObject.Services.MateService
 
             if (!partner.IsTeamMember)
             {
-                await SayAsync(owner, Game18NConstString.PartnerMustAccompanying);
+                await owner.SendPacketsAsync(owner.GenerateRefusal(Game18NConstString.PartnerMustAccompanying));
                 return;
             }
 
             if (partner.Specialist(owner.Inventory) is not { } card)
             {
-                await SayAsync(owner, Game18NConstString.EquipPartnerWithSpecialist);
+                await owner.SendPacketsAsync(owner.GenerateRefusal(Game18NConstString.EquipPartnerWithSpecialist));
                 return;
             }
 

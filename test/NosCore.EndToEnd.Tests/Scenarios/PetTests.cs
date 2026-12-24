@@ -24,6 +24,7 @@ using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Player;
+using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -172,10 +173,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await KnockOutAsync(alice, pet, sent);
 
-            await alice.ExpectSinceAsync<MsgiPacket>(sent, p => p.Message == Game18NConstString.GuardianProtectPet,
-                "the owner told the angel protected the pet");
             await alice.ExpectSinceAsync<IvnPacket>(sent, p => p.Type == PocketType.Main
                 && p.IvnSubPackets?.Single() is { Slot: 0, VNum: WorldData.PetGuardianAngel, RareAmount: 1 }, "one angel used");
+            await alice.ExpectSinceAsync<InPacket>(sent, p => p.VisualType == VisualType.Npc && p.VisualId == pet, "the pet back beside her");
             Assert.IsFalse(alice.Since<MsgiPacket>(sent).Any(p => p.Message == Game18NConstString.NosMateDeadMiniland),
                 "the pet does not go home");
         }

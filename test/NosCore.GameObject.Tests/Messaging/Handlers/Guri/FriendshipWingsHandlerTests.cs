@@ -317,7 +317,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private void NoDelayBarShouldBeSent() => Assert.IsFalse(_session.LastPackets.OfType<DelayPacket>().Any());
 
         private void NoFriendshipWingsShouldBeSaid() =>
-            Assert.IsTrue(_session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.NoFriendshipWings));
+            Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.NoFriendshipWings));
 
         private void YourFriendIsOfflineShouldBeShown() =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.YourFriendIsOffline));

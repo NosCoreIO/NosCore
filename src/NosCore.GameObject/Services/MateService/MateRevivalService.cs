@@ -47,6 +47,7 @@ namespace NosCore.GameObject.Services.MateService
         ILogger<MateRevivalService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IMateRevivalService, ISingletonService
     {
         public static readonly Duration ReviveDelay = Duration.FromMinutes(3);
+        public static readonly Duration AngelDelay = Duration.FromMilliseconds(1400);
 
         public async Task KnockOutAsync(PlayerComponentBundle owner, Mate mate)
         {
@@ -84,8 +85,9 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             await owner.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(owner, seedOfPower, price.SeedsOfPower));
-            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FivePowerSeedUsed));
-            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NosmateDeadThreeMinutes));
+            await owner.SendPacketAsync(mate.MateType == MateType.Pet
+                ? owner.GenerateSayi(SayColorType.Yellow, Game18NConstString.FivePowerSeedUsed)
+                : I18NPackets.Msgi(MessageType.Default, Game18NConstString.NosmateDeadThreeMinutes));
             await owner.SendPacketAsync(mate.GeneratePst());
         }
 
@@ -135,7 +137,13 @@ namespace NosCore.GameObject.Services.MateService
 
         private async Task ReviveAsync(PlayerComponentBundle owner, Mate mate, MapInstance mapInstance)
         {
-            if (!mate.TryRecover() || owner.IsVehicled)
+            if (!mate.TryRecover())
+            {
+                return;
+            }
+
+            mate.Hp = Math.Max(1, mate.MaxHp * mate.RevivalHealth / 100);
+            if (owner.IsVehicled)
             {
                 return;
             }
@@ -148,8 +156,8 @@ namespace NosCore.GameObject.Services.MateService
             await mateBlessingService.BlessAsync(owner);
         }
 
-        // A held guardian angel is spent before anything else, the weakest first, and the mate comes back beside
-        // its owner with the share of HP the angel gives. The family bonus can keep the angel from being used up.
+        // A held guardian angel is spent before anything else, the weakest first, and the mate is back beside its
+        // owner a moment later with the share of HP the angel gives. The family bonus can keep the angel from being used up.
         private async Task<bool> TryGuardianAngelAsync(PlayerComponentBundle owner, Mate mate)
         {
             var effect = mate.MateType == MateType.Pet ? ItemEffectType.PetGuardianAngel : ItemEffectType.PartnerGuardianAngel;
@@ -157,7 +165,8 @@ namespace NosCore.GameObject.Services.MateService
                 .Where(s => s.ItemInstance.Item?.Effect == effect && s.ItemInstance.Amount > 0)
                 .OrderBy(s => s.ItemInstance.Item?.EffectValue)
                 .FirstOrDefault();
-            if (angel?.ItemInstance.Item is not { } item || owner.MapInstance is not { } mapInstance || owner.IsVehicled)
+            if (angel?.ItemInstance.Item is not { } item || owner.IsVehicled
+                || !mate.TryKnockOut(clock.GetCurrentInstant().Plus(AngelDelay), item.EffectValue))
             {
                 return false;
             }
@@ -167,21 +176,7 @@ namespace NosCore.GameObject.Services.MateService
                 await owner.UseUpOneAsync(inventoryService, angel);
             }
 
-            mate.Refill();
-            mate.Hp = Math.Max(1, mate.MaxHp * item.EffectValue / 100);
-            if (mate.IsTeamMember)
-            {
-                var (x, y) = MatePlacement.Beside(owner, mapInstance.Map, mate);
-                await mate.SpawnAsync(owner, mapInstance, x, y, partnerSkillCatalog);
-                await mate.RefreshMovementAsync(gameEvents);
-            }
-
             await owner.SendPacketAsync(mate.GeneratePst());
-            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, mate.MateType == MateType.Pet
-                ? Game18NConstString.GuardianProtectPet
-                : Game18NConstString.GuardianSaved));
-            await petSkillBarService.RefreshAsync(owner);
-            await mateBlessingService.BlessAsync(owner);
             return true;
         }
 

@@ -11,6 +11,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.HiddenTimeSpaceService;
@@ -22,8 +23,10 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Services.ProductionService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Production;
+using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -310,7 +313,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                 .WhenAsync(TheItemIsProduced)
                 .Then(TheCharacterShouldHave_Products, 0)
                 .And(ThePartnerShouldStillWear_Materials, 5)
-                .And(RawMaterialsMissingShouldBeSent)
+                .And(TheProductionShouldBeRefused)
                 .ExecuteAsync();
         }
 
@@ -349,7 +352,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                 .WhenAsync(TheItemIsProducedWithSlot_, (short)1)
                 .Then(TheCharacterShouldHave_Products, 0)
                 .And(TheEquipmentLeftShouldBeInSlots_, new short[] { 0 })
-                .And(RawMaterialsMissingShouldBeSent)
+                .And(TheProductionShouldBeRefused)
                 .ExecuteAsync();
         }
 
@@ -378,7 +381,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                 .WhenAsync(TheItemIsProducedWithSlot_, (short)0)
                 .Then(TheCharacterShouldHave_Products, 0)
                 .And(TheEquipmentLeftShouldBeInSlots_, new short[] { 0 })
-                .And(RawMaterialsMissingShouldBeSent)
+                .And(TheProductionShouldBeRefused)
                 .ExecuteAsync();
         }
 
@@ -445,7 +448,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                 .WhenAsync(TheItemIsProduced)
                 .Then(TheCharacterShouldHave_Materials, 4)
                 .And(TheCharacterShouldHave_Products, 0)
-                .And(RawMaterialsMissingShouldBeSent)
+                .And(TheProductionShouldBeRefused)
                 .ExecuteAsync();
         }
 
@@ -623,10 +626,11 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
             Assert.AreNotEqual(Material, update.VNum);
         }
 
-        private void RawMaterialsMissingShouldBeSent()
+        private void TheProductionShouldBeRefused()
         {
-            var msgi = _session.LastPackets.OfType<MsgiPacket>().First();
-            Assert.AreEqual(Game18NConstString.RawMaterialsMissing, msgi.Message);
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughIngredients),
+                _session.LastPackets.OfType<SayiPacket>().Single());
+            Assert.AreEqual(ShopEndPacketType.PersonalShop, _session.LastPackets.OfType<ShopEndPacket>().Single().Type);
         }
     }
 }

@@ -49,7 +49,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 .FirstOrDefault(i => i.ItemInstance.Item.Effect == ItemEffectType.FriendshipWings);
             if (wings == null)
             {
-                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NoFriendshipWings));
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NoFriendshipWings));
                 return;
             }
 

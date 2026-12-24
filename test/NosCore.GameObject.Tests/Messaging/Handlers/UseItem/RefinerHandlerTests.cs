@@ -183,7 +183,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void TheCellaLineSays_(int amount) =>
             Assert.AreEqual(amount, _session.LastPackets.OfType<SayiPacket>()
-                .Single(p => p.Message == Game18NConstString.CellaPowderItemAcquired).Game18NArguments[0]);
+                .Single(p => p.Type == SayColorType.Yellow && p.Message == Game18NConstString.CellaPowderItemAcquired).Game18NArguments[0]);
 
         private void TheSpecialItemLineNames_(short vnum) =>
             Assert.AreEqual((int)vnum, _session.LastPackets.OfType<SayiPacket>()

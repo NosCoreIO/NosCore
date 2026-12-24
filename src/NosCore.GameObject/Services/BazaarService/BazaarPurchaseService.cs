@@ -107,7 +107,10 @@ namespace NosCore.GameObject.Services.BazaarService
                     return;
 
                 case BagTransferState.NoRoom:
-                    await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotEnoughSpace));
+                    await session.SendPacketsAsync([
+                        I18NPackets.Modali(1, Game18NConstString.NotEnoughSpace),
+                        session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace)
+                    ]);
                     return;
 
                 default:

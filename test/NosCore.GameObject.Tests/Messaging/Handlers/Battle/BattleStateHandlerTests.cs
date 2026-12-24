@@ -145,25 +145,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         }
 
         [TestMethod]
-        public async Task AHitMateLosesLoyaltyToItsOwner()
-        {
-            await World.Create<MateLoyaltyHandler>().Handle(new EntityDamagedEvent(_monster, Pet, 10, false, 90, 100));
-
-            _loyalty.Verify(l => l.HitAsync(Player, _pet), Times.Once);
-        }
-
-        [TestMethod]
-        public async Task AKillingOrEmptyHitIsNotCountedAsAHit()
-        {
-            var handler = World.Create<MateLoyaltyHandler>();
-
-            await handler.Handle(new EntityDamagedEvent(_monster, Pet, 100, true, 0, 100));
-            await handler.Handle(new EntityDamagedEvent(_monster, Pet, 0, false, 100, 100));
-
-            _loyalty.Verify(l => l.HitAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<Mate>()), Times.Never);
-        }
-
-        [TestMethod]
         public async Task AKnockedOutMateLosesLoyaltyToItsOwner()
         {
             await World.Create<MateLoyaltyHandler>().Handle(new EntityDiedEvent(Pet, _monster));
@@ -176,9 +157,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         {
             var handler = World.Create<MateLoyaltyHandler>();
 
-            await handler.Handle(new EntityDamagedEvent(Pet, _monster, 10, false, 990, 1000));
             await handler.Handle(new EntityDiedEvent(_monster, Pet));
-            await handler.Handle(new EntityDamagedEvent(_monster, Player, 10, false, 90, 100));
+            await handler.Handle(new EntityDiedEvent(Player, _monster));
 
             _loyalty.VerifyNoOtherCalls();
         }

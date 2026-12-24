@@ -12,7 +12,6 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MateService;
-using MateModel = NosCore.GameObject.Services.MateService.Mate;
 
 namespace NosCore.GameObject.Messaging.Handlers.Battle
 {
@@ -20,20 +19,9 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
     public sealed class MateLoyaltyHandler(ISessionRegistry sessionRegistry, IMateLoyaltyService mateLoyaltyService)
     {
         [UsedImplicitly]
-        public Task Handle(EntityDamagedEvent evt) =>
-            !evt.Killed && evt.Damage > 0 && Owner(evt.Target) is { } owner
-                ? mateLoyaltyService.HitAsync(owner.Owner, owner.Mate)
-                : Task.CompletedTask;
-
-        [UsedImplicitly]
         public Task Handle(EntityDiedEvent evt) =>
-            Owner(evt.Victim) is { } owner
-                ? mateLoyaltyService.KnockedOutAsync(owner.Owner, owner.Mate)
+            evt.Victim is MateComponentBundle mate && mate.Owner(sessionRegistry) is { } owner
+                ? mateLoyaltyService.KnockedOutAsync(owner, mate.Mate)
                 : Task.CompletedTask;
-
-        private (PlayerComponentBundle Owner, MateModel Mate)? Owner(IAliveEntity entity) =>
-            entity is MateComponentBundle mate && mate.Owner(sessionRegistry) is { } owner
-                ? (owner, mate.Mate)
-                : null;
     }
 }

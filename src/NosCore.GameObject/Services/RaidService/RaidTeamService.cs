@@ -245,17 +245,20 @@ namespace NosCore.GameObject.Services.RaidService
 
             if (refusal != null)
             {
-                await MessageAsync(joiner, refusal.Value);
+                await (refusal == Game18NConstString.AlreadyMemberOfAnotherTeam
+                    ? joiner.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, refusal.Value))
+                    : MessageAsync(joiner, refusal.Value));
                 return;
             }
 
-            await MessageAsync(joiner, Game18NConstString.JoinedToTeam);
-            await joiner.SendPacketsAsync(TeamPackets(team.Raid, team.LeaderId ?? leaderId));
             if (team.Raid?.Definition is { } joined)
             {
                 await raidWins.TellWinsLeftAsync(joiner.Character, joined);
             }
-            await teamBroadcast.ChatAsync(team, character.CharacterId, Game18NConstString.PlayerJoinedToTeam, character.Name);
+
+            await joiner.SendPacketAsync(character.GenerateSayi2(SayColorType.Yellow, Game18NConstString.JoinedToTeam, 1, leader.Character.Name));
+            await joiner.SendPacketsAsync(TeamPackets(team.Raid, team.LeaderId ?? leaderId));
+            await teamBroadcast.TellLeaderAsync(team, Game18NConstString.PlayerJoinedToTeam, character.Name);
             await teamBroadcast.RefreshAsync(team);
             if (team.Raid is { } raid)
             {
@@ -357,7 +360,7 @@ namespace NosCore.GameObject.Services.RaidService
             if (team.LeaderId is { } newLeaderId
                 && teamBroadcast.Members(team).FirstOrDefault(s => s.Character.CharacterId == newLeaderId) is { } newLeader)
             {
-                await teamBroadcast.TellAsync(team, null, Game18NConstString.PlayerBecameNewRaidLeader, newLeader.Character.Name);
+                await teamBroadcast.AnnounceAsync(team, null, Game18NConstString.PlayerBecameNewRaidLeader, newLeader.Character.Name);
                 await teamBroadcast.BroadcastAsync(team, TeamState(team.Raid, Leader, newLeaderId));
             }
         }
@@ -455,19 +458,27 @@ namespace NosCore.GameObject.Services.RaidService
 
             if (told == Game18NConstString.PlayerKickedFromTeam)
             {
-                await teamBroadcast.ChatAsync(team, characterId, told, name);
+                await teamBroadcast.TellLeaderAsync(team, told, name);
             }
             else if (told != Game18NConstString.PlayerHasLeftTeam)
             {
                 await teamBroadcast.TellAsync(team, characterId, told, name);
             }
+            else if (wasLeader)
+            {
+                await teamBroadcast.AnnounceAsync(team, characterId, Game18NConstString.LeaderLeftTeam2, name);
+            }
+            else if (!online)
+            {
+                await teamBroadcast.TellAsync(team, characterId, Game18NConstString.PlayerLeftTeam2, name);
+            }
             else if (run != null)
             {
-                await teamBroadcast.ChatAsync(team, characterId, Game18NConstString.PlayerLeftTeam1, name);
+                await teamBroadcast.TellLeaderAsync(team, Game18NConstString.PlayerLeftTeam1, name);
             }
             else
             {
-                await teamBroadcast.ChatAsync(team, characterId, told, name);
+                await teamBroadcast.TellLeaderAsync(team, told, name);
             }
 
             if (wasLeader)

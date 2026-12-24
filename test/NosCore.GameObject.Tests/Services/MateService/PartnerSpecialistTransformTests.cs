@@ -275,6 +275,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .And(_MillisecondsPass, 10000)
                 .WhenAsync(TheOwnerCallsUpTheSpecialist)
                 .Then(TheOwnerShouldBeTold_, Game18NConstString.CantTrasformWithSideEffect)
+                .And(TheRefusalIsAlsoInTheChatInRed)
                 .And(NoBarShouldStart)
                 .ExecuteAsync();
         }
@@ -415,6 +416,10 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
         private void ScnShouldListTheSpecialist_(short vnum) =>
             Assert.AreEqual(vnum, _session.LastPackets.OfType<ScnPacket>().Last().SpDetails?.ItemId);
+
+        private void TheRefusalIsAlsoInTheChatInRed() =>
+            Assert.AreEqual(1, _session.LastPackets.OfType<SayiPacket>()
+                .Count(p => p.Type == SayColorType.Red && p.Message == Game18NConstString.CantTrasformWithSideEffect));
 
         private void TheOwnerShouldBeTold_(Game18NConstString message) =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(s => s.Message == message)

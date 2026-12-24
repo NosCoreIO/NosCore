@@ -28,6 +28,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     public class PartnerTests
     {
         private static readonly TimeSpan TransformBar = TimeSpan.FromSeconds(5.2);
+        private static readonly TimeSpan LearnBar = TimeSpan.FromMilliseconds(3200);
 
         // The owner comes in with her partner at her side, wearing its card, and has it take the card's look.
         private static async Task<(TestClient Owner, long Partner)> EnterWithATransformedPartnerAsync(string name)
@@ -83,8 +84,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.SendAsync(new PsopPacket { PetSlot = 0, SkillSlot = 0, Option = 0 });
 
-            PacketAssert.AreEqual(Told(Game18NConstString.YourPartnerNowHasSkill),
-                await alice.ExpectSinceAsync<MsgiPacket>(learning, p => p.Message == Game18NConstString.YourPartnerNowHasSkill));
+            await alice.ExpectSinceAsync<PdelayPacket>(learning, null, "the bar over the partner");
+            await Task.Delay(LearnBar);
+            await alice.SendAsync(new PsopPacket { PetSlot = 0, SkillSlot = 0, Option = 1 });
+            PacketAssert.AreEqual(new ModaliPacket { Type = 1, Message = Game18NConstString.YourPartnerNowHasSkill },
+                await alice.ExpectSinceAsync<ModaliPacket>(learning, null, "the learned skill"));
             await alice.ExpectSinceAsync<ScnPacket>(learning, p => p.NpcMonsterVNum == WorldData.PartnerVNum, "the partner's card shown again");
             var again = alice.Mark();
             await alice.SendAsync(new PsopPacket { PetSlot = 0, SkillSlot = 0, Option = 0 });
@@ -123,8 +127,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.SendAsync(new PsopPacket { PetSlot = 0, SkillSlot = 0, Option = 0 });
 
-            PacketAssert.AreEqual(Told(Game18NConstString.PartnerNeedAgility),
-                await alice.ExpectAsync<MsgiPacket>(p => p.Message == Game18NConstString.PartnerNeedAgility));
+            PacketAssert.AreEqual(new ModaliPacket { Type = 1, Message = Game18NConstString.PartnerNeedAgility }, await alice.ExpectAsync<ModaliPacket>());
         }
 
         private static Task CastOnItselfAsync(TestClient owner, long partner) =>

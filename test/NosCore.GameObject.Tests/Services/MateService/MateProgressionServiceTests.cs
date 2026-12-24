@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.ServerPackets.Chats;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -111,12 +112,17 @@ namespace NosCore.GameObject.Tests.Services.MateService
         public async Task AgilityStopsAtFullAndTheOwnerIsTold()
         {
             var card = PartnerWearsACard(99);
+            var partner = _session.Character.Mates.Values.Single();
+            await partner.SpawnAsync(_session.Character, _session.Character.MapInstance, 1, 1, World.Create<PartnerSkillCatalog>());
 
             await _service.AddAgilityAsync(_session.Character, 30);
 
             Assert.AreEqual(100, card.Agility);
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.PartnersAgilityMax },
                 _session.LastPackets.OfType<MsgiPacket>().Single());
+            var line = _session.LastPackets.OfType<SayiPacket>().Single(p => p.Message == Game18NConstString.PartnersAgilityMax);
+            Assert.AreEqual(SayColorType.Yellow, line.Type);
+            Assert.AreEqual(partner.MateTransportId, line.VisualId);
         }
 
         [TestMethod]

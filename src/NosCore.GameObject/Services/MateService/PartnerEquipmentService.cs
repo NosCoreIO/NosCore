@@ -40,7 +40,7 @@ namespace NosCore.GameObject.Services.MateService
             var item = inventoryItem.ItemInstance.Item;
             if (WearRefusal(character, mate, item) is { } refusal)
             {
-                await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, refusal));
+                await character.SendPacketsAsync(character.GenerateRefusal(refusal));
                 return;
             }
 

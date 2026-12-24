@@ -13,7 +13,9 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MateService;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Tests.Shared;
+using System.Linq;
 
 namespace NosCore.GameObject.Tests.Services.MateService
 {
@@ -67,6 +69,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             Assert.IsTrue(await _service.AttackAsync(_session.Character, pet.MateTransportId, monster));
             _attacks.Verify(s => s.BasicAttackAsync(It.Is<INonPlayableEntity>(e => e.VisualId == pet.MateTransportId), monster), Times.Once);
+            PacketAssert.AreEqual(pet.Entity.NotNull().GenerateEff(5005), _session.LastPackets.OfType<EffectPacket>().Single());
         }
 
         [TestMethod]

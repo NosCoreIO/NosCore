@@ -33,6 +33,11 @@ namespace NosCore.GameObject.Services.RaidService
         Task TellAsync(Group team, long? except, Game18NConstString message, string? name);
 
         Task ChatAsync(Group team, long? except, Game18NConstString message, string name);
+
+        Task TellLeaderAsync(Group team, Game18NConstString message, string name);
+
+        // In red in the chat as well as in the middle of the screen.
+        Task AnnounceAsync(Group team, long? except, Game18NConstString message, string name);
     }
 
     public sealed class RaidTeamBroadcastService(ISessionRegistry sessionRegistry) : IRaidTeamBroadcastService
@@ -86,6 +91,21 @@ namespace NosCore.GameObject.Services.RaidService
             {
                 await member.SendPacketAsync(member.Character.GenerateSayi2(SayColorType.Yellow, message, 1, name));
             }
+        }
+
+        public Task TellLeaderAsync(Group team, Game18NConstString message, string name) =>
+            Members(team).FirstOrDefault(s => s.Character.CharacterId == team.LeaderId) is { } leader
+                ? leader.SendPacketAsync(leader.Character.GenerateSayi2(SayColorType.Yellow, message, 1, name))
+                : Task.CompletedTask;
+
+        public async Task AnnounceAsync(Group team, long? except, Game18NConstString message, string name)
+        {
+            foreach (var member in Members(team).Where(s => s.Character.CharacterId != except))
+            {
+                await member.SendPacketAsync(member.Character.GenerateSayi2(SayColorType.Red, message, 1, name));
+            }
+
+            await TellAsync(team, except, message, name);
         }
     }
 }
