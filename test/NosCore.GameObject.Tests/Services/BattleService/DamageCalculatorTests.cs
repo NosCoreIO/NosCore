@@ -684,23 +684,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public void AnArmouredPlayerStillTakesAMonstersElementalShare()
+        [DataRow(1, 298)]
+        [DataRow(5, 302)]
+        public void AnArmouredPlayerStillTakesAMonstersElementalShare(int scratch, int expected)
         {
             var monster = StatsBuilder.Default() with { HitRate = 100, MinHit = 100, MaxHit = 100, Level = 30, Morale = 30, Element = 4, ElementRate = 50 };
             var player = StatsBuilder.Default() with { IsPlayer = true, Level = 60, Defence = 1000, Element = 3, DarkResistance = 10 };
-            var calc = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }).Object);
+            var calc = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { scratch }).Object);
 
             var hit = calc.Calculate(monster, player, MeleeSkill with { Element = 4 });
 
             // (100 + 30 of morale - 10 of level + 100) x 50% x 90% x 3 against the opposite element; the armour
-            // soaks the rest.
-            Assert.AreEqual(297, hit.Damage);
+            // leaves a scratch of the rest.
+            Assert.AreEqual(expected, hit.Damage);
         }
 
         [TestMethod]
-        [DataRow((byte)20, 195)]
-        [DataRow((byte)50, 175)]
-        [DataRow((byte)80, 156)]
+        [DataRow((byte)20, 196)]
+        [DataRow((byte)50, 176)]
+        [DataRow((byte)80, 157)]
         public void AMonstersElementalShareShrinksAsItsTargetsLevelGrows(byte playerLevel, int expected)
         {
             var monster = StatsBuilder.Default() with { HitRate = 1000, MinHit = 200, MaxHit = 200, Level = 20, Morale = 20, Element = 1, ElementRate = 50 };
