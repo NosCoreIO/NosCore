@@ -1391,6 +1391,11 @@ Two players in the arena, each with a pet and a partner out.
 - [ ] Use Special Pet Food (2187) on a pet left in the Miniland: "You can only use it if your pet is accompanying you."
 - [ ] Select another player's pet and use pet food: "You cannot use it on other players' NosMates." and the food is kept
 
+### Summoning a NosMate
+
+- [ ] Use a NosMate Summoning Book (2419) on a pet in your Miniland, leave, and summon it from its icon: it comes. Use the
+      book's remover (2677) on it: the icon is gone and it can only join you in the Miniland again
+
 ### Guardian angels on a knocked-out pet or partner
 
 - [ ] Hold a pet Guardian Angel (2089) with a pet in the team and let a monster knock the pet out: it

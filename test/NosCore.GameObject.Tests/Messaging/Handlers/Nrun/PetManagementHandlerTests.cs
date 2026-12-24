@@ -161,6 +161,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task AMateAboveTheOwnersLevelCannotJoin()
         {
+            InOwnMiniland();
             var strong = Add(TestMates.Pet(_session.Character.CharacterId, false, level: 50));
 
             await RunAsync(2, strong);
@@ -309,6 +310,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [DataRow((short)7, DisplayName = "summoning")]
         public async Task ADisgracedPlayerCannotBringAMate(short action)
         {
+            InOwnMiniland();
             _session.Character.Dignity = -801;
             var home = Add(TestMates.Pet(_session.Character.CharacterId, false));
 
@@ -323,6 +325,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task APlayerOneTierAboveStillBringsAMate()
         {
+            InOwnMiniland();
             _session.Character.Dignity = -800;
             var home = Add(TestMates.Pet(_session.Character.CharacterId, false));
 
@@ -343,6 +346,27 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             await RunAsync(2, home);
 
             events.Verify(e => e.RaiseAsync(It.Is<MovementConditionChangedEvent>(m => m.Target.VisualId == home.MateTransportId)), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AMateWithoutASummoningBookIsNotSummoned()
+        {
+            var home = Add(TestMates.Pet(_session.Character.CharacterId, false));
+            home.IsSummonable = false;
+
+            await RunAsync(7, home);
+
+            Assert.IsFalse(_session.LastPackets.OfType<DelayPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task AMateOnlyJoinsInTheOwnersMiniland()
+        {
+            var home = Add(TestMates.Pet(_session.Character.CharacterId, false));
+
+            await RunAsync(2, home);
+
+            Assert.IsFalse(home.IsTeamMember);
         }
     }
 }
