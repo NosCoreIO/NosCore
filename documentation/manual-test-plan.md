@@ -5158,13 +5158,8 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
 
 ### The Act 8 to 10 maps
 
-- [ ] Walk from Dragonveil (2700) through its three portals to the Eastern Skytrail (144, 36), the Northern
-      Skytrail (62, 5) and Gorge Path 1 (5, 96), and back: each lands you by the matching portal.
-- [ ] From the Undercity (280) take the Western Basement Path at (11, 88): you land at the middle of its gate,
-      and any of the three portals of the gate brings you back.
-- [ ] The miniland entrances of the Undercity (78, 130), Dimensio's Lab (20, 42), Olorun Village (60, 120) and
-      Dragonveil (78, 48) lead to your miniland.
-- [ ] These maps hold only the NPCs and monsters the packet.txt places: with one that never visits them they are
+- [ ] The miniland entrance of Olorun Village (60, 120) leads to your miniland.
+- [ ] These maps hold only the portals, NPCs and monsters the packet.txt places: with one that never visits them they are
       empty, also after running the parser over a database an earlier version filled.
 
 ### The ship to the Mortaz Desert
@@ -5271,8 +5266,6 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
       second No Time to Lose!; once one is taken, the other adds nothing.
 - [ ] At level 88+, finish Crusader Graham's Act 6 quest (6040): "To the Forgotten Archipelago" in its closing
       talk takes you to Cylloan.
-- [ ] Run the parser again first. In Cylloan the Crusader Captain opens his talk with Praying for the Dead,
-      Memories of the Dead and The Patrol's Traces, and talking to him finishes Missing Patrol (2) (6078).
 - [ ] At level 50+, Barni's Soul's "Get Quest" in NosVille hands out An Unexpected Reunion. At level 80+,
       once Yertirand's Missing (3) is done, Jennifer's "Get Quest" hands out A Source of Information.
 - [ ] During Easter, at level 20+, Slugg's "Story of the March Hare" page and "Great, I'll collect them

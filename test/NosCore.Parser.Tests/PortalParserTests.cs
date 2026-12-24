@@ -169,25 +169,25 @@ namespace NosCore.Parser.Tests
                 .Select(p => (p.SourceX, p.SourceY, p.DestinationX, p.DestinationY)).ToList();
 
         [TestMethod]
-        public async Task MapsNoTraceVisitsAreJoinedWhereTheMinimapDrawsTheirPortals()
+        public async Task PortalsTheTraceDoesNotShowAreRemoved()
         {
-            _mapDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<MapDto> { new() { MapId = 269 }, new() { MapId = 280 } });
-
-            await ParseAsync();
-
-            CollectionAssert.AreEquivalent(new List<(short, short, short, short)> { (72, 4, 11, 88), (72, 22, 11, 88), (72, 39, 11, 88) }, Ways(269, 280));
-            CollectionAssert.AreEquivalent(new List<(short, short, short, short)> { (11, 88, 72, 22) }, Ways(280, 269));
-        }
-
-        [TestMethod]
-        public async Task TheTraceWinsOverTheMinimap()
-        {
-            _mapDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<MapDto> { new() { MapId = 2700 }, new() { MapId = 2701 } });
+            var deleted = new List<int>();
+            _mapDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<MapDto> { new() { MapId = 269 }, new() { MapId = 280 }, new() { MapId = 2700 }, new() { MapId = 2701 } });
+            _portalDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<PortalDto>
+            {
+                new() { PortalId = 7, SourceMapId = 280, SourceX = 11, SourceY = 88, DestinationMapId = 269, DestinationX = 72, DestinationY = 22 },
+                new() { PortalId = 8, SourceMapId = 2700, SourceX = 145, SourceY = 37, DestinationMapId = 2701, DestinationX = 8, DestinationY = 61 },
+            });
+            _portalDaoMock.Setup(x => x.TryDeleteAsync(It.IsAny<IEnumerable<int>>()))
+                .Callback<IEnumerable<int>>(ids => deleted.AddRange(ids))
+                .ReturnsAsync(new List<PortalDto>());
 
             await ParseAsync(Captured.Arrival(2700), Captured.Portal(145, 37, 2701, PortalType.MapPortal),
                 Captured.Arrival(2701), Captured.Portal(8, 61, 2700, PortalType.MapPortal));
 
-            CollectionAssert.AreEquivalent(new List<(short, short, short, short)> { (145, 37, 8, 61) }, Ways(2700, 2701));
+            CollectionAssert.AreEqual(new List<int> { 7 }, deleted);
+            CollectionAssert.AreEquivalent(new List<(short, short, short, short)>(), Ways(269, 280));
+            CollectionAssert.AreEquivalent(new List<(short, short, short, short)> { (8, 61, 145, 37) }, Ways(2701, 2700));
         }
 
         [TestMethod]

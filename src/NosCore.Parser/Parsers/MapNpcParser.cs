@@ -32,13 +32,6 @@ namespace NosCore.Parser.Parsers
         IDao<TeleporterDto, short> teleporterDao, IDao<RecipeDto, short> recipeDao, IDao<RecipeItemDto, short> recipeItemDao,
         ILogger<MapNpcParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
-        // NPCs the capture shows with no talk, which the client cannot click, though npctalk.dat keeps one for them.
-        private static readonly IReadOnlyDictionary<short, short> MissingDialogs = new Dictionary<short, short>
-        {
-            // Crusader Captain, Cylloan
-            [2535] = 517,
-        };
-
         public Task ImportAsync(ImportInput input) => InsertMapNpcsAsync(input.Packets);
 
         // Packet traces number the NPCs standing on a map up to five digits (the soulstones are
@@ -67,7 +60,6 @@ namespace NosCore.Parser.Parsers
                     continue;
                 }
 
-                var dialog = npc.Dialog == 0 ? MissingDialogs.GetValueOrDefault(vnum) : npc.Dialog;
                 var npctest = new MapNpcDto
                 {
                     MapX = inPacket.PositionX,
@@ -79,7 +71,7 @@ namespace NosCore.Parser.Parsers
                     EffectDelay = 4750,
                     IsMoving = npcMonster.CanWalk && walking.Contains((map, inPacket.VisualId)),
                     Direction = inPacket.Direction ?? 0,
-                    Dialog = npcTalks.ContainsKey(dialog) ? dialog : null,
+                    Dialog = npcTalks.ContainsKey(npc.Dialog) ? npc.Dialog : null,
                     IsSitting = npc.IsSitting,
                     IsDisabled = false
                 };
