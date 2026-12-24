@@ -338,7 +338,7 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
 
             Assert.IsEmpty(_stored);
             Assert.AreEqual(10, _session.Character.Inventory.CountItem(1012));
-            Assert.IsFalse(_session.LastPackets.OfType<StashClientPacket>().Any());
+            Assert.AreEqual(0, _session.LastPackets.OfType<StashClientPacket>().Single().Items.NotNull().Single().Amount);
         }
 
         [TestMethod]
