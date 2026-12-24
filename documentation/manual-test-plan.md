@@ -1376,7 +1376,7 @@ Two players in the arena, each with a pet and a partner out.
 
 ### Speed and stuns of pets and partners
 
-- [ ] Order a pet and a partner in a skin (Skin for Bob, 1103) to walk the same distance: the partner, who is as fast
+- [ ] After a parser run, order a pet and a partner in a skin (Skin for Bob, 1103) to walk the same distance: the partner, who is as fast
       as the pet without it, arrives first
 - [ ] Transform a partner in a card with a speed bonus (4807): it keeps up better, and is back to its own pace once
       it turns back

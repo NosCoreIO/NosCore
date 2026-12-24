@@ -164,14 +164,18 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
         private async Task JoinAsync(PlayerComponentBundle character, Services.MateService.Mate mate)
         {
-            if (!mate.TryJoin() || mate.Entity != null)
+            if (!mate.TryJoin())
             {
                 return;
             }
 
-            var mapInstance = character.MapInstance;
-            var (x, y) = MatePlacement.Beside(character, mapInstance.Map, mate);
-            await mate.SpawnAsync(character, mapInstance, x, y, partnerSkillCatalog);
+            if (mate.Entity == null)
+            {
+                var mapInstance = character.MapInstance;
+                var (x, y) = MatePlacement.Beside(character, mapInstance.Map, mate);
+                await mate.SpawnAsync(character, mapInstance, x, y, partnerSkillCatalog);
+            }
+
             await mate.RefreshMovementAsync(gameEvents);
         }
 
