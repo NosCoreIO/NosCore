@@ -13,6 +13,7 @@ using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
@@ -22,6 +23,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Packets.ServerPackets.Mates;
@@ -89,6 +91,18 @@ namespace NosCore.GameObject.Tests.Services.MateService
             Assert.IsTrue(owner.MapInstance.LastPackets.OfType<OutPacket>().Any(p => p.VisualId == _pet.MateTransportId));
             Assert.AreEqual(PetSkill, _session.LastPackets.OfType<PetskiPacket>().Last().FirstSkillVNum);
             Assert.AreEqual(420, _session.LastPackets.OfType<PetCool2Packet>().Single().Cooldown1);
+        }
+
+        [TestMethod]
+        public async Task AnOwnerGettingUpWhereTheyFellLeavesTheTeamTheCardsItHolds()
+        {
+            const short cardId = 75;
+            var now = World.Clock.GetCurrentInstant();
+            _pet.Entity.NotNull().BuffState().NotNull()[cardId] = new BuffInstance(cardId, BuffType.Good, null, now, now.Plus(Duration.FromSeconds(60)), []);
+
+            await _service.RejoinOwnerAsync(_session.Character, 2, 2);
+
+            Assert.IsTrue(_pet.Entity.NotNull().BuffState().NotNull().ContainsKey(cardId));
         }
 
         [TestMethod]
