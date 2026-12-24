@@ -12,7 +12,7 @@ using NosCore.Packets.ClientPackets.UI;
 namespace NosCore.GameObject.Messaging.Events
 {
     // Raised by GuriPacketHandler when a guri packet arrives, and routed by its type (OnGuri).
-    public sealed record GuriPacketReceivedEvent(ClientSession ClientSession, GuriPacket Packet) : IKeyedGameEvent, IPlayerEvent
+    public sealed record GuriPacketReceivedEvent(ClientSession ClientSession, GuriPacket Packet) : IKeyedGameEvent, IPlayerRequestEvent
     {
         public IAliveEntity? Subject => ClientSession.HasPlayerEntity ? ClientSession.Character : null;
 

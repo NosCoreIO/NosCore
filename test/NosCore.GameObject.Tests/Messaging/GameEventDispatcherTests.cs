@@ -17,6 +17,7 @@ using Moq;
 using NosCore.Core.Observability;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Battle;
@@ -100,6 +101,13 @@ namespace NosCore.GameObject.Tests.Messaging
 
             Assert.IsGreaterThanOrEqualTo(1, failures.Count);
         }
+
+        [TestMethod]
+        public async Task ARequestThatNeedsTheMasterTellsWhoeverRaisedItThatTheMasterIsUnavailable() =>
+            await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => _dispatcher.RaiseAsync(new Request()));
+
+        [TestMethod]
+        public Task AnythingElseGoesOnWithoutTheMaster() => _dispatcher.RaiseAsync(new Report());
 
         [TestMethod]
         public void AKillIsRewardedBeforeItCountsForAQuest()
@@ -198,6 +206,25 @@ namespace NosCore.GameObject.Tests.Messaging
         }
 
         public sealed record Probe(string Name, bool PlayerHasLeft, IAliveEntity? Subject = null) : IGameEvent, IPlayerEvent;
+
+        public sealed record Request : IGameEvent, IPlayerRequestEvent
+        {
+            public IAliveEntity? Subject => null;
+
+            public bool PlayerHasLeft => false;
+        }
+
+        public sealed record Report : IGameEvent
+        {
+            public IAliveEntity? Subject => null;
+        }
+
+        public sealed class MasterDownHandler
+        {
+            public void Handle(Request request) => throw new MasterUnavailableException(nameof(Request));
+
+            public void Handle(Report report) => throw new MasterUnavailableException(nameof(Report));
+        }
 
         public sealed class Handled
         {

@@ -19,6 +19,7 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Data.Dto;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Services.FactionService;
@@ -311,6 +312,18 @@ public class FactionEggHandlerTests
             It.IsAny<IReadOnlyList<FamilyMemberChange>>())).ReturnsAsync(false);
         _item.ItemInstance.Item.EffectValue = FamilyEgg(FactionType.Angel);
         await UseAsync(1);
+        _pubSubHub.Verify(s => s.SendMessageAsync(It.IsAny<FamilyChangedData>()), Times.Never);
+        Assert.AreEqual((short)2, _item.ItemInstance.Amount);
+    }
+
+    [TestMethod]
+    public async Task AMasterThatDoesNotAnswerKeepsTheEgg()
+    {
+        JoinFamily(FamilyAuthority.Head, FactionType.Neutral);
+        _familyService.Setup(s => s.UpdateAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<FamilyChange?>(),
+            It.IsAny<IReadOnlyList<FamilyMemberChange>>())).ThrowsAsync(new MasterUnavailableException("ChangeFamily", new TimeoutException()));
+        _item.ItemInstance.Item.EffectValue = FamilyEgg(FactionType.Angel);
+        await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => UseAsync(1));
         _pubSubHub.Verify(s => s.SendMessageAsync(It.IsAny<FamilyChangedData>()), Times.Never);
         Assert.AreEqual((short)2, _item.ItemInstance.Amount);
     }

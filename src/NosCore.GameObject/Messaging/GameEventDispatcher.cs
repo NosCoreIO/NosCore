@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using NosCore.Core.Observability;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Shared.I18N;
@@ -73,7 +74,7 @@ namespace NosCore.GameObject.Messaging
                         static (route, provider) => ((GameEventRoute<TEvent>)route).Create(provider), services);
                     await handler.Handle(instance, gameEvent);
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not MasterUnavailableException || gameEvent is not IPlayerRequestEvent)
                 {
                     NosCoreMetrics.RecordFailure(FailureBoundary.GameEvent);
                     logger.LogError(ex, logLanguage[LogLanguageKey.GAME_EVENT_HANDLER_FAILED], handler.HandlerType.Name, typeof(TEvent).Name);
