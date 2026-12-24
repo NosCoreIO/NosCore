@@ -279,7 +279,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
                     await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, winners.Count == 0
                         ? Game18NConstString.EverybodyIsFrozen
                         : Game18NConstString.IceBreakerOver));
-                    await winners.ForEachPlayerAsync((_, winner) => service.RewardAsync(bracket, winner));
+                    await winners.ForEveryPlayerAtOnceAsync((_, winner) => service.RewardAsync(bracket, winner));
                 }
 
                 await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReturnToStartingPosition));

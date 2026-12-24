@@ -507,7 +507,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
                     return;
                 }
 
-                await Standing(run).ForEachPlayerAsync(async (session, player) =>
+                await Standing(run).ForEveryPlayerAtOnceAsync(async (session, player) =>
                 {
                     player.DodgeMeteor = new MeteorDodger(Rewarded: true);
                     await session.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow,

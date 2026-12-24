@@ -111,7 +111,7 @@ namespace NosCore.GameObject.Services.RaidService
                 .Select(w => w.FamilyId is { } familyId ? new RaidWinner(familyId, w.CharacterId, helped.Contains(w.CharacterId)) : null)
                 .OfType<RaidWinner>()
                 .ToList();
-            await winners.Select(w => w.Session).ForEachPlayerAsync(async (member, player) =>
+            await winners.Select(w => w.Session).ForEveryPlayerAtOnceAsync(async (member, player) =>
             {
                 if (raid.Definition is { } limited)
                 {
