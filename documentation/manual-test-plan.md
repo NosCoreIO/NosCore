@@ -397,6 +397,8 @@ same damage means only one of the two is being read.
       specialist; mount again and press it: "Not possible while mounted."
 - [ ] A meal used within 3 seconds of an attack does nothing and stays in the bag; once that time is over it sits the
       character down
+- [ ] Target Ginseng (284) and fight it: its recovery costs 30 000 MP, then its MP bar gains 2 % every 2 seconds,
+      also while you hit it; its HP gains nothing. An ordinary monster's MP stays where its skills left it
 
 ### A player's hit on a monster
 

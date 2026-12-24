@@ -25,6 +25,7 @@ public sealed class RegenerationTick(IRegenerationService regeneration) : IMapTi
     public async Task TickAsync(MapInstance map, Instant now)
     {
         _system.RegenerateNpcs(map.EcsWorld, now);
+        _system.RegenerateMonsters(map.EcsWorld, now);
         _due.Clear();
         _system.FindDue(map.EcsWorld, now, _due);
         foreach (var entity in _due)

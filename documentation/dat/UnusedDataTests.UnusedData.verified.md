@@ -138,7 +138,7 @@ Columns of the imported tables no server code reads, other than to copy the row.
 | Item | CellonLvl, Concentrate, DarkElement, FireElement, Flag1, Flag2, Flag3, Flag4, Flag6, Flag7, Flag8, HpRegeneration, IsConsumable, IsMinilandActionable, LightElement, MoreHp, MoreMp, MpRegeneration, PvpDefence, PvpStrength, ReduceOposantResistance, WaitDelay, WaterElement |
 | Map | Name |
 | MapType | MapTypeName |
-| NpcMonster | CanOnlyBeDmgedByJajamaruLastSkill, CantTargetInfo, CellMinRange, CellSize, DashSpeed, GiveDamagePercentage, HasDash, HasMode, IsPercent, IsPercentileDmg, IsValhallaPartner, Limiter, OnDefenseOnlyOnce, RegenerateHpOverTime, SpriteSize, TakeDamages, VisibleOnMinimapAsGreenDot |
+| NpcMonster | CanOnlyBeDmgedByJajamaruLastSkill, CantTargetInfo, CellMinRange, CellSize, DashSpeed, GiveDamagePercentage, HasDash, HasMode, IsPercent, IsPercentileDmg, IsValhallaPartner, Limiter, OnDefenseOnlyOnce, SpriteSize, TakeDamages, VisibleOnMinimapAsGreenDot |
 | NpcMonsterSkill | Force |
 | NpcTalkButton | NextDialogId |
 | Quest | AutoFinish, Desc, SpecialData, Title |
