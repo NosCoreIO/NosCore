@@ -5069,6 +5069,8 @@ NosVille alchemist, makes potions.
       "[Small Health Potion] has been produced." pops up, 10 Small Health Potions appear, the
       materials are gone, and the production effect plays. The centre of the screen also shows
       "You have produced: [Small Health Potion]"
+- [ ] In Cylloan (map 228, 39/102), press Use Shop in the Priest of Transformation's talk: his production
+      list opens
 - [ ] With one material short, produce again: "Raw materials missing." appears and nothing is
       taken
 - [ ] Walk away from him and produce with the window still open: nothing happens

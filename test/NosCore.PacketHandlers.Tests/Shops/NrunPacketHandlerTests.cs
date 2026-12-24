@@ -7,6 +7,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
@@ -14,6 +15,7 @@ using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.NpcDialogService;
+using NosCore.GameObject.Services.ProductionService;
 using NosCore.PacketHandlers.Shops;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
@@ -39,6 +41,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
         private Mock<INrunEventHandler> _npcHandlerMock;
         private readonly Mock<INrunEventHandler> _dataHandlerMock = new();
         private readonly Mock<INrunEventHandler> _windowHandlerMock = new();
+        private readonly Mock<IProductionService> _production = new();
         private const short BankDialog = 1;
         private const short MarketDialog = 2;
         private RequestNpcPacketHandler _requestNpcPacketHandler;
@@ -161,6 +164,18 @@ namespace NosCore.PacketHandlers.Tests.Shops
         }
 
         [TestMethod]
+        public async Task TheShopLineOfAProductionNpcOpensItsProductionList()
+        {
+            await new Spec("An NPC whose dialog only has a shop line opens its production list")
+                .Given(NpcsStandAt_And_, (short)1, (short)1)
+                .And(TheProductionHandlerIsUsed)
+                .AndAsync(TheCharacterTalksToNpc_, 102)
+                .WhenAsync(TheCharacterOpensTheProductionListOfNpc_, 102L)
+                .Then(TheProductionListOfNpc_ShouldOpen, 102L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task NpcChoiceWithoutTalkingToTheNpcIsIgnored()
         {
             await new Spec("A dialog choice sent to an NPC whose dialog was never opened is ignored")
@@ -261,6 +276,15 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 new NosCore.Data.Dto.MapNpcDto { MapNpcId = 100, MapX = x, MapY = y, Dialog = BankDialog },
                 new NosCore.Data.Dto.MapNpcDto { MapNpcId = 101, MapX = x, MapY = y, Dialog = BankDialog },
                 new NosCore.Data.Dto.MapNpcDto { MapNpcId = 102, MapX = x, MapY = y, Dialog = MarketDialog });
+
+        private void TheProductionHandlerIsUsed() =>
+            _nrunPacketHandler = Dispatcher(new OpenProductionHandler(_production.Object));
+
+        private Task TheCharacterOpensTheProductionListOfNpc_(long npcId) => _nrunPacketHandler.ExecuteAsync(
+            new NrunPacket { Runner = NrunRunnerType.OpenProduction, VisualType = VisualType.Npc, VisualId = npcId, Type = 12 }, _session);
+
+        private void TheProductionListOfNpc_ShouldOpen(long npcId) =>
+            _production.Verify(p => p.OpenAsync(_session, It.Is<NpcComponentBundle>(n => n.VisualId == npcId)), Times.Once);
 
         private Task TheCharacterOpensTheUpgradeWindowOfNpc_(long npcId) => _nrunPacketHandler.ExecuteAsync(
             new NrunPacket { Runner = NrunRunnerType.UpgradeItem, VisualType = VisualType.Npc, VisualId = npcId, Type = 0 }, _session);
