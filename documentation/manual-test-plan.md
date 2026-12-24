@@ -7033,7 +7033,7 @@ A script marks an NPC as an escort with `new NpcSpawn(vnum, spot, IsEscort: true
 Danger (`timespace-20`) does it for the five guards (vnum 320) of its last room.
 
 - [ ] An escort stands still until you walk within five cells of it; within about a second a
-      sparkle plays on it and it joins you. While it fights it stays, and joins once the fight is over
+      sparkle plays on it and it joins you, even in the middle of a fight
 - [ ] The NPC to keep alive in `timespace-10` (vnum 317), `timespace-12` (337) and `timespace-14` (332), and
       the second companion of `timespace-15` (337), join you this way and follow you to the last room
 - [ ] Once joined, it walks behind you as your pet and partner do, and keeps following when
@@ -7338,6 +7338,8 @@ test stone at it and drop `MaxHp` of monsters 26, 30 and 31.
 - [ ] In `timespace-15`, the first and fourth strike floors (map 4012) already hold their miners and show
       "Defeat all the enemies!" as you walk in; on every floor the groups of two Happy Miners and a Weak
       Expy Miner come only when a Tired Chief Miner calls them, never all at once with the floor's talk
+- [ ] In `timespace-15`, a Tired Chief Miner calls three miners once it fights: the floor's doors open only
+      after the last of them has fallen as well
 - [ ] In `timespace-16`, the last lever room (map 4212) already holds its two Fire Vampies and its Dark Gargs
       as you walk in; closing its talk says "Use the lever to escape!" again and "New mission goal!"
 - [ ] A monster that carries its room's talk: the Weak Expy Miner at (8, 7) on the first strike floor

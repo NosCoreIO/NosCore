@@ -667,6 +667,26 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task ARoomClearsOnlyOnceTheMonstersItsMonstersCalledHaveFallenAsync()
+        {
+            var clears = 0;
+            var run = Run(new Script
+            {
+                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(2, 2)), new MonsterSpawn(Grunt, new Spot(3, 3))),
+                Cleared = (_, _) => clears++
+            });
+            await run.StartAsync();
+            await run.MonstersCalledAsync(_first.MapInstanceId, 1);
+
+            await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            var clearsWithOneLeft = clears;
+            await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+
+            Assert.AreEqual((0, 1), (clearsWithOneLeft, clears));
+        }
+
+        [TestMethod]
         public async Task AnUnlockedPortalIsTakenOffBeforeItIsShownOpenAsync()
         {
             var run = Run(new Script
@@ -2038,7 +2058,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
-        public async Task AnEscortJoinsOnlyOnceItsFightIsOverAsync()
+        public async Task AnEscortJoinsWhileItIsFightingAsync()
         {
             var run = Run(new Script
             {
@@ -2053,15 +2073,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             player.Character.PositionY = 1;
             await run.EnteredAsync(player, _first.MapInstanceId);
             var escort = _first.EnumerateNpcs().Single();
-            var aggro = World.Create<AggroService>();
-            aggro.AddThreat(escort, _first.EnumerateMonsters().Single(), 10);
+            World.Create<AggroService>().AddThreat(escort, _first.EnumerateMonsters().Single(), 10);
 
             await run.TickAsync();
-            var ledWhileFighting = escort.LeaderId;
-            aggro.Clear(escort);
-            await run.TickAsync();
 
-            Assert.AreEqual(0, ledWhileFighting);
             Assert.AreEqual(player.Character.CharacterId, escort.LeaderId);
         }
 

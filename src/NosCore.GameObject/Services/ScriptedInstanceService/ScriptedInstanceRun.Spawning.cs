@@ -129,8 +129,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             foreach (var (room, npcId) in _escorts)
             {
-                if (room.GetNpcById(npcId) is not { IsAlive: true, LeaderId: 0 } escort
-                    || _aggroService.Current(escort).HasTarget)
+                if (room.GetNpcById(npcId) is not { IsAlive: true, LeaderId: 0 } escort)
                 {
                     continue;
                 }
