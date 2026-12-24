@@ -5,6 +5,7 @@
 //
 
 using JetBrains.Annotations;
+using NosCore.GameObject.Ecs;
 using NosCore.Networking;
 using System.Linq;
 
@@ -25,7 +26,8 @@ public sealed class HuntHandler : IScriptVerbHandler<HuntVerb>
         var preyId = run.NewestArrival(verb.Room);
         run.OnRoomLater(mapInstance, () =>
         {
-            var prey = run.PlayersOf(mapInstance).FirstOrDefault(p => p.CharacterId == preyId && p.IsAlive);
+            var prey = run.PlayersOf(mapInstance).Where(p => p.CharacterId == preyId && p.IsAlive)
+                .Cast<PlayerComponentBundle?>().FirstOrDefault();
             var (x, y) = prey is { } target
                 ? (target.PositionX, target.PositionY)
                 : mapInstance.Map.RandomWalkableCell(run.Random, 100) ?? ((short)0, (short)0);
