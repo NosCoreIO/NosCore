@@ -2752,6 +2752,9 @@ values from its race, level and equipment levels, then adds the flat modifiers o
 - [ ] Hit a Brown Bushi (156) many times with the same attack: about 4 hits in 10 deal a fifth
       of the usual damage, from its "40% chance that damage is reduced by 80%" passive. Any
       monster whose BASIC row carries an effect behaves the same way
+- [ ] Let a monster hit your Inferno pet (2105) many times: a bit under half of its blows do a fifth of the others,
+      from its "45% chance that damage is reduced by 80%". The others do the monster's full attack: neither the pet's
+      defence nor its level takes anything off
 - [ ] Kill a Spider Egg (1921): a Strong Magmaros (1918) appears within a few cells of where it died. A Soft Pii Pod
       (45) summons two Soft Piis (36) the same way. Monsters with a "chance of summoning upon
       death" card, such as the Lava Pit (2014), summon only that often

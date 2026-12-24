@@ -117,6 +117,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(true, true, 1000)]
+        [DataRow(true, false, 480)]
+        [DataRow(false, true, 480)]
+        public void AMonstersBlowOnAPetMeetsNoDefenceAndNoLevelDifference(bool isMonster, bool isPet, int expected)
+        {
+            var attacker = Neutral() with { MinHit = 1000, MaxHit = 1000, IsMonster = isMonster };
+            var target = Target() with { Defence = 500, Level = 30, Morale = 30, IsPet = isPet };
+
+            Assert.AreEqual(expected, Hit(attacker, target, MeleeSkill));
+        }
+
+        [TestMethod]
         public void AMonsterLevelWithTheArmourGetsNoUpgradeBonus()
         {
             var monster = Neutral() with { MinHit = 100, MaxHit = 100, MeleeUpgrade = 3 };

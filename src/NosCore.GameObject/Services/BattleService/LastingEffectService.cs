@@ -39,7 +39,7 @@ public sealed class LastingEffectService(IEquipmentStatsService equipmentStats, 
                     ? mate.Mate.GearStats(partnerOwner.Inventory)
                     : EquipmentStats.None;
                 return new LastingEffects(gear,
-                    [.. gear.BCards ?? [], .. mate.FamilyBonusBCards(sessionRegistry), .. owner is { } holder ? OwnerGearBCards(holder) : []]);
+                    [.. gear.BCards ?? [], .. MonsterBCards(mate.Mate.VNum), .. mate.FamilyBonusBCards(sessionRegistry), .. owner is { } holder ? OwnerGearBCards(holder) : []]);
             case INonPlayableEntity { NpcMonster: { } monster }:
                 return new LastingEffects(EquipmentStats.None, MonsterBCards(monster.NpcMonsterVNum));
             default:
@@ -56,7 +56,7 @@ public sealed class LastingEffectService(IEquipmentStatsService equipmentStats, 
                 Type = BCardEffect.ItemAttackIncreased.Type(), SubType = BCardEffect.ItemAttackIncreased.SubType(), FirstData = c.FirstData
             });
 
-    // A monster's BASIC cards are always on; its CARD ones fire on triggers such as its death.
+    // A monster's or NosMate's BASIC cards are always on; its CARD ones fire on triggers such as its death.
     private IReadOnlyList<BCardDto> MonsterBCards(short vnum) =>
         npcCombatCatalog.GetNpcBCards(vnum).Where(card => card.Slot == 0).ToArray();
 }
