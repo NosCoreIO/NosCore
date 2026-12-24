@@ -7348,6 +7348,10 @@ test stone at it and drop `MaxHp` of monsters 26, 30 and 31.
       its last monster falls, not at the same moment. Monsters that come by the number of kills still
       come at once
 - [ ] In `timespace-08`, killing a room's Small Imp opens its door two seconds later and the other monsters
+- [ ] In `timespace-45`, the last arena brings in one more monster on almost every kill until the 31st,
+      three on the 30th and two on the 31st
+- [ ] In `timespace-81`, someone stands in the last room, behind the broken seal, when the closing talk opens
+- [ ] In `timespace-08`, killing a room's Small Imp opens its door at once and the other monsters
       leave, even when the guard soldier lands the kill; in the two rooms with two Imps (the second
       one appears when the first falls in the last room) only the last Imp does it
 - [ ] In `timespace-11`, the third room shows a red five-minute clock and brings a wave of

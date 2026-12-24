@@ -176,6 +176,7 @@ public class TimeSpace81 : TimeSpaceScript
                 .Spawn(Pack(2010, (14, 8), (10, 14), (7, 24), (15, 25), (19, 8), (12, 19), (17, 12), (24, 8))))
             .OnCleared(r => r.OpenDoor(sealRoomBack, sealRoomOut).Dialog(9496));
 
+        brokenSeal.Spawn(Npc(2006).At(23, 21));
         brokenSeal.OnEnter(r => r.Dialog(9497));
         brokenSeal.Exit(new(29, 24), locked: false);
     }

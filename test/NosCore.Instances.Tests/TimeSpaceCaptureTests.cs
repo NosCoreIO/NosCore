@@ -2265,6 +2265,37 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task TheFinalTrialKeepsCallingItsMonstersUntilTheThirtyFirstKill()
+        {
+            await LoadAsync("timespace-45");
+            var last = Room(4503, 4, 7);
+            _script.OnRoomEntered(_run, last);
+            _script.OnDialogClosed(_run, last, 6230);
+            var waves = new List<string>();
+
+            for (var kill = 1; kill <= 32; kill++)
+            {
+                var before = _run.Calls.Count;
+                KillInRoom(last, 154);
+                waves.AddRange(CallsSince(before).Where(c => c.StartsWith($"summon({last},", StringComparison.Ordinal)));
+            }
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({last},154)", $"summon({last},154)", $"summon({last},154,154,154)", $"summon({last},154,154)"
+            }, waves.TakeLast(4).ToList());
+            Assert.HasCount(29, waves);
+        }
+
+        [TestMethod]
+        public async Task SomeoneWaitsInTheLastRoomBehindTheSeal()
+        {
+            await LoadAsync("timespace-81");
+
+            CollectionAssert.Contains(_run.Calls, $"npcs({Room(217, 8, 3)},2006)");
+        }
+
+        [TestMethod]
         public async Task TheMysteriousTreasuresKeyOpensTwoOfItsRoomsDoors()
         {
             await LoadAsync("timespace-53");
