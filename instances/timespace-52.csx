@@ -3,6 +3,9 @@ public class TimeSpace52 : TimeSpaceScript
     public TimeSpace52() : base(52, LanguageKey.TIMESPACE_52_TITLE)
     {
         Levels(59, 99);
+        MonsterLevel(116, 56);
+        MonsterLevel(119, 56);
+        MonsterLevel(122, 56);
         Start(7, 8);
         Requires(1012, 5);
         Lives(1);
@@ -164,7 +167,7 @@ public class TimeSpace52 : TimeSpaceScript
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room14.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(120)))
-            .Every(TimeSpan.FromSeconds(30), r => r.Spawn(Monster(122).Anywhere().Count(6)), times: 4)
+            .Every(TimeSpan.FromSeconds(30), r => r.Spawn(Monster(122).Anywhere().Count(6).Level(60)), times: 4)
             .OnClockOut(r => r
                 .Dismiss(122)
                 .OpenDoor(room14ToRoom13)
