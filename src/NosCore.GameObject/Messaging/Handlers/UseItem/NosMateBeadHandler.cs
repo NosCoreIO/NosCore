@@ -83,7 +83,9 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             if (mateType == MateType.Pet && holder.Item.HoldsOnlyTopStarPets != (mate.StarRating >= TopStarRating))
             {
-                await SendAsync(owner, Game18NConstString.CanNotPutNosmateInBead);
+                await SendAsync(owner, holder.Item.HoldsOnlyTopStarPets
+                    ? Game18NConstString.CanOnlyContainSixStarPets
+                    : Game18NConstString.BeadCannotContainSixStarPet);
                 return;
             }
 

@@ -177,7 +177,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             Assert.IsTrue(_session.Character.Mates.ContainsKey(pet.MateTransportId));
             Assert.IsNull(bead.HoldingVNum);
-            Assert.AreEqual(Game18NConstString.CanNotPutNosmateInBead, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+            Assert.AreEqual(Game18NConstString.CanOnlyContainSixStarPets, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
         }
 
         [TestMethod]
@@ -204,7 +204,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             Assert.IsTrue(_session.Character.Mates.ContainsKey(pet.MateTransportId));
             Assert.IsNull(bead.HoldingVNum);
-            Assert.AreEqual(Game18NConstString.CanNotPutNosmateInBead, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+            Assert.AreEqual(Game18NConstString.BeadCannotContainSixStarPet, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
         }
 
         [TestMethod]

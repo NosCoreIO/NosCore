@@ -1390,6 +1390,15 @@ Two players in the arena, each with a pet and a partner out.
       it turns back
 - [ ] Let a monster stun your pet, then order it to walk: it stays where it is until the icon beside its portrait is gone
 
+### Items refused on a pet
+
+- [ ] Put a 6-star pet in a plain Pet Bead: "The bead cannot contain a 6-star pet."; put a lower one in a Pet Trainer Bead
+      (8570): "Can only contain 6-star pets."
+- [ ] With a Pet Basket active, let a monster knock your pet out (automatic revival on, Seeds of Power held), then press the
+      basket button: "Your pet is dead. You cannot use it." and the warehouse stays closed until the pet is back
+- [ ] Use Special Pet Food (2187) on a pet left in the Miniland: "You can only use it if your pet is accompanying you."
+- [ ] Select another player's pet and use pet food: "You cannot use it on other players' NosMates." and the food is kept
+
 ### Guardian angels on a knocked-out pet or partner
 
 - [ ] Hold a pet Guardian Angel (2089) with a pet in the team and let a monster knock the pet out: it
