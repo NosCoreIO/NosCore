@@ -110,6 +110,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         int RoomClearedPoints => 0;
 
+        // How long after its last monster falls a room counts as cleared, checked on the one-second tick.
+        TimeSpan ClearDelay => TimeSpan.Zero;
+
         // Whether the run counts the players' own hits on each monster, so the kill that wins it can rank them.
         bool RanksDamage => false;
 

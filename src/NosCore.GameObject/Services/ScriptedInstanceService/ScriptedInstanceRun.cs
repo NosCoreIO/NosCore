@@ -75,6 +75,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly HashSet<(int Room, int Dialog)> _closedDialogs = [];
         private readonly Dictionary<int, int> _roomDialogs = [];
         private readonly HashSet<int> _heldClears = [];
+        private readonly HashSet<int> _clearsAwaited = [];
         private readonly Dictionary<(ObjectiveKind Kind, short VNum), int> _objectiveProgress = [];
 
         private readonly ConcurrentDictionary<long, byte> _chestsOpened = new();
@@ -84,7 +85,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly List<(MapInstance Room, int NpcId)> _escorts = [];
         private readonly ConcurrentDictionary<(Guid Room, long NpcId), byte> _livingNpcs = new();
         private readonly List<(Duration At, Action<IInstanceRun> Step)> _scheduled = [];
-        private readonly List<(Instant At, Action Work)> _delayed = [];
+        private readonly List<(Instant At, Func<Task> Work)> _delayed = [];
         private readonly Dictionary<(int Room, short VNum), Spot> _lastFalls = [];
         private Instant? _scriptStartedAt;
         private int _chain;
@@ -269,7 +270,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     {
                         if (aliveBefore > 0 && _aliveByRoom[room.Value] == 0 && !IsOver)
                         {
-                            await RoomClearedAsync(room.Value);
+                            await ClearAfterLastFallAsync(room.Value, () => _aliveByRoom[room.Value] == 0);
                         }
 
                         return;
@@ -287,7 +288,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     _pending.Add(() => _host.GoalCountedAsync(this, lockerRoom));
                     if (remaining == 0)
                     {
-                        await RoomClearedAsync(room.Value);
+                        await ClearAfterLastFallAsync(room.Value, () => true);
                     }
                 }
                 finally
@@ -348,6 +349,26 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     await CallScriptAsync(step);
                 }
             });
+        }
+
+        // Monsters that arrive while the clear is held back keep the room open: it clears once they have fallen too.
+        private Task ClearAfterLastFallAsync(int room, Func<bool> isStillClear)
+        {
+            if (_host.ClearDelay == TimeSpan.Zero)
+            {
+                return RoomClearedAsync(room);
+            }
+
+            if (_clearsAwaited.Add(room))
+            {
+                Later(Duration.FromTimeSpan(_host.ClearDelay), () =>
+                {
+                    _clearsAwaited.Remove(room);
+                    return isStillClear() ? RoomClearedAsync(room) : Task.CompletedTask;
+                });
+            }
+
+            return Task.CompletedTask;
         }
 
         private async Task RoomClearedAsync(int room)
@@ -766,7 +787,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 {
                     var work = _delayed[due].Work;
                     _delayed.RemoveAt(due);
-                    work();
+                    await work();
                 }
 
                 if (_returnAt is { } returnAt && now >= returnAt)
@@ -797,10 +818,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         // Work the engine or its host holds back for a while, timed from now rather than from the script's start.
         // It is checked on each tick, and dropped once the run is over.
-        internal void Later(Duration delay, Action work) => _delayed.Add((_clock.GetCurrentInstant().Plus(delay), work));
+        internal void Later(Duration delay, Func<Task> work) => _delayed.Add((_clock.GetCurrentInstant().Plus(delay), work));
 
         // For a host's hooks: packets sent once the delay is over, if the run is still going.
-        public void SendLater(TimeSpan delay, Func<Task> send) => Later(Duration.FromTimeSpan(delay), () => _pending.Add(send));
+        public void SendLater(TimeSpan delay, Func<Task> send) => Later(Duration.FromTimeSpan(delay), () =>
+        {
+            _pending.Add(send);
+            return Task.CompletedTask;
+        });
 
         public void At(TimeSpan elapsed, Action<IInstanceRun> step)
         {

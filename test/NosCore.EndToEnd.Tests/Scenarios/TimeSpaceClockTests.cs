@@ -16,6 +16,7 @@ using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.MiniMap;
+using NosCore.Packets.ServerPackets.Portals;
 using NosCore.Packets.ServerPackets.TimeSpaces;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
@@ -63,6 +64,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }
 
             var (x, y) = (arrived.PositionX, arrived.PositionY);
+            var clearing = tim.Mark();
             foreach (var monster in monsters)
             {
                 var (nextX, nextY) = ((short)(monster.PositionX - 1), monster.PositionY);
@@ -72,6 +74,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }
 
             await Steps.WalkToAsync(tim, x, y, WayOutX - 1, WayOutY);
+            await tim.ExpectSinceAsync<GpPacket>(clearing, p => p.PortalType == PortalType.Open && !p.IsDisabled, "the way out opened");
             var asking = tim.Mark();
             await tim.SendAsync(new PreqPacket());
             var question = await tim.ExpectSinceAsync<DlgiPacket>(asking, description: "the question whether to start");

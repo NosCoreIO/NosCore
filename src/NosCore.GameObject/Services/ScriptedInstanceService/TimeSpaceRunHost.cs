@@ -95,6 +95,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public int KillPoints(byte monsterLevel, byte killerLevel, int chain) =>
             timeSpaceScoreService.GetKillPoints(monsterLevel, killerLevel, chain);
 
+        // Recorded runs open the doors 1.5 to 2.9 seconds after the last fall.
+        public TimeSpan ClearDelay => TimeSpan.FromMilliseconds(1500);
+
         public int RoomClearedPoints => timeSpaceScoreService.RoomClearedPoints;
 
         public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)

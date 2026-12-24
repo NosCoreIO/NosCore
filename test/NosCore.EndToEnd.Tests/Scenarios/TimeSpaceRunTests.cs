@@ -19,6 +19,7 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.MiniMap;
+using NosCore.Packets.ServerPackets.Portals;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.TimeSpaces;
 using NosCore.Packets.ServerPackets.UI;
@@ -179,8 +180,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await leader.ExpectSinceAsync<PinitPacket>(grouped, p => p.GroupSize == 2, "the group of two");
         }
 
-        // Clears the first room, walks to the way out and says yes to starting the clock.
-        private static async Task StartTheClockAsync(TestClient client, AtPacket arrived, int entering)
+        private static async Task ClearTheFirstRoomAsync(TestClient client, AtPacket arrived, int entering)
         {
             var monsters = new List<InPacket>();
             while (monsters.Count < 3)
@@ -191,6 +191,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }
 
             var (x, y) = (arrived.PositionX, arrived.PositionY);
+            var clearing = client.Mark();
             foreach (var monster in monsters)
             {
                 var (nextX, nextY) = ((short)(monster.PositionX - 1), monster.PositionY);
@@ -200,6 +201,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }
 
             await Steps.WalkToAsync(client, x, y, WayOutX - 1, WayOutY);
+            await client.ExpectSinceAsync<GpPacket>(clearing, p => p.PortalType == PortalType.Open && !p.IsDisabled, "the way out opened");
+        }
+
+        // Clears the first room, walks to the way out and says yes to starting the clock.
+        private static async Task StartTheClockAsync(TestClient client, AtPacket arrived, int entering)
+        {
+            await ClearTheFirstRoomAsync(client, arrived, entering);
             var asking = client.Mark();
             await client.SendAsync(new PreqPacket());
             await client.ExpectSinceAsync<DlgiPacket>(asking, description: "the question whether to start");
@@ -216,24 +224,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var (client, arrived, entering) = await EnterSampleAsync("Ace");
             await using var ace = client;
-            var monsters = new List<InPacket>();
-            while (monsters.Count < 3)
-            {
-                var seen = monsters.Select(m => m.VisualId).ToHashSet();
-                monsters.Add(await ace.ExpectSinceAsync<InPacket>(entering,
-                    p => p.VisualType == VisualType.Monster && !seen.Contains(p.VisualId), "a monster of the first room"));
-            }
-
-            var (x, y) = (arrived.PositionX, arrived.PositionY);
-            foreach (var monster in monsters)
-            {
-                var (nextX, nextY) = ((short)(monster.PositionX - 1), monster.PositionY);
-                await Steps.WalkToAsync(ace, x, y, nextX, nextY);
-                (x, y) = (nextX, nextY);
-                await Steps.KillAsync(ace, monster.VisualId);
-            }
-
-            await Steps.WalkToAsync(ace, x, y, WayOutX - 1, WayOutY);
+            await ClearTheFirstRoomAsync(ace, arrived, entering);
             var asking = ace.Mark();
             await ace.SendAsync(new PreqPacket());
             await ace.ExpectSinceAsync<DlgiPacket>(asking, description: "the question whether to start");
