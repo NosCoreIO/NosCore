@@ -237,13 +237,13 @@ namespace NosCore.GameObject.Services.QuestService
 
             if (quest.LevelMin > character.Level)
             {
-                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.LevelTooLow));
+                await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.LevelTooLowToContinue));
                 return false;
             }
 
             if (quest.LevelMax < character.Level)
             {
-                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.LevelTooHigh));
+                await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.LevelTooHigh));
                 return false;
             }
 

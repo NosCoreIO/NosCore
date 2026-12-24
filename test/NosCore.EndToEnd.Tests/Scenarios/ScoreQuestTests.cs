@@ -11,9 +11,9 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.Quest;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -88,8 +88,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.SendAsync(ScoreQuestButton(1));
 
-            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.LevelTooLow },
-                await alice.ExpectSinceAsync<MsgiPacket>(asked, p => p.Message == Game18NConstString.LevelTooLow, "the level refusal"));
+            PacketAssert.AreEqual(new SayiPacket
+                {
+                    VisualType = VisualType.Player, VisualId = alice.CharacterId, Type = SayColorType.Yellow,
+                    Message = Game18NConstString.LevelTooLowToContinue
+                },
+                await alice.ExpectSinceAsync<SayiPacket>(asked, p => p.Message == Game18NConstString.LevelTooLowToContinue, "the level refusal"));
             Assert.IsTrue(await alice.NoneSinceAsync<QstlistPacket>(asked,
                 p => p.QuestSubPackets.Any(q => q.QuestId == WorldData.HighLevelScoreQuest), TimeSpan.FromSeconds(1)));
         }

@@ -15,10 +15,10 @@ using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Quest;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -108,8 +108,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var picked = alice.Mark();
             await PickUpAsync(alice, flower);
 
-            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.LevelTooLow },
-                await alice.ExpectSinceAsync<MsgiPacket>(picked, p => p.Message == Game18NConstString.LevelTooLow, "the level refusal"));
+            PacketAssert.AreEqual(new SayiPacket
+                {
+                    VisualType = VisualType.Player, VisualId = alice.CharacterId, Type = SayColorType.Yellow,
+                    Message = Game18NConstString.LevelTooLowToContinue
+                },
+                await alice.ExpectSinceAsync<SayiPacket>(picked, p => p.Message == Game18NConstString.LevelTooLowToContinue, "the level refusal"));
             Assert.IsTrue(await alice.NoneSinceAsync(picked, PickedUp(alice, flower), TimeSpan.FromSeconds(1)), "the flower stays on the ground");
             Assert.IsFalse(alice.Since<IvnPacket>(picked).Any(FlowerInTheBag), "the bag is unchanged");
         }
