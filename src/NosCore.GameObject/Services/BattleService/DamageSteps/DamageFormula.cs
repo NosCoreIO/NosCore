@@ -58,6 +58,7 @@ public sealed class DamageFormula(IRandomProvider random, IMonsterLevelDamageSer
     [
         new SkillOwnEffects(),
         new WeaponAndDefence(),
+        new PetDefence(),
         new IgnoredDefence(random),
         new MonsterMiss(random, monsterMissChance),
         new MonsterAttackRoll(random),

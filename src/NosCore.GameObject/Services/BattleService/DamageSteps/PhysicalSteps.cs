@@ -10,6 +10,18 @@ using System.ComponentModel;
 
 namespace NosCore.GameObject.Services.BattleService.DamageSteps;
 
+[Description("A monster's blow meets no defence on a pet.")]
+public sealed class PetDefence : IDamageStep
+{
+    public void Apply(DamageRoll roll)
+    {
+        if (roll.IsMonsterOnPet)
+        {
+            roll.Profile.MonsterDefence = 0;
+        }
+    }
+}
+
 [Description("Takes the defence off the damage.")]
 public sealed class DefenceTakenOff : IDamageStep
 {

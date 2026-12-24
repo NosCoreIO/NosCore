@@ -40,6 +40,8 @@ public sealed class DamageRoll(CombatStats attacker, CombatStats defender, Skill
 
     public bool IsPvp => Attacker.IsPlayer && Defender.IsPlayer;
 
+    public bool IsMonsterOnPet => Attacker.IsMonster && Defender.IsPet;
+
     public int LevelDifference => Attacker.Morale - (Attacker.IgnoresEnemyMorale ? Defender.Level : Defender.Morale);
 
     public DamageResult Result => Missed
