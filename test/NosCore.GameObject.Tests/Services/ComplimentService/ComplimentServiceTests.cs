@@ -5,12 +5,15 @@
 //
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using NodaTime;
 using NosCore.Algorithm.LevelRequirementService;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.ComplimentService;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -42,7 +45,7 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
             Session.Character.Level = 31;
             InitialCompliment = Target.Character.Compliment;
             Service = new GameObject.Services.ComplimentService.ComplimentService(World.Clock,
-                World.SessionRegistry, MapTypeMaps, new LevelRequirementService());
+                World.SessionRegistry, MapTypeMaps, new LevelRequirementService(), World.Create<ISaveService>());
         }
 
         [TestMethod]
@@ -139,6 +142,41 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
         }
 
         [TestMethod]
+        public async Task AComplimentIsStoredForBothPlayersAtOnce()
+        {
+            await new Spec("A compliment is stored for the giver and the target in one save")
+                .Given(OneHourHasPassedSinceConnection)
+                .WhenAsync(ComplimentingTargetAsync)
+                .Then(BothShouldBeSavedTogether)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AComplimentThatCannotBeStoredIsNotSpent()
+        {
+            await new Spec("A compliment whose save is refused leaves both players as they were")
+                .Given(OneHourHasPassedSinceConnection)
+                .And(SavingFails)
+                .WhenAsync(ComplimentingTargetAsync)
+                .Then(TargetComplimentShouldBeIncreasedBy_, 0)
+                .And(OutcomeShouldBe_, ComplimentOutcome.NoTarget)
+                .And(LastComplimentShouldNotBeRecorded)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AComplimentToSomeoneLeavingIsNotSpent()
+        {
+            await new Spec("A compliment to a player on their way out, whose last save may be written, is not spent")
+                .Given(OneHourHasPassedSinceConnection)
+                .And(TheTargetIsLeaving)
+                .WhenAsync(ComplimentingTargetAsync)
+                .Then(OutcomeShouldBe_, ComplimentOutcome.NoTarget)
+                .And(LastComplimentShouldNotBeRecorded)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ComplimentsFromAnotherMapAtTheSameMomentAllCount()
         {
             await new Spec("Compliments given at the same moment from another map all count")
@@ -172,6 +210,22 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
 
         private void SenderIsOnAMapOfType_(MapTypeType type) =>
             MapTypeMaps.Add(new MapTypeMapDto { MapId = Session.Character.MapInstance.Map.MapId, MapTypeId = type });
+
+        private void SavingFails() => Mock.Get(World.Create<ISaveService>())
+            .Setup(s => s.SaveTogetherAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<PlayerComponentBundle>())).ReturnsAsync(false);
+
+        private void TheTargetIsLeaving()
+        {
+            PlayerComponentBundle target = Target.Character;
+            target.IsDisconnecting = true;
+        }
+
+        private void BothShouldBeSavedTogether()
+        {
+            PlayerComponentBundle sender = Session.Character;
+            PlayerComponentBundle target = Target.Character;
+            Mock.Get(World.Create<ISaveService>()).Verify(s => s.SaveTogetherAsync(sender, target), Times.Once);
+        }
 
         private void SenderIsLevel_(byte level) => Session.Character.Level = level;
 

@@ -10,8 +10,10 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.SaveService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -25,7 +27,7 @@ public interface IComplimentService
 }
 
 public sealed class ComplimentService(IClock clock, ISessionRegistry sessionRegistry, List<MapTypeMapDto> mapTypeMaps,
-    ILevelRequirementService levelRequirementService)
+    ILevelRequirementService levelRequirementService, ISaveService saveService)
     : IComplimentService
 {
     private static readonly Duration DelayAfterConnection = Duration.FromMinutes(60);
@@ -33,7 +35,7 @@ public sealed class ComplimentService(IClock clock, ISessionRegistry sessionRegi
     public async Task<ComplimentResult> ComplimentAsync(PlayerComponentBundle character, long targetCharacterId)
     {
         if (targetCharacterId == character.CharacterId
-            || !sessionRegistry.TryGetCharacter(s => s.CharacterId == targetCharacterId, out var target))
+            || sessionRegistry.GetSessionByCharacterId(targetCharacterId) is not { } targetSession)
         {
             return ComplimentOutcome.NoTarget;
         }
@@ -57,20 +59,50 @@ public sealed class ComplimentService(IClock clock, ISessionRegistry sessionRegi
             return new ComplimentTooSoon((long)Math.Ceiling((availableAt - now).TotalMinutes));
         }
 
-        var account = character.Account;
-        if (account.LastCompliment is { } last && last.InUtc().Date == now.InUtc().Date)
+        if (character.Account.LastCompliment is { } last && last.InUtc().Date == now.InUtc().Date)
         {
             return ComplimentOutcome.AlreadyComplimentedToday;
         }
 
-        account.LastCompliment = now;
-        // The target can stand on another map, which a map's work may not write to, and be complimented by
-        // several players at once.
-        await MapExecutor.StepAwayAsync(() =>
+        ComplimentResult result = ComplimentOutcome.NoTarget;
+        await targetSession.TryWithPartnerAsync(async () => result = await GiveAsync(character, targetSession, now));
+        return result;
+    }
+
+    // Stored for both at once: saved apart, one could keep the compliment while the other's day is given back.
+    private async Task<ComplimentResult> GiveAsync(PlayerComponentBundle character, ClientSession targetSession, Instant now)
+    {
+        if (!targetSession.TryGetCharacter(out var target) || target.IsDisconnecting)
         {
-            target.Update(static (ref ReputationComponent record) => record.Compliment++);
+            return ComplimentOutcome.NoTarget;
+        }
+
+        var account = character.Account;
+        var last = account.LastCompliment;
+        var stored = false;
+        account.LastCompliment = now;
+        await CountAsync(target, 1);
+        try
+        {
+            stored = await saveService.SaveTogetherAsync(character, target);
+        }
+        finally
+        {
+            if (!stored)
+            {
+                account.LastCompliment = last;
+                await CountAsync(target, -1);
+            }
+        }
+
+        return stored ? new Complimented(target) : ComplimentOutcome.NoTarget;
+    }
+
+    // The target can stand on another map, which a map's work may not write to.
+    private static Task CountAsync(PlayerComponentBundle target, short compliments) =>
+        MapExecutor.StepAwayAsync(() =>
+        {
+            target.Update((ref ReputationComponent record) => record.Compliment += compliments);
             return Task.CompletedTask;
         });
-        return new Complimented(target);
-    }
 }
