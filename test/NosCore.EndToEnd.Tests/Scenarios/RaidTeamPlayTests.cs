@@ -109,7 +109,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                         "the invitation");
                     var joined = member.Mark();
                     await member.SendAsync(invitation.YesPacket ?? throw new AssertFailedException("the invitation carries no answer"));
-                    await member.ExpectSinceAsync<MsgiPacket>(joined, p => p.Message == Game18NConstString.JoinedToTeam, "the member joined");
+                    await member.ExpectSinceAsync<Sayi2Packet>(joined, p => p.Message == Game18NConstString.JoinedToTeam, "the member joined");
                 }
 
                 return team;
@@ -333,7 +333,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await team.Clients[^1].DisposeAsync();
                 team.Clients.RemoveAt(team.Clients.Count - 1);
 
-                await team.Leader.ExpectSinceAsync<Sayi2Packet>(heard, p => p.Message == Game18NConstString.PlayerLeftTeam1, "the team told who left");
+                await team.Leader.ExpectSinceAsync<Msgi2Packet>(heard, p => p.Message == Game18NConstString.PlayerLeftTeam2, "the team told who left");
                 await LivesAsync(team.Leader, heard, WorldData.RaidTeamMinimum - 1);
 
                 await using var back = await Harness.ComeBackAsync(dropped);

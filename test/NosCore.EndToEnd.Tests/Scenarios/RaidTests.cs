@@ -85,7 +85,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 "the invitation");
             var joined = member.Mark();
             await member.SendAsync(invitation.YesPacket ?? throw new AssertFailedException("the invitation carries no answer"));
-            await member.ExpectSinceAsync(joined, Told(Game18NConstString.JoinedToTeam), "the member told they joined");
+            await member.ExpectSinceAsync<Sayi2Packet>(joined, p => p.Message == Game18NConstString.JoinedToTeam, "the member told they joined");
         }
 
 

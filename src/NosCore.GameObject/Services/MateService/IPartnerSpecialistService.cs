@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Services.MateService
         IReadOnlyList<SkillDto?> Skills(PlayerComponentBundle owner, Mate partner);
 
         /// <summary>Gives the skill in a slot of a partner's card a rank, once the card's agility is full.</summary>
-        Task LearnSkillAsync(PlayerComponentBundle owner, byte petSlot, byte skillSlot);
+        Task LearnSkillAsync(PlayerComponentBundle owner, byte petSlot, byte skillSlot, bool barDone);
 
         /// <summary>
         /// Puts a learned skill of a partner's card back to unlearned, or every skill for the ticket that resets all,

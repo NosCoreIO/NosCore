@@ -79,7 +79,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
         {
             await World.Create<PsopPacketHandler>().ExecuteAsync(new PsopPacket { PetSlot = 2, SkillSlot = 1 }, _session);
 
-            _specialists.Verify(s => s.LearnSkillAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == _ownerId), 2, 1),
+            _specialists.Verify(s => s.LearnSkillAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == _ownerId), 2, 1, false),
                 Times.Once);
         }
 

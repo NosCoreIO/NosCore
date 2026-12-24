@@ -47,6 +47,8 @@ namespace NosCore.GameObject.Services.MateService
         private const short CooldownSeconds = 30;
         private const short CoolingDown = -10;
         private const short TransformDelayMilliseconds = 5000;
+        private const int LearnDelayMilliseconds = 3000;
+        private const DelayPacketType LearnDelayType = DelayPacketType.CancelThornBushInvocation;
         private const int TransformEffect = 196;
         private const uint TransformAnimation = 10;
 
@@ -219,7 +221,7 @@ namespace NosCore.GameObject.Services.MateService
             await SendAsync(owner, entity.GenerateIn(partnerSkills));
         }
 
-        public async Task LearnSkillAsync(PlayerComponentBundle owner, byte petSlot, byte skillSlot)
+        public async Task LearnSkillAsync(PlayerComponentBundle owner, byte petSlot, byte skillSlot, bool barDone)
         {
             if (owner.Mates.Values.FirstOrDefault(s => s.MateType == MateType.Partner && s.PetSlot == petSlot) is not { } partner)
             {
@@ -261,10 +263,27 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
+            var now = clock.GetCurrentInstant();
+            if (!barDone)
+            {
+                await owner.StartDelayAsync(new PdelayPacket
+                {
+                    Type = LearnDelayType,
+                    Delay = LearnDelayMilliseconds,
+                    Packet = new PsopPacket { PetSlot = petSlot, SkillSlot = skillSlot, Option = 1 }
+                }, (card.Id, skillSlot), now);
+                return;
+            }
+
+            if (!owner.TryCompleteDelay(LearnDelayType, (card.Id, skillSlot), now))
+            {
+                return;
+            }
+
             card.SetPartnerSkillRank(skillSlot, RollRank());
             card.Agility = 0;
-            await owner.SendPacketAsync(partner.GenerateScn(owner.Inventory, partnerSkillCatalog));
             await owner.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.YourPartnerNowHasSkill));
+            await owner.SendPacketAsync(partner.GenerateScn(owner.Inventory, partnerSkillCatalog));
         }
 
         public async Task UseSkillTicketAsync(PlayerComponentBundle owner, InventoryItemInstance ticket, UseItemPacket packet)

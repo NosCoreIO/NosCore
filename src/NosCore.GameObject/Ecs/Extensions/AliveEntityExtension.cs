@@ -297,8 +297,8 @@ namespace NosCore.GameObject.Ecs.Extensions
                 ? aliveEntity.GenerateSayi2(SayColorType.Green, Game18NConstString.ItemReceived, 9, amount, "+", bonus, goldName)
                 : aliveEntity.GenerateSayi2(SayColorType.Green, Game18NConstString.ItemReceived, 9, amount + bonus, goldName);
 
-        // Every player shop flag carries this value, open or closed.
-        private const long PersonalShopSign = 501;
+        // Every player shop flag carries this value, open or closed: the dialog a click on the shop opens.
+        public const int PersonalShopDialog = 501;
 
         public static ShopPacket GenerateShop(this IAliveEntity visualEntity, RegionType language)
         {
@@ -513,7 +513,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             {
                 VisualType = aliveEntity.VisualType,
                 VisualId = aliveEntity.VisualId,
-                Flag = PersonalShopSign
+                Flag = PersonalShopDialog
             };
         }
     }

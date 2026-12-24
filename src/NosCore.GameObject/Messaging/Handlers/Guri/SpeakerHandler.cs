@@ -8,6 +8,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using NodaTime;
 using NosCore.Core.I18N;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.I18N;
@@ -37,7 +38,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         ILogLanguageLocalizer<LogLanguageKey> logLanguage,
         ISessionRegistry sessionRegistry,
         IPenaltyService penaltyService,
-        IItemInfoService itemInfoService)
+        IItemInfoService itemInfoService,
+        IClock clock)
     {
         // The window the speaker opens, which the client's reply repeats.
         public const uint TextInputArgument = 3;
@@ -53,6 +55,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         }
 
         private const byte SpeakerOratorSlot = 17;
+        private const byte NumberArgument = 4;
+        private static readonly Duration Cooldown = Duration.FromSeconds(60);
 
         private Task BroadcastToListenersAsync(IPacket packet) =>
             Task.WhenAll(sessionRegistry.GetCharacters(c => !c.HeroChatBlocked)
@@ -90,6 +94,14 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 
             if (await penaltyService.RefuseMutedSpeakerAsync(session))
             {
+                return;
+            }
+
+            var now = clock.GetCurrentInstant();
+            if (session.Character.SpeakerReadyAt > now)
+            {
+                await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Green, Game18NConstString.RemainingCooldownSeconds,
+                    NumberArgument, (int)Math.Ceiling((session.Character.SpeakerReadyAt - now).TotalSeconds)));
                 return;
             }
 
@@ -133,6 +145,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 });
             }
 
+            session.Character.SpeakerReadyAt = now.Plus(Cooldown);
             await session.Character.UseUpOneAsync(inventoryService, inv);
         }
     }

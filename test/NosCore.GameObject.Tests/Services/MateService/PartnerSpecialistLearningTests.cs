@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Algorithm.PartnerSkillRankService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -81,6 +82,18 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .And(TheCardsAgilityShouldBe_, (byte)0)
                 .And(TheOwnerShouldSeeTheWindow_, Game18NConstString.YourPartnerNowHasSkill)
                 .And(ScnShouldShowSkill_AtRank_, 1, SpPartnerRank.D)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABarCutShortTeachesNothing()
+        {
+            await new Spec("An answer before the 3 second bar is over teaches nothing")
+                .GivenAsync(APartnerWearsTheCard)
+                .And(TheCardsAgilityIs_, (byte)100)
+                .WhenAsync(TheOwnerLearnsSkill_AndLetsTheBarRunFor_Milliseconds, (byte)1, 2900)
+                .Then(Skill_ShouldBeRanked_, 1, SpPartnerRank.NotIdentifiedYet)
+                .And(TheCardsAgilityShouldBe_, (byte)100)
                 .ExecuteAsync();
         }
 
@@ -237,14 +250,24 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
         private Task TheOwnerLearnsSkill_(byte slot)
         {
+            return TheOwnerLearnsSkill_AndLetsTheBarRunFor_Milliseconds(slot, 3000);
+        }
+
+        private async Task TheOwnerLearnsSkill_AndLetsTheBarRunFor_Milliseconds(byte slot, int milliseconds)
+        {
             _session.LastPackets.Clear();
-            return _specialists.LearnSkillAsync(_session.Character, _partner.PetSlot, slot);
+            await _specialists.LearnSkillAsync(_session.Character, _partner.PetSlot, slot, false);
+            if (_session.LastPackets.OfType<PdelayPacket>().Any())
+            {
+                World.Clock.Advance(Duration.FromMilliseconds(milliseconds));
+                await _specialists.LearnSkillAsync(_session.Character, _partner.PetSlot, slot, true);
+            }
         }
 
         private Task TheOwnerLearnsSkill_OnAnEmptySlot(byte slot)
         {
             _session.LastPackets.Clear();
-            return _specialists.LearnSkillAsync(_session.Character, (byte)(_partner.PetSlot + 1), slot);
+            return _specialists.LearnSkillAsync(_session.Character, (byte)(_partner.PetSlot + 1), slot, false);
         }
 
         private void NothingShouldBeSaid() =>

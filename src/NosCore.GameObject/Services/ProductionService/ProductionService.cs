@@ -19,6 +19,7 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
+using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -129,7 +130,7 @@ namespace NosCore.GameObject.Services.ProductionService
             var consumed = Consumption(inventory, recipe, equipmentSlot);
             if (consumed == null)
             {
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RawMaterialsMissing));
+                await RefuseAsync(session, Game18NConstString.NotEnoughIngredients);
                 return;
             }
 
@@ -153,7 +154,7 @@ namespace NosCore.GameObject.Services.ProductionService
                 [InventoryItemInstance.Create(itemProvider.Create(recipe.ItemVNum, recipe.Amount), character.CharacterId)]);
             if (produced == null || produced.Count == 0)
             {
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
+                await RefuseAsync(session, Game18NConstString.FullInventory);
                 return;
             }
 
@@ -187,6 +188,13 @@ namespace NosCore.GameObject.Services.ProductionService
             packets.Add(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ItemProduced, 1, (int)item.ItemVNum));
             await session.SendPacketsAsync(packets);
             await gameEvents.RaiseAsync(new ItemProducedEvent(character, item.ItemVNum, recipe.Amount));
+        }
+
+        // A refusal closes the production window.
+        private static async Task RefuseAsync(ClientSession session, Game18NConstString reason)
+        {
+            await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, reason));
+            await session.SendPacketAsync(new ShopEndPacket { Type = ShopEndPacketType.PersonalShop });
         }
 
         // The materials are taken before the product is placed, so a slot they empty can hold it. The piece of equipment

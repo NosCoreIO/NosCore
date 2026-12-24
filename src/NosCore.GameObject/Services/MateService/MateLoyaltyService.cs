@@ -28,16 +28,17 @@ namespace NosCore.GameObject.Services.MateService
         ILoyaltyService loyaltyService) : IMateLoyaltyService, ISingletonService
     {
         public static readonly Duration ChangeInterval = Duration.FromSeconds(10);
+        private static readonly Duration FightWindow = Duration.FromSeconds(15);
         private const short FightLoss = 1;
 
         public Task KnockedOutAsync(PlayerComponentBundle owner, Mate mate) => LoseAsync(owner, mate, loyaltyService.KnockOutLoss);
 
-        // Pets win loyalty back while their owner is in their own Miniland, and the one that is out loses some for as
-        // long as the fight lasts.
+        // Every pet wins loyalty back while its owner is in a Miniland, theirs or not; the one that is out loses some
+        // for as long as it fights itself. A fight does not restart the clock.
         public async Task TickAsync(MapInstance mapInstance)
         {
             var now = clock.GetCurrentInstant();
-            var minilandOwner = minilandRegistry.GetByMapInstanceId(mapInstance.MapInstanceId)?.OwnerId;
+            var inMiniland = minilandRegistry.GetByMapInstanceId(mapInstance.MapInstanceId) != null;
             foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(mapInstance.MapInstanceId))
             {
                 if (!session.HasPlayerEntity)
@@ -48,23 +49,19 @@ namespace NosCore.GameObject.Services.MateService
                 var owner = session.Character;
                 foreach (var pet in owner.Mates.Values.Where(m => m.MateType == MateType.Pet && m.NextLoyaltyChangeAt <= now))
                 {
-                    if (owner.CharacterId == minilandOwner)
+                    pet.NextLoyaltyChangeAt = now.Plus(ChangeInterval);
+                    if (inMiniland)
                     {
-                        pet.NextLoyaltyChangeAt = now.Plus(ChangeInterval);
                         await GainAsync(owner, pet);
                     }
-                    else if (pet.Entity is { IsAlive: true } entity && IsFighting(owner, entity, now))
+                    else if (pet.Entity is { IsAlive: true } entity
+                        && (now - entity.LastAttack <= FightWindow || now - entity.LastDamaged <= FightWindow))
                     {
-                        pet.NextLoyaltyChangeAt = now.Plus(ChangeInterval);
                         await LoseAsync(owner, pet, FightLoss);
                     }
                 }
             }
         }
-
-        private static bool IsFighting(PlayerComponentBundle owner, MateComponentBundle pet, Instant now) =>
-            now - owner.LastAttack < ChangeInterval || now - owner.LastDamaged < ChangeInterval
-            || now - pet.LastAttack < ChangeInterval || now - pet.LastDamaged < ChangeInterval;
 
         private async Task GainAsync(PlayerComponentBundle owner, Mate pet)
         {
@@ -73,7 +70,7 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            pet.Loyalty = (short)Math.Min(pet.Loyalty + loyaltyService.MinilandGain, loyaltyService.MaxLoyalty);
+            pet.SetLoyalty(Math.Min(pet.Loyalty + loyaltyService.MinilandGain, loyaltyService.MaxLoyalty));
             await owner.SendPacketAsync(pet.GenerateScp());
         }
 
@@ -84,7 +81,7 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            pet.Loyalty = (short)Math.Max(pet.Loyalty - amount, 0);
+            pet.SetLoyalty(Math.Max(pet.Loyalty - amount, 0));
             await owner.SendPacketAsync(pet.GenerateScp());
             if (pet.Loyalty > 0)
             {

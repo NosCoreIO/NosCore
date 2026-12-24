@@ -1495,8 +1495,8 @@ Two players in the arena, each with a pet and a partner out.
 ### Guardian angels on a knocked-out pet or partner
 
 - [ ] Hold a pet Guardian Angel (2089) with a pet in the team and let a monster knock the pet out: it
-      is back beside you about a second and a half later with half its health, the client says the angel
-      protected it, and one angel is gone from the bag
+      is back beside you about a second and a half later with half its health and one angel is gone from
+      the bag; nothing is said about it
 - [ ] Do the same with only a partner Guardian Angel (2329) held: the pet is sent home as before, while
       a knocked-out partner comes back
 - [ ] With the 100% angel (2664) the pet comes back with full health
@@ -4701,9 +4701,10 @@ in the Equipment bag; a second player on the map watches the partner.
 partner at 100% agility (`AGILITY=<n>` to change it). Open the Character window's partner tab.
 
 - [ ] Untransformed, the card's three skill icons show with a "?" over each and "Agility: 100%"
-- [ ] Double-click a skill icon: "Your partner now has the skill." shows, its "?" becomes a rank
-      letter (F to S) and the agility drops to 0%
-- [ ] Double-click another skill at 0% agility: "Your partner needs more agility!" and it stays "?"
+- [ ] Double-click a skill icon: a 3 second bar runs over the partner, then a window says "Your partner
+      now has the skill.", its "?" becomes a rank letter (F to S) and the agility drops to 0%. Walking
+      away during the bar teaches nothing
+- [ ] Double-click another skill at 0% agility: a window says "Your partner needs more agility!" and it stays "?"
 - [ ] Double-click the learned skill again (with `AGILITY=100`): "Your partner already has this
       skill." and its rank stays
 - [ ] Transformed, double-click a skill: "You must first reverse your partner's transformation."
@@ -4773,9 +4774,11 @@ and the items in the Etc bag.
       window to see it) and stops about 10 seconds after the last blow. When the pet is knocked out
       its loyalty drops by 50. At 0 it no longer attacks, "Your pet's loyalty has fallen to 0!" shows in
       the middle of the screen, and the chat says it in red together with "Feed your pet or go to your
-      Miniland." A partner in the same fight loses nothing
-- [ ] With the pet at 0 loyalty, go to your Miniland and wait: its loyalty rises by 100 every
-      10 seconds, up to 3000. On any other map it does not
+      Miniland." A partner in the same fight loses nothing, and a fight of yours the pet takes no
+      part in costs it nothing
+- [ ] Below 100 loyalty the pet shows an unhappy sign every 10 seconds instead of its pick-up sparkle
+- [ ] With the pet at 0 loyalty, go to your Miniland, or someone else's, and wait: its loyalty rises by
+      100 every 10 seconds, up to 3000. On any other map it does not
 - [ ] Special Pet Food (2187): "The pet can collect items from now on." and the pet window shows
       the pick-up ability; a second one on the same pet stays in the bag
 - [ ] From then on, while that pet is out, it plays its pick-up sparkle (effect 3007) about every
@@ -9716,6 +9719,23 @@ get their objective. Two members of the same family, one on each team, take part
       of the screen and again in red in the chat; gear above the partner's level does the same
 - [ ] Call the partner's specialist up again while it cools down: the seconds left show in both places too
 - [ ] Learn a partner skill below full agility: the refusal opens a small window with an OK button; a learned skill does too
+- [ ] With 5 Seeds of Power and the automatic revival on, let the pet fall: the chat says in yellow that 5 seeds were used.
+      When a partner falls, the middle of the screen says it comes back in three minutes instead
 - [ ] Buy from the NosBazaar with a full bag: a window with an OK button says there is not enough space, and the chat
       repeats it in yellow
 - [ ] Sign up alone for Bushi King Defence or Dodge Meteor: "Not enough players registered" is also in the chat in red
+- [ ] Produce without the materials, or with a full bag: the chat says so in yellow and the production window closes
+- [ ] Use a speaker, then a second one within a minute: the second is kept and the chat says in green how many seconds
+      are left
+
+## Raid team lines
+
+- [ ] Accept a raid invitation: the chat says in yellow whose team you joined; the leader alone reads that you joined
+- [ ] A member leaves before or during the raid: only the leader reads it, in yellow
+- [ ] The leader leaves: everyone left reads it in the middle of the screen and in red in the chat, followed by the name
+      of the new leader in both places
+- [ ] A member loses the connection: everyone left reads it in the middle of the screen
+
+## Clicking a private shop
+
+- [ ] Click another player's shop: its dialog opens first, and its line shows the goods

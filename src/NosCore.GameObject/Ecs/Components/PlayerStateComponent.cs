@@ -46,6 +46,7 @@ public record struct PlayerStateComponent(
     bool HasWonRaid = false,
     // The Etc slot of the speaker whose message window is open: the client's answer leaves it out.
     short? OpenSpeakerSlot = null,
+    Instant SpeakerReadyAt = default,
     // While a skill with a cast time winds up, the player can neither transform nor learn a skill.
     Instant CastEndsAt = default,
     // A magic wind-up can be broken by a blow; the flag says one did.

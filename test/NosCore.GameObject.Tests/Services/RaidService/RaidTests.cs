@@ -440,7 +440,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .AndAsync(TheLeaderListsTheTeamAsync)
                 .AndAsync(Player_UsesTheSealAsync, 3)
                 .WhenAsync(Player_JoinsFromTheBoardAsync, 3)
-                .Then(Player_WasTold_, 3, Game18NConstString.AlreadyMemberOfAnotherTeam)
+                .Then(Player_ReadsInYellow_, 3, Game18NConstString.AlreadyMemberOfAnotherTeam)
                 .And(Player_LeadsTheTeam, 3)
                 .ExecuteAsync();
         }
@@ -463,7 +463,10 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .GivenAsync(ATeamOf_Async, 3)
                 .WhenAsync(Player_LeavesAsync, 0)
                 .Then(Player_LeadsTheTeamOf_, 1, 2)
-                .And(Player_WasToldOfTheNewLeader, 2)
+                .And(Player_ReadsInTheMiddleOfTheScreen__, 2, Game18NConstString.LeaderLeftTeam2, 0)
+                .And(Player_ReadsInRed__, 2, Game18NConstString.LeaderLeftTeam2, 0)
+                .And(Player_ReadsInTheMiddleOfTheScreen__, 2, Game18NConstString.PlayerBecameNewRaidLeader, 1)
+                .And(Player_ReadsInRed__, 2, Game18NConstString.PlayerBecameNewRaidLeader, 1)
                 .ExecuteAsync();
         }
 
@@ -528,7 +531,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         [TestMethod]
         public async Task AMemberLeavingBeforeTheStartIsNamedInTheChat()
         {
-            await new Spec("The team reads in the chat who left before the raid started")
+            await new Spec("The leader reads in the chat who left before the raid started")
                 .GivenAsync(ATeamOf_Async, 3)
                 .WhenAsync(Player_LeavesAsync, 2)
                 .Then(Player_LastSawInTheChat_, 0, new Sayi2Packet
@@ -544,9 +547,20 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task OnlyTheLeaderReadsWhoLeft()
+        {
+            await new Spec("The other members read nothing when one of them leaves")
+                .GivenAsync(ATeamOf_Async, 3)
+                .And(Player_ForgetsWhatTheySaw, 1)
+                .WhenAsync(Player_LeavesAsync, 2)
+                .Then(Player_ReadsNothing, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AMemberLeavingARaidUnderWayIsAnnounced()
         {
-            await new Spec("The team is told who left a raid under way")
+            await new Spec("The leader is told who left a raid under way")
                 .GivenAsync(AStartedRaidOf_Async, 3)
                 .WhenAsync(Player_LeavesAsync, 2)
                 .Then(Player_LastSawInTheChat_, 0, new Sayi2Packet
@@ -1327,15 +1341,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .And(Player_sCharacterIsGone, 1)
                 .WhenAsync(Player_DisconnectsAsync, 2)
                 .Then(Player_IsNotInTheTeam, 2)
-                .And(Player_LastSawInTheChat_, 0, new Sayi2Packet
-                {
-                    VisualType = VisualType.Player,
-                    VisualId = _players[0].Character.CharacterId,
-                    Type = SayColorType.Yellow,
-                    Message = Game18NConstString.PlayerLeftTeam1,
-                    ArgumentType = 1,
-                    Game18NArguments = { _players[2].Character.Name }
-                })
+                .And(Player_ReadsInTheMiddleOfTheScreen__, 0, Game18NConstString.PlayerLeftTeam2, 2)
                 .ExecuteAsync();
         }
 
@@ -1561,9 +1567,22 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             Assert.AreEqual(members, _players[player].Character.Group.Count);
         }
 
-        private void Player_WasToldOfTheNewLeader(int player) =>
-            Assert.IsTrue(_players[player].LastPackets.OfType<Msgi2Packet>().Any(s => s.Message == Game18NConstString.PlayerBecameNewRaidLeader
-                && s.Game18NArguments.Contains(_players[1].Character.Name)));
+        private void Player_ReadsInYellow_(int player, Game18NConstString message) =>
+            PacketAssert.AreEqual(_players[player].Character.GenerateSayi(SayColorType.Yellow, message),
+                _players[player].LastPackets.OfType<SayiPacket>().Single(p => p.Message == message));
+
+        private void Player_ReadsNothing(int player) =>
+            Assert.IsFalse(_players[player].LastPackets.Any(p => p is Msgi2Packet or Sayi2Packet));
+
+        private void Player_ReadsInTheMiddleOfTheScreen__(int player, Game18NConstString message, int about) =>
+            PacketAssert.AreEqual(new Msgi2Packet
+            {
+                Type = MessageType.Default, Message = message, ArgumentType = 1, Game18NArguments = new Game18NArguments(1) { _players[about].Character.Name }
+            }, _players[player].LastPackets.OfType<Msgi2Packet>().Single(p => p.Message == message));
+
+        private void Player_ReadsInRed__(int player, Game18NConstString message, int about) =>
+            PacketAssert.AreEqual(_players[player].Character.GenerateSayi2(SayColorType.Red, message, 1, _players[about].Character.Name),
+                _players[player].LastPackets.OfType<Sayi2Packet>().Single(p => p.Message == message));
 
         private Task TheLeaderUnlistsTheTeamAsync() => _board.UnlistAsync(Leader);
 

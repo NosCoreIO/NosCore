@@ -55,6 +55,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _pet = TestMates.Pet(_session.Character.CharacterId);
             _session.Character.Mates[_pet.MateTransportId] = _pet;
             _session.Character.PetAutoRelive = true;
+            _session.Character.PartnerAutoRelive = true;
             await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             var items = UpgradeMaterials.Catalog();
             Mock.Get(items).Setup(c => c.GetItem(PreservationPrizeVNum))
@@ -97,9 +98,21 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .WhenAsync(TheNosMateDies)
                 .Then(TheNosMateLeftTheMap)
                 .And(TheOwnerHas_SeedsLeft, 2)
-                .And(TheOwnerWasTold_, Game18NConstString.NosmateDeadThreeMinutes)
+                .And(TheOwnerIsToldNothingInTheMiddleOfTheScreen)
                 .And(TheChatSaysInYellowThatSeedsWereUsed)
                 .And(TheNosMateIsStillInTheTeam)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APartnersFallIsToldInTheMiddleOfTheScreen()
+        {
+            await new Spec("A partner that waits for its revival is told of in the middle of the screen, not in the chat")
+                .Given(TheOwnerHas_Seeds, (short)5)
+                .AndAsync(TheOwnerStandsAt_With_APartnerBesideThem, (short)5, (short)5)
+                .WhenAsync(ThePartnerDies)
+                .Then(TheOwnerWasTold_, Game18NConstString.NosmateDeadThreeMinutes)
+                .And(NothingIsSaidInTheChat)
                 .ExecuteAsync();
         }
 
@@ -209,7 +222,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .Then(TheNosMateIsBackWith_PercentHealth, 50)
                 .And(TheOwnerHasNo_Angel, ItemEffectType.PetGuardianAngel)
                 .And(TheOwnerHas_SeedsLeft, 5)
-                .And(TheOwnerWasTold_, Game18NConstString.GuardianProtectPet)
+                .And(TheOwnerIsToldNothingInTheMiddleOfTheScreen)
                 .ExecuteAsync();
         }
 
@@ -357,6 +370,10 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 "the pet stands beside its owner");
         }
 
+        private Task ThePartnerDies() => _service.KnockOutAsync(_session.Character, _partner.NotNull());
+
+        private void NothingIsSaidInTheChat() => Assert.IsFalse(_session.LastPackets.OfType<SayiPacket>().Any());
+
         private Task TheNosMateDies() => _service.KnockOutAsync(_session.Character, _pet);
 
         private Task TheMapTicksAfter_Seconds(int seconds)
@@ -377,6 +394,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
         private void TheChatSaysInYellowThatSeedsWereUsed() =>
             Assert.IsTrue(_session.LastPackets.OfType<SayiPacket>()
                 .Any(s => s.Type == SayColorType.Yellow && s.Message == Game18NConstString.FivePowerSeedUsed));
+
+        private void TheOwnerIsToldNothingInTheMiddleOfTheScreen() => Assert.IsFalse(_session.LastPackets.OfType<MsgiPacket>().Any());
 
         private void TheOwnerWasTold_(Game18NConstString message) =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(s => s.Message == message));

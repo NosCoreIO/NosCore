@@ -85,8 +85,9 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             await owner.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(owner, seedOfPower, price.SeedsOfPower));
-            await owner.SendPacketAsync(owner.GenerateSayi(SayColorType.Yellow, Game18NConstString.FivePowerSeedUsed));
-            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NosmateDeadThreeMinutes));
+            await owner.SendPacketAsync(mate.MateType == MateType.Pet
+                ? owner.GenerateSayi(SayColorType.Yellow, Game18NConstString.FivePowerSeedUsed)
+                : I18NPackets.Msgi(MessageType.Default, Game18NConstString.NosmateDeadThreeMinutes));
             await owner.SendPacketAsync(mate.GeneratePst());
         }
 
@@ -176,9 +177,6 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             await owner.SendPacketAsync(mate.GeneratePst());
-            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, mate.MateType == MateType.Pet
-                ? Game18NConstString.GuardianProtectPet
-                : Game18NConstString.GuardianSaved));
             return true;
         }
 

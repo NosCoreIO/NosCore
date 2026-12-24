@@ -50,8 +50,11 @@ namespace NosCore.GameObject.Services.NpcDialogService
                     if (sessionRegistry.TryGetCharacter(s => s.VisualId == requestNpcPacket.TargetId, out var player)
                         && npcDialogService.IsWithinReach(character, player))
                     {
-                        npcDialogService.Open(character, player, NpcDialogWindow.Shop);
-                        await player.AnswerRequestAsync(clientSession);
+                        if (player.Shop is { IsClosed: false })
+                        {
+                            await clientSession.SendPacketAsync(player.GenerateNpcReq(AliveEntityExtension.PersonalShopDialog));
+                        }
+
                         return;
                     }
                     break;

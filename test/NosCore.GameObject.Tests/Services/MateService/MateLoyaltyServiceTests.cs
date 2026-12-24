@@ -48,12 +48,11 @@ namespace NosCore.GameObject.Tests.Services.MateService
             await new Spec("A pet loses one loyalty every ten seconds of a fight")
                 .Given(ThePetHas_Loyalty, (short)1000)
                 .AndAsync(ThePetIsOut)
-                .And(TheOwnerAttacks)
+                .And(ThePetIsHit)
                 .WhenAsync(TheMapTicksAsync)
                 .AndAsync(TheMapTicksAfter_SecondsAsync, 9)
                 .Then(ThePetShouldHave_Loyalty, (short)999)
                 .And(TheOwnerSeesTheLoyalty_, (short)999)
-                .Given(ThePetIsHit)
                 .WhenAsync(TheMapTicksAfter_SecondsAsync, 1)
                 .Then(ThePetShouldHave_Loyalty, (short)998)
                 .ExecuteAsync();
@@ -62,12 +61,49 @@ namespace NosCore.GameObject.Tests.Services.MateService
         [TestMethod]
         public async Task ThePetKeepsItsLoyaltyOnceTheFightIsOver()
         {
-            await new Spec("Ten seconds after the last blow a pet stops losing loyalty")
+            await new Spec("Fifteen seconds after its last blow a pet stops losing loyalty")
+                .Given(ThePetHas_Loyalty, (short)1000)
+                .AndAsync(ThePetIsOut)
+                .And(ThePetIsHit)
+                .WhenAsync(TheMapTicksAfter_SecondsAsync, 16)
+                .Then(ThePetShouldHave_Loyalty, (short)1000)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task OnlyThePetsOwnFightCounts()
+        {
+            await new Spec("An owner who fights alone does not cost the pet loyalty")
                 .Given(ThePetHas_Loyalty, (short)1000)
                 .AndAsync(ThePetIsOut)
                 .And(TheOwnerAttacks)
-                .WhenAsync(TheMapTicksAfter_SecondsAsync, 10)
+                .WhenAsync(TheMapTicksAsync)
                 .Then(ThePetShouldHave_Loyalty, (short)1000)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APetLowOnLoyaltyLooksUnhappy()
+        {
+            await new Spec("Below 100 loyalty a pet shows it is unhappy instead of its pick-up sparkle")
+                .Given(ThePetPicksUpItems)
+                .And(ThePetHas_Loyalty, (short)100)
+                .AndAsync(ThePetIsOut)
+                .Then(TheSignOverThePetShouldBe_, MateExtensions.PickUpAuraEffect)
+                .Given(ThePetIsHit)
+                .WhenAsync(TheMapTicksAsync)
+                .Then(TheSignOverThePetShouldBe_, UnhappySign)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SomeoneElsesMinilandWinsLoyaltyBackToo()
+        {
+            await new Spec("A visitor's pets win back loyalty as well")
+                .Given(ThePetHas_Loyalty, (short)0)
+                .And(TheOwnerVisitsAMiniland)
+                .WhenAsync(TheMapTicksAsync)
+                .Then(ThePetShouldHave_Loyalty, (short)100)
                 .ExecuteAsync();
         }
 
@@ -78,7 +114,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .Given(TheMateIsAPartner)
                 .And(ThePetHas_Loyalty, (short)1000)
                 .AndAsync(ThePetIsOut)
-                .And(TheOwnerAttacks)
+                .And(ThePetIsHit)
                 .WhenAsync(TheMapTicksAsync)
                 .AndAsync(ThePetIsKnockedOutAsync)
                 .Then(ThePetShouldHave_Loyalty, (short)1000)
@@ -123,6 +159,19 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         private void ThePetHas_Loyalty(short loyalty) => _pet.Loyalty = loyalty;
+
+        private const short UnhappySign = 5003;
+
+        private void ThePetPicksUpItems() => _pet.CanPickUp = true;
+
+        private void TheSignOverThePetShouldBe_(short effect) => Assert.AreEqual(effect, _pet.Entity.NotNull().Effect);
+
+        private void TheOwnerVisitsAMiniland()
+        {
+            var mapInstanceId = _session.Character.MapInstanceId;
+            _minilands.Setup(m => m.GetByMapInstanceId(mapInstanceId))
+                .Returns(new Miniland { OwnerId = _session.Character.CharacterId + 1, MapInstanceId = mapInstanceId });
+        }
 
         private Task ThePetIsOut() =>
             _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 1, 1, World.Create<PartnerSkillCatalog>());
