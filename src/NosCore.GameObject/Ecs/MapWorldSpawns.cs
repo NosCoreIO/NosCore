@@ -9,6 +9,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Arch.Core;
 using NodaTime;
+using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Components;
@@ -212,7 +213,7 @@ public static class MapWorldSpawns
                 new CombatComponent(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
                 new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
                 new PlayerComponent(spawn.Account.AccountId, characterId, authority >= AuthorityType.GameMaster, spawn.Character.ServerId),
-                new PlayerFlagsComponent(false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, authority, FormState.Self, false, false),
+                new PlayerFlagsComponent(false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, authority, FormState.Self, false, CamouflageType.Shown),
                 new TimingComponent(now, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue),
                 new SpeedComponent(spawn.Speed),
                 new PlayerStateComponent(spawn.Account, spawn.Script, true, false, OccupationState.Free, now, now, 0, 0, now),

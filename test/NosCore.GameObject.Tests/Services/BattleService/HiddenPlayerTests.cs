@@ -27,6 +27,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
     {
         private const short HideCardId = 111;
         private const short OtherCardId = 112;
+        private const short RaidCardId = 560;
 
         private TestWorld World;
         private ClientSession _session;
@@ -50,7 +51,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await HideAsync();
 
             Assert.IsTrue(_session.Character.Invisible);
-            Assert.IsTrue(_session.Character.Camouflage);
+            Assert.AreEqual(CamouflageType.Hidden, _session.Character.Camouflage);
         }
 
         [TestMethod]
@@ -62,7 +63,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _handler.Handle(new HiddenChangedEvent(_session.Character));
 
             Assert.IsFalse(_session.Character.Invisible);
-            Assert.IsFalse(_session.Character.Camouflage);
+            Assert.AreEqual(CamouflageType.Shown, _session.Character.Camouflage);
         }
 
         [TestMethod]
@@ -146,13 +147,42 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsFalse(_buffs.HasBuff(_session.Character, OtherCardId));
         }
 
+        [TestMethod]
+        [DataRow(new[] { BCardEffect.QuestInvisibleBeyondFiveSpaces }, DisplayName = "Ambush Raid")]
+        [DataRow(new[] { BCardEffect.QuestInvisibleBeyondFiveSpaces, BCardEffect.SpecialActionsHide }, DisplayName = "Darkness")]
+        public async Task ACardSeenOnlyFromCloseByLeavesItsBearerHalfHidden(BCardEffect[] effects)
+        {
+            await HideAsync(effects);
+
+            Assert.AreEqual(CamouflageType.Attacking, _session.Character.Camouflage);
+            Assert.IsFalse(_session.Character.Invisible);
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.FalconSkillHide, true)]
+        [DataRow(BCardEffect.FalconSkillAmbush, true)]
+        [DataRow(BCardEffect.SpecialActionsHide, false)]
+        public async Task AnAttackOutOfAnAmbushBringsTheCardsThatFollowOne(BCardEffect effect, bool brings)
+        {
+            World.Freeze<Mock<ICardCatalog>>().Setup(c => c.GetCard(RaidCardId)).Returns(new CardDto { CardId = RaidCardId, Duration = 70 });
+            await HideAsync(effect);
+            await _buffs.ApplyAsync(_session.Character, new CardDto { CardId = OtherCardId, Duration = 50 },
+                [new() { Type = BCardEffect.SniperAttackProduceChance.Type(), SubType = BCardEffect.SniperAttackProduceChance.SubType(), FirstData = 100, SecondData = RaidCardId }],
+                _session.Character);
+
+            await _buffs.RevealAttackerAsync(_session.Character);
+
+            Assert.AreEqual(brings, _buffs.HasBuff(_session.Character, RaidCardId));
+        }
+
         private int LinesRead(Game18NConstString line) =>
             _session.LastPackets.OfType<SayiPacket>().Count(p => p.Type == SayColorType.Yellow && p.Message == line);
 
-        private async Task HideAsync(BCardEffect effect = BCardEffect.SpecialActionsHide)
+        private async Task HideAsync(params BCardEffect[] effects)
         {
             await _buffs.ApplyAsync(_session.Character, new CardDto { CardId = HideCardId, Duration = 50 },
-                new List<BCardDto> { new() { Type = effect.Type(), SubType = effect.SubType() } },
+                (effects.Length == 0 ? [BCardEffect.SpecialActionsHide] : effects)
+                    .Select(effect => new BCardDto { Type = effect.Type(), SubType = effect.SubType() }).ToList(),
                 _session.Character);
             await _handler.Handle(new HiddenChangedEvent(_session.Character));
         }

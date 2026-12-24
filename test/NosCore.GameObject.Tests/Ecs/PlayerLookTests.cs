@@ -141,11 +141,11 @@ namespace NosCore.GameObject.Tests.Ecs
             () => Player.SetReputationAsync(5_000_000));
 
         [TestMethod]
-        public Task Hiding() => BothSeeTheSameAfter("hiding", Nothing, () => Player.SetHiddenAsync(true, Now, World.Create<PartnerSkillCatalog>()));
+        public Task Hiding() => BothSeeTheSameAfter("hiding", Nothing, () => Player.SetHidingAsync(CamouflageType.Hidden, Now, World.Create<PartnerSkillCatalog>()));
 
         [TestMethod]
-        public Task Reappearing() => BothSeeTheSameAfter("reappearing", () => Player.SetHiddenAsync(true, Now, World.Create<PartnerSkillCatalog>()),
-            () => Player.SetHiddenAsync(false, Now, World.Create<PartnerSkillCatalog>()));
+        public Task Reappearing() => BothSeeTheSameAfter("reappearing", () => Player.SetHidingAsync(CamouflageType.Hidden, Now, World.Create<PartnerSkillCatalog>()),
+            () => Player.SetHidingAsync(CamouflageType.Shown, Now, World.Create<PartnerSkillCatalog>()));
 
         [TestMethod]
         [DataRow(AuthorityType.User, AuthorityType.User)]
@@ -246,7 +246,7 @@ namespace NosCore.GameObject.Tests.Ecs
 
         private async Task HidingAndIntroducing()
         {
-            await Player.SetHiddenAsync(true, Now, World.Create<PartnerSkillCatalog>());
+            await Player.SetHidingAsync(CamouflageType.Hidden, Now, World.Create<PartnerSkillCatalog>());
             _introduced = Player.Look.Introduce(Now).ToList();
             _onlookers.Invocations.Clear();
         }
@@ -257,7 +257,7 @@ namespace NosCore.GameObject.Tests.Ecs
             Assert.HasCount(1, _introduced);
         }
 
-        private Task Revealing() => Player.SetHiddenAsync(false, Now, World.Create<PartnerSkillCatalog>());
+        private Task Revealing() => Player.SetHidingAsync(CamouflageType.Shown, Now, World.Create<PartnerSkillCatalog>());
 
         private void TheMapIsSentTheRest()
         {

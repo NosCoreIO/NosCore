@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using NodaTime;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Networking;
+using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Ecs.Extensions;
 
@@ -15,13 +16,14 @@ public static class HidingExtensions
 {
     // Someone who arrived while the player was hidden was not sent their family badge, effects or NosMates, so
     // revealing them does it.
-    public static async Task SetHiddenAsync(this PlayerComponentBundle player, bool hidden, Instant now,
+    public static async Task SetHidingAsync(this PlayerComponentBundle player, CamouflageType hiding, Instant now,
         IPartnerSkillCatalog partnerSkillCatalog)
     {
-        player.Camouflage = hidden;
-        player.Invisible = hidden;
+        var wasInvisible = player.Invisible;
+        player.Camouflage = hiding;
+        player.Invisible = hiding == CamouflageType.Hidden;
         await player.MapInstance.SendPacketAsync(player.GenerateInvisible());
-        if (hidden)
+        if (player.Invisible || !wasInvisible)
         {
             return;
         }

@@ -199,7 +199,7 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
     public ClPacket GenerateInvisible() => new()
     {
         VisualId = VisualId,
-        Camouflage = Camouflage ? CamouflageType.Hidden : CamouflageType.Shown,
+        Camouflage = Camouflage,
         Invisible = Invisible
     };
 

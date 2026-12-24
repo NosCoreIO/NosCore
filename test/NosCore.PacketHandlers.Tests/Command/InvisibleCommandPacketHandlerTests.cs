@@ -5,6 +5,7 @@
 //
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Packets.Enumerations;
 using NosCore.Data.CommandPackets;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
@@ -37,7 +38,7 @@ namespace NosCore.PacketHandlers.Tests.Command
             await new Spec("Invisible command flips both Camouflage and Invisible together")
                 .Given(CharacterIsVisible)
                 .WhenAsync(RunningInvisibleCommand)
-                .Then(CamouflageShouldBe_, true)
+                .Then(CamouflageShouldBe_, CamouflageType.Hidden)
                 .And(InvisibleShouldBe_, true)
                 .ExecuteAsync();
         }
@@ -49,14 +50,14 @@ namespace NosCore.PacketHandlers.Tests.Command
                 .Given(CharacterIsVisible)
                 .WhenAsync(RunningInvisibleCommand)
                 .AndAsync(RunningInvisibleCommand)
-                .Then(CamouflageShouldBe_, false)
+                .Then(CamouflageShouldBe_, CamouflageType.Shown)
                 .And(InvisibleShouldBe_, false)
                 .ExecuteAsync();
         }
 
         private void CharacterIsVisible()
         {
-            Session.Character.Camouflage = false;
+            Session.Character.Camouflage = CamouflageType.Shown;
             Session.Character.Invisible = false;
         }
 
@@ -65,7 +66,7 @@ namespace NosCore.PacketHandlers.Tests.Command
             await Handler.ExecuteAsync(new InvisibleCommandPacket(), Session);
         }
 
-        private void CamouflageShouldBe_(bool expected) =>
+        private void CamouflageShouldBe_(CamouflageType expected) =>
             Assert.AreEqual(expected, Session.Character.Camouflage);
 
         private void InvisibleShouldBe_(bool expected) =>
