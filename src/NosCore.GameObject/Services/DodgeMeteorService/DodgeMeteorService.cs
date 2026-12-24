@@ -420,6 +420,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
             private bool _roundOver;
             private bool _coinsThrown;
             private bool _open;
+            private volatile bool _closed;
             private int _warned;
             private int _aim;
 
@@ -518,6 +519,13 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
 
             public Task ReturnAsync(ClientSession session) => service.ReturnAsync(session);
 
+            // A raid whose players are all out is closed without having ended.
+            public Task ClosedAsync(ScriptedInstanceRun run)
+            {
+                _closed = true;
+                return Task.CompletedTask;
+            }
+
             // The player lies where they fell, in their own look, until they are moved out.
             public async Task OutAsync(PlayerComponentBundle player)
             {
@@ -563,7 +571,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
             {
                 try
                 {
-                    while (!run.IsOver)
+                    while (!run.IsOver && !_closed)
                     {
                         await Task.Delay(MeteorTick, service.Time);
                         await run.RunHostAsync(() => _room is { } room
