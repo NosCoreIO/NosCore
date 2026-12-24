@@ -240,6 +240,9 @@ several times.
       into the bag, "You have received" shows in the middle of the screen and in chat, and the
       object stays standing
 - [ ] Open the same object again straight away: a new bar runs and gives another item
+- [ ] A Blossom Tree gives two harvests in 30 seconds: at the end of a third bar the message says to try again in so many
+      seconds and nothing comes, until 30 seconds after the first one. The limit is the object's own, so
+      another tree still gives, and a second player is refused at the same tree
 - [ ] A harvest that misses its chance says the attempt failed and gives nothing
 - [ ] Each object's bar lasts its own harvest time: a Blossom Tree 4 s, a Big Red Flower 5 s, the
       NosVille well 6 s, a deeper well 12 s

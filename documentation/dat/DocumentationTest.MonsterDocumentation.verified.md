@@ -340,10 +340,10 @@
 
 | Column | Status | Name | Type | Description |
 |---:|---|---|---|---|
-| 2 | Parsed | PetInfoVal1 | Int32 | Pet stat factor 1 (collectable: tries; teleporter: itemVnum; mate: HP/melee factor) |
+| 2 | Parsed | PetInfoVal1 | Int32 | Pet stat factor 1 (collectable: harvests it gives per period; teleporter: itemVnum; mate: HP/melee factor) |
 | 2 | Parsed | VNumRequired | Int16 | VNum of the item required to tame/interact; for a harvestable object, the item a harvest uses up |
 | 3 | Parsed | AmountRequired | Byte | Amount of the required item; one per harvest for a harvestable object |
-| 3 | Parsed | PetInfoVal2 | Int32 | Pet stat factor 2 (collectable: cooldown; teleporter: amount; mate: ranged/dodge factor) |
+| 3 | Parsed | PetInfoVal2 | Int32 | Pet stat factor 2 (collectable: that period in seconds, from its first harvest; teleporter: amount; mate: ranged/dodge factor) |
 | 4 | Parsed | PetInfoVal3 | Int32 | Pet stat factor 3 (collectable: needItem flag; teleporter: removeItem; mate: magic/MP factor) |
 | 5 | Parsed | PetInfoVal4 | Int32 | Pet stat factor 4 (harvestable object: harvest time in seconds; mate: level threshold) |
 | 6 | Parsed | BaseStarRating | Byte | Star rating a pet starts with, 1 to 5; 0 for a pet without one |
