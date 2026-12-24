@@ -151,10 +151,7 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
 
         entity.Hp = hp;
         entity.Mp = mp;
-        if (entity is PlayerComponentBundle player)
-        {
-            await player.SendPacketAsync(player.GenerateStat());
-        }
+        await entity.ShowOwnBarsAsync();
     }
 
     public async Task DrainAsync(IAliveEntity attacker, IAliveEntity target, IReadOnlyList<BCardDto> skillCards)
@@ -187,13 +184,8 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
             return;
         }
 
-        foreach (var entity in new[] { attacker, target })
-        {
-            if (entity is PlayerComponentBundle player)
-            {
-                await player.SendPacketAsync(player.GenerateStat());
-            }
-        }
+        await attacker.ShowOwnBarsAsync();
+        await target.ShowOwnBarsAsync();
 
         if (hpBefore.Item4 > 0 && target.Mp == 0)
         {

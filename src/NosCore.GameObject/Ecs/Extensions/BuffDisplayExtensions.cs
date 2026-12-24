@@ -21,17 +21,21 @@ public static class BuffDisplayExtensions
 
     public static async Task ShowVitalsAsync(this IAliveEntity entity, int hpChange)
     {
-        if (entity is PlayerComponentBundle player)
-        {
-            await player.SendPacketAsync(player.GenerateStat());
-        }
-
+        await entity.ShowOwnBarsAsync();
         if (entity.MapInstance != null)
         {
             await ShowHpChangeAsync(entity, entity.MapInstance, hpChange);
             await entity.MapInstance.SendPacketAsync(entity.GenerateStatInfo());
         }
     }
+
+    // A player reads their HP and MP off `stat`, and those of their NosMates off `pst`.
+    public static Task ShowOwnBarsAsync(this IAliveEntity entity) => entity switch
+    {
+        PlayerComponentBundle player => player.SendPacketAsync(player.GenerateStat()),
+        MateComponentBundle mate when mate.OwnerOnMap() is { } owner => owner.SendPacketAsync(mate.Mate.GeneratePst()),
+        _ => Task.CompletedTask,
+    };
 
     // The number floats over the target for everyone on the map; MP has no such number.
     private static Task ShowHpChangeAsync(IAliveEntity target, MapInstance map, int hpChange)

@@ -33,7 +33,7 @@ namespace NosCore.GameObject.Tests.Ecs.Ticks
                 schedule.Always.Select(t => t.GetType()).ToArray());
             CollectionAssert.AreEqual(new[]
                 {
-                    typeof(SummonTick), typeof(MonsterModeTick), typeof(WearAwayTick), typeof(SunWolfTick), typeof(EntityLifeTick), typeof(SpecialistGaugeTick), typeof(FishingTick), typeof(BuffTick), typeof(PlayerUpkeepTick),
+                    typeof(SummonTick), typeof(MonsterModeTick), typeof(WearAwayTick), typeof(SunWolfTick), typeof(EntityLifeTick), typeof(SpecialistGaugeTick), typeof(FishingTick), typeof(BuffTick), typeof(PlayerUpkeepTick), typeof(MateUpkeepTick),
                     typeof(RegenerationTick),
                     typeof(DigestionTick), typeof(MateRevivalTick), typeof(MateLoyaltyTick), typeof(SkillResetTick),
                     typeof(FollowUpSkillTick), typeof(AmbientEffectTick), typeof(RespawnTick),

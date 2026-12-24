@@ -102,13 +102,17 @@ public sealed class AttackBehaviour(
         SkillVnum: dto.SkillVNum,
         CastId: dto.CastId,
         SkillRange: Reach(dto),
-        CooldownMs: Math.Max(BasicCooldownStepMs, dto.Cooldown * BasicCooldownStepMs),
+        CooldownMs: Math.Max(BasicCooldownStepMs, SkillCosts.Cooldown(entity, HeldCards(entity),
+            dto.Cooldown * BasicCooldownStepMs, KindOf(dto))),
         CastTimeMs: CastTimeMs(entity, dto),
         Skill: dto,
         MpCost: dto.MpCost);
 
-    private int CastTimeMs(INonPlayableEntity entity, SkillDto dto) => CastTimes.Milliseconds(entity, dto.CastTime,
-        DamageCalculator.KindOf(dto.Type, CharacterClassType.Adventurer, dto.UsesSecondaryWeapon), buffService);
+    private int CastTimeMs(INonPlayableEntity entity, SkillDto dto) => CastTimes.Milliseconds(entity, dto.CastTime, KindOf(dto), buffService);
+
+    private static AttackKind KindOf(SkillDto dto) => DamageCalculator.KindOf(dto.Type, CharacterClassType.Adventurer, dto.UsesSecondaryWeapon);
+
+    private List<BCardDto> HeldCards(INonPlayableEntity entity) => buffService.GetActiveBuffs(entity).SelectMany(buff => buff.BCards).ToList();
 
     public static Duration BasicCooldown(NpcMonsterDto npcMonster) =>
         Duration.FromMilliseconds(Math.Max(BasicCooldownStepMs, npcMonster.BasicCooldown * BasicCooldownStepMs));

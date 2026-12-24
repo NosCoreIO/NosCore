@@ -68,6 +68,11 @@ namespace NosCore.GameObject.Services.MateService
 
         public int CurrentMp => Entity?.Mp ?? Mp;
 
+        // The cards the mate holds move the maxima of its entity; its own are those of its level.
+        public int CurrentMaxHp => Entity?.MaxHp ?? MaxHp;
+
+        public int CurrentMaxMp => Entity?.MaxMp ?? MaxMp;
+
         public long XpLoad { get; set; }
 
         /// <summary>Attack, defence and dodge at the mate's level, set with <see cref="MaxHp"/>.</summary>

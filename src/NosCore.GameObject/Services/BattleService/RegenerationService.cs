@@ -147,7 +147,7 @@ public sealed class RegenerationService(
         }
     }
 
-    private static async Task RegenerateMatesAsync(PlayerComponentBundle owner, Instant now, int hp, int mp)
+    private async Task RegenerateMatesAsync(PlayerComponentBundle owner, Instant now, int hp, int mp)
     {
         if (now - owner.LastAttack < MateCombatGrace || now - owner.LastDamaged < MateCombatGrace)
         {
@@ -163,13 +163,13 @@ public sealed class RegenerationService(
             }
 
             var changed = false;
-            if (hp > 0 && entity.Hp < entity.MaxHp)
+            if (hp > 0 && entity.Hp < entity.MaxHp && !buffService.BlocksHpRecovery(entity))
             {
                 entity.Hp = Math.Min(entity.MaxHp, entity.Hp + hp);
                 changed = true;
             }
 
-            if (mp > 0 && entity.Mp < entity.MaxMp)
+            if (mp > 0 && entity.Mp < entity.MaxMp && !buffService.BlocksMpRecovery(entity))
             {
                 entity.Mp = Math.Min(entity.MaxMp, entity.Mp + mp);
                 changed = true;

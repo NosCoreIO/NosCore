@@ -4939,6 +4939,20 @@ Blessing of Water (card 1004, for the character) asks for 176, 581, 1446 and 261
 - [ ] Not verifiable yet: whether a blessing is renewed while you stay on a floor.
       The cards run 20 to 60 seconds and NosCore grants them each time a floor is entered
 
+### Cards on pets and partners
+
+Have a pet and a partner beside you. The Wild Keeper's Bear Spirit raises the maximum HP and MP of
+everyone it reaches by 10%.
+
+- [ ] Cast Bear Spirit: the maximum HP of the pet and of the partner goes up by 10%, in the bars beside
+      yours and in the pet window; it goes back when the card ends
+- [ ] Let a pet be poisoned: its bar beside yours goes down with each pulse, without a hit in between
+- [ ] A pet under a card that stops recovery (Heartache) no longer regains HP on its own while you rest
+- [ ] Give a partner a specialist card whose skill shortens cooldowns (Tiger Power): its other skills are
+      ready sooner, and the icons of the partner's bar count down that shorter time
+- [ ] Under a card that changes what skills cost, a pet's or partner's MP goes down by the changed amount
+- [ ] Put a card that lengthens cooldowns on a monster: it uses its skills less often
+
 ### NosMate trainers
 
 `$CreateItem 2079` gives a NosMate Trainer (a level 1 trainer) and `$CreateItem 2129` a Strong NosMate
