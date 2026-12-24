@@ -181,14 +181,14 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         }
 
         [TestMethod]
-        public async Task PlayerDeathZeroesHpMpAndCostsItsLevelInDignity()
+        public async Task PlayerDeathZeroesHpKeepsMpAndCostsItsLevelInDignity()
         {
-            await new Spec("Player death sets HP/MP=0 and costs as much dignity as the character's level")
+            await new Spec("Player death sets HP to 0, keeps MP and costs as much dignity as the character's level")
                 .Given(CharacterHasHpMpAndDignity_, 1000, 500, (short)0)
                 .And(CharacterLevelIs_, (byte)12)
                 .WhenAsync(PlayerDiesWithoutKiller)
                 .Then(HpShouldBe_, 0)
-                .And(MpShouldBe_, 0)
+                .And(MpShouldBe_, 500)
                 .And(DignityShouldBe_, (short)-12)
                 .And(ThePlayerShouldBeToldTheDignityChangedBy_, -12)
                 .ExecuteAsync();
