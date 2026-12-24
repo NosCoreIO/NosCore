@@ -16,6 +16,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService;
 
 public sealed class MonsterLevelService(IMonsterStatService monsterStats, IMateHpService baseHp) : IMonsterLevelService, ISingletonService
 {
+    private const int TimeSpaceNpcHpFactor = 2;
+
     public NpcMonsterDto AtLevel(NpcMonsterDto npcMonster, byte level, int? maxHp = null)
     {
         if (level == npcMonster.Level && maxHp == null)
@@ -46,5 +48,12 @@ public sealed class MonsterLevelService(IMonsterStatService monsterStats, IMateH
         moved.Xp = Math.Max(0, npcMonster.Xp + MonsterExperience.OfLevel(level) - MonsterExperience.OfLevel(npcMonster.Level));
         moved.JobXp = Math.Max(0, npcMonster.JobXp + MonsterExperience.JobOfLevel(level) - MonsterExperience.JobOfLevel(npcMonster.Level));
         return moved;
+    }
+
+    public NpcMonsterDto AsTimeSpaceNpc(NpcMonsterDto npcMonster)
+    {
+        var tougher = GameObjectMapper.ToNpcMonsterDto(npcMonster);
+        tougher.MaxHp = npcMonster.MaxHp * TimeSpaceNpcHpFactor;
+        return tougher;
     }
 }

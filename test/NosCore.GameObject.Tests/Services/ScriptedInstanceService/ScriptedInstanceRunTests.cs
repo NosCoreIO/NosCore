@@ -4,9 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Algorithm.MateHpService;
-using NosCore.Algorithm.MateMpService;
-using NosCore.Algorithm.MonsterStatService;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -421,9 +418,6 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         [TestMethod]
         public async Task MonstersComeInAtTheLevelTheScriptGivesThem()
         {
-            World.Inject<IMonsterLevelService>(new MonsterLevelService(
-                new MonsterStatService(new MateHpService(), new MateMpService()), new MateHpService()));
-
             await Run(new LevelledScript()).StartAsync();
 
             CollectionAssert.AreEqual(new[] { (18, 70), (20, 0), (10, 0) },
@@ -1914,6 +1908,19 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var joined = player.LastPackets.OfType<CtlPacket>().Single();
             Assert.AreEqual(escort.VisualId, joined.PetId);
             Assert.AreEqual(player.Character.CharacterId, escort.GenerateIn().InNonPlayerSubPacket?.Owner);
+        }
+
+        [TestMethod]
+        public async Task AnNpcOfATimeSpaceHasTwiceTheHpOfItsKindAsync()
+        {
+            var run = Run(new Script { Enter = r => r.SummonNpcs(1, new NpcSpawn(Villager, new Spot(2, 2))) });
+            var player = await PlayerInFirstRoomAsync();
+
+            await run.EnteredAsync(player, _first.MapInstanceId);
+            await run.TickAsync();
+
+            var villager = _first.EnumerateNpcs().Single();
+            Assert.AreEqual((20, 20), (villager.Hp, villager.MaxHp));
         }
 
         [TestMethod]

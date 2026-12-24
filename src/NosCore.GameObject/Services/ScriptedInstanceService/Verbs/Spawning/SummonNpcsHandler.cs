@@ -5,6 +5,7 @@
 //
 
 using JetBrains.Annotations;
+using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
@@ -12,7 +13,7 @@ using NosCore.Packets.Enumerations;
 namespace NosCore.GameObject.Services.ScriptedInstanceService.Verbs.Spawning;
 
 [UsedImplicitly]
-public sealed class SummonNpcsHandler : IScriptVerbHandler<SummonNpcsVerb>
+public sealed class SummonNpcsHandler(IMonsterLevelService monsterLevels) : IScriptVerbHandler<SummonNpcsVerb>
 {
     public void Handle(ScriptedInstanceRun run, SummonNpcsVerb verb)
     {
@@ -22,6 +23,16 @@ public sealed class SummonNpcsHandler : IScriptVerbHandler<SummonNpcsVerb>
             if (run.MonsterOrLog(spawn.VNum) is not { } npcMonster)
             {
                 continue;
+            }
+
+            if (run.StrengthOf(spawn.VNum) is { } strength)
+            {
+                npcMonster = monsterLevels.AtLevel(npcMonster, strength.Level, strength.MaxHp);
+            }
+
+            if (mapInstance.MapInstanceType == MapInstanceType.TimeSpaceInstance)
+            {
+                npcMonster = monsterLevels.AsTimeSpaceNpc(npcMonster);
             }
 
             run.NpcsSummoned++;

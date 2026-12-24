@@ -144,8 +144,8 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `Holds(skills…)` | Skills it never casts of its own accord, only when a step casts them or leaps with them |
 | `Sound(skill, sounds)` | The sounds played around it as that skill is cast and as its blow lands |
 
-`MonsterLevel(vnum, level)` in a time-space's constructor gives that level to every monster of the kind; `Level` on one
-monster wins over it.
+`MonsterLevel(vnum, level)` in a time-space's constructor gives that level to every monster and NPC of the kind;
+`Level` on one monster wins over it. An NPC in a time-space has twice the HP of its kind, whatever the script says.
 
 A monster needs one of `At`, `Anywhere` or `Around`. `Npc(vnum).At(x, y)` places an NPC. `.Escort()` makes it
 follow the first player who reaches it, and the run fails if it falls; that failure takes the place of its

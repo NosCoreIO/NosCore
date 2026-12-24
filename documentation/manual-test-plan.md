@@ -7357,7 +7357,7 @@ Enter `timespace-08` with a level 17 to 20 character.
       nest and those of the last room fight until their HP is gone
 - [ ] In the second nest the first monster you kill brings a 55 and the second a 130, whichever they are
 - [ ] A level 18 imp gives the same experience as any other level 18 monster
-- [ ] The guard of the guard's room fights the monsters around it. Once the room is won and you stand near
+- [ ] The guard of the guard's room has 1430 HP, twice that of the same guard on a map. It fights the monsters around it. Once the room is won and you stand near
       it, it joins you, follows you into the next rooms and attacks what you attack
 
 ### Time-space deaths, protected NPCs and time-outs
