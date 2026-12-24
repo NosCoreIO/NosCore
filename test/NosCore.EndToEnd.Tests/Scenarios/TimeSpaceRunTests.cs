@@ -38,10 +38,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private const short LairY = 33;
         private const short LairMonster = 60;
 
-        private static async Task<(TestClient Client, AtPacket Arrived, int Entering)> EnterSampleAsync(string name)
+        private const byte LevelThatLosesDignity = 11;
+
+        private static async Task<(TestClient Client, AtPacket Arrived, int Entering)> EnterSampleAsync(string name, byte level = 1)
         {
             var player = await Harness.AddPlayerAsync(name, WorldData.Meadow, WorldData.SampleTimeSpaceX,
-                WorldData.SampleTimeSpaceY + 1);
+                WorldData.SampleTimeSpaceY + 1, c => c.Level = level);
             var client = Harness.Client(player);
             try
             {
@@ -62,7 +64,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task LeavingBeforeTheClockStartsReturnsToTheStoneAtNoCost()
         {
-            var (client, _, _) = await EnterSampleAsync("Shy");
+            var (client, _, _) = await EnterSampleAsync("Shy", LevelThatLosesDignity);
             await using var shy = client;
             var leaving = shy.Mark();
 
@@ -77,7 +79,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task LeavingThroughTheExitBeforeTheClockStartsReturnsToTheStoneAtNoCost()
         {
-            var (client, _, _) = await EnterSampleAsync("Shy");
+            var (client, _, _) = await EnterSampleAsync("Shy", LevelThatLosesDignity);
             await using var shy = client;
             var leaving = shy.Mark();
 
@@ -92,7 +94,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task GivingUpOnceTheClockRunsFailsTheRunAndCostsDignity()
         {
-            var (client, arrived, entering) = await EnterSampleAsync("Quitter");
+            var (client, arrived, entering) = await EnterSampleAsync("Quitter", LevelThatLosesDignity);
             await using var quitter = client;
             await StartTheClockAsync(quitter, arrived, entering);
             var leaving = quitter.Mark();
@@ -104,7 +106,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             PacketAssert.AreEqual(new SayiPacket
             {
                 VisualType = VisualType.Player, VisualId = quitter.CharacterId, Type = SayColorType.Red,
-                Message = Game18NConstString.DignityReduced, ArgumentType = 4, Game18NArguments = { -1 }
+                Message = Game18NConstString.DignityReduced, ArgumentType = 4, Game18NArguments = { -LevelThatLosesDignity }
             }, await quitter.ExpectSinceAsync<SayiPacket>(leaving, p => p.Message == Game18NConstString.DignityReduced));
             Assert.IsTrue(await quitter.NoneSinceAsync<ScorePacket>(entering, null, TimeSpan.Zero), "a run given up is not scored");
         }
