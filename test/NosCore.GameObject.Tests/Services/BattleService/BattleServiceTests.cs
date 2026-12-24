@@ -527,8 +527,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var map = World.GetBaseMap(TestWorld.TestMapId);
             var origin = await PlayerAsync(100);
+            var other = await PlayerAsync(100);
             var target = Monster(100);
             SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit));
+            SetupLanding(other, target, MakeSkill(TargetHitType.SingleTargetHit));
             var hpLeft = 100;
             _hitQueue.Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
                 .Returns(() => Task.FromResult(new HitOutcome(HitStatus.Landed, 10, SuPacketHitMode.SuccessAttack, false, 0, hpLeft -= 10)));
@@ -550,7 +552,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             var first = Task.Run(() => _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
             await firstEventRaised.Task;
-            var second = Task.Run(() => _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
+            var second = Task.Run(() => _service.Hit(other, target, new HitArguments { SkillId = 1 }));
             await Task.Delay(100);
             _hitQueue.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Once);
 
