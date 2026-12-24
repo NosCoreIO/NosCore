@@ -90,7 +90,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 && _heldClears.Remove(closed.Room)
                 && (_lockers.ContainsKey(closed.Room) || _aliveByRoom.GetValueOrDefault(closed.Room) == 0))
             {
-                await RoomClearedAsync(closed.Room);
+                await RoomClearedAsync(closed.Room, _roomClocks.ContainsKey(closed.Room));
             }
         }
 

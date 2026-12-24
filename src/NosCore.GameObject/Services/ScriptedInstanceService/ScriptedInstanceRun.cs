@@ -359,11 +359,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         }
 
         // Monsters that arrive while the clear is held back keep the room open: it clears once they have fallen too.
+        // A clock that runs out meanwhile has already paid the room.
         private Task ClearAfterLastFallAsync(int room, Func<bool> isStillClear)
         {
+            var isOnClock = _roomClocks.ContainsKey(room);
             if (_host.ClearDelay == TimeSpan.Zero)
             {
-                return RoomClearedAsync(room);
+                return RoomClearedAsync(room, isOnClock);
             }
 
             if (_clearsAwaited.Add(room))
@@ -371,14 +373,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 Later(Duration.FromTimeSpan(_host.ClearDelay), () =>
                 {
                     _clearsAwaited.Remove(room);
-                    return isStillClear() ? RoomClearedAsync(room) : Task.CompletedTask;
+                    return isStillClear() ? RoomClearedAsync(room, isOnClock) : Task.CompletedTask;
                 });
             }
 
             return Task.CompletedTask;
         }
 
-        private async Task RoomClearedAsync(int room)
+        private async Task RoomClearedAsync(int room, bool isOnClock)
         {
             // Official runs leave a room uncleared while its talk is open, even with every monster down.
             if (_roomDialogs.ContainsKey(room))
@@ -388,7 +390,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
 
             // A room on its own clock is not over when one wave dies: its objective stays up, and it scores when the clock stops.
-            if (!_roomClocks.ContainsKey(room) && _roomObjectives.Remove(room))
+            if (!isOnClock && _roomObjectives.Remove(room))
             {
                 foreach (var session in SessionsIn(room))
                 {
@@ -397,7 +399,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
 
             // Added before the script hears of the clear, so a clear that ends the run is shown before its score.
-            if (!_roomClocks.ContainsKey(room))
+            if (!isOnClock)
             {
                 ScoreRoom(room);
             }
