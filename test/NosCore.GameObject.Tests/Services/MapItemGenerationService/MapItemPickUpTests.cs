@@ -73,7 +73,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         public async Task PickingUpAnItemAlreadyTakenCancelsThePickUp()
         {
             await new Spec("Picking up an item already taken cancels the client's pick-up")
-                .Given(AnItemLiesNextToTheCharacter)
+                .GivenAsync(AnItemLiesNextToTheCharacter)
                 .AndAsync(TheCharacterPicksItUp)
                 .WhenAsync(TheCharacterPicksItUp)
                 .Then(ThePickUpIsCancelled)
@@ -84,7 +84,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         public async Task ASuccessfulPickUpIsNotCancelled()
         {
             await new Spec("A successful pick-up is not cancelled")
-                .Given(AnItemLiesNextToTheCharacter)
+                .GivenAsync(AnItemLiesNextToTheCharacter)
                 .WhenAsync(TheCharacterPicksItUp)
                 .Then(TheCharacterHolds_Items, 1)
                 .And(NoPickUpIsCancelled)
@@ -95,7 +95,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         public async Task TheSamePickUpSentTwiceGrantsTheItemOnce()
         {
             await new Spec("The same pick-up sent twice grants the item once")
-                .Given(AnItemLiesNextToTheCharacter)
+                .GivenAsync(AnItemLiesNextToTheCharacter)
                 .WhenAsync(TheSamePickUpIsSentTwiceConcurrently)
                 .Then(TheCharacterHolds_Items, 1)
                 .And(TheItemIsNoLongerOnTheMap)
@@ -106,7 +106,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         public async Task APickedUpItemGetsANewInstanceId()
         {
             await new Spec("A picked-up item gets a new instance id")
-                .Given(AnItemLiesNextToTheCharacter)
+                .GivenAsync(AnItemLiesNextToTheCharacter)
                 .WhenAsync(TheSamePickUpIsSentTwiceConcurrently)
                 .Then(TheHeldItemHasANewInstanceId)
                 .ExecuteAsync();
@@ -116,7 +116,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         public async Task ARiderCannotPickUp()
         {
             await new Spec("A mounted character leaves the item on the ground")
-                .Given(AnItemLiesNextToTheCharacter)
+                .GivenAsync(AnItemLiesNextToTheCharacter)
                 .And(TheCharacterIsRiding)
                 .WhenAsync(TheCharacterPicksItUp)
                 .Then(TheCharacterHolds_Items, 0)
@@ -127,7 +127,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         public async Task NoPickUpRightAfterASkill()
         {
             await new Spec("Within a second of a skill the item stays on the ground")
-                .Given(AnItemLiesNextToTheCharacter)
+                .GivenAsync(AnItemLiesNextToTheCharacter)
                 .And(TheCharacterUsedASkill)
                 .WhenAsync(TheCharacterPicksItUp)
                 .Then(TheCharacterHolds_Items, 0)
@@ -138,7 +138,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         public async Task PickUpASecondAfterASkill()
         {
             await new Spec("A second after a skill the item can be picked up")
-                .Given(AnItemLiesNextToTheCharacter)
+                .GivenAsync(AnItemLiesNextToTheCharacter)
                 .And(TheCharacterUsedASkill)
                 .And(_SecondsPass, 1)
                 .WhenAsync(TheCharacterPicksItUp)
@@ -267,7 +267,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         {
             await new Spec("A pet trained to collect picks up an item beside it for its owner")
                 .GivenAsync(ThePetIsOut_TrainedToCollect, true)
-                .And(AnItemLiesNextToTheCharacter)
+                .AndAsync(AnItemLiesNextToTheCharacter)
                 .WhenAsync(ThePetPicksItUp)
                 .Then(TheCharacterHolds_Items, 1)
                 .And(TheItemIsNoLongerOnTheMap)
@@ -279,7 +279,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         {
             await new Spec("A pet that was never trained to collect leaves the item where it is")
                 .GivenAsync(ThePetIsOut_TrainedToCollect, false)
-                .And(AnItemLiesNextToTheCharacter)
+                .AndAsync(AnItemLiesNextToTheCharacter)
                 .WhenAsync(ThePetPicksItUp)
                 .Then(TheCharacterHolds_Items, 0)
                 .ExecuteAsync();
@@ -382,11 +382,11 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
 
         private void TheOwnerHas_Gold(long gold) => Assert.AreEqual(gold, Owner.Character.Gold);
 
-        private void AnItemLiesNextToTheCharacter()
+        private async Task AnItemLiesNextToTheCharacter()
         {
             var inv = World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemProvider.Create(ItemVNum, 1), Session.Character.CharacterId)).NotNull().First();
-            var mapItem = World.Create<ItemDropService>().PutItem(Session, inv.ItemInstance, 1).NotNull();
+            var mapItem = (await World.Create<ItemDropService>().PutItemAsync(Session, inv, 1)).NotNull();
             MapItemVisualId = mapItem.VisualId;
             DroppedInstanceId = mapItem.ItemInstance.NotNull().Id;
             Assert.AreEqual(0, Session.Character.Inventory.CountItem(ItemVNum));

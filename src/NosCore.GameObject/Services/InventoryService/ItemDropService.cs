@@ -23,14 +23,14 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapItemGenerationService;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 
 namespace NosCore.GameObject.Services.InventoryService
 {
     public class ItemDropService(IOptions<WorldConfiguration> worldConfiguration,
             IGameLanguageLocalizer gameLanguageLocalizer, IMinilandService minilandService,
-            IPlayerActionLogService playerActionLog, IMapItemGenerationService mapItemGeneration, IRandomProvider random)
+            IPlayerActionLogService playerActionLog, IMapItemGenerationService mapItemGeneration, IRandomProvider random,
+            IBagTransferService bag)
         : IItemDropService
     {
         public async Task PutAsync(ClientSession clientSession, PocketType pocketType, byte slot, short amount)
@@ -46,7 +46,7 @@ namespace NosCore.GameObject.Services.InventoryService
                     if (clientSession.Character.MapInstance.MapItemCount < 200)
                     {
                         var droppedItem =
-                            PutItem(clientSession, invitem.ItemInstance, amount);
+                            await PutItemAsync(clientSession, invitem, amount);
                         if (droppedItem == null)
                         {
                             await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CantDropItem));
@@ -92,57 +92,38 @@ namespace NosCore.GameObject.Services.InventoryService
             }
         }
 
-        // Somewhere free next to the character, or nowhere when every cell around is blocked.
-        public MapItemComponentBundle? PutItem(ClientSession session, IItemInstance inv, short amount)
+        // The bag is stored without the item before anyone can pick it up, so a crash cannot leave it in two bags.
+        public async Task<MapItemComponentBundle?> PutItemAsync(ClientSession session, InventoryItemInstance source, short amount)
         {
-            var random2 = Guid.NewGuid();
-            var possibilities = new List<(short X, short Y)>();
-
-            for (short x = -1; x < 2; x++)
-            {
-                for (short y = -1; y < 2; y++)
-                {
-                    possibilities.Add((x, y));
-                }
-            }
-
-            short mapX = 0;
-            short mapY = 0;
-            var niceSpot = false;
-            var orderedPossibilities = possibilities.OrderBy(_ => random.Next(0, 100)).ToList();
-            for (var i = 0; (i < orderedPossibilities.Count) && !niceSpot; i++)
-            {
-                mapX = (short)(session.Character.PositionX + orderedPossibilities[i].X);
-                mapY = (short)(session.Character.PositionY + orderedPossibilities[i].Y);
-                if (session.Character.MapInstance.Map.IsBlockedZone(session.Character.PositionX, session.Character.PositionY, mapX, mapY))
-                {
-                    continue;
-                }
-
-                niceSpot = true;
-            }
-
-            if (!niceSpot)
+            var map = session.Character.MapInstance;
+            if (FindSpot(session.Character) is not var (mapX, mapY))
             {
                 return null;
             }
 
-            if ((amount <= 0) || (amount > inv.Amount))
+            var dropped = (IItemInstance)source.ItemInstance.Clone();
+            dropped.Id = Guid.NewGuid();
+            dropped.Amount = amount;
+            return await bag.TakeOutAsync(session, source, amount, () => Task.FromResult(true))
+                ? mapItemGeneration.Create(map, dropped, mapX, mapY)
+                : null;
+        }
+
+        // Somewhere free next to the character, or nowhere when every cell around is blocked.
+        private (short X, short Y)? FindSpot(PlayerComponentBundle character)
+        {
+            var around = Enumerable.Range(-1, 3)
+                .SelectMany(x => Enumerable.Range(-1, 3).Select(y => (X: (short)(character.PositionX + x), Y: (short)(character.PositionY + y))))
+                .OrderBy(_ => random.Next(0, 100));
+            foreach (var spot in around)
             {
-                return null;
+                if (!character.MapInstance.Map.IsBlockedZone(character.PositionX, character.PositionY, spot.X, spot.Y))
+                {
+                    return spot;
+                }
             }
 
-            var newItemInstance = (IItemInstance)inv.Clone();
-            newItemInstance.Id = random2;
-            newItemInstance.Amount = amount;
-            var droppedItem = mapItemGeneration.Create(session.Character.MapInstance, newItemInstance, mapX, mapY);
-            inv.Amount -= amount;
-            if (inv.Amount == 0)
-            {
-                session.Character.Inventory.DeleteById(inv.Id);
-            }
-
-            return droppedItem;
+            return null;
         }
     }
 }
