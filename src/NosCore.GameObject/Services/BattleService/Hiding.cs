@@ -46,7 +46,11 @@ public static class Hiding
         var hidden = buffs.IsHidden(attacker);
         var produced = AfterAnAmbush(buffs, attacker);
         await buffs.RevealAsync(attacker);
-        await buffs.InflictCasterCardsAsync(attacker, produced);
+        if (produced.Count > 0)
+        {
+            await buffs.InflictCasterCardsAsync(attacker, produced);
+        }
+
         if (hidden)
         {
             await ReadAsync(attacker, Game18NConstString.HidingCancelAfterAttacking);
