@@ -1721,6 +1721,11 @@ In the arena or Act 4, as a Holy Mage (906) with a party member and an enemy pla
 Holy Totem (872).
 
 - [ ] You and your party member get Power of the Holy Totem (card 4020); the enemy player does not
+- [ ] Cast it beside monsters: the totem never strikes them and their HP stays full; it only hands out its card
+- [ ] Stand still beside it: Power of the Holy Totem is announced once and its icon stays without blinking until the
+      totem goes, then "You have lost…" comes once
+- [ ] Fill the Holy Energy with a few Holy Lights (868) and Group Healings (873) first: every 2 seconds the totem takes
+      10 of it, and the totem disappears when none is left. After a single Holy Attack (866) it goes at its first beat
 - [ ] Not verifiable yet: whether the enemy player can hit the totem (#5489)
 
 In the arena, on an enemy player standing beside you:

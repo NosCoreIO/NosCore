@@ -370,8 +370,9 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
 
                 if (inflictsOnTeam || effect is BCardEffect.ApplyToAllianceChance or BCardEffect.ApplyToNearbyAllyChance)
                 {
-                    // An ally already holding the card is skipped, so a card that spreads itself cannot bounce back.
-                    if (buffService.GetActiveBuffs(ally).All(b => b.CardId != card.CardId) && !await ResistsAsync(ally, card))
+                    // A card that spreads itself skips its holders, or it would bounce back for ever.
+                    var spreadsItself = bCard.CardId == card.CardId;
+                    if (!(spreadsItself && buffService.HasBuff(ally, card.CardId)) && !await ResistsAsync(ally, card))
                     {
                         await GiveAsync(ally, card, bearer);
                     }

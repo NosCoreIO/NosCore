@@ -29,6 +29,22 @@ namespace NosCore.GameObject.Services.BattleService;
 public sealed class BuffPulse(IBuffService buffService, ICardCatalog cardCatalog, IRandomProvider randomProvider,
     IGameEventDispatcher gameEvents, ITargetResolver targetResolver, BuffReactions reactions, BuffVitals vitals)
 {
+    // A summon has no bar of its own, so its cards draw on its summoner's, and it goes once that is empty.
+    private async Task FillGaugeAsync(IAliveEntity bearer, int points, int secondPoints)
+    {
+        var summon = bearer as MonsterComponentBundle?;
+        if ((summon?.Summoner() ?? bearer) is not PlayerComponentBundle specialist)
+        {
+            return;
+        }
+
+        await gameEvents.RaiseAsync(new SpecialistGaugeFilledEvent(specialist, points, secondPoints));
+        if (points < 0 && specialist.GaugePoints == 0 && summon is { IsAlive: true } fuelled)
+        {
+            await fuelled.DieByOwnHandAsync(buffService, gameEvents);
+        }
+    }
+
     // Area damage follows the rule of periodic damage: it never takes the last hit point.
     public async Task PulseAurasAsync(IAliveEntity bearer, ConcurrentDictionary<short, BuffInstance> buffs, Instant now)
     {
@@ -176,9 +192,9 @@ public sealed class BuffPulse(IBuffService buffService, ICardCatalog cardCatalog
             }
         }
 
-        if ((pulse.GaugePoints != 0 || pulse.SecondGaugePoints != 0) && target is PlayerComponentBundle specialist)
+        if (pulse.GaugePoints != 0 || pulse.SecondGaugePoints != 0)
         {
-            await gameEvents.RaiseAsync(new SpecialistGaugeFilledEvent(specialist, (int)pulse.GaugePoints, (int)pulse.SecondGaugePoints));
+            await FillGaugeAsync(target, (int)pulse.GaugePoints, (int)pulse.SecondGaugePoints);
         }
 
         if (pulse.SpeedChanged)

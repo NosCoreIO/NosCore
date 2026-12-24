@@ -69,6 +69,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             NpcMonsterVNum = FireMine, MaxHp = 1, Level = 1, NoticeRange = 10, CanWalk = true, DisappearAfterHitting = true,
         };
 
+        private const short Miniature = 416;
+        private const short Totem = 2349;
+
+        private static readonly NpcMonsterDto MiniatureData = new()
+        {
+            NpcMonsterVNum = Miniature, MaxHp = 250, Level = 40, NoticeRange = 10, CanWalk = true, LosesHpOverTime = true,
+        };
+
+        private static readonly NpcMonsterDto TotemData = new()
+        {
+            NpcMonsterVNum = Totem, MaxHp = 20170, Level = 80, NoticeRange = 10, LosesHpOverTime = true,
+        };
+
         private TestWorld World;
         private ClientSession _session;
         private ClientSession _opponent;
@@ -98,7 +111,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _partner.SpawnAsync(Player, _map, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             _enemy = _map.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 2, MaxHp = 1000, IsHostile = true }, 6, 5, false);
 
-            World.Inject(new List<NpcMonsterDto> { MiniInfernoData, TrapData, FireMineData });
+            World.Inject(new List<NpcMonsterDto> { MiniInfernoData, TrapData, FireMineData, MiniatureData, TotemData });
             World.UseReal<INpcMonsterCatalog, NpcMonsterCatalog>();
             World.Inject(new List<BCardDto>
             {
@@ -297,6 +310,26 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Then(TheTrapShouldBeDead)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        [DataRow(Miniature, true, DisplayName = "one that walks fights")]
+        [DataRow(Totem, false, DisplayName = "one that stands still leaves the monsters alone")]
+        public async Task APeacefulSummonThatWearsAwayFightsOnlyWhenItWalks(short vnum, bool fights)
+        {
+            await new Spec("A summon that is peaceful in its data and wears away looks for enemies only when it can walk")
+                .WhenAsync(ThePlayerSummons_, vnum)
+                .Then(TheSummon_ShouldFight_, vnum, fights)
+                .ExecuteAsync();
+        }
+
+        private Task ThePlayerSummons_(short vnum) =>
+            World.Create<ISummonService>().SetTrapsAsync(Player, new[]
+            {
+                new BCardDto { Type = BCardType.CardType.FalconSkill, SubType = 11, FirstData = 100, SecondData = vnum },
+            }, AimedX, AimedY);
+
+        private void TheSummon_ShouldFight_(short vnum, bool fights) =>
+            Assert.AreEqual(fights, _map.EnumerateMonsters().Single(m => m.VNum == vnum).IsHostile);
 
         private int _trapChance = 100;
 
