@@ -439,6 +439,13 @@ same damage means only one of the two is being read.
 - [ ] Every hit on a Broken Seal takes a 30th of its bar, on a Guardian Stone a 50th
 - [ ] An ordinary Red Jelly outside Moritius still takes the damage you deal
 
+### Pets and partners hitting monsters
+
+- [ ] Let the same pet hit a level 44 monster and one of level 70 or more with about the same defence: the
+      second takes about 350 less per blow, and never less than 1 to 5
+- [ ] A pet's critical hits come from the upper half of its attack, so the weakest one is well above its
+      weakest ordinary hit
+
 ### Where a monster comes back
 
 - [ ] Kill the same wandering monster (a Dander on NosVille's fields) several times and watch it

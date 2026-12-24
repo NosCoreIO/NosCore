@@ -174,6 +174,8 @@ public readonly record struct CombatStats(
     bool IsMonster = false,
     // The kind of a monster's basic attack; null for whoever hits as hard with every kind.
     AttackKind? OwnAttackKind = null,
+    // Set on pets and partners; IsPet tells the pets apart.
+    bool IsMate = false,
     bool IsPet = false,
     // Type 4 subtype 51 and type 96 subtype 3: percent added to hits on monsters.
     int MonsterDamagePercent = 0,

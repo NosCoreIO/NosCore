@@ -101,12 +101,12 @@ public sealed class OnyxDragonCall(IRandomProvider random) : IDamageStep
         roll.OnyxDragon = roll.Attacker.OnyxDragonChance > 0 && random.NextDouble() * 100 < roll.Attacker.OnyxDragonChance;
 }
 
-[Description("A monster takes off the flat amount its level gives, and the blow still does 1 to 5 at least.")]
+[Description("A monster takes the flat amount its level gives off the blows of players, pets and partners, which still do 1 to 5 at least.")]
 public sealed class MonsterLevelProtection(IRandomProvider random, IMonsterLevelDamageService monsterLevelDamage) : IDamageStep
 {
     public void Apply(DamageRoll roll)
     {
-        if (roll.Defender.IsMonster)
+        if (roll.Defender.IsMonster && (roll.Attacker.IsPlayer || roll.Attacker.IsMate))
         {
             roll.Damage = random.AtLeastAScratch(roll.Damage - monsterLevelDamage.GetExtraDamage((byte)roll.Defender.Level));
         }

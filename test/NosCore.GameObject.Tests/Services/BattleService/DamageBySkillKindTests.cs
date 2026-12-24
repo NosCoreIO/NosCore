@@ -117,6 +117,29 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(true, true, 60, 820)]
+        [DataRow(true, true, 40, 1000)]
+        [DataRow(false, true, 60, 1000)]
+        [DataRow(true, false, 60, 1000)]
+        public void AMonstersLevelProtectsItFromPetsAndPartners(bool isMate, bool againstMonster, int level, int expected)
+        {
+            var attacker = Neutral() with { MinHit = 1000, MaxHit = 1000, Morale = level, IsMate = isMate };
+            var target = Target() with { Level = level, Morale = level, IsMonster = againstMonster };
+
+            Assert.AreEqual(expected, Hit(attacker, target, MeleeSkill));
+        }
+
+        [TestMethod]
+        [DataRow(true, 150)]
+        [DataRow(false, 100)]
+        public void APetsCriticalHitRollsTheUpperHalfOfItsAttack(bool isMate, int expected)
+        {
+            var attacker = Neutral() with { MinHit = 100, MaxHit = 200, CriticalChance = 100, IsMate = isMate };
+
+            Assert.AreEqual(expected, Hit(attacker, Target() with { IsMonster = true }, MeleeSkill));
+        }
+
+        [TestMethod]
         [DataRow(true, true, 1000)]
         [DataRow(true, false, 480)]
         [DataRow(false, true, 480)]

@@ -34,7 +34,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | 24 | FinalCriticalPercent | On a critical hit, adds what both sides change in its final damage. | FinalCriticalDamagePercent, FinalCriticalDamageTakenPercent |
 | 25 | WeakestBlow | A landed blow under 5 does 1 to 5 instead. |  |
 | 26 | OnyxDragonCall | Rolls whether an Onyx Dragon strikes again. | OnyxDragonChance |
-| 27 | MonsterLevelProtection | A monster takes off the flat amount its level gives, and the blow still does 1 to 5 at least. | Level, IsMonster |
+| 27 | MonsterLevelProtection | A monster takes the flat amount its level gives off the blows of players, pets and partners, which still do 1 to 5 at least. | Level, IsPlayer, IsMonster, IsMate |
 | 28 | HiddenAttackerPercent | Changes the damage of an attack made from hiding by what the target has against it, down to 1. | HiddenAttackerDamageTakenPercent, skill.FromHiding |
 | 29 | PinpointPercent | Raises a pinpoint attack on a target with pierced armour. | Buffs, skill.BCards |
 | 30 | ComboPercent | Raises a follow-up skill's damage by what the target takes more from combos. | ComboDamageTakenPercent, skill.IsFollowUp |
@@ -49,15 +49,15 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | 3 | PetDefence | A monster's blow meets no defence on a pet. | IsMonster, IsPet |
 | 4 | IgnoredDefence | Takes the ignored percentage off the defence. | DefenceIgnoredChance, skill.DefenceIgnoredPercent |
 | 5 | MonsterMiss | Melee and ranged skills can miss, and always do when the attacker cannot hit: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge and one level against the other. | Level, GuaranteedHitChance, GuaranteedDodgeChance, CannotDodge, PhysicalAttacksMiss, skill.Type |
-| 6 | MonsterAttackRoll | Rolls the attack and adds the skill's own attack. A monster's skill of another kind than its basic attack uses 30% of the roll. | SkillAttack, OwnAttackKind |
-| 7 | AttackSurge | Raises the attack by each percentage whose chance rolls. | AttackPowerChance |
-| 8 | AttackLevelDifference | Adds the attacker's level and morale to its attack and takes off the target's, so the elemental share follows them too. A monster's blow on a pet leaves them out. | Level, Morale, IgnoresEnemyMorale, IsMonster, IsPet |
-| 9 | MonsterUpgradeLead | Whichever side is ahead on upgrades gets the bonus: the monster's attack or the target's defence. | DefenceUpgrade |
-| 10 | AttackBecomesDamage | The damage starts as the attack. What changes the attack later on only reaches the elemental share. |  |
-| 11 | DefenceTakenOff | Takes the defence off the damage. |  |
-| 12 | Distance | A ranged hit at close range keeps 70%, then the percentage per cell of distance applies. | NoCloseRangePenalty, TargetDistance, DamagePerCellPercent |
-| 13 | ElementShare | Works out the elemental share from the attack, so the target's defence and level never cut it. | Element, ElementRate, ElementRateSp, FireResistance, WaterResistance, LightResistance, DarkResistance, EnemyFireResistance, EnemyWaterResistance, EnemyLightResistance, EnemyDarkResistance, IsPlayer, IsTransformed, ElementPercent, ElementalAttack, ElementNullified, IsMonster, skill.Element |
-| 14 | CriticalRoll | Rolls whether the hit is critical and how much it adds. Magic never is. | CriticalDamageReceived, CriticalReceivedChance, RaceCritical, Race, RaceType, CriticalChanceOverride, CriticalReceivedChanceOverride, CriticalDamageReceivedChance, CriticalFromSkills, skill.SkillVnum |
+| 6 | CriticalRoll | Rolls whether the hit is critical and how much it adds. Magic never is. | CriticalDamageReceived, CriticalReceivedChance, RaceCritical, Race, RaceType, CriticalChanceOverride, CriticalReceivedChanceOverride, CriticalDamageReceivedChance, CriticalFromSkills, skill.SkillVnum |
+| 7 | MonsterAttackRoll | Rolls the attack and adds the skill's own attack. A monster's skill of another kind than its basic attack uses 30% of the roll, and a pet's or partner's critical hit rolls the upper half. | SkillAttack, OwnAttackKind, IsMate |
+| 8 | AttackSurge | Raises the attack by each percentage whose chance rolls. | AttackPowerChance |
+| 9 | AttackLevelDifference | Adds the attacker's level and morale to its attack and takes off the target's, so the elemental share follows them too. A monster's blow on a pet leaves them out. | Level, Morale, IgnoresEnemyMorale, IsMonster, IsPet |
+| 10 | MonsterUpgradeLead | Whichever side is ahead on upgrades gets the bonus: the monster's attack or the target's defence. | DefenceUpgrade |
+| 11 | AttackBecomesDamage | The damage starts as the attack. What changes the attack later on only reaches the elemental share. |  |
+| 12 | DefenceTakenOff | Takes the defence off the damage. |  |
+| 13 | Distance | A ranged hit at close range keeps 70%, then the percentage per cell of distance applies. | NoCloseRangePenalty, TargetDistance, DamagePerCellPercent |
+| 14 | ElementShare | Works out the elemental share from the attack, so the target's defence and level never cut it. | Element, ElementRate, ElementRateSp, FireResistance, WaterResistance, LightResistance, DarkResistance, EnemyFireResistance, EnemyWaterResistance, EnemyLightResistance, EnemyDarkResistance, IsPlayer, IsTransformed, ElementPercent, ElementalAttack, ElementNullified, IsMonster, skill.Element |
 | 15 | CriticalBonus | Adds the critical bonus. The elemental share is not part of it. |  |
 | 16 | WeakestBlowUnderElement | A blow whose own damage is under 5 does 1 to 5 before its elemental share is added. |  |
 | 17 | ElementAdded | Adds the elemental share to whatever is left of the damage. |  |
@@ -66,11 +66,12 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | 20 | DamageTakenPercent | Adds the target's percentages of damage taken, sure ones and rolled ones, in one sum. | Level, ChanceDamageTaken, LowLevelDamageTaken, DamageTakenPercent |
 | 21 | FinalCriticalPercent | On a critical hit, adds what both sides change in its final damage. | FinalCriticalDamagePercent, FinalCriticalDamageTakenPercent |
 | 22 | WeakestBlow | A landed blow under 5 does 1 to 5 instead. |  |
-| 23 | MonsterLevelDamage | Against a player, adds the flat amount the monster's level gives, critical or not. | Level, IsPlayer |
-| 24 | HiddenAttackerPercent | Changes the damage of an attack made from hiding by what the target has against it, down to 1. | HiddenAttackerDamageTakenPercent, skill.FromHiding |
-| 25 | PinpointPercent | Raises a pinpoint attack on a target with pierced armour. | Buffs, skill.BCards |
-| 26 | ComboPercent | Raises a follow-up skill's damage by what the target takes more from combos. | ComboDamageTakenPercent, skill.IsFollowUp |
-| 27 | FlatDamage | Adds the damage nothing scales: ambush, stored damage, hidden targets and the cards the target bears. | Buffs, IsHidden, HiddenTargetDamage, skill.BCards, skill.AmbushDamage, skill.StoredDamage |
+| 23 | MonsterLevelProtection | A monster takes the flat amount its level gives off the blows of players, pets and partners, which still do 1 to 5 at least. | Level, IsPlayer, IsMonster, IsMate |
+| 24 | MonsterLevelDamage | Against a player, adds the flat amount the monster's level gives, critical or not. | Level, IsPlayer |
+| 25 | HiddenAttackerPercent | Changes the damage of an attack made from hiding by what the target has against it, down to 1. | HiddenAttackerDamageTakenPercent, skill.FromHiding |
+| 26 | PinpointPercent | Raises a pinpoint attack on a target with pierced armour. | Buffs, skill.BCards |
+| 27 | ComboPercent | Raises a follow-up skill's damage by what the target takes more from combos. | ComboDamageTakenPercent, skill.IsFollowUp |
+| 28 | FlatDamage | Adds the damage nothing scales: ambush, stored damage, hidden targets and the cards the target bears. | Buffs, IsHidden, HiddenTargetDamage, skill.BCards, skill.AmbushDamage, skill.StoredDamage |
 
 ## Which step a card effect joins
 
