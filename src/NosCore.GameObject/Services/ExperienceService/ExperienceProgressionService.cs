@@ -243,7 +243,7 @@ namespace NosCore.GameObject.Services.ExperienceService
                         await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.JobLevelIncreased));
                     }
                     await mapInstance.SendPacketAsync(player.GenerateEff(8));
-                    await skillService.LearnClassSkillsAsync(player, announce: true);
+                    await skillService.LearnAdventurerSkillsAsync(player, announce: true);
                 }
 
                 if (spLeveledUp)
@@ -293,7 +293,7 @@ namespace NosCore.GameObject.Services.ExperienceService
             player.JobLevel = Math.Min(jobLevel, jobExperienceService.GetMaxLevel(player.Class));
             player.JobLevelXp = 0;
             await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.JobLevelIncreased));
-            await skillService.LearnClassSkillsAsync(player, announce: true);
+            await skillService.LearnAdventurerSkillsAsync(player, announce: true);
             await playerRefresh.ShowAsync(player, PlayerChange.JobLevel);
         }
 

@@ -25,11 +25,11 @@ namespace NosCore.GameObject.Services.SkillService
         Task UnloadSpecialistSkillsAsync(PlayerComponentBundle character);
 
         /// <summary>
-        /// Teaches every class skill the job level allows. With <paramref name="announce"/>, as on a
+        /// Teaches an adventurer every skill the job level allows; the other classes buy theirs. With <paramref name="announce"/>, as on a
         /// job level-up, a newly learnt skill is told in the chat and across the screen and the
         /// quick bar is redrawn.
         /// </summary>
-        Task<bool> LearnClassSkillsAsync(PlayerComponentBundle character, bool announce = false);
+        Task<bool> LearnAdventurerSkillsAsync(PlayerComponentBundle character, bool announce = false);
 
         /// <summary>
         /// Teaches a skill bought from a skill shop, charging its price. An upgrade of the same kind

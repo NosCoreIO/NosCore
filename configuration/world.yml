@@ -117,7 +117,19 @@ BasicEquipments:
       Amount: 1
       NoscorePocketType: 2
   Swordsman:
-    CreateAndUpgrade: []
+    CreateAndUpgrade:
+    - VNum: 18
+      Amount: 1
+      NoscorePocketType: 8
+    - VNum: 68
+      Amount: 1
+      NoscorePocketType: 8
+    - VNum: 94
+      Amount: 1
+      NoscorePocketType: 8
+    - VNum: 2082
+      Amount: 10
+      NoscorePocketType: 2
     Create56:
     - VNum: 901
       Amount: 1
@@ -168,7 +180,19 @@ BasicEquipments:
       NoscorePocketType: 2
     Create80: []
   Archer:
-    CreateAndUpgrade: []
+    CreateAndUpgrade:
+    - VNum: 32
+      Amount: 1
+      NoscorePocketType: 8
+    - VNum: 78
+      Amount: 1
+      NoscorePocketType: 8
+    - VNum: 107
+      Amount: 1
+      NoscorePocketType: 8
+    - VNum: 2083
+      Amount: 10
+      NoscorePocketType: 2
     Create56:
     - VNum: 903
       Amount: 1
@@ -219,7 +243,16 @@ BasicEquipments:
       NoscorePocketType: 2
     Create80: []
   Mage:
-    CreateAndUpgrade: []
+    CreateAndUpgrade:
+    - VNum: 46
+      Amount: 1
+      NoscorePocketType: 8
+    - VNum: 86
+      Amount: 1
+      NoscorePocketType: 8
+    - VNum: 120
+      Amount: 1
+      NoscorePocketType: 8
     Create56:
     - VNum: 905
       Amount: 1
@@ -331,7 +364,10 @@ BasicSkills:
   Adventurer:
     CreateAndUpgrade: []
   Swordsman:
-    CreateAndUpgrade: []
+    CreateAndUpgrade:
+    - 220
+    - 221
+    - 235
     Create56:
     - 220
     - 221
@@ -360,7 +396,10 @@ BasicSkills:
     - 57
     Create80: []
   Archer:
-    CreateAndUpgrade: []
+    CreateAndUpgrade:
+    - 240
+    - 241
+    - 236
     Create56:
     - 240
     - 241
@@ -392,7 +431,10 @@ BasicSkills:
     - 60
     Create80: []
   Mage:
-    CreateAndUpgrade: []
+    CreateAndUpgrade:
+    - 260
+    - 261
+    - 237
     Create56:
     - 260
     - 261

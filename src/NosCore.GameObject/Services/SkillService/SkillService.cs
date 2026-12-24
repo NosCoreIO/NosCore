@@ -141,8 +141,13 @@ namespace NosCore.GameObject.Services.SkillService
             }
         }
 
-        public async Task<bool> LearnClassSkillsAsync(PlayerComponentBundle character, bool announce = false)
+        public async Task<bool> LearnAdventurerSkillsAsync(PlayerComponentBundle character, bool announce = false)
         {
+            if (character.Class != CharacterClassType.Adventurer)
+            {
+                return false;
+            }
+
             var learned = false;
             foreach (var skill in Learnable(character).Where(s => s.LevelMinimum <= character.JobLevel))
             {

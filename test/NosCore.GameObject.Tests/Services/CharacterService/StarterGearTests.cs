@@ -16,6 +16,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.MateService;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using System;
@@ -130,12 +131,23 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         {
             _session.Character.MapInstance = World.GetBaseMap(1);
 
-            await new ClassChangeService(World.InventoryService, _configuration, World.Create<NosCore.GameObject.Services.PlayerRefreshService.PlayerRefreshService>(), World.GenerateItemProvider(),
-                new Mock<ISkillService>().Object, new Mock<IVitalityService>().Object,
-                new Mock<IGameEventDispatcher>().Object, new Mock<IPartnerSkillCatalog>().Object).ChangeClassAsync(_session, CharacterClassType.Swordsman);
+            await World.Create<ClassChangeService>().ChangeClassAsync(_session, CharacterClassType.Swordsman);
 
             Assert.AreEqual(CharacterClassType.Swordsman, _session.Character.Class);
             Assert.IsTrue(_session.Character.Inventory.Values.Any(s => s.ItemInstance.ItemVNum == Fairy));
+        }
+
+        [TestMethod]
+        public async Task WhatThePackSaysIsWornComesInWorn()
+        {
+            _configuration.Value.BasicEquipments[nameof(CharacterClassType.Swordsman)][StarterOrigin.CreateAndUpgrade][0].NoscorePocketType = NoscorePocketType.Wear;
+            _session.Character.MapInstance = World.GetBaseMap(1);
+
+            await World.Create<ClassChangeService>().ChangeClassAsync(_session, CharacterClassType.Swordsman);
+
+            Assert.AreEqual(Fairy, _session.Character.Inventory.Values.Single(s => s.Type == NoscorePocketType.Wear).ItemInstance.ItemVNum);
+            Assert.IsFalse(_session.LastPackets.OfType<IvnPacket>().Any());
+            Assert.IsTrue(_session.LastPackets.OfType<EquipPacket>().Any());
         }
 
         [TestMethod]
@@ -147,9 +159,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 NoscorePocketType.Equipment).NotNull().First();
             Assert.IsNotNull(World.InventoryMoves.MoveInPocket(_session.Character, worn.Slot, worn.Type, NoscorePocketType.Wear, 0, false));
 
-            await new ClassChangeService(World.InventoryService, _configuration, World.Create<NosCore.GameObject.Services.PlayerRefreshService.PlayerRefreshService>(), World.GenerateItemProvider(),
-                new Mock<ISkillService>().Object, new Mock<IVitalityService>().Object,
-                new Mock<IGameEventDispatcher>().Object, new Mock<IPartnerSkillCatalog>().Object).ChangeClassAsync(_session, CharacterClassType.Swordsman);
+            await World.Create<ClassChangeService>().ChangeClassAsync(_session, CharacterClassType.Swordsman);
 
             Assert.AreNotEqual(CharacterClassType.Swordsman, _session.Character.Class);
             Assert.IsFalse(_session.Character.Inventory.Values.Any(s => s.ItemInstance.ItemVNum == Fairy));

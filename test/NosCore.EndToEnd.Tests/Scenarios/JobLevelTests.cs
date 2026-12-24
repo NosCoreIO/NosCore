@@ -26,12 +26,20 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     {
         private static readonly JobExperienceService JobLevels = new();
 
-        // One kill away from the job level that teaches the taunt.
-        private static readonly Action<Character> AboutToLearnTheTaunt = c =>
+        // One kill away from the job level the taunt is sold at.
+        private static readonly Action<Character> AboutToReachTheTauntsJobLevel = c =>
         {
             c.Class = CharacterClassType.Swordsman;
             c.JobLevel = WorldData.TauntSkillJobLevel - 1;
             c.JobLevelXp = JobLevels.GetJobExperience(CharacterClassType.Swordsman, WorldData.TauntSkillJobLevel - 1) - 1;
+        };
+
+        // One kill away from its second job level, without the skills that are there to learn.
+        private static readonly Action<Character> AboutToLearnAsAnAdventurer = c =>
+        {
+            c.Class = CharacterClassType.Adventurer;
+            c.JobLevel = 1;
+            c.JobLevelXp = JobLevels.GetJobExperience(CharacterClassType.Adventurer, 1) - 1;
         };
 
         // One kill away from the last adventurer job level, old enough to change class.
@@ -70,8 +78,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AJobLevelThatTeachesASkillSaysSoInTheChatAndAcrossTheScreenThenRedrawsTheBar()
         {
-            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 30, 71, AboutToLearnTheTaunt);
-            await Harness.TeachAsync(player, WorldData.SwordsmanSwing);
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 30, 71, AboutToLearnAsAnAdventurer);
             await using var alice = Harness.Client(player);
             await alice.EnterWorldAsync(player.Slot);
             await alice.ExpectSinceAsync<InPacket>(0, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Prey,
@@ -84,10 +91,28 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 && p.Type == SayColorType.Yellow && p.Message == Game18NConstString.SkillLearned, "the chat line");
             await alice.ExpectAsync<MsgiPacket>(p => p.Type == MessageType.Default && p.Message == Game18NConstString.SkillLearned,
                 "the line across the screen");
-            await alice.ExpectAsync<SkiPacket>(p => p.Skills?.Any(s => s?.SkillVnum == WorldData.TauntSkill) == true, "the skill list with the taunt");
+            await alice.ExpectAsync<SkiPacket>(p => p.Skills?.Any(s => s?.SkillVnum == WorldData.StopBleedingSkill) == true, "the skill list with the new skill");
             await alice.ExpectAsync<QSlotPacket>(p => p.Slot == 0, "the first quick bar");
             await alice.ExpectAsync<QSlotPacket>(p => p.Slot == 1, "the second quick bar");
+            await alice.ExpectAsync<LevPacket>(p => p.JobLevel == 2, "the levels");
+        }
+
+        [TestMethod]
+        public async Task ASwordsmanLearnsNothingByItselfWithAJobLevel()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 30, 71, AboutToReachTheTauntsJobLevel);
+            await Harness.TeachAsync(player, WorldData.SwordsmanSwing);
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+            await alice.ExpectSinceAsync<InPacket>(0, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Prey,
+                "the prey on the map");
+            var beforeTheKill = alice.Mark();
+
+            await Steps.KillAsync(alice, WorldData.Prey);
+
             await alice.ExpectAsync<LevPacket>(p => p.JobLevel == WorldData.TauntSkillJobLevel, "the levels");
+            Assert.IsTrue(await alice.NoneSinceAsync<MsgiPacket>(beforeTheKill, p => p.Message == Game18NConstString.SkillLearned,
+                TimeSpan.FromMilliseconds(200)));
         }
     }
 }

@@ -81,7 +81,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             _session.Character.Class = CharacterClassType.Adventurer;
             _session.Character.JobLevel = 20;
 
-            await _service.LearnClassSkillsAsync(_session.Character);
+            await _service.LearnAdventurerSkillsAsync(_session.Character);
 
             var learned = _session.Character.Skills.Keys.ToList();
             CollectionAssert.Contains(learned, (short)200);
@@ -95,7 +95,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             _session.Character.Class = CharacterClassType.Adventurer;
             _session.Character.JobLevel = 20;
 
-            await _service.LearnClassSkillsAsync(_session.Character);
+            await _service.LearnAdventurerSkillsAsync(_session.Character);
 
             var learned = _session.Character.Skills.Keys.ToList();
             CollectionAssert.DoesNotContain(learned, (short)1);
@@ -115,7 +115,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             _session.Character.Class = CharacterClassType.Adventurer;
             _session.Character.JobLevel = 20;
 
-            await _service.LearnClassSkillsAsync(_session.Character);
+            await _service.LearnAdventurerSkillsAsync(_session.Character);
 
             CollectionAssert.Contains(_session.Character.Skills.Keys.ToList(), (short)209);
         }
@@ -128,34 +128,32 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             _session.Character.Class = CharacterClassType.Adventurer;
             _session.Character.JobLevel = 20;
 
-            await _service.LearnClassSkillsAsync(_session.Character);
+            await _service.LearnAdventurerSkillsAsync(_session.Character);
 
             CollectionAssert.DoesNotContain(_session.Character.Skills.Keys.ToList(), (short)211);
         }
 
         [TestMethod]
-        public async Task OtherClassesStillFilterByClass()
-        {
-            _session.Character.Class = CharacterClassType.Swordsman;
-            _session.Character.JobLevel = 10;
-
-            await _service.LearnClassSkillsAsync(_session.Character);
-
-            var learned = _session.Character.Skills.Keys.ToList();
-            CollectionAssert.Contains(learned, (short)220);
-            CollectionAssert.Contains(learned, (short)221);
-            CollectionAssert.DoesNotContain(learned, (short)222);   // above the job level
-            CollectionAssert.DoesNotContain(learned, (short)200);   // and nothing from class 0
-        }
-
-        [TestMethod]
-        public async Task AJobLevelThatTeachesASkillSaysSoBeforeTheListAndRedrawsTheBar()
+        public async Task TheOtherClassesBuyTheirSkills()
         {
             _session.Character.Class = CharacterClassType.Swordsman;
             _session.Character.JobLevel = 10;
             _session.LastPackets.Clear();
 
-            await _service.LearnClassSkillsAsync(_session.Character, announce: true);
+            Assert.IsFalse(await _service.LearnAdventurerSkillsAsync(_session.Character, announce: true));
+
+            Assert.AreEqual(0, _session.Character.Skills.Count);
+            Assert.IsFalse(_session.LastPackets.Any(IsAboutLearning));
+        }
+
+        [TestMethod]
+        public async Task AJobLevelThatTeachesASkillSaysSoBeforeTheListAndRedrawsTheBar()
+        {
+            _session.Character.Class = CharacterClassType.Adventurer;
+            _session.Character.JobLevel = 10;
+            _session.LastPackets.Clear();
+
+            await _service.LearnAdventurerSkillsAsync(_session.Character, announce: true);
 
             var sent = _session.LastPackets.Where(IsAboutLearning).OfType<IPacket>().ToList();
             CollectionAssert.AreEqual(new[]
@@ -169,24 +167,24 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         [TestMethod]
         public async Task AJobLevelThatTeachesNothingSaysNothing()
         {
-            _session.Character.Class = CharacterClassType.Swordsman;
+            _session.Character.Class = CharacterClassType.Adventurer;
             _session.Character.JobLevel = 10;
-            await _service.LearnClassSkillsAsync(_session.Character, announce: true);
+            await _service.LearnAdventurerSkillsAsync(_session.Character, announce: true);
             _session.LastPackets.Clear();
 
-            await _service.LearnClassSkillsAsync(_session.Character, announce: true);
+            await _service.LearnAdventurerSkillsAsync(_session.Character, announce: true);
 
             Assert.IsFalse(_session.LastPackets.Any(IsAboutLearning));
         }
 
         [TestMethod]
-        public async Task AClassChangeLearnsWithoutAnnouncingIt()
+        public async Task GoingBackToAdventurerLearnsWithoutAnnouncingIt()
         {
-            _session.Character.Class = CharacterClassType.Swordsman;
+            _session.Character.Class = CharacterClassType.Adventurer;
             _session.Character.JobLevel = 1;
             _session.LastPackets.Clear();
 
-            await _service.LearnClassSkillsAsync(_session.Character);
+            await _service.LearnAdventurerSkillsAsync(_session.Character);
 
             Assert.IsTrue(_session.LastPackets.OfType<SkiPacket>().Any());
             Assert.IsFalse(_session.LastPackets.Any(p => p is SayiPacket or MsgiPacket or QSlotPacket));

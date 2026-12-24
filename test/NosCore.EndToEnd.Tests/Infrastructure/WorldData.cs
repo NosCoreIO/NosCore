@@ -170,6 +170,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short TauntSkill = 230;
         public const short TauntSkillCastId = 10;
         public const byte TauntSkillJobLevel = 9;
+        public const short SwordsmanSword = 18;
+        public const short SwordsmanCrossbow = 68;
+        public const short SwordsmanArmor = 94;
+        public const short CrossbowBolts = 2082;
 
         // A skill no adventurer starts with: costly, and a long time before it can be used again.
         public const short SlowSkill = 210;
@@ -1097,7 +1101,19 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(Worn(1, EquipmentType.MainWeapon, ItemType.Weapon));
             context.Add(Worn(8, EquipmentType.SecondaryWeapon, ItemType.Weapon));
             context.Add(Worn(12, EquipmentType.Armor, ItemType.Armor));
-            context.Add(new Item { VNum = 2081, Name = "item2081", Type = NoscorePocketType.Etc, ItemType = ItemType.Main });
+            // What each class wears from the moment it is taken, as world.yml lists it.
+            foreach (var (weapon, second, armor) in new[] { (SwordsmanSword, SwordsmanCrossbow, SwordsmanArmor), ((short)32, (short)78, (short)107), ((short)46, (short)86, (short)120) })
+            {
+                context.Add(Worn(weapon, EquipmentType.MainWeapon, ItemType.Weapon));
+                context.Add(Worn(second, EquipmentType.SecondaryWeapon, ItemType.Weapon));
+                context.Add(Worn(armor, EquipmentType.Armor, ItemType.Armor));
+            }
+
+            foreach (var ammunition in new short[] { 2081, CrossbowBolts, 2083 })
+            {
+                context.Add(new Item { VNum = ammunition, Name = "item" + ammunition, Type = NoscorePocketType.Etc, ItemType = ItemType.Main });
+            }
+
             // As the client data has them: skill type 1 is an active skill.
             context.Add(new Skill
             {

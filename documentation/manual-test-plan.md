@@ -28,7 +28,7 @@ even when its packets are covered here.
 | Two channels: the channel list, players apart, a whisper across, one account on one channel | `ChannelTests` |
 | Combat: a hit and its `su`, a kill and its experience, a dead monster on arrival, a main-weapon card marking what it hits | `CombatTests` |
 | Families: founding and its conditions, chat on one channel and across two, inviting, leaving, disbanding, dismissing, the notice, the shout, deputies | `FamilyTests`, `FamilyManagementTests` |
-| Job level: a level that teaches a skill, told in the chat and across the screen before the skill list and the quick bar; an adventurer reaching job level 20 told the class change is open | `JobLevelTests` |
+| Job level: an adventurer's level that teaches a skill, told in the chat and across the screen before the skill list and the quick bar, while a swordsman learns nothing by itself; an adventurer reaching job level 20 told the class change is open | `JobLevelTests` |
 | Family experience: a member reaching level 30, the history lines, the level-up at the bar, what members on both channels are sent, a purchase the new level allows | `FamilyExperienceTests` |
 | NosBazaar: listing and its tax, finding, buying, taking back, packages, a changed price, its limits, opening it with a medal while sitting | `BazaarTests` |
 | Parcels: a gift taken from its parcel, taken once, thrown away | `ParcelTests` |
@@ -104,7 +104,8 @@ compute and will mask a regression.
 - [ ] Raise the level with `$SetLevel`, or finish a quest whose reward is a level: the HP and MP
       bars fill to the new level's maximum at once, without a relog
 - [ ] Do it again with Character Info open: attack, defence and hit rate follow at once, and the family window shows
-      the new level. `$SetJobLevel 20` as a Swordsman adds the class skills learned up to that job level
+      the new level. `$SetJobLevel 20` as an Adventurer adds the skills learned up to that job level; as a
+      Swordsman it adds none
 
 ### Character list
 
@@ -2555,9 +2556,12 @@ As a martial artist with the Draconic Fist card (`$CreateItem 4486`), transforme
 - [ ] At level 40, kill a level 30 monster: the job experience drops to a tenth like the level
       experience. At level 90, kill a level 75 monster: the level experience drops to a tenth, the job
       experience does not
-- [ ] As a Swordsman at job level 8 (`$ChangeClass`, `$SetJobLevel 8`), kill monsters until job
-      level 9: "You've learned a new skill" is written in yellow in the chat and across the screen,
-      Taunting Shot (230) appears under Skill Info and the quick bar is redrawn
+- [ ] As an Adventurer at job level 7, kill monsters until job level 8: "You've learned a new skill" is
+      written in yellow in the chat and across the screen, the skill appears under Skill Info and the
+      quick bar is redrawn
+- [ ] As a Swordsman at job level 8 (`$ChangeClass`, `$SetJobLevel 8`), kill monsters until job level 9:
+      no skill is learned and the chat says nothing about one. Taunting Shot (230) is now sold by the skill
+      teacher
 - [ ] A job level that teaches nothing new says nothing about skills
 - [ ] Two characters not grouped hit the same Baby Dander, the first one first, and the second one
       lands the last blow: the second one sees the yellow "Because you did not land the first blow, you
@@ -2890,6 +2894,16 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 
 ### Class change
 
+- [ ] As an Adventurer of level 15 and job level 20, ask Mimi Mentor for a new class with something worn: it is
+      refused. Take everything off and ask again: the new class wears its weapon, second weapon and
+      armour of level 15 at once and Character Info counts them. An Archer has arrows and a Swordsman bolts in
+      the bag, and the first shot reloads instead of saying there is no ammunition
+- [ ] Skill Info holds the class's two base attacks and one more skill, and nothing else; the rest is sold by
+      the skill teacher. Remaining CP is 42
+- [ ] The job level is 1 and the job experience bar has not moved; HP is full, MP is what it was
+- [ ] What was on the quick bar is still there, basic actions included
+- [ ] An adventurer without a side or a family joins the Angels or the Demons: the wings play, the side's line crosses the
+      screen and Character Info shows the side. A second change keeps the side
 - [ ] `$ChangeClass` to another class
 - [ ] The skill bar holds the new class's skills, not the old ones
 - [ ] No leftover icons the client refuses to cast
