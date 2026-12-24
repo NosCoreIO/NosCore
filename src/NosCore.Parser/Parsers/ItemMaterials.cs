@@ -98,6 +98,7 @@ namespace NosCore.Parser.Parsers
             [13448] = MaterialType.ShellProtectionScroll,
             [13589] = MaterialType.PowerfulShellProtectionScroll,
             [13590] = MaterialType.DivineShellUpgradeScroll,
+            [13799] = MaterialType.ShellEngravingPen,
         };
     }
 }

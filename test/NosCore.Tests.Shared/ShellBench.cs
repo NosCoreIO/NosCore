@@ -36,7 +36,7 @@ namespace NosCore.Tests.Shared
         [
             MaterialType.SimpleShellPowder, MaterialType.ShellPowder, MaterialType.ImprovedShellPowder, MaterialType.LegendaryShellPowder,
             MaterialType.ShellStabiliser, MaterialType.ShellProtectionScroll, MaterialType.PowerfulShellProtectionScroll,
-            MaterialType.DivineShellUpgradeScroll,
+            MaterialType.DivineShellUpgradeScroll, MaterialType.ShellEngravingPen,
         ];
 
         private WearableInstance? _gear;

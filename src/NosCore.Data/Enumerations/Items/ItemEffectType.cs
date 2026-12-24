@@ -227,6 +227,7 @@ namespace NosCore.Data.Enumerations.Items
         ShellProtectionScroll = 1053,
         PowerfulShellProtectionScroll = 1054,
         DivineShellUpgradeScroll = 1055,
+        ShellEngravingPen = 1056,
 
         BuffPotions = 6600,
         MarriageSeparation = 6969

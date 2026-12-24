@@ -60,7 +60,7 @@ public abstract class ShellUpgradeOperationBase(IInventoryService inventoryServi
 
     protected override IReadOnlyList<IPacket>? TryReject(ClientSession session, UpgradePacket packet)
     {
-        if (LoadGear(session, packet) is not { ItemInstance: WearableInstance gear })
+        if (LoadShelledGear(session, packet) is not { ItemInstance: WearableInstance gear })
         {
             return null;
         }
@@ -75,7 +75,7 @@ public abstract class ShellUpgradeOperationBase(IInventoryService inventoryServi
 
     protected override UpgradeContext? TryPrepareContext(ClientSession session, UpgradePacket packet)
     {
-        if (LoadGear(session, packet) is not { ItemInstance: WearableInstance gear } source)
+        if (LoadShelledGear(session, packet) is not { ItemInstance: WearableInstance gear } source)
         {
             return null;
         }
@@ -168,18 +168,6 @@ public abstract class ShellUpgradeOperationBase(IInventoryService inventoryServi
 
     private MsgiPacket ScrollMessage(Game18NConstString message) => I18NPackets.Msgi(MessageType.Default, message, ItemArgument,
         itemCatalog.GetMaterialVNum(Scroll?.Material ?? MaterialType.None));
-
-    private static InventoryItemInstance? LoadGear(ClientSession session, UpgradePacket packet) =>
-        packet.InventoryType == PocketType.Equipment && LoadSource(session, packet) is
-        {
-            ItemInstance: WearableInstance
-            {
-                Item.EquipmentSlot: EquipmentType.MainWeapon or EquipmentType.SecondaryWeapon or EquipmentType.Armor,
-                EquipmentOptions.Count: > 0
-            }
-        } source
-            ? source
-            : null;
 
     protected sealed record ShellScroll(MaterialType Material, double SuccessBonus = 0, double SparedMaterialsChance = 0, int GoldPercent = 100);
 }

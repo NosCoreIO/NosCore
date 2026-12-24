@@ -24,6 +24,9 @@ public interface IShellOptionService
     // Empty when the shell has no kind or rarity a shell table covers.
     IReadOnlyList<EquipmentOptionDto> Roll(WearableInstance shell);
 
+    // The same options with values rolled again for the level of the shell they came from.
+    IReadOnlyList<EquipmentOptionDto> Reroll(WearableInstance gear, byte shellLevel);
+
     // Options belong to one instance id: an item handed over under a new id needs its own copy, taken from the
     // original's changed options when those are not stored yet. False when the copy could not be written.
     Task<bool> CopyAsync(Guid fromWearableInstanceId, IItemWithOptions copy);
