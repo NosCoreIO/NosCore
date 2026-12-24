@@ -77,7 +77,7 @@ namespace NosCore.Parser.Tests
             int look = 0,
             int typeValue = 0,
             int typeClass = 0,
-            string flags = "0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0",
+            string flags = "0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0",
             string data = "0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0",
             string buff = "0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0")
         {
@@ -815,7 +815,7 @@ namespace NosCore.Parser.Tests
             // FLAG[0][6] is position 4 in the flags string (6 - 2 for "" and "FLAG")
             var content = CreateItemData(
                 vnum: 1,
-                flags: "0\t0\t0\t0\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"
+                flags: "0\t0\t0\t0\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"
             );
             CreateTestFile(content);
 
@@ -831,7 +831,7 @@ namespace NosCore.Parser.Tests
         {
             var content = CreateItemData(
                 vnum: 1,
-                flags: "0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"
+                flags: "0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"
             );
             CreateTestFile(content);
 
@@ -845,8 +845,8 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        [DataRow("0\t0\t0\t0\t0\t0\t1\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0", true)]
-        [DataRow("0\t0\t0\t0\t0\t0\t0\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0", false)]
+        [DataRow("0\t0\t0\t0\t0\t0\t1\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0", true)]
+        [DataRow("0\t0\t0\t0\t0\t0\t0\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0", false)]
         public async Task ItemParser_AWarehouseIsAlsoUsable(string flags, bool isWarehouse)
         {
             CreateTestFile(CreateItemData(vnum: 1, flags: flags));
@@ -903,7 +903,7 @@ namespace NosCore.Parser.Tests
             // IsHeroic is at FLAG[0][22], which is the 20th position in flags string (22 - 2 for "" and "FLAG")
             var content = CreateItemData(
                 vnum: 1,
-                flags: "0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t1\t0\t0\t0"
+                flags: "0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t1\t0\t0\t0\t0"
             );
             CreateTestFile(content);
 
@@ -915,7 +915,7 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        public async Task ItemParser_RaidSealStaysInTheMainInventory()
+        public async Task ItemParser_ARaidSealIsAMainItemKeptInTheRaidInventory()
         {
             var raidFlag = string.Join("\t", Enumerable.Repeat("0", 24)) + "\t1";
             CreateTestFile(CreateItemData(
@@ -928,6 +928,7 @@ namespace NosCore.Parser.Tests
             var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ParseAsync(_tempFolder);
 
+            Assert.IsTrue(_savedItems[0].IsRaidItem);
             Assert.AreEqual(NoscorePocketType.Main, _savedItems[0].Type);
             Assert.AreEqual(ItemType.Special, _savedItems[0].ItemType);
             Assert.AreEqual((ItemEffectType)301, _savedItems[0].Effect);

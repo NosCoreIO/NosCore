@@ -19,6 +19,7 @@ namespace NosCore.Data.Enumerations.Buff
         AdventurersMedal = 8,
         MedalOfFriendship = 9,
         MimisMedal = 10,
-        FamilyExperienceBooster = 11
+        FamilyExperienceBooster = 11,
+        RaidInventoryUpgrade = 12
     }
 }

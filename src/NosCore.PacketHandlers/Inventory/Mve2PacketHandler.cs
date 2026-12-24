@@ -20,7 +20,7 @@ namespace NosCore.PacketHandlers.Inventory
         private static readonly HashSet<NoscorePocketType> Bags =
         [
             NoscorePocketType.Equipment, NoscorePocketType.Main, NoscorePocketType.Etc,
-            NoscorePocketType.Specialist, NoscorePocketType.Costume, NoscorePocketType.Mount
+            NoscorePocketType.Specialist, NoscorePocketType.Costume, NoscorePocketType.Mount, NoscorePocketType.Raid
         ];
 
         public override async Task ExecuteAsync(Mve2Packet packet, ClientSession clientSession)

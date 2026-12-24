@@ -55,7 +55,8 @@ public sealed class InventoryMoveService(IInventoryService inventoryService, IOp
             var sourceInstance = holder.Inventory.LoadBySlotAndType(sourceSlot, sourceType);
             if (sourceInstance == null
                 || (sourceInstance.ItemInstance is not (WearableInstance or SpecialistInstance)
-                    && !IsMountBetweenBags(sourceInstance, targetType)))
+                    && !IsMountBetweenBags(sourceInstance, targetType)
+                    && !IsRaidItemBetweenBags(sourceInstance, targetType)))
             {
                 logger.LogWarning(logLanguage[LogLanguageKey.ITEM_CANNOT_CHANGE_POCKET], sourceSlot, sourceType);
                 return null;
@@ -141,6 +142,10 @@ public sealed class InventoryMoveService(IInventoryService inventoryService, IOp
         source.ItemInstance.Item.Type == NoscorePocketType.Mount
         && source.Type is NoscorePocketType.Mount or NoscorePocketType.Main
         && targetType is NoscorePocketType.Mount or NoscorePocketType.Main;
+
+    private static bool IsRaidItemBetweenBags(InventoryItemInstance source, NoscorePocketType targetType) =>
+        (source.Type, targetType) is (NoscorePocketType.Raid, NoscorePocketType.Main)
+        || (source.ItemInstance.Item.IsRaidItem && (source.Type, targetType) is (NoscorePocketType.Main, NoscorePocketType.Raid));
 
     public bool TryMoveItem(InventoryHolder holder, NoscorePocketType sourcetype, short sourceSlot, short amount, short destinationSlot,
         out InventoryItemInstance? sourcePocket, out InventoryItemInstance? destinationPocket)

@@ -29,8 +29,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class ParcelTests
     {
-        private const int BagSlots = 48;
-
         private static PstClientPacket Note(string receiver, string title, string text) => new()
         {
             ActionType = PostActionType.Send,
@@ -281,7 +279,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var master = await GameMasterAsync();
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            for (short slot = 0; slot < BagSlots; slot++)
+            for (short slot = 0; slot < WorldData.EtcSlots; slot++)
             {
                 await Harness.GiveAsync(receiver, WorldData.Pebble, 1, slot);
             }

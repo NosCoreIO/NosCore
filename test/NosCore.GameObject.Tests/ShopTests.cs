@@ -42,6 +42,7 @@ namespace NosCore.GameObject.Tests
         {
             await base.SetupAsync();
             World.WorldConfiguration.Value.BackpackSize = 3;
+            World.WorldConfiguration.Value.EtcAdditionalSlots = 0;
             InstanceProvider = World.MapInstanceAccessorService;
         }
 

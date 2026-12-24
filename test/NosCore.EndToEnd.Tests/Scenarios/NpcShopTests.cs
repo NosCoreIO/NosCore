@@ -32,7 +32,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class NpcShopTests
     {
-        private const int BagSlots = 48;
         private const int MostInASlot = 999;
         private const long MostGold = 1_000_000_000;
 
@@ -184,7 +183,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task ABuyerWithAFullBagIsRefusedAndPaysNothing()
         {
             var player = await CustomerAsync(c => c.Gold = 1000);
-            for (short slot = 0; slot < BagSlots; slot++)
+            for (short slot = 0; slot < WorldData.EtcSlots; slot++)
             {
                 await Harness.GiveAsync(player, WorldData.Pebble, 1, slot);
             }

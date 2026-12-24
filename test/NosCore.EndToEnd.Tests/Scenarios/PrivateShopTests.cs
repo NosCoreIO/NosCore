@@ -32,7 +32,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     {
         private const long ShopSign = 501;
         private const byte ShopMenu = 3;
-        private const short BagSlots = 48;
         private const long MostGold = 1_000_000_000;
 
         private static MShopPacket Open(string name, params (PocketType Pocket, short Slot, short Amount, long Price)[] shelf) => new()
@@ -400,7 +399,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var seller = await Harness.AddPlayerAsync("Alice", WorldData.Market, 40, 80);
             await Harness.GiveAsync(seller, WorldData.Seed, 5);
             var buyer = await Harness.AddPlayerAsync("Bob", WorldData.Market, 41, 80, c => c.Gold = 1000);
-            for (short slot = 0; slot < BagSlots; slot++)
+            for (short slot = 0; slot < WorldData.EtcSlots; slot++)
             {
                 await Harness.GiveAsync(buyer, WorldData.Pebble, 1, slot);
             }

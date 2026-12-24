@@ -37,6 +37,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
     // Characters are added by the scenarios.
     public static class WorldData
     {
+        public const short EtcSlots = 84;
         public const string Password = "test";
         public const short Town = 1;
         public const short Meadow = 2;

@@ -28,6 +28,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [OnItemEffect(ItemEffectType.PermanentInventoryUpgrade)]
     [OnItemEffect(ItemEffectType.InventoryTicketUpgrade)]
     [OnItemEffect(ItemEffectType.PermanentInventoryTicketUpgrade)]
+    [OnItemEffect(ItemEffectType.RaidInventoryUpgrade)]
     public sealed class BackPackHandler(IInventoryService inventoryService, IClock clock)
     {
         [UsedImplicitly]
@@ -38,6 +39,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             {
                 ItemEffectType.InventoryUpgrade or ItemEffectType.PermanentInventoryUpgrade => StaticBonusType.BackPack,
                 ItemEffectType.InventoryTicketUpgrade or ItemEffectType.PermanentInventoryTicketUpgrade => StaticBonusType.InventoryTicketUpgrade,
+                ItemEffectType.RaidInventoryUpgrade => StaticBonusType.RaidInventoryUpgrade,
                 _ => null,
             };
             if (bonus == null)

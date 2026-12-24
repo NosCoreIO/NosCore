@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -31,6 +32,8 @@ public static class InventoryPackets
             EquipmentExtension = (byte)inventoryService.GetMaxSlots(player, NoscorePocketType.Equipment),
             MainExtension = (byte)inventoryService.GetMaxSlots(player, NoscorePocketType.Main),
             EtcExtension = (byte)inventoryService.GetMaxSlots(player, NoscorePocketType.Etc),
+            RaidExtension = player.StaticBonusList.Any(s => s.StaticBonusType == StaticBonusType.RaidInventoryUpgrade)
+                ? InventoryService.RaidInventoryUpgradeSlots : (byte)0,
         };
     }
 
