@@ -14,6 +14,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -45,10 +46,13 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             // the Adventurer's skills, flagged by the parser
             new SkillDto { SkillVNum = 200, IsAdventurerSkill = true, Class = 0, LevelMinimum = 0, CastId = 0, SkillType = 1 },
             new SkillDto { SkillVNum = 201, IsAdventurerSkill = true, Class = 0, LevelMinimum = 0, CastId = 1, SkillType = 1 },
+            new SkillDto { SkillVNum = 204, IsAdventurerSkill = true, Class = 0, LevelMinimum = 90, CastId = 4, SkillType = 1 },
             new SkillDto { SkillVNum = 208, IsAdventurerSkill = true, Class = 0, LevelMinimum = 0, CastId = 8, SkillType = 1 },
             new SkillDto { SkillVNum = 210, IsAdventurerSkill = true, Class = 0, LevelMinimum = 0, CastId = 9, SkillType = 1 },
             // 209 is the Adventurer's Capture: class 0, cast id 16, LevelMinimum 1 in Skill.dat.
             new SkillDto { SkillVNum = 209, IsAdventurerSkill = true, Class = 0, LevelMinimum = 1, CastId = 16, SkillType = 1 },
+            // The upgrade of 200 the story gives shares its cast id.
+            new SkillDto { SkillVNum = 301, IsAdventurerSkill = true, Class = 0, LevelMinimum = 90, CastId = 0, SkillType = 2, UpgradeSkill = 200 },
             // A cheat skill, class 0 like the rest of the bucket.
             new SkillDto { SkillVNum = 211, Class = 0, LevelMinimum = 0, CastId = 10, SkillType = 1 },
             // scrap: the same class 0, but they are passives and monster skills
@@ -216,6 +220,36 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         }
 
         // Passives are bought, not tied to a class, so neither a class change nor a login drops them.
+        [TestMethod]
+        public async Task AnAdventurerKeepsASkillTheStoryGaveAheadOfItsJobLevel()
+        {
+            _session.Character.Class = CharacterClassType.Adventurer;
+            _session.Character.JobLevel = 1;
+            _dao.Rows.Add(new CharacterSkillDto
+            {
+                Id = Guid.NewGuid(),
+                CharacterId = _session.Character.VisualId,
+                SkillVNum = 204
+            });
+
+            await _service.LoadSkill(_session.Character);
+
+            Assert.IsTrue(_session.Character.Skills.ContainsKey(204));
+        }
+
+        [TestMethod]
+        public async Task AnUpgradeIsListedAfterTheSkillsAndThePassives()
+        {
+            _session.Character.Class = CharacterClassType.Adventurer;
+            foreach (var vnum in new short[] { 301, 20, 200, 209 })
+            {
+                await _service.GrantAsync(_session.Character, vnum);
+            }
+
+            CollectionAssert.AreEqual(new short?[] { 200, 209, 20, 301 },
+                _session.Character.GenerateSki(useSpecialist: false).Skills?.Select(s => s?.SkillVnum).ToArray());
+        }
+
         [TestMethod]
         public async Task APassiveIsKept()
         {

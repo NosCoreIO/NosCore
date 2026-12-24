@@ -22,10 +22,11 @@ public static class SkillPackets
 
     public static SkiPacket GenerateSki(this PlayerComponentBundle characterEntity, bool useSpecialist)
     {
-        // The client takes the first listed skill for the basic attack, so passives go last.
+        // The client takes the first listed skill for the basic attack, so passives and upgrades go last.
         var ordered = characterEntity.Skills.Values
             .Where(s => s.Skill != null && s.Skill.IsSpecialist() == useSpecialist)
-            .OrderBy(s => s.Skill.IsPassive())
+            .OrderBy(s => s.Skill.IsUpgrade())
+            .ThenBy(s => s.Skill.IsPassive())
             .ThenBy(s => s.Skill.CastId)
             .ToList();
 
