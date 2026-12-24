@@ -430,6 +430,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await QueueDealing(100, buffs: buffs.Object).EnqueueAsync(Request(Fighter(), target));
 
             buffs.Verify(b => b.CountDamageTakenAsync(target, 100), Times.Once);
+            buffs.Verify(b => b.CountDamageTakenAsync(It.IsAny<IAliveEntity>(), It.IsAny<int>()), Times.Once);
         }
 
         [TestMethod]
