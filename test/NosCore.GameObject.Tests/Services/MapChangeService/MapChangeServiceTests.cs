@@ -122,6 +122,32 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         }
 
         [TestMethod]
+        public async Task AMapBeingTornDownLeavesThePlayerWhereTheyStand()
+        {
+            var before = Session.Character.MapInstance;
+            World.GetBaseMap(1).Door.TryClose(() => true);
+
+            await Service.ChangeMapInstanceAsync(Session, World.GetBaseMap(1).MapInstanceId, 12, 12);
+
+            Assert.AreSame(before, Session.Character.MapInstance);
+        }
+
+        [TestMethod]
+        public async Task AMapStaysOpenUntilThePlayerComingInHasArrived()
+        {
+            var destination = World.GetBaseMap(1);
+            var tornDown = false;
+            MinilandService.Setup(s => s.GetMinilandPortals(It.IsAny<long>()))
+                .Callback(() => tornDown |= destination.Door.TryClose(() => true)).Returns([]);
+
+            await Service.ChangeMapInstanceAsync(Session, destination.MapInstanceId, 12, 12);
+
+            Assert.IsFalse(tornDown);
+            Assert.AreSame(destination, Session.Character.MapInstance);
+            Assert.IsTrue(destination.Door.TryClose(() => true), "the door is let go once the player is in");
+        }
+
+        [TestMethod]
         public async Task AMapHostedByAnotherChannelMovesThePlayerThere()
         {
             await new Spec("A map hosted by another channel moves the player there")

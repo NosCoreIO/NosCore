@@ -60,6 +60,9 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
 
         public MapExecutor Executor { get; } = new();
 
+        // The rooms of one run share a door, so that a player walking from one to the next keeps them all open.
+        public MapDoor Door { get; set; } = new();
+
         private readonly MapLifeLoop _life;
 
         public MapInstance(Map.Map map, Guid guid, bool shopAllowed, MapInstanceType type,

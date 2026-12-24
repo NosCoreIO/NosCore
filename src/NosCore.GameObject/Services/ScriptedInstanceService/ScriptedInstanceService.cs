@@ -395,14 +395,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public async Task<bool> DisposeIfEmptyAsync(ScriptedInstanceRun run)
         {
-            if (!IsEmpty(run))
-            {
-                return false;
-            }
-
-            // Removing a room sends anyone who walked in since the count above back out, so
-            // the count may be stale; what must not happen is two callers tearing down one run.
-            if (!run.TryClose())
+            if (!run.TryCloseIfEmpty())
             {
                 return false;
             }

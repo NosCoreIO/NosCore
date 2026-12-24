@@ -121,19 +121,20 @@ namespace NosCore.GameObject.Services.Act4RaidService
             }
 
             var openedAt = closesAt - FactionWarService.FactionWarService.RaidTime;
-            if (await GetOrCreateRunAsync(family.FamilyId, character.Faction, raid, script, openedAt) is not { } room)
+            if (await GetOrCreateRunAsync(family.FamilyId, character.Faction, raid, script, openedAt) is not { } place)
             {
                 await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PortalHasClosed));
                 return true;
             }
 
+            using var held = place.Held;
             if (!character.TrySpendContribution(war.RaidEntryCost))
             {
                 await RefuseEntryAsync(character);
                 return true;
             }
 
-            await mapChangeService.ChangeMapInstanceAsync(session, room, script.Definition.StartX, script.Definition.StartY);
+            await mapChangeService.ChangeMapInstanceAsync(session, place.Room, script.Definition.StartX, script.Definition.StartY);
             var left = closesAt - clock.GetCurrentInstant();
             await character.SendPacketAsync(new DgPacket
             {
@@ -163,8 +164,9 @@ namespace NosCore.GameObject.Services.Act4RaidService
         }
 
         // A run whose last player has left is closed and the family's next arrival opens a new one,
-        // unless the family has already beaten this opening's boss.
-        private async Task<Guid?> GetOrCreateRunAsync(long familyId, FactionType faction, Act4RaidType raid,
+        // unless the family has already beaten this opening's boss. The run is held open for the player coming in,
+        // who pays before they are inside.
+        private async Task<(Guid Room, IDisposable Held)?> GetOrCreateRunAsync(long familyId, FactionType faction, Act4RaidType raid,
             IInstanceScript script, Instant openedAt)
         {
             await _runLock.WaitAsync();
@@ -179,21 +181,22 @@ namespace NosCore.GameObject.Services.Act4RaidService
                     }
 
                     var room = existing.Rooms.Values.First();
-                    if (existing.EndState == null && scriptedInstanceService.GetRun(room) == existing)
+                    if (existing.EndState == null && scriptedInstanceService.GetRun(room) == existing
+                        && existing.TryHoldOpen() is { } held)
                     {
-                        return room;
+                        return (room, held);
                     }
                 }
 
                 var run = await scriptedInstanceService.InstantiateAsync(script, MapInstanceType.Act4Instance,
                     new RaidHost(this, clock, familyId, raid, openedAt, script.Definition));
-                if (run == null)
+                if (run?.TryHoldOpen() is not { } heldNew)
                 {
                     return null;
                 }
 
                 _runs[(familyId, faction)] = run;
-                return run.Rooms.Values.First();
+                return (run.Rooms.Values.First(), heldNew);
             }
             finally
             {

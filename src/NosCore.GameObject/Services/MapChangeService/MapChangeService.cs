@@ -100,6 +100,8 @@ namespace NosCore.GameObject.Services.MapChangeService
 
             using (await session.PacketLock.AcquireUnlessHeldAsync())
             {
+                var destination = mapInstanceAccessorService.GetMapInstance(mapInstanceId);
+                using var held = destination?.Door.TryHold();
                 if (!session.Player.TryBeginMapChange())
                 {
                     return;
@@ -107,7 +109,7 @@ namespace NosCore.GameObject.Services.MapChangeService
 
                 try
                 {
-                    await ChangeMapInstanceClaimedAsync(session, mapInstanceId, mapX, mapY);
+                    await ChangeMapInstanceClaimedAsync(session, mapInstanceId, held == null ? null : destination, mapX, mapY);
                 }
                 finally
                 {
@@ -135,7 +137,8 @@ namespace NosCore.GameObject.Services.MapChangeService
             }
         }
 
-        private async Task ChangeMapInstanceClaimedAsync(ClientSession session, Guid mapInstanceId, int? mapX, int? mapY)
+        private async Task ChangeMapInstanceClaimedAsync(ClientSession session, Guid mapInstanceId, MapInstance? newMapInstance,
+            int? mapX, int? mapY)
         {
             if (!session.HasPlayerEntity)
             {
@@ -164,7 +167,6 @@ namespace NosCore.GameObject.Services.MapChangeService
                 }
 
                 var currentMapInstance = character.MapInstance;
-                var newMapInstance = mapInstanceAccessorService.GetMapInstance(mapInstanceId);
                 if (newMapInstance == null || newMapInstance.Executor.IsClosed)
                 {
                     logger.LogError(logLanguageLocalizer[LogLanguageKey.MAP_DONT_EXIST], newMapInstance?.Map.MapId.ToString() ?? mapInstanceId.ToString());

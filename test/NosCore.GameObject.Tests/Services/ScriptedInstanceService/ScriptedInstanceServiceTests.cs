@@ -512,6 +512,21 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task ARunIsNotTornDownWhileSomebodyWalksIntoOneOfItsRoomsAsync()
+        {
+            var (service, _, removed) = BuildWithMaps(Scripted(1, 1, 5, 6, TwoRooms), 2004, 2005);
+            var run = (await service.InstantiateAsync(service.GetAt(1, 5, 6).NotNull())).NotNull();
+
+            using (run.TryHoldOpen())
+            {
+                Assert.IsFalse(await service.DisposeIfEmptyAsync(run));
+                Assert.AreEqual(0, removed.Count);
+            }
+
+            Assert.IsTrue(await service.DisposeIfEmptyAsync(run));
+        }
+
+        [TestMethod]
         public async Task ARunNobodyEnteredIsClosedAfterFiveEmptyMinutesAsync()
         {
             var (service, _, removed) = BuildWithMaps(Scripted(1, 1, 5, 6, TwoRooms), 2004, 2005);

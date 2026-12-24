@@ -173,6 +173,32 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         }
 
         [TestMethod]
+        public async Task TheRunIsNotTornDownUnderAPlayerWhoHasPaidAndIsComingIn()
+        {
+            var tornDown = false;
+            _mapChange.Setup(s => s.ChangeMapInstanceAsync(_session, It.IsAny<Guid>(), StartX, StartY))
+                .Callback(() => tornDown = _runs.Single().TryCloseIfEmpty()).Returns(Task.CompletedTask);
+
+            await _service.UseGateAsync(_session, confirmed: true);
+
+            Assert.IsFalse(tornDown);
+            Assert.IsTrue(_runs.Single().TryCloseIfEmpty(), "nobody is on the way in any more");
+        }
+
+        [TestMethod]
+        public async Task AMemberComingInAsTheRunIsTornDownGetsANewOne()
+        {
+            await _service.UseGateAsync(_session, confirmed: true);
+            _runs.Single().TryCloseIfEmpty();
+            _session.Character.Act4Points = 500;
+
+            await _service.UseGateAsync(_session, confirmed: true);
+
+            Assert.AreEqual(2, _runs.Count);
+            _mapChange.Verify(s => s.ChangeMapInstanceAsync(_session, _runs[1].Rooms.Values.Single(), StartX, StartY), Times.Once);
+        }
+
+        [TestMethod]
         public async Task AnotherFamilyGetsItsOwnRun()
         {
             var other = await World.CreateSessionAsync();
