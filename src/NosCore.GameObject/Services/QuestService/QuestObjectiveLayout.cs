@@ -43,8 +43,8 @@ public static class QuestObjectiveLayout
     {
         QuestType.Collect or QuestType.CollectInRaid or QuestType.CollectInTs or QuestType.Brings or QuestType.Required
             or QuestType.CollectMapEntity or QuestType.Needed or QuestType.CatchBiggestFish => objective.ThirdData ?? 0,
-        // A time-space without a count is cleared once.
-        QuestType.TimesSpace => objective.SecondData ?? 1,
+        // A time-space or raid without a count is cleared once.
+        QuestType.TimesSpace or QuestType.WinRaid => objective.SecondData ?? 1,
         QuestType.FlowerQuest => objective.FirstData,
         // A hunt without a low end asks for exactly its high end.
         QuestType.Hunt => objective.SecondData ?? objective.ThirdData ?? 0,

@@ -18,8 +18,8 @@ using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.QuestService.Handlers;
 
-// Progress for objectives whose FirstData names an NPC (or a time-space). Apart from
-// time-spaces these quest types are not counted in qsti, so the tally lives in
+// Progress for objectives whose FirstData names an NPC (or a time-space or raid). Apart from
+// time-spaces and raids these quest types are not counted in qsti, so the tally lives in
 // ObjectiveProgress only to know when every target has been reached.
 internal static class NpcObjectiveProgress
 {
