@@ -69,24 +69,29 @@ public sealed class OnyxDragonService(INpcMonsterCatalog npcMonsters, TimeProvid
             await Task.Delay(StrikeDelay, time);
             await map.Executor.RunAsync(async () =>
             {
-                await map.SendPacketAsync(new SuPacket
+                // A target who has left can no longer be read, and the dragon still has to go.
+                if (BuffVitals.IsOn(target, map))
                 {
-                    VisualType = dragon.VisualType,
-                    VisualId = dragon.VisualId,
-                    TargetVisualType = target.VisualType,
-                    TargetId = target.VisualId,
-                    SkillCooldown = 0,
-                    SkillEffect = skill.Effect,
-                    PositionX = -1,
-                    PositionY = -1,
-                    TargetIsAlive = target.IsAlive,
-                    HpPercentage = BarPercentages.StruckHp(target.Hp, target.MaxHp, target.IsAlive),
-                    Damage = (uint)damage,
-                    HitMode = SuPacketHitMode.SuccessAttack,
-                    SkillTypeMinusOne = 0,
-                    TargetCurrentHp = target.Hp,
-                    TargetMaxHp = target.MaxHp,
-                });
+                    await map.SendPacketAsync(new SuPacket
+                    {
+                        VisualType = dragon.VisualType,
+                        VisualId = dragon.VisualId,
+                        TargetVisualType = target.VisualType,
+                        TargetId = target.VisualId,
+                        SkillCooldown = 0,
+                        SkillEffect = skill.Effect,
+                        PositionX = -1,
+                        PositionY = -1,
+                        TargetIsAlive = target.IsAlive,
+                        HpPercentage = BarPercentages.StruckHp(target.Hp, target.MaxHp, target.IsAlive),
+                        Damage = (uint)damage,
+                        HitMode = SuPacketHitMode.SuccessAttack,
+                        SkillTypeMinusOne = 0,
+                        TargetCurrentHp = target.Hp,
+                        TargetMaxHp = target.MaxHp,
+                    });
+                }
+
                 var leave = dragon.GenerateOut();
                 map.RemoveMonster(dragon);
                 await map.SendPacketAsync(leave);

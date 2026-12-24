@@ -9,12 +9,14 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.Extensions.Logging;
 using Moq;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.LandOfDeathService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Data.Enumerations.Map;
@@ -35,6 +37,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Mock<IMapChangeService> _mapChange;
         private Mock<ILandOfDeathService> _landOfDeath;
         private PlayerRevivalService _service;
+        private Mock<ILogger<PlayerRevivalService>> _logger;
         private int _armedBeforeQuestion;
         private bool _answered;
 
@@ -60,6 +63,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .And(TheReviveQuestionIsAsked)
                 .WhenAsync(TheQuestionTimesOut)
                 .Then(ThePlayerShouldBeAlive)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoLoggedBackInIsNotSentToTheSavePointByTheirEarlierFall()
+        {
+            await new Spec("A player who falls, leaves and is back within thirty seconds is left alone by the first question")
+                .Given(ThePlayerIsDead)
+                .And(ThePlayerIsFoundOnlineAgainLater)
+                .And(TheReviveQuestionIsAsked)
+                .AndAsync(TheTimeoutIsArmed)
+                .AndAsync(ThePlayerLeavesTheWorld)
+                .WhenAsync(TheWaitForAnAnswerPasses)
+                .Then(NothingShouldHaveFailed)
+                .And(ThePlayerShouldNotBeSentToTheSavePoint)
                 .ExecuteAsync();
         }
 
@@ -99,6 +117,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Then(ThePlayerShouldStillBeAwaitingAnswer)
                 .ExecuteAsync();
         }
+
+        private void ThePlayerIsFoundOnlineAgainLater()
+        {
+            World.Freeze<Mock<ISessionRegistry>>().Setup(r => r.GetSessionByCharacterId(It.IsAny<long>())).Returns(_session);
+            _logger = World.Freeze<Mock<ILogger<PlayerRevivalService>>>();
+            _logger.Setup(l => l.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+            _service = World.Create<PlayerRevivalService>();
+        }
+
+        private Task ThePlayerLeavesTheWorld() => _session.ClearPlayerEntityAsync();
+
+        private async Task TheWaitForAnAnswerPasses()
+        {
+            World.Clock.AdvanceSeconds((long)PlayerRevivalService.AnswerTimeout.TotalSeconds);
+            await Task.Delay(100);
+        }
+
+        private void NothingShouldHaveFailed() => Assert.AreEqual(0, _logger.Invocations.Count);
 
         private Task TheTimeoutIsArmed() => World.Clock.WhenArmedAsync(_armedBeforeQuestion);
 

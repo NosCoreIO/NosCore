@@ -229,7 +229,7 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
             try
             {
                 await Task.Delay(AnswerTimeout, time);
-                if (sessionRegistry.GetSessionByCharacterId(player.CharacterId) is not { } session
+                if (player.HasLeft || sessionRegistry.GetSessionByCharacterId(player.CharacterId) is not { } session
                     || player.MapInstance?.MapInstanceId != mapInstanceId
                     || !await player.OnMapAsync(() => Task.FromResult(player.TryTimeOut(askedAt))))
                 {
@@ -280,7 +280,7 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
         bool StillDownIn(Guid? mapInstanceId, [NotNullWhen(true)] out ClientSession? session)
         {
             session = null;
-            return !player.IsAlive && player.MapInstance?.MapInstanceId == mapInstanceId
+            return !player.HasLeft && !player.IsAlive && player.MapInstance?.MapInstanceId == mapInstanceId
                 && (session = sessionRegistry.GetSessionByCharacterId(player.CharacterId)) != null;
         }
     }
