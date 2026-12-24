@@ -216,7 +216,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var seen = await frank.ExpectSinceAsync<InPacket>(0, p => p.VisualType == VisualType.Npc && p.VisualId == pet, "the pet beside Erin");
             var at = await frank.ExpectSinceAsync<AtPacket>(0, p => p.MapId == WorldData.IndividualArena, "the cell the arena put Frank on");
             await WalkPetAsync(erin, pet, (seen.PositionX, seen.PositionY), (at.PositionX, at.PositionY));
-            var sent = frank.Mark();
+            // Erin watches: a blow can land before Frank, who is still arriving, hears the map.
+            var sent = erin.Mark();
 
             await erin.SendAsync(new SuCtlPacket
             {
@@ -224,7 +225,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 Mates = [new SuCtlSubPacket { MateTransportId = pet, TargetType = VisualType.Player, TargetId = frank.CharacterId }]
             });
 
-            await frank.ExpectSinceAsync<SuPacket>(sent, p => p.VisualType == VisualType.Npc && p.VisualId == pet
+            await erin.ExpectSinceAsync<SuPacket>(sent, p => p.VisualType == VisualType.Npc && p.VisualId == pet
                 && p.TargetVisualType == VisualType.Player && p.TargetId == frank.CharacterId, "the pet's blow");
         }
 
