@@ -213,7 +213,7 @@ namespace NosCore.Parser.Parsers
                     MapTypeName = "Oasis",
                     PotionDelay = 300,
                     RespawnMapTypeId = RespawnType.DefaultOasis,
-                    ReturnMapTypeId = RespawnType.DefaultOasis
+                    ReturnMapTypeId = RespawnType.ReturnAct1
                 },
                 new()
                 {

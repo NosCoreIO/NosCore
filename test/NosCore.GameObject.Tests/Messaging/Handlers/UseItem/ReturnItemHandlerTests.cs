@@ -156,6 +156,18 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task WingInTheDesertIsRefused()
+        {
+            await new Spec("The desert has its own wing, so the ordinary Wing of Return cannot be used there")
+                .Given(ItemInInventory_, TeleportEffectValue.WingOfReturn)
+                .And(CharacterIsInTheDesert)
+                .WhenAsync(UsingItemWithMode_, (byte)0)
+                .Then(SayMessageShouldBe_, Game18NConstString.CanNotBeUsedHere)
+                .And(NoMapChange)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task DesertWingInTheDesertSendsToTheDesertRevivalPoint()
         {
             await new Spec("In the desert the desert wing is consumed, saves the spot and warps to the desert place of revival")

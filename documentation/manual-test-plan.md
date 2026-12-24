@@ -5131,12 +5131,15 @@ in the Main bag; `SPEED=10` lets the Dander walk to the partner.
       it says it cannot be used here; from an Act 5 map it brings you to that point
 - [ ] After a re-parse, save a point in Moritius (2628), then use the amulet from NosVille at champion level 0: "You
       cannot go back to the point of return." and the amulet stays. At champion level 10 it carries you there
+- [ ] After a re-parse, save a point in the Oasis (map 261), then use the amulet in NosVille: it brings you back to 261.
+      A fall in the Oasis still revives you in the Oasis
 - [ ] Relog after using a wing: the amulet still knows the point of return
 - [ ] Use a wing, then walk during the bar: the bar stops and you stay where you are, with the
       wing still in the inventory
 - [ ] Use a wing while a monster is hitting you: the client drops the bar on the hit, sends no
       follow-up, and you stay with the wing
 - [ ] Use a Wing of Return (Desert) (`$CreateItem 2384`) in NosVille: it says it cannot be used here.
+      An ordinary Wing of Return says the same in the desert (`$Teleport 170 88 60`).
       In the desert (around Mortaz Desert Port) it asks the same question and lands you on the
       desert's place of revival, and the Amulet of Return brings you back from an Act 5 map
 - [ ] After a re-parse, use a Wing of Return in Cylloan (map 228): you stay in Cylloan. Fall on map 2553, off the
