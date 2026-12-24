@@ -15,6 +15,7 @@ using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using System.Linq;
@@ -22,7 +23,9 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.MailService
 {
-    public class NoteService(IMailHub mailHub, IDao<CharacterDto, long> characterDao, IClock clock) : INoteService
+    public class NoteService(IMailHub mailHub, IDao<CharacterDto, long> characterDao, IClock clock,
+            IPenaltyService penaltyService)
+        : INoteService
     {
         public async Task ReadAsync(ClientSession session, MailBoxType box, long id)
         {
@@ -49,7 +52,8 @@ namespace NosCore.GameObject.Services.MailService
 
         public async Task SendAsync(ClientSession session, string? receiverName, string? title, string? text)
         {
-            if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(title))
+            if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(title)
+                || await penaltyService.RefuseMutedSpeakerAsync(session))
             {
                 return;
             }
