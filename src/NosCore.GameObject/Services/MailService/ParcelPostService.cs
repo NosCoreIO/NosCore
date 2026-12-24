@@ -58,7 +58,7 @@ namespace NosCore.GameObject.Services.MailService
             }
 
             var held = new HeldParcel(player.CharacterId, parcel, item.Id, GiftHelper.GenerateMailRequest(clock, player,
-                player.CharacterId, parcel, null, null, null, null, false, null, null).Mail);
+                player.CharacterId, parcel, null, null, null, null, MailSenders.Game, null, null).Mail);
             var session = sessionRegistry.GetSessionByCharacterId(player.CharacterId);
             Exception? failure = null;
             try

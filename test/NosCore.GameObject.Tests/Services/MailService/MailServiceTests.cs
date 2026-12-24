@@ -182,7 +182,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
 
             Assert.IsTrue(opened.MailDto.IsOpened);
             Assert.AreEqual(4, opened.MailId);
-            Assert.AreEqual("NOSMALL", opened.SenderName);
+            Assert.AreEqual(mail.Title, opened.SenderName);
             Assert.IsTrue((await World.MailDao.FirstOrDefaultAsync(m => m.MailId == mail.MailId)).NotNull().IsOpened);
             ParcelRegistry.Verify(s => s.UpdateMail(ReceiverId, false, 4, It.Is<MailData>(m => m.MailDto.IsOpened)), Times.Once);
         }

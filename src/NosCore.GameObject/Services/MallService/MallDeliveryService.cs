@@ -37,7 +37,7 @@ namespace NosCore.GameObject.Services.MallService
                 }
 
                 if (!await mailHub.SendMailAsync(GiftHelper.GenerateMailRequest(clock, player, characterId, null,
-                        delivery.VNum, delivery.Amount, 0, 0, true, null, null)))
+                        delivery.VNum, delivery.Amount, 0, 0, MailSenders.NosMall, null, null)))
                 {
                     delivery.DeliveredAt = null;
                     _ = await mallDeliveryDao.TryInsertOrUpdateAsync(delivery);

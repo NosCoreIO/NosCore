@@ -103,7 +103,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
         }
 
         private static MailDto Gift(long? senderId = SenderId, long receiverId = ReceiverId) =>
-            new() { SenderId = senderId, ReceiverId = receiverId, Title = "gift" };
+            new() { SenderId = senderId, ReceiverId = receiverId, Title = senderId == null ? MailSenders.NosMall : "gift" };
 
         [TestMethod]
         public async Task AGiftToAnUnknownCharacterIsNotSent()
@@ -171,7 +171,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
 
             Assert.AreEqual(1, _savedMails.Count);
             _parcelRegistry.Verify(s => s.TryAddMail(ReceiverId, false,
-                It.Is<MailData>(m => m.SenderName == "NOSMALL" && m.ReceiverName == "Receiver")), Times.Once);
+                It.Is<MailData>(m => m.SenderName == MailSenders.NosMall && m.ReceiverName == "Receiver")), Times.Once);
         }
 
         [TestMethod]

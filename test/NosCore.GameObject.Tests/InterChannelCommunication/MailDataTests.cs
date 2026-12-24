@@ -69,5 +69,24 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 Equipment = new InEquipmentSubPacket()
             }, mail.GeneratePostMessage(MailBoxType.Sent).PostSubPacket.NotNull());
         }
+
+        [TestMethod]
+        public void AParcelInTheSentBoxNamesWhoItWasSentTo()
+        {
+            Assert.AreEqual("receiver", Listed(MailBoxType.Sent).Title);
+        }
+
+        [TestMethod]
+        public void AReceivedParcelNamesWhoSentIt()
+        {
+            Assert.AreEqual("writer", Listed(MailBoxType.Received).Title);
+        }
+
+        private static ParcelAttachmentSubPacket Listed(MailBoxType box) =>
+            ((ParcelPacket)new MailData
+            {
+                SenderName = "writer", ReceiverName = "receiver", ItemInstance = new ItemInstanceDto { ItemVNum = 1012, Amount = 5 },
+                MailDto = new MailDto { Title = "writer", IsSenderCopy = box == MailBoxType.Sent }
+            }.GeneratePost(box)).ParcelAttachment.NotNull();
     }
 }
