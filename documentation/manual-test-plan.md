@@ -6970,7 +6970,7 @@ dropping their `MaxHp` makes the run quick.
 - [ ] Fail it a third and a fourth time: the same line says 3, then 4, and the offer stays
 - [ ] Take blows from the same kind of monster in a normal run, then in Loser Mode with the same gear and
       no other buffs: in Loser Mode each blow does about 70% of what it did (one of 7 or 8 does 4 or 5).
-      The monsters' level and HP and your own damage stay the same
+      The monsters' level and HP and your own damage stay the same, as does the damage of your traps and mines
 - [ ] Not verifiable yet: whether a Loser Mode clear pays family experience (NosCore pays none), and what it
       gives for a time-space already cleared (NosCore gives nothing, as the special item comes once)
 - [ ] Log out inside a room and log back in: you appear on the open-world map you entered

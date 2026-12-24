@@ -185,7 +185,7 @@ public sealed class HitQueue(
             damage = damage with { Damage = (int)((long)damage.Damage * request.Skill.DamagePercent / 100) };
         }
 
-        if (request.Origin is MonsterComponentBundle && request.Skill.FixedDamage == null && damage.Damage > 0
+        if (request.Origin is MonsterComponentBundle && !request.Origin.FightsForPlayers() && request.Skill.FixedDamage == null && damage.Damage > 0
             && target.MapInstance.MonsterDamagePercent is not 100 and var kept)
         {
             damage = damage with { Damage = Math.Max(1, damage.Damage * kept / 100) };
