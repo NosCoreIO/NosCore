@@ -5289,6 +5289,8 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
 - [ ] Run the parser again first, so the dialog buttons are stored. Then open the dialog of an NPC that
       offers no score quest (a shopkeeper next to you) and send `n_run 3002 0` naming that NPC, and
       `n_run 201` naming it too: no quest is handed out, and the world log shows nothing at error level.
+- [ ] In the same way, `n_run 17 0` and `n_run 16 1` naming an NPC whose own pages hold neither line do
+      nothing, also when its dialog has an "End Dialogue" button.
 - [ ] Open Raphael's dialog and send `n_run 3006 <id>` with a quest id that none of his buttons names:
       nothing is handed out.
 - [ ] Holding a score quest, clear its time-space (Time-Space Challenge in the quest's dialog, or the
