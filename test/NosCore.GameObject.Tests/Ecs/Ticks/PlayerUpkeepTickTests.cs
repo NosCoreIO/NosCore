@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using NosCore.Data.StaticEntities;
 using NosCore.Data.Enumerations.Buff;
@@ -70,6 +71,23 @@ namespace NosCore.GameObject.Tests.Ecs.Ticks
 
             WasRefreshed(Alice, Times.Once());
             WasRefreshed(Bob, Times.Once());
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoLeftDuringTheTickIsNotRefreshed()
+        {
+            var map = Alice.Character.MapInstance;
+            var (alice, bob) = (Alice.Character, Bob.Character);
+            var refreshed = new List<long>();
+            Cards.Setup(c => c.RefreshAsync(It.IsAny<PlayerComponentBundle>())).Callback((PlayerComponentBundle player) =>
+            {
+                refreshed.Add(player.CharacterId);
+                map.EcsWorld.DestroyEntity((player.CharacterId == alice.CharacterId ? bob : alice).Entity);
+            }).Returns(Task.CompletedTask);
+
+            await TickAsync();
+
+            Assert.HasCount(1, refreshed);
         }
 
         [TestMethod]
