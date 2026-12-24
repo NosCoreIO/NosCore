@@ -165,7 +165,8 @@ namespace NosCore.GameObject.Services.ShopService
                 return;
             }
 
-            // The owner's packets come before the shop, as when the owner closes it.
+            // The owner's turn keeps other buyers and the owner's own packets out until the sale is stored. The map goes
+            // on meanwhile, so a blow may close the shop during the sale, which then still goes through.
             await ownerSession.TryWithPartnerAsync(() => SellAsync(buyer, shop, owner, slot, amount, price));
         }
 
@@ -175,65 +176,61 @@ namespace NosCore.GameObject.Services.ShopService
             IPacket? failure = null;
             var closed = false;
             var stockChanged = false;
-            ShopItem? item;
             SellListSubPacket? soldLine = null;
             List<KeyValuePair<long, IvnPacket>>? changes = null;
-            using (await shop.Lock.AcquireAsync())
+            var item = shop.ShopItems.Values.FirstOrDefault(it => it.Slot == slot);
+            if (shop.IsClosed)
             {
-                item = shop.ShopItems.Values.FirstOrDefault(it => it.Slot == slot);
-                if (shop.IsClosed)
-                {
-                    return;
-                }
+                return;
+            }
 
-                if (item?.ItemInstance == null || amount > item.Amount)
+            if (item?.ItemInstance == null || amount > item.Amount)
+            {
+                stockChanged = true;
+            }
+            else if (price > buyer.Gold)
+            {
+                failure = new SMemoiPacket { Type = SMemoType.FailNpc, Message = Game18NConstString.NotEnoughGold5 };
+            }
+            else if (price + owner.Gold > worldConfiguration.Value.MaxGoldAmount)
+            {
+                failure = new SMemoiPacket { Type = SMemoType.FailPlayer, Message = Game18NConstString.TradeFailedMaxMoney };
+            }
+            else if (!owner.Inventory.TryGetValue(item.ItemInstance.Id, out var live)
+                || live.ItemInstance == null || live.ItemInstance.ItemVNum != item.ItemInstance.ItemVNum
+                || live.ItemInstance.Amount < amount || minilandService.IsInstalled(owner.CharacterId, live))
+            {
+                return;
+            }
+            else
+            {
+                changes = await transferService.TransferAsync(
+                    buyer, new TransferOffer(price, 0, new Dictionary<InventoryItemInstance, short>()),
+                    owner, new TransferOffer(0, 0, new Dictionary<InventoryItemInstance, short> { [live] = amount }));
+                if (changes == null)
                 {
-                    stockChanged = true;
-                }
-                else if (price > buyer.Gold)
-                {
-                    failure = new SMemoiPacket { Type = SMemoType.FailNpc, Message = Game18NConstString.NotEnoughGold5 };
-                }
-                else if (price + owner.Gold > worldConfiguration.Value.MaxGoldAmount)
-                {
-                    failure = new SMemoiPacket { Type = SMemoType.FailPlayer, Message = Game18NConstString.TradeFailedMaxMoney };
-                }
-                else if (!owner.Inventory.TryGetValue(item.ItemInstance.Id, out var live)
-                    || live.ItemInstance == null || live.ItemInstance.ItemVNum != item.ItemInstance.ItemVNum
-                    || live.ItemInstance.Amount < amount || minilandService.IsInstalled(owner.CharacterId, live))
-                {
-                    return;
+                    if (inventoryService.GetFreeSlot(buyer, live.Type) == null)
+                    {
+                        failure = I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace);
+                    }
                 }
                 else
                 {
-                    changes = await transferService.TransferAsync(
-                        buyer, new TransferOffer(price, 0, new Dictionary<InventoryItemInstance, short>()),
-                        owner, new TransferOffer(0, 0, new Dictionary<InventoryItemInstance, short> { [live] = amount }));
-                    if (changes == null)
+                    shop.Sell += price;
+                    item.Amount = (short)((item.Amount ?? 0) - amount);
+                    soldLine = new SellListSubPacket { Slot = item.Slot, Amount = amount, SellAmount = item.Amount ?? 0 };
+                    if (item.Amount <= 0)
                     {
-                        if (inventoryService.GetFreeSlot(buyer, live.Type) == null)
-                        {
-                            failure = I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace);
-                        }
+                        shop.ShopItems.TryRemove(item.Slot, out _);
                     }
-                    else
+
+                    playerActionLog.Record(buyer, PlayerAction.OfItem(PlayerActionType.PlayerShopBought, live.ItemInstance, amount)
+                        with { OtherCharacterId = owner.CharacterId, Gold = price });
+
+                    if (shop.ShopItems.IsEmpty && !shop.IsClosed)
                     {
-                        shop.Sell += price;
-                        item.Amount = (short)((item.Amount ?? 0) - amount);
-                        soldLine = new SellListSubPacket { Slot = item.Slot, Amount = amount, SellAmount = item.Amount ?? 0 };
-                        if (item.Amount <= 0)
-                        {
-                            shop.ShopItems.TryRemove(item.Slot, out _);
-                        }
-
-                        playerActionLog.Record(buyer, PlayerAction.OfItem(PlayerActionType.PlayerShopBought, live.ItemInstance, amount)
-                            with { OtherCharacterId = owner.CharacterId, Gold = price });
-
-                        if (shop.ShopItems.IsEmpty)
-                        {
-                            owner.CloseShop(shop);
-                            closed = true;
-                        }
+                        owner.CloseShop(shop);
+                        closed = true;
                     }
                 }
             }
@@ -262,7 +259,7 @@ namespace NosCore.GameObject.Services.ShopService
             {
                 await owner.SendShopClosedAsync();
             }
-            else
+            else if (!shop.IsClosed)
             {
                 await buyer.SendPacketAsync(owner.GenerateNInv(shop, 1, 0));
             }

@@ -13,6 +13,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SaveService;
 using NosCore.Tests.Shared;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Tests.Services.InventoryService
@@ -60,6 +61,29 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
             Assert.AreEqual((600L, 1), storedWhenBuying);
             Assert.AreEqual((600L, 1), Held);
+        }
+
+        [TestMethod]
+        [Timeout(10_000)]
+        public async Task TheMapGoesOnWhileThePaymentIsStored()
+        {
+            var map = _session.Character.MapInstance.Executor;
+            _saves.Setup(s => s.SaveAsync(_session)).Returns(async () =>
+            {
+                Task otherWork;
+                using (ExecutionContext.SuppressFlow())
+                {
+                    otherWork = Task.Run(() => map.RunAsync(() => Task.CompletedTask));
+                }
+
+                await otherWork;
+                return true;
+            });
+
+            var bought = false;
+            await map.RunHandlerAsync(async () => bought = await PayAsync(() => Task.FromResult(true)));
+
+            Assert.IsTrue(bought);
         }
 
         [TestMethod]

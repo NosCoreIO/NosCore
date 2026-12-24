@@ -18,10 +18,7 @@ public static class PlayerShopExtensions
     {
         if (characterEntity.Shop is { } shop)
         {
-            using (await shop.Lock.AcquireAsync())
-            {
-                characterEntity.CloseShop(shop);
-            }
+            characterEntity.CloseShop(shop);
         }
 
         await SendShopClosedAsync(characterEntity);

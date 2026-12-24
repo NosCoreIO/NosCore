@@ -31,6 +31,7 @@ using SpecLight;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using DbEquipmentOption = NosCore.Database.Entities.EquipmentOption;
 
@@ -115,6 +116,32 @@ namespace NosCore.GameObject.Tests.Services.TransferService
                 .And(BothAreStoredInOneSave)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        [Timeout(10_000)]
+        public async Task TheMapGoesOnWhileATransferIsStored()
+        {
+            await new Spec("Others on the map are served while the two characters of a transfer are being stored")
+                .GivenAsync(FirstOffersGoldAndPartOfAStack)
+                .And(TheSaveEndsOnlyAfterOtherWorkOnTheMap)
+                .WhenAsync(TransferringFromAPacket)
+                .Then(TheTransferSucceeds)
+                .ExecuteAsync();
+        }
+
+        private void TheSaveEndsOnlyAfterOtherWorkOnTheMap() => WhenSaving().Returns(async () =>
+        {
+            Task otherWork;
+            using (ExecutionContext.SuppressFlow())
+            {
+                otherWork = Task.Run(() => _first.Character.MapInstance.Executor.RunAsync(() => Task.CompletedTask));
+            }
+
+            await otherWork;
+            return true;
+        });
+
+        private Task TransferringFromAPacket() => _first.Character.MapInstance.Executor.RunHandlerAsync(Transferring);
 
         [TestMethod]
         public async Task AFailedWriteLeavesBothCharactersUnchanged()
