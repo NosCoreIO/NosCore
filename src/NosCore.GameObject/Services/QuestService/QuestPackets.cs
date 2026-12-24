@@ -31,7 +31,7 @@ public static class QuestPackets
 
     public static IEnumerable<SqstPacket> GenerateCompletedQuests(this PlayerComponentBundle visualEntity, IEnumerable<QuestDto> quests,
         NodaTime.Instant now) =>
-        Enumerable.Range(0, SqstPacket.BlockOf(quests.Select(q => (int)q.QuestId).DefaultIfEmpty().Max()) + 1)
+        Enumerable.Range(0, Math.Max(SqstPacket.BlocksAtGameStart, SqstPacket.BlockOf(quests.Select(q => (int)q.QuestId).DefaultIfEmpty().Max()) + 1))
             .Select(block => visualEntity.GenerateCompletedQuests((byte)block, now));
 
     // A group is the NPC's vnum, its map and the chapter's level, which the client's "search for new
