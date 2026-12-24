@@ -517,6 +517,18 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task QuestParser_KeepsThePlaceOfEachPrize()
+        {
+            CreateTestFile(CreateQuestData(questId: 7).Replace("PRIZE\t-1\t-1\t-1\t-1", "PRIZE\t6\t4\t-1\t-1"));
+            _questRewardDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<QuestRewardDto> { new() { QuestRewardId = 4 }, new() { QuestRewardId = 6 } });
+
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, _characterQuestObjectiveDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestsAsync(_tempFolder);
+
+            CollectionAssert.AreEqual(new[] { (6, 0), (4, 1) }, _savedQuestRewards.Select(r => ((int)r.QuestRewardId, (int)r.Position)).ToArray());
+        }
+
+        [TestMethod]
         public async Task AChangedObjectiveAndPrizeReplaceTheStoredOnes()
         {
             CreateTestFile(CreateQuestData(questId: 7).Replace("DATA\t-1\t-1\t-1\t-1", "DATA\t25\t5\t5\t-1\nDATA\t26\t8\t8\t-1")

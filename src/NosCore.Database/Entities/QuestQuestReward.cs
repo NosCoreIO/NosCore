@@ -28,5 +28,8 @@ namespace NosCore.Database.Entities
 
         [Required]
         public virtual Quest Quest { get; set; }
+
+        // The prize's place on the quest's PRIZE line, which is its place in the reward window.
+        public byte Position { get; set; }
     }
 }

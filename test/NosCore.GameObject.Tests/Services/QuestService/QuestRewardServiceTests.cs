@@ -78,7 +78,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         {
             reward.QuestRewardId = (short)(Rewards.Count + 1);
             Rewards.Add(reward);
-            Links.Add(new QuestQuestRewardDto { Id = System.Guid.NewGuid(), QuestId = QuestId, QuestRewardId = reward.QuestRewardId });
+            Links.Add(new QuestQuestRewardDto { Id = System.Guid.NewGuid(), QuestId = QuestId, QuestRewardId = reward.QuestRewardId, Position = (byte)Links.Count });
         }
 
         private void ThereIsRoom(bool room) =>
@@ -146,6 +146,18 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 Reward4Type = QuestRewardType.LevelAndJobLevel,
                 QuestId = QuestId,
             }, Window);
+        }
+
+        [TestMethod]
+        public async Task TheWindowKeepsTheQuestsOrderWhateverOrderTheRowsAreReadIn()
+        {
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.Reputation, Amount = 50 });
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.Gold, Amount = 100 });
+            Links.Reverse();
+
+            await GiveAsync();
+
+            Assert.AreEqual((QuestRewardType.Reputation, QuestRewardType.Gold), (Window.Reward1Type, Window.Reward2Type));
         }
 
         [TestMethod]

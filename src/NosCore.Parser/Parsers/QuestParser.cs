@@ -279,6 +279,7 @@ namespace NosCore.Parser.Parsers
                     Id = Guid.NewGuid(),
                     QuestId = questId,
                     QuestRewardId = prize,
+                    Position = (byte)currentRewards.Count,
                 });
             }
 
