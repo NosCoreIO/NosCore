@@ -49,6 +49,7 @@ public class TimeSpace628 : TimeSpaceScript
                 .OpenDoor(secondFightOut, secondFightBack)
                 .Say(Game18NConstString.QuickMissionComplete));
 
+        leverRoom.ClearedAfter(1, 153);
         leverRoom.Lever(new(18, 12))
             .OnUse(r => r
                 .Spawn(Monster(146).At(15, 16).Bonus(), Monster(146).At(8, 8).Bonus())
@@ -58,6 +59,7 @@ public class TimeSpace628 : TimeSpaceScript
                 Monster(146).At(8, 16),
                 Monster(146).At(14, 8).Bonus()));
         leverRoom.OnCleared(r => r
+            .Dismiss()
             .OpenDoor(leverRoomBack, junctionWest)
             .Say(Game18NConstString.QuickMissionComplete));
 

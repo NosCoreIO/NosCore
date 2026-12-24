@@ -7120,6 +7120,10 @@ dropping their `MaxHp` makes the run quick.
       times in all. The last two attacks bring one miner each and none comes after four minutes
 - [ ] Time-space 15, ninth floor: the boss comes on the fourth kill; as it falls the other miners leave
       and both doors open
+- [ ] Time-space 5, the last two rooms: kill the boss while another monster still stands. The others leave
+      and the room is cleared
+- [ ] Time-space 16, any lever room: kill the strongest monster first. The others leave a moment later, but the
+      door stays shut until the lever is pulled
 - [ ] Inside a run, the client's exit button (`rxit`) sends you back beside the stone, and a
       run you were alone in is gone (entering again starts a new one)
 - [ ] An `escape` sent inside a run does the same as `rxit`: the player is back beside the

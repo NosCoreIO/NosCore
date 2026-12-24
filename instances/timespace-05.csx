@@ -44,14 +44,17 @@ public class TimeSpace5 : TimeSpaceScript
         room4.Spawn(Npc(336).At(9, 14));
         room4.OnEnter(r => r.Dialog(6021));
 
+        room5.ClearedAfter(1, 270);
         room5.Spawn(Monster(55).At(13, 21), Monster(270).At(17, 16).FallsAt(50).Bonus());
         room5.OnKills(1, r => r.Spawn(Monster(55).At(13, 16), Monster(55).At(18, 20)));
         room5.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_BOSS_APPROACHING))
             .OnCleared(r => r
+                .Dismiss()
                 .OpenDoor(room5ToRoom6)
                 .AddTime(TimeSpan.FromSeconds(60))
                 .Dialog(6023));
 
+        room6.ClearedAfter(1, 270);
         room6.Spawn(Npc(320).At(10, 9), Npc(320).At(9, 17), Npc(320).At(7, 12));
         room6.OnEnter(r => r.Dialog(6024))
             .OnDialogClosed(6024, r => r
@@ -61,6 +64,7 @@ public class TimeSpace5 : TimeSpaceScript
                     Monster(270).At(17, 14).Bonus())
                 .Objective(LanguageKey.TIMESPACE_GOAL_BOSS_APPEARED))
             .OnCleared(r => r
+                .Dismiss()
                 .OpenDoor(room6Exit)
                 .AddTime(TimeSpan.FromSeconds(30))
                 .Dialog(6025));

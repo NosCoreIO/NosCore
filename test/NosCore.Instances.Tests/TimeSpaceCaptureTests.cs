@@ -773,6 +773,36 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        [DataRow("timespace-05", (short)4104, (byte)4, (byte)11, (short)270)]
+        [DataRow("timespace-05", (short)4105, (byte)5, (byte)11, (short)270)]
+        [DataRow("timespace-628", (short)4416, (byte)4, (byte)10, (short)153)]
+        public async Task TheFallOfItsBossClearsTheRoomAndSendsTheOthersAway(string name, short map, byte x, byte y, short boss)
+        {
+            await LoadAsync(name);
+            var room = Room(map, x, y);
+            CollectionAssert.Contains(_run.Calls, $"monsterLocker({room},1,{boss})");
+            var before = _run.Calls.Count;
+
+            _script.OnRoomCleared(_run, room);
+
+            Assert.AreEqual($"dismiss({room})", CallsSince(before)[0]);
+        }
+
+        [TestMethod]
+        public async Task TheMonsterArmyCommandersFallSendsTheOthersAwayButOpensNoDoor()
+        {
+            await LoadAsync("timespace-16");
+            var fifthLever = Room(4212, 3, 10);
+            var before = _run.Calls.Count;
+
+            Fall(271, 14, 22);
+            Assert.AreEqual(before, _run.Calls.Count);
+            RunTimers();
+
+            CollectionAssert.AreEqual(new[] { $"dismiss({fifthLever})" }, CallsSince(before));
+        }
+
+        [TestMethod]
         public async Task TheMineIsAttackedNineTimes()
         {
             await LoadAsync("timespace-14");
