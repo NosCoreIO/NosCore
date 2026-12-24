@@ -101,7 +101,8 @@ namespace NosCore.Parser.Tests
             int? startDialogId = null,
             int? endDialogId = null,
             short? nextQuestId = null,
-            string interim = "0\t0")
+            string interim = "0\t0",
+            string data = "-1\t-1\t-1\t-1")
         {
             return $"BEGIN\r\n" +
                    $"VNUM\t{questId}\t{questType}\t{(autoFinish ? "1" : "0")}\t{questLineId}\t{requiredQuestId?.ToString() ?? "-1"}\t{(isSecondary ? "1" : "-1")}\r\n" +
@@ -110,7 +111,7 @@ namespace NosCore.Parser.Tests
                    $"DESC\t{desc}\r\n" +
                    $"TALK\t{startDialogId?.ToString() ?? "-1"}\t{endDialogId?.ToString() ?? "-1"}\t{interim}\r\n" +
                    $"TARGET\t{targetX?.ToString() ?? "-1"}\t{targetY?.ToString() ?? "-1"}\t{targetMap?.ToString() ?? "-1"}\r\n" +
-                   $"DATA\t-1\t-1\t-1\t-1\r\n" +
+                   $"DATA\t{data}\r\n" +
                    $"PRIZE\t-1\t-1\t-1\t-1\r\n" +
                    $"LINK\t{nextQuestId?.ToString() ?? "-1"}\r\n" +
                    "END";
@@ -310,6 +311,22 @@ namespace NosCore.Parser.Tests
 
             Assert.AreEqual(NrunRunnerType.GetQuestGingsengDagger, _savedQuests.Single().OfferedBy);
             Assert.IsNull(_savedQuests.Single().OfferOption);
+        }
+
+        [TestMethod]
+        [DataRow((short)2014, 300)]
+        [DataRow((short)1736, null)]
+        public async Task QuestParser_ASpecialCollectQuestWithAKnownChanceCarriesIt(short questId, int? chance)
+        {
+            var objectives = new List<QuestObjectiveDto>();
+            _questObjectiveDaoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<QuestObjectiveDto>>()))
+                .Callback<IEnumerable<QuestObjectiveDto>>(objectives.AddRange).ReturnsAsync(true);
+            CreateTestFile(CreateQuestData(questId: questId, questType: 2, data: "1113\t100\t100\t-1"));
+
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, _characterQuestObjectiveDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestsAsync(_tempFolder);
+
+            Assert.AreEqual(chance, objectives.Single().FourthData);
         }
 
         [TestMethod]

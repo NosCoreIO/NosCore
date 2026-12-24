@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NosCore.Data.StaticEntities;
@@ -22,6 +23,9 @@ public sealed class QuestDropService(IRandomProvider random) : IQuestDropService
     // two quests hunted by a party of two on the open map; whether it differs inside a raid is unknown.
     private const int RaidChance = 100;
 
+    // The quest only says "monsters of the same level"; that this means nine levels either way is not confirmed.
+    private const int SameLevelRange = 9;
+
     public IReadOnlyList<(short VNum, PlayerComponentBundle Collector)> RollDrops(IReadOnlyList<PlayerComponentBundle> collectors,
         NpcMonsterDto mob, int dropRate, short? timeSpaceId)
     {
@@ -31,7 +35,7 @@ public sealed class QuestDropService(IRandomProvider random) : IQuestDropService
             foreach (var quest in OpenCollectQuests(character))
             {
                 var type = quest.Quest.QuestType;
-                foreach (var objective in quest.Quest.QuestObjectives.Where(o => DropsFrom(type, o, mob, timeSpaceId)))
+                foreach (var objective in quest.Quest.QuestObjectives.Where(o => DropsFrom(type, o, mob, character.Level, timeSpaceId)))
                 {
                     // An item goes on falling once its own count is full, until the whole quest is done.
                     if (objective.ItemVNum(type) is not { } vNum
@@ -49,18 +53,21 @@ public sealed class QuestDropService(IRandomProvider random) : IQuestDropService
     }
 
     public bool ReplacesLoot(IEnumerable<PlayerComponentBundle> collectors, NpcMonsterDto mob, short vNum) =>
-        collectors.SelectMany(OpenCollectQuests).Any(quest => quest.Quest.QuestType != QuestType.CollectInTs
+        collectors.SelectMany(OpenCollectQuests).Any(quest => quest.Quest.QuestType is not (QuestType.CollectInTs or QuestType.SpecialCollect)
             && quest.Quest.QuestObjectives.Any(o => o.FirstData == mob.NpcMonsterVNum && o.ItemVNum(quest.Quest.QuestType) == vNum));
 
     private static IEnumerable<CharacterQuest> OpenCollectQuests(PlayerComponentBundle character) =>
         character.Quests.Values.Where(q => q.ObjectivesCompletedOn is null && q.CompletedOn is null
-            && q.Quest.QuestType is QuestType.Collect or QuestType.CollectInRaid or QuestType.CollectInTs);
+            && q.Quest.QuestType is QuestType.Collect or QuestType.CollectInRaid or QuestType.CollectInTs or QuestType.SpecialCollect);
 
-    // A time-space collect quest names the time-space rather than a monster: any monster in it may drop the item.
-    private static bool DropsFrom(QuestType type, QuestObjectiveDto objective, NpcMonsterDto mob, short? timeSpaceId) =>
-        type == QuestType.CollectInTs
-            ? timeSpaceId is { } id && objective.FirstData == id
-            : objective.FirstData == mob.NpcMonsterVNum;
+    // A time-space collect quest names the time-space rather than a monster, and a special one only the item: any
+    // monster of the time-space, or of the player's level, may drop it.
+    private static bool DropsFrom(QuestType type, QuestObjectiveDto objective, NpcMonsterDto mob, byte level, short? timeSpaceId) => type switch
+    {
+        QuestType.CollectInTs => timeSpaceId is { } id && objective.FirstData == id,
+        QuestType.SpecialCollect => objective.FallsForTheQuest(type) && Math.Abs(mob.Level - level) <= SameLevelRange,
+        _ => objective.FirstData == mob.NpcMonsterVNum,
+    };
 
     private bool Rolls(QuestType type, QuestObjectiveDto objective, int dropRate) =>
         random.Next(0, ChanceScale) < (type == QuestType.CollectInRaid ? RaidChance : objective.FourthData ?? 0) * dropRate;

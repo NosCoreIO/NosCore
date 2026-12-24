@@ -8904,6 +8904,9 @@ Give yourself the quest through its script, or by walking the quest line that le
       the quest given up is back. With the whole line done, the button hands out nothing
 - [ ] Create a martial artist and enter the game: the quest window holds "Mastering Martial Arts" and the story
       starts at the Glacernon chapter, not at the beginner tutorial. Any other new character starts at the tutorial
+- [ ] **Special collect (2)**: hold quest 2014 "Collect Lilies!" and kill monsters within nine levels of yours:
+      about three in ten drop a Lily of Purity marked "Quest Item". Picking one up raises the counter by one
+      and nothing goes in the bag. A monster far below your level drops none
 
 ## Miniland minigames
 

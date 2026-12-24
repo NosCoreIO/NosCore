@@ -38,6 +38,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         private TestWorld World;
         private const short PickedItem = 1012;
         private const short CollectQuestItem = 1258;
+        private const short LilyOfPurity = 1113;
 
         private ClientSession _session;
         private Mock<IGameEventDispatcher> _gameEvents;
@@ -76,6 +77,19 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
                 .And(TheCharacterShouldCarry_Of_, 0, CollectQuestItem)
                 .And(TheDropShouldBeGone)
                 .And(NoReceivedItemsShouldBeRaised)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASpecialCollectQuestsMapItemGoesToTheQuest()
+        {
+            await new Spec("A Lily of Purity, a map item, is counted for the quest and leaves the ground")
+                .Given(AQuestDropOf_, LilyOfPurity)
+                .And(AnOpenQuestCollects_, LilyOfPurity)
+                .WhenAsync(PickingItUp)
+                .Then(TheQuestShouldCount_, LilyOfPurity)
+                .And(TheCharacterShouldCarry_Of_, 0, LilyOfPurity)
+                .And(TheDropShouldBeGone)
                 .ExecuteAsync();
         }
 
