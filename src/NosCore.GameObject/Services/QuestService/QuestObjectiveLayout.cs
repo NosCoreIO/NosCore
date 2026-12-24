@@ -19,6 +19,11 @@ public static class QuestObjectiveLayout
         _ => objective.FirstData
     };
 
+    // Whether the item falls for the quest's holder alone and goes straight into its counter. A special collect quest
+    // without a drop chance asks for an ordinary item instead, which is carried in the bag.
+    public static bool FallsForTheQuest(this QuestObjectiveDto objective, QuestType type) =>
+        type != QuestType.SpecialCollect || objective.FourthData is not null;
+
     public static int? NpcVNum(this QuestObjectiveDto objective, QuestType type) => type switch
     {
         QuestType.Brings or QuestType.Use => objective.SecondData,

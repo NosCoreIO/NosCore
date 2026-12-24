@@ -286,6 +286,16 @@ namespace NosCore.Parser.Parsers
                 : [];
         }
 
+        // How often, out of 1 000, a monster of the player's level drops a special collect quest's item. The file leaves
+        // the column empty. Quests missing here either ask for an item with a drop of its own or have no known chance.
+        private static readonly Dictionary<short, int> SpecialCollectChances = new()
+        {
+            [2014] = 300,
+        };
+
+        private static int? SpecialCollectChance(Dictionary<string, string[][]> chunk) =>
+            SpecialCollectChances.TryGetValue(Convert.ToInt16(chunk["VNUM"][0][1]), out var chance) ? chance : null;
+
         private List<QuestObjectiveDto> ImportQuestObjectives(Dictionary<string, string[][]> chunk)
         {
             var objectivsDtos = new List<QuestObjectiveDto>();
@@ -299,7 +309,7 @@ namespace NosCore.Parser.Parsers
                         FirstData = Convert.ToInt32(line[1]),
                         SecondData = line[2] == "-1" ? (int?)null : Convert.ToInt32(line[2]),
                         ThirdData = line[3] == "-1" ? (int?)null : Convert.ToInt32(line[3]),
-                        FourthData = line[4] == "-1" ? (int?)null : Convert.ToInt32(line[4]),
+                        FourthData = line[4] == "-1" ? SpecialCollectChance(chunk) : Convert.ToInt32(line[4]),
                         Position = (byte)objectivsDtos.Count,
                         QuestObjectiveId = Guid.NewGuid()
                     });

@@ -40,6 +40,7 @@ namespace NosCore.QuestCheck.Tests
         [DataRow(QuestType.Brings, 1012, 25, Missing.Npc, 25)]
         [DataRow(QuestType.Brings, 1013, 333, Missing.Item, 1013)]
         [DataRow(QuestType.Needed, 333, 1013, Missing.Item, 1013)]
+        [DataRow(QuestType.SpecialCollect, 1013, 1, Missing.Item, 1013)]
         [DataRow(QuestType.Product, 1012, 1, Missing.Recipe, 1012)]
         [DataRow(QuestType.TimesSpace, 2, null, Missing.TimeSpace, 2)]
         [DataRow(QuestType.WinRaid, 9, 1, Missing.Raid, 9)]
@@ -47,6 +48,14 @@ namespace NosCore.QuestCheck.Tests
         public void WhatAQuestLacksIsNamed(QuestType type, int first, int? second, Missing kind, int vNum)
         {
             Assert.AreEqual(new Blocker(kind, vNum), Rules.BlockersOf(Quest(1, type, first, second)).Single());
+        }
+
+        [TestMethod]
+        public void ASpecialCollectQuestWithADropChanceNeedsNoOtherSource()
+        {
+            var objective = new QuestObjectiveDto { FirstData = 1013, FourthData = 300 };
+
+            Assert.AreEqual(0, Rules.BlockersOf(new CheckedQuest(1, "Quest 1", QuestType.SpecialCollect, 1, [], [objective])).Count);
         }
 
         [TestMethod]

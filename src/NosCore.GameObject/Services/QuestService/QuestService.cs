@@ -99,7 +99,7 @@ namespace NosCore.GameObject.Services.QuestService
             character.Quests.Values
                 .Where(q => q.ObjectivesCompletedOn is null && q.CompletedOn is null && source.Feeds(q.Quest.QuestType))
                 .SelectMany(q => q.Quest.QuestObjectives
-                    .Where(o => o.ItemVNum(q.Quest.QuestType) == vNum
+                    .Where(o => o.ItemVNum(q.Quest.QuestType) == vNum && o.FallsForTheQuest(q.Quest.QuestType)
                         && (fromVNum is null || o.FirstData == fromVNum)
                         && q.ObjectiveProgress.GetValueOrDefault(o.QuestObjectiveId) < q.RequiredAmount(o))
                     .Select(o => (q, o)));

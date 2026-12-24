@@ -45,7 +45,7 @@ public sealed class QuestRules(QuestWorld world)
                 return Lacking(Missing.Monster, objective.FirstData, world.Creatures)
                     .Concat(Lacking(Missing.Item, objective.ItemVNum(type), world.Items));
             case QuestType.SpecialCollect:
-                return Lacking(Missing.Item, objective.ItemVNum(type), world.Items);
+                return objective.FallsForTheQuest(type) ? [] : Lacking(Missing.Item, objective.ItemVNum(type), world.Items);
             case QuestType.Product:
                 return Lacking(Missing.Recipe, objective.ItemVNum(type), world.ProducedItems);
             case QuestType.TimesSpace or QuestType.TsPoint or QuestType.CollectInTs:

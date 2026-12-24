@@ -11,7 +11,8 @@ namespace NosCore.GameObject.Services.QuestService;
 // Where a quest item comes from when it goes straight into a quest's counter instead of the bag.
 public enum QuestItemSource
 {
-    // Picked up from the ground: a collect quest's drop, in the open (type 17) or in a time-space (type 13).
+    // Picked up from the ground: a collect quest's drop, in the open (type 17) or in a time-space (type 13), or from
+    // monsters of the player's level (type 2).
     Pickup,
 
     // Harvested from a map object (type 20).
@@ -25,7 +26,7 @@ public static class QuestItemSources
 {
     public static bool Feeds(this QuestItemSource source, QuestType type) => source switch
     {
-        QuestItemSource.Pickup => type is QuestType.Collect or QuestType.CollectInTs,
+        QuestItemSource.Pickup => type is QuestType.Collect or QuestType.CollectInTs or QuestType.SpecialCollect,
         QuestItemSource.Harvest => type == QuestType.CollectMapEntity,
         QuestItemSource.Production => type == QuestType.Product,
         _ => false,

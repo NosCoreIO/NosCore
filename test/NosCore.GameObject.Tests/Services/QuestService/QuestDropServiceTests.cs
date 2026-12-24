@@ -184,6 +184,36 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        [DataRow(14, 1)]
+        [DataRow(15, 0)]
+        public void MonstersOfThePlayersLevelDropASpecialCollectQuestsItem(int playerLevel, int dropped)
+        {
+            Session.Character.Level = (byte)playerLevel;
+            SpecialCollect(chance: 1000);
+
+            Assert.AreEqual(dropped, Roll().Count(vNum => vNum == QuestItem));
+        }
+
+        [TestMethod]
+        public void ASpecialCollectQuestWithoutAChanceDropsNothing()
+        {
+            Session.Character.Level = Monster.Level;
+            SpecialCollect(chance: null);
+
+            Assert.AreEqual(0, Roll().Count);
+        }
+
+        private void SpecialCollect(int? chance) => Session.Character.Quests.TryAdd(Guid.NewGuid(), new CharacterQuest
+        {
+            QuestId = 2014,
+            Quest = new Quest
+            {
+                QuestId = 2014, QuestType = QuestType.SpecialCollect,
+                QuestObjectives = [new QuestObjectiveDto { QuestObjectiveId = Guid.NewGuid(), QuestId = 2014, FirstData = QuestItem, SecondData = 100, ThirdData = 100, FourthData = chance }],
+            },
+        });
+
+        [TestMethod]
         [DataRow(QuestType.Collect)]
         [DataRow(QuestType.CollectInRaid)]
         public async Task EachPartyMemberCollectingAnItemRollsForOne(QuestType type)
