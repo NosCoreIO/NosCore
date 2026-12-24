@@ -25,7 +25,7 @@ public sealed class DamageFormula(IRandomProvider random, IMonsterLevelDamageSer
         new WeaponAndDefence(),
         new PvpShellDodge(random),
         new IgnoredDefence(random),
-        new Dodge(random, dodgeChance),
+        new Dodge(random, dodgeChance, monsterMissChance),
         new CriticalRoll(random),
         new PlayerAttackRoll(random),
         new WeaponUpgradeLead(upgradeBonus),
