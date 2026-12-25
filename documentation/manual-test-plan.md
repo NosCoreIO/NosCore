@@ -2034,7 +2034,7 @@ tenths of a second for a player and fifths for everyone else, and the blow lands
       attack: the weapon's upgrade and the skill's own attack count too
 
 - [ ] Hit an Eggy (383, "the damage causes HP to decrease by 25%") with any attack: each hit
-      takes a quarter of its HP bar and the fourth one kills it, however strong the attacker is
+      takes 25 of its 156 HP and the seventh one kills it, however strong the attacker is
 
 ### Refused casts
 

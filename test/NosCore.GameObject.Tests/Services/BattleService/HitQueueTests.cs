@@ -458,19 +458,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             raidDamage.Verify(r => r.Landed(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<int>()), Times.Never);
         }
 
+        // The share is counted in whole hundredths of the maximum: 25 % of 156 HP is 25 hundredths of 1 HP.
         [TestMethod]
-        public async Task EveryHitOnAMonsterThatLosesAFixedShareTakesThatShareOfItsMaximumHp()
+        [DataRow(400, 25, 100)]
+        [DataRow(156, 25, 25)]
+        [DataRow(32715, 3, 981)]
+        [DataRow(80, 25, 1)]
+        public async Task EveryHitOnAMonsterThatLosesAFixedShareTakesThatShareOfItsMaximumHp(int maxHp, int percent, int expected)
         {
-            var target = Fighter(400, maxHp: 400);
+            var target = Fighter(maxHp, maxHp: maxHp);
             var attacker = Fighter();
             var stats = new Mock<IBattleStatsProvider>();
-            stats.Setup(s => s.GetStats(target)).Returns(new CombatStats { MaxHpPercentPerHit = 25 });
+            stats.Setup(s => s.GetStats(target)).Returns(new CombatStats { MaxHpPercentPerHit = percent });
             var queue = QueueDealing(9999, statsProvider: stats.Object);
 
             var outcome = await queue.EnqueueAsync(Request(attacker, target));
 
-            Assert.AreEqual(100, outcome.Damage);
-            Assert.AreEqual(300, target.Hp);
+            Assert.AreEqual(expected, outcome.Damage);
+            Assert.AreEqual(maxHp - expected, target.Hp);
         }
 
         // 3 000 HP over 28 hits is 107 a hit, for a critical and for the weakest blow alike.
