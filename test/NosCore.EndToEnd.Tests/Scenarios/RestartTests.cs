@@ -309,22 +309,27 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             return await context.Set<Family>().Where(f => f.FamilyId == family.FamilyId).Select(f => f.FamilyExperience).SingleAsync();
         }
 
+        private static Task SearchIsAnsweredWithinAsync(TestClient client, TimeSpan limit) =>
+            IsAnsweredWithinAsync<RcbListPacket>(client, new CBListPacket { ItemVNumFilter = [] }, _ => true, limit, "the bazaar's answer");
+
         // The master may list a channel that gave up on its answer, and that channel refuses until it asks again.
-        private static async Task SearchIsAnsweredWithinAsync(TestClient client, TimeSpan limit)
+        private static async Task IsAnsweredWithinAsync<T>(TestClient client, IPacket question, Func<T, bool> answers, TimeSpan limit,
+            string description) where T : IPacket
         {
             var waited = Stopwatch.StartNew();
             while (true)
             {
                 var asked = client.Mark();
-                await client.SendAsync(new CBListPacket { ItemVNumFilter = [] });
+                await client.SendAsync(question);
                 var answer = await client.ExpectSinceAsync<IPacket>(asked,
-                    p => p is RcbListPacket or MsgiPacket { Message: Game18NConstString.SorryThisIsCurrentlyUnavailable }, "the bazaar's answer");
-                if (answer is RcbListPacket)
+                    p => (p is T given && answers(given)) || p is MsgiPacket { Message: Game18NConstString.SorryThisIsCurrentlyUnavailable },
+                    description);
+                if (answer is T)
                 {
                     return;
                 }
 
-                Assert.IsTrue(waited.Elapsed < limit, "the bazaar works again once the master is back");
+                Assert.IsTrue(waited.Elapsed < limit, $"{description} comes again once the master is back");
                 await Task.Delay(500);
             }
         }
@@ -379,11 +384,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.AreEqual("Third", left.Single().Title, "the note the player picked is the one deleted");
         }
 
-        private static async Task DeleteNoteAsync(TestClient client, short number)
-        {
-            await client.SendAsync(new PstClientPacket { ActionType = PostActionType.Delete, Type = MailBoxType.Received, Id = number });
-            await client.ExpectAsync<PostPacket>(s => s.Type == PostPacketType.Deleted && s.Id == number, "the note leaving the list");
-        }
+        private static Task DeleteNoteAsync(TestClient client, short number) =>
+            IsAnsweredWithinAsync<PostPacket>(client,
+                new PstClientPacket { ActionType = PostActionType.Delete, Type = MailBoxType.Received, Id = number },
+                p => p.Type == PostPacketType.Deleted && p.Id == number, ComingBack, "the note leaving the list");
 
         [TestMethod]
         public async Task AnAccountOnlineBeforeTheMasterRestartedStillHasOneSession()
