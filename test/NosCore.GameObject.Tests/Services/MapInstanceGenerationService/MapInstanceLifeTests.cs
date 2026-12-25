@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -293,6 +294,34 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
                 map.LastPackets.OfType<DiePacket>().Single());
             PacketAssert.AreEqual(new OutPacket { VisualType = VisualType.Npc, VisualId = visualId },
                 map.LastPackets.OfType<OutPacket>().Single());
+            await map.DisposeAsync();
+        }
+
+        [TestMethod]
+        public async Task AnEmptyMapStepsRarelyUntilSomebodyArrives()
+        {
+            TimerCallback? step = null;
+            object? state = null;
+            var changes = Channel.CreateUnbounded<TimeSpan>();
+            var timer = new Mock<ITimer>();
+            timer.Setup(t => t.Change(It.IsAny<TimeSpan>(), It.IsAny<TimeSpan>()))
+                .Callback((TimeSpan due, TimeSpan _) => changes.Writer.TryWrite(due)).Returns(true);
+            var time = new Mock<TimeProvider>();
+            time.Setup(t => t.CreateTimer(It.IsAny<TimerCallback>(), It.IsAny<object?>(), MapLifeLoop.TickLength, MapLifeLoop.TickLength))
+                .Callback((TimerCallback callback, object? given, TimeSpan _, TimeSpan _) => (step, state) = (callback, given))
+                .Returns(timer.Object);
+            using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var map = new MapInstance(new GameObject.Map.Map { MapId = 0, NameI18NKey = "testMap", Data = new byte[] { 2, 0, 2, 0, 0, 0, 0, 0 } },
+                Guid.NewGuid(), false, MapInstanceType.NormalInstance,
+                NullLogger<MapInstance>.Instance, TestLocalizers.Log, World.Clock, World.MapChangeService,
+                World.SessionGroupFactory, World.SessionRegistry, time: time.Object);
+            await map.StartLifeAsync();
+
+            step.NotNull()(state);
+            Assert.AreEqual(MapLifeLoop.SleepingTickLength, await changes.Reader.ReadAsync(patience.Token));
+
+            map.IsSleeping = false;
+            Assert.AreEqual(MapLifeLoop.TickLength, await changes.Reader.ReadAsync(patience.Token));
             await map.DisposeAsync();
         }
 
