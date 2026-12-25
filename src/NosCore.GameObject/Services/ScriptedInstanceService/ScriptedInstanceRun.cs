@@ -160,6 +160,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public EndStateType? EndState { get; private set; }
 
+        // Why the script gave the run up; null when it only failed.
+        public Game18NConstString? FailReason { get; private set; }
+
         internal bool IsOver => _life.IsOver;
 
         private bool HasBegun => _scriptStartedAt != null;
@@ -969,6 +972,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             EndState == EndStateType.Success && _chestsOpened.TryAdd(characterId, 0);
 
         public void Fail() => End(EndStateType.Fail);
+
+        public void Fail(Game18NConstString reason)
+        {
+            FailReason ??= reason;
+            Fail();
+        }
 
         // For a host's hooks only, like StoodUp.
         public void RunOutOfLives() => End(EndStateType.LivesExhausted);

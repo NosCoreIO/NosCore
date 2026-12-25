@@ -328,6 +328,7 @@ namespace NosCore.Instances.Tests
         public void Succeed() => Calls.Add("succeed");
 
         public void Fail() => Calls.Add("fail");
+        public void Fail(Game18NConstString reason) => Calls.Add($"fail({reason})");
     }
 
     [TestClass]
@@ -420,7 +421,7 @@ namespace NosCore.Instances.Tests
         public async Task InstantCombatRunsItsFifteenMinutesFromTheFirstWave()
         {
             var script = await LoadAsync("instant-combat");
-            var run = new RecordingRun();
+            var run = new RecordingRun { Players = 3 };
 
             script.OnFirstEnter(run);
             var timeline = new List<string>();
@@ -463,6 +464,23 @@ namespace NosCore.Instances.Tests
                 "894 message(InstantCombatThirtySecondsRemaining)",
                 "924 fail",
             }, timeline);
+        }
+
+        [TestMethod]
+        [DataRow(2, "fail(NotEnoughPlayerToPlay)")]
+        [DataRow(3, "")]
+        public async Task AnInstantCombatIsCalledOffAfterNineSecondsWithTooFewPlayers(int players, string expected)
+        {
+            var script = await LoadAsync("instant-combat");
+            var run = new RecordingRun { Players = players };
+
+            script.OnFirstEnter(run);
+            foreach (var (_, step) in run.Scheduled.Where(s => s.At == TimeSpan.FromSeconds(9)).ToList())
+            {
+                step(run);
+            }
+
+            Assert.AreEqual(expected, string.Join(" ", run.Calls));
         }
 
         [TestMethod]

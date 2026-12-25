@@ -61,16 +61,21 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }
         }
 
-        [TestMethod]
-        public async Task APlayerWhoAcceptsIsTakenToTheArenaWhenTheSignUpCloses()
+        private static async Task AcceptAsync(TestClient client)
         {
-            await using var client = await AskedToJoinAsync("Joiner");
-
             await client.SendAsync(Accept);
             // A session's packets are handled in order, so once the broker answers the acceptance is in.
             var talked = client.Mark();
             await client.SendAsync(TalkToTheBroker);
             await client.ExpectSinceAsync<NpcReqPacket>(talked, p => p.TargetId == WorldData.Broker, "the broker's answer");
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoAcceptsIsTakenToTheArenaWhenTheSignUpCloses()
+        {
+            await using var client = await AskedToJoinAsync("Joiner");
+
+            await AcceptAsync(client);
             var closed = client.Mark();
             await Harness.Stack.AdvanceClockAsync(Channel, SignUp + TimeSpan.FromSeconds(1));
 
@@ -90,20 +95,50 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsTrue(await client.NoneSinceAsync<AtPacket>(closed, null, TimeSpan.FromSeconds(2)), "the player stays on their map");
         }
 
+        [TestMethod]
+        public async Task APlayerAloneInTheArenaIsSentBackAndToldThereAreTooFewPlayers()
+        {
+            await using var client = await AskedToJoinAsync("Loner");
+            await AcceptAsync(client);
+            var closed = client.Mark();
+            await Harness.Stack.AdvanceClockAsync(Channel, SignUp + TimeSpan.FromSeconds(1));
+            await client.ExpectSinceAsync<AtPacket>(closed, p => p.MapId == WorldData.InstantCombatArena, "the player in the arena",
+                TimeSpan.FromSeconds(20));
+
+            static bool IsCalledOff(MsgiPacket p) => p.Message == Game18NConstString.NotEnoughPlayerToPlay;
+            var entered = client.Mark();
+            for (var second = 0; second < 30 && await client.NoneSinceAsync<MsgiPacket>(entered, IsCalledOff, TimeSpan.FromMilliseconds(500)); second++)
+            {
+                await Harness.Stack.AdvanceClockAsync(Channel, TimeSpan.FromSeconds(1));
+            }
+
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NotEnoughPlayerToPlay },
+                await client.ExpectSinceAsync<MsgiPacket>(entered, IsCalledOff, "told there are too few players"));
+            await client.ExpectSinceAsync<AtPacket>(entered, p => p.MapId == WorldData.Town, "back in town");
+        }
+
         // The fight runs on the channel's clock: the first wave lands 24 s after the arena is entered and
         // the fight ends 15 minutes after that.
         [TestMethod]
         public async Task ASignedUpPlayerFightsTheWavesGetsThePrizeInTheBagAndIsSentBackWhenTimeRunsOut()
         {
+            await using var second = await Harness.EnterAsync("Second");
+            await using var third = await Harness.EnterAsync("Third");
             await using var client = await AskedToJoinAsync("Fighter");
-            await client.SendAsync(Accept);
-            var talked = client.Mark();
-            await client.SendAsync(TalkToTheBroker);
-            await client.ExpectSinceAsync<NpcReqPacket>(talked, p => p.TargetId == WorldData.Broker, "the broker's answer");
+            foreach (var player in new[] { client, second, third })
+            {
+                await AcceptAsync(player);
+            }
+
             var closed = client.Mark();
             await Harness.Stack.AdvanceClockAsync(Channel, SignUp + TimeSpan.FromSeconds(1));
             var arrived = await client.ExpectSinceAsync<AtPacket>(closed, p => p.MapId == WorldData.InstantCombatArena, "the player in the arena",
                 TimeSpan.FromSeconds(20));
+            foreach (var other in new[] { second, third })
+            {
+                await other.ExpectSinceAsync<AtPacket>(0, p => p.MapId == WorldData.InstantCombatArena, "the others in the arena");
+            }
+
             var signedUpAt = await client.ExpectSinceAsync<AtPacket>(0, p => p.MapId == WorldData.Town, "where the player signed up");
 
             // The arena's script starts once the player has finished entering, after the packets the client

@@ -291,6 +291,9 @@ namespace NosCore.Instances.Abstractions
         void Succeed();
 
         void Fail();
+
+        // The host tells the players the reason once they are back home, in place of its own line for a lost run.
+        void Fail(Game18NConstString reason);
     }
 
     // One script object serves every run of its file, so per-run state belongs to the run.

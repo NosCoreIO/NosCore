@@ -225,6 +225,23 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
         }
 
         [TestMethod]
+        public async Task ACombatWithTooFewPlayersSendsEveryoneBackAndSaysSo()
+        {
+            await RunTheSignUpAsync(World.Create<InstantCombat>());
+            var (mapId, mapX, mapY) = (_fighter.Character.MapId, _fighter.Character.MapX, _fighter.Character.MapY);
+
+            _run.NotNull().Fail(Game18NConstString.NotEnoughPlayerToPlay);
+            await EndAsync(EndStateType.Fail);
+
+            _mapChange.Verify(s => s.ChangeMapAsync(_fighter, mapId, mapX, mapY), Times.Once);
+            PacketAssert.AreEqual(new MsgiPacket
+            {
+                Type = MessageType.Default,
+                Message = Game18NConstString.NotEnoughPlayerToPlay,
+            }, _fighter.LastPackets.OfType<MsgiPacket>().Last());
+        }
+
+        [TestMethod]
         public async Task APlayerDownWhenTheTimeRunsOutGoesBackOnTheirFeet()
         {
             await RunTheSignUpAsync(World.Create<InstantCombat>());
