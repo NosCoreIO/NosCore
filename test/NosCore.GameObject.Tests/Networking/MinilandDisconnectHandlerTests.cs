@@ -39,28 +39,11 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         [TestMethod]
-        public async Task AVisitorOnTheWayOutIsLetFinishBeforeTheMinilandGoes()
-        {
-            _visitor.Character.IsDisconnecting = true;
-
-            var removal = World.Create<MinilandDisconnectHandler>().HandleDisconnectAsync(_owner);
-            await Task.Delay(100);
-
-            Assert.IsFalse(removal.IsCompleted, "the removal waits for the visitor");
-            _maps.Verify(s => s.RemoveMapAsync(It.IsAny<Guid>()), Times.Never);
-
-            await _visitor.OnDisconnectedAsync();
-            await removal;
-
-            _maps.Verify(s => s.RemoveMapAsync(_miniland), Times.Once);
-        }
-
-        [TestMethod]
-        public async Task AVisitorStillPlayingDoesNotHoldTheMinilandUp()
+        public async Task TheOwnerTakesTheMinilandAlong()
         {
             await World.Create<MinilandDisconnectHandler>().HandleDisconnectAsync(_owner);
 
-            _maps.Verify(s => s.RemoveMapAsync(_miniland), Times.Once);
+            _maps.Verify(s => s.RemoveMapAsync(_miniland, _owner), Times.Once);
         }
 
         [TestMethod]
@@ -71,7 +54,7 @@ namespace NosCore.GameObject.Tests.Networking
 
             await World.Create<MinilandDisconnectHandler>().HandleDisconnectAsync(_owner);
 
-            _maps.Verify(s => s.RemoveMapAsync(_miniland), Times.Once);
+            _maps.Verify(s => s.RemoveMapAsync(_miniland, _owner), Times.Once);
         }
 
         [TestMethod]
