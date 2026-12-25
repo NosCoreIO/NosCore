@@ -66,5 +66,29 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.ExpectSinceAsync<MsgiPacket>(talked, p => p.Message == Game18NConstString.QuestComplete, "the quest complete");
             Assert.IsTrue(await alice.NoneSinceAsync<IvnPacket>(talked, null, TimeSpan.FromSeconds(1)), "the seeds were taken");
         }
+
+        [TestMethod]
+        public async Task ATalkQuestHandedOutByAHandInWaitsForItsOwnTalk()
+        {
+            var player = await Harness.AddPlayerAsync("Bob", x: WorldData.FishermanX, y: WorldData.FishermanY + 1);
+            await Harness.GiveAsync(player, WorldData.Seed, 1);
+            await Harness.GiveQuestAsync(player, WorldData.FishermanHandInQuest);
+            await using var bob = await Harness.EnterAsync(player);
+            var talk = new RequestNpcPacket { Type = VisualType.Npc, TargetId = WorldData.Fisherman };
+            var handedIn = bob.Mark();
+
+            await bob.SendAsync(talk);
+
+            await bob.ExpectSinceAsync<QstlistPacket>(handedIn,
+                p => p.QuestSubPackets.Any(q => q.QuestId == WorldData.FishermanTalkQuest), "the talk quest in the quest window");
+            Assert.IsTrue(await bob.NoneSinceAsync<QstiPacket>(handedIn,
+                p => p.QuestSubPacket?.QuestId == WorldData.FishermanTalkQuest, TimeSpan.FromSeconds(1)), "one talk ended both quests");
+            var talked = bob.Mark();
+
+            await bob.SendAsync(talk);
+
+            await bob.ExpectSinceAsync<QstiPacket>(talked,
+                p => p.QuestSubPacket?.QuestId == WorldData.FishermanTalkQuest, "the talk quest ended by its own talk");
+        }
     }
 }

@@ -47,6 +47,7 @@ even when its packets are covered here.
 | Whole raid teams: a full team's win rewarding every member, a leader leaving or dropping out, falls and lives, a member coming back after dropping out, a late invite, two teams in the same raid | `RaidTeamPlayTests` |
 | Specialist skins: the skin used up, the look another player sees on transforming, the skin kept after relogging | `SpecialistSkinTests` |
 | Score quests: a band's button hands out its quest, a band above the character's level is refused, the button sent to an NPC whose dialog has none is refused | `ScoreQuestTests` |
+| Finishing quests: a quest ended by its last kill, items shown to an NPC and kept, a talk quest handed out by a hand-in waiting for its own talk | `QuestCompletionTests` |
 | Story chapters: the NPC that hands out the next chapter named when one ends, and cleared once it is taken; picking one asks first, and answering Yes mid-chapter says a main quest is underway | `StoryChapterTests` |
 | Dialog buttons naming their quest: the Merling's Curse button hands out the quest it names | `NamedQuestButtonTests` |
 | The ship to Moritius: boarding from the dialog, the countdown and the landing | `MoritiusShipTests` |
