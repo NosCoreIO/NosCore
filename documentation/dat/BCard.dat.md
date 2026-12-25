@@ -198,9 +198,9 @@ FROM "BCard" GROUP BY 1, 2`.
 | 19 | 42 | yes | MoveMovementSpeedDecreased | Movement speed is decreased by %s. | number | 261 cards, 1 item, 5 monsters |
 | 19 | 51 | yes | MoveTempMaximized | Your speed is temporarily maximised. | | 1 card |
 | 19 | 52 | yes | MoveTempMaximizedNegated | Your speed is temporarily maximised. | | |
-| 20 | 11 | yes | ReflectionHpIncreased | HP is increased by %s%% of damage given. | number | 12 cards, 4 monsters |
+| 20 | 11 | yes | ReflectionHpIncreased | HP is increased by %s%% of the damage dealt (up to 10%% of the max. HP of the player with the buff per attack). | number | 12 cards, 4 monsters |
 | 20 | 12 | yes | ReflectionHpDecreased | HP is decreased by %s%% of the damage dealt (up to 50%% of the max. HP of the player with the buff). | number | 34 cards |
-| 20 | 21 | yes | ReflectionMpIncreased | MP is increased by %s%% of damage given. | number | 1 card |
+| 20 | 21 | yes | ReflectionMpIncreased | MP is increased by %s%% of the damage dealt (up to 10%% of the max. MP of the player with the buff per attack). | number | 1 card |
 | 20 | 22 | yes | ReflectionMpDecreased | MP is decreased by %s%% of damage given. | number | |
 | 20 | 31 | yes | ReflectionEnemyHpIncreased | Enemy's HP is increased by %s%% of the damage I have received. | number | 1 card |
 | 20 | 32 | yes | ReflectionEnemyHpDecreased | Enemy's HP is decreased by %s%% of the damage you take (up to 50%% of the max. HP of the player with the buff). | number | 14 cards, 1 item |
@@ -462,8 +462,8 @@ FROM "BCard" GROUP BY 1, 2`.
 | 46 | 12 | yes | SpecialBehaviourTeleportRandomNegated | Teleport to a random place on the map. | | 2 skills |
 | 46 | 21 | yes | SpecialBehaviourJumpToEveryObject | Jump onto every object within a distance of %s field(s). | number | 5 monsters |
 | 46 | 22 | yes | SpecialBehaviourJumpToEveryObjectNegated | Jump onto every object within a distance of %s field(s). | number | |
-| 46 | 31 | yes | SpecialBehaviourInflictOnTeam | At a distance of %s, inflict %s on our team. | card | 11 cards |
-| 46 | 32 | yes | SpecialBehaviourInflictOnEnemies | At a distance of %s, inflict %s on our enemies. | card | |
+| 46 | 31 | yes | SpecialBehaviourInflictOnTeam | Inflicts %s on allies at a distance of %s field(s). | card | 11 cards |
+| 46 | 32 | yes | SpecialBehaviourInflictOnEnemies | Inflicts %s on enemies at a distance of %s field(s). | card | |
 | 46 | 41 | yes | SpecialBehaviourTransformInto | Transforms %s into %s. | monster | 2 skills |
 | 46 | 42 | yes | SpecialBehaviourTransformIntoNegated | Transforms %s into %s. | monster | |
 | 46 | 51 | yes | SpecialBehaviourMonstersIgnoreUntilAttacked | Monsters on general maps will only notice you if you attack them. | | 6 cards |
@@ -585,7 +585,7 @@ FROM "BCard" GROUP BY 1, 2`.
 | 58 | 31 | yes | BearSpiritIncreaseMaximumMp | Increases maximum MP by %s%%, however not above 5000 MP. | number | |
 | 58 | 32 | yes | BearSpiritDecreaseMaximumMp | Decreases maximum MP by %s%%, however not below 5000 MP. | number | |
 | 58 | 41 | yes | BearSpiritNextSkillDamageFromStored | The damage of the next skill is increased by the damage stored by Soulripper (min. %s, max. %s). | numbers | 1 card |
-| 58 | 42 | yes | BearSpiritNextSkillDamageFromStoredNegated | The damage of the next skill is increased by the damage stored by Soulripper (min. %s, max. %s). | numbers | 1 card |
+| 58 | 42 | yes | BearSpiritNextSkillDamageFromStoredNegated | The damage of the next skill is increased by the damage stored by Iceberg Warning! (min. %s, max. %s). | numbers | 1 card |
 | 58 | 51 | yes | BearSpiritDamageAgainstMonsters | If the target is a monster, the damage from all attacks is increased by %s%%. Otherwise the player is forced to transform into the %s. | monster | 1 card |
 | 58 | 52 | yes | BearSpiritDamageAgainstMonstersNegated | If the target is a monster, the damage from all attacks is increased by %s%%. Otherwise the player is forced to transform into the %s. | monster | |
 | 59 | 11 | yes | SummonSkillCallAdd |  | monster | 14 skills |
@@ -749,7 +749,7 @@ FROM "BCard" GROUP BY 1, 2`.
 | 74 | 51 | yes | FrozenDebuffAllFuelConsumedForHp | All fuel is consumed. For every %s Fuel Points consumed, you recover %s%% HP. | numbers | 1 skill |
 | 74 | 52 | yes | FrozenDebuffAllFuelConsumedForHpNegated | All fuel is consumed. For every %s Fuel Points consumed, you recover %s%% HP. | numbers | |
 | 75 | 11 | yes | JumpBackPushJumpBackChance | There is a %s%% chance of moving back %s field(s). | numbers | 2 skills |
-| 75 | 12 | yes | JumpBackPushMoveBackChanceNegated | There is a %s%% chance of moving back %s field(s). | numbers | 2 skills |
+| 75 | 12 | yes | JumpBackPushMoveBackChanceNegated | There is a %s%% chance of moving back %s space(s) (without turning around). | numbers | 2 skills |
 | 75 | 21 | yes | JumpBackPushPushBackChance | There is a %s%% chance of pushing the enemy away %s field(s). | numbers | 5 skills |
 | 75 | 22 | yes | JumpBackPushPushBackChanceNegated | Provides a %s%% chance of pushing the enemy away %s field(s) (only in PvP). | numbers | 8 skills |
 | 75 | 31 | yes | JumpBackPushMeleeDurationIncreased | The effect duration for a melee attack is increased by %s. | number | 4 cards |
@@ -813,7 +813,7 @@ FROM "BCard" GROUP BY 1, 2`.
 | 81 | 21 | yes | AbsorbedSpiritResistForcedMovement | Resists forced movement with a probability of %s%%. | number | 12 cards, 4 items |
 | 81 | 22 | yes | AbsorbedSpiritResistForcedMovementNegated | Resists forced movement with a probability of %s%%. | number | |
 | 81 | 31 | yes | AbsorbedSpiritMagicCooldownIncreased | The cooldown time for reusing magic skills is increased by %s%%. | number | 7 cards |
-| 81 | 32 | yes | AbsorbedSpiritMagicCooldownDecreased | The cooldown time for reusing magic skills is reduced by %s%%. | number | 7 cards |
+| 81 | 32 | yes | AbsorbedSpiritMagicCooldownDecreased | The cooldown time for reusing magic skills is reduced by %s%% (max. 80%%). | number | 7 cards |
 | 81 | 41 | yes | AbsorbedSpiritTriggersWhenActive | If %s is already active, %s is triggered. | cards | 1 skill |
 | 81 | 42 | yes | AbsorbedSpiritTriggersWhenActiveNegated | If %s is already active, %s is triggered. | cards | 1 skill |
 | 81 | 51 | yes | AbsorbedSpiritFairyElementWhenActive | The equipped fairy's element increases by %s if %s is active. | card | 1 card |
@@ -824,7 +824,7 @@ FROM "BCard" GROUP BY 1, 2`.
 | 82 | 22 | yes | AngerSkillReduceEnemyHpByDamageChance | HP is reduced by %s%% of the damage inflicted with a probability of %s%%. | numbers | 7 cards |
 | 82 | 31 | yes | AngerSkillBlockGoodEffect | There is a %s%% chance that no good effects below level %s can be used. | numbers | 8 cards |
 | 82 | 32 | yes | AngerSkillBlockGoodEffectNegated | There is a %s%% chance that no good effects below level %s can be used. | numbers | |
-| 82 | 41 | yes | AngerSkillOnlyNormalAttacks | Reduced to carrying out normal attacks by sheer anger. | number | 18 cards |
+| 82 | 41 | yes | AngerSkillOnlyNormalAttacks | Reduced to carrying out normal attacks by sheer anger (does not apply to monsters). | number | 18 cards |
 | 82 | 42 | yes | AngerSkillOnlyNormalAttacksNegated | Only basic attacks are possible. | number | 1 card |
 | 82 | 51 | yes | AngerSkillCannotAttack | Cannot attack for %s sec. | number | 8 cards |
 | 82 | 52 | yes | AngerSkillCannotAttackNegated | Cannot attack for %s sec. | number | |
@@ -858,7 +858,7 @@ FROM "BCard" GROUP BY 1, 2`.
 | 85 | 42 | yes | MaxDamageVsAngelPlayersReduced | When attacking angels, your max. damage decreases to %s%%. | number | |
 | 85 | 51 | yes | IncreaseDamageVsDemonPlayers | Increases damage against players of the Demon faction by %s%%. | numbers | 8 items |
 | 85 | 52 | yes | MaxDamageVsDemonPlayersReduced | When attacking demons, your max. damage decreases to %s%%. | numbers | |
-| 86 | 11 | yes | AttackSkillCooldownResetChance | Provides a %s%% chance to reset the cooldown of the attack skill used. | numbers | 23 cards, 4 items |
+| 86 | 11 | yes | AttackSkillCooldownResetChance | Provides a %s%% chance to reset the cooldown of the attack skill used (max. 80%%). | numbers | 23 cards, 4 items |
 | 86 | 12 | yes | AttackSkillCooldownResetChanceUncapped | Provides a %s%% chance to reset the cooldown of the attack skill used. | numbers | |
 | 86 | 21 | yes | ApplyToAllianceChance | There is a %s%% chance to apply %s to the alliance within 5 fields. | card | 1 card, 5 items, 1 monster |
 | 86 | 22 | yes | RemoveFromAllianceChance | There is a %s%% chance to remove %s from the alliance within 5 fields. | card | |
@@ -982,7 +982,7 @@ FROM "BCard" GROUP BY 1, 2`.
 | 98 | 12 | yes | AllElementalDamageReducedChance | With a %s%% probability all elemental damage is reduced by %s%%. | numbers | 14 cards |
 | 98 | 21 | yes | FireDamageIncreasedChance | With a %s%% probability fire attack damage is increased by %s%%. | numbers | 9 cards |
 | 98 | 22 | yes | FireDamageReducedChance | With a %s%% probability fire attack damage is reduced by %s%%. | numbers | 7 cards, 1 monster |
-| 98 | 31 | yes | WaterDamageIncreasedChance | With a %s%% probability water attack damage is increased by %s%%. | numbers | 11 cards |
+| 98 | 31 | yes | WaterDamageIncreasedChance | Water attack damage sustained has a %s%% probability of increasing by %s%%. | numbers | 11 cards |
 | 98 | 32 | yes | WaterDamageReducedChance | With a %s%% probability water attack damage is reduced by %s%%. | numbers | 2 monsters |
 | 98 | 41 | yes | LightDamageIncreasedChance | With a %s%% probability light attack damage is increased by %s%%. | numbers | 5 cards |
 | 98 | 42 | yes | LightDamageReducedChance | With a %s%% probability light attack damage is reduced by %s%%. | numbers | 1 monster |
@@ -1208,11 +1208,11 @@ FROM "BCard" GROUP BY 1, 2`.
 | 120 | 51 | yes | HeatAndGravityDamageFromGravityPool | Increases damage by (current number of Grav and Anti-Grav Points) * %s%%. All Grav and Anti-Grav Points are consumed. | number | 1 skill |
 | 120 | 52 | yes | HeatAndGravityDamageFromBothPools | Increases damage by (current number of Grav and Anti-Grav Points) * %s%%. All Grav and Anti-Grav Points are consumed. | number | |
 | 121 | 11 | yes | DamageIncreasedWhileBuffActive | Increases damage by %s%% if %s is active. | card | |
-| 121 | 12 | yes | DamageReducedWhileBuffActive | Increases damage by %s%% if %s is active. | card | 3 cards |
+| 121 | 12 | yes | DamageReducedWhileBuffActive | Reduces damage by %s%% if %s is active. | card | 3 cards |
 | 121 | 21 | yes | MpCostIncreasedWhileBuffActive | MP consumption of skills (including magic) is increased by %s%% if %s is active. | card | |
 | 121 | 22 | yes | MpCostReducedWhileBuffActive | MP consumption of skills (including magic) is reduced by %s%% if %s is active. | card | 1 skill |
-| 121 | 31 | yes | WaterElementWhileBuffActive | Water element is increased by %s%% if %s is active. | card | |
-| 121 | 32 | yes | AllResistancesWhileBuffActive | All elemental resistances are increased by %s%% if %s is active. | card | 1 card |
+| 121 | 31 | yes | WaterElementWhileBuffActive | Water element is increased by %s if %s is active. | card | |
+| 121 | 32 | yes | AllResistancesWhileBuffActive | All elemental resistances are increased by %s if %s is active. | card | 1 card |
 | 121 | 41 | yes | MaxMpSpentForFuelPoints | You lose %s%% of your max. MP and receive %s Fuel Points. | numbers | 1 card, 1 skill |
 | 121 | 42 | yes | MaxMpSpentForFuelPointsNegated | You lose %s%% of your max. MP and receive %s Fuel Points. | numbers | |
 | 121 | 51 | yes | FuelPointsSpentForDamage | You consume %s Fuel Points. Your damage is increased by %s%%. | numbers | 4 skills |
@@ -1239,20 +1239,20 @@ FROM "BCard" GROUP BY 1, 2`.
 | 123 | 52 | yes | Act9MonsterDamageTakenReduced | Reduces damage from all monsters in Act 9 (excluding raids) and the Act 9 Land of Life by %s%%. | number | 4 items |
 | 124 | 11 | yes | TokenSystemRequiresTokens | Can only be cast if you have %s tokens. | number | 7 skills |
 | 124 | 12 | yes | TokenSystemRequiresTokensNegated | Can only be cast if you have %s tokens. | number | |
-| 124 | 21 | yes | TokenSystemChanceToGainTokens | Provides a %s%% chance to receive %s token(s). | numbers | 4 skills |
-| 124 | 22 | yes | TokenSystemChanceToGainTokensNegated | Provides a %s%% chance to receive %s token(s). | numbers | |
+| 124 | 21 | yes | TokenSystemChanceToGainTokens | Provides a %s%% chance of receiving %s token(s). | numbers | 4 skills |
+| 124 | 22 | yes | TokenSystemChanceToGainTokensNegated | Provides a %s%% chance of receiving %s token(s). | numbers | |
 | 124 | 31 | yes | TokenSystemEnhancementActive | Token enhancement buff active. | | 4 cards |
 | 124 | 32 | yes | TokenSystemEnhancementActiveNegated | Token enhancement buff active. | | |
 | 124 | 41 | yes | TokenSystemGaugeIncrease | Token gauge increased by %s. | number | 5 cards, 55 skills |
 | 124 | 42 | yes | TokenSystemGaugeReduced | Token gauge reduced by %s. | number | |
 | 124 | 51 | yes | TokenSystemSpendForGuaranteedReward | If you spend %s tokens, you are guaranteed to receive %s. | card | 11 skills |
 | 124 | 52 | yes | TokenSystemSpendForGuaranteedEffect | If you spend %s tokens, you are guaranteed to deal %s to the target. | card | 6 skills |
-| 125 | 11 | yes | AttackForSpentTokens | If you spend %s tokens, your attack power increases by %s%%. | numbers | 9 skills |
+| 125 | 11 | yes | AttackForSpentTokens | If you spend %s token(s), your attack power increases by %s%%. | numbers | 9 skills |
 | 125 | 12 | yes | SpecialistElementForSpentTokens | If you spend %s tokens, your specialist's original element increases by %s%%. | numbers | |
 | 125 | 21 | yes | AttackForMineralTokens | If you have %s Mineral tokens, your attack power is increased by %s%%. | numbers | |
 | 125 | 22 | yes | DefenceForMineralTokens | If you have %s Mineral tokens, your defence power is increased by %s%%. | numbers | |
-| 125 | 31 | yes | GaugeIncreasedOnDamageTaken | When you take damage, the gauge increases by %s (max. %s times). | numbers | 8 cards |
-| 125 | 32 | yes | GaugeIncreasedOnDamageTakenNegated | When you take damage, the gauge increases by %s (max. %s times). | numbers | |
+| 125 | 31 | yes | GaugeIncreasedOnDamageTaken | When you take damage, the token gauge increases by %s (max. %sx). | numbers | 8 cards |
+| 125 | 32 | yes | GaugeIncreasedOnDamageTakenNegated | When you take damage, the token gauge increases by %s (max. %sx). | numbers | |
 | 125 | 41 | yes | InflictOnEnemyOnAttackChance | On attack there is a %s%% chance of inflicting %s on your enemy. | card | |
 | 125 | 42 | yes | TriggerOnAttackChance | On attack there is a %s%% chance of triggering %s. | card | 1 card |
 | 125 | 51 | yes | AttackForExplosiveChargeTokens | If you have %s Explosive Charge tokens, your attack power is increased by %s%%. | numbers | |
@@ -1295,18 +1295,18 @@ FROM "BCard" GROUP BY 1, 2`.
 | 129 | 32 | yes | NoExperienceNegated | Cannot earn experience of any kind. | | |
 | 129 | 41 | yes | TriggerOnAllyChance | Provides a %s%% chance to trigger %s on an ally. | card | 1 skill |
 | 129 | 42 | yes | TriggerOnAllyChanceNegated | Provides a %s%% chance to trigger %s on an ally. | card | |
-| 129 | 51 | no | AttackPerStack |  | | 3 cards |
-| 129 | 52 | no | DefencePerStack |  | | |
-| 130 | 11 | no | HeroSummonAndSyncHeroSummonChanceOnAttackSkill |  | | 12 cards |
-| 130 | 12 | no | HeroSummonAndSyncHeroSummonChanceOnAttackSkillNegated |  | | |
-| 130 | 21 | no | HeroSummonAndSyncHeroSummonChanceIncreased |  | | 4 cards |
-| 130 | 22 | no | HeroSummonAndSyncHeroSummonChanceIncreasedNegated |  | | |
-| 130 | 31 | no | HeroSummonAndSyncSummonedHeroAttackIncreased |  | | 4 cards |
-| 130 | 32 | no | HeroSummonAndSyncSummonedHeroAttackIncreasedNegated |  | | |
-| 130 | 41 | no | HeroSummonAndSyncFinalDamagePerSyncBuffLevel |  | | 4 skills |
-| 130 | 42 | no | HeroSummonAndSyncFinalDamagePerSyncBuffLevelNegated |  | | |
-| 130 | 51 | no | HeroSummonAndSyncAttackWithDimensionalSynchronisation |  | | 4 cards |
-| 130 | 52 | no | HeroSummonAndSyncDefenceWithDimensionalSynchronisation |  | | 4 cards |
+| 129 | 51 | no | AttackPerStack | All attacks are increased by %s%% per attack (max. %s stacks). | | 3 cards |
+| 129 | 52 | no | DefencePerStack | All defences are increased by %s%% per attack (max. %s stacks). | | |
+| 130 | 11 | no | HeroSummonAndSyncHeroSummonChanceOnAttackSkill | When you use an attack skill, there is a %s%% chance that a hero will be summoned to attack your target and deal an extra %s%% of the damage you have already inflicted. | | 12 cards |
+| 130 | 12 | no | HeroSummonAndSyncHeroSummonChanceOnAttackSkillNegated | When you use an attack skill, there is a %s%% chance that a hero will be summoned to attack your target and deal an extra %s%% of the damage you have already inflicted. | | |
+| 130 | 21 | no | HeroSummonAndSyncHeroSummonChanceIncreased | Increases the chance to summon a hero by %s%%. | | 4 cards |
+| 130 | 22 | no | HeroSummonAndSyncHeroSummonChanceIncreasedNegated | Increases the chance to summon a hero by %s%%. | | |
+| 130 | 31 | no | HeroSummonAndSyncSummonedHeroAttackIncreased | Increases the summoned hero's attack by %s%%. | | 4 cards |
+| 130 | 32 | no | HeroSummonAndSyncSummonedHeroAttackIncreasedNegated | Increases the summoned hero's attack by %s%%. | | |
+| 130 | 41 | no | HeroSummonAndSyncFinalDamagePerSyncBuffLevel | Final damage is increased by %s%% for each sync buff level. | | 4 skills |
+| 130 | 42 | no | HeroSummonAndSyncFinalDamagePerSyncBuffLevelNegated | Final damage is increased by %s%% for each sync buff level. | | |
+| 130 | 51 | no | HeroSummonAndSyncAttackWithDimensionalSynchronisation | If you have the Dimensional Synchronisation buff, all attacks are increased by %s%% (of the buff level). | | 4 cards |
+| 130 | 52 | no | HeroSummonAndSyncDefenceWithDimensionalSynchronisation | If you have the Dimensional Synchronisation buff, all defences are increased by %s%% (of the buff level). | | 4 cards |
 | 131 | 11 | yes | RaidAttackIncreased | All attacks in raids are increased by %s%%. | number | 1 card, 9 items |
 | 131 | 12 | yes | RaidAttackIncreasedNegated | All attacks in raids are increased by %s%%. | number | |
 | 131 | 21 | yes | DurationReducedOnBlackout | The duration is reduced by %s second(s) if a Daze is triggered. | number | 4 cards |

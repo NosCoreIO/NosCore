@@ -33,6 +33,7 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
 {
     private const int ReagentsPerCast = 1;
     private const long BasicAttackCastId = 0;
+    private const int MaximumCooldownResetChance = 80;
 
     // The client counts a cooldown from its own press, so the next one arrives a little before it ends here.
     private static readonly Duration EarlyPress = Duration.FromMilliseconds(300);
@@ -227,6 +228,6 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
         var chance = heldEffects.Of(character)
             .Where(bCard => bCard.Effect() == BCardEffect.AttackSkillCooldownResetChance)
             .Sum(bCard => BattleStatsProvider.ScaleByLevel(bCard, character.Level));
-        return random.RollsPercent(chance);
+        return random.RollsPercent(Math.Min(MaximumCooldownResetChance, chance));
     }
 }

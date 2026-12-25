@@ -13,5 +13,5 @@ namespace NosCore.GameObject.BCardEffects.Chance;
 public sealed class DamageChanceVsSameOrHigherLevelMonster : IBCardStatEffect
 {
     public static void Apply(in BCardStatContext context) =>
-        (context.Totals.ChanceDamage ??= []).Add(new ChanceDamage(context.Card.FirstData, context.Second, ChanceDamageScope.MonsterOfSameOrHigherLevel, 0));
+        (context.Totals.ChanceDamage ??= []).Add(new ChanceDamage(context.Card.FirstData, context.Second, ChanceDamageScope.MonsterOfSameOrHigherLevel));
 }

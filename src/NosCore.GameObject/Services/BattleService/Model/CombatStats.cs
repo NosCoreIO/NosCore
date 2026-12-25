@@ -236,21 +236,18 @@ public readonly record struct AttackByKind(int Melee, int Ranged, int Magical)
 
 public readonly record struct SkillBonus(short SkillVnum, int DamagePercent, int CriticalChance);
 
-// Types 5, 86 and 90: each hit that meets Scope rolls Chance percent to change its damage by
-// Percent. An ElementalHit scope with Element 0 takes any element.
 // A dragon that may join each blow and adds a share of the damage it dealt.
 public readonly record struct DragonStrike(int Chance, int Percent);
 
 // The hero the card CardId may call up once per skill, to add a share of the damage the skill dealt.
 public readonly record struct HeroStrike(int Chance, int Percent, short CardId);
 
-public readonly record struct ChanceDamage(int Chance, int Percent,
-    ChanceDamageScope Scope = ChanceDamageScope.AnyHit, byte Element = 0);
+// Types 5 and 86: each hit that meets Scope rolls Chance percent to change its damage by Percent.
+public readonly record struct ChanceDamage(int Chance, int Percent, ChanceDamageScope Scope = ChanceDamageScope.AnyHit);
 
 public enum ChanceDamageScope
 {
     AnyHit,
-    ElementalHit,
     MonsterOfSameOrHigherLevel,
     MonsterOfHigherLevel,
 }
@@ -259,7 +256,7 @@ public enum ChanceDamageScope
 // given element when Element is set, rolls Chance percent to change its damage by Percent.
 public readonly record struct ChanceDamageTaken(int Chance, int Percent, AttackKind? Kind, byte? Element = null);
 
-// Type 98: each hit taken of the given element, or of any when Element is null, rolls Chance percent to change
+// Types 90 and 98: each hit taken of the given element, or of any when Element is null, rolls Chance percent to change
 // its elemental share by Percent.
 public readonly record struct ElementalDamageTaken(int Chance, int Percent, byte? Element = null);
 

@@ -1920,12 +1920,14 @@ cast Meteor Storm (1331) on a cell among them.
 - [ ] An "all elements" effect applies to each of fire, water, light and dark rather than
       being ignored
 
-### Elemental damage taken — BCard type 98
+### Elemental damage taken — BCard types 90 and 98
 
 - [ ] Under Elemental Shield +9 (card 1789) the elemental hits you take lose 60% of their elemental part; the
       part your armour works on stays, and so do your own hits on others
 - [ ] Under Curse of the Pharaoh (S) (card 2587) the elemental part of the hits you take grows by 15%
 - [ ] An armour rune with "elemental damage taken is reduced" does the same as the shield by its percent
+- [ ] Fire hits on a Mini Fire Devil (671, on no map: place one) lose 90% of their elemental part on 4 in 10 blows,
+      and its own fire hits never do
 
 ### Multiplied attack and defence — BCard types 34 and 35
 
@@ -2369,6 +2371,7 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 - [ ] Wear weapon skin 4350 (10% chance to reset the attack skill used) and cast skill 203 a few
       times: on some casts its slot is ready again at once instead of showing the 10 s timer
 - [ ] Cooldown decrease cards adding up past 80% still leave a fifth of the cooldown
+- [ ] Chances to reset the attack skill used adding up past 80% still leave one cast in five on cooldown
 - [ ] With a cooldown decrease card the skill's icon is ready at the shortened time, and the basic attack keeps its pace
 - [ ] Under Combat Readiness (card 670, "Skill can be used 3 times without cooldown") the next
       three casts of any skill are ready again at once, and the card ends with the third; the

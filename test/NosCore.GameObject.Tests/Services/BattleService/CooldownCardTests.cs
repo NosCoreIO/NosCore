@@ -70,6 +70,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ResetCardsAddUpToEightyPercentAtMost()
+        {
+            await new Spec("Cards resetting cooldowns add up to a chance of 80% at most")
+                .GivenAsync(TheCharacterHolds_, Card(BCardEffect.AttackSkillCooldownResetChance, 95))
+                .And(TheRollIs_, 80)
+                .And(TheSkillIsA_, SkillKind.Attack)
+                .WhenAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .Then(TheSkillShouldBe_, SkillCastRefusal.OnCooldown)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheResetOnlyCountsForAttacks()
         {
             await new Spec("A support skill keeps its cooldown under the reset card")

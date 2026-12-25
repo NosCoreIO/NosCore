@@ -9,6 +9,9 @@ using NosCore.GameObject.Services.BattleService.Model;
 
 namespace NosCore.GameObject.BCardEffects.Chance;
 
+// Type 90 does not say whose hits it means. Only a fire monster carries it, and its counterpart of water carries type 98.
+[HandlesBCard(BCardEffect.FireAttackDamageIncreasedChance)]
+[HandlesBCard(BCardEffect.FireAttackDamageReducedChance, Reduces = true)]
 [HandlesBCard(BCardEffect.FireDamageIncreasedChance)]
 [HandlesBCard(BCardEffect.FireDamageReducedChance, Reduces = true)]
 public sealed class FireElementalDamageTakenChance : IBCardStatEffect
