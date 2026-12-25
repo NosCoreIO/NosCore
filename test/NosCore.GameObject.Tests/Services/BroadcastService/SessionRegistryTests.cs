@@ -192,6 +192,7 @@ namespace NosCore.GameObject.Tests.Services.BroadcastService
         private const long TestCharacterId = 100;
         private readonly Guid TestMapInstanceId = Guid.NewGuid();
         private readonly Guid TestMapInstanceId2 = Guid.NewGuid();
+        private IReadOnlyCollection<SessionInfo> Leaving = [];
         private Mock<IPacketSender> MockSender;
         private IPacketSender? ResultSender;
         private int SessionCount;
@@ -202,6 +203,27 @@ namespace NosCore.GameObject.Tests.Services.BroadcastService
         private void TheFirstEntrantIsAdmitted() => Assert.IsTrue(Registry.TryAdmit(TestChannelId, 1));
 
         private void AnotherEntrantAsksToBeAdmitted() => OtherAdmitted = Registry.TryAdmit(TestChannelId2, 1);
+
+        [TestMethod]
+        public async Task NobodyIsRegisteredOnceTheChannelStops()
+        {
+            await new Spec("A session that signs in after a stopping channel has listed its sessions is refused")
+                .Given(SessionIsRegistered)
+                .When(TheChannelStops)
+                .Then(TheEarlierSessionShouldBeListed)
+                .And(ALaterSessionShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        private void TheChannelStops() => Leaving = Registry.StopRegistering();
+
+        private void TheEarlierSessionShouldBeListed() => Assert.AreEqual(TestChannelId, Leaving.Single().ChannelId);
+
+        private void ALaterSessionShouldBeRefused()
+        {
+            Assert.IsFalse(Registry.Register(new SessionInfo { ChannelId = TestChannelId2, SessionId = 2, Sender = MockSender.Object, AccountName = "Account2", Disconnect = () => Task.CompletedTask }));
+            Assert.AreEqual(1, Registry.GetAllSessions().Count());
+        }
 
         private void AnotherEntrantAsksToBeAdmittedToAChannelOfTwo() => OtherAdmitted = Registry.TryAdmit(TestChannelId2, 2);
 

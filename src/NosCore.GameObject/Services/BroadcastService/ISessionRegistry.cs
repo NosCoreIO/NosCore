@@ -17,7 +17,9 @@ namespace NosCore.GameObject.Services.BroadcastService
     public interface ISessionRegistry
     {
         bool TryAdmit(string channelId, int limit);
-        void Register(SessionInfo sessionInfo);
+        // Refused once the channel has started to stop.
+        bool Register(SessionInfo sessionInfo);
+        IReadOnlyCollection<SessionInfo> StopRegistering();
         void Unregister(string channelId);
         void UpdateCharacter(string channelId, long characterId, Guid? mapInstanceId);
 

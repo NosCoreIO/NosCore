@@ -110,27 +110,30 @@ namespace NosCore.GameObject.Networking.ClientSession
             return packetHandlerRegistry.GetRefusals(packetType);
         }
 
-        public void InitializeAccount(AccountDto accountDto)
+        public bool InitializeAccount(AccountDto accountDto)
         {
             Account = accountDto;
-            IsAuthenticated = true;
-            Life.TryFire(accountDto.MfaSecret != null && !Auth.MfaValidated ? SessionTrigger.AskForCode : SessionTrigger.SignIn);
-            if (Channel != null)
-            {
-                sessionRegistry.Register(new SessionInfo
+            if (Channel != null && !sessionRegistry.Register(new SessionInfo
                 {
                     ChannelId = Channel.Id,
                     SessionId = SessionId,
                     Sender = this,
                     AccountName = accountDto.Name,
                     Disconnect = DisconnectAsync
-                });
-
-                if (Channel.RemoteAddress is { } remoteAddress)
-                {
-                    Auth.RegisterIp(remoteAddress);
-                }
+                }))
+            {
+                Account = null;
+                return false;
             }
+
+            IsAuthenticated = true;
+            Life.TryFire(accountDto.MfaSecret != null && !Auth.MfaValidated ? SessionTrigger.AskForCode : SessionTrigger.SignIn);
+            if (Channel?.RemoteAddress is { } remoteAddress)
+            {
+                Auth.RegisterIp(remoteAddress);
+            }
+
+            return true;
         }
 
         public void SetPlayerEntity(Entity entity, MapWorld world)

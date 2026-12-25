@@ -61,7 +61,7 @@ namespace NosCore.WorldServer
             {
                 await base.StopAsync(cancellationToken);
                 logger.LogInformation(logLanguage[LogLanguageKey.SAVING_ALL]);
-                await Task.WhenAll(sessionRegistry.GetAllSessions().ToList().Select(LeaveAsync)).WaitAsync(cancellationToken);
+                await Task.WhenAll(sessionRegistry.StopRegistering().Select(LeaveAsync)).WaitAsync(cancellationToken);
                 await factionWarService.SaveAsync();
                 await act4RaidService.StoreWinsAsync();
             }

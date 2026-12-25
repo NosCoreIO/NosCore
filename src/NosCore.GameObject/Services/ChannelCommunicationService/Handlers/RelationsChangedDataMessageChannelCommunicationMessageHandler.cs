@@ -16,7 +16,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
     {
         public override async Task Handle(RelationsChangedData data)
         {
-            if (sessionRegistry.GetSessionByCharacterId(data.CharacterId)?.Character is not { } character)
+            if (!sessionRegistry.TryGetCharacter(data.CharacterId, out var character))
             {
                 return;
             }
