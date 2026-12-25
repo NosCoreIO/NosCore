@@ -102,10 +102,10 @@ public sealed class SkillAttackPercent : IDamageStep
     public void Apply(DamageRoll roll) => roll.Attack = roll.Attack * (100 + roll.Skill.AttackPercent) / 100;
 }
 
-[Description("Adds the attacker's level and morale to its attack and takes off the target's, so the elemental share follows them too. A monster's blow on a pet leaves them out.")]
+[Description("Adds the attacker's level and morale to its attack and takes off the target's, so the elemental share follows them too.")]
 public sealed class AttackLevelDifference : IDamageStep
 {
-    public void Apply(DamageRoll roll) => roll.Attack += roll.IsMonsterOnPet ? 0 : roll.LevelDifference;
+    public void Apply(DamageRoll roll) => roll.Attack += roll.LevelDifference;
 }
 
 [Description("The damage starts as the attack. What changes the attack later on only reaches the elemental share.")]

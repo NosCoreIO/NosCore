@@ -185,7 +185,7 @@ public sealed class BattleStatsProvider(
 
         // A pet's upgrades are the attack and defence levels it trained up to.
         return mate.MateType == MateType.Pet
-            ? stats with { IsPet = true, MeleeUpgrade = mate.Attack, RangedUpgrade = mate.Attack, DefenceUpgrade = mate.Defence }
+            ? stats with { MeleeUpgrade = mate.Attack, RangedUpgrade = mate.Attack, DefenceUpgrade = mate.Defence }
             : stats;
     }
 
