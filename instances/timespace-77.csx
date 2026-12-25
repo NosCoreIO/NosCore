@@ -9,6 +9,8 @@ public class TimeSpace77 : TimeSpaceScript
     public TimeSpace77() : base(77, LanguageKey.TIMESPACE_77_TITLE)
     {
         Levels(79, 99);
+        MonsterLevel(477, 75);
+        MonsterLevel(485, 77);
         Start(17, 15);
         Requires(1012, 10);
         Lives(2);
@@ -51,7 +53,7 @@ public class TimeSpace77 : TimeSpaceScript
                 .Unlock(firstFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
         firstFight.OnKills(2, r => r.Spawn(Monster(485).At(20, 18), Monster(485).At(28, 19), Monster(485).At(31, 22)))
-            .OnKills(4, r => r.Spawn(Monster(485).At(14, 14), Monster(485).At(20, 8), Monster(485).At(25, 14)));
+            .OnKills(4, r => r.Spawn(Monster(485).At(14, 14).Level(75), Monster(485).At(20, 8).Level(75), Monster(485).At(25, 14).Level(75)));
 
         var secondFightDoors = new[]
         {
@@ -69,10 +71,10 @@ public class TimeSpace77 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(secondFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
-        secondFight.OnKills(3, r => r.Spawn(Monster(486).At(18, 11), Monster(485).At(27, 16)))
+        secondFight.OnKills(3, r => r.Spawn(Monster(486).At(18, 11).Level(80), Monster(485).At(27, 16)))
             .OnKills(4, r => r.Spawn(Monster(485).At(29, 18)))
-            .OnKills(5, r => r.Spawn(Monster(485).At(12, 8), Monster(486).At(22, 11), Monster(485).At(29, 11)))
-            .OnKills(6, r => r.Spawn(Monster(485).At(21, 6)));
+            .OnKills(5, r => r.Spawn(Monster(485).At(12, 8).Level(75), Monster(486).At(22, 11).Level(80), Monster(485).At(29, 11).Level(75)))
+            .OnKills(6, r => r.Spawn(Monster(485).At(21, 6).Level(75)));
 
         path.Portal(new(22, 4), thirdFight, new(22, 38), locked: false);
         path.Portal(new(22, 38), secondFight, new(22, 4), locked: false);
@@ -81,8 +83,8 @@ public class TimeSpace77 : TimeSpaceScript
             Monster(485).At(29, 20),
             Monster(485).At(21, 19),
             Monster(485).At(14, 21));
-        path.OnKills(1, r => r.Spawn(Monster(486).At(25, 15)))
-            .OnKills(4, r => r.Spawn(Monster(486).At(18, 15)))
+        path.OnKills(1, r => r.Spawn(Monster(486).At(25, 15).Level(80)))
+            .OnKills(4, r => r.Spawn(Monster(486).At(18, 15).Level(80)))
             .OnKills(5, r => r.Spawn(Monster(486).At(16, 9), Monster(486).At(30, 14)))
             .OnKills(6, r => r.Spawn(Monster(486).At(10, 16), Monster(486).At(23, 8)));
 
@@ -105,9 +107,9 @@ public class TimeSpace77 : TimeSpaceScript
         thirdFight.OnKills(3, r => r.Spawn(Monster(485).At(28, 15), Monster(485).At(31, 18)))
             .OnKills(4, r => r.Spawn(Monster(485).At(12, 26)))
             .OnKills(5, r => r.Spawn(Monster(485).At(32, 27)))
-            .OnKills(6, r => r.Spawn(Monster(486).At(17, 20)))
+            .OnKills(6, r => r.Spawn(Monster(486).At(17, 20).Level(80)))
             .OnKills(7, r => r.Spawn(Monster(486).At(13, 11), Monster(486).At(21, 9), Monster(486).At(30, 11)))
-            .OnKills(8, r => r.Spawn(Monster(486).At(27, 20)));
+            .OnKills(8, r => r.Spawn(Monster(486).At(27, 20).Level(80)));
 
         // The last fight asks to defeat the opponents; clearing it opens the exit and talks instead of calling the
         // mission complete.
@@ -126,14 +128,14 @@ public class TimeSpace77 : TimeSpaceScript
                 .Unlock(exit)
                 .Dialog(7164));
         lastRoom.OnKills(3, r => r.Spawn(Monster(485).At(53, 42), Monster(485).At(57, 48)))
-            .OnKills(5, r => r.Spawn(Monster(486).At(49, 35), Monster(485).At(59, 43)))
-            .OnKills(7, r => r.Spawn(Monster(486).At(41, 36), Monster(486).At(44, 39)))
-            .OnKills(9, r => r.Spawn(Monster(486).At(45, 32), Monster(486).At(48, 47)))
+            .OnKills(5, r => r.Spawn(Monster(486).At(49, 35).Level(80), Monster(485).At(59, 43)))
+            .OnKills(7, r => r.Spawn(Monster(486).At(41, 36).Level(80), Monster(486).At(44, 39).Level(80)))
+            .OnKills(9, r => r.Spawn(Monster(486).At(45, 32).Level(80), Monster(486).At(48, 47).Level(80)))
             .OnKills(11, r => r.Spawn(
                 Monster(486).At(43, 31),
                 Monster(486).At(45, 36),
-                Monster(486).At(48, 40),
-                Monster(486).At(55, 45)));
+                Monster(486).At(48, 40).Level(80),
+                Monster(486).At(55, 45).Level(80)));
     }
 }
 

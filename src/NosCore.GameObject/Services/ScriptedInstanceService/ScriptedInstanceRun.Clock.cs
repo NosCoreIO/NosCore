@@ -117,7 +117,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 }
 
                 confirmed = true;
-                if (_life.TryFire(RunTrigger.Confirm) && _clockPausedAt is { } heldSince && _clockEndsAt is { } endsAt)
+                var starts = _life.TryFire(RunTrigger.Confirm);
+                if (starts)
+                {
+                    CountStarters();
+                }
+
+                if (starts && _clockPausedAt is { } heldSince && _clockEndsAt is { } endsAt)
                 {
                     var now = _clock.GetCurrentInstant();
                     _clockEndsAt = endsAt.Plus(now - heldSince);

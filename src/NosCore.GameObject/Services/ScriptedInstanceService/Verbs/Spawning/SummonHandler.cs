@@ -43,6 +43,7 @@ public sealed class SummonHandler(IMonsterLevelService monsterLevels) : IScriptV
             run.OnRoomLater(mapInstance, () =>
             {
                 var monster = mapInstance.SummonMonster(npcMonster, spawn.At.X, spawn.At.Y, spawn.IsHostile, spawn.Direction);
+                run.ToughenForStarters(monster);
                 monster.DeathStep = spawn.OnDeath;
                 monster.KillStep = spawn.OnKill;
                 monster.IsTarget = spawn.IsTarget;

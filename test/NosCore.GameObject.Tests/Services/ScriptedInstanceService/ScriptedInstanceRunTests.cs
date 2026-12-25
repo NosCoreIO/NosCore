@@ -17,6 +17,7 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
@@ -58,6 +59,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private const short Grunt = 58;
         private const short Sheep = 9;
         private const short Boss = 59;
+        private const short Sturdy = 61;
         private const short Villager = 60;
         private const short LevelSixMonster = 54;
         private const short LevelNineMonster = 96;
@@ -175,6 +177,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 script,
                 new Dictionary<int, MapInstance> { [1] = _first, [2] = _second },
                 new NpcMonsterCatalog([new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10, IsHostile = true },
+                    new NpcMonsterDto { NpcMonsterVNum = Sturdy, MaxHp = 11, IsHostile = true },
                     new NpcMonsterDto { NpcMonsterVNum = Villager, MaxHp = 10, Speed = 5 },
                     new NpcMonsterDto { NpcMonsterVNum = Sheep, Level = 7, MaxHp = 285, MaxMp = 45, CanCatch = true, BaseStarRating = 1, CanWalk = true },
                     new NpcMonsterDto { NpcMonsterVNum = LevelSixMonster, MaxHp = 10, IsHostile = true, Level = 6 },
@@ -1577,6 +1580,74 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.IsFalse(await run.AskToStartAsync(joined), "nothing holds the way out any more");
             Assert.IsTrue(_first.LastPackets.OfType<EventPacket>().Any(p => p.Type == EventPacketType.TSTimer),
                 "the running clock reaches the players still in the first room");
+        }
+
+        [TestMethod]
+        [DataRow(1, 11)]
+        [DataRow(2, 16)]
+        [DataRow(3, 22)]
+        public async Task EachPlayerInsideAtTheStartAfterTheFirstAddsHalfTheHpToTheMonstersAsync(int players, int expected)
+        {
+            var sessions = await PlayersInFirstRoomAsync(players);
+            var run = Run(new Script(TwoRooms) { Enter = r => r.Summon(1, new MonsterSpawn(Sturdy, new Spot(2, 2))) });
+            foreach (var session in sessions)
+            {
+                await run.EnteredAsync(session, _first.MapInstanceId);
+            }
+
+            Assert.AreEqual(11, _first.EnumerateMonsters().Single().MaxHp, "nothing is settled while others may still join");
+            await run.ConfirmStartAsync(sessions[0]);
+            run.Summon(2, new MonsterSpawn(Sturdy, new Spot(2, 2)));
+            await run.TickAsync();
+
+            var early = _first.EnumerateMonsters().Single();
+            var late = _second.EnumerateMonsters().Single();
+            Assert.AreEqual((expected, expected), (early.Hp, early.MaxHp));
+            Assert.AreEqual((expected, expected), (late.Hp, late.MaxHp));
+        }
+
+        [TestMethod]
+        public async Task APlayerLeavingAStartedRunDoesNotMakeItsMonstersWeakerAsync()
+        {
+            var sessions = await PlayersInFirstRoomAsync(2);
+            var run = Run(new Script(TwoRooms));
+            await run.EnteredAsync(sessions[0], _first.MapInstanceId);
+            await run.EnteredAsync(sessions[1], _first.MapInstanceId);
+            await run.ConfirmStartAsync(sessions[0]);
+
+            Move(sessions[1], Room());
+            run.PlayerLeft(sessions[1].Character.CharacterId);
+            run.Summon(2, new MonsterSpawn(Sturdy, new Spot(2, 2)));
+            await run.TickAsync();
+
+            Assert.AreEqual(16, _second.EnumerateMonsters().Single().MaxHp);
+        }
+
+        [TestMethod]
+        public async Task AMonsterCalledByAnotherKeepsItsHpHoweverManyPlayersThereAreAsync()
+        {
+            var sessions = await PlayersInFirstRoomAsync(2);
+            var run = Run(new Script(TwoRooms) { Enter = r => r.Summon(1, new MonsterSpawn(Sturdy, new Spot(2, 2))) });
+            await run.EnteredAsync(sessions[0], _first.MapInstanceId);
+            await run.EnteredAsync(sessions[1], _first.MapInstanceId);
+            var caller = _first.EnumerateMonsters().Single();
+            var helper = _first.SummonMonster(new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10 }, 3, 3, true);
+            helper.World.AddComponent(helper.Entity, new SummonerComponent(caller.Entity, false, null));
+
+            await run.ConfirmStartAsync(sessions[0]);
+
+            Assert.AreEqual((16, 10), (caller.MaxHp, helper.MaxHp));
+        }
+
+        private async Task<List<NosCore.GameObject.Networking.ClientSession.ClientSession>> PlayersInFirstRoomAsync(int count)
+        {
+            var sessions = new List<NosCore.GameObject.Networking.ClientSession.ClientSession>();
+            for (var i = 0; i < count; i++)
+            {
+                sessions.Add(await PlayerInFirstRoomAsync());
+            }
+
+            return sessions;
         }
 
         [TestMethod]

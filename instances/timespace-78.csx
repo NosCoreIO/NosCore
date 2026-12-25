@@ -9,6 +9,8 @@ public class TimeSpace78 : TimeSpaceScript
     public TimeSpace78() : base(78, LanguageKey.TIMESPACE_78_TITLE)
     {
         Levels(80, 99);
+        MonsterLevel(477, 75);
+        MonsterLevel(485, 77);
         Start(12, 17);
         Requires(1012, 10);
         Lives(3);
@@ -58,8 +60,8 @@ public class TimeSpace78 : TimeSpaceScript
                 .Unlock(firstFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
         firstFight.OnKills(3, r => r.Spawn(Monster(485).At(32, 18), Monster(485).At(38, 21)))
-            .OnKills(5, r => r.Spawn(Monster(486).At(13, 14), Monster(486).At(23, 11)))
-            .OnKills(6, r => r.Spawn(Monster(486).At(38, 15)))
+            .OnKills(5, r => r.Spawn(Monster(486).At(13, 14).Level(80), Monster(486).At(23, 11).Level(80)))
+            .OnKills(6, r => r.Spawn(Monster(486).At(38, 15).Level(80)))
             .OnKills(7, r => r.Spawn(
                 Monster(486).At(12, 21),
                 Monster(486).At(20, 14),
@@ -83,8 +85,8 @@ public class TimeSpace78 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(secondFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
-        secondFight.OnKills(3, r => r.Spawn(Monster(486).At(13, 14), Monster(486).At(20, 13)))
-            .OnKills(4, r => r.Spawn(Monster(486).At(33, 13)))
+        secondFight.OnKills(3, r => r.Spawn(Monster(486).At(13, 14).Level(80), Monster(486).At(20, 13).Level(80)))
+            .OnKills(4, r => r.Spawn(Monster(486).At(33, 13).Level(80)))
             .OnKills(6, r => r.Spawn(Monster(486).At(15, 21), Monster(486).At(22, 25), Monster(486).At(37, 22)));
 
         // The battles ask to defeat the opponents from the start; clearing one opens both its doors and talks.
@@ -94,9 +96,9 @@ public class TimeSpace78 : TimeSpaceScript
             firstBattle.Portal(new(9, 16), secondFight, new(43, 16))
         };
         firstBattle.Spawn(Npc(460).At(28, 20).Ally());
-        firstBattle.Spawn(Monster(486).At(32, 13), Monster(486).At(13, 16));
-        firstBattle.OnKills(1, r => r.Spawn(Monster(486).At(22, 13)))
-            .OnKills(2, r => r.Spawn(Monster(486).At(23, 17)))
+        firstBattle.Spawn(Monster(486).At(32, 13).Level(80), Monster(486).At(13, 16).Level(80));
+        firstBattle.OnKills(1, r => r.Spawn(Monster(486).At(22, 13).Level(80)))
+            .OnKills(2, r => r.Spawn(Monster(486).At(23, 17).Level(80)))
             .OnKills(3, r => r.Spawn(Monster(486).At(19, 24), Monster(486).At(28, 27)))
             .OnKills(4, r => r.Spawn(Monster(486).At(37, 20)));
         firstBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
@@ -119,8 +121,8 @@ public class TimeSpace78 : TimeSpaceScript
             Monster(483).At(31, 26),
             Monster(483).At(24, 26));
         secondBattle.OnKills(4, r => r.Spawn(Monster(483).At(16, 15), Monster(483).At(19, 24), Monster(483).At(27, 11)))
-            .OnKills(7, r => r.Spawn(Monster(486).At(22, 17), Monster(486).At(34, 20)))
-            .OnKills(8, r => r.Spawn(Monster(486).At(29, 17)));
+            .OnKills(7, r => r.Spawn(Monster(486).At(22, 17).Level(80), Monster(486).At(34, 20).Level(80)))
+            .OnKills(8, r => r.Spawn(Monster(486).At(29, 17).Level(80)));
         secondBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
                 .Unlock(secondBattleDoors)
@@ -137,10 +139,10 @@ public class TimeSpace78 : TimeSpaceScript
             Monster(483).At(27, 17),
             Monster(485).At(27, 14),
             Monster(483).At(26, 23));
-        thirdBattle.OnKills(3, r => r.Spawn(Monster(486).At(20, 14)))
-            .OnKills(4, r => r.Spawn(Monster(486).At(17, 19)))
+        thirdBattle.OnKills(3, r => r.Spawn(Monster(486).At(20, 14).Level(80)))
+            .OnKills(4, r => r.Spawn(Monster(486).At(17, 19).Level(80)))
             .OnKills(5, r => r.Spawn(Monster(485).At(37, 18)))
-            .OnKills(6, r => r.Spawn(Monster(486).At(36, 23)));
+            .OnKills(6, r => r.Spawn(Monster(486).At(36, 23).Level(80)));
         thirdBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
                 .Unlock(thirdBattleDoors)
@@ -158,7 +160,7 @@ public class TimeSpace78 : TimeSpaceScript
             Monster(486).At(23, 27),
             Monster(485).At(17, 24));
         fourthBattle.OnKills(3, r => r.Spawn(Monster(485).At(16, 18), Monster(485).At(22, 13)))
-            .OnKills(6, r => r.Spawn(Monster(486).At(20, 18), Monster(486).At(25, 23), Monster(486).At(28, 18)));
+            .OnKills(6, r => r.Spawn(Monster(486).At(20, 18).Level(80), Monster(486).At(25, 23).Level(80), Monster(486).At(28, 18).Level(80)));
         fourthBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
                 .Unlock(fourthBattleDoors)
@@ -172,13 +174,13 @@ public class TimeSpace78 : TimeSpaceScript
         fifthBattle.Spawn(Monster(485).At(34, 13), Monster(485).At(19, 13));
         fifthBattle.OnKills(2, r => r.Spawn(Monster(485).At(13, 17), Monster(485).At(21, 23)))
             .OnKills(3, r => r.Spawn(Monster(485).At(29, 28), Monster(485).At(34, 22)))
-            .OnKills(4, r => r.Spawn(Monster(486).At(29, 16)))
+            .OnKills(4, r => r.Spawn(Monster(486).At(29, 16).Level(80)))
             .OnKills(5, r => r.Spawn(
                 Monster(486).At(20, 31),
-                Monster(486).At(24, 16),
+                Monster(486).At(24, 16).Level(80),
                 Monster(486).At(37, 29),
                 Monster(485).At(43, 17)))
-            .OnKills(6, r => r.Spawn(Monster(486).At(28, 21)));
+            .OnKills(6, r => r.Spawn(Monster(486).At(28, 21).Level(80)));
         fifthBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
                 .Unlock(fifthBattleDoors)
@@ -194,7 +196,7 @@ public class TimeSpace78 : TimeSpaceScript
             Monster(485).At(31, 15),
             Monster(485).At(15, 15));
         sixthBattle.OnKills(3, r => r.Spawn(Monster(485).At(23, 22), Monster(485).At(33, 24)))
-            .OnKills(5, r => r.Spawn(Monster(486).At(16, 19), Monster(486).At(23, 29), Monster(486).At(25, 17)))
+            .OnKills(5, r => r.Spawn(Monster(486).At(16, 19).Level(80), Monster(486).At(23, 29), Monster(486).At(25, 17).Level(80)))
             .OnKills(7, r => r.Spawn(Monster(486).At(22, 11), Monster(486).At(35, 12), Monster(486).At(36, 31)));
         sixthBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
@@ -217,15 +219,15 @@ public class TimeSpace78 : TimeSpaceScript
                 .Unlock(exit)
                 .Dialog(7176))
             .OnDialogClosed(7176, r => r.Say(Game18NConstString.NewGoal));
-        lastRoom.OnKills(3, r => r.Spawn(Monster(486).At(20, 10), Monster(485).At(34, 17), Monster(485).At(41, 18)))
-            .OnKills(6, r => r.Spawn(Monster(486).At(10, 14), Monster(486).At(28, 9)))
-            .OnKills(7, r => r.Spawn(Monster(486).At(36, 9)))
-            .OnKills(8, r => r.Spawn(Monster(486).At(26, 26)))
+        lastRoom.OnKills(3, r => r.Spawn(Monster(486).At(20, 10).Level(80), Monster(485).At(34, 17), Monster(485).At(41, 18)))
+            .OnKills(6, r => r.Spawn(Monster(486).At(10, 14).Level(80), Monster(486).At(28, 9).Level(80)))
+            .OnKills(7, r => r.Spawn(Monster(486).At(36, 9).Level(80)))
+            .OnKills(8, r => r.Spawn(Monster(486).At(26, 26).Level(80)))
             .OnKills(9, r => r.Spawn(
                 Monster(486).At(17, 27),
                 Monster(486).At(27, 22),
                 Monster(486).At(38, 28),
-                Monster(486).At(43, 13)));
+                Monster(486).At(43, 13).Level(80)));
     }
 }
 

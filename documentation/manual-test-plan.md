@@ -7795,6 +7795,10 @@ TS 80, level 80). Point a test stone at each (74's is on map 116) and use a leve
       their own. Killing the 445 wins the run; letting the Koaren 314 die fails it at once
 - [ ] In `timespace-77`, the three talk-and-fight rooms (7160-7162) bring their monsters as the talk
       closes, and the last fight (7163) opens the exit and shows talk 7164
+- [ ] In `timespace-75`, `-77` and `-78` the same kind comes at two levels: click the monsters and read the level.
+      Kind 477 is always 75. Kind 485 is 77, but 75 for the first two of 75, for the last waves of 75 and for some of
+      77. Kind 486 is 78 or 80, set for each one in the script: the two that
+      stand in the first battle room of 78 are 80
 - [ ] In `timespace-78`, the camp talks (7165), each opponents room shows "Élimine tous les
       opposants.", opens both its doors once cleared and talks (7168, 7170-7174), the crossing talks
       on entry (7169), and the last room talks (7175), fights, opens the exit and talks again (7176)
@@ -7962,6 +7966,9 @@ other buffs.
 - [ ] Press Draw Item: only the special item arrives. A quest that asks for the clear still completes
 - [ ] In a party where only one member has cleared it before, each member's window reflects their
       own clear and their own level penalty
+- [ ] Enter the same time-space alone, then with one and with two others who join before the start. The same blow
+      takes a third less, then half as much, off a monster's bar as it does alone. It stays so once a member leaves. The
+      helpers a monster calls with a skill (473 around a 472 in `timespace-76`) are not tougher
 - [ ] In a party of two, have the member leave the time-space (the instance exit or a return
       scroll) as the leader walks onto the last exit, so the member changes map while Mission Clear
       is handed out. If the member sees the window, their `lev` still grows by their `score`

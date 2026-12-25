@@ -89,6 +89,36 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return npcMonster;
         }
 
+        // Nobody joins a started run, and those who leave do not make it easier.
+        private void CountStarters()
+        {
+            _starters = Math.Max(1, Players().Count(p => p.HasPlayerEntity));
+            foreach (var room in _rooms.Values)
+            {
+                OnRoomLater(room, () =>
+                {
+                    foreach (var monster in room.EnumerateMonsters().Where(m => m.IsAlive && !m.IsSummoned()))
+                    {
+                        ToughenForStarters(monster);
+                    }
+
+                    return Task.CompletedTask;
+                });
+            }
+        }
+
+        internal void ToughenForStarters(MonsterComponentBundle monster)
+        {
+            if (_starters is not { } starters)
+            {
+                return;
+            }
+
+            var lost = monster.MaxHp - monster.Hp;
+            monster.MaxHp = _host.MonsterHp(monster.MaxHp, starters);
+            monster.Hp = monster.MaxHp - lost;
+        }
+
         internal void BossAppeared(MapInstance room, MonsterComponentBundle monster, short vNum)
         {
             _bosses.TryAdd((room, (int)monster.VisualId), 0);

@@ -148,7 +148,8 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `Sound(skill, sounds)` | The sounds played around it as that skill is cast and as its blow lands |
 
 `MonsterLevel(vnum, level)` in a time-space's constructor gives that level to every monster and NPC of the kind;
-`Level` on one monster wins over it. An NPC in a time-space has twice the HP of its kind, whatever the script says.
+`Level` on one monster wins over it. A time-space's monsters have half their HP again for each player inside after the
+first, counted as the start is confirmed; helpers a monster calls with a skill keep their own. An NPC in a time-space has twice the HP of its kind, whatever the script says.
 It also walks about and gives chase, even a kind that stands still in the open world, until it follows a player.
 Walkers in a time-space, monsters included, drift anywhere rather than around the cell they appeared on.
 
