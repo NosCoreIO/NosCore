@@ -45,6 +45,21 @@ public interface INpcCombatCatalog
 
 public static class NpcCombatCatalogExtensions
 {
+    // The skill the kind strikes with in place of a plain blow, if it has one.
+    public static NpcMonsterSkillDto? BasicAttackSkill(this INpcCombatCatalog catalog, short npcMonsterVnum)
+    {
+        var skills = catalog.GetSkills(npcMonsterVnum);
+        for (var i = 0; i < skills.Count; i++)
+        {
+            if (skills[i].IsBasicAttack)
+            {
+                return skills[i];
+            }
+        }
+
+        return null;
+    }
+
     // The mode cards that count for the entity right now: those of a monster that wears its mode look.
     public static IReadOnlyList<BCardDto> CurrentModeBCards(this INpcCombatCatalog catalog, IAliveEntity entity) =>
         entity is MonsterComponentBundle { Morph: not 0, NpcMonster: { } kind } ? catalog.GetModeBCards(kind.NpcMonsterVNum) : [];

@@ -177,8 +177,9 @@ public readonly record struct CombatStats(
     int ElementalAttack = 0,
     // Type 42: this entity's hits carry no element.
     bool ElementNullified = false,
-    // Set on monsters only: unlike Race, a NosMate does not carry it.
+    // Set on monsters and NPCs: unlike Race, a NosMate does not carry it. IsNpc tells the NPCs apart.
     bool IsMonster = false,
+    bool IsNpc = false,
     // The kind of a monster's basic attack; null for whoever hits as hard with every kind.
     AttackKind? OwnAttackKind = null,
     // Set on pets and partners; IsPet tells the pets apart.

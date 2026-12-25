@@ -105,12 +105,12 @@ public sealed class MonsterLevelProtection(IRandomProvider random, IMonsterLevel
     }
 }
 
-[Description("Against a player, adds the flat amount the monster's level gives, critical or not.")]
+[Description("Against a player, and by a monster against an NPC, adds the flat amount the attacker's level gives, critical or not.")]
 public sealed class MonsterLevelDamage(IMonsterLevelDamageService monsterLevelDamage) : IDamageStep
 {
     public void Apply(DamageRoll roll)
     {
-        if (roll.Defender.IsPlayer)
+        if (roll.Defender.IsPlayer || (roll.Defender.IsNpc && roll.Attacker is { IsMonster: true, IsNpc: false }))
         {
             roll.Damage += monsterLevelDamage.GetExtraDamage((byte)roll.Attacker.Level);
         }

@@ -5330,6 +5330,9 @@ Have a pet and a partner out, and a second client on the same map watching.
 - [ ] Send the pet at another player or at an NPC: nothing happens
 - [ ] In a time-space with an escort following you, attack a monster: the escort hits it with
       skill 0 and animation 11 too
+- [ ] In `timespace-407`, lead the first companion (vnum 503) into a fight: it strikes from afar with
+      its own spell (skill 532), as it does before it joins you, not with a plain blow (skill 0)
+- [ ] There, the blows it takes from a level 75 monster go up by 375 against before, critical or not
 
 ### A partner's card for more gold
 

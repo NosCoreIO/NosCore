@@ -761,6 +761,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(sword.Damage, adv.Damage);
         }
 
+        [TestMethod]
+        [DataRow((byte)40, 0)]
+        [DataRow((byte)82, 410)]
+        public void AMonstersLevelAddsToItsBlowOnAnNpcAsOnAPlayer(byte level, int added)
+        {
+            var monster = StatsBuilder.Default() with { IsMonster = true, Level = level, Morale = level, HitRate = 999, MinHit = 900, MaxHit = 900 };
+            var npc = StatsBuilder.Default() with { IsMonster = true, IsNpc = true, Level = 80, Morale = 80 };
+            var plain = Hit(monster, npc with { IsNpc = false }, MeleeSkill);
+
+            Assert.AreEqual(plain + added, Hit(monster, npc, MeleeSkill));
+            Assert.AreEqual(plain, Hit(monster with { IsNpc = true }, npc, MeleeSkill));
+        }
+
         // A level 1 chicken: close defence 18, ranged 17, magic 13, no dodge.
         private static CombatStats Chicken() => StatsBuilder.Default() with
         {

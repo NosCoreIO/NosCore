@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Data.StaticEntities;
 using NosCore.Algorithm.AttributeService;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
@@ -55,6 +56,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var expected = attributes.GetStats(cls, attributes.GetAttributes(cls, level));
             Assert.AreEqual(expected, new AttributeStats(stats.MinHit, stats.MinDistance, stats.HitRate, stats.DistanceRate,
                 stats.Defence, stats.DistanceDefence, stats.MagicDefence, stats.DefenceDodge, stats.DistanceDefenceDodge));
+        }
+
+        [TestMethod]
+        public void AnNpcIsToldApartFromAMonster()
+        {
+            var kind = new NpcMonsterDto { NpcMonsterVNum = 503, MaxHp = 10 };
+            var npc = _provider.GetStats(_session.Character.MapInstance.SummonNpc(kind, 5, 5));
+            var monster = _provider.GetStats(_session.Character.MapInstance.SummonMonster(kind, 5, 5, true));
+
+            Assert.IsTrue(npc is { IsNpc: true, IsMonster: true });
+            Assert.IsTrue(monster is { IsNpc: false, IsMonster: true });
         }
     }
 }

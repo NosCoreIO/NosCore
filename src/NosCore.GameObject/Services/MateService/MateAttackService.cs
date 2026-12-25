@@ -8,15 +8,17 @@ using System;
 using System.Threading.Tasks;
 using NodaTime;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.SkillService;
 using NosCore.PathFinder.Interfaces;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.MateService
 {
     public sealed class MateAttackService(IBattleService battleService, IHeuristic distanceCalculator, IClock clock,
-        IMateStrikeService strikes)
+        IMateStrikeService strikes, INpcCombatCatalog catalog, ISkillCatalog skillCatalog)
         : IMateAttackService
     {
         // Keyed like the monster AI's basic attack, so both paths share one cooldown.
@@ -40,15 +42,20 @@ namespace NosCore.GameObject.Services.MateService
 
             var distance = (int)distanceCalculator.GetDistance((attacker.PositionX, attacker.PositionY),
                 (target.PositionX, target.PositionY));
-            if (!SkillReach.IsInReach(SkillReach.TargetedSkill, npcMonster.BasicRange, 0, distance, SkillReach.SizeOf(target)))
+            var skill = attacker.IsLed() && catalog.BasicAttackSkill(npcMonster.NpcMonsterVNum) is { } basic
+                ? skillCatalog.GetSkill(basic.SkillVNum)
+                : null;
+            var range = Math.Max(npcMonster.BasicRange, skill?.Range ?? 0);
+            if (!SkillReach.IsInReach(SkillReach.TargetedSkill, range, 0, distance, SkillReach.SizeOf(target)))
             {
                 return false;
             }
 
-            return await strikes.StrikeAsync(attacker, new MateStrike(target, npcMonster.BasicArea,
-                DamageCalculator.KindOf(npcMonster.AttackClass, CharacterClassType.Adventurer), BasicAttackKey, async () =>
+            var hit = new HitArguments { SkillId = skill?.CastId ?? 0, Skill = skill, BasicAttack = skill == null };
+            return await strikes.StrikeAsync(attacker, new MateStrike(target, skill?.CastTime ?? npcMonster.BasicArea,
+                DamageCalculator.KindOf(skill?.Type ?? npcMonster.AttackClass, CharacterClassType.Adventurer), BasicAttackKey, async () =>
                 {
-                    if (!await battleService.Hit(attacker, target, new HitArguments { BasicAttack = true }))
+                    if (!await battleService.Hit(attacker, target, hit))
                     {
                         return false;
                     }

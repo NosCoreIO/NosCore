@@ -109,7 +109,7 @@ public sealed class BattleStatsProvider(
             // None of the 270 or so blows of planted bombs and mines in the packet traces misses.
             GuaranteedHitChance = monster.Summon() is { FightsForPlayers: true } ? 100 : 0,
         },
-        INonPlayableEntity npc => FromMonster(npc.NpcMonster, entity.Level),
+        INonPlayableEntity npc => FromMonster(npc.NpcMonster, entity.Level) with { IsNpc = true },
         PlayerComponentBundle character => FromCharacter(character),
         _ => default,
     };

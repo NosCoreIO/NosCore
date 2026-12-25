@@ -69,7 +69,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | 22 | FinalCriticalPercent | On a critical hit, adds what both sides change in its final damage. | FinalCriticalDamagePercent, FinalCriticalDamageTakenPercent |
 | 23 | WeakestBlow | A landed blow under 5 does 1 to 5 instead. |  |
 | 24 | MonsterLevelProtection | A monster takes the flat amount its level gives off the blows of players, pets and partners, which still do 1 to 5 at least. | Level, IsPlayer, IsMonster, IsMate |
-| 25 | MonsterLevelDamage | Against a player, adds the flat amount the monster's level gives, critical or not. | Level, IsPlayer |
+| 25 | MonsterLevelDamage | Against a player, and by a monster against an NPC, adds the flat amount the attacker's level gives, critical or not. | Level, IsPlayer, IsMonster, IsNpc |
 | 26 | HiddenAttackerPercent | Changes the damage of an attack made from hiding by what the target has against it, down to 1. | HiddenAttackerDamageTakenPercent, skill.FromHiding |
 | 27 | PinpointPercent | Raises a pinpoint attack on a target with pierced armour. | Buffs, skill.BCards |
 | 28 | ComboPercent | Raises a follow-up skill's damage by what the target takes more from combos. | ComboDamageTakenPercent, skill.IsFollowUp |
