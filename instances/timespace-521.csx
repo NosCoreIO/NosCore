@@ -2,7 +2,7 @@ public class TimeSpace521 : TimeSpaceScript
 {
     public TimeSpace521() : base(521, LanguageKey.TIMESPACE_521_TITLE)
     {
-        Levels(36, 99);
+        Levels(45, 99);
         MonsterLevel(60, 40);
         MonsterLevel(62, 44);
         MonsterLevel(73, 42, maxHp: 2835);

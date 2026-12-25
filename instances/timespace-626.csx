@@ -45,19 +45,12 @@ public class TimeSpace626 : TimeSpaceScript
                 .StartRoomClock(TimeSpan.FromSeconds(190))
                 .Say(Game18NConstString.EnemiesReinforcements)
                 .Spawn(room2Wave1)
-                .After(TimeSpan.FromSeconds(30), r => r.Spawn(room2Wave1))
-                .After(TimeSpan.FromSeconds(60), r => r.Spawn(room2Wave2))
-                .After(TimeSpan.FromSeconds(90), r => r.Spawn(room2Wave2))
-                .After(TimeSpan.FromSeconds(120), r => r
-                    .Spawn(
-                        Monster(381).At(11, 14),
-                        Monster(381).At(11, 14),
-                        Monster(381).At(15, 10),
-                        Monster(381).At(19, 14),
-                        Monster(381).At(19, 14),
-                        Monster(381).At(19, 14)))
-                .After(TimeSpan.FromSeconds(150), r => r.Spawn(room2Wave3))
-                .After(TimeSpan.FromSeconds(180), r => r.Spawn(room2Wave3)))
+                .After(TimeSpan.FromSeconds(30), r => Reinforce(r, room2Wave1))
+                .After(TimeSpan.FromSeconds(60), r => Reinforce(r, room2Wave2))
+                .After(TimeSpan.FromSeconds(90), r => Reinforce(r, room2Wave2))
+                .After(TimeSpan.FromSeconds(120), r => Reinforce(r, [.. room2Wave2, .. room2Wave3[1..]]))
+                .After(TimeSpan.FromSeconds(150), r => Reinforce(r, room2Wave3))
+                .After(TimeSpan.FromSeconds(180), r => Reinforce(r, room2Wave3)))
             .OnClockOut(r => r
                 .Dismiss(381)
                 .Unlock(room2ToRoom3, room2ToRoom1)
@@ -75,6 +68,10 @@ public class TimeSpace626 : TimeSpaceScript
                 .Say(Game18NConstString.NewGoal)
                 .Succeed());
     }
+
+    private static void Reinforce(RoomEvent room, params IMonster[] monsters) => room
+        .Spawn(monsters)
+        .Say(Game18NConstString.EnemiesReinforcements);
 }
 
 return new TimeSpace626();

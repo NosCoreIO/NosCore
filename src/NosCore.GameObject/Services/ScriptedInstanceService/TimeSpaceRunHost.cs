@@ -242,9 +242,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             Perfect = Perfect(run),
             ClearType = run.IsLoserMode ? TimeSpaceClearType.LoserMode
                 : WasClearedBy(character) ? TimeSpaceClearType.ClearedBefore : TimeSpaceClearType.FirstClear,
-            // Captured runs carry 1 up to level 20 and 15 at levels 76 and 98, whatever the time-space or
+            // Captured runs carry 1 up to level 32 and 15 from level 76 on, whatever the time-space or
             // clear type. No capture lies between, so where it changes from 1 to 15 is not known.
-            Unknown = character.Level <= 20 ? (byte)1 : (byte)15
+            Unknown = character.Level <= 32 ? (byte)1 : (byte)15
         };
 
         // The score shows the base values; the rate, low-level boost and bonuses apply only to what is gained.

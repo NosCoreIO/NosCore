@@ -2,7 +2,7 @@ public class TimeSpace668 : TimeSpaceScript
 {
     public TimeSpace668() : base(668, LanguageKey.TIMESPACE_668_TITLE)
     {
-        Levels(75, 99);
+        Levels(70, 99);
         Start(13, 15);
         Solo();
         Lives(3);

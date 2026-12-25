@@ -2774,18 +2774,33 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        [DataRow("timespace-519", 91, 70)]
-        [DataRow("timespace-520", 126, 90)]
-        [DataRow("timespace-521", 126, 90)]
-        [DataRow("timespace-624", 78, 900)]
-        [DataRow("timespace-625", 78, 900)]
-        [DataRow("timespace-626", 78, 900)]
-        [DataRow("timespace-628", 0, 440)]
-        [DataRow("timespace-668", 238, 2100)]
-        public async Task ASideTimeSpacePaysGoldForEachKillAndItsReputation(string name, int goldPerKill, int reputation)
+        public async Task EachOfTheSevenWavesOfTimeSpace626IsAnnounced()
+        {
+            await LoadAsync("timespace-626");
+            var holdout = Room(4206, 3, 10);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, holdout);
+            RunTimers();
+
+            Assert.AreEqual(7, CallsSince(before).Count(c => c == "message(EnemiesReinforcements)"));
+        }
+
+        [TestMethod]
+        [DataRow("timespace-519", 35, 91, 70)]
+        [DataRow("timespace-520", 45, 126, 90)]
+        [DataRow("timespace-521", 45, 126, 90)]
+        [DataRow("timespace-624", 30, 78, 900)]
+        [DataRow("timespace-625", 30, 78, 900)]
+        [DataRow("timespace-626", 30, 78, 900)]
+        [DataRow("timespace-628", 44, 0, 440)]
+        [DataRow("timespace-668", 70, 238, 2100)]
+        public async Task ASideTimeSpacePaysByItsLevelGoldForEachKillAndItsReputation(string name, int level, int goldPerKill,
+            int reputation)
         {
             await LoadAsync(name);
 
+            Assert.AreEqual(level, _script.Definition.LevelMinimum);
             Assert.AreEqual(goldPerKill * 3L, _script.Definition.GoldFor(3));
             Assert.AreEqual(reputation, _script.Definition.Reputation);
         }
