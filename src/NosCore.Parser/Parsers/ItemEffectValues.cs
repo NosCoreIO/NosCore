@@ -143,10 +143,19 @@ namespace NosCore.Parser.Parsers
                 [9463] = 27,
                 [1364] = 28,
                 [9464] = 28,
+                [13789] = 125,
+                [13814] = 125,
+                [13802] = 127,
+                [13839] = 127,
+                [13879] = 129,
+                [13880] = 129,
+                [13885] = 130,
                 [5107] = (int)UpgradePacketType.UpgradeSpChiken,
                 [907] = (int)UpgradePacketType.UpgradeSpChiken,
                 [5207] = (int)UpgradePacketType.UpgradeSpPyjama,
                 [900] = (int)UpgradePacketType.UpgradeSpPyjama,
+                [13871] = (int)UpgradePacketType.UpgradeSpJajamaru,
+                [908] = (int)UpgradePacketType.UpgradeSpJajamaru,
                 [5519] = (int)UpgradePacketType.UpgradeSpPirate,
                 [4099] = (int)UpgradePacketType.UpgradeSpPirate,
                 [4100] = (int)UpgradePacketType.UpgradeSpPirate,
@@ -171,6 +180,8 @@ namespace NosCore.Parser.Parsers
             // Minigame chests hold their tier.
             .WithRange(392, 396, vnum => vnum - 392)
             // A sealed tarot card opens into the tarot card it holds.
-            .WithRange(1894, 1903, vnum => vnum + 2152);
+            .WithRange(1894, 1903, vnum => vnum + 2152)
+            // The six divine scrolls take a card from +14 up to +20, one level each.
+            .WithRange(13873, 13878, vnum => vnum - 13873 + 14);
     }
 }

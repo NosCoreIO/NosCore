@@ -148,6 +148,24 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         }
 
         [TestMethod]
+        public async Task TheWindowNamesTheScrollItWasOpenedWith()
+        {
+            var champion = new Item { VNum = 13789, Type = NoscorePocketType.Main, Material = MaterialType.ChampionBlessingScroll };
+            World.NpcDialogService.OpenRemotely(_session.Character, NpcDialogWindow.ShopMenu, TestWorld.ProtectionScrollShopType, champion);
+            _session.Character.Hold(new ItemInstance(new Item
+            {
+                VNum = 1218, Type = NoscorePocketType.Main, Material = MaterialType.EquipmentProtectionScroll
+            }), NoscorePocketType.Main, 4);
+            _session.Character.Hold(new ItemInstance(champion), NoscorePocketType.Main, 6);
+
+            await _handler.HandleAsync(_session, _session.Character,
+                new NrunPacket { Runner = NrunRunnerType.ProbabilityUIs, Type = (short)UpgradePacketType.UpgradeItemProtected });
+
+            Assert.AreEqual((short)7, _session.LastPackets.OfType<WopenPacket>().Single().Argument);
+            Assert.AreEqual(champion, _session.Character.NpcDialog?.OpenedBy);
+        }
+
+        [TestMethod]
         public async Task AnotherTabOfTheScrollMenuOpensFromAnOpenWindow()
         {
             World.NpcDialogService.OpenRemotely(_session.Character, NpcDialogWindow.Upgrade, TestWorld.ProtectionScrollShopType);

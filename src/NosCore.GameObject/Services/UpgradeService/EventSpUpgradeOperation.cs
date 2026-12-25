@@ -45,6 +45,10 @@ public abstract class EventSpUpgradeOperationBase(IInventoryService inventorySer
 
     protected override double SuccessRate(byte upgrade) => Rates.GetEventSuccessRate(upgrade);
 
+    // The window names a chance to succeed and one to fail, and no destroyed soul.
+    protected override UpgradeOutcome DetermineOutcome(double roll, UpgradeContext ctx) =>
+        base.DetermineOutcome(roll, ctx) is var outcome && outcome == UpgradeOutcome.Destroyed ? UpgradeOutcome.Failure : outcome;
+
     private bool IsFor(ItemDto item, ItemEffectType effect) => item.Effect == effect && item.EffectValue == (int)Kind;
 
     protected override long GoldCost(SpecialistInstance card) => 0;
@@ -74,6 +78,15 @@ public sealed class PyjamaSpUpgradeOperation(IInventoryService inventoryService,
     : EventSpUpgradeOperationBase(inventoryService, random, playerActionLog, spUpgradeService, itemCatalog, announcements, familyLog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpPyjama;
+}
+
+[UsedImplicitly]
+public sealed class JajamaruSpUpgradeOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
+        ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements,
+        IFamilyLogService familyLog)
+    : EventSpUpgradeOperationBase(inventoryService, random, playerActionLog, spUpgradeService, itemCatalog, announcements, familyLog)
+{
+    public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpJajamaru;
 }
 
 [UsedImplicitly]

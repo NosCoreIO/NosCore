@@ -106,6 +106,11 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
             return Refuse(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotGambleThat));
         }
 
+        if (wearable is { Item.IsHeroic: false } && ChampionScroll(session) is not null)
+        {
+            return Refuse(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotGambleThat));
+        }
+
         if (WornBettingAmulet(session) is not { } amulet)
         {
             return null;
@@ -138,16 +143,21 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
             return null;
         }
 
+        var championScroll = ChampionScroll(session);
         return new UpgradeContext(
             Source: source,
             Target: null,
             GoldCost: cost.Gold,
             MaterialCosts: costMaterials.Where(s => s.UpgradeCostId == cost.UpgradeCostId)
                 .Select(s => new MaterialCost(s.ItemVNum, s.Amount) { Material = itemCatalog.GetItem(s.ItemVNum)?.Material ?? MaterialType.None })
+                .Select(c => championScroll is not null && c.Material == WindowScroll
+                    ? new MaterialCost(championScroll.VNum, c.Amount) { OnFailureOnly = championScroll.Material == MaterialType.ChampionBlessingScroll }
+                    : c)
                 .ToList(),
             ExtraData: new RarifyRollState((sbyte)wearable.Rare, WornBettingAmulet(session),
-                CarriedRisingAmulet(session, wearable))
+                championScroll is null ? CarriedRisingAmulet(session, wearable) : null)
             {
+                ChampionScroll = championScroll,
                 Guard = IsProtected || WornBettingAmulet(session) is not null ? null : CarriedBettingGuard(session, wearable),
                 TargetRarity = packet.TargetRarity ?? 0,
             });
@@ -165,9 +175,11 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
             return UpgradeOutcome.Success;
         }
 
-        var rnd = roll * gamble.RollRange;
-        var champion = state.Amulet is { } worn && IsChampionAmulet(worn);
-        var chanceFactor = state.Amulet?.ItemInstance.Item.Effect
+        // A guaranteed scroll lands on one of the rarities, in the proportions of a plain bet.
+        var guaranteed = state.ChampionScroll?.Material == MaterialType.GuaranteedChampionBlessingScroll;
+        var rnd = roll * (guaranteed ? gamble.GetThreshold(1) : gamble.RollRange);
+        var champion = state.ChampionScroll is not null || (state.Amulet is { } worn && IsChampionAmulet(worn));
+        var chanceFactor = state.ChampionScroll is not null && !guaranteed ? gamble.BlessingAmuletMultiplier : state.Amulet?.ItemInstance.Item.Effect
             is ItemEffectType.RedAmulet or ItemEffectType.Heroic or ItemEffectType.RandomHeroic
             ? gamble.BlessingAmuletMultiplier
             : 1;
@@ -179,7 +191,7 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
                 continue;
             }
             // Scroll protection: skip any band that doesn't improve the current rare.
-            if (IsProtected && rare <= state.OriginalRare)
+            if (IsProtected && !guaranteed && rare <= state.OriginalRare)
             {
                 continue;
             }
@@ -238,6 +250,14 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
         return session.Character.Inventory.GetAll()
             .FirstOrDefault(i => !i.Type.IsWorn() && i.ItemInstance.Item.Effect == effect);
     }
+
+    private ItemDto? ChampionScroll(ClientSession session) =>
+        IsProtected && session.Character.NpcDialog?.OpenedBy is
+        {
+            Material: MaterialType.ChampionBlessingScroll or MaterialType.GuaranteedChampionBlessingScroll
+        } scroll
+            ? scroll
+            : null;
 
     private static InventoryItemInstance? WornBettingAmulet(ClientSession session) =>
         WornAmulet(session, ItemEffectType.RedAmulet, ItemEffectType.BlueAmulet, ItemEffectType.Heroic,
@@ -375,6 +395,8 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
         public bool AmuletExpired { get; set; }
 
         public InventoryItemInstance? Guard { get; init; }
+
+        public ItemDto? ChampionScroll { get; init; }
 
         public bool GuardSpent { get; set; }
 

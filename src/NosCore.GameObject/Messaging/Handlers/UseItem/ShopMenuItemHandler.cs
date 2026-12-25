@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return Task.CompletedTask;
             }
 
-            npcDialogService.OpenRemotely(character, NpcDialogWindow.ShopMenu, (byte)item.EffectValue);
+            npcDialogService.OpenRemotely(character, NpcDialogWindow.ShopMenu, (byte)item.EffectValue, item);
             return evt.ClientSession.SendPacketAsync(new GuriPacket
             {
                 Type = GuriPacketType.ShopTypeMenu,

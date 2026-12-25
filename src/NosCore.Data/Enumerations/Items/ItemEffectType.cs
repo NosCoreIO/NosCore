@@ -260,6 +260,12 @@ namespace NosCore.Data.Enumerations.Items
         // The same, for a Steam Drone only.
         SteamDroneExperienceCard = 1066,
 
+        // EffectValue is the only upgrade level of a specialist card it raises.
+        DivineSpUpgradeScroll = 1067,
+
+        // Used on a specialist card: takes its upgrade and its job level to fixed ones.
+        DivineSoulstone = 1068,
+
         BuffPotions = 6600,
         MarriageSeparation = 6969
     }

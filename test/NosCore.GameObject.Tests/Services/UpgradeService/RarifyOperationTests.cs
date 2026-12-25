@@ -17,6 +17,7 @@ using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.UpgradeService;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
@@ -720,6 +721,66 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         // --- Givens ---
 
+        [TestMethod]
+        public async Task AChampionBlessingScrollIsKeptOnSuccess()
+        {
+            await new Spec("A Champion Blessing scroll lets champion gear reach rarity 8 and is only spent by a failure")
+                .Given(ChampionWearableAtRarity_, (sbyte)0)
+                .And(MaterialsInInventory)
+                .And(AChampionScrollIsUsed, MaterialType.ChampionBlessingScroll)
+                .And(CharacterHasGold_, 10_000L)
+                .And(NextRollWillBe_, 0.0)
+                .WhenAsync(ProtectedRarifyIsExecuted)
+                .Then(WearableRarityShouldBe_, (sbyte)8)
+                .And(ChampionScrollsLeftShouldBe_, MaterialType.ChampionBlessingScroll, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFailedBetSpendsTheChampionBlessingScrollAndKeepsTheGear()
+        {
+            await new Spec("A failure spends the Champion Blessing scroll and leaves the gear as it was")
+                .Given(ChampionWearableAtRarity_, (sbyte)3)
+                .And(MaterialsInInventory)
+                .And(AChampionScrollIsUsed, MaterialType.ChampionBlessingScroll)
+                .And(CharacterHasGold_, 10_000L)
+                .And(NextRollWillBe_, 0.9999)
+                .WhenAsync(ProtectedRarifyIsExecuted)
+                .Then(WearableRarityShouldBe_, (sbyte)3)
+                .And(ChampionScrollsLeftShouldBe_, MaterialType.ChampionBlessingScroll, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AGuaranteedChampionScrollAlwaysLands()
+        {
+            await new Spec("Even the worst roll lands with a guaranteed scroll, which is spent")
+                .Given(ChampionWearableAtRarity_, (sbyte)0)
+                .And(MaterialsInInventory)
+                .And(AChampionScrollIsUsed, MaterialType.GuaranteedChampionBlessingScroll)
+                .And(CharacterHasGold_, 10_000L)
+                .And(NextRollWillBe_, 0.9999)
+                .WhenAsync(ProtectedRarifyIsExecuted)
+                .Then(WearableRarityShouldBe_, (sbyte)1)
+                .And(ChampionScrollsLeftShouldBe_, MaterialType.GuaranteedChampionBlessingScroll, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AChampionScrollRefusesOrdinaryGear()
+        {
+            await new Spec("A Champion Blessing scroll works on champion gear only")
+                .Given(WearableAtRarity_, (sbyte)0)
+                .And(MaterialsInInventory)
+                .And(AChampionScrollIsUsed, MaterialType.ChampionBlessingScroll)
+                .And(CharacterHasGold_, 10_000L)
+                .WhenAsync(ProtectedRarifyIsExecuted)
+                .Then(TheRefusalShouldBe_, Game18NConstString.CanNotGambleThat)
+                .And(WearableRarityShouldBe_, (sbyte)0)
+                .And(ChampionScrollsLeftShouldBe_, MaterialType.ChampionBlessingScroll, 1)
+                .ExecuteAsync();
+        }
+
         private void WearableAtRarity_(sbyte rare) => PlaceWearable(rare, EquipmentType.Armor);
 
         private void ChampionWearableAtRarity_(sbyte rare)
@@ -858,6 +919,13 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void NextRollWillBe_(double roll) => _random.Setup(r => r.NextDouble()).Returns(roll);
 
+        private void AChampionScrollIsUsed(MaterialType material)
+        {
+            var scroll = new Item { VNum = UpgradeMaterials.VNum(material), Type = NoscorePocketType.Main, Material = material };
+            _session.Character.Hold(new ItemInstance(scroll) { Amount = 1 }, NoscorePocketType.Main, 6);
+            World.NpcDialogService.OpenRemotely(_session.Character, NpcDialogWindow.ShopMenu, 125, scroll);
+        }
+
         // --- Whens ---
 
         private async Task UnprotectedRarifyIsExecuted() => _result = await _unprotected.ExecuteAsync(
@@ -881,6 +949,10 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         };
 
         // --- Thens ---
+
+        private void ChampionScrollsLeftShouldBe_(MaterialType material, int amount) =>
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(UpgradeMaterials.VNum(material)));
+
 
         private void WearableRarityShouldBe_(sbyte expected) =>
             Assert.AreEqual(expected, ((WearableInstance)_session.Character.Inventory

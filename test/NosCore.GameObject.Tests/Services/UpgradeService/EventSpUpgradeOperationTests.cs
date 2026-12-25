@@ -47,6 +47,9 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private const short PirateCard = 4099;
         private const short EventPirateCard = 4100;
 
+        private const short JajamaruScroll = 13871;
+        private const short JajamaruCard = 908;
+
         private static readonly Dictionary<short, UpgradePacketType> Windows = new()
         {
             [ChickenScroll] = UpgradePacketType.UpgradeSpChiken,
@@ -56,6 +59,8 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             [PirateScroll] = UpgradePacketType.UpgradeSpPirate,
             [PirateCard] = UpgradePacketType.UpgradeSpPirate,
             [EventPirateCard] = UpgradePacketType.UpgradeSpPirate,
+            [JajamaruScroll] = UpgradePacketType.UpgradeSpJajamaru,
+            [JajamaruCard] = UpgradePacketType.UpgradeSpJajamaru,
         };
 
         private Mock<IRandomProvider> _random;
@@ -68,13 +73,14 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         {
             await base.SetupAsync();
             _random = new Mock<IRandomProvider>();
-            var catalog = new ItemCatalog(new[] { ChickenScroll, PyjamaScroll, PirateScroll }
+            var catalog = new ItemCatalog(new[] { ChickenScroll, PyjamaScroll, PirateScroll, JajamaruScroll }
                 .Select(vnum => (ItemDto)ScrollItem(vnum)).ToList());
             _operations = new EventSpUpgradeOperationBase[]
             {
                 new ChickenSpUpgradeOperation(World.InventoryService, _random.Object, World.ActionLog.Object, new SpUpgradeService(), catalog, Mock.Of<IUpgradeAnnouncementService>(), Mock.Of<IFamilyLogService>()),
                 new PyjamaSpUpgradeOperation(World.InventoryService, _random.Object, World.ActionLog.Object, new SpUpgradeService(), catalog, Mock.Of<IUpgradeAnnouncementService>(), Mock.Of<IFamilyLogService>()),
                 new PirateSpUpgradeOperation(World.InventoryService, _random.Object, World.ActionLog.Object, new SpUpgradeService(), catalog, Mock.Of<IUpgradeAnnouncementService>(), Mock.Of<IFamilyLogService>()),
+                new JajamaruSpUpgradeOperation(World.InventoryService, _random.Object, World.ActionLog.Object, new SpUpgradeService(), catalog, Mock.Of<IUpgradeAnnouncementService>(), Mock.Of<IFamilyLogService>()),
             };
             CharacterHasGold(1_000);
         }
@@ -133,6 +139,33 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .WhenAsync(UpgradingIn_, UpgradePacketType.UpgradeSpPirate)
                 .Then(TheCardShouldBeAt_, (byte)4)
                 .And(ScrollsLeftShouldBe_, PirateScroll, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheJajamaruCardHasItsOwnScroll()
+        {
+            await new Spec("A successful roll raises the Jajamaru card by one for one of its scrolls")
+                .Given(ACard_At_, JajamaruCard, (byte)3)
+                .And(Scrolls_, JajamaruScroll, (short)1)
+                .And(TheRollIs_, 0.99)
+                .WhenAsync(UpgradingIn_, UpgradePacketType.UpgradeSpJajamaru)
+                .Then(TheCardShouldBeAt_, (byte)4)
+                .And(ScrollsLeftShouldBe_, JajamaruScroll, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheWorstRollDoesNotDestroyAnEventCard()
+        {
+            await new Spec("The worst roll at a high level is a plain failure, as the window names no other risk")
+                .Given(ACard_At_, JajamaruCard, (byte)14)
+                .And(Scrolls_, JajamaruScroll, (short)1)
+                .And(TheRollIs_, 0.0)
+                .WhenAsync(UpgradingIn_, UpgradePacketType.UpgradeSpJajamaru)
+                .Then(TheCardShouldBeAt_, (byte)14)
+                .And(TheCardShouldNotBeDestroyed)
+                .And(ScrollsLeftShouldBe_, JajamaruScroll, 0)
                 .ExecuteAsync();
         }
 

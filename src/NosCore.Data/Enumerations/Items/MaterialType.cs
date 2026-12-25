@@ -87,5 +87,10 @@ namespace NosCore.Data.Enumerations.Items
         RichEnergySource = 75,
         PolishedDimensiolith = 76,
         ShellEngravingPen = 77,
+        ChampionBlessingScroll = 78,
+        GuaranteedChampionBlessingScroll = 79,
+        LowerDivinePerfectionScroll = 80,
+        HigherDivinePerfectionScroll = 81,
+        BlessedResistanceScroll = 82,
     }
 }

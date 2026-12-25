@@ -55,7 +55,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             }
             else
             {
-                npcDialogService.OpenRemotely(character, window, offered);
+                npcDialogService.OpenRemotely(character, window, offered, character.NpcDialog?.OpenedBy);
             }
 
             return session.SendPacketAsync(new WopenPacket
@@ -68,7 +68,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         // The place of the window's scroll in the main pocket, from 1; 0 for a window without one.
         private short ScrollArgument(PlayerComponentBundle character, short type) =>
             operations.FirstOrDefault(o => (short)o.Kind == type)?.WindowScroll is { } scroll
-            && character.Inventory.GetAll().Where(i => i.Type == NoscorePocketType.Main && i.ItemInstance.Item.Material == scroll)
+            && character.Inventory.GetAll().Where(i => i.Type == NoscorePocketType.Main
+                    && (character.NpcDialog?.OpenedBy is { } opener ? i.ItemInstance.ItemVNum == opener.VNum : i.ItemInstance.Item.Material == scroll))
                 .MinBy(i => i.Slot) is { } carried
                 ? (short)(carried.Slot + 1)
                 : (short)0;
