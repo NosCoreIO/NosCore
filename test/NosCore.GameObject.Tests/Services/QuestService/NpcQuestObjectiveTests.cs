@@ -122,6 +122,19 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task AQuestHandedOutDuringATalkWaitsForItsOwnTalk()
+        {
+            await new Spec("A quest handed out while a talk is handled is not completed by that same talk")
+                .Given(ATalkWith_Starts, QuestGiverVNum)
+                .And(CharacterHasQuest_With_, QuestType.Dialog1, new[] { Objective(QuestGiverVNum) })
+                .WhenAsync(TheTalkGoesOn)
+                .Then(QuestShouldBeOpen)
+                .WhenAsync(TalkingTo_, QuestGiverVNum)
+                .Then(QuestShouldBeComplete)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheDialogButtonCompletesADialog2Quest()
         {
             await new Spec("The n_run 200 button at the named NPC completes the Dialog2 quest")
@@ -403,6 +416,12 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         {
             Session.Character.Gold = gold;
         }
+
+        private NpcTalkedEvent _talk;
+
+        private void ATalkWith_Starts(short vnum) => _talk = new NpcTalkedEvent(Session.Character, Npc(vnum));
+
+        private Task TheTalkGoesOn() => TalkedHandler.Handle(_talk);
 
         private Task TalkingTo_(short vnum) =>
             TalkedHandler.Handle(new NpcTalkedEvent(Session.Character, Npc(vnum)));

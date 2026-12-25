@@ -56,13 +56,17 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
         [UsedImplicitly]
         public Task Handle(NpcTalkedEvent evt) =>
             evt.Npc.NpcMonster is { } npc
-                ? AdvanceAsync(evt.Character, (h, q) => h.OnNpcDialogRequestedAsync(evt.Character, q, npc.NpcMonsterVNum))
+                ? AdvanceAsync(evt.Character, evt.OpenQuests, (h, q) => h.OnNpcDialogRequestedAsync(evt.Character, q, npc.NpcMonsterVNum))
                 : Task.CompletedTask;
 
-        private async Task AdvanceAsync(PlayerComponentBundle character,
+        private Task AdvanceAsync(PlayerComponentBundle character,
+            Func<IItemQuestTypeHandler, CharacterQuest, Task<ItemQuestProgress>> step) =>
+            AdvanceAsync(character, character.Quests.Values.ToList(), step);
+
+        private async Task AdvanceAsync(PlayerComponentBundle character, IReadOnlyList<CharacterQuest> quests,
             Func<IItemQuestTypeHandler, CharacterQuest, Task<ItemQuestProgress>> step)
         {
-            foreach (var quest in character.Quests.Values.Where(q => q.ObjectivesCompletedOn is null && q.CompletedOn is null).ToList())
+            foreach (var quest in quests.Where(q => q.ObjectivesCompletedOn is null && q.CompletedOn is null))
             {
                 var handler = questTypeHandlers.OfType<IItemQuestTypeHandler>().FirstOrDefault(h => h.QuestType == quest.Quest.QuestType);
                 if (handler == null)
