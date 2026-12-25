@@ -74,8 +74,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static async Task<Quest> TakeQuestOutAsync(short questId)
         {
             await using var context = Harness.Database.CreateContext();
-            var quest = await context.Set<Quest>().AsNoTracking().SingleAsync(q => q.QuestId == questId);
+            var quest = await context.Set<Quest>().AsNoTracking().Include(q => q.QuestObjective).SingleAsync(q => q.QuestId == questId);
             await context.Set<CharacterQuest>().Where(q => q.QuestId == questId).ExecuteDeleteAsync();
+            await context.Set<QuestObjective>().Where(q => q.QuestId == questId).ExecuteDeleteAsync();
             await context.Set<Quest>().Where(q => q.QuestId == questId).ExecuteDeleteAsync();
             return quest;
         }

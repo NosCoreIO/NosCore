@@ -557,6 +557,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static readonly int Fisherman = CellId(Town, FishermanX, FishermanY);
         public const short FishermanQuest = 1200;
         // The fisherman also hands out a daily quest from a button that picks one of its quests.
+        // One prey completes it.
         public const short FishermanDailyQuest = 1201;
         // What the fisherman's named quest leads to.
         public const short FishermanNextQuest = 1202;
@@ -578,6 +579,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private const short AngelGuardianVNum = 9907;
         private const short DemonGuardianVNum = 9908;
         private const short CritterVNum = 9909;
+        // Lord Mukraju, whom a full bar calls to the demons' camp, falls to any hit.
+        public const short MukrajuVNum = 556;
+        public const short DemonCampX = 30;
+        public const short DemonCampY = 30;
         public const short AngelBaseFlag = 1446;
         public const short AngelCampVNum = 965;
         public const short CaptureSkill = 269;
@@ -609,6 +614,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short EnricoX = 30;
         public const short EnricoY = 30;
         public static readonly int Enrico = CellId(Dragonveil, EnricoX, EnricoY);
+        // Enrico also leads to the Land of Life and tells how long a family member may still stay there today.
+        public const short LandOfLife = 2702;
         public static readonly int SkytrailBiter = CellId(Skytrail, 20, 20);
         private const short EnricoVNum = 9989;
         private const short EnricoDialog = 9989;
@@ -714,6 +721,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static readonly Guid FirstChapterLastStep = new("9150a91c-0000-4000-8000-000000009150");
         public const short ChapterOpeningStep = 5;
         public static readonly Guid FirstChapterOpening = new("9150a91c-0000-4000-8000-000000009105");
+
+        // A chapter on its own whose one step is a run the client plays, paid in seeds.
+        public const byte RunChapter = 93;
+        public static readonly Guid RunStep = new("9150a91c-0000-4000-8000-000000009310");
+        public const short Run = 77;
+        public const short RunSeeds = 3;
 
         public static async Task SeedAsync(NosCoreContext context)
         {
@@ -1712,6 +1725,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
             context.Add(new NpcMonster { NpcMonsterVNum = CritterVNum, Name = "critter", Level = 1, MaxHp = 100, NoticeRange = 0, CanCatch = true });
             context.Add(new NpcMonster { NpcMonsterVNum = AngelCampVNum, Name = "angelcamp", Level = 85, MaxHp = 18000 });
+            context.Add(new NpcMonster { NpcMonsterVNum = MukrajuVNum, Name = "mukraju", Level = 1, MaxHp = 1, Role = MonsterRole.FactionGuardian });
             context.Add(new Item
             {
                 VNum = AngelBaseFlag, Name = "angelbaseflag", Type = NoscorePocketType.Main, ItemType = ItemType.Special,
@@ -1733,6 +1747,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new MapTypeMap { MapId = DemonCitadel, MapTypeId = MapTypeType.Act4 });
             context.Add(new MapTypeMap { MapId = Battlefield, MapTypeId = MapTypeType.Act4 });
             context.Add(new MapSpot { MapSpotType = MapSpotType.Act4ShipLandingAngel, MapId = AngelCitadel, MapX = 10, MapY = 36, Size = 5 });
+            context.Add(new MapSpot { MapSpotType = MapSpotType.Act4GuardianDemon, MapId = DemonCitadel, MapX = DemonCampX, MapY = DemonCampY, Size = 1 });
             context.Add(new MapSpot { MapSpotType = MapSpotType.Act4ShipLandingDemon, MapId = DemonCitadel, MapX = 10, MapY = 36, Size = 5 });
             context.Add(new MapNpc
             {
@@ -1767,6 +1782,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         {
             context.Add(OpenMap(Dragonveil, 60, 60));
             context.Add(OpenMap(Skytrail, 60, 60));
+            context.Add(OpenMap(LandOfLife, 60, 60));
             context.Add(new RespawnMapType { RespawnMapTypeId = RespawnType.DefaultAct8, MapId = Town, DefaultX = 80, DefaultY = 116, Name = "act8" });
             context.Add(new NpcTalk { DialogId = EnricoDialog, Name = "enrico" });
             context.Add(new NpcMonster { NpcMonsterVNum = EnricoVNum, Name = "enrico", Level = 1, MaxHp = 100 });
@@ -1774,9 +1790,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new MapType { MapTypeId = MapTypeType.Act8, MapTypeName = "act8", RespawnMapTypeId = RespawnType.DefaultAct8 });
             context.Add(new MapTypeMap { MapId = Dragonveil, MapTypeId = MapTypeType.Act8 });
             context.Add(new MapTypeMap { MapId = Skytrail, MapTypeId = MapTypeType.Act8 });
+            context.Add(new MapType { MapTypeId = MapTypeType.LandOfLife, MapTypeName = "landoflife", RespawnMapTypeId = RespawnType.DefaultAct8 });
+            context.Add(new MapTypeMap { MapId = LandOfLife, MapTypeId = MapTypeType.LandOfLife });
             context.Add(new MapNpc { MapNpcId = Enrico, MapId = Dragonveil, MapX = EnricoX, MapY = EnricoY, VNum = EnricoVNum, Dialog = EnricoDialog });
             context.Add(MonsterOn(SkytrailBiter, BiterVNum));
-            AddDialogLines(context, EnricoDialog, NrunRunnerType.SetPlaceOfRevival);
+            context.Add(new Teleporter { TeleporterId = NextId<Teleporter>(context, t => t.TeleporterId), MapNpcId = Enrico, MapId = LandOfLife, MapX = 30, MapY = 30 });
+            AddDialogLines(context, EnricoDialog, NrunRunnerType.SetPlaceOfRevival, NrunRunnerType.CheckLandOfLifeTime);
             await context.SaveChangesAsync();
         }
 
@@ -2016,6 +2035,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new Script { Id = FirstChapterOpening, ScriptId = FirstChapter, ScriptStepId = ChapterOpeningStep, StepType = "talk" });
             context.Add(new Script { Id = FirstChapterLastStep, ScriptId = FirstChapter, ScriptStepId = ChapterStep, StepType = "target" });
             context.Add(new Script { Id = Guid.NewGuid(), ScriptId = NextChapter, ScriptStepId = ChapterStep, StepType = "talk" });
+            context.Add(new Script { Id = RunStep, ScriptId = RunChapter, ScriptStepId = ChapterStep, StepType = "run", Argument1 = Run });
+            context.Add(new ScriptRunReward { Id = Guid.NewGuid(), ScriptId = RunStep, ItemVNum = Seed, Amount = RunSeeds });
             context.Add(new ScriptOffer
             {
                 ScriptId = FirstChapter, NpcVNum = StorytellerVNum, RequiredScriptId = FirstChapter - 1, LevelMinimum = 1,
@@ -2063,6 +2084,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 QuestId = FishermanDailyQuest, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99, IsDaily = true,
                 OfferedBy = NrunRunnerType.GetQuestFromRagnar, Title = "fishermandaily", Desc = "fishermandaily"
+            });
+            context.Add(new QuestObjective
+            {
+                QuestObjectiveId = Guid.NewGuid(), QuestId = FishermanDailyQuest, FirstData = PreyVNum, SecondData = 1
             });
             await context.SaveChangesAsync();
             context.Add(new NpcTalkButton

@@ -23,6 +23,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.MiniMap;
@@ -64,7 +65,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }
         }
 
-        private static async Task<Team> TeamAtTheGateAsync(string name, int size, short seals = 1, short? quest = null)
+        private static async Task<Team> TeamAtTheGateAsync(string name, int size, short seals = 1, short? quest = null,
+            bool lastBagFull = false)
         {
             var players = new List<Player>();
             for (var i = 0; i < size; i++)
@@ -82,6 +84,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 {
                     await Harness.GiveQuestAsync(players[i], held);
                 }
+            }
+
+            for (short slot = 0; lastBagFull && slot < WorldData.EtcSlots; slot++)
+            {
+                await Harness.GiveAsync(players[^1], WorldData.Pebble, 1, slot);
             }
 
             await Harness.GiveAsync(players[0], WorldData.GlacerusSeal, seals, pocket: NoscorePocketType.Main);
@@ -187,7 +194,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AFullTeamWinsAndEveryMemberIsRewardedWhereverTheyStand()
         {
-            await using var team = await TeamAtTheGateAsync("Fifteen", FullTeam);
+            await using var team = await TeamAtTheGateAsync("Fifteen", FullTeam, lastBagFull: true);
             var marks = await StartAsync(team);
             foreach (var member in team.Clients)
             {
@@ -202,10 +209,16 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             foreach (var member in team.Clients)
             {
                 await member.ExpectSinceAsync<RaidbfPacket>(marks[member], p => p.Type == RaidBannerType.BossDefeated, "the win banner");
+            }
+
+            foreach (var member in team.Clients.SkipLast(1))
+            {
                 await RewardAsync(member, marks[member]);
                 await member.ExpectSinceAsync<SayiPacket>(marks[member], p => p.Message == Game18NConstString.RaidBoxReceived, "the box line");
             }
 
+            await fallen.ExpectSinceAsync<ParcelPacket>(marks[fallen], p => p.ParcelAttachment?.AttachmentVNum == WorldData.GlacerusReward,
+                "the box of the member with a full bag, as a parcel");
             await fallen.ExpectSinceAsync<RevivePacket>(marks[fallen], null, "the fallen member stood up again");
             var back = team.Clients.ToDictionary(c => c, c => c.Mark());
             await Harness.Stack.AdvanceClockAsync(0, SentBack);

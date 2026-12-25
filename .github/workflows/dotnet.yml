@@ -283,7 +283,8 @@ jobs:
           if [ -z "$filter" ]; then continue; fi
           # A worker's output is printed only once it ends, so a hung scenario must fail well inside the job's limit;
           # the hang timeout catches what the scenario limit can't, such as an assembly cleanup.
-          NOSCORE_E2E_WORKER=$worker NOSCORE_E2E_WORKERS=$E2E_WORKERS \
+          # A zone far from UTC, so that a day counted in UTC instead of the server's own time fails.
+          TZ=Pacific/Auckland NOSCORE_E2E_WORKER=$worker NOSCORE_E2E_WORKERS=$E2E_WORKERS \
             dotnet test test/NosCore.EndToEnd.Tests/NosCore.EndToEnd.Tests.csproj --no-build --logger GitHubActions \
             --logger "trx;LogFileName=$PWD/e2e-$worker.trx" --filter "$filter" \
             --blame-hang-timeout "$E2E_HANG_MINUTES"m --blame-hang-dump-type none \
