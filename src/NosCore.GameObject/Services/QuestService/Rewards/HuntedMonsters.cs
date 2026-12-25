@@ -33,4 +33,7 @@ public static class HuntedMonsters
     }
 
     public static long Percent(long total, int percent) => total * percent / 100;
+
+    // A share of a level's bar counts whole hundredths of it.
+    public static long LevelPercent(long level, int percent) => level / 100 * percent;
 }

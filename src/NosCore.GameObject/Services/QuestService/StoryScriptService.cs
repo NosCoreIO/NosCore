@@ -7,7 +7,6 @@
 using NosCore.GameObject.Ecs;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
-using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
@@ -20,8 +19,6 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using NosCore.Packets.ServerPackets.Quest;
 using NosCore.Packets.ServerPackets.UI;
-using NosCore.Shared.I18N;
-using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -33,8 +30,7 @@ namespace NosCore.GameObject.Services.QuestService
     // The story the character follows step by step: chapters, the step the client reports, and the
     // chapters NPCs offer. Quests a step hands out or checks go through the quest service.
     public class StoryScriptService(List<ScriptDto> scripts, List<ScriptOfferDto> scriptOffers,
-            IOptions<WorldConfiguration> worldConfiguration, IQuestCatalog questCatalog, ILogger<StoryScriptService> logger,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IQuestService questService,
+            IOptions<WorldConfiguration> worldConfiguration, IQuestService questService,
             IScriptRunRewardService scriptRunRewardService, IMapSpotCatalog mapSpots, IMinilandRegistry minilandRegistry,
             ISessionRegistry sessionRegistry, IMapChangeService mapChangeService)
         : IStoryScriptService
@@ -320,27 +316,16 @@ namespace NosCore.GameObject.Services.QuestService
                 "q_pay" => await questService.PayQuestAsync(character, script.Argument1 ?? 0),
                 // The client waits out the seconds before it answers.
                 "time" => true,
-                "targetoff" => await TargetOffPacketAsync(script.Argument1 ?? 0, character),
                 "web" => true,
                 "talk" => true,
                 "openwin" => true,
                 "opendual" => true,
                 "move" => true,
                 "target" => true,
+                "targetoff" => true,
                 "run" => true,
                 _ => false,
             };
-        }
-
-        private async Task<bool> TargetOffPacketAsync(short questId, PlayerComponentBundle character)
-        {
-            if (questCatalog.GetQuest(questId) != null)
-            {
-                return await questService.ValidateQuestAsync(character, questId);
-            }
-
-            logger.LogError(logLanguage[LogLanguageKey.QUEST_NOT_FOUND], questId);
-            return false;
         }
 
         public async Task AchieveAsync(PlayerComponentBundle character, short questId)

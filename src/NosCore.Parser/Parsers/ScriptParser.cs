@@ -48,11 +48,11 @@ namespace NosCore.Parser.Parsers
                 {
                     scriptId = Convert.ToByte(split[1]);
                 }
-                else if (split.Length > 2)
+                else if (split.Length > 1 && short.TryParse(split[0], out var stepId))
                 {
-                    var stepId = Convert.ToInt16(split[0]);
-                    var canParse = short.TryParse(split[2], out var argument1);
-                    var stringArgument = !canParse ? split[2] : null;
+                    var argument = split.ElementAtOrDefault(2);
+                    var canParse = short.TryParse(argument, out var argument1);
+                    var stringArgument = !canParse ? argument : null;
                     var teleport = split[1] == "run" && canParse && ScriptRunTeleports.All.TryGetValue(argument1, out var destination)
                         ? destination
                         : ((short MapId, short X, short Y)?)null;

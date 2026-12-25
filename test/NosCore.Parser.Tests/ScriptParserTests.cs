@@ -71,6 +71,18 @@ namespace NosCore.Parser.Tests
         }
     
         [TestMethod]
+        public async Task AStepWithoutAnArgumentIsStored()
+        {
+            await ImportAsync("script 4\r\n75\ttarget 97 50 2\r\n80\tq_complete 1613\r\n85\ttargetoff\r\nend\r\n");
+
+            var stored = _scripts.LoadAll().ToDictionary(s => s.ScriptStepId);
+            Assert.AreEqual(3, stored.Count);
+            Assert.AreEqual("targetoff", stored[85].StepType);
+            Assert.IsNull(stored[85].Argument1);
+            Assert.IsNull(stored[85].StringArgument);
+        }
+
+        [TestMethod]
         public async Task ARunStepThatHandsOverSkillsStoresThemInOrderOnce()
         {
             var skills = World.Create<Dao<Skill, SkillDto, short>>();

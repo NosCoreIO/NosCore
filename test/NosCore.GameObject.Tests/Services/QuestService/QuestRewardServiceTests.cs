@@ -167,7 +167,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             await GiveAsync();
 
-            var expected = World.Create<ExperienceService>().GetExperience(20) * 35 / 100;
+            var expected = World.Create<ExperienceService>().GetExperience(20) / 100 * 35;
             Experience.Verify(e => e.AddExperienceAsync(Character, expected, 0, 0, 0, 0));
         }
 
@@ -179,7 +179,19 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             await GiveAsync();
 
-            var expected = World.Create<ExperienceService>().GetExperience(83) * 4 / 100;
+            var expected = World.Create<ExperienceService>().GetExperience(83) / 100 * 4;
+            Experience.Verify(e => e.AddExperienceAsync(Character, expected, 0, 0, 0, 0));
+        }
+
+        [TestMethod]
+        [DataRow(27, 85, 723520)]
+        [DataRow(30, 19, 223345)]
+        public async Task AShareOfALevelCountsWholeHundredths(int level, int percent, int expected)
+        {
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.Experience, Data = (short)level, Amount = percent });
+
+            await GiveAsync();
+
             Experience.Verify(e => e.AddExperienceAsync(Character, expected, 0, 0, 0, 0));
         }
 
@@ -200,7 +212,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             await GiveAsync();
 
-            var expected = World.Create<JobExperienceService>().GetJobExperience(Character.Class, 7) * 20 / 100;
+            var expected = World.Create<JobExperienceService>().GetJobExperience(Character.Class, 7) / 100 * 20;
             Experience.Verify(e => e.AddExperienceAsync(Character, 0, expected, 0, 0, 0));
         }
 

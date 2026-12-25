@@ -34,7 +34,7 @@ public sealed class ExperienceQuestReward(IExperienceProgressionService experien
     {
         var level = reward.Data < 0 ? character.Level : reward.Data;
         await experienceProgression.AddExperienceAsync(character,
-            HuntedMonsters.Percent(experienceService.GetExperience((byte)level), reward.Amount), 0, 0, 0, 0);
+            HuntedMonsters.LevelPercent(experienceService.GetExperience((byte)level), reward.Amount), 0, 0, 0, 0);
         return new QuestRewardSlot(Type, reward.Data, reward.Amount);
     }
 
@@ -95,7 +95,7 @@ public sealed class JobExperienceQuestReward(IExperienceProgressionService exper
     {
         var jobXp = reward.Data == 0
             ? reward.Amount
-            : HuntedMonsters.Percent(jobExperienceService.GetJobExperience(character.Class,
+            : HuntedMonsters.LevelPercent(jobExperienceService.GetJobExperience(character.Class,
                 (byte)(reward.Data < 0 ? character.JobLevel : reward.Data)), reward.Amount);
         await experienceProgression.AddExperienceAsync(character, 0, jobXp, 0, 0, 0);
         return new QuestRewardSlot(Type, reward.Data, reward.Amount);
@@ -139,7 +139,7 @@ public sealed class HeroExperienceQuestReward(IExperienceProgressionService expe
         }
 
         await experienceProgression.AddExperienceAsync(character, 0, 0,
-            HuntedMonsters.Percent(heroExperienceService.GetHeroExperience((byte)heroLevel), reward.Amount), 0, 0);
+            HuntedMonsters.LevelPercent(heroExperienceService.GetHeroExperience((byte)heroLevel), reward.Amount), 0, 0);
         return new QuestRewardSlot(Type, reward.Data, reward.Amount);
     }
 

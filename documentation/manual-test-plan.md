@@ -192,6 +192,8 @@ several times.
       them and no dialog opens; a later talk with the rest completes the quest
 - [ ] On quest 1615 (Rival) each Mandra flower picked up says "<item> collected: n/3", and the third
       completes the quest and hands out quest 1616 without a talk
+- [ ] On quest 1621 (Rival, chapter 4) a red arrow points at Jerico in Sunny Meadows; once Jerico is talked
+      to, the arrow is gone while the hunt that follows runs
 - [ ] On quest 1736 (chapter 11) the quest window counts the Holy Branch as 0/1; harvesting it from a
       Sacred Shrub on Fernon Temple 1 says "<item> collected: 1/1", completes the quest, keeps the
       branch in the bag and hands out the next story quest

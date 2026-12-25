@@ -213,9 +213,6 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 Scripts,
                 ScriptOffers,
                 World.WorldConfiguration,
-                catalog,
-                NullLogger<StoryScriptService>.Instance,
-                World.LogLanguageLocalizer,
                 Service,
                 RunRewardService.Object,
                 new MapSpotCatalog([new MapSpotDto { MapSpotType = MapSpotType.MinilandArrival, MapId = 20001, MapX = 5, MapY = 8 }]),
@@ -432,6 +429,8 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [DataRow("web")]
         [DataRow("run")]
         [DataRow("time")]
+        [DataRow("target")]
+        [DataRow("targetoff")]
         public async Task AnAnsweredStepMovesTheStoryOnAtOnce(string stepType)
         {
             CharacterIsOnA_Step(stepType);
@@ -439,46 +438,6 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             await TheClientAcknowledgesStep_OfScript_((short)600, (byte)3);
 
             TheNextStepShouldBeSent_OfScript_((short)610, (byte)3);
-        }
-
-        [TestMethod]
-        public async Task ATargetOffStepMovesTheStoryOnOnceItsQuestIsMet()
-        {
-            CharacterHasGoToQuest();
-            CharacterIsAtTargetLocation();
-            CharacterIsOnA_Step("targetoff");
-
-            await TheClientAcknowledgesStep_OfScript_((short)600, (byte)3);
-
-            TheNextStepShouldBeSent_OfScript_((short)610, (byte)3);
-        }
-
-        [TestMethod]
-        public async Task ATargetOffStepHoldsTheStoryWhileItsQuestIsOpen()
-        {
-            CharacterHasGoToQuest();
-            CharacterIsNotAtTargetLocation();
-            CharacterIsOnA_Step("targetoff");
-
-            await TheClientAcknowledgesStep_OfScript_((short)600, (byte)3);
-
-            NoScriptPacketShouldBeSent();
-            CharacterShouldBeOnStep_OfScript_((short)600, (byte)3);
-        }
-
-        [TestMethod]
-        public async Task ATargetOffStepForAQuestTheDataLacksHoldsTheStory()
-        {
-            var current = new ScriptDto { Id = Guid.NewGuid(), ScriptId = 3, ScriptStepId = 600, StepType = "targetoff", Argument1 = 4242 };
-            Scripts.Add(current);
-            Scripts.Add(new ScriptDto { Id = Guid.NewGuid(), ScriptId = 3, ScriptStepId = 610, StepType = "talk", Argument1 = 6844 });
-            Session.Character.Script = current;
-            Session.LastPackets.Clear();
-
-            await TheClientAcknowledgesStep_OfScript_((short)600, (byte)3);
-
-            NoScriptPacketShouldBeSent();
-            CharacterShouldBeOnStep_OfScript_((short)600, (byte)3);
         }
 
         [TestMethod]
