@@ -69,6 +69,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly HashSet<long> _showingObjective = [];
         private readonly Dictionary<int, int> _aliveByRoom = [];
         private readonly HashSet<int> _targetLockers = [];
+        internal HashSet<int> NpcFallsCounted { get; } = [];
         private readonly Dictionary<int, int> _killedByRoom = [];
         private readonly HashSet<long> _down = [];
         private readonly Dictionary<long, int> _scores = [];

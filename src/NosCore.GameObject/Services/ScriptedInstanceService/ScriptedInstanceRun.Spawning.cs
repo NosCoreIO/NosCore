@@ -52,6 +52,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         internal Dictionary<(int Room, short VNum), Spot> LastFalls => _lastFalls;
 
+        public void CountNpcFalls(int room) => Do(new CountNpcFallsVerb(room));
+
         public int KillsIn(int room) => Ask<KillsInQuery, int>(new KillsInQuery(room));
 
         public bool OneSideStanding(int room) => Ask<OneSideStandingQuery, bool>(new OneSideStandingQuery(room));
@@ -234,16 +236,21 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             });
         }
 
-        public Task NpcFellAsync(Guid mapInstanceId, long npcId)
+        public Task NpcFellAsync(Guid mapInstanceId, long npcId, short vNum)
         {
-            return RunAsync(() =>
+            return RunAsync(async () =>
             {
-                if (_livingNpcs.TryRemove((mapInstanceId, npcId), out _))
+                if (!_livingNpcs.TryRemove((mapInstanceId, npcId), out _))
                 {
-                    NpcsLost++;
+                    return;
                 }
 
-                return Task.CompletedTask;
+                NpcsLost++;
+                if (RoomOf(mapInstanceId) is { } room && NpcFallsCounted.Contains(room) && !IsOver)
+                {
+                    _killedByRoom[room] = _killedByRoom.GetValueOrDefault(room) + 1;
+                    await CallScriptAsync(run => _script.OnMonsterKilled(run, room, vNum));
+                }
             });
         }
 

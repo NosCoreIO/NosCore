@@ -7371,6 +7371,8 @@ test stone at it and drop `MaxHp` of monsters 26, 30 and 31.
       talk follows the fight in five rooms. The Traveller gives up at 70% of their HP; the others then
       leave and the doors open
 - [ ] In `timespace-69`, the monster that carries the talk of Treekun's room stands there from the start
+- [ ] In `timespace-76`, the last room brings its next monsters on the 3rd, 4th, 6th and 7th fall, whether a monster
+      or one of the Koarens beside you fell
 - [ ] In `timespace-08`, killing a room's Small Imp opens its door two seconds later and the other monsters
       leave, even when the guard soldier lands the kill; in the two rooms with two Imps (the second
       one appears when the first falls in the last room) only the last Imp does it

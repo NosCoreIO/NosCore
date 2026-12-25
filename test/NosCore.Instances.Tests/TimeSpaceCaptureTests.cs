@@ -1383,9 +1383,13 @@ namespace NosCore.Instances.Tests
             Assert.IsFalse(_run.Exits.Any());
             _script.OnRoomEntered(_run, lastRoom);
             _script.OnDialogClosed(_run, lastRoom, 7159);
+            CollectionAssert.Contains(_run.Calls, $"countNpcFalls({lastRoom})");
             var before = _run.Calls.Count;
 
-            RunTimers();
+            for (var fall = 0; fall < 7; fall++)
+            {
+                KillInRoom(lastRoom, 484);
+            }
 
             CollectionAssert.AreEqual(new[]
             {

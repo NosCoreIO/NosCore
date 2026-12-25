@@ -3731,9 +3731,35 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.StartAsync();
             var npc = _first.EnumerateNpcs().Single();
 
-            await _first.Executor.RunAsync(() => run.NpcFellAsync(_first.MapInstanceId, npc.VisualId));
+            await _first.Executor.RunAsync(() => run.NpcFellAsync(_first.MapInstanceId, npc.VisualId, npc.VNum));
 
             Assert.IsTrue(await EventuallyAsync(() => run.NpcsLost == 1));
+        }
+
+        [TestMethod]
+        [DataRow(false, 0)]
+        [DataRow(true, 1)]
+        public async Task AnNpcsFallCountsAsAKillOnlyInARoomThatCountsThemAsync(bool counts, int kills)
+        {
+            var script = new Script
+            {
+                Enter = r =>
+                {
+                    r.SummonNpcs(1, new NpcSpawn(Grunt, new Spot(2, 2)));
+                    if (counts)
+                    {
+                        r.CountNpcFalls(1);
+                    }
+                }
+            };
+            var run = Run(script);
+            await run.StartAsync();
+            var npc = _first.EnumerateNpcs().Single();
+
+            await run.NpcFellAsync(_first.MapInstanceId, npc.VisualId, npc.VNum);
+            await run.NpcFellAsync(_first.MapInstanceId, npc.VisualId, npc.VNum);
+
+            Assert.AreEqual((kills, kills, 0), (run.KillsIn(1), script.Calls.Count(c => c == $"killed(1,{Grunt})"), run.MonstersKilled));
         }
 
         [TestMethod]
