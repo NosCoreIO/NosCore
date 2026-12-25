@@ -17,6 +17,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -118,6 +119,17 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
                 NoscorePocketType.Wear, (short)EquipmentType.WingSkin);
 
             Assert.AreEqual((short)7551, _session.Character.GenerateCMode().MorphSkin);
+        }
+
+        [TestMethod]
+        public void AWornMiniPetIsListedInTheCharacterWindow()
+        {
+            var pet = new Item { VNum = 8589, Type = NoscorePocketType.Equipment, EquipmentSlot = EquipmentType.MiniPet };
+            _session.Character.Hold(
+                new WearableInstance(pet, new Mock<ILogger<WearableInstance>>().Object, World.LogLanguageLocalizer) { ItemVNum = 8589 },
+                NoscorePocketType.Wear, (short)EquipmentType.MiniPet);
+
+            Assert.AreEqual((short)8589, _session.Character.GenerateEquipment().MiniPet?.VNum);
         }
 
         [TestMethod]

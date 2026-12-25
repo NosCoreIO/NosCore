@@ -3230,7 +3230,8 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 
 - [ ] Double-click a mini pet (8585) in the equipment bag: it leaves the bag and floats beside you
 - [ ] Log out and back in wearing it: it floats beside you again
-- [ ] Take it off in the character window: it goes back to the bag and disappears
+- [ ] Open the character window: the paw slot shows it. Drag it from there to the bag: it goes back to the
+      bag and disappears
 - [ ] Right-click a 7-day mini pet (`$CreateItem 8589`) in the equipment bag: its info window
       opens and says "remaining time 7Day"
 

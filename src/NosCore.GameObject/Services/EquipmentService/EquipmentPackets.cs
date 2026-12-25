@@ -100,7 +100,8 @@ public static class EquipmentPackets
             Necklace = GenerateEquipmentSubPacket(EquipmentType.Necklace),
             Ring = GenerateEquipmentSubPacket(EquipmentType.Ring),
             Bracelet = GenerateEquipmentSubPacket(EquipmentType.Bracelet),
-            WingSkin = GenerateEquipmentSubPacket(EquipmentType.WingSkin)
+            WingSkin = GenerateEquipmentSubPacket(EquipmentType.WingSkin),
+            MiniPet = GenerateEquipmentSubPacket(EquipmentType.MiniPet)
         };
     }
 }
