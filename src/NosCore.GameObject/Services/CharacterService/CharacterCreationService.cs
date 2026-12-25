@@ -6,9 +6,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using NosCore.Algorithm.HpService;
 using NosCore.Algorithm.LevelRequirementService;
-using NosCore.Algorithm.MpService;
 using NosCore.Core.Configuration;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.CommandPackets;
@@ -43,7 +41,7 @@ namespace NosCore.GameObject.Services.CharacterService
     public class CharacterCreationService(IDao<CharacterDto, long> characterDao,
             IItemGenerationService itemBuilderService,
             IDao<QuicklistEntryDto, Guid> quicklistEntryDao, IDao<IItemInstanceDto?, Guid> itemInstanceDao,
-            IDao<InventoryItemInstanceDto, Guid> inventoryItemInstanceDao, IHpService hpService, IMpService mpService,
+            IDao<InventoryItemInstanceDto, Guid> inventoryItemInstanceDao,
             IOptions<WorldConfiguration> worldConfiguration, IDao<CharacterSkillDto, Guid> characterSkillDao,
             IInventoryService inventoryService, ILoggerFactory loggerFactory, IDaoTransactionScope daoTransactionScope,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRespawnService respawnService, IClock clock,
@@ -237,13 +235,14 @@ namespace NosCore.GameObject.Services.CharacterService
                         Gender = packet.Gender,
                         HairColor = packet.HairColor,
                         HairStyle = packet.HairStyle,
-                        Hp = (int)hpService.GetHp(@class, level),
+                        // Loading brings these down to the maximum, which its skills and gear raise.
+                        Hp = int.MaxValue,
+                        Mp = int.MaxValue,
                         JobLevel = jobLevel,
                         Level = level,
                         MapId = start.MapId,
                         MapX = start.X,
                         MapY = start.Y,
-                        Mp = (int)mpService.GetMp(@class, level),
                         MaxMateCount = 10,
                         MaxPartnerCount = MateSlotExtensions.BasePartnerSlots,
                         Reput = story?.Reputation ?? 0,
