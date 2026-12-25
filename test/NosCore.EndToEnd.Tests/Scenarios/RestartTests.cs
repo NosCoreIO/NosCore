@@ -13,6 +13,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
 using NosCore.Algorithm.ExperienceService;
 using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations;
@@ -38,6 +39,7 @@ using NosCore.Packets.ServerPackets.Relations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
+using MallPacket = NosCore.Packets.ClientPackets.UI.MallPacket;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -667,6 +669,40 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.SendAsync(new QtPacket { Type = QuestActionType.Validate, Data = quest.QuestSlot });
 
             Assert.AreEqual(WorldData.PrizeSeeds, await StoredParcelAsync(database, player.CharacterId, WorldData.Seed));
+        }
+
+        [TestMethod]
+        public async Task AMallPurchaseDeliveredWhileTheMasterIsDownArrivesOnceItIsBack()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var player = await AddPlayerAsync(database, "Alice");
+            await using (var context = database.CreateContext())
+            {
+                context.Add(new MallDelivery
+                {
+                    Id = Guid.NewGuid(), CharacterId = player.CharacterId, VNum = WorldData.Seed, Amount = 3,
+                    CreatedAt = SystemClock.Instance.GetCurrentInstant()
+                });
+                await context.SaveChangesAsync();
+            }
+
+            await using var alice = Client(stack, player);
+            await alice.EnterWorldAsync(player.Slot);
+            await alice.HandledAsync();
+            await stack.KillMasterAsync();
+
+            var synced = alice.Mark();
+            await alice.SendAsync(new MallPacket());
+            await alice.SendAsync(new MallPacket());
+            await alice.ExpectSinceAsync<InfoiPacket>(synced, p => p.Message == Game18NConstString.ThanksPurchaseInNosmall, "the thanks", ComingBack);
+            await stack.StartMasterAgainAsync();
+
+            await alice.ExpectSinceAsync<ParcelPacket>(synced,
+                p => p.Type == ParcelPacketType.Listed && p.Box == MailBoxType.Received && p.ParcelAttachment?.AttachmentVNum == WorldData.Seed,
+                "the parcel", TimeSpan.FromSeconds(90));
+            Assert.AreEqual(3, await StoredParcelAsync(database, player.CharacterId, WorldData.Seed));
         }
 
         private static async Task<short> StoredParcelAsync(TestDatabase database, long receiverId, short vnum)

@@ -12,9 +12,9 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
 using NosCore.Data.Dto;
-using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.MallService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -28,12 +28,16 @@ namespace NosCore.GameObject.Tests.Services.MallService
     {
         private const short Juice = 1012;
         private const short Bread = 1013;
+        private const short UnknownItem = 32000;
 
         private TestWorld World;
         private ClientSession Session;
         private ClientSession Other;
         private Mock<IMailHub> MailHub;
-        private readonly List<MailRequest> _mails = new();
+        private MallDeliveryService Service;
+        private ParcelPostService Post;
+        private readonly List<long> _shown = [];
+        private bool _storageFails;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -42,7 +46,14 @@ namespace NosCore.GameObject.Tests.Services.MallService
             Session = await World.CreateSessionAsync();
             Other = await World.CreateSessionAsync();
             MailHub = World.Freeze<Mock<IMailHub>>();
-            TheMailServiceAccepts_(true);
+            TheMasterAnswers();
+            var items = DaoMock.Create<IItemInstanceDto?, Guid>();
+            items.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<IItemInstanceDto?>()))
+                .Returns((IItemInstanceDto? i) => _storageFails ? Task.FromResult<IItemInstanceDto?>(null) : World.ItemInstanceDao.TryInsertOrUpdateAsync(i));
+            World.Inject(items.Object);
+            Post = World.Create<ParcelPostService>();
+            World.Inject<IParcelPostService>(Post);
+            Service = World.Create<MallDeliveryService>();
             Session.LastPackets.Clear();
         }
 
@@ -53,7 +64,8 @@ namespace NosCore.GameObject.Tests.Services.MallService
                 .GivenAsync(_WasBought_MinutesAgo, Bread, 1)
                 .AndAsync(_WasBought_MinutesAgo, Juice, 10)
                 .WhenAsync(DeliveringThePendingItems)
-                .Then(TheMailsCarry_, new[] { Juice, Bread })
+                .ThenAsync(TheParcelsHold_, new[] { Juice, Bread })
+                .AndAsync(EveryParcelComesFromTheNosMall)
                 .And(EveryDeliveryIsMarkedDelivered)
                 .And(ThanksAreSentFor_, new[] { Juice, Bread })
                 .ExecuteAsync();
@@ -65,7 +77,7 @@ namespace NosCore.GameObject.Tests.Services.MallService
             await new Spec("An item paid for by another character is not sent to this one")
                 .GivenAsync(AnItemWasBoughtForTheOtherCharacter)
                 .WhenAsync(DeliveringThePendingItems)
-                .Then(NoMailIsSent)
+                .ThenAsync(NoParcelIsStored)
                 .And(TheOtherCharactersItemIsStillPending)
                 .ExecuteAsync();
         }
@@ -76,43 +88,77 @@ namespace NosCore.GameObject.Tests.Services.MallService
             await new Spec("An item delivered earlier is not sent a second time")
                 .GivenAsync(AnItemWasAlreadyDelivered)
                 .WhenAsync(DeliveringThePendingItems)
-                .Then(NoMailIsSent)
+                .ThenAsync(NoParcelIsStored)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task AMailThatFailsLeavesTheItemPending()
+        public async Task AParcelThatCannotBeStoredLeavesTheItemPending()
         {
-            await new Spec("When the mail cannot be sent the item stays pending and no thanks are given")
+            await new Spec("When the parcel cannot be stored the item stays pending and no thanks are given")
                 .GivenAsync(_WasBought_MinutesAgo, Juice, 1)
-                .And(TheMailServiceAccepts_, false)
+                .And(StorageFails)
                 .WhenAsync(DeliveringThePendingItems)
                 .Then(TheItemIsStillPending)
                 .And(NoThanksAreSent)
+                .And(NothingIsHeldInMemory)
                 .ExecuteAsync();
         }
 
         [TestMethod]
         public async Task AFailedItemIsSentOnTheNextSync()
         {
-            await new Spec("An item whose mail failed is sent on the next sync")
+            await new Spec("An item whose parcel could not be stored is sent on the next sync")
                 .GivenAsync(_WasBought_MinutesAgo, Juice, 1)
-                .And(TheMailServiceAccepts_, false)
+                .And(StorageFails)
                 .AndAsync(DeliveringThePendingItems)
-                .And(TheMailServiceAccepts_, true)
+                .And(StorageWorksAgain)
                 .WhenAsync(DeliveringThePendingItems)
-                .Then(EveryDeliveryIsMarkedDelivered)
+                .ThenAsync(TheParcelsHold_, new[] { Juice })
+                .And(EveryDeliveryIsMarkedDelivered)
                 .And(ThanksAreSentFor_, new[] { Juice })
                 .ExecuteAsync();
         }
 
-        private void TheMailServiceAccepts_(bool accepted)
+        [TestMethod]
+        public async Task AnItemBoughtWhileTheMasterIsDownArrivesOnce()
         {
-            _mails.Clear();
-            MailHub.Setup(h => h.SendMailAsync(It.IsAny<MailRequest>()))
-                .Callback<MailRequest>(_mails.Add)
-                .ReturnsAsync(accepted);
+            await new Spec("An item delivered while the master server is down is stored once, and shown when the master is back")
+                .GivenAsync(_WasBought_MinutesAgo, Juice, 1)
+                .And(TheMasterDoesNotAnswer)
+                .AndAsync(DeliveringThePendingItems)
+                .AndAsync(DeliveringThePendingItems)
+                .And(TheMasterAnswers)
+                .WhenAsync(HeldParcelsAreRetried)
+                .ThenAsync(TheParcelsHold_, new[] { Juice })
+                .And(EveryDeliveryIsMarkedDelivered)
+                .AndAsync(TheParcelIsShownOnce)
+                .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AnUnknownItemDoesNotHoldUpTheOthers()
+        {
+            await new Spec("An item the server does not know stays pending, and the ones bought after it are sent")
+                .GivenAsync(_WasBought_MinutesAgo, UnknownItem, 10)
+                .AndAsync(_WasBought_MinutesAgo, Juice, 1)
+                .WhenAsync(DeliveringThePendingItems)
+                .ThenAsync(TheParcelsHold_, new[] { Juice })
+                .And(Only_IsStillPending, UnknownItem)
+                .ExecuteAsync();
+        }
+
+        private void TheMasterAnswers() =>
+            MailHub.Setup(h => h.ShowStoredMailAsync(It.IsAny<long>())).Callback<long>(_shown.Add).ReturnsAsync(true);
+
+        private void TheMasterDoesNotAnswer() =>
+            MailHub.Setup(h => h.ShowStoredMailAsync(It.IsAny<long>())).ThrowsAsync(new TimeoutException());
+
+        private void StorageFails() => _storageFails = true;
+
+        private void StorageWorksAgain() => _storageFails = false;
+
+        private Task HeldParcelsAreRetried() => Post.RetryAsync();
 
         private Task _WasBought_MinutesAgo(short vnum, int minutes) =>
             StoreAsync(Session.Character.CharacterId, vnum, minutes, null);
@@ -135,12 +181,28 @@ namespace NosCore.GameObject.Tests.Services.MallService
             }));
 
         private Task DeliveringThePendingItems() =>
-            World.Create<MallDeliveryService>().DeliverPendingAsync(Session.Character);
+            Service.DeliverPendingAsync(Session.Character);
 
-        private void TheMailsCarry_(short[] vnums) =>
-            CollectionAssert.AreEqual(vnums, _mails.Select(m => m.VNum ?? 0).ToArray());
+        private async Task TheParcelsHold_(short[] vnums)
+        {
+            var items = (await World.ItemInstanceDao.LoadAllAsync()).ToDictionary(i => i.NotNull().Id, i => i.NotNull().ItemVNum);
+            CollectionAssert.AreEqual(vnums, (await ParcelsAsync()).Select(m => items[m.ItemInstanceId ?? Guid.Empty]).ToArray());
+        }
 
-        private void NoMailIsSent() => Assert.AreEqual(0, _mails.Count);
+        private async Task EveryParcelComesFromTheNosMall() =>
+            Assert.IsTrue((await ParcelsAsync()).All(m => m.Title == MailSenders.NosMall && m.SenderId == null));
+
+        private async Task NoParcelIsStored() => Assert.AreEqual(0, (await ParcelsAsync()).Count);
+
+        private async Task TheParcelIsShownOnce() => Assert.AreEqual((await ParcelsAsync()).Single().MailId, _shown.Single());
+
+        private void NothingIsHeldInMemory() => Assert.AreEqual(0, Post.Held.Count);
+
+        private void Only_IsStillPending(short vnum) =>
+            Assert.AreEqual(vnum, Deliveries(Session).Single(d => d.DeliveredAt == null).VNum);
+
+        private async Task<List<MailDto>> ParcelsAsync() =>
+            (await World.MailDao.LoadAllAsync()).OrderBy(m => m.MailId).ToList();
 
         private void EveryDeliveryIsMarkedDelivered() =>
             Assert.IsTrue(Deliveries(Session).All(d => d.DeliveredAt == World.Clock.GetCurrentInstant()));

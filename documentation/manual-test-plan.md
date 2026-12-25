@@ -5438,6 +5438,9 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
 - [ ] With the main inventory full, stop the master server, then win an item that goes straight to the
       bag (an elite monster's loot, for one) and start the master server again: within a minute "A new
       parcel has arrived." shows and the item is listed once, without a relog
+- [ ] Add a `MallDelivery` row for your character, stop the master server, then open and close the NosMall: the thanks
+      for the purchase show. Start the master server again: within a minute the item is listed once as a parcel from
+      NOSMALL, and opening the NosMall again sends nothing more
 - [ ] With a packet logger, gift yourself a Seed of Power (1012), a material from the Etc bag and a
       piece of equipment, then open the parcel window: each `parcel 1 …` line ends with the bag the
       item goes to, 1, 2 and 0
