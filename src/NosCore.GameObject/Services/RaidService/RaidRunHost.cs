@@ -65,11 +65,16 @@ namespace NosCore.GameObject.Services.RaidService
 
         public bool StartsOnFirstEntry => false;
 
-        public TimeSpan ReturnDelay => TimeSpan.FromSeconds(30);
+        // Counted from the win, which the clear delay below holds back about two seconds from the boss's fall.
+        public TimeSpan ReturnDelay => TimeSpan.FromSeconds(28);
 
         public TimeSpan OutOfLivesReturnDelay => TimeSpan.FromSeconds(4);
 
         public bool AnnouncesLeverPulls => false;
+
+        public TimeSpan ClearDelay => TimeSpan.FromMilliseconds(1500);
+
+        public bool AnswersOnTheTick => true;
 
         public void Begin(IReadOnlyCollection<ClientSession> members)
         {
@@ -162,7 +167,7 @@ namespace NosCore.GameObject.Services.RaidService
             {
                 await messageBus.PublishAsync(new RaidWonEvent(familyWinners, won.Id, raid.IsHeroic,
                     _falls.Count == 0,
-                    run.BossFacedAt is { } facedAt && clock.GetCurrentInstant() - facedAt <= BossRush));
+                    run.BossFacedAt is { } facedAt && run.WonAt - facedAt <= BossRush));
             }
         }
 

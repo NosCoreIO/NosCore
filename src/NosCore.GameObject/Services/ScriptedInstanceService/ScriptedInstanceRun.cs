@@ -86,6 +86,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly ConcurrentDictionary<long, byte> _chestsOpened = new();
         private readonly ConcurrentDictionary<(Guid Room, long MonsterId), MonsterDamage> _damage = new();
         private MonsterDamage? _dying;
+        private bool _isHandlingFall;
         private readonly Dictionary<int, long> _newestArrival = [];
         private readonly List<(MapInstance Room, int NpcId)> _escorts = [];
         private readonly ConcurrentDictionary<(Guid Room, long NpcId), byte> _livingNpcs = new();
@@ -188,6 +189,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // The players' hits on the monster whose death won the run, for a host that ranks them.
         public MonsterDamage? WinningKillDamage { get; private set; }
 
+        // The moment the win was earned, which a held-back win shows a little later.
+        public Instant? WonAt { get; private set; }
+
         // The first boss the run spawned, which names the raid in its announcements.
         public short? BossVNum { get; private set; }
 
@@ -265,6 +269,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
                 // Kept until the room's clear is handled too, so a success the clear asks for still ranks this kill.
                 _dying = damage;
+                _isHandlingFall = true;
                 try
                 {
                     await CallScriptAsync(run => _script.OnMonsterKilled(run, room.Value, vNum));
@@ -305,6 +310,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 }
                 finally
                 {
+                    _isHandlingFall = false;
                     _dying = null;
                 }
             });
@@ -375,14 +381,35 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             if (_clearsAwaited.Add(room))
             {
-                Later(Duration.FromTimeSpan(_host.ClearDelay), () =>
+                AfterClearDelay(async () =>
                 {
                     _clearsAwaited.Remove(room);
-                    return isStillClear() ? RoomClearedAsync(room, isOnClock) : Task.CompletedTask;
+                    if (isStillClear())
+                    {
+                        await RoomClearedAsync(room, isOnClock);
+                    }
                 });
             }
 
             return Task.CompletedTask;
+        }
+
+        // The kill stays the winning one while its consequences are held back.
+        private void AfterClearDelay(Func<Task> work)
+        {
+            var lastFall = _dying;
+            Later(Duration.FromTimeSpan(_host.ClearDelay), async () =>
+            {
+                _dying = lastFall;
+                try
+                {
+                    await work();
+                }
+                finally
+                {
+                    _dying = null;
+                }
+            });
         }
 
         private async Task RoomClearedAsync(int room, bool isOnClock)
@@ -892,12 +919,28 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         }
 
         // A run whose protected NPC has fallen is lost, even while its failure waits to be shown.
+        // A win on a monster's fall is held back like a room's clear.
         public void Succeed()
         {
-            if (!_protectedNpcFell)
+            if (_protectedNpcFell || IsOver || WonAt != null)
+            {
+                return;
+            }
+
+            WonAt = _clock.GetCurrentInstant();
+            WinningKillDamage = _dying;
+
+            if (!_isHandlingFall || _host.ClearDelay == TimeSpan.Zero)
             {
                 End(EndStateType.Success);
+                return;
             }
+
+            AfterClearDelay(() =>
+            {
+                End(EndStateType.Success);
+                return Task.CompletedTask;
+            });
         }
 
         // Each player opens the reward chest of a successful run once.
@@ -915,22 +958,18 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return Task.CompletedTask;
         });
 
+        // Neither the clock nor a last life lost takes away a win that is only held back.
         private void End(EndStateType state)
         {
             if (_life.TryFire(RunTrigger.End))
             {
-                Settle(state);
+                Settle(WonAt == null ? state : EndStateType.Success);
             }
         }
 
         private void Settle(EndStateType state)
         {
             EndState = state;
-            if (state == EndStateType.Success)
-            {
-                WinningKillDamage = _dying;
-            }
-
             PercentOfClockLeft = PercentOfClockLeftNow();
             _clockEndsAt = null;
             _clockPausedAt = null;
