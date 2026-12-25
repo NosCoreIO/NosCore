@@ -19,6 +19,9 @@ namespace NosCore.Core.Observability
 {
     public static class NosCoreTelemetry
     {
+        // Lines wait in memory for the collector and most installations run none.
+        private const int WaitingLogLines = 10_000;
+
         public const string ActivitySourceName = "NosCore";
         public const string MeterName = "NosCore";
 
@@ -70,7 +73,11 @@ namespace NosCore.Core.Observability
             }
 
             Log.Logger = configuration
-                .WriteTo.OpenTelemetry(o => o.ResourceAttributes["service.name"] = defaultServiceName)
+                .WriteTo.OpenTelemetry(o =>
+                {
+                    o.ResourceAttributes["service.name"] = defaultServiceName;
+                    o.BatchingOptions.QueueLimit = WaitingLogLines;
+                })
                 .CreateLogger();
             return host.UseSerilog();
         }
