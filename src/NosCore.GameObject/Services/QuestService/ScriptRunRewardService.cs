@@ -51,7 +51,8 @@ namespace NosCore.GameObject.Services.QuestService
                     await progression.SetLevelAsync(character, level);
                 }
 
-                if (reward.JobLevel is { } jobLevel && character.JobLevel < jobLevel)
+                // These are Adventurer job levels: a class starts again at 1, and its own quests raise it from there.
+                if (reward.JobLevel is { } jobLevel && character.Class == CharacterClassType.Adventurer && character.JobLevel < jobLevel)
                 {
                     await progression.SetJobLevelAsync(character, jobLevel);
                 }

@@ -237,6 +237,7 @@ several times.
       your pet beside you, before the talk about the Miniland starts
 - [ ] Play the story past step 703 (run 15) at level 9: you reach level 10 with no experience, full HP and MP and
       the level-up line. Steps 1145, 1290, 1500 and 1660 raise the level and the job level, step 1950 only the job level
+- [ ] Change class before step 1950 (quest 1550) and play past it: the job level stays what the class has reached
 - [ ] On arriving in the Miniland for the first time (script 1 step 545, a five second pause) the story goes
       on about five seconds later, not ten, and sitting down or walking to an object answers all along
 - [ ] Win time-space 4 for quest 1526 and play on without pressing its Rewards button: taking quest 1527 pays the

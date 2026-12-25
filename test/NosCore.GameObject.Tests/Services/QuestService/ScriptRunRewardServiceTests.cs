@@ -19,6 +19,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System;
@@ -155,6 +156,19 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             Progression.Verify(p => p.SetLevelAsync(It.IsAny<PlayerComponentBundle>(), 14), Times.Exactly(levelRaises));
             Progression.Verify(p => p.SetJobLevelAsync(It.IsAny<PlayerComponentBundle>(), 15), Times.Exactly(jobRaises));
+        }
+
+        [TestMethod]
+        public async Task ARunDoesNotRaiseTheJobLevelOfAClass()
+        {
+            Session.Character.Class = CharacterClassType.Mage;
+            Session.Character.Level = 13;
+            Session.Character.JobLevel = 1;
+
+            await Service.GiveAsync(Session.Character, LevelRun);
+
+            Progression.Verify(p => p.SetLevelAsync(It.IsAny<PlayerComponentBundle>(), 14), Times.Once);
+            Progression.Verify(p => p.SetJobLevelAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<byte>()), Times.Never);
         }
 
         private Task TheRunIsPlayed() => Service.GiveAsync(Session.Character, Run);
