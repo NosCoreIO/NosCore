@@ -67,6 +67,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(Hit(monster, Player(0)) - extraDefence, Hit(monster, Player(lead)));
         }
 
+        [TestMethod]
+        public void AWeaponWeakenedPastItsUpgradesHitsLikeOneWithoutAny()
+        {
+            var player = new CombatStats { IsPlayer = true, Level = 30, Morale = 30, HitRate = 999, MinHit = 500, MaxHit = 500 };
+
+            Assert.AreEqual(Hit(player, Monster(3)), Hit(player with { MeleeUpgrade = -2 }, Monster(3)));
+        }
+
         private static CombatStats Monster(int defenceUpgrade) => new()
         {
             Level = 1, Morale = 1, Defence = DefenderDefence, DefenceUpgrade = defenceUpgrade,

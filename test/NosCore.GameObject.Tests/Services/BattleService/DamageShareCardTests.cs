@@ -117,33 +117,59 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public void OnlyAnAttackerBelowTheBearersLevelMarginIsWeakened()
+        [DataRow(0, true)]
+        [DataRow(8, true)]
+        [DataRow(9, false)]
+        public void AWeaponUpgradedPastTheArmourAndTheMarginIsNotWeakened(int upgrade, bool weakened)
+        {
+            var stats = new CombatStats { DefenceUpgrade = 4, Defence = 100, Level = 50, Morale = 50 };
+
+            var plain = Hit(Attacker with { MeleeUpgrade = upgrade }, stats);
+            var hit = Hit(Attacker with { MeleeUpgrade = upgrade }, stats with { LowUpgradeAttack = [new(4, -60)] });
+
+            Assert.AreEqual(weakened, hit < plain);
+        }
+
+        [TestMethod]
+        public void TheAttackersLevelDoesNotLiftTheWeakening()
+        {
+            var stats = new CombatStats { DefenceUpgrade = 4, Level = 40, Morale = 40, LowUpgradeAttack = [new(4, -60)] };
+
+            Assert.AreEqual(Hit(Attacker, stats) + 40, Hit(Attacker with { Level = 90, Morale = 90 }, stats));
+        }
+
+        [TestMethod]
+        public void TheWeakeningComesBeforeTheDefenceAndSparesTheElement()
+        {
+            var stats = new CombatStats { Level = 50, Morale = 50, Defence = 100, LowUpgradeAttack = [new(0, -60)] };
+            var fiery = Attacker with { Element = 1, ElementRate = 100 };
+
+            // An attack of 1000 and the flat 15.
+            Assert.AreEqual(1015 * 40 / 100 - 100, Hit(Attacker, stats));
+            Assert.AreEqual(Hit(fiery, stats with { LowUpgradeAttack = null }) - Hit(Attacker, stats with { LowUpgradeAttack = null }),
+                Hit(fiery, stats) - Hit(Attacker, stats));
+        }
+
+        private static CombatStats Attacker => new() { Level = 50, MinHit = 1000, MaxHit = 1000, HitRate = 5000, Morale = 50, IsPlayer = true };
+
+        private int Hit(CombatStats attacker, CombatStats defender)
         {
             World.Random.Setup(r => r.NextDouble()).Returns(0.99);
             World.Random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(0);
-            var calculator = World.Create<DamageCalculator>();
-            var attacker = new CombatStats { Level = 50, MinHit = 1000, MaxHit = 1000, HitRate = 5000, Morale = 50, IsPlayer = true };
-            var skill = new SkillInfo(SkillVnum: 1, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
-                Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0,
-                TargetType: 0, Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
-            LowLevelDamageTaken[] resistance = [new(4, -30)];
-
-            var plain = calculator.Calculate(attacker, new CombatStats { Level = 50 }, skill).Damage;
-
-            Assert.AreEqual(plain * 70 / 100, calculator.Calculate(attacker, new CombatStats { Level = 50, LowLevelDamageTaken = resistance }, skill).Damage);
-            Assert.AreEqual(calculator.Calculate(attacker, new CombatStats { Level = 46 }, skill).Damage,
-                calculator.Calculate(attacker, new CombatStats { Level = 46, LowLevelDamageTaken = resistance }, skill).Damage);
+            return World.Create<DamageCalculator>().Calculate(attacker, defender, new SkillInfo(SkillVnum: 1, CastId: 1, Cooldown: 0,
+                AttackAnimation: 0, CastEffect: 0, Effect: 0, Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0,
+                TargetType: 0, Element: attacker.Element, MpCost: 0, BCards: [])).Damage;
         }
 
         [TestMethod]
-        public void AWeakeningForLowLevelAttackersKeepsItsMargin()
+        public void AWeakeningForLowUpgradesKeepsItsMargin()
         {
-            CollectionAssert.AreEqual(new[] { new LowLevelDamageTaken(4, -30) },
-                StatsWith(1000, Card(BCardEffect.AbsorptionAllAttackDecreased, 4, 30)).LowLevelDamageTaken?.ToArray());
+            CollectionAssert.AreEqual(new[] { new LowUpgradeAttack(4, -30) },
+                StatsWith(1000, Card(BCardEffect.AbsorptionAllAttackDecreased, 4, 30)).LowUpgradeAttack?.ToArray());
         }
 
         [TestMethod]
-        public void ALowLevelWeakeningOfOneKindLeavesTheOtherKindsAlone()
+        public void ALowUpgradeWeakeningOfOneKindLeavesTheOtherKindsAlone()
         {
             World.Random.Setup(r => r.NextDouble()).Returns(0.99);
             World.Random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(0);
@@ -155,9 +181,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var plain = calculator.Calculate(attacker, new CombatStats { Level = 50 }, skill).Damage;
 
             Assert.AreEqual(plain, calculator.Calculate(attacker,
-                new CombatStats { Level = 50, LowLevelDamageTaken = [new(4, -30, AttackKind.Magical)] }, skill).Damage);
-            Assert.AreEqual(plain * 70 / 100, calculator.Calculate(attacker,
-                new CombatStats { Level = 50, LowLevelDamageTaken = [new(4, -30, AttackKind.Melee)] }, skill).Damage);
+                new CombatStats { Level = 50, LowUpgradeAttack = [new(4, -30, AttackKind.Magical)] }, skill).Damage);
+            Assert.IsTrue(plain > calculator.Calculate(attacker,
+                new CombatStats { Level = 50, LowUpgradeAttack = [new(4, -30, AttackKind.Melee)] }, skill).Damage);
         }
     }
 }

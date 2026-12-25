@@ -108,6 +108,24 @@ public sealed class AttackBecomesDamage : IDamageStep
     public void Apply(DamageRoll roll) => roll.Damage = roll.Attack;
 }
 
+[Description("Weakens or raises the attack by the target's percentages against weapons of a low upgrade, before its defence. The elemental share keeps the full attack.")]
+public sealed class LowUpgradeAttacks : IDamageStep
+{
+    public void Apply(DamageRoll roll)
+    {
+        var percent = 0;
+        foreach (var low in roll.Defender.LowUpgradeAttack ?? [])
+        {
+            if ((low.Kind == null || low.Kind == roll.Profile.Kind) && roll.Profile.MainUpgrade <= roll.Defender.DefenceUpgrade + low.UpgradeMargin)
+            {
+                percent += low.Percent;
+            }
+        }
+
+        roll.Damage = roll.Damage * Math.Max(0, 100 + percent) / 100;
+    }
+}
+
 [Description("Whichever side is ahead on upgrades gets the bonus: the monster's attack or the target's defence.")]
 public sealed class MonsterUpgradeLead(IUpgradeBonusService upgradeBonus) : IDamageStep
 {

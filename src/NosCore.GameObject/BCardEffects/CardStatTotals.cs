@@ -45,7 +45,7 @@ public sealed class CardStatTotals
     public List<ChanceDamage>? ChanceDamage;
     public List<ChanceDamage>? AttackPowerChance;
     public List<ChanceDamageTaken>? ChanceDamageTaken;
-    public List<LowLevelDamageTaken>? LowLevelDamageTaken;
+    public List<LowUpgradeAttack>? LowUpgradeAttack;
     public List<ChanceDamage>? DefenceIgnoredChance;
     public List<ChanceDamage>? FairyElementChance;
     public List<ChanceDamage>? CriticalDamageReceivedChance;

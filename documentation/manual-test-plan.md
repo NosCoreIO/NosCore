@@ -486,6 +486,13 @@ same damage means only one of the two is being read.
       none more than six times in ten
 - [ ] As a Swordsman, a better crossbow makes every ranged skill miss less, a better sword does not
 
+### Attacks weakened by the weapon's upgrade
+
+- [ ] Hit Mother Cuby (282) with a +8 weapon and then with the same weapon at +9: the +8 one loses 60 % of its
+      attack before her defence, the +9 one loses nothing. Your level does not matter
+- [ ] With an elemental skill and a fairy, the elemental share is the same with both weapons
+- [ ] With a +0 weapon, a card that lowers your attack level does not change your hits; with a +5 one it does
+
 ### Pets and partners hitting monsters
 
 - [ ] Let the same pet hit a level 44 monster and one of level 70 or more with about the same defence: the
