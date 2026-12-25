@@ -29,10 +29,10 @@ public static class ElementalDamage
         // "reduces the enemy's fire resistance by 20" arrives as -20, so the two simply add.
         var monsterResistance = attackElement switch
         {
-            1 => defender.FireResistance + attacker.EnemyFireResistance,
-            2 => defender.WaterResistance + attacker.EnemyWaterResistance,
-            3 => defender.LightResistance + attacker.EnemyLightResistance,
-            4 => defender.DarkResistance + attacker.EnemyDarkResistance,
+            1 => Resistance(defender.FireResistance + attacker.EnemyFireResistance, defender.FireResistancePercent),
+            2 => Resistance(defender.WaterResistance + attacker.EnemyWaterResistance, defender.WaterResistancePercent),
+            3 => Resistance(defender.LightResistance + attacker.EnemyLightResistance, defender.LightResistancePercent),
+            4 => Resistance(defender.DarkResistance + attacker.EnemyDarkResistance, defender.DarkResistancePercent),
             _ => 0,
         };
 
@@ -42,6 +42,8 @@ public static class ElementalDamage
         elementalDamage = elementalDamage / 100.0 * (100 - monsterResistance) * elementalBoost * (100 + attacker.ElementPercent) / 100.0;
         return (int)Math.Max(0, elementalDamage);
     }
+
+    public static int Resistance(int points, int percent) => (int)Math.Round(points * (100 + percent) / 100.0);
 
     // A skill carries the attacker's element when it has the same one, and so does a neutral skill of a
     // monster or of a player who is not transformed.

@@ -94,6 +94,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 $"raising it by 30 should hurt less: {hardened} against {plain}");
         }
 
+        // A percentage card acts on what is left of the resistance: 20 % off (50 - 16) leaves 27.
+        [TestMethod]
+        [DataRow(30, 0, -20, 24)]
+        [DataRow(100, 0, -20, 80)]
+        [DataRow(50, -16, -20, 27)]
+        [DataRow(100, -16, -20, 67)]
+        [DataRow(50, 0, 20, 60)]
+        [DataRow(0, 0, 20, 0)]
+        public void APercentageCardScalesTheRemainingResistance(int own, int pierced, int percent, int same)
+        {
+            var calculator = Calculator();
+
+            var scaled = calculator.Calculate(Attacker(pierced), Defender(own) with { FireResistancePercent = percent }, Melee).Damage;
+            var plain = calculator.Calculate(Attacker(), Defender(same), Melee).Damage;
+
+            Assert.AreEqual(plain, scaled);
+        }
+
         // It adds to the defender's own rather than replacing it: a defender with no resistance
         // and an attacker that pierces nothing must land exactly the same blow either way.
         [TestMethod]

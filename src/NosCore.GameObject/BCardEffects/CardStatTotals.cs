@@ -31,6 +31,7 @@ public sealed class CardStatTotals
     public int PhysicalTakenAll, PhysicalTakenMelee, PhysicalTakenRanged, PhysicalTakenMagical;
     public int FoeAll, FoeFire, FoeWater, FoeLight, FoeDark;
     public int ResistAll, ResistFire, ResistWater, ResistLight, ResistDark;
+    public int ResistAllPercent, ResistFirePercent, ResistWaterPercent, ResistLightPercent, ResistDarkPercent;
     public int ElementAll, ElementFire, ElementWater, ElementLight, ElementDark;
     public int ElementPercentAll, ElementPercentFire, ElementPercentWater, ElementPercentLight, ElementPercentDark;
     public bool ShadowNullified;

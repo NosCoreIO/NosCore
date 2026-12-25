@@ -209,10 +209,10 @@ public static class PlayerSheetExtensions
             DistanceDefence = (short)Math.Max(0, stats.DistanceDefence),
             DistanceDefenceRate = (short)stats.DistanceDefenceDodge,
             MagicalDefence = (short)Math.Max(0, stats.MagicDefence),
-            FireResistance = (short)stats.FireResistance,
-            WaterResistance = (short)stats.WaterResistance,
-            LightResistance = (short)stats.LightResistance,
-            DarkResistance = (short)stats.DarkResistance,
+            FireResistance = (short)ElementalDamage.Resistance(stats.FireResistance, stats.FireResistancePercent),
+            WaterResistance = (short)ElementalDamage.Resistance(stats.WaterResistance, stats.WaterResistancePercent),
+            LightResistance = (short)ElementalDamage.Resistance(stats.LightResistance, stats.LightResistancePercent),
+            DarkResistance = (short)ElementalDamage.Resistance(stats.DarkResistance, stats.DarkResistancePercent),
         };
     }
 }

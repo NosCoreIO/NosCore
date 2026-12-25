@@ -10,8 +10,6 @@ namespace NosCore.GameObject.BCardEffects.Element;
 
 [HandlesBCard(BCardEffect.ElementResistanceLightIncreased)]
 [HandlesBCard(BCardEffect.ElementResistanceLightDecreased, Reduces = true)]
-[HandlesBCard(BCardEffect.ElementResistancePercentageIncreaseLightRes)]
-[HandlesBCard(BCardEffect.ElementResistancePercentageDecreaseLightRes, Reduces = true)]
 public sealed class LightResistance : IBCardStatEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.ResistLight += context.Value;
