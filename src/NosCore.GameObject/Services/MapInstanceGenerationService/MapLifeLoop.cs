@@ -26,7 +26,10 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         private Task? _lifeLoop;
         private bool _reportedAwake;
 
-        // One awaited loop per map replaces the per-entity 400ms timers: entity AI
+        // The traces show the monsters of a map acting on one shared step, most often 270 to 350 ms long.
+        public static readonly TimeSpan TickLength = TimeSpan.FromMilliseconds(300);
+
+        // One awaited loop per map replaces per-entity timers: entity AI
         // steps run sequentially inside the tick, so a slow tick delays the next one
         // instead of overlapping it, and a sleeping map costs one early-out per tick
         // instead of thousands of idle timers.
@@ -39,7 +42,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                     _lifeCts = new CancellationTokenSource();
                     var token = _lifeCts.Token;
                     // Armed here rather than in the loop, so the map is ticking once this returns.
-                    var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(400), map.Time);
+                    var timer = new PeriodicTimer(TickLength, map.Time);
 
                     // The loop must not inherit the work that started it, such as a handler on the
                     // entry map, or its ticks would count as that map's work.

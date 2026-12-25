@@ -13,8 +13,8 @@ using NosCore.GameObject.Services.BattleService.MonsterBehaviours;
 
 namespace NosCore.GameObject.Services.BattleService;
 
-// Aggro-driven AI for both monsters and NPCs (guards), called from MapInstance's life loop every
-// 400ms. Each tick runs the entity's behaviours in order until one ends the turn.
+// Aggro-driven AI for both monsters and NPCs (guards), called on every tick of the map's life
+// loop. Each tick runs the entity's behaviours in order until one ends the turn.
 public sealed class MonsterAi(IEnumerable<IMonsterBehaviour> behaviours) : IMonsterAi, ISingletonService
 {
     private readonly IMonsterBehaviour[] ordered = behaviours.OrderBy(b => b.Order).ToArray();

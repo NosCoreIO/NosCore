@@ -12,7 +12,7 @@ namespace NosCore.GameObject.Services.BattleService.MonsterBehaviours;
 // A fighting entity shouts on its own roll each tick, about once every 20 seconds.
 public sealed class ChatterBehaviour(IRandomProvider random, IMonsterChatterService chatter) : IMonsterBehaviour
 {
-    private const int ChatterOdds = 50;
+    private const int ChatterOdds = 67;
 
     public int Order => 800;
 

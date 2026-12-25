@@ -166,7 +166,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AFightingMonsterShoutsOnEveryTickItsChatterRollComesUp()
         {
-            _random.Setup(r => r.Next(0, 50)).Returns(0);
+            _random.Setup(r => r.Next(0, 67)).Returns(0);
             var monster = SpawnMonster(4, 1);
             PlacePlayer(4, 5);
 
@@ -179,7 +179,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AFightingMonsterStaysQuietWhileItsChatterRollMisses()
         {
-            _random.Setup(r => r.Next(0, 50)).Returns(1);
+            _random.Setup(r => r.Next(0, 67)).Returns(1);
             var monster = SpawnMonster(4, 1);
             PlacePlayer(4, 5);
 
@@ -192,7 +192,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task MonstersThatNoticeOnTheSameTickRollTheirChatterSeparately()
         {
-            _random.SetupSequence(r => r.Next(0, 50)).Returns(0).Returns(17);
+            _random.SetupSequence(r => r.Next(0, 67)).Returns(0).Returns(17);
             var (first, second) = SpawnGroup(GroupAttackType.None, m => m.IsHostile = true, m => m.IsHostile = true);
             PlacePlayer(6, 3);
 
@@ -208,7 +208,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AMonsterWithoutATargetNeverShouts()
         {
-            _random.Setup(r => r.Next(0, 50)).Returns(0);
+            _random.Setup(r => r.Next(0, 67)).Returns(0);
             var monster = SpawnMonster(4, 1, m => m.NoticeRange = 2);
             PlacePlayer(4, 5);
 
@@ -616,14 +616,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        [DataRow((short)0, 800)]
-        [DataRow((short)8, 2000)]
-        [DataRow((short)9, 2000)]
-        [DataRow((short)10, 2400)]
-        [DataRow((short)12, 2800)]
+        [DataRow((short)0, 900)]
+        [DataRow((short)4, 900)]
+        [DataRow((short)8, 1800)]
+        [DataRow((short)9, 2100)]
+        [DataRow((short)10, 2100)]
+        [DataRow((short)12, 2700)]
+        [DataRow((short)20, 4200)]
         public async Task ASwingIsRepeatedOnTheFirstMapTickAfterItsCooldown(short cooldown, int milliseconds)
         {
-            const int mapTick = 400;
+            var mapTick = (int)MapLifeLoop.TickLength.TotalMilliseconds;
             var monster = SpawnMonster(4, 1, m => m.BasicCooldown = cooldown);
             PlacePlayer(4, 2);
 
@@ -1515,9 +1517,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsTrue(await _ai.TickAsync(monster));
 
             SwingsAtThePlayer(Times.Never());
-            Assert.AreEqual(((short)7, (short)1), (monster.PositionX, monster.PositionY), "Speed / 2 = 3 cells, each the farthest from the player");
+            Assert.AreEqual(((short)7, (short)1), (monster.PositionX, monster.PositionY), "chase speed 9 covers 3 cells a second, each the farthest from the player");
             Assert.IsTrue(_map.Map.IsWalkable(monster.PositionX, monster.PositionY));
             Assert.AreEqual(_session.Character.VisualId, _aggro.Current(monster).TargetVisualId);
+        }
+
+        [TestMethod]
+        public async Task AMonsterRunningAwayDoesNotStepAgainBeforeItsPaceAllows()
+        {
+            var monster = SpawnMonster(4, 4);
+            PlacePlayer(3, 4);
+            await RunAwayAsync(monster);
+            await _ai.TickAsync(monster);
+            Assert.AreEqual((byte)9, _map.LastPackets.OfType<MovePacket>().LastOrDefault()?.Speed);
+            var reached = (monster.PositionX, monster.PositionY);
+
+            World.Clock.Advance(Duration.FromMilliseconds(200));
+            Assert.IsTrue(await _ai.TickAsync(monster));
+
+            Assert.AreEqual(reached, (monster.PositionX, monster.PositionY));
         }
 
         [TestMethod]
@@ -1565,6 +1583,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         // Puppet Mastery (F), the 2-second card Death Cage and Cursed Hands put on what they hit.
         private async Task RunAwayAsync(MonsterComponentBundle monster)
         {
+            World.Clock.Advance(Duration.FromSeconds(1));
             _aggro.AddThreat(monster, _session.Character, 5);
             await _buffs.ApplyAsync(monster, new CardDto { CardId = 2336, Duration = 20 }, new[]
             {
