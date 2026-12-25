@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225211136_TimeSpaceGiveUpPrice";
+    public override string LastMigrationId => "20261226024330_MonthlyRankings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -36,6 +36,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "card_kind", new[] { "general", "magic", "toxic", "disease" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "card_trigger", new[] { "none", "spouse_in_group", "arena_revival", "low_level_character", "mission_ended", "low_champion_level_character", "blow_absorbed" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "character_class_type", new[] { "adventurer", "swordsman", "archer", "mage", "martial_artist" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "character_ranking_type", new[] { "popularity", "reputation", "combat_points" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "character_relation_type", new[] { "friend", "hidden_spouse", "spouse", "blocked" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "character_state", new[] { "active", "inactive" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "debuff_family", new[] { "none", "bleeding", "blackout", "freeze" });
@@ -571,6 +572,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<Instant>("LandOfLifeResetAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<Instant?>("LastOnlineAt")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<byte>("Level")
                     .HasColumnType("smallint");
 
@@ -607,6 +611,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("MinilandInviteBlocked")
                     .HasColumnType("boolean");
 
+                b.Property<long>("MonthlyReputation")
+                    .HasColumnType("bigint");
+
                 b.Property<bool>("MouseAimLock")
                     .HasColumnType("boolean");
 
@@ -634,6 +641,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("RagePoint")
                     .HasColumnType("bigint");
+
+                b.Property<Instant>("RankingMonthAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<long>("Reput")
                     .HasColumnType("bigint");
@@ -798,6 +808,66 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("CharacterQuestObjective");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.CharacterRanking", b =>
+            {
+                var characterRankingId = b.Property<long>("CharacterRankingId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(characterRankingId);
+
+                b.Property<Instant>("BuiltAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("CharacterRankingId");
+
+                b.ToTable("CharacterRanking");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.CharacterRankingPlace", b =>
+            {
+                var characterRankingPlaceId = b.Property<long>("CharacterRankingPlaceId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(characterRankingPlaceId);
+
+                b.Property<long>("CharacterId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("CharacterRankingId")
+                    .HasColumnType("bigint");
+
+                b.Property<byte>("HeroLevel")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("Level")
+                    .HasColumnType("smallint");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<short>("Place")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("RankingType")
+                    .HasColumnType("smallint");
+
+                b.Property<long>("Score")
+                    .HasColumnType("bigint");
+
+                b.Property<byte>("ServerId")
+                    .HasColumnType("smallint");
+
+                b.HasKey("CharacterRankingPlaceId");
+
+                b.HasIndex("CharacterRankingId");
+
+                b.ToTable("CharacterRankingPlace");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.CharacterRelation", b =>
@@ -1126,6 +1196,12 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<byte>("ImprovedPotions")
                     .HasColumnType("smallint");
 
+                b.Property<int>("LastMonthExperience")
+                    .HasColumnType("integer");
+
+                b.Property<int>("LastMonthPvpPoints")
+                    .HasColumnType("integer");
+
                 b.Property<int>("ManagerAuthorityType")
                     .HasColumnType("integer");
 
@@ -1150,10 +1226,19 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("MemberCanGetHistory")
                     .HasColumnType("boolean");
 
+                b.Property<int>("MonthlyExperience")
+                    .HasColumnType("integer");
+
+                b.Property<int>("MonthlyPvpPoints")
+                    .HasColumnType("integer");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(255)
                     .HasColumnType("character varying(255)");
+
+                b.Property<Instant>("RankingMonthAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<byte>("TeleportCostReduction")
                     .HasColumnType("smallint");
@@ -1189,6 +1274,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("FamilyId")
                     .HasColumnType("bigint");
+
+                b.Property<Instant?>("JoinedAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<byte>("Rank")
                     .HasColumnType("smallint");
@@ -5184,6 +5272,17 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Navigation("QuestObjective");
             });
 
+        modelBuilder.Entity("NosCore.Database.Entities.CharacterRankingPlace", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.CharacterRanking", "CharacterRanking")
+                    .WithMany("Places")
+                    .HasForeignKey("CharacterRankingId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("CharacterRanking");
+            });
+
         modelBuilder.Entity("NosCore.Database.Entities.CharacterRelation", b =>
             {
                 b.HasOne("NosCore.Database.Entities.Character", "Character1")
@@ -6401,6 +6500,11 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("NosCore.Database.Entities.CharacterQuest", b =>
             {
                 b.Navigation("CharacterQuestObjective");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.CharacterRanking", b =>
+            {
+                b.Navigation("Places");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.EquipmentSet", b =>

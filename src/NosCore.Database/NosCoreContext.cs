@@ -78,6 +78,10 @@ namespace NosCore.Database
 
         public virtual DbSet<FamilyCharacter>? FamilyCharacter { get; set; }
 
+        public virtual DbSet<CharacterRanking>? CharacterRanking { get; set; }
+
+        public virtual DbSet<CharacterRankingPlace>? CharacterRankingPlace { get; set; }
+
         public virtual DbSet<FamilyLog>? FamilyLog { get; set; }
 
         public virtual DbSet<FamilyQuest>? FamilyQuest { get; set; }
@@ -904,6 +908,12 @@ namespace NosCore.Database
                 .WithMany()
                 .HasForeignKey(e => e.NpcMonsterVNum)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<CharacterRankingPlace>()
+                .HasOne(e => e.CharacterRanking)
+                .WithMany(e => e.Places)
+                .HasForeignKey(e => e.CharacterRankingId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<FamilyWait>()
                 .HasOne(e => e.Character)

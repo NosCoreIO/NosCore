@@ -6793,16 +6793,17 @@ same map.
 
 ### Messenger rankings
 
-The Messenger window (`N`) has three ranking tabs. Each is built once a day at 5 AM server
-time, and on the first login after a start, so a value changed in between only shows the next
-day or after a restart of the world server.
+The Messenger window (`N`) has three ranking tabs. The master server builds them once a day at 5 AM
+server time and stores them for every channel; a master that was off at 5 AM builds them when it starts. A value
+changed in between only shows the next day, also after a restart.
 
 - [ ] Stay in the game over 5 AM: within a minute the three tabs show the new lists without a relog
-
 - [ ] Popularity List: characters by the compliments of this month, highest first, as rank, level, name and
       count; a hero level shows as `Lv80(+7)`
 - [ ] Rep. Rankings: the same by the reputation gained this month; reputation lost or spent is not taken off
 - [ ] CP Rankings: the same by Act 4 points
+- [ ] Restart one of two channels after a character on the list gained reputation: both channels still show the same
+      three lists until the next 5 AM
 - [ ] At 5 AM on the 1st, compliments go back to 0 (record box, and "Popularity rankings have been reset." for a
       player who had some) and both lists start again; the reputation itself stays
 - [ ] A character with 0 in a list's value is not in that list

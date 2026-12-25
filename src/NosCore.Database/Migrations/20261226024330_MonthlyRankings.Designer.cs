@@ -14,8 +14,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace NosCore.Database.Migrations;
 
 [DbContext(typeof(NosCoreContext))]
-[Migration("20261225112102_MonthlyRankings")]
-partial class _20261225112102_MonthlyRankings
+[Migration("20261226024330_MonthlyRankings")]
+partial class _20261226024330_MonthlyRankings
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -34,6 +34,7 @@ partial class _20261225112102_MonthlyRankings
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "card_kind", new[] { "general", "magic", "toxic", "disease" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "card_trigger", new[] { "none", "spouse_in_group", "arena_revival", "low_level_character", "mission_ended", "low_champion_level_character", "blow_absorbed" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "character_class_type", new[] { "adventurer", "swordsman", "archer", "mage", "martial_artist" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "character_ranking_type", new[] { "popularity", "reputation", "combat_points" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "character_relation_type", new[] { "friend", "hidden_spouse", "spouse", "blocked" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "character_state", new[] { "active", "inactive" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "debuff_family", new[] { "none", "bleeding", "blackout", "freeze" });
@@ -70,7 +71,7 @@ partial class _20261225112102_MonthlyRankings
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "region_type", new[] { "en", "de", "fr", "it", "pl", "es", "ru", "cs", "tr" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "respawn_type", new[] { "default_act1", "return_act1", "default_act5", "return_act5", "default_act6", "default_act62", "default_oasis", "act4angel", "act4demon", "default_act8" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "scripted_instance_type", new[] { "time_space", "raid", "raid_act4" });
-        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "service_price_type", new[] { "family_creation", "act4ship", "individual_arena_entry", "family_arena_entry", "arena_revival", "revival", "mate_revival" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "service_price_type", new[] { "family_creation", "act4ship", "individual_arena_entry", "family_arena_entry", "arena_revival", "revival", "mate_revival", "time_space_give_up" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "skill_kind", new[] { "attack", "debuff", "support", "emote" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "skill_trigger", new[] { "none", "hunting_falcon_attack", "meditation", "cast_line", "reel_in" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "sp_partner_rank", new[] { "not_identified_yet", "f", "e", "d", "c", "b", "a", "s" });
@@ -687,6 +688,9 @@ partial class _20261225112102_MonthlyRankings
                 b.Property<bool>("WhisperBlocked")
                     .HasColumnType("boolean");
 
+                b.Property<int>("WithheldSkillPoints")
+                    .HasColumnType("integer");
+
                 b.HasKey("CharacterId");
 
                 b.HasIndex("CurrentScriptId");
@@ -802,6 +806,66 @@ partial class _20261225112102_MonthlyRankings
                     .IsUnique();
 
                 b.ToTable("CharacterQuestObjective");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.CharacterRanking", b =>
+            {
+                var characterRankingId = b.Property<long>("CharacterRankingId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(characterRankingId);
+
+                b.Property<Instant>("BuiltAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("CharacterRankingId");
+
+                b.ToTable("CharacterRanking");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.CharacterRankingPlace", b =>
+            {
+                var characterRankingPlaceId = b.Property<long>("CharacterRankingPlaceId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(characterRankingPlaceId);
+
+                b.Property<long>("CharacterId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("CharacterRankingId")
+                    .HasColumnType("bigint");
+
+                b.Property<byte>("HeroLevel")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("Level")
+                    .HasColumnType("smallint");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<short>("Place")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("RankingType")
+                    .HasColumnType("smallint");
+
+                b.Property<long>("Score")
+                    .HasColumnType("bigint");
+
+                b.Property<byte>("ServerId")
+                    .HasColumnType("smallint");
+
+                b.HasKey("CharacterRankingPlaceId");
+
+                b.HasIndex("CharacterRankingId");
+
+                b.ToTable("CharacterRankingPlace");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.CharacterRelation", b =>
@@ -1827,6 +1891,9 @@ partial class _20261225112102_MonthlyRankings
                 b.Property<short>("Amount")
                     .HasColumnType("smallint");
 
+                b.Property<int?>("Chance")
+                    .HasColumnType("integer");
+
                 b.Property<short>("ItemVNum")
                     .HasColumnType("smallint");
 
@@ -2272,6 +2339,9 @@ partial class _20261225112102_MonthlyRankings
 
                 b.Property<short>("WornEffect")
                     .HasColumnType("smallint");
+
+                b.Property<bool>("WornEffectFollowsClass")
+                    .HasColumnType("boolean");
 
                 b.HasKey("VNum");
 
@@ -4679,6 +4749,34 @@ partial class _20261225112102_MonthlyRankings
                 b.ToTable("Title");
             });
 
+        modelBuilder.Entity("NosCore.Database.Entities.TrainedSpecialist", b =>
+            {
+                b.Property<short>("ItemVNum")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("SlDamage")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("SlDefence")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("SlElement")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("SlHp")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("SpLevel")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("Upgrade")
+                    .HasColumnType("smallint");
+
+                b.HasKey("ItemVNum");
+
+                b.ToTable("TrainedSpecialist");
+            });
+
         modelBuilder.Entity("NosCore.Database.Entities.UpgradeCost", b =>
             {
                 b.Property<short>("UpgradeCostId")
@@ -5170,6 +5268,17 @@ partial class _20261225112102_MonthlyRankings
                 b.Navigation("CharacterQuest");
 
                 b.Navigation("QuestObjective");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.CharacterRankingPlace", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.CharacterRanking", "CharacterRanking")
+                    .WithMany("Places")
+                    .HasForeignKey("CharacterRankingId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("CharacterRanking");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.CharacterRelation", b =>
@@ -6234,6 +6343,17 @@ partial class _20261225112102_MonthlyRankings
                 b.Navigation("Character");
             });
 
+        modelBuilder.Entity("NosCore.Database.Entities.TrainedSpecialist", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.Item", "Item")
+                    .WithMany()
+                    .HasForeignKey("ItemVNum")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Item");
+            });
+
         modelBuilder.Entity("NosCore.Database.Entities.UpgradeCostMaterial", b =>
             {
                 b.HasOne("NosCore.Database.Entities.Item", "Item")
@@ -6378,6 +6498,11 @@ partial class _20261225112102_MonthlyRankings
         modelBuilder.Entity("NosCore.Database.Entities.CharacterQuest", b =>
             {
                 b.Navigation("CharacterQuestObjective");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.CharacterRanking", b =>
+            {
+                b.Navigation("Places");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.EquipmentSet", b =>

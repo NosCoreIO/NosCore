@@ -22,6 +22,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
         private TestWorld World;
         private ClientSession Session;
         private ShowRenewedRankingsHandler Handler;
+        private CharacterRankingBuildService Master;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -30,6 +31,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
             Session = await World.CreateSessionAsync();
             World.Clock.Reset(ServerTime.At(2026, 12, 10, 4, 58));
             World.UseReal<ICharacterRankingService, CharacterRankingService>();
+            Master = World.Create<CharacterRankingBuildService>();
             Handler = World.Create<ShowRenewedRankingsHandler>();
         }
 
@@ -45,11 +47,12 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
                 .ExecuteAsync();
         }
 
-        private Task TheJobRanAt_(int hour, int minute)
+        private async Task TheJobRanAt_(int hour, int minute)
         {
             World.Clock.Reset(ServerTime.At(2026, 12, 10, hour, minute));
             Session.LastPackets.Clear();
-            return Handler.Handle(new ShowRenewedRankingsMessage());
+            await Master.BuildIfDueAsync();
+            await Handler.Handle(new ShowRenewedRankingsMessage());
         }
 
         private void TheyReceivedTheRankings_Times(int times)

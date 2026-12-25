@@ -150,6 +150,7 @@
   "BAZAAR_REFRESH_ERROR": "Failed to refresh the bazaar listings.",
   "ABSENCE_ANNOUNCEMENT_FAILED": "Failed to tell friends and family that a character is offline.",
   "MISSED_MAIL_ERROR": "Failed to show the mails a channel stored before it went down.",
+  "CHARACTER_RANKING_ERROR": "Failed to build the day's character rankings.",
   "BAZAAR_LISTING_NOT_REFRESHED": "The master server could not be told to refresh bazaar listing {BazaarItemId}; it shows the old one until its next check.",
   "BAZAAR_BUY_ERROR": "Failed to buy bazaar item.",
   "BAZAAR_MOD_ERROR": "Failed to modify bazaar item.",
