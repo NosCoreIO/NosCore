@@ -148,7 +148,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             var home = await EnterAsync(new TreqPacket { X = stoneX, Y = stoneY, StartPress = true });
             await AnswerAsync();
             // The clock starts once the first door's question is answered.
-            if (_portals.Values.FirstOrDefault(p => !p.IsDisabled && p.PortalType == PortalType.Open) is { } door)
+            if (_portals.Values.FirstOrDefault(p => !p.IsDisabled && p.PortalType is PortalType.TsNormal or PortalType.Open) is { } door)
             {
                 await WalkToAsync(door.SourceX, door.SourceY);
                 await AdvanceAsync("doors", PortalPause);

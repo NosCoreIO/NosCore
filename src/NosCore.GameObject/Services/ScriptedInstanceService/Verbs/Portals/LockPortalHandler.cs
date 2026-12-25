@@ -16,6 +16,6 @@ public sealed class LockPortalHandler : IScriptVerbHandler<LockPortalVerb>
     {
         var to = run.Room(verb.ToRoom).MapInstanceId;
         run.RetypePortalsLater(run.Room(verb.FromRoom),
-            portal => portal.DestinationMapInstanceId == to && portal.Type == PortalType.Open, PortalType.Closed);
+            portal => portal.DestinationMapInstanceId == to && portal.Type is PortalType.Open or PortalType.TsNormal, PortalType.Closed);
     }
 }

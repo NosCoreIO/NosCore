@@ -821,13 +821,14 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             });
 
             await run.StartAsync();
+            Assert.IsTrue(run.IsPortalOpen(1, 2));
             _first.LastPackets.Clear();
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
             await TheClearDelayPassesAsync(run);
 
             var lines = _first.LastPackets.OfType<GpPacket>().ToList();
             Assert.HasCount(2, lines);
-            Assert.AreEqual((PortalType.Open, true), (lines[0].PortalType, lines[0].IsDisabled));
+            Assert.AreEqual((PortalType.TsNormal, true), (lines[0].PortalType, lines[0].IsDisabled));
             Assert.AreEqual((PortalType.Closed, false), (lines[1].PortalType, lines[1].IsDisabled));
             Assert.IsFalse(run.IsPortalOpen(1, 2));
         }

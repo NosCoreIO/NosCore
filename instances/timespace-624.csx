@@ -5,6 +5,7 @@ public class TimeSpace624 : TimeSpaceScript
         Levels(30, 99);
         Start(11, 11);
         Lives(2);
+        Clock(TimeSpan.FromSeconds(200));
         GoldPerKill(78);
         Reputation(900);
         KillAllMonsters();
@@ -23,8 +24,7 @@ public class TimeSpace624 : TimeSpaceScript
 
         room2.Spawn(Monster(196).At(20, 13), Monster(196).At(11, 11));
         room2.OnKills(2, r => r.Spawn(Monster(196).At(12, 13), Monster(196).At(21, 13)));
-        room2.OnEnter(r => r.StartClock(TimeSpan.FromSeconds(200)))
-            .OnCleared(r => r
+        room2.OnCleared(r => r
                 .Unlock(room2ToRoom3)
                 .Say(Game18NConstString.QuickMissionComplete));
 

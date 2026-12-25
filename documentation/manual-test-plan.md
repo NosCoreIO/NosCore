@@ -2893,6 +2893,8 @@ Check how often gold falls with a normal build. To check the amounts outside the
 - [ ] Run off: it follows, then gives up; a monster that gave up walks home at the pace it
       chased at and wanders around its spawn point from there
 - [ ] A monster that is not hostile ignores you until you hit it, then fights back
+- [ ] In a time-space, a door that was open from the start is a golden ring with a violet light; one that opens
+      when the room is cleared turns blue. Time-space 624, opened with a Gate 1 (1184), shows both
 - [ ] In the third room of time-space 11 (level 21), stand by the way out at the right: the 14 guards leave
       their two rows within seconds, walk about and run at the miners that come near; in NosVille guards
       of the same kind stand still

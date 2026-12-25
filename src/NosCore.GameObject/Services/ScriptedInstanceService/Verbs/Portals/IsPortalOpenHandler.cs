@@ -16,6 +16,6 @@ public sealed class IsPortalOpenHandler : IScriptQueryHandler<IsPortalOpenQuery,
     public bool Handle(ScriptedInstanceRun run, IsPortalOpenQuery query)
     {
         var to = run.Room(query.ToRoom).MapInstanceId;
-        return run.Room(query.FromRoom).Portals.Any(s => s.DestinationMapInstanceId == to && s.Type == PortalType.Open);
+        return run.Room(query.FromRoom).Portals.Any(s => s.DestinationMapInstanceId == to && s.Type is PortalType.Open or PortalType.TsNormal);
     }
 }
