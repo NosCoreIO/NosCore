@@ -17,10 +17,15 @@ namespace NosCore.GameObject.Ecs.Extensions;
 
 public static class PlayerDignityExtensions
 {
-    // The dignity a failed or abandoned instance costs, less the armour shells' reduction.
+    // The dignity a failed instance costs, less the armour shells' reduction.
     public static short DignityPenalty(this PlayerComponentBundle player, IDignityService dignityService,
         IEquipmentStatsService equipmentStatsService) =>
         player.ReducedDignityLoss(dignityService.GetDignityLoss(player.Level), equipmentStatsService);
+
+    // The dignity giving up a started time-space costs, less the armour shells' reduction.
+    public static short GiveUpDignityPenalty(this PlayerComponentBundle player, IDignityService dignityService,
+        IEquipmentStatsService equipmentStatsService) =>
+        player.ReducedDignityLoss(dignityService.GetGiveUpDignityLoss(player.Level), equipmentStatsService);
 
     // The dignity a death on a normal map costs, less the armour shells' reduction.
     public static short DeathDignityPenalty(this PlayerComponentBundle player, IDignityService dignityService,

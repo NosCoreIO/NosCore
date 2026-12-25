@@ -409,6 +409,19 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task TheLeaderComesBackOnTheGateAndAMemberWhereTheyStood()
+        {
+            await new Spec("The leader's way home is the gate's own cell, a member's is the cell they were on")
+                .GivenAsync(ATeamOf_Async, 2)
+                .And(Player_StandsOn_, 0, 3, 3)
+                .And(Player_StandsOn_, 1, 5, 6)
+                .WhenAsync(TheLeaderStartsAsync)
+                .Then(Player_WouldComeBackOn_, 0, 2, 2)
+                .And(Player_WouldComeBackOn_, 1, 5, 6)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheRaidStartsOnlyFromItsGate()
         {
             await new Spec("A leader away from the gate cannot start the raid")
@@ -1554,6 +1567,16 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private Task Player_LeavesAsync(int player) => _teams.LeaveAsync(_players[player]);
 
         private Task Player_StepsOnTheGateAsync(int player) => _gate.UseGateAsync(_players[player]);
+
+        private void Player_StandsOn_(int player, int x, int y)
+        {
+            var character = _players[player].Character;
+            (character.PositionX, character.PositionY) = ((short)x, (short)y);
+            (character.MapX, character.MapY) = ((short)x, (short)y);
+        }
+
+        private void Player_WouldComeBackOn_(int player, int x, int y) =>
+            Assert.AreEqual(((short)x, (short)y), (_players[player].Character.MapX, _players[player].Character.MapY));
 
         private void TheLeaderWalksAwayFromTheGate() => Leader.Character.PositionX = 9;
 

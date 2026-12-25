@@ -657,6 +657,7 @@ namespace NosCore.Tests.Shared
             new() { ServicePriceType = ServicePriceType.ArenaRevival, Gold = 100 },
             new() { ServicePriceType = ServicePriceType.Revival, SeedsOfPower = 10 },
             new() { ServicePriceType = ServicePriceType.MateRevival, SeedsOfPower = 5 },
+            new() { ServicePriceType = ServicePriceType.TimeSpaceGiveUp, SeedsOfPower = 5 },
         ];
 
         public GroupLootService GroupLootService => Create<GroupLootService>();

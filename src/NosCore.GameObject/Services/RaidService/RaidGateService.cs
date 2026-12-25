@@ -149,6 +149,9 @@ namespace NosCore.GameObject.Services.RaidService
                 }
             });
 
+            // The gate is where the leader comes back out; the members it takes along come back to where they stood.
+            (leader.Character.MapX, leader.Character.MapY) = (raid.PositionX, raid.PositionY);
+
             var firstRoom = run.Rooms[definition.Rooms[0].Key];
             var entered = 0;
             await members.ForEachPlayerAsync(async (session, player) =>

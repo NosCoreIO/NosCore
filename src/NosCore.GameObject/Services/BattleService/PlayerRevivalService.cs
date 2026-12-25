@@ -359,7 +359,7 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
                 }
 
                 await session.SendPacketAsync(new EventPacket { Type = EventPacketType.ClearTimeSpaceUI });
-                await mapChangeService.BringBackAsync(session, player.MapId, player.MapX, player.MapY);
+                await mapChangeService.BringHomeAsync(session);
             }
             catch (Exception e)
             {

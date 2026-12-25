@@ -8,7 +8,6 @@ using NosCore.GameObject.Messaging;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Algorithm.DignityService;
-using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
@@ -27,10 +26,7 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
         [UsedImplicitly]
         public async Task Handle(TimeSpaceFailedEvent evt)
         {
-            if (cardCatalog.GetTriggeredCard(CardTrigger.MissionEnded) is { } waiting)
-            {
-                await buffService.ApplyAsync(evt.Character, waiting, cardCatalog.GetCardBCards(waiting.CardId), evt.Character);
-            }
+            await evt.Character.WaitForNextMissionAsync(cardCatalog, buffService);
 
             var failures = evt.Character.RecordTimeSpaceFailure(evt.TimeSpaceId);
             if (failures >= TimeSpaceAttemptExtensions.LoserModeFailures)

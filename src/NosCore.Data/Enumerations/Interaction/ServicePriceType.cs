@@ -14,6 +14,7 @@ namespace NosCore.Data.Enumerations.Interaction
         FamilyArenaEntry = 3,
         ArenaRevival = 4,
         Revival = 5,
-        MateRevival = 6
+        MateRevival = 6,
+        TimeSpaceGiveUp = 7
     }
 }

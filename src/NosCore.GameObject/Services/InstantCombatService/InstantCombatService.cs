@@ -274,8 +274,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
         public async Task ReturnAsync(ClientSession session)
         {
             await session.SendPacketAsync(new EventPacket { Type = EventPacketType.ClearTimeSpaceUI });
-            await mapChangeService.BringBackAsync(session, session.Character.MapId, session.Character.MapX,
-                session.Character.MapY);
+            await mapChangeService.BringHomeAsync(session);
         }
 
         private sealed class RoomHost(InstantCombatService service, byte levelMinimum) : IInstanceRunHost

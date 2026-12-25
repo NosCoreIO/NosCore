@@ -89,6 +89,23 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public async Task ARaidTeamIsNotOnThePartyPanel()
+        {
+            var other = await World.CreateSessionAsync();
+            var team = new Group(GroupType.Group, World.SessionGroupFactory) { Raid = new() };
+            _session.Character.JoinGroup(team);
+            other.Character.JoinGroup(team);
+            var pet = TestMates.Pet(_session.Character.CharacterId);
+            _session.Character.Mates[pet.MateTransportId] = pet;
+
+            var pinit = _session.Character.GeneratePinit();
+
+            Assert.AreEqual(1, pinit.GroupSize);
+            Assert.AreEqual(pet.MateTransportId, pinit.PinitSubPackets.NotNull().Single().NotNull().VisualId);
+            Assert.AreEqual(0, team.GeneratePst().Count);
+        }
+
+        [TestMethod]
         public async Task TheBarsFollowTheList()
         {
             var other = await World.CreateSessionAsync();

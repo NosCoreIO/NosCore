@@ -21,6 +21,7 @@ namespace NosCore.Parser.Parsers
                 [ServicePriceType.ArenaRevival] = (100, 0),
                 [ServicePriceType.Revival] = (0, 10),
                 [ServicePriceType.MateRevival] = (0, 5),
+                [ServicePriceType.TimeSpaceGiveUp] = (0, 5),
             };
     }
 }

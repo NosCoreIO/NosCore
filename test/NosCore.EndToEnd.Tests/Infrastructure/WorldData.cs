@@ -790,6 +790,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new ServicePrice { ServicePriceType = ServicePriceType.ArenaRevival, Gold = 100 });
             context.Add(new ServicePrice { ServicePriceType = ServicePriceType.Revival, SeedsOfPower = 10 });
             context.Add(new ServicePrice { ServicePriceType = ServicePriceType.MateRevival, SeedsOfPower = 5 });
+            context.Add(new ServicePrice { ServicePriceType = ServicePriceType.TimeSpaceGiveUp, SeedsOfPower = 5 });
             context.Add(new Portal
             {
                 SourceMapId = Town, SourceX = 90, SourceY = 116,

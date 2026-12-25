@@ -62,6 +62,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private HashSet<long>? _firstClears;
 
         private int _livesLost;
+        private long? _quitterId;
 
         private Instant? _standsUpAt;
 
@@ -274,7 +275,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            foreach (var character in participants)
+            foreach (var character in participants.Where(c => c.CharacterId != _quitterId))
             {
                 await gameEvents.RaiseAsync(new TimeSpaceFailedEvent(character, definition.Id));
             }
@@ -298,14 +299,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             await RewardStepAsync(session.Character, _ => chest.Value.OpenChestAsync(session));
             await session.SendPacketAsync(ClearTimeSpaceWindows);
-            await mapChangeService.Value.BringBackAsync(session, entrance.MapId, entrance.PositionX, entrance.PositionY);
+            await mapChangeService.Value.BringHomeAsync(session);
         }
 
         // Lives are shared by the whole run, and the death that uses the last one fails it. False then.
         public bool LoseLife(ScriptedInstanceRun run)
         {
-            _livesLost++;
-            if (_livesLost < (entrance.Definition?.Lives ?? 0))
+            if (TakeLife())
             {
                 return true;
             }
@@ -313,6 +313,18 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             run.RunOutOfLives();
             return false;
         }
+
+        // Whoever leaves a started run takes one of its lives along. That is no failure of theirs, even when it ends the run.
+        public void GiveUp(ScriptedInstanceRun run, PlayerComponentBundle quitter)
+        {
+            _quitterId = quitter.CharacterId;
+            if (!TakeLife())
+            {
+                run.MemberGaveUp();
+            }
+        }
+
+        private bool TakeLife() => ++_livesLost < (entrance.Definition?.Lives ?? 0);
 
         // A death goes: the emptied bars, the player's running score back to 0 for the room, the revivals left,
         // the death effect, and the revival question once the body has lain for a couple of seconds.

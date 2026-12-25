@@ -251,7 +251,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             room.Portals.Add(new Portal { Type = PortalType.TsNormal, DestinationMapId = ScriptedInstanceRun.WayOutMapId, SourceX = 12, SourceY = 12 });
 
             Assert.IsTrue(await service.UseExitAsync(session));
-            MapChange.Verify(m => m.ChangeMapAsync(session, (short?)1, (short?)5, (short?)6), Times.Once);
+            MapChange.Verify(m => m.ChangeMapAsync(session, (short?)1, (short?)7, (short?)8), Times.Once);
         }
 
         [TestMethod]
@@ -287,7 +287,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.IsFalse(await service.UseExitAsync(session));
         }
 
-        // A player at (10, 10) in the first room of a two-room time-space entered from map 1 at (5, 6).
+        // A player at (10, 10) in the first room of a two-room time-space whose stone is at (5, 6), entered from (7, 8) on map 1.
         private async Task<(ServiceUnderTest Service, ClientSession Session, GameObject.Services.MapInstanceGenerationService.MapInstance Room)> InARoomAsync()
         {
             var (service, generator, _) = BuildWithMaps(Scripted(1, 1, 5, 6, TwoRooms), 2004, 2005);
@@ -297,6 +297,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var session = await World.CreateSessionAsync();
             var run = (await service.InstantiateAsync(service.GetAt(1, 5, 6).NotNull())).NotNull();
             var room = built.Single(m => m.MapInstanceId == run.Rooms[1]);
+            (session.Character.MapX, session.Character.MapY) = (7, 8);
             session.Character.MapInstance = room;
             session.Character.PositionX = 10;
             session.Character.PositionY = 10;
