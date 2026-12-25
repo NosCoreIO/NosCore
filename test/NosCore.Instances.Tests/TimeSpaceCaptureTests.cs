@@ -122,6 +122,24 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        [DataRow("timespace-32", 2100, 4, 9, 48)]
+        [DataRow("timespace-32", 2101, 4, 8, 39)]
+        [DataRow("timespace-32", 2101, 3, 8, 48)]
+        [DataRow("timespace-56", 2100, 5, 4, 42)]
+        [DataRow("timespace-630", 4406, 10, 6, 22)]
+        [DataRow("timespace-631", 4408, 2, 5, 19)]
+        public async Task TheMonstersOfAClockRoomStandOnRandomCells(string script, int map, int x, int y, int monsters)
+        {
+            await LoadAsync(script);
+            var room = Room((short)map, (byte)x, (byte)y);
+
+            _script.OnRoomEntered(_run, room);
+            RunTimers();
+
+            Assert.AreEqual(monsters, _run.RandomCellRooms.Count(r => r == room));
+        }
+
+        [TestMethod]
         public async Task TheKovoltHeroSculptureCallsMonstersAndTheDoorOpensOnceTheyFall()
         {
             await LoadAsync("timespace-23");

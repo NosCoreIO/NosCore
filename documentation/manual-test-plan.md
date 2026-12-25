@@ -7265,6 +7265,7 @@ dropping their `MaxHp` makes the run quick.
 - [ ] Time-space 626, second room: "Enemy reinforcements" shows with each of its seven waves, every 30 seconds
 - [ ] Time-space 529, the crossing once the other fights are won: one monster comes on the first kill and two on the second, whichever of the two you kill first
 - [ ] Time-space 668, the two attack rooms: the monsters stand on other cells in each run
+- [ ] Time-spaces 32, 56, 630 and 631, the rooms with a clock: every wave stands on other cells, and on other cells again in the next run. In the battlefield of 24 the Strong Expy Miners and Chief Miners do so too, while the Nervous Chief Miners keep their place
 - [ ] Walk onto an open exit: "Please wait." shows, then the score
 - [ ] Time-space 521: after the last fight the score shows only once the talk is closed
 - [ ] Enter the Time-Space Tutorial (time-space 0): the chat line "This is the lobby." shows
