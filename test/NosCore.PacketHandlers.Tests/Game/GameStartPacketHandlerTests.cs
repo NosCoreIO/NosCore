@@ -210,7 +210,7 @@ namespace NosCore.PacketHandlers.Tests.Game
             character.Quests.TryAdd(Guid.NewGuid(), new CharacterQuest
             {
                 QuestId = 1,
-                Quest = new NosCore.GameObject.Services.QuestService.Quest { QuestId = 1, QuestObjectives = [] }
+                Quest = new NosCore.GameObject.Services.QuestService.Quest { QuestId = 1, TargetMap = 1, QuestObjectives = [] }
             });
             CharacterHasAPetOut();
             CharacterIsInAFamily();
@@ -567,6 +567,39 @@ namespace NosCore.PacketHandlers.Tests.Game
                 .Then(EveryQuestBlockShouldBeSentWithOnlyQuest_Marked, 6041)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task GameStartPointsOnlyAtPlacesOfQuestsStillToMeet()
+        {
+            await new Spec("Game start points only at places of quests still to meet")
+                .Given(CharacterIsReadyToStart)
+                .And(QuestWaitsForItsReward_, 6041)
+                .And(QuestWithoutAPlaceIsRunning_, 6043)
+                .And(QuestIsRunning_, 6042)
+                .WhenAsync(ExecutingGameStart)
+                .Then(TheArrowPointsOnlyAt_, 6042)
+                .ExecuteAsync();
+        }
+
+        private void QuestWaitsForItsReward_(int questId) => AddQuest(questId, NodaTime.Instant.FromUnixTimeSeconds(0));
+
+        private void QuestIsRunning_(int questId) => AddQuest(questId, null);
+
+        private void QuestWithoutAPlaceIsRunning_(int questId) => AddQuest(questId, null, null);
+
+        private void AddQuest(int questId, NodaTime.Instant? objectivesCompletedOn, short? targetMap = 1) =>
+            Session.Character.Quests.TryAdd(Guid.NewGuid(), new CharacterQuest
+            {
+                QuestId = (short)questId,
+                ObjectivesCompletedOn = objectivesCompletedOn,
+                Quest = new NosCore.GameObject.Services.QuestService.Quest
+                {
+                    QuestId = (short)questId, TargetMap = targetMap, TargetX = 10, TargetY = 20, QuestObjectives = []
+                }
+            });
+
+        private void TheArrowPointsOnlyAt_(int questId) =>
+            Assert.AreEqual((short)questId, Session.LastPackets.OfType<TargetPacket>().Single().QuestId);
 
         private void QuestIsDone_(int questId) =>
             Session.Character.Quests.TryAdd(Guid.NewGuid(), new CharacterQuest
