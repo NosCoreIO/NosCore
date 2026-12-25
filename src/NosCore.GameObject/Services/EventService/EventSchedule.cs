@@ -26,7 +26,12 @@ namespace NosCore.GameObject.Services.EventService
         IOptions<WorldConfiguration> worldConfiguration, ILogger<EventSchedule> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time) : BackgroundService
     {
         // The longest the schedule sleeps before looking again, so a run that ends meanwhile is seen.
-        private static readonly TimeSpan LookAgainAfter = TimeSpan.FromMinutes(1);
+        private static readonly Duration LookAgainAfter = Duration.FromMinutes(1);
+
+        private static readonly Duration ShortestWait = Duration.FromSeconds(1);
+
+        // A start the schedule passed longer ago than this, as when the machine slept, is left out.
+        private static readonly Duration LatestStart = Duration.FromMinutes(5);
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
@@ -37,39 +42,11 @@ namespace NosCore.GameObject.Services.EventService
                 return;
             }
 
+            var handled = clock.GetCurrentInstant();
             while (!stoppingToken.IsCancellationRequested)
             {
                 var now = clock.GetCurrentInstant();
-                var due = events
-                    .Select(e => (Event: e, Countdown: Countdown(e, now)))
-                    .Where(e => e.Countdown != null)
-                    .Select(e => (e.Event, Countdown: e.Countdown.GetValueOrDefault()))
-                    .ToList();
-                if (due.Count == 0)
-                {
-                    // An event that follows its previous run has no slot while that run is under way.
-                    if (events.All(e => e.Gap == null))
-                    {
-                        return;
-                    }
-
-                    await Task.Delay(LookAgainAfter, time, stoppingToken);
-                    continue;
-                }
-
-                var first = due.Min(e => e.Countdown);
-                var wait = first - now;
-                if (wait > Duration.Zero)
-                {
-                    await Task.Delay(Min(wait.ToTimeSpan(), LookAgainAfter), time, stoppingToken);
-                    if (wait.ToTimeSpan() > LookAgainAfter)
-                    {
-                        continue;
-                    }
-                }
-
-                // Events sharing a slot count down together, as the Instant Combat and the Rainbow Battle do.
-                foreach (var (scheduled, _) in due.Where(e => e.Countdown == first))
+                foreach (var scheduled in events.Where(e => Countdown(e, Instant.Max(handled, now - LatestStart)) <= now).ToList())
                 {
                     if (!eventService.TryStart(scheduled.Type, true))
                     {
@@ -77,12 +54,18 @@ namespace NosCore.GameObject.Services.EventService
                     }
                 }
 
-                // Never fire the same slot twice.
-                await Task.Delay(TimeSpan.FromSeconds(1), time, stoppingToken);
+                handled = now;
+                var next = events.Min(e => Countdown(e, now));
+                // An event that follows its previous run has no slot while that run is under way.
+                if (next == null && events.All(e => e.Gap == null))
+                {
+                    return;
+                }
+
+                var wait = Duration.Max(ShortestWait, Duration.Min(next - now ?? LookAgainAfter, LookAgainAfter));
+                await Task.Delay(wait.ToTimeSpan(), time, stoppingToken);
             }
         }
-
-        private static TimeSpan Min(TimeSpan a, TimeSpan b) => a < b ? a : b;
 
         private Instant? Countdown(ScheduledEventConfiguration configuration, Instant now)
         {
