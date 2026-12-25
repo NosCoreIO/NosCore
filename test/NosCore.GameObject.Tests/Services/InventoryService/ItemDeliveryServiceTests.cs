@@ -104,6 +104,18 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         [TestMethod]
+        public async Task WhatAPlayerIsGivenWhileChangingChannelIsSentToTheParcelBox()
+        {
+            _session.Character.Sender = _session;
+            Assert.IsTrue(await _session.Departure.StartAsync(TimeSpan.FromSeconds(1)));
+
+            await _delivery.GiveAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
+
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
+            Assert.AreEqual((short)5, (await ParcelAsync()).Amount);
+        }
+
+        [TestMethod]
         public async Task ALeavingPlayerIsOfferedNothing()
         {
             _session.Character.IsDisconnecting = true;

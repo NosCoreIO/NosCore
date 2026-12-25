@@ -17,6 +17,17 @@ namespace NosCore.GameObject.Networking.ClientSession
         private Task _owed = Task.CompletedTask;
         private bool _started;
 
+        public bool HasStarted
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return _started;
+                }
+            }
+        }
+
         // False when the player is already leaving: the work can no longer count on them.
         public bool WaitFor(Task work)
         {

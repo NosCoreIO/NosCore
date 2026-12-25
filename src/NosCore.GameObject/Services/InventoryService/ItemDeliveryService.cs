@@ -12,6 +12,7 @@ using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MailService;
 using NosCore.Packets.Enumerations;
@@ -26,7 +27,7 @@ namespace NosCore.GameObject.Services.InventoryService
     {
         public Task GiveAsync(PlayerComponentBundle player, IItemInstance item) => GiveAsync(player, item, Received(player, item));
 
-        public async Task GiveAsync(PlayerComponentBundle player, IItemInstance item, IPacket line)
+        public async Task GiveAsync(PlayerComponentBundle player, IItemInstance item, IPacket? line)
         {
             var amount = item.Amount;
             if (await PutInBagAsync(player, item, line))
@@ -55,10 +56,9 @@ namespace NosCore.GameObject.Services.InventoryService
             return false;
         }
 
-        private async Task<bool> PutInBagAsync(PlayerComponentBundle player, IItemInstance item, IPacket line)
+        private async Task<bool> PutInBagAsync(PlayerComponentBundle player, IItemInstance item, IPacket? line)
         {
-            // The last save of a leaving character may already be written, so nothing put in the bag would be stored.
-            if (player.IsDisconnecting
+            if (IsLeaving(player)
                 || inventoryService.AddItemToPocket(player, InventoryItemInstance.Create(item, player.CharacterId)) is not { Count: > 0 } slots)
             {
                 return false;
@@ -69,12 +69,16 @@ namespace NosCore.GameObject.Services.InventoryService
             return true;
         }
 
+        // The last save of a player who logs out or changes channel may already be written, so what is put in the bag is lost.
+        private static bool IsLeaving(PlayerComponentBundle player) =>
+            player.IsDisconnecting || player.Sender is ClientSession { Departure.HasStarted: true };
+
         private static SayiPacket Received(PlayerComponentBundle player, IItemInstance item) =>
             player.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem, 2, item.ItemVNum.ToString(), item.Amount);
 
         public async Task<bool> HasRoomForAsync(PlayerComponentBundle player, IReadOnlyCollection<IItemInstance> items)
         {
-            if (player.IsDisconnecting)
+            if (IsLeaving(player))
             {
                 return true;
             }

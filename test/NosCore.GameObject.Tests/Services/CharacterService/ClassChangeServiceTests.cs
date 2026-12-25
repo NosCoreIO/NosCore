@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
@@ -19,6 +20,9 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.CharacterService;
+using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.SkillService;
@@ -153,6 +157,26 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 .WhenAsync(ChangingClassTo_, CharacterClassType.Archer)
                 .Then(TheFactionShouldBe_, FactionType.Demon)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WhatDoesNotFitInTheBagComesByParcel()
+        {
+            World.Freeze<Mock<IMailHub>>().Setup(m => m.ShowStoredMailAsync(It.IsAny<long>())).ReturnsAsync(true);
+            World.UseReal<IParcelPostService, ParcelPostService>();
+            World.WorldConfiguration.Value.BasicEquipments = new()
+            {
+                [nameof(CharacterClassType.Archer)] = new()
+                {
+                    [StarterOrigin.CreateAndUpgrade] = [new BasicEquipment { VNum = 1012, Amount = 10, NoscorePocketType = NoscorePocketType.Main }]
+                }
+            };
+            World.WorldConfiguration.Value.BackpackSize = 0;
+
+            await ChangingClassTo_(CharacterClassType.Archer);
+
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
+            Assert.AreEqual(1, (await World.MailDao.LoadAllAsync()).Count(m => m.ReceiverId == _session.Character.CharacterId));
         }
 
         private void TheCharacterHas_JobExperienceAnd_Mana(long experience, int mana)

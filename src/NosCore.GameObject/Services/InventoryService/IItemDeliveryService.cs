@@ -18,8 +18,8 @@ namespace NosCore.GameObject.Services.InventoryService
         // in the parcel box, a full one included, when it does not fit or the player is leaving.
         Task GiveAsync(PlayerComponentBundle player, IItemInstance item);
 
-        // As above, with this line in place of the one naming the item.
-        Task GiveAsync(PlayerComponentBundle player, IItemInstance item, IPacket line);
+        // As above, with this line, or none, in place of the one naming the item.
+        Task GiveAsync(PlayerComponentBundle player, IItemInstance item, IPacket? line);
 
         // For what the player can come back for. False, with a full-bag line, when it does not fit in the inventory:
         // nothing may have been taken for it yet.
