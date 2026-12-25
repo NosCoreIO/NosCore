@@ -418,6 +418,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short HideCard = 90;
         // The buff a married couple carries while both are in one group.
         public const short CoupleCard = 91;
+
+        // The cards the server puts on a player by itself: after a failed mission, after an arena
+        // revival, and on every character up to level 80.
+        public const short MissionEndedCard = 92;
+        public const short ArenaRevivalCard = 93;
+        public const short LowLevelCard = 94;
         // A skill that casts only under a buff of the haste group, the way Reload needs its Heating card.
         public const short HeatedSkill = 265;
         public const short HeatedSkillCastId = 32;
@@ -1078,6 +1084,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new BCard { ItemVNum = DesertRobe, Type = BCardType.CardType.Move, SubType = 31, FirstData = DesertRobeSpeed });
             context.Add(new Card { CardId = HideCard, Name = "hide", Duration = 600, BuffType = BuffType.Good });
             context.Add(new Card { CardId = CoupleCard, Name = "couple", BuffType = BuffType.Good, Trigger = CardTrigger.SpouseInGroup });
+            context.Add(new Card { CardId = MissionEndedCard, Name = "missionended", BuffType = BuffType.Bad, Duration = 600, Trigger = CardTrigger.MissionEnded });
+            context.Add(new Card { CardId = ArenaRevivalCard, Name = "arenarevival", BuffType = BuffType.Good, Duration = 50, Trigger = CardTrigger.ArenaRevival });
+            context.Add(new Card { CardId = LowLevelCard, Name = "lowlevel", BuffType = BuffType.Good, Duration = 36000, Trigger = CardTrigger.LowLevelCharacter });
             context.Add(new BCard { CardId = HideCard, Type = BCardType.CardType.SpecialActions, SubType = 51 });
             context.Add(SelfSkill(HeatedSkill, HeatedSkillCastId));
             context.Add(new BCard { SkillVNum = HeatedSkill, Type = BCardType.CardType.FullMoonSkills, SubType = 51, FirstData = SprintCard });
