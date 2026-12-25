@@ -877,6 +877,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMonsterSlowedBelowACellASecondStillChases()
+        {
+            var monster = SpawnMonster(4, 1);
+            monster.Speed = 1;
+            PlacePlayer(4, 7);
+            _aggro.AddThreat(monster, _session.Character, 1);
+            await _ai.TickAsync(monster);
+            Assert.AreEqual((short)2, monster.PositionY);
+
+            World.Clock.Advance(Duration.FromSeconds(2));
+            await _ai.TickAsync(monster);
+            Assert.AreEqual((short)2, monster.PositionY, "speed 1 takes three seconds for a cell");
+
+            World.Clock.Advance(Duration.FromSeconds(1));
+            await _ai.TickAsync(monster);
+            Assert.AreEqual((short)3, monster.PositionY);
+        }
+
+        [TestMethod]
         public async Task AMonsterWithinTheWanderLimitLeavesTheWanderingToTheCaller()
         {
             var monster = SpawnMonster(4, 1, m => m.IsHostile = false);
@@ -1557,6 +1576,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsTrue(await _ai.TickAsync(monster));
 
             Assert.AreEqual(reached, (monster.PositionX, monster.PositionY));
+        }
+
+        [TestMethod]
+        public async Task AMonsterSlowedBelowACellASecondStillRunsAway()
+        {
+            var monster = SpawnMonster(4, 4);
+            monster.Speed = 1;
+            PlacePlayer(3, 4);
+            World.Clock.Advance(Duration.FromSeconds(3));
+            await RunAwayAsync(monster);
+
+            await _ai.TickAsync(monster);
+
+            Assert.AreEqual((short)5, monster.PositionX);
         }
 
         [TestMethod]

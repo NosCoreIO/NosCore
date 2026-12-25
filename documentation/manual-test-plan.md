@@ -2954,6 +2954,8 @@ Check how often gold falls with a normal build. To check the amounts outside the
 - [ ] Attacks come at an even pace, not in bursts
 - [ ] Run off: it follows, then gives up; a monster that gave up walks home at the pace it
       chased at and wanders around its spawn point from there
+- [ ] Hit a monster, slow it down to speed 1 and walk away: it crawls after you, a cell every three seconds,
+      and does not stop dead
 - [ ] Fall in Western Krem with the respawn point set at its Time Circle, past the two Koaren guards on the
       road: the monster that felled you fights the guards or goes home, and does not follow you to the Time Circle
 - [ ] A monster that is not hostile ignores you until you hit it, then fights back

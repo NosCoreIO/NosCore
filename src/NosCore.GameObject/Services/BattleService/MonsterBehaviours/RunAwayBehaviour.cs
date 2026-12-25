@@ -42,7 +42,7 @@ public sealed class RunAwayBehaviour(IBuffService buffService, IHeuristic distan
         var speed = ChaseBehaviour.ChaseSpeed(entity.Speed);
         var pace = ChasePathService.PerCell(speed);
         var now = clock.GetCurrentInstant();
-        var movedAt = Instant.Max(entity.LastMove, now - ChasePathService.CatchUpLimit);
+        var movedAt = ChasePathService.WalkingSince(entity.LastMove, now, pace);
         var steps = (int)((now - movedAt) / pace);
         if (steps <= 0) return;
 
