@@ -19,5 +19,5 @@ namespace NosCore.GameObject.BCardEffects.Chance;
 public sealed class DamageChance : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) =>
-        (context.Totals.ChanceDamage ??= []).Add(new ChanceDamage(context.Card.FirstData, context.Second, ChanceDamageScope.AnyHit, 0));
+        (context.Totals.ChanceDamage ??= []).Add(new ChanceDamage(context.Card.FirstData, context.Second));
 }

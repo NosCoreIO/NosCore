@@ -41,7 +41,6 @@ public sealed class DamageDealtChances(IRandomProvider random) : IDamageStep
 
     private static bool Applies(ChanceDamage effect, DamageRoll roll) => effect.Scope switch
     {
-        ChanceDamageScope.ElementalHit => roll.Element != 0 && (effect.Element == 0 || effect.Element == roll.Element),
         ChanceDamageScope.MonsterOfSameOrHigherLevel => roll.Defender.IsMonster && roll.Defender.Level >= roll.Attacker.Level,
         ChanceDamageScope.MonsterOfHigherLevel => roll.Defender.IsMonster && roll.Defender.Level > roll.Attacker.Level,
         _ => true,

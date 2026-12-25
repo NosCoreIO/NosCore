@@ -9,9 +9,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace NosCore.Parser.Tests
+namespace NosCore.Tests.Shared
 {
-    internal sealed record BCardVocabularyRow(byte Type, byte SubType, bool Declared, string Effect, string Text, string Value, string UsedBy)
+    public sealed record BCardVocabularyRow(byte Type, byte SubType, bool Declared, string Effect, string Text, string Value, string UsedBy)
     {
         public short Key => (short)(Type * 100 + SubType);
 
@@ -22,7 +22,7 @@ namespace NosCore.Parser.Tests
             .Select(use => use.Split(' ')).Select(use => (use[1].TrimEnd('s'), int.Parse(use[0])));
     }
 
-    internal static class BCardVocabulary
+    public static class BCardVocabulary
     {
         public static IEnumerable<BCardVocabularyRow> Read()
         {

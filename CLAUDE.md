@@ -250,6 +250,9 @@ dotnet test NosCore.sln
   `documentation/state-machines.verified.md` works the same way and draws every state machine; a new one
   needs an entry in `StateMachineChartsTests`. `documentation/damage-formula.verified.md` lists the damage steps in
   order and the card effects each one takes; a new bonus joins a step in `DamageSteps/` or gets one in `DamageFormula`.
+- **Card effects and the client's sentences**: `CardEffectWordingTests` fails when an effect changes the hits of the other side, or adds
+  points where the client says a percentage. It reads `documentation/dat/BCard.dat.md`: bring its sentences up to date after a client
+  update, before trusting one. A sentence that does not say whose hits it means needs its reason in the test.
 - **Changing what a player's clients show** (a level, the class, the gender) goes through
   `IPlayerRefreshService.ShowAsync(player, change)`, never a hand-picked list of packets. Its table is drawn in
   `documentation/player-refresh.verified.md`; a new kind of change is a `PlayerChange` and its windows.

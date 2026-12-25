@@ -89,8 +89,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 Card(BCardEffect.AllElementalDamageReducedChance, 20, 15),
                 Card(BCardEffect.FireAttackDamageIncreasedChance, 5, 10));
 
-            CollectionAssert.AreEqual(new[] { new ChanceDamage(5, 10, ChanceDamageScope.ElementalHit, 1) }, stats.ChanceDamage?.ToArray());
-            CollectionAssert.AreEqual(new[] { new ElementalDamageTaken(10, 30, 2), new ElementalDamageTaken(20, -15) },
+            CollectionAssert.AreEqual(new[] { new ElementalDamageTaken(10, 30, 2), new ElementalDamageTaken(20, -15), new ElementalDamageTaken(5, 10, 1) },
                 stats.ElementalDamageTaken?.ToArray());
         }
 
@@ -167,32 +166,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private static readonly CombatStats Monster = new() { Level = 1, IsMonster = true };
 
         [TestMethod]
-        public void AnElementalChanceRaisesAHitOfItsElement()
-        {
-            var fire = Attacker with { Element = 1 };
-            var plain = Hit(fire, Monster, element: 1);
-
-            Assert.AreEqual(plain * 130 / 100,
-                Hit(fire with { ChanceDamage = [new ChanceDamage(100, 30, ChanceDamageScope.ElementalHit, 1)] }, Monster, element: 1));
-        }
-
-        [TestMethod]
-        public void AnElementalChanceLeavesAHitOfAnotherElementAlone()
-        {
-            var fire = Attacker with { Element = 1 };
-
-            Assert.AreEqual(Hit(fire, Monster, element: 1),
-                Hit(fire with { ChanceDamage = [new ChanceDamage(100, 30, ChanceDamageScope.ElementalHit, 2)] }, Monster, element: 1));
-        }
-
-        [TestMethod]
-        public void AnAllElementsChanceLeavesANeutralHitAlone()
-        {
-            Assert.AreEqual(Hit(Attacker, Monster),
-                Hit(Attacker with { ChanceDamage = [new ChanceDamage(100, 30, ChanceDamageScope.ElementalHit)] }, Monster));
-        }
-
-        [TestMethod]
         public void AnElementalDamageTakenChanceOnlyWorksAgainstItsElement()
         {
             var dark = Attacker with { Element = 4 };
@@ -206,6 +179,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         [DataRow(BCardEffect.AllElementalDamageReducedChance, 50)]
         [DataRow(BCardEffect.FireDamageReducedChance, 50)]
+        [DataRow(BCardEffect.FireAttackDamageReducedChance, 50)]
         [DataRow(BCardEffect.AllElementalDamageIncreasedChance, 150)]
         [DataRow(BCardEffect.WaterDamageReducedChance, 100)]
         public void AnElementalShieldChangesOnlyTheElementalShareOfAHitOnItsBearer(BCardEffect effect, int keptPercent)
