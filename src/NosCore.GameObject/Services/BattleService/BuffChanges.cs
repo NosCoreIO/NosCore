@@ -39,6 +39,11 @@ public static class BuffChanges
             await gameEvents.RaiseAsync(new HiddenChangedEvent(target));
         }
 
+        if (buff.BCards.Any(b => SkillReach.ChangesRange(b.Effect())))
+        {
+            await gameEvents.RaiseAsync(new AttackRangeChangedEvent(target));
+        }
+
         if (SpecialistStance.HeldBy(buff.BCards) != null)
         {
             await gameEvents.RaiseAsync(new StanceChangedEvent(target));

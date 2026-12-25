@@ -73,6 +73,9 @@ public static class SkillReach
             _ => 0,
         });
 
+    public static bool ChangesRange(BCardEffect effect) => effect is BCardEffect.FearSkillAttackRangedIncreased
+        or BCardEffect.FearSkillAttackRangedDecreased or BCardEffect.HeatPointsAttackRangeByHeatPoints;
+
     // Type 65 subtype 1: an attack that strikes an area strikes a wider one.
     public static short AreaOf(IBuffService buffs, IAliveEntity entity, SkillKind kind, short targetRange) =>
         kind == SkillKind.Attack && targetRange > 0

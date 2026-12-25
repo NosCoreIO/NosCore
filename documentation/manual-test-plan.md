@@ -10245,6 +10245,12 @@ get their objective. Two members of the same family, one on each team, take part
 - [ ] Use a speaker, then a second one within a minute: the second is kept and the chat says in green how many seconds
       are left
 
+## Attacks that reach further
+
+- [ ] As a Ranger (archer specialist), use Hawk Eye, wait for the chat to say its side effect has started and attack a
+      monster from far away: the character stops one cell earlier than without the card. When the card ends it walks up
+      to the usual distance again
+
 ## Raid team lines
 
 - [ ] Accept a raid invitation: the chat says in yellow whose team you joined; the leader alone reads that you joined

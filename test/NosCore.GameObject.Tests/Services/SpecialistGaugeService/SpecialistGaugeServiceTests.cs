@@ -345,6 +345,19 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
         }
 
         [TestMethod]
+        [DataRow(BCardEffect.HeatPointsAttackRangeByHeatPoints, 1)]
+        [DataRow(BCardEffect.HeatPointsAttackByHeatPoints, 0)]
+        public async Task HeatThatMovesTheAttackRangeIsToldToTheClient(BCardEffect effect, int times)
+        {
+            await new Spec("A card whose range follows the heat tells the new range whenever the heat changes")
+                .Given(TheSpecialistFillsAHeatBar)
+                .AndAsync(TheCharacterHoldsACardWithAsync_, effect)
+                .WhenAsync(TheBarGains_, 10)
+                .Then(TheRangeShouldBeTold_Times, times)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         [DataRow(29, 0, (short)0)]
         [DataRow(35, 0, LesserSync)]
         [DataRow(0, 35, NormalSync)]
@@ -808,6 +821,15 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
             World.Inject(tiers.ToList());
             Gauge = World.Create<ISpecialistGaugeService>();
         }
+
+        private async Task TheCharacterHoldsACardWithAsync_(BCardEffect effect)
+        {
+            await Buffs.ApplyAsync(Session.Character, new CardDto { CardId = 1, Duration = 600 }, [Card(effect, 1, 4)], Session.Character);
+            Events.Invocations.Clear();
+        }
+
+        private void TheRangeShouldBeTold_Times(int times) =>
+            Events.Verify(e => e.RaiseAsync(It.IsAny<AttackRangeChangedEvent>()), Times.Exactly(times));
 
         private async Task ASkillStrikesWith_(BCardDto[] cards) =>
             Spent = await Gauge.PrepareStrikeAsync(Session.Character, Strike(cards));
