@@ -127,6 +127,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             return RunAsync(async () =>
             {
+                // A script reads the lever's state, so the pull before this one is answered first.
+                await GiveAnswersAsync();
                 var room = RoomOf(mapInstanceId);
                 if (room == null || IsOver
                     || (_clockEndsAt is { } endsAt && _clockPausedAt == null && _clock.GetCurrentInstant() >= endsAt)
