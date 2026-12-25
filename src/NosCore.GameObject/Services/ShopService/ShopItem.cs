@@ -16,5 +16,8 @@ namespace NosCore.GameObject.Services.ShopService
         public long? Price { get; set; }
 
         public short? Amount { get; set; }
+
+        // Rounded down for one piece: the client multiplies the price it was shown by the amount.
+        public long GetUnitPrice(double priceMultiplier) => Price ?? (long)(ItemInstance.Item.Price * priceMultiplier);
     }
 }

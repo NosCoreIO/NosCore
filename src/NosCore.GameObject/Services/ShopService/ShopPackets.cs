@@ -39,8 +39,8 @@ public static class ShopPackets
             {
                 Type = item.ItemInstance.Item.Type.ToPocketType(),
                 Slot = item.Slot,
-                Price = (int)(item.Price ?? (item.ItemInstance.Item.ReputPrice > 0
-                    ? item.ItemInstance.Item.ReputPrice : item.ItemInstance.Item.Price * percent)),
+                Price = (int)(item.Price == null && item.ItemInstance.Item.ReputPrice > 0
+                    ? item.ItemInstance.Item.ReputPrice : item.GetUnitPrice(percent)),
                 RareAmount = item.ItemInstance.Item.Type == NoscorePocketType.Equipment
                     ? item.ItemInstance.Rare
                     : item.Amount,

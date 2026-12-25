@@ -1518,6 +1518,25 @@ Two players in the arena, each with a pet and a partner out.
 - [ ] With a dignity of -790 and a pet and a partner out, die to a monster: the same line shows and both are gone from the
       team panel; they stand in your Miniland
 
+### Shop prices at low dignity
+
+- [ ] With a dignity of -250, open an NPC shop: it shows 110 %. Buy 100 of something: the gold taken is exactly the
+      total the window announced
+- [ ] Pay with reputation at a reputation shop until your rank icon changes: a second player nearby sees the new icon
+
+### Bound and activated items
+
+Have a jewel bound to you and a timed amulet whose time has started.
+
+- [ ] List each in the NosBazaar: "This item cannot be listed." and it stays in the bag, with no fee taken
+- [ ] Offer one in a trade and press Registered: the trade closes and the chat says "Some items cannot be traded."
+
+### A party split between a time-space and the field
+
+- [ ] With one member inside a time-space, hunt a monster both have a quest for, from either side: both quest windows
+      count it, and only the player who fought gains experience
+- [ ] Leave the party, invite again and drop the connection from inside: the other's party window follows each time
+
 ### Speed and stuns of pets and partners
 
 - [ ] A pet walks 2 faster than its monster.dat speed, whatever its owner's speed: the last value of its `cond` shows it

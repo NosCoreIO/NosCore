@@ -22,7 +22,10 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.ClientPackets.Exchanges;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Exchanges;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System;
@@ -80,6 +83,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
                 .And(ExchangeIsOpenWithTarget)
                 .WhenAsync(AddingNonTradableItemToExchange)
                 .Then(ExchangeShouldBeClosed)
+                .And(ThePlayerShouldBeToldTheItemCannotBeTraded)
                 .ExecuteAsync();
         }
 
@@ -91,6 +95,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
                 .And(ExchangeIsOpenWithTarget)
                 .WhenAsync(AddingTheEquipmentToExchange)
                 .Then(ExchangeShouldBeClosed)
+                .And(ThePlayerShouldBeToldTheItemCannotBeTraded)
                 .ExecuteAsync();
         }
 
@@ -102,6 +107,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
                 .And(ExchangeIsOpenWithTarget)
                 .WhenAsync(AddingTheEquipmentToExchange)
                 .Then(ExchangeShouldBeClosed)
+                .And(ThePlayerShouldBeToldTheItemCannotBeTraded)
                 .ExecuteAsync();
         }
 
@@ -276,6 +282,12 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         private void ExchangeShouldBeClosed()
         {
             ExchangeService.Verify(x => x.CancelExchangeAsync(Session), Times.Once);
+        }
+
+        private void ThePlayerShouldBeToldTheItemCannotBeTraded()
+        {
+            PacketAssert.AreEqual(Session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.SomeItemsCannotBeTraded),
+                Session.LastPackets.OfType<SayiPacket>().Single());
         }
 
         private void ItemShouldBeAddedToExchange()

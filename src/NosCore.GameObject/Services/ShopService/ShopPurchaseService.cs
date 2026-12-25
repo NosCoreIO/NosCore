@@ -54,7 +54,9 @@ namespace NosCore.GameObject.Services.ShopService
                 return;
             }
 
-            var itemPrice = item.Price ?? item.ItemInstance.Item.Price;
+            var percent = shop.OwnerCharacter == null ? dignityService.GetShopPriceMultiplier(characterEntity.DignityIcon,
+                characterEntity.MapInstance.IsAct4) : 1;
+            var itemPrice = item.GetUnitPrice(percent);
             if (itemPrice < 0 || itemPrice > long.MaxValue / amount)
             {
                 return;
@@ -68,9 +70,7 @@ namespace NosCore.GameObject.Services.ShopService
             }
             var reputprice = itemReputPrice * amount;
 
-            var percent = shop.OwnerCharacter == null ? dignityService.GetShopPriceMultiplier(characterEntity.DignityIcon,
-                characterEntity.MapInstance.IsAct4) : 1;
-            if ((reputprice == 0) && !await characterEntity.CanPayAsync((long)(price * percent),
+            if ((reputprice == 0) && !await characterEntity.CanPayAsync(price,
                     new SMemoiPacket { Type = SMemoType.FailNpc, Message = Game18NConstString.NotEnoughGold5 }))
             {
                 return;
@@ -105,21 +105,23 @@ namespace NosCore.GameObject.Services.ShopService
             {
                 inv.ForEach(it => it.CharacterId = characterEntity.CharacterId);
                 foreach (var action in PlayerAction.OfPlaced(PlayerActionType.NpcShopBought, placed,
-                             gold: reputprice == 0 ? (long)(price * percent) : null))
+                             gold: reputprice == 0 ? price : null))
                 {
                     playerActionLog.Record(characterEntity, action);
                 }
 
                 if (reputprice == 0)
                 {
-                    await characterEntity.SpendGoldAsync((long)(price * percent));
+                    await characterEntity.SpendGoldAsync(price);
                 }
                 else
                 {
+                    var shownBefore = characterEntity.ShownIcon;
                     characterEntity.Reputation -= reputprice;
                     await characterEntity.SendPacketAsync(characterEntity.GenerateFd());
                     await characterEntity.SendPacketAsync(characterEntity.GenerateSayi(SayColorType.Red, Game18NConstString.ReputationReduced,
                         4, reputprice));
+                    await characterEntity.ShowIconChangeAsync(shownBefore);
                 }
 
                 await characterEntity.SendPacketsAsync(inv.Select(invItem => invItem.GeneratePocketChange(invItem.Type.ToPocketType(), invItem.Slot)));
