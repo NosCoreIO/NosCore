@@ -3425,6 +3425,11 @@ Double-click each one away from any NPC. Existing databases need one parser run 
       and Combine gives one pair at the summed level and spends one scroll
 - [ ] Divine Soulstone (13884): double-click it, then click a card below +15 in the bag. It asks
       first, then the card is +15 with at least job level 51. A card at +15 is refused
+- [ ] Blue Soulstone (1620) on one of the first four cards of a class, Silver (13473) on the fifth to
+      eighth, Golden (13474) on any: the question names +9, then the card is +9 with at least job
+      level 41. A card of another number, or already at +9, is refused and the stone stays
+- [ ] Not verifiable yet: the soulstones and gear for finishing Acts 4, 6 and 7. No recording shows
+      when they are handed over
 - [ ] Not verifiable yet: new random shell options from 13789 and 13802. They keep the options the
       item has
 

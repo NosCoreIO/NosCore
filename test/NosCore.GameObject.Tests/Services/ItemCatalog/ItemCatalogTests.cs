@@ -5,9 +5,11 @@
 //
 
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
+using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.ItemGenerationService;
 
 namespace NosCore.GameObject.Tests.Services.ItemCatalogTests
@@ -47,5 +49,21 @@ namespace NosCore.GameObject.Tests.Services.ItemCatalogTests
         [TestMethod]
         public void AnItemIsFoundByItsVnum() =>
             Assert.AreEqual(ItemEffectType.Gold, Catalog().GetItem(1046)?.Effect);
+
+        [TestMethod]
+        [DataRow(2, 2, 1)]
+        [DataRow(2, 11, 3)]
+        [DataRow(4, 4, 1)]
+        [DataRow(31, 1, 0)]
+        public void ACardIsNumberedAmongItsClassesCards(int @class, int morph, int number)
+        {
+            var catalog = new ItemCatalog(new[] { (2, 2), (2, 3), (2, 3), (2, 11), (4, 4), (31, 1) }
+                .Select((c, i) => Card((short)(i + 1), c.Item1, c.Item2)).ToList());
+
+            Assert.AreEqual(number, catalog.GetSpecialistNumber(Card(50, @class, morph)));
+        }
+
+        private static ItemDto Card(short vnum, int @class, int morph) =>
+            new() { VNum = vnum, EquipmentSlot = EquipmentType.Sp, Class = (byte)@class, Morph = (short)morph };
     }
 }

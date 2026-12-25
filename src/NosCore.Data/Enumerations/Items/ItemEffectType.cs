@@ -266,6 +266,9 @@ namespace NosCore.Data.Enumerations.Items
         // Used on a specialist card: takes its upgrade and its job level to fixed ones.
         DivineSoulstone = 1068,
 
+        // The same up to +9. EffectValue is the last of the four cards of a class it works on, 0 for any card.
+        SpecialistSoulstone = 1069,
+
         BuffPotions = 6600,
         MarriageSeparation = 6969
     }

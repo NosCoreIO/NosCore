@@ -25,6 +25,9 @@ namespace NosCore.GameObject.Services.ItemGenerationService
         // 0 when no item is that material, so a cost in it can never be paid.
         short GetMaterialVNum(MaterialType material);
 
+        // The first card of a class is 1; 0 for a card several classes share.
+        int GetSpecialistNumber(ItemDto card);
+
         // The plain weapon or armour partners of that attack type start with.
         ItemDto? GetPartnerStarterGear(EquipmentType slot, AttackType attackType);
     }
