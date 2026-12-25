@@ -7905,6 +7905,8 @@ character so they kill you.
       before answering the start question: the exit question says you can cancel without Seeds of
       Power at the starting point, and after Yes the seeds are back in the bag and dignity is unchanged.
       With the bag and the parcel box (20 parcels) both full, the seeds come as one parcel more
+- [ ] Enter the same time-space and close the client before answering the start question: after logging back
+      in the seeds are in the parcel box. Close it once the mission has started and they are gone
 - [ ] Not verifiable yet: the lives counter on the time-space HUD. The packet that draws it
       (`minfo`) freezes this client
 
