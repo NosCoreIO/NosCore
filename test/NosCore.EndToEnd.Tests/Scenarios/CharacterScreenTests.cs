@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Algorithm.SkillPointService;
 using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
@@ -180,6 +181,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var bar = await client.ExpectSinceAsync<SkiPacket>(0, null, "the skill bar");
             Assert.AreEqual((WorldData.MartialArtistPunch, WorldData.MartialArtistKick), (bar.PrimarySkillVnum, bar.SecondarySkillVnum),
                 "the martial artist's own basic attacks lead the bar");
+            var level = await client.ExpectSinceAsync<LevPacket>(0, null, "the levels");
+            Assert.AreEqual(new SkillPointService().GetSkillPoints(CharacterClassType.MartialArtist, level.JobLevel), level.SkillCp,
+                "the skills it starts with cost no skill points");
             await using var context = Harness.Database.CreateContext();
             var carried = await context.Set<InventoryItemInstance>().AsNoTracking()
                 .Where(i => i.Character.Name == name).Select(i => i.ItemInstance.ItemVNum).ToListAsync();

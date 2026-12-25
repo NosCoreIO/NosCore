@@ -19,6 +19,7 @@ using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Npcs;
+using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
@@ -84,6 +85,29 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 .Select(i => i.ItemInstance.ItemVNum).ToListAsync();
             CollectionAssert.AreEquivalent(
                 new[] { WorldData.SwordsmanSword, WorldData.SwordsmanCrossbow, WorldData.SwordsmanArmor, WorldData.CrossbowBolts }, given);
+        }
+
+        [TestMethod]
+        public async Task WhatANewClassIsGivenComesAsAParcelWhenTheBagIsFull()
+        {
+            var player = await ByTheBrokerAsync("Alice", c =>
+            {
+                c.Level = 15;
+                c.JobLevel = 20;
+            });
+            for (short slot = 0; slot < WorldData.EtcSlots; slot++)
+            {
+                await Harness.GiveAsync(player, WorldData.Pebble, 1, slot);
+            }
+
+            await using var alice = await TalkingToTheBrokerAsync(player);
+            var asked = alice.Mark();
+
+            await alice.SendAsync(ChangeClassTo(CharacterClassType.Swordsman));
+
+            await alice.ExpectSinceAsync<MsgiPacket>(asked, p => p.Message == Game18NConstString.ClassChanged, "the class changed");
+            await alice.ExpectSinceAsync<ParcelPacket>(asked, p => p.ParcelAttachment is { AttachmentVNum: WorldData.CrossbowBolts },
+                "the bolts in the parcel box");
         }
 
         [TestMethod]

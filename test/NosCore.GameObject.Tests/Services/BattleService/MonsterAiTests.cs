@@ -337,6 +337,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task HostileMonsterDoesNotNoticeAPlayerWhoIsStillArriving()
+        {
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 2);
+            _session.Character.IsChangingMapInstance = true;
+
+            Assert.IsFalse(await _ai.TickAsync(monster));
+            SwingsAtThePlayer(Times.Never());
+        }
+
+        [TestMethod]
         public async Task HostileMonsterDoesNotNoticeAHiddenPlayer()
         {
             var monster = SpawnMonster(4, 1);

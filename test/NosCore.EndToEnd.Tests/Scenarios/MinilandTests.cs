@@ -338,6 +338,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var bobs = await Harness.AddPlayerAsync("Bob", x: 72, y: 116);
             var carols = await Harness.AddPlayerAsync("Carol", x: 72, y: 116);
+            await Harness.GiveAsync(bobs, WorldData.Pebble, 1);
             await Harness.GiveAsync(carols, WorldData.Pebble, 1);
             await using var bob = await Harness.EnterAsync(bobs);
             await using var carol = await Harness.EnterAsync(carols);
@@ -351,8 +352,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await visitor.ExpectAsync(InTheMiniland(visitor), "the miniland");
             }
 
-            await carol.SendAsync(new MviPacket { InventoryType = PocketType.Etc, Slot = 0, Amount = 1, DestinationSlot = 5 });
-            await carol.HandledAsync();
+            foreach (var visitor in new[] { bob, carol })
+            {
+                await visitor.SendAsync(new MviPacket { InventoryType = PocketType.Etc, Slot = 0, Amount = 1, DestinationSlot = 5 });
+                await visitor.HandledAsync();
+            }
+
             await using (await HoldTheSaveOfAsync(carols))
             {
                 await using (await HoldTheSaveOfAsync(bobs))
@@ -368,10 +373,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await Task.Delay(Moment);
             }
 
-            await using var back = await Harness.ComeBackAsync(carols);
-
-            Assert.IsTrue(back.Since<InvPacket>(0).Any(p => p.Type == PocketType.Etc
-                && p.IvnSubPackets?.Any(i => i is { Slot: 5, VNum: WorldData.Pebble }) == true), "the pebble where she put it");
+            foreach (var visitor in new[] { bobs, carols })
+            {
+                await using var back = await Harness.ComeBackAsync(visitor);
+                Assert.IsTrue(back.Since<InvPacket>(0).Any(p => p.Type == PocketType.Etc
+                    && p.IvnSubPackets?.Any(i => i is { Slot: 5, VNum: WorldData.Pebble }) == true), $"{visitor.Name}'s pebble where it was put");
+            }
         }
 
         private static readonly TimeSpan Moment = TimeSpan.FromMilliseconds(500);

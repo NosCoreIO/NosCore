@@ -37,6 +37,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private const int MostHp = 221;
         private const int MostMp = 60;
         private const int RangedSkill = 1;
+        private const byte LevelThatLosesDignity = 11;
         private const int RangedSkillRange = 7;
 
         private static Func<SuPacket, bool> HitBy(TestClient attacker, int monster) =>
@@ -116,6 +117,20 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var died = await DieAsync(alice);
 
             Assert.IsFalse(alice.Since<DiePacket>(died).Any(p => p.VisualId == alice.CharacterId));
+        }
+
+        [TestMethod]
+        public async Task TheQuestionHowToReviveWaitsWhileTheBodyLies()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 80, 21, c => (c.Level, c.Hp) = (LevelThatLosesDignity, 1));
+            var provoked = await ProvokeAsync(alice);
+
+            await alice.ExpectSinceAsync<SuPacket>(provoked, p => HitOn(alice, WorldData.Biter)(p) && !p.TargetIsAlive, "the blow that kills",
+                TimeSpan.FromSeconds(20));
+
+            Assert.IsTrue(await alice.NoneSinceAsync(provoked, AskedHowToRevive, TimeSpan.FromSeconds(1.5)), "not asked at once");
+            await alice.ExpectSinceAsync(provoked, AskedHowToRevive, "the question how to revive");
+            Assert.AreEqual(1, alice.Since<FdPacket>(provoked).Count(), "the dignity bar is sent once");
         }
 
         [TestMethod]

@@ -343,6 +343,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // The Chef card and the skin that dresses it as a masterchef.
         public const short ChefCard = 4575;
 
+        // A swordsman's first card and a stone for the first four cards of a class.
+        public const short FencerCard = 901;
+        public const short Soulstone = 1620;
+
         // Keeps one specialist card, with its level and upgrades, in the bag.
         public const short SpecialistHolder = 1906;
         public const short ChefLook = 38;
@@ -621,6 +625,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // Enrico also leads to the Land of Life and tells how long a family member may still stay there today.
         public const short LandOfLife = 2702;
         public static readonly int SkytrailBiter = CellId(Skytrail, 20, 20);
+
+        // Falls to one hit.
+        public static readonly int SkytrailPrey = CellId(Skytrail, 40, 40);
+        public const byte SkytrailPreyLevel = 80;
+        public const int SkytrailPreyXp = 5000;
+        private const short SkytrailPreyVNum = 9911;
+
         private const short EnricoVNum = 9989;
         private const short EnricoDialog = 9989;
         private const short MerchantDialog = 9;
@@ -951,6 +962,16 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             });
             context.Add(new Item
             {
+                VNum = FencerCard, Name = "fencercard", Type = NoscorePocketType.Equipment, ItemType = ItemType.Specialist,
+                EquipmentSlot = EquipmentType.Sp, ItemSubType = 1, Class = 2, Morph = 2
+            });
+            context.Add(new Item
+            {
+                VNum = Soulstone, Name = "soulstone", Type = NoscorePocketType.Main, ItemType = ItemType.Special,
+                Effect = ItemEffectType.SpecialistSoulstone, EffectValue = 4
+            });
+            context.Add(new Item
+            {
                 VNum = MasterchefSkin, Name = "masterchefskin", Type = NoscorePocketType.Main, ItemType = ItemType.Special,
                 Effect = ItemEffectType.SpecialistSkin, EffectValue = ChefLook, Morph = MasterchefLook
             });
@@ -1179,7 +1200,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 context.Add(new Skill
                 {
                     SkillVNum = vnum, Name = "skill" + vnum, Class = (byte)CharacterClassType.MartialArtist, SkillType = 1,
-                    CastId = (short)(vnum == MartialArtistPunch ? 0 : vnum == MartialArtistKick ? 1 : vnum - 1520),
+                    CastId = (short)(vnum == MartialArtistPunch ? 0 : vnum == MartialArtistKick ? 1 : vnum - 1520), CpCost = 5,
                     Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
                 });
             }
@@ -1802,6 +1823,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new MapTypeMap { MapId = LandOfLife, MapTypeId = MapTypeType.LandOfLife });
             context.Add(new MapNpc { MapNpcId = Enrico, MapId = Dragonveil, MapX = EnricoX, MapY = EnricoY, VNum = EnricoVNum, Dialog = EnricoDialog });
             context.Add(MonsterOn(SkytrailBiter, BiterVNum));
+            context.Add(new NpcMonster
+            {
+                NpcMonsterVNum = SkytrailPreyVNum, Name = "skytrailprey", Level = SkytrailPreyLevel, MaxHp = 1, Xp = SkytrailPreyXp
+            });
+            await context.SaveChangesAsync();
+            context.Add(MonsterOn(SkytrailPrey, SkytrailPreyVNum));
             context.Add(new Teleporter { TeleporterId = NextId<Teleporter>(context, t => t.TeleporterId), MapNpcId = Enrico, MapId = LandOfLife, MapX = 30, MapY = 30 });
             AddDialogLines(context, EnricoDialog, NrunRunnerType.SetPlaceOfRevival, NrunRunnerType.CheckLandOfLifeTime);
             await context.SaveChangesAsync();

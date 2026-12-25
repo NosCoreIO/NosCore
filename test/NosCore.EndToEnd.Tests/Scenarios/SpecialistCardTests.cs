@@ -14,6 +14,7 @@ using NosCore.Algorithm.SpUpgradeService;
 using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.ClientPackets.Specialists;
@@ -100,6 +101,33 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         private static MsgiPacket Refusal(Game18NConstString message) => new() { Type = MessageType.Default, Message = message };
+
+        [TestMethod]
+        public async Task ASoulstoneRaisesACardToPlusNineOnceConfirmed()
+        {
+            var player = await Harness.AddPlayerAsync("Alice");
+            await Harness.GiveAsync(player, WorldData.Soulstone, 1, pocket: NoscorePocketType.Main);
+            await Harness.GiveAsync(player, new SpecialistInstance { ItemVNum = WorldData.FencerCard, Amount = 1, SpLevel = 1 },
+                NoscorePocketType.Equipment);
+            await using var alice = await Harness.EnterAsync(player);
+            var used = alice.Mark();
+
+            await alice.SendAsync(new UseItemPacket
+            {
+                VisualType = VisualType.Player, VisualId = alice.CharacterId, Type = PocketType.Main, Slot = 0, Mode = 0, Parameter = 0,
+                TargetType = PocketType.Equipment, TargetSlot = 0
+            });
+
+            var question = await alice.ExpectSinceAsync<QnaiPacket>(used,
+                p => p.Question == Game18NConstString.ThisItemIncreasesTheSpecialistCard, "the question");
+            var confirmed = alice.Mark();
+            await alice.SendAsync(question.YesPacket ?? throw new AssertFailedException("the question carries no answer"));
+            await alice.ExpectSinceAsync<MsgiPacket>(confirmed, p => p.Message == Game18NConstString.TheSpecialistCardSUpgradeLevel, "the success");
+            var asked = alice.Mark();
+            await alice.SendAsync(new EquipmentInfoPacket { Type = EquipmentInfoType.Equipment, Slot = 0 });
+            var card = await alice.ExpectSinceAsync<SlInfoPacket>(asked, null, "the card's info");
+            Assert.AreEqual((9, 41), ((int)card.Upgrade, (int)card.SpLevel));
+        }
 
         [TestMethod]
         public async Task TransformingWithoutAWornCardIsRefused()
