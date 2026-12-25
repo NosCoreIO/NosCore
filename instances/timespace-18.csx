@@ -47,7 +47,7 @@ public class TimeSpace18 : TimeSpaceScript
             .OnDialogClosed(6090, r => r.Spawn(
                 Monster(338).At(21, 14),
                 Monster(338).At(17, 20),
-                Monster(338).At(16, 10)))
+                Monster(338).At(16, 10)).Objective())
             .OnCleared(r => r
                 .Unlock(firstAmbushToEastTurn, firstAmbushToPassage)
                 .AddTime(TimeSpan.FromSeconds(100))
@@ -60,7 +60,7 @@ public class TimeSpace18 : TimeSpaceScript
             .OnDialogClosed(6092, r => r.Spawn(
                 Monster(338).At(19, 10),
                 Monster(338).At(15, 10),
-                Monster(338).At(11, 10)))
+                Monster(338).At(11, 10)).Objective())
             .OnCleared(r => r
                 .Unlock(secondAmbushToHall, secondAmbushToEastTurn)
                 .AddTime(TimeSpan.FromSeconds(100))
@@ -71,7 +71,7 @@ public class TimeSpace18 : TimeSpaceScript
 
         var (thirdAmbushToWestTurn, _) = thirdAmbush.Connect(new(1, 15), westTurn, new(28, 15), backLocked: false);
         thirdAmbush.OnEnter(r => r.Dialog(6094))
-            .OnDialogClosed(6094, r => r.Spawn(Monster(338).At(17, 11), Monster(338).At(17, 9)))
+            .OnDialogClosed(6094, r => r.Spawn(Monster(338).At(17, 11), Monster(338).At(17, 9)).Objective())
             .OnCleared(r => r
                 .Unlock(thirdAmbushToWestTurn, thirdAmbushToHall)
                 .AddTime(TimeSpan.FromSeconds(100))

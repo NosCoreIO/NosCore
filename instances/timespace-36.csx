@@ -51,6 +51,7 @@ public class TimeSpace36 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(152).At(21, 19)))
             .OnKills(5, r => r.Spawn(Monster(152).At(7, 12)));
         firstBattle.OnEnter(r => r.Dialog(6151).Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
+            .OnDialogClosed(6151, r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(firstBattleNorth, firstBattleEast)
                 .Say(Game18NConstString.QuickMissionComplete)
@@ -72,6 +73,7 @@ public class TimeSpace36 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(152).At(7, 12)))
             .OnKills(7, r => r.Spawn(Monster(146).At(10, 13), Monster(146).At(20, 13)));
         secondBattle.OnEnter(r => r.Dialog(6151).Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
+            .OnDialogClosed(6151, r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(secondBattleEast, secondBattleSouth)
                 .Say(Game18NConstString.QuickMissionComplete)
@@ -96,6 +98,7 @@ public class TimeSpace36 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(152).At(21, 19)))
             .OnKills(6, r => r.Spawn(Monster(146).At(10, 13), Monster(146).At(20, 13)));
         thirdBattle.OnEnter(r => r.Dialog(6151).Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
+            .OnDialogClosed(6151, r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(thirdBattleNorth, thirdBattleWest)
                 .Say(Game18NConstString.QuickMissionComplete)
@@ -120,6 +123,7 @@ public class TimeSpace36 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(152).At(21, 19)))
             .OnKills(5, r => r.Spawn(Monster(149).At(24, 13)));
         fourthBattle.OnEnter(r => r.Dialog(6151).Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
+            .OnDialogClosed(6151, r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(fourthBattleNorth, fourthBattleWest)
                 .Say(Game18NConstString.QuickMissionComplete)
@@ -157,7 +161,8 @@ public class TimeSpace36 : TimeSpaceScript
             .OnKills(8, r => r.Spawn(Monster(149).At(11, 15)))
             .OnKills(9, r => r.Spawn(Monster(149).At(18, 15)));
         fifthBattle.Spawn(Item(1042).At(20, 6), Item(1042).At(9, 6));
-        fifthBattle.OnEnter(r => r.Dialog(6151))
+        fifthBattle.OnEnter(r => r.Dialog(6151).Objective())
+            .OnDialogClosed(6151, r => r.Objective())
             .OnCleared(r => r
                 .Unlock(fifthBattleNorth, fifthBattleEast)
                 .AddTime(TimeSpan.FromSeconds(150))
@@ -180,7 +185,7 @@ public class TimeSpace36 : TimeSpaceScript
             .OnDialogClosed(6154, r => r.Spawn(
                 Monster(149).At(22, 15),
                 Monster(149).At(12, 10),
-                Monster(149).At(4, 14)))
+                Monster(149).At(4, 14)).Objective())
             .OnCleared(r => r
                 .Unlock(exit)
                 .Unlock(lastStandSouth)

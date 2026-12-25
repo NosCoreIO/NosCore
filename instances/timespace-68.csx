@@ -71,7 +71,7 @@ public class TimeSpace68 : TimeSpaceScript
         northHall.Connect(new(41, 19), northWay, new(4, 15), locked: false);
         var (_, firstHoldoutDoor) = northHall.Connect(new(4, 18), firstHoldout, new(42, 14), locked: false, backLocked: true);
 
-        firstHoldout.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(200)))
+        firstHoldout.OnEnter(r => r.Objective().StartRoomClock(TimeSpan.FromSeconds(200)))
             .Every(TimeSpan.FromSeconds(30), r => r
                 .Spawn(Monster(175).At(20, 17).Count(2))
                 .Say(Game18NConstString.EnemiesReinforcements), times: 7)
@@ -212,7 +212,7 @@ public class TimeSpace68 : TimeSpaceScript
         sideRoom.OnKills(1, r => r.Spawn(Monster(177).At(32, 11)));
         sideRoom.OnEnter(r => r.Unlock(sideRoomWest));
 
-        secondHoldout.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(270)))
+        secondHoldout.OnEnter(r => r.Objective().StartRoomClock(TimeSpan.FromSeconds(270)))
             .Every(TimeSpan.FromSeconds(30), r => r
                 .Spawn(Monster(177).Anywhere().Count(2))
                 .Say(Game18NConstString.EnemiesReinforcements), times: 9)
@@ -319,7 +319,7 @@ public class TimeSpace68 : TimeSpaceScript
                 .Say(Game18NConstString.QuickMissionComplete));
 
         office.Exit(new(15, 42), locked: false);
-        office.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(3)))
+        office.OnEnter(r => r.Objective().StartRoomClock(TimeSpan.FromSeconds(3)))
             .OnClockOut(r => r.Dialog(7119).Say(Game18NConstString.NewGoal))
             .OnDialogClosed(7119, r => r.Say(Game18NConstString.NewGoal));
     }

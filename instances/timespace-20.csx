@@ -100,7 +100,8 @@ public class TimeSpace20 : TimeSpaceScript
         room11.Sculpture(new(15, 17), 1048, 1049).OnUse(r => r
             .Say(Game18NConstString.ObjectHasBeenMoved)
             .Say(Game18NConstString.NewGoal));
-        room11.OnCleared(r => r
+        room11.OnEnter(r => r.Objective())
+            .OnCleared(r => r
                 .Unlock(room11ToRoom5)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Dialog(6106)
@@ -118,7 +119,8 @@ public class TimeSpace20 : TimeSpaceScript
             .Say(Game18NConstString.ObjectHasBeenMoved)
             .Say(Game18NConstString.NewGoal)
             .Unlock(room10ToRoom13));
-        room12.OnCleared(r => r
+        room12.OnEnter(r => r.Objective())
+            .OnCleared(r => r
                 .Unlock(room12ToRoom9)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Dialog(6107));
@@ -136,7 +138,8 @@ public class TimeSpace20 : TimeSpaceScript
             .Say(Game18NConstString.ObjectHasBeenMoved)
             .Say(Game18NConstString.NewGoal)
             .Unlock(room2ToRoom14));
-        room13.OnCleared(r => r
+        room13.OnEnter(r => r.Objective())
+            .OnCleared(r => r
                 .Unlock(room13ToRoom10)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Dialog(6109));

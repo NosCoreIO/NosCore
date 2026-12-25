@@ -176,7 +176,7 @@ public class TimeSpace74 : TimeSpaceScript
 
         // A 200 s red clock; the 473s come in pairs at the same cell every 30 s.
         var thirtySeconds = TimeSpan.FromSeconds(30);
-        holdout.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(200)))
+        holdout.OnEnter(r => r.Objective().StartRoomClock(TimeSpan.FromSeconds(200)))
             .Every(thirtySeconds, r => r
                 .Spawn(Monster(473).At(27, 29).Count(2))
                 .Say(Game18NConstString.EnemiesReinforcements), times: 7)
@@ -265,6 +265,7 @@ public class TimeSpace74 : TimeSpaceScript
         lastRoom.OnKills(1, r => r.Spawn(Monster(485).At(15, 13)))
             .OnKills(2, r => r.Spawn(Monster(485).At(16, 18)))
             .OnKills(3, r => r.Spawn(Monster(485).At(19, 13)));
+        lastRoom.OnEnter(r => r.Objective());
         lastRoom.OnCleared(r => r
             .Unlock(exit)
             .Dialog(7147));

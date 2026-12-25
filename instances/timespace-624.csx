@@ -24,14 +24,16 @@ public class TimeSpace624 : TimeSpaceScript
 
         room2.Spawn(Monster(196).At(20, 13), Monster(196).At(11, 11));
         room2.OnKills(2, r => r.Spawn(Monster(196).At(12, 13), Monster(196).At(21, 13)));
-        room2.OnCleared(r => r
+        room2.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
+            .OnCleared(r => r
                 .Unlock(room2ToRoom3)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room3.Spawn(Monster(196).At(9, 10), Monster(196).At(8, 12));
         room3.OnKills(2, r => r.Spawn(Monster(196).At(10, 16), Monster(196).At(15, 10)))
             .OnKills(4, r => r.Spawn(Monster(196).At(20, 16), Monster(196).At(21, 10), Monster(196).At(21, 12)));
-        room3.OnCleared(r => r
+        room3.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
+            .OnCleared(r => r
                 .Unlock(room3ToRoom4)
                 .AddTime(TimeSpan.FromSeconds(80))
                 .Say(Game18NConstString.QuickMissionComplete));
@@ -40,7 +42,8 @@ public class TimeSpace624 : TimeSpaceScript
         room4.OnKills(2, r => r.Spawn(Monster(196).At(20, 12), Monster(196).At(23, 15)))
             .OnKills(4, r => r.Spawn(Monster(196).At(6, 15), Monster(196).At(9, 11)))
             .OnKills(6, r => r.Spawn(Monster(196).At(11, 9), Monster(196).At(15, 9), Monster(196).At(19, 9)));
-        room4.OnCleared(r => r
+        room4.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
+            .OnCleared(r => r
                 .Unlock(room4Exit)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .CompleteKillAll()

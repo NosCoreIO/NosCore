@@ -5,6 +5,7 @@
 //
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.Enumerations.I18N;
 using NosCore.Instances.Abstractions;
 using NosCore.Instances.Scripting;
 using NosCore.Tests.Shared;
@@ -350,7 +351,7 @@ namespace NosCore.Instances.Tests
             _script.OnRoomEntered(_run, floor1);
             _script.OnDialogClosed(_run, floor1, 6190);
 
-            CollectionAssert.AreEqual(new[] { $"objective({floor1},TIMESPACE_GOAL_KILL_ALL_ENEMIES)", $"dialog({floor1},6190)" }, CallsSince(before));
+            CollectionAssert.AreEqual(new[] { $"objective({floor1},TIMESPACE_GOAL_KILL_ALL_ENEMIES)", $"dialog({floor1},6190)", $"objective({floor1},TIMESPACE_GOAL_KILL_ALL_ENEMIES)" }, CallsSince(before));
         }
 
         [TestMethod]
@@ -472,6 +473,80 @@ namespace NosCore.Instances.Tests
             var sideRoom = Room(4202, 1, 9);
 
             CollectionAssert.IsSubsetOf(new[] { $"item({sideRoom},1001,4,14)", $"item({sideRoom},1001,4,12)" }, _run.Calls);
+        }
+
+        [TestMethod]
+        [DataRow("timespace-14", (short)2103, (byte)2, (byte)7, LanguageKey.TIMESPACE_GOAL_FIND_LEVER_AND_FLEE)]
+        [DataRow("timespace-20", (short)4203, (byte)2, (byte)7, null)]
+        [DataRow("timespace-20", (short)4203, (byte)3, (byte)7, null)]
+        [DataRow("timespace-20", (short)4201, (byte)5, (byte)9, null)]
+        [DataRow("timespace-22", (short)5203, (byte)5, (byte)7, null)]
+        [DataRow("timespace-23", (short)5207, (byte)2, (byte)0, null)]
+        [DataRow("timespace-23", (short)5208, (byte)2, (byte)1, null)]
+        [DataRow("timespace-23", (short)5207, (byte)3, (byte)1, null)]
+        [DataRow("timespace-23", (short)5204, (byte)4, (byte)2, null)]
+        [DataRow("timespace-36", (short)4207, (byte)4, (byte)6, null)]
+        [DataRow("timespace-68", (short)4630, (byte)1, (byte)5, null)]
+        [DataRow("timespace-68", (short)4630, (byte)5, (byte)2, null)]
+        [DataRow("timespace-68", (short)4674, (byte)6, (byte)10, null)]
+        [DataRow("timespace-69", (short)4642, (byte)5, (byte)2, null)]
+        [DataRow("timespace-71", (short)2101, (byte)4, (byte)2, null)]
+        [DataRow("timespace-71", (short)2101, (byte)6, (byte)4, null)]
+        [DataRow("timespace-72", (short)4642, (byte)4, (byte)3, null)]
+        [DataRow("timespace-74", (short)4663, (byte)3, (byte)1, null)]
+        [DataRow("timespace-74", (short)4673, (byte)6, (byte)3, null)]
+        [DataRow("timespace-405", (short)4647, (byte)4, (byte)7, null)]
+        [DataRow("timespace-405", (short)4646, (byte)5, (byte)6, null)]
+        [DataRow("timespace-405", (short)4642, (byte)5, (byte)7, null)]
+        [DataRow("timespace-406", (short)4652, (byte)2, (byte)5, null)]
+        [DataRow("timespace-406", (short)4657, (byte)4, (byte)4, null)]
+        [DataRow("timespace-529", (short)4631, (byte)5, (byte)6, null)]
+        [DataRow("timespace-529", (short)4630, (byte)7, (byte)9, null)]
+        [DataRow("timespace-624", (short)4206, (byte)4, (byte)9, LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)]
+        [DataRow("timespace-624", (short)4206, (byte)4, (byte)8, LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)]
+        [DataRow("timespace-625", (short)4206, (byte)4, (byte)9, LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)]
+        [DataRow("timespace-625", (short)4206, (byte)4, (byte)8, LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)]
+        [DataRow("timespace-626", (short)4206, (byte)3, (byte)10, null)]
+        [DataRow("timespace-626", (short)4203, (byte)3, (byte)9, LanguageKey.TIMESPACE_GOAL_FIGHT_JERICO)]
+        [DataRow("timespace-628", (short)4414, (byte)1, (byte)10, null)]
+        public async Task AFightStartsItsMissionAsTheTeamComesIn(string name, short vNum, byte x, byte y, LanguageKey? goal)
+        {
+            await LoadAsync(name);
+            var room = Room(vNum, x, y);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, room);
+
+            CollectionAssert.Contains(CallsSince(before), goal is null ? $"objective({room})" : $"objective({room},{goal})");
+        }
+
+        [TestMethod]
+        [DataRow("timespace-15", (short)4012, (byte)4, (byte)8, 6190, LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)]
+        [DataRow("timespace-15", (short)4012, (byte)4, (byte)11, 6190, LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)]
+        [DataRow("timespace-18", (short)4100, (byte)2, (byte)7, 6090, null)]
+        [DataRow("timespace-18", (short)4100, (byte)3, (byte)8, 6092, null)]
+        [DataRow("timespace-18", (short)4100, (byte)1, (byte)8, 6094, null)]
+        [DataRow("timespace-19", (short)4205, (byte)2, (byte)8, 6102, LanguageKey.TIMESPACE_GOAL_SURVIVE_ONE_MINUTE)]
+        [DataRow("timespace-21", (short)5100, (byte)3, (byte)6, 6112, null)]
+        [DataRow("timespace-22", (short)5203, (byte)5, (byte)9, 6114, null)]
+        [DataRow("timespace-23", (short)4003, (byte)9, (byte)4, 6206, null)]
+        [DataRow("timespace-31", (short)4205, (byte)5, (byte)9, 6143, LanguageKey.TIMESPACE_GOAL_SAVE_KORRKOAREN_AND_KENEL)]
+        [DataRow("timespace-36", (short)4207, (byte)3, (byte)10, 6151, LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)]
+        [DataRow("timespace-36", (short)4208, (byte)3, (byte)8, 6151, LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)]
+        [DataRow("timespace-36", (short)4210, (byte)5, (byte)8, 6151, LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)]
+        [DataRow("timespace-36", (short)4210, (byte)6, (byte)7, 6151, LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)]
+        [DataRow("timespace-36", (short)4207, (byte)4, (byte)6, 6151, null)]
+        [DataRow("timespace-36", (short)4206, (byte)4, (byte)4, 6154, null)]
+        [DataRow("timespace-69", (short)4642, (byte)5, (byte)2, 7121, null)]
+        public async Task AFightStartsItsMissionAsTheTalkCloses(string name, short vNum, byte x, byte y, int dialog, LanguageKey? goal)
+        {
+            await LoadAsync(name);
+            var room = Room(vNum, x, y);
+            var before = _run.Calls.Count;
+
+            _script.OnDialogClosed(_run, room, dialog);
+
+            CollectionAssert.Contains(CallsSince(before), goal is null ? $"objective({room})" : $"objective({room},{goal})");
         }
 
         [TestMethod]
@@ -981,7 +1056,7 @@ namespace NosCore.Instances.Tests
             RunTimers();
 
             var calls = CallsSince(before);
-            Assert.AreEqual($"roomClock({holdout},150s)", calls[0]);
+            CollectionAssert.AreEqual(new[] { $"objective({holdout})", $"roomClock({holdout},150s)" }, calls.Take(2).ToList());
             var waves = calls.Where(c => c.StartsWith($"summon({holdout},", StringComparison.Ordinal)).ToList();
             CollectionAssert.AreEqual(new[] { 8, 8, 16, 16, 16 }, waves.Select(w => w.Split(',').Length - 1).ToList());
             Assert.AreEqual(5, calls.Count(c => c == "message(EnemiesReinforcements)"));
@@ -1120,7 +1195,7 @@ namespace NosCore.Instances.Tests
             RunTimers();
 
             var calls = CallsSince(before);
-            Assert.AreEqual($"roomClock({holdout},200s)", calls[0]);
+            CollectionAssert.AreEqual(new[] { $"objective({holdout})", $"roomClock({holdout},200s)" }, calls.Take(2).ToList());
             Assert.AreEqual(7, calls.Count(c => c == $"summon({holdout},175,175)"));
             Assert.AreEqual(3, calls.Count(c => c == $"summon({holdout},177,177)"));
             Assert.AreEqual(3, calls.Count(c => c == $"summon({holdout},476)"));
@@ -1315,7 +1390,7 @@ namespace NosCore.Instances.Tests
 
             CollectionAssert.AreEqual(new[]
             {
-                $"roomClock({office},3s)", $"dialog({office},7119)", "message(NewGoal)", "message(NewGoal)"
+                $"objective({office})", $"roomClock({office},3s)", $"dialog({office},7119)", "message(NewGoal)", "message(NewGoal)"
             }, CallsSince(before).Where(c => !c.StartsWith("stopRoomClock", StringComparison.Ordinal)).ToList());
         }
 
@@ -1332,7 +1407,7 @@ namespace NosCore.Instances.Tests
             RunTimers();
 
             var calls = CallsSince(before);
-            Assert.AreEqual($"roomClock({holdout},200s)", calls[0]);
+            CollectionAssert.AreEqual(new[] { $"objective({holdout})", $"roomClock({holdout},200s)" }, calls.Take(2).ToList());
             Assert.AreEqual(7, calls.Count(c => c == $"summon({holdout},473,473)"));
             Assert.AreEqual(3, calls.Count(c => c == $"summon({holdout},473)"));
             Assert.AreEqual(1, calls.Count(c => c == $"summon({holdout},472)"));

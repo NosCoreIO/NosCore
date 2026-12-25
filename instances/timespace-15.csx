@@ -48,6 +48,7 @@ public class TimeSpace15 : TimeSpaceScript
         floor1.OnEnter(r => r
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Dialog(6190))
+            .OnDialogClosed(6190, r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(floor1ToFloor2, floor1ToCamp)
                 .Say(Game18NConstString.QuickMissionComplete));
@@ -98,6 +99,7 @@ public class TimeSpace15 : TimeSpaceScript
         floor4.OnEnter(r => r
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Dialog(6190))
+            .OnDialogClosed(6190, r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(floor4ToFloor5, floor4ToFloor3)
                 .Say(Game18NConstString.QuickMissionComplete));

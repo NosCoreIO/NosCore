@@ -144,8 +144,8 @@ public class TimeSpace69 : TimeSpaceScript
             .OnKills(1, r => r.Spawn(Monster(446).At(15, 15).Level(73)))
             .OnKills(2, r => r.Spawn(Monster(447).At(25, 15).Level(73)))
             .OnKills(3, r => r.Spawn(Monster(466).At(20, 9).Level(75), Monster(447).At(12, 7), Monster(446).At(29, 10)))
-            .OnEnter(r => r.Dialog(7121))
-            .OnDialogClosed(7121, r => r.Say(Game18NConstString.NewGoal))
+            .OnEnter(r => r.Dialog(7121).Objective())
+            .OnDialogClosed(7121, r => r.Say(Game18NConstString.NewGoal).Objective())
             .OnCleared(r => r
                 .Dismiss()
                 .Unlock(treekunNorth, treekunSouth)

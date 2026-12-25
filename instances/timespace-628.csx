@@ -64,7 +64,7 @@ public class TimeSpace628 : TimeSpaceScript
             .Unlock(leverRoomBack, junctionWest)
             .Say(Game18NConstString.QuickMissionComplete));
 
-        siege.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(200)))
+        siege.OnEnter(r => r.Objective().StartRoomClock(TimeSpan.FromSeconds(200)))
             .Every(TimeSpan.FromSeconds(30), r => r
                 .Say(Game18NConstString.EnemiesReinforcements)
                 .Spawn(Monster(145).Anywhere().Count(3), Monster(151).Anywhere()))

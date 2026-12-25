@@ -42,6 +42,7 @@ public class TimeSpace626 : TimeSpaceScript
 
         room2.Spawn(Monster(381).At(18, 8), Monster(381).At(10, 8));
         room2.OnEnter(r => r
+                .Objective()
                 .StartRoomClock(TimeSpan.FromSeconds(190))
                 .Say(Game18NConstString.EnemiesReinforcements)
                 .Spawn(room2Wave1)
@@ -63,7 +64,8 @@ public class TimeSpace626 : TimeSpaceScript
             Monster(381).At(12, 12),
             Monster(381).At(9, 12));
         room3.OnKills(4, r => r.Spawn(Monster(355).At(15, 9)));
-        room3.OnCleared(r => r
+        room3.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_FIGHT_JERICO))
+            .OnCleared(r => r
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Say(Game18NConstString.NewGoal)
                 .Succeed());
