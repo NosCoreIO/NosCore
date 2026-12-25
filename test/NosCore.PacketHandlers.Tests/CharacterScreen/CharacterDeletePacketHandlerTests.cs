@@ -88,6 +88,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .GivenAsync(CharacterIsNotInGame)
                 .WhenAsync(DeletingCharacterWithValidPassword)
                 .ThenAsync(CharacterShouldBeDeleted)
+                .AndAsync(TheMomentIsKept)
                 .ExecuteAsync();
         }
 
@@ -151,6 +152,12 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 await World.CharacterDao
                     .FirstOrDefaultAsync(s =>
                         (s.AccountId == Session.Account.AccountId) && (s.State == CharacterState.Active)));
+        }
+
+        private async Task TheMomentIsKept()
+        {
+            var deleted = await World.CharacterDao.FirstOrDefaultAsync(s => s.AccountId == Session.Account.AccountId);
+            Assert.AreEqual(World.Clock.GetCurrentInstant(), deleted?.DeletedAt);
         }
 
         private async Task CharacterShouldBeDeleted()

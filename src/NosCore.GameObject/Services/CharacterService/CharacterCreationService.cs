@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NosCore.Algorithm.HpService;
 using NosCore.Algorithm.LevelRequirementService;
@@ -30,6 +31,7 @@ using System;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Interaction;
@@ -49,6 +51,10 @@ namespace NosCore.GameObject.Services.CharacterService
         : ICharacterCreationService
     {
         private readonly ILogger<CharacterCreationService> logger = loggerFactory.CreateLogger<CharacterCreationService>();
+
+        private static readonly Duration SlotWait = Duration.FromDays(7);
+
+        private static readonly Duration MartialArtistWait = Duration.FromDays(30);
 
         private readonly WorldConfiguration _worldConfiguration = worldConfiguration.Value;
 
@@ -125,6 +131,15 @@ namespace NosCore.GameObject.Services.CharacterService
                 (s.Name == name) && (s.State == CharacterState.Active) && (s.ServerId == serverId)) != null;
         }
 
+        private async Task<Duration> WaitLeftAsync(Duration wait, Expression<Func<CharacterDto, bool>> isFreedCharacter)
+        {
+            var deletedAt = await characterDao.Where(isFreedCharacter)
+                .Where(s => s.State == CharacterState.Inactive)
+                .MaxAsync(s => s.DeletedAt);
+            var left = deletedAt + wait - clock.GetCurrentInstant();
+            return left > Duration.Zero ? left.Value : Duration.Zero;
+        }
+
         public async Task CreateFromJobAsync(ClientSession clientSession, CharacterCreationRequest request)
         {
             if (!clientSession.IsOnCharacterScreen)
@@ -142,6 +157,15 @@ namespace NosCore.GameObject.Services.CharacterService
                 if (alreadyMartialArtist != null)
                 {
                     await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.YouCanOnlyHaveOneMartialArtist));
+                    return;
+                }
+
+                var martialArtistWait = await WaitLeftAsync(MartialArtistWait, s =>
+                    (s.AccountId == accountId) && (s.ServerId == serverId) && (s.Class == CharacterClassType.MartialArtist));
+                if (martialArtistWait > Duration.Zero)
+                {
+                    await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CreateMartialTimeRemaining, 4,
+                        (int)Math.Ceiling(martialArtistWait.TotalDays)));
                     return;
                 }
 
@@ -170,10 +194,19 @@ namespace NosCore.GameObject.Services.CharacterService
 
             var accountId = clientSession.Account.AccountId;
             var slot = packet.Slot;
+            var serverId = _worldConfiguration.ServerId;
             var characterName = packet.Name;
             if (await characterDao.FirstOrDefaultAsync(s =>
-                (s.AccountId == accountId) && (s.Slot == slot) && (s.State == CharacterState.Active) && (s.ServerId == _worldConfiguration.ServerId)) != null)
+                (s.AccountId == accountId) && (s.Slot == slot) && (s.State == CharacterState.Active) && (s.ServerId == serverId)) != null)
             {
+                return;
+            }
+
+            var slotWait = await WaitLeftAsync(SlotWait, s => (s.AccountId == accountId) && (s.Slot == slot) && (s.ServerId == serverId));
+            if (slotWait > Duration.Zero)
+            {
+                await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CharacterSlotLockedAfterDeletion, 4,
+                    (int)Math.Ceiling(slotWait.TotalHours)));
                 return;
             }
 

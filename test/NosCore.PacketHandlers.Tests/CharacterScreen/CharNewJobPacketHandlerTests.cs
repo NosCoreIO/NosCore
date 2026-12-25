@@ -5,6 +5,9 @@
 //
 
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.Data.Enumerations.Character;
+using NodaTime;
 using NosCore.Dao;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Dto;
@@ -79,6 +82,41 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .WhenAsync(CreatingMartialArtistOnALevel80AccountAsync)
                 .ThenAsync(CharacterShouldExistAsync)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMartialArtistDeletedLessThanThirtyDaysAgoKeepsAnotherFromBeingCreated()
+        {
+            await new Spec("A martial artist deleted less than thirty days ago keeps another from being created")
+                .GivenAsync(TheMartialArtistWasDeletedDaysAgoAsync, 28)
+                .WhenAsync(CreatingMartialArtistOnALevel80AccountAsync)
+                .ThenAsync(CharacterShouldNotExistAsync)
+                .And(TheDaysLeftAreTold)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMartialArtistCanBeCreatedAgainAfterThirtyDays()
+        {
+            await new Spec("A martial artist can be created again after thirty days")
+                .GivenAsync(TheMartialArtistWasDeletedDaysAgoAsync, 30)
+                .WhenAsync(CreatingMartialArtistOnALevel80AccountAsync)
+                .ThenAsync(CharacterShouldExistAsync)
+                .ExecuteAsync();
+        }
+
+        private async Task TheMartialArtistWasDeletedDaysAgoAsync(int days)
+        {
+            ExistingCharacter.Class = CharacterClassType.MartialArtist;
+            ExistingCharacter.State = CharacterState.Inactive;
+            ExistingCharacter.DeletedAt = World.Clock.GetCurrentInstant() - Duration.FromDays(days);
+            await World.CharacterDao.TryInsertOrUpdateAsync(ExistingCharacter).OrThrowAsync();
+        }
+
+        private void TheDaysLeftAreTold()
+        {
+            PacketAssert.AreEqual(I18NPackets.Infoi(Game18NConstString.CreateMartialTimeRemaining, 4, 2),
+                Session.LastPackets.OfType<InfoiPacket>().Single());
         }
 
         private async Task CharacterIsLevel_Async(int level)

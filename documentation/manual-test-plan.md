@@ -19,7 +19,7 @@ even when its packets are covered here.
 | Login: handover to the world, a wrong password, the character list, the same account twice | `LoginToWorldTests` |
 | The servers refusing to start on a database that is behind its migrations | `StartupTests` |
 | Each server's pre-generated message handlers matching what it handles | `GeneratedHandlersTests` |
-| Character screen: creating, a name that is taken, deleting, a creation that cannot be stored | `CharacterScreenTests` |
+| Character screen: creating, a name that is taken, deleting, the wait before the slot can be used again, a creation that cannot be stored | `CharacterScreenTests` |
 | The map: seeing someone arrive, walk and talk, portals and their delay, the position saved on leaving | `MapTests` |
 | Items: what a character carries on entering, dropping and picking up, an NPC shop selling and buying back | `ItemTests` |
 | Trade: gold changing hands and stored at once, a declined trade | `TradeTests` |
@@ -126,6 +126,12 @@ compute and will mask a regression.
       Token, the four 30% fairies, the amulet, the glacier stone and the Shining gloves and boots,
       the Main bag 99 Huge Recovery Potions, and the skill window lists the class skills with
       Standard Punch and Side Kick on the basic attack slots
+
+- [ ] Delete a character and create another in the same slot: the client shows "This character slot can
+      be used again once 7 days have elapsed since the character was deleted (168 hour(s) remaining)" and
+      the slot stays empty. The other slots can be used
+- [ ] Delete a Martial Artist and create another one in any slot: the client shows "You must wait before
+      creating a new Martial Artist character (30 days remaining)"
 
 ### NPCs after an import
 

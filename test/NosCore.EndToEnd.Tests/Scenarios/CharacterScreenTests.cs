@@ -26,10 +26,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class CharacterScreenTests
     {
-        private static CharNewPacket NewCharacter(string name) => new()
+        private static CharNewPacket NewCharacter(string name, byte slot = 1) => new()
         {
             Name = name,
-            Slot = 1,
+            Slot = slot,
             Gender = GenderType.Male,
             HairStyle = HairStyleType.HairStyleA,
             HairColor = HairColorType.DarkPurple,
@@ -125,6 +125,20 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await client.ExpectAsync<ClistStartPacket>();
             await client.ExpectAsync<ClistEndPacket>();
             Assert.IsFalse(client.Since<ClistPacket>(deleted).Any(), "the slot is empty");
+        }
+
+        [TestMethod]
+        public async Task TheSlotOfADeletedCharacterStaysClosedForSevenDays()
+        {
+            var player = await Harness.AddPlayerAsync("Alice");
+            await using var client = Harness.Client(player);
+            await client.ConnectAsync();
+            await client.SendAsync(new CharacterDeletePacket { Slot = player.Slot, Password = WorldData.Password });
+            await client.ExpectAsync<ClistEndPacket>();
+
+            await client.SendAsync(NewCharacter("New" + player.Name, player.Slot));
+
+            await client.ExpectAsync<InfoiPacket>(p => p.Message == Game18NConstString.CharacterSlotLockedAfterDeletion);
         }
 
         private static CharNewJobPacket NewMartialArtist(string name) => new()

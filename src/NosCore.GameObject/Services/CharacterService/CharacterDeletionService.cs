@@ -7,6 +7,7 @@
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.AuthService;
 using Microsoft.Extensions.Options;
+using NodaTime;
 using NosCore.Core.Configuration;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.CommandPackets;
@@ -23,7 +24,7 @@ namespace NosCore.GameObject.Services.CharacterService
 {
     public class CharacterDeletionService(IDao<CharacterDto, long> characterDao, IDao<AccountDto, long> accountDao,
             IHasher hasher, IOptions<WorldConfiguration> configuration, ICharacterListService characterList,
-            IFamilyMembershipService familyMembership)
+            IFamilyMembershipService familyMembership, IClock clock)
         : ICharacterDeletionService
     {
         public async Task DeleteAsync(ClientSession clientSession, byte slot, string? password)
@@ -57,6 +58,7 @@ namespace NosCore.GameObject.Services.CharacterService
                 }
 
                 character.State = CharacterState.Inactive;
+                character.DeletedAt = clock.GetCurrentInstant();
                 _ = await characterDao.TryInsertOrUpdateAsync(character);
 
                 await characterList.SendAsync(clientSession);
