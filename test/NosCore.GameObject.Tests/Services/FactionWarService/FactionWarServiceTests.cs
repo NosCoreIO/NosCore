@@ -554,7 +554,13 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
 
         private void NoRecordBoxShouldBeSent()
         {
-            Assert.AreEqual(0, _angel.Character.Act4Kill);
+            foreach (var session in new[] { _angel, _demon })
+            {
+                Assert.AreEqual(0, session.Character.Act4Kill);
+                Assert.AreEqual(0, session.Character.Act4Dead);
+                Assert.AreEqual(0, session.Character.Act4Points);
+            }
+
             Assert.IsFalse(_angel.LastPackets.OfType<ScrPacket>().Any());
             Assert.IsFalse(_demon.LastPackets.OfType<ScrPacket>().Any());
         }

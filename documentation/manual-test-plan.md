@@ -6813,7 +6813,8 @@ on the HP bar of the selected target.
 - [ ] The record box shows the character's kills, deaths, popularity, monthly CP and CP left as they stand
       in the `Character` row, right after login and after a relog
 - [ ] Have another player compliment you: Popularity goes up by one at once
-- [ ] Kill a player or a monster in Glacernon: K, monthly CP and CP left change at once, and the victim's D too
+- [ ] Defeat an enemy player in Glacernon: K, monthly CP and CP left change at once, and the victim's D and points too
+- [ ] Defeat a monster in Glacernon: monthly CP and CP left go up at once, K stays
 - [ ] Another player's card shows the family with the rank, both CP numbers, the Arena of Masters points and,
       on its own line, the number of entries left
 - [ ] Your own pet's card opens with the same numbers as its page in the character window (`P`), and its

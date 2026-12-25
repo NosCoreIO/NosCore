@@ -21,7 +21,7 @@ public sealed class FamilyStep(IFamilyExperienceService familyExperienceService,
     public async Task SendAsync(ClientSession session)
     {
         var character = session.Character;
-        if (character.Family is null
+        if (character.Family is not { } family
             || character.GenerateGInfo(familyExperienceService) is not { } familyInfo)
         {
             return;
@@ -29,9 +29,9 @@ public sealed class FamilyStep(IFamilyExperienceService familyExperienceService,
 
         await session.SendPacketAsync(familyInfo);
         await session.SendPacketAsync(character.GenerateFmi());
-        if (character.Family.CanGetHistory(character.CharacterId))
+        if (family.CanGetHistory(character.CharacterId))
         {
-            await session.SendPacketAsync((await familyLogService.GetHistoryAsync(character.Family.FamilyId))
+            await session.SendPacketAsync((await familyLogService.GetHistoryAsync(family.FamilyId))
                 .GenerateGhis(clock.GetCurrentInstant()));
         }
     }

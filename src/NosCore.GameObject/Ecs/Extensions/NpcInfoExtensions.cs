@@ -35,6 +35,7 @@ public static class NpcInfoExtensions
         var info = mate.NpcMonster.GenerateNpcInfo();
         info.Level = mate.Level;
         info.Element = gear.Element != ElementType.Neutral ? (byte)gear.Element : info.Element;
+        info.ElementRate += (short)gear.ElementRate;
         info.AttackUpgrade = (byte)(isPet ? mate.Attack : info.AttackUpgrade + gear.MainWeaponUpgrade);
         info.DamageMinimum = (short)(mate.DamageMinimum + gear.MinHit);
         info.DamageMaximum = (short)(mate.DamageMaximum + gear.MaxHit);
