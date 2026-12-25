@@ -35,7 +35,7 @@ namespace NosCore.GameObject.Tests.Ecs.Ticks
                 {
                     typeof(SummonTick), typeof(MonsterModeTick), typeof(WearAwayTick), typeof(SunWolfTick), typeof(EntityLifeTick), typeof(SpecialistGaugeTick), typeof(FishingTick), typeof(BuffTick), typeof(PlayerUpkeepTick), typeof(MateUpkeepTick),
                     typeof(RegenerationTick),
-                    typeof(DigestionTick), typeof(MateRevivalTick), typeof(MateLoyaltyTick), typeof(SkillResetTick),
+                    typeof(DigestionTick), typeof(MateRevivalTick), typeof(MateLoyaltyTick), typeof(StoryTeleportTick), typeof(SkillResetTick),
                     typeof(FollowUpSkillTick), typeof(AmbientEffectTick), typeof(RespawnTick),
                 },
                 schedule.Awake.Select(t => t.GetType()).ToArray());

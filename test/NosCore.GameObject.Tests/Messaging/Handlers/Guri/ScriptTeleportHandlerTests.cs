@@ -14,6 +14,7 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Guri;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.ClientPackets.UI;
 using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
@@ -35,7 +36,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _mapChange = World.Freeze<Mock<IMapChangeService>>();
-            _handler = World.Create<ScriptTeleportHandler>();
+            _handler = new ScriptTeleportHandler(World.Create<StoryTeleportService>());
         }
 
         [TestMethod]
