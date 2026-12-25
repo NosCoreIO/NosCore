@@ -1129,6 +1129,17 @@ the enemies within 7 cells.
       casts Provocation: the monster leaves you and attacks the partner
 - [ ] With several monsters around, each one that is struck turns on the partner
 
+### Strobe Shield — card 4249, BCard type 63 subtype 11
+
+The Mystic Arts specialist casts Stealth Field (skill 1618). When its card runs out, Strobe Shield follows for
+15 seconds and draws the enemies nearby every 2 seconds.
+
+- [ ] A monster is fighting a friend who stands beside you. Strobe Shield starts on you: within 2 seconds the
+      monster leaves your friend and attacks you
+- [ ] Your friend hits it again while the shield holds: it comes back to you at the next pulse
+- [ ] A hostile monster you stand close enough to be noticed by comes too; one further away stays where it is
+- [ ] A peaceful monster nobody has struck stays peaceful
+
 ### Run Away — BCard type 40 subtype 41
 
 Buffs carry it, not skills: Puppet Mastery (F) to (S) (cards 2336 to 2342), Run Away! (73 and

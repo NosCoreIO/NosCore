@@ -202,6 +202,11 @@ public sealed class BuffPulse(IBuffService buffService, ICardCatalog cardCatalog
             await gameEvents.RaiseAsync(new MovementConditionChangedEvent(target));
         }
 
+        if (pulse.DrawsAttention)
+        {
+            await gameEvents.RaiseAsync(new AttentionDrawnEvent(target));
+        }
+
         tally.Add(pulse);
         var mpLosses = pulse.MpLosses;
         if ((tally.IsEmpty && drains == null && mpLosses == null) || !target.IsAlive)
