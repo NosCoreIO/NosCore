@@ -9,6 +9,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Algorithm.HpService;
+using NosCore.Algorithm.MpService;
 using NosCore.Algorithm.SkillPointService;
 using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
@@ -184,6 +186,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var level = await client.ExpectSinceAsync<LevPacket>(0, null, "the levels");
             Assert.AreEqual(new SkillPointService().GetSkillPoints(CharacterClassType.MartialArtist, level.JobLevel), level.SkillCp,
                 "the skills it starts with cost no skill points");
+            var bars = await client.ExpectSinceAsync<StatPacket>(0, null, "the health and mana bars");
+            Assert.AreEqual((double)new HpService().GetHp(CharacterClassType.MartialArtist, level.Level) + WorldData.CourseBonus, bars.HpMaximum,
+                "the health its course adds");
+            Assert.AreEqual((double)new MpService().GetMp(CharacterClassType.MartialArtist, level.Level) + WorldData.CourseBonus, bars.MpMaximum,
+                "the mana its course adds");
+            Assert.AreEqual((bars.HpMaximum, bars.MpMaximum), ((double)bars.Hp, (double)bars.Mp), "both bars full");
             await using var context = Harness.Database.CreateContext();
             var items = await context.Set<InventoryItemInstance>().AsNoTracking().Where(i => i.Character.Name == name)
                 .Select(i => new { i.Type, i.ItemInstance.ItemVNum, i.ItemInstance.Rare, i.ItemInstance.Upgrade }).ToListAsync();

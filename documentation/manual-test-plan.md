@@ -126,7 +126,7 @@ compute and will mask a regression.
       rare 5 and +7, the Equip bag holds the four 30% fairies, the amulet, the glacier stone and the Shining gloves and boots,
       the Main bag 99 Huge Recovery Potions, and the skill window lists the class skills with
       Standard Punch and Side Kick on the basic attack slots, its Training tab the best course of
-      each kind, and 140 CP left
+      each kind, and 140 CP left. Its HP and MP bars are full from the first moment
 - [ ] With `AllClassAvailableOnCreate: true` in `configuration/world.yml`, create a Mage and enter the game: level 81
       with job level 80 in NosVille, the story at the first step of chapter 23, reputation 10 000, worn Fair'losue,
       Ray Spell Gun and Ridy'arce at rare 5 and +7, and in the Equip bag the Red Magician and Holy Mage cards at +5

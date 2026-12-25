@@ -475,7 +475,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short MartialArtistKick = 1529;
         public static readonly short[] MartialArtistSkills =
             [1525, 1526, 1527, 1528, 1529, 1530, 1531, 1532, 1533, 1534, 1535, 1536, 1537, 1538, 1539, 1565];
-        public static readonly short[] MartialArtistCourses = [22, 26, 30, 38, 42, 46, 50, 54, 58, 60];
+        public static readonly short[] MartialArtistCourses = [22, 26, 30, LifeExtension, MentalTraining, 46, 50, 54, 58, 60];
+        public const short LifeExtension = 38;
+        public const short MentalTraining = 42;
+        public const int CourseBonus = 400;
         public const byte GlacerusLevel = 80;
         public const short GlacerusRaidId = 17;
         public const short RaidMissionId = 9100;
@@ -1220,6 +1223,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
                 });
             }
+
+            context.Add(new BCard { SkillVNum = LifeExtension, Type = BCardType.CardType.MaxHpmp, SubType = 11, FirstData = CourseBonus });
+            context.Add(new BCard { SkillVNum = MentalTraining, Type = BCardType.CardType.MaxHpmp, SubType = 21, FirstData = CourseBonus });
 
             // As the client data has them: skill type 2 is an upgrade of the skill its UpgradeSkill names.
             context.Add(new Skill
