@@ -243,6 +243,7 @@ dotnet run --project tools/NosCore.ReplyComparison -- <captures folder> /tmp/rec
 ```
 
 For every client action the report lists the packets one server sends in the second after it and
-the other never does, and the actions no scenario covers. It names packets by their header and
+the other never does, replies that come in another order, after another delay or with another
+number in a field, and the actions no scenario covers with their usual replies. It names packets by their header and
 the client text they show, and holds no names or ids. A line is something to look at rather than
 a defect: the scenario may have played a different case of the same action.
