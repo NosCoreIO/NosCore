@@ -68,6 +68,7 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             var map = entity.MapInstance;
+            var form = mate.SpecialistMorph;
             return await strikes.StrikeAsync(entity, new MateStrike(skill.CastTime, kind, skill.SkillVNum, async () =>
             {
                 if (!await battleService.Hit(entity, target,
@@ -85,7 +86,12 @@ namespace NosCore.GameObject.Services.MateService
                 // The map tells the owner when the slot is ready again, as it does for a player's own skills.
                 var usableAt = clock.GetCurrentInstant().Plus(cooldown);
                 entity.NextUsableAt[skill.SkillVNum] = usableAt;
-                entity.PendingResets[slot] = usableAt;
+                // A partner that turned back while winding up has no such slot any more.
+                if (mate.SpecialistMorph == form)
+                {
+                    entity.PendingResets[slot] = usableAt;
+                }
+
                 entity.Mp = Math.Max(0, entity.Mp - mpCost);
                 await buffService.ApplyCastingEffectsAsync(entity, mpCost, skill.Kind == SkillKind.Attack);
                 await owner.SendPacketAsync(mate.GeneratePst());

@@ -814,14 +814,14 @@ namespace NosCore.GameObject.Services.BattleService
                 });
             }
 
-            var caster = origin as PlayerComponentBundle?;
-            var kind = DamageCalculator.KindOf(skill, caster?.Class ?? CharacterClassType.Adventurer);
-            var castTime = Duration.FromMilliseconds(CastTimes.Milliseconds(origin, skill.CastTime, kind, buffService));
-            if (castTime == Duration.Zero)
+            if (skill.CastTime <= 0)
             {
                 return WindUp.Ready;
             }
 
+            var caster = origin as PlayerComponentBundle?;
+            var kind = DamageCalculator.KindOf(skill, caster?.Class ?? CharacterClassType.Adventurer);
+            var castTime = Duration.FromMilliseconds(CastTimes.Milliseconds(origin, skill.CastTime, kind, buffService));
             if (caster is { } winding)
             {
                 winding.CastEndsAt = clock.GetCurrentInstant().Plus(castTime);
@@ -829,7 +829,11 @@ namespace NosCore.GameObject.Services.BattleService
                 winding.WindUpInterrupted = false;
             }
 
-            await castDelayService.WaitAsync(castTime);
+            if (castTime > Duration.Zero)
+            {
+                await castDelayService.WaitAsync(castTime);
+            }
+
             if (caster is { } wound)
             {
                 var interrupted = wound.WindUpInterrupted;

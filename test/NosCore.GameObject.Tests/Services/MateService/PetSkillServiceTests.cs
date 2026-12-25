@@ -224,6 +224,23 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ASkillThatLandsInAnotherFormHandsNoSlotBack()
+        {
+            await new Spec("A mate that changes form while winding up no longer has the slot, so none is reported ready")
+                .Given(TheMateChangesFormBeforeTheBlow)
+                .WhenAsync(ThePetIsOrderedToUse_, PetSkill)
+                .Then(NoSlotIsWaiting)
+                .ExecuteAsync();
+        }
+
+        private void TheMateChangesFormBeforeTheBlow() =>
+            _battleService.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()))
+                .Callback(() => _pet.SpecialistMorph = 100)
+                .ReturnsAsync(true);
+
+        private void NoSlotIsWaiting() => Assert.IsEmpty(_pet.Entity.NotNull().PendingResets);
+
         private void ThePetSkillHasACastTime()
         {
             World.Create<List<SkillDto>>().Single(s => s.SkillVNum == PetSkill).CastTime = 6;
