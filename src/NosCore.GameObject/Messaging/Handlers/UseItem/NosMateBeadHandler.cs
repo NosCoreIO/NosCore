@@ -38,7 +38,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     public sealed class NosMateBeadHandler(IMateService mateService,
         IMinilandService minilandService, INpcMonsterCatalog npcMonsters,
         IPartnerSkillCatalog partnerSkillCatalog, IRandomProvider random,
-        ILoyaltyService loyaltyService)
+        ILoyaltyService loyaltyService, IMateBlessingService mateBlessingService)
     {
         private const byte PartnerSubType = 1;
         private const byte TopStarRating = 6;
@@ -56,11 +56,12 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             switch ((BoxItemEffectType)item.Effect)
             {
                 case BoxItemEffectType.NosMateBead:
-                    await ReleaseAsync(evt, mateType, (short)item.EffectValue, (byte)System.Math.Max(1, (int)item.LevelMinimum), 0, 0, 0);
+                    await ReleaseAsync(evt, mateType, (short)item.EffectValue, (byte)System.Math.Max(1, (int)item.LevelMinimum), 0, 0, 0,
+                        mateType == MateType.Pet ? loyaltyService.MaxLoyalty : loyaltyService.NewMateLoyalty);
                     break;
                 case BoxItemEffectType.NosMateHolder when evt.InventoryItem.ItemInstance is BoxInstance { HoldingVNum: > 0 } holder:
                     await ReleaseAsync(evt, mateType, holder.HoldingVNum.Value, System.Math.Max((byte)1, holder.SpLevel),
-                        holder.SpDamage, holder.SpDefence, holder.HoldingStarRating);
+                        holder.SpDamage, holder.SpDefence, holder.HoldingStarRating, loyaltyService.NewMateLoyalty);
                     break;
                 case BoxItemEffectType.NosMateHolder when evt.InventoryItem.ItemInstance is BoxInstance holder:
                     await StoreAsync(evt, mateType, holder);
@@ -121,6 +122,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
+            await mateBlessingService.EndAsync(owner, mate);
             holder.HoldingVNum = vnum;
             holder.SpLevel = level;
             holder.SpDamage = attack;
@@ -134,7 +136,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         }
 
         private async Task ReleaseAsync(ItemUsedEvent evt, MateType mateType, short monsterVNum, byte level, byte attack, byte defence,
-            byte starRating)
+            byte starRating, short loyalty)
         {
             var source = evt.InventoryItem;
             var session = evt.ClientSession;
@@ -178,7 +180,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 Attack = attack,
                 Defence = defence,
                 StarRating = starRating,
-                Loyalty = loyaltyService.NewMateLoyalty,
+                Loyalty = loyalty,
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
                 IsTeamMember = false
@@ -190,7 +192,10 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             await session.SendPacketAsync(owner.Inventory.LoadBySlotAndType(source.Slot, source.Type)
                 .GeneratePocketChange(source.Type.ToPocketType(), source.Slot));
             await session.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
-            await SendAsync(owner, mateType == MateType.Partner ? Game18NConstString.PartnerOutOfBead : Game18NConstString.PetOutOfBead);
+            await session.SendPacketAsync(owner.GenerateSayi(SayColorType.Yellow, Game18NConstString.SomeoneJoinGroup, 8, mate.VNum));
+            await session.SendPacketAsync(I18NPackets.Infoi(mateType == MateType.Partner
+                ? Game18NConstString.PartnerOutOfBead
+                : Game18NConstString.PetOutOfBead));
         }
 
         private static Task SendAsync(PlayerComponentBundle owner, Game18NConstString message) =>

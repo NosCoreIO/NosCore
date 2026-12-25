@@ -5103,6 +5103,12 @@ Bushi Scarecrow (2478) work the same way.
       "You are under the effect of ..." shows. Send it back, or let another pet join: "Buff lifted: ..." shows and the
       icon goes
 
+### Taking a pet out of a bead
+
+- [ ] In your Miniland use a filled pet bead (`$CreateItem 4200`) and confirm: the chat says "Congratulations! You have a
+      new party member: ..." and a window says "Pet is coming out of the bead."; its page shows 3000 loyalty
+- [ ] Put the pet of the team in an empty bead while it blesses you: "Buff lifted: ..." shows
+
 ### Logging out while a pet is down
 
 - [ ] With automatic revival on and Seeds of Power held, let a monster knock the pet out, log out and back in within

@@ -31,6 +31,7 @@ using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
@@ -102,7 +103,21 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.AreEqual(MateType.Partner, mate.MateType);
             Assert.AreEqual(53, mate.Level);
             Assert.AreEqual(0, Remaining());
-            Assert.AreEqual(Game18NConstString.PartnerOutOfBead, _session.LastPackets.OfType<MsgiPacket>().Last().Message);
+            Assert.AreEqual(Game18NConstString.PartnerOutOfBead, _session.LastPackets.OfType<InfoiPacket>().Single().Message);
+            var joined = _session.LastPackets.OfType<SayiPacket>().Single();
+            Assert.AreEqual(Game18NConstString.SomeoneJoinGroup, joined.Message);
+            Assert.AreEqual(MonsterVNum, joined.Game18NArguments.Single());
+        }
+
+        [TestMethod]
+        public async Task APetHatchedFromABeadIsFullyLoyal()
+        {
+            HoldingABead(subType: 0);
+            InOwnMiniland();
+
+            await UseAsync(1);
+
+            Assert.AreEqual(new LoyaltyService().MaxLoyalty, _session.Character.Mates.Values.Single().Loyalty);
         }
 
         [TestMethod]
@@ -238,7 +253,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.AreEqual(3, mate.Attack);
             Assert.AreEqual(5, mate.Defence);
             Assert.AreEqual(0, Remaining());
-            Assert.AreEqual(Game18NConstString.PetOutOfBead, _session.LastPackets.OfType<MsgiPacket>().Last().Message);
+            Assert.AreEqual(Game18NConstString.PetOutOfBead, _session.LastPackets.OfType<InfoiPacket>().Single().Message);
         }
 
         [TestMethod]
