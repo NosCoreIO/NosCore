@@ -564,6 +564,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // Done by talking to the fisherman with this many seeds in the bag.
         public const short FishermanNeededQuest = 1203;
         public const short FishermanNeededSeeds = 3;
+        // Done by handing the fisherman a seed; it leads to a quest that asks to talk to the fisherman too.
+        public const short FishermanHandInQuest = 1204;
+        public const short FishermanTalkQuest = 1205;
 
         // Glacernon: the angels' citadel the ship lands on, the demons' beside it, and the deck the
         // act4-ship script opens. The shipmaster in town takes passengers.
@@ -2079,6 +2082,24 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 QuestObjectiveId = Guid.NewGuid(), QuestId = FishermanNeededQuest, FirstData = FishermanVNum, SecondData = Seed,
                 ThirdData = FishermanNeededSeeds
+            });
+            context.Add(new Quest
+            {
+                QuestId = FishermanHandInQuest, QuestType = QuestType.Required, LevelMin = 1, LevelMax = 99,
+                QuestLineId = FishermanHandInQuest, NextQuestId = FishermanTalkQuest, Title = "fishermanhandin", Desc = "fishermanhandin"
+            });
+            context.Add(new QuestObjective
+            {
+                QuestObjectiveId = Guid.NewGuid(), QuestId = FishermanHandInQuest, FirstData = FishermanVNum, SecondData = Seed, ThirdData = 1
+            });
+            context.Add(new Quest
+            {
+                QuestId = FishermanTalkQuest, QuestType = QuestType.Dialog1, LevelMin = 1, LevelMax = 99,
+                QuestLineId = FishermanHandInQuest, Title = "fishermantalk", Desc = "fishermantalk"
+            });
+            context.Add(new QuestObjective
+            {
+                QuestObjectiveId = Guid.NewGuid(), QuestId = FishermanTalkQuest, FirstData = FishermanVNum
             });
             context.Add(new Quest
             {
