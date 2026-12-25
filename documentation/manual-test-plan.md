@@ -5419,6 +5419,9 @@ IconVNum = slot puts an inventory slot on it.
 - [ ] List 50 of a 99 stack: the listing shows 50 and the seller keeps 49 in the same slot
 - [ ] With less gold than the listing fee, list an item: "You don't have enough Gold to pay the
       listing fee." appears and the item stays in the bag
+- [ ] List an item for 1 000 000 gold with a NosMerchant medal, once for 1 day and once for 30: the form shows a
+      fee of 500 and of 15 000, and exactly that leaves the purse
+- [ ] Without a medal, list one piece for 2 000 000 gold: it is accepted for a fee of 10 000
 - [ ] Buy 3 of a 10 listing from another character: the buyer gets exactly 3, pays 3 x the price,
       and the seller's "My listings" shows 3 sold
 - [ ] Buy from a listing while its seller is online anywhere, even on another channel: the seller's

@@ -21,6 +21,7 @@ using NosCore.GameObject.Services.MinilandService;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Bazaar;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System;
@@ -47,14 +48,15 @@ namespace NosCore.GameObject.Services.BazaarService
     {
         public async Task ListAsync(ClientSession session, CRegPacket listing)
         {
-            if (listing.Amount <= 0 || listing.Price < 0 || listing.Price > long.MaxValue / listing.Amount)
+            var medal = session.Character.BazaarMedal;
+            if (listing.Amount <= 0 || listing.Price < 0 || listing.Price > long.MaxValue / listing.Amount
+                || listing.Durability.Days() is not { } days || (medal == null && listing.Durability > BazaarListingDuration.OneDay))
             {
                 return;
             }
 
-            var medal = session.Character.BazaarMedal;
             var price = listing.Price * listing.Amount;
-            var tax = bazaarFeeService.GetListingFee(price, medal != null);
+            var tax = bazaarFeeService.GetListingFee(price, days, medal != null);
             if (session.Character.Gold < tax)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NoGoldToPayFee));
@@ -69,16 +71,9 @@ namespace NosCore.GameObject.Services.BazaarService
                 return;
             }
 
-            var maxPrice = medal == null ? bazaarFeeService.GetMaxPriceWithoutMedal() : configuration.Value.MaxGoldAmount;
-            if (price > maxPrice)
+            if (RefusePrice(listing.Price, listing.Amount, medal != null) is { } refusal)
             {
-                await session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.NotExceedMaxPrice, 4, maxPrice));
-                return;
-            }
-
-            if (((medal == null) && (listing.Durability > BazaarListingDuration.OneDay))
-                || listing.Durability.Hours() is not { } duration)
-            {
+                await session.SendPacketAsync(refusal);
                 return;
             }
 
@@ -95,7 +90,7 @@ namespace NosCore.GameObject.Services.BazaarService
             {
                 Amount = listing.Amount,
                 DateStart = clock.GetCurrentInstant(),
-                Duration = duration,
+                Duration = (short)(days * NodaConstants.HoursPerDay),
                 IsPackage = listing.IsPackage,
                 MedalUsed = medal != null,
                 Price = listing.Price,
@@ -141,12 +136,9 @@ namespace NosCore.GameObject.Services.BazaarService
                 return;
             }
 
-            var maxPrice = session.Character.BazaarMedal == null
-                ? bazaarFeeService.GetMaxPriceWithoutMedal()
-                : configuration.Value.MaxGoldAmount;
-            if (packet.NewPrice * packet.Amount > maxPrice)
+            if (RefusePrice(packet.NewPrice, packet.Amount, session.Character.BazaarMedal != null) is { } refusal)
             {
-                await session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.NotExceedMaxPrice, 4, maxPrice));
+                await session.SendPacketAsync(refusal);
                 return;
             }
 
@@ -164,6 +156,21 @@ namespace NosCore.GameObject.Services.BazaarService
             }
 
             await session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.OfferUpdated));
+        }
+
+        // A seller collects a whole sale at once, so a listing never asks for more than a character can carry.
+        private ModaliPacket? RefusePrice(long price, short amount, bool hasMedal)
+        {
+            var maxTotal = Math.Min(bazaarFeeService.GetMaxTotalPrice(hasMedal), configuration.Value.MaxGoldAmount);
+            if (price * amount > maxTotal)
+            {
+                return I18NPackets.Modali(1, Game18NConstString.NotExceedMaxPrice, 4, maxTotal);
+            }
+
+            var maxPerPiece = bazaarFeeService.GetMaxPricePerPiece(hasMedal);
+            return price > maxPerPiece
+                ? I18NPackets.Modali(1, Game18NConstString.UseMedalToEnterHigherPrice, 4, maxPerPiece)
+                : null;
         }
     }
 }
