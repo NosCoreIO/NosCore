@@ -19,6 +19,8 @@ public record struct PlayerInventoryComponent(
     Inventory Inventory,
     ConcurrentDictionary<short, CharacterSkill> Skills,
     ConcurrentDictionary<Guid, CharacterQuest> Quests,
+    // The Sound Flowers waiting in the quest window, by slot, with the quest each one starts. They do not outlive the session.
+    ConcurrentDictionary<byte, short> SoundFlowerOffers,
     List<QuicklistEntryDto> QuicklistEntries,
     List<StaticBonusDto> StaticBonusList,
     List<TitleDto> Titles,

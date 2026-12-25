@@ -13,7 +13,8 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Quest
 {
-    public class QtPacketHandler(IQuestService questService, IStoryScriptService storyScriptService) : PacketHandler<QtPacket>, IWorldPacketHandler
+    public class QtPacketHandler(IQuestService questService, IStoryScriptService storyScriptService,
+        ISoundFlowerService soundFlowerService) : PacketHandler<QtPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(QtPacket qtPacket, ClientSession session)
         {
@@ -21,6 +22,7 @@ namespace NosCore.PacketHandlers.Quest
             {
                 QuestActionType.Validate => storyScriptService.ClaimAsync(session.Character, qtPacket.Data),
                 QuestActionType.Achieve => storyScriptService.AchieveAsync(session.Character, (short)qtPacket.Data),
+                QuestActionType.Start => soundFlowerService.OpenOfferedFlowerAsync(session.Character, qtPacket.Data),
                 QuestActionType.GiveUp => questService.GiveUpQuestAsync(session.Character, qtPacket.Data),
                 _ => Task.CompletedTask,
             };

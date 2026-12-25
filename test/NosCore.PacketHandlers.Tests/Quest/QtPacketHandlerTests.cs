@@ -27,6 +27,7 @@ namespace NosCore.PacketHandlers.Tests.Quest
         private ClientSession Session;
         private Mock<IQuestService> QuestService;
         private Mock<IStoryScriptService> Story;
+        private Mock<ISoundFlowerService> Flowers;
         private const short QuestId = 1001;
         private long CharacterId;
 
@@ -38,6 +39,7 @@ namespace NosCore.PacketHandlers.Tests.Quest
             CharacterId = Session.Character.VisualId;
             QuestService = World.Freeze<Mock<IQuestService>>();
             Story = World.Freeze<Mock<IStoryScriptService>>();
+            Flowers = World.Freeze<Mock<ISoundFlowerService>>();
             Handler = World.Create<QtPacketHandler>();
         }
 
@@ -64,6 +66,18 @@ namespace NosCore.PacketHandlers.Tests.Quest
 
         private void TheQuestShouldBeAchieved() =>
             Story.Verify(x => x.AchieveAsync(It.Is<PlayerComponentBundle>(c => c.VisualId == CharacterId), QuestId), Times.Once);
+
+        [TestMethod]
+        public async Task StartingOpensTheSoundFlowerInThePacketsSlot()
+        {
+            await new Spec("Starting (qt 2) opens the Sound Flower waiting in the quest window slot the packet names")
+                .WhenAsync(SendingQt_, QuestActionType.Start)
+                .Then(TheFlowerInSlot_ShouldBeOpened, QuestId)
+                .ExecuteAsync();
+        }
+
+        private void TheFlowerInSlot_ShouldBeOpened(short slot) =>
+            Flowers.Verify(x => x.OpenOfferedFlowerAsync(It.Is<PlayerComponentBundle>(c => c.VisualId == CharacterId), slot), Times.Once);
 
         [TestMethod]
         public async Task GivingUpGivesUpThePacketsQuest()

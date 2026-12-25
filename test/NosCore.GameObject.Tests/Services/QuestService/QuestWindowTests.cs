@@ -37,6 +37,13 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Assert.AreEqual((short)0, QuestOf(5386, line: 5380, secondary: true).GenerateQuestSubPacket(false).QuestLineId);
 
         [TestMethod]
+        public void AWaitingSoundFlowerKeepsItsSlot()
+        {
+            Assert.AreEqual((byte)1, CharacterQuest.FreeSlot([], secondary: false, offered: [0]));
+            Assert.IsFalse(CharacterQuest.HasFreeSlot([], secondary: false, offered: [0, 1, 2, 3, 4]));
+        }
+
+        [TestMethod]
         public void MainAndSecondaryQuestsGetTheirOwnSlots()
         {
             var main = QuestOf(2102, line: 2100, secondary: false);

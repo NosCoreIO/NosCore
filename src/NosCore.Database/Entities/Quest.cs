@@ -75,6 +75,9 @@ namespace NosCore.Database.Entities
 
         public bool IsDaily { get; set; }
 
+        // A time-space's Sound Flower can hold this quest.
+        public bool IsSoundFlowerOffer { get; set; }
+
         public bool AutoFinish { get; set; }
 
         public bool IsSecondary { get; set; }

@@ -88,6 +88,7 @@ namespace NosCore.GameObject.Services.CharacterService
                 new InventoryService.Inventory(),
                 new ConcurrentDictionary<short, CharacterSkill>(),
                 new ConcurrentDictionary<Guid, CharacterQuest>(),
+                new ConcurrentDictionary<byte, short>(),
                 new List<QuicklistEntryDto>(),
                 new List<StaticBonusDto>(),
                 new List<TitleDto>(),
