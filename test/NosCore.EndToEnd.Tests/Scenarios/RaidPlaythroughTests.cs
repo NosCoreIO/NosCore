@@ -59,14 +59,54 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task EreniaCanBePlayedToTheBoss() => await PlayToTheBossAsync("raid-erenia");
 
         [TestMethod]
-        public async Task LordDracoCanBePlayedToTheBoss() => await PlayToTheBossAsync("raid-draco");
+        public async Task LordDracoCanBePlayedToTheBoss() => await PlayToTheBossAsync("raid-draco", TheWinStillCountsAfterSigningInAgainAsync);
 
         [TestMethod]
         public async Task RobberGangCanBePlayedToTheBoss() => await PlayToTheBossAsync("raid-robber-gang");
 
         private static Func<MsgiPacket, bool> Told(Game18NConstString message) => p => p.Message == message;
 
-        private static async Task PlayToTheBossAsync(string script)
+        private static async Task OpenTeamAsync(TestClient leader)
+        {
+            var opened = leader.Mark();
+            await leader.SendAsync(new UseItemPacket
+            {
+                VisualType = VisualType.Player, VisualId = leader.CharacterId, Type = PocketType.Main, Slot = 0, Mode = 0, Parameter = 0
+            });
+            await leader.ExpectSinceAsync(opened, Told(Game18NConstString.YouAreRaidLeader), "the leader told they lead the team");
+        }
+
+        private static async Task<int> JoinTeamAsync(TestClient leader, TestClient member)
+        {
+            var invited = member.Mark();
+            await leader.SendAsync(new RdPacket { Type = RdPacketType.Join, CharacterId = member.CharacterId });
+            var invitation = await member.ExpectSinceAsync<Qnai2Packet>(invited, p => p.Question == Game18NConstString.AskJoinToTeam,
+                "the invitation");
+            var joined = member.Mark();
+            await member.SendAsync(invitation.YesPacket ?? throw new AssertFailedException("the invitation carries no answer"));
+            await member.ExpectSinceAsync<Sayi2Packet>(joined, p => p.Message == Game18NConstString.JoinedToTeam, "the member told they joined");
+            return joined;
+        }
+
+        // Joining a team is what tells a player the wins they have left.
+        private static async Task TheWinStillCountsAfterSigningInAgainAsync(List<(Player Player, TestClient Client)> team)
+        {
+            var (first, second) = (team[0], team[1]);
+            team.RemoveRange(0, 2);
+            await first.Client.DisposeAsync();
+            await second.Client.DisposeAsync();
+            await using var leader = await Harness.ComeBackAsync(first.Player, OwnClock);
+            await using var member = await Harness.ComeBackAsync(second.Player, OwnClock);
+            await OpenTeamAsync(leader);
+
+            var joined = await JoinTeamAsync(leader, member);
+
+            var told = await member.ExpectSinceAsync<SayiPacket>(joined, p => p.Message == Game18NConstString.DailyEntriesLimitInfo, "the wins left");
+            Assert.AreEqual((long)WorldData.DracoWinsPerDay - 1, told.Game18NArguments[1]);
+        }
+
+        private static async Task PlayToTheBossAsync(string script,
+            Func<List<(Player Player, TestClient Client)>, Task>? afterwards = null)
         {
             ScriptedInstance gate;
             await using (var context = Harness.Database.CreateContext())
@@ -75,7 +115,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     .FirstAsync(s => s.Type == ScriptedInstanceType.Raid && s.Script == script);
             }
 
-            var team = new List<TestClient>();
+            var team = new List<(Player Player, TestClient Client)>();
             try
             {
                 for (var i = 0; i < PlayedRaids.TeamSize(script); i++)
@@ -89,7 +129,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                         }, i == 0 ? AuthorityType.GameMaster : AuthorityType.User);
                     if (i == 0)
                     {
-                        await Harness.GiveAsync(player, PlayedRaids.Seal(script), 1, pocket: NoscorePocketType.Main);
+                        await Harness.GiveAsync(player, PlayedRaids.Seal(script), 2, pocket: NoscorePocketType.Main);
                     }
 
                     if (PlayedRaids.WornAmulet(script) is { } amulet)
@@ -99,36 +139,29 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     }
 
                     var client = Harness.Client(player, channel: OwnClock);
-                    team.Add(client);
+                    team.Add((player, client));
                     await client.EnterWorldAsync(player.Slot);
                 }
 
-                var leader = team[0];
-                var opened = leader.Mark();
-                await leader.SendAsync(new UseItemPacket
+                var leader = team[0].Client;
+                await OpenTeamAsync(leader);
+                foreach (var (_, member) in team.Skip(1))
                 {
-                    VisualType = VisualType.Player, VisualId = leader.CharacterId, Type = PocketType.Main, Slot = 0, Mode = 0, Parameter = 0
-                });
-                await leader.ExpectSinceAsync(opened, Told(Game18NConstString.YouAreRaidLeader), "the leader told they lead the team");
-                foreach (var member in team.Skip(1))
-                {
-                    var invited = member.Mark();
-                    await leader.SendAsync(new RdPacket { Type = RdPacketType.Join, CharacterId = member.CharacterId });
-                    var invitation = await member.ExpectSinceAsync<Qnai2Packet>(invited, p => p.Question == Game18NConstString.AskJoinToTeam,
-                        "the invitation");
-                    var joined = member.Mark();
-                    await member.SendAsync(invitation.YesPacket ?? throw new AssertFailedException("the invitation carries no answer"));
-                    await member.ExpectSinceAsync<Sayi2Packet>(joined, p => p.Message == Game18NConstString.JoinedToTeam, "the member told they joined");
+                    await JoinTeamAsync(leader, member);
                 }
 
                 var play = new TimeSpacePlayer(leader, OwnClock, raid: true, boss: PlayedRaids.Boss(script));
                 var end = await play.PlayAsync(new MkRaidPacket(), new HashSet<short>(), TimeSpan.FromMinutes(10));
 
                 Assert.AreEqual(RaidBannerType.BossDefeated, (end as RaidbfPacket)?.Type, $"{script} ended in {play.Describe()}");
+                if (afterwards != null)
+                {
+                    await afterwards(team);
+                }
             }
             finally
             {
-                foreach (var raider in team)
+                foreach (var (_, raider) in team)
                 {
                     await raider.DisposeAsync();
                 }

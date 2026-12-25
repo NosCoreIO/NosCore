@@ -11,6 +11,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
+using NosCore.Core.Time;
 using NosCore.Packets.Enumerations;
 using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
@@ -205,6 +207,14 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         {
             await using var context = Database.CreateContext();
             return await WorldData.AddFamilyAsync(context, FamilyName(), configure, head, members);
+        }
+
+        // Moves a channel's clock to a few seconds after the next time it reads that hour, and returns the time it reads then.
+        public static async Task<Instant> AdvanceToAsync(int channel, int hour)
+        {
+            var now = Instant.FromDateTimeOffset(await Stack.AdvanceClockAsync(channel, TimeSpan.Zero));
+            var next = ServerCalendar.Local.Last(new LocalTime(hour, 0), now + Duration.FromHours(24)) + Duration.FromSeconds(5);
+            return Instant.FromDateTimeOffset(await Stack.AdvanceClockAsync(channel, (next - now).ToTimeSpan()));
         }
 
         // The stored row of a character, as it is now.

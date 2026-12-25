@@ -12,6 +12,7 @@ using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ClientPackets.Quest;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.Quest;
 using NosCore.Packets.ServerPackets.UI;
@@ -90,6 +91,30 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await client.ExpectSinceAsync<MsgiPacket>(answered));
             Assert.IsTrue(await client.NoneSinceAsync<ScriptPacket>(answered, null, TimeSpan.FromSeconds(1)), "the chapter does not start");
         }
+
+        [TestMethod]
+        public async Task ARunIsPaidOnceEvenAfterSigningInAgain()
+        {
+            var played = new ScriptClientPacket { Type = QuestActionType.Achieve, FirstArgument = WorldData.Run };
+            var player = await Harness.AddPlayerAsync("Runner", configure: c => c.CurrentScriptId = WorldData.RunStep);
+            await using (var client = await Harness.EnterAsync(player))
+            {
+                await client.SendAsync(played);
+                await client.ExpectSinceAsync<IvnPacket>(0, Seeds, "the run's seeds");
+            }
+
+            await using var back = await Harness.ComeBackAsync(player);
+            await back.ExpectSinceAsync<ScriptPacket>(0, p => p.ScriptId == WorldData.RunChapter, "the run to play again");
+            var again = back.Mark();
+
+            await back.SendAsync(played);
+
+            await back.HandledAsync();
+            Assert.IsFalse(back.Since<IvnPacket>(again).Any(Seeds), "the run was paid twice");
+        }
+
+        private static bool Seeds(IvnPacket packet) =>
+            packet.Type == PocketType.Etc && packet.IvnSubPackets?.Any(s => s is { VNum: WorldData.Seed }) == true;
 
         private static async Task TalkToTheStorytellerAsync(TestClient client)
         {

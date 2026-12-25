@@ -171,19 +171,34 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var (database, stack) = await StartStackAsync(async context =>
             {
                 context.Add(new FactionWarSide { Id = Guid.NewGuid(), Faction = FactionType.Angel, Progress = 4200 });
+                context.Add(new FactionWarSide { Id = Guid.NewGuid(), Faction = FactionType.Demon, Mode = Act4WarMode.Guardian });
                 await context.SaveChangesAsync();
             });
             await using var _ = database;
             await using var __ = stack;
-            Player player;
+            Player player, demon;
             await using (var context = database.CreateContext())
             {
+                demon = await WorldData.AddPlayerAsync(context, "Bob", WorldData.DemonCitadel, WorldData.DemonCampX, WorldData.DemonCampY + 1, c =>
+                {
+                    c.Faction = FactionType.Demon;
+                    c.Level = 60;
+                });
                 player = await WorldData.AddPlayerAsync(context, "Alice", WorldData.AngelCitadel, 43, 20, c =>
                 {
                     c.Faction = FactionType.Angel;
                     c.Level = 60;
                 });
                 await WorldData.GiveAsync(context, player.CharacterId, WorldData.AngelBaseFlag, 1, 0, NoscorePocketType.Main);
+            }
+
+            FcSubPacket? raid;
+            await using (var bob = Client(stack, demon))
+            {
+                await IntoGlacernonAsync(bob, demon);
+                var mukraju = await bob.ExpectSinceAsync<InPacket>(0, p => p.VNum == WorldData.MukrajuVNum.ToString(), "Lord Mukraju called again");
+                var (_, cast) = await Steps.KillAsync(bob, mukraju.VisualId);
+                raid = (await bob.ExpectSinceAsync<FcPacket>(cast, p => p.Demon?.Mode == Act4WarMode.RaidOpen, "the demons' raid open")).Demon;
             }
 
             await using (var alice = Client(stack, player))
@@ -204,7 +219,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await stack.RestartAct4Async();
 
             await using var back = await ComeBackAsync(stack, player, 0, client => IntoGlacernonAsync(client, player));
-            await back.ExpectSinceAsync<FcPacket>(0, p => p.Angel?.Percentage == 42, "the war as it was");
+            var war = await back.ExpectSinceAsync<FcPacket>(0, p => p.Angel?.Percentage == 42, "the war as it was");
+            Assert.AreEqual((Act4WarMode.RaidOpen, raid?.IsMorcos, raid?.IsHatus, raid?.IsCalvina, raid?.IsBerios),
+                (war.Demon?.Mode, war.Demon?.IsMorcos, war.Demon?.IsHatus, war.Demon?.IsCalvina, war.Demon?.IsBerios),
+                "the demons' raid is still open");
             var camp = await back.ExpectSinceAsync<InPacket>(0, p => p.VNum == WorldData.AngelCampVNum.ToString(), "the angels' camp again");
             Assert.AreEqual((43, 20), ((int)camp.PositionX, (int)camp.PositionY));
         }
