@@ -209,7 +209,7 @@ namespace NosCore.GameObject.Services.MinilandService
 
             foreach (var (vnum, total) in gifts)
             {
-                await itemDelivery.DeliverAsync(table.Session.Character, itemProvider.Create(vnum, (short)total));
+                await itemDelivery.DeliverAsync(table.Session.Character, itemProvider.Create(vnum, (short)total), ItemOverflow.AlwaysParcel);
             }
 
             // A box can hold more kinds of item than the window has places for.
@@ -290,7 +290,7 @@ namespace NosCore.GameObject.Services.MinilandService
             await table.Session.SendPacketAsync(new MloRwPacket { Amount = reward.Amount, VNum = reward.ItemVNum });
             table.Miniland.MinilandPoint -= cost;
             await table.Session.SendPacketAsync(new MinilandPointPacket { MinilandPoint = table.Miniland.MinilandPoint, Unknown = 100 });
-            await itemDelivery.DeliverAsync(table.Session.Character, itemProvider.Create(reward.ItemVNum, reward.Amount));
+            await itemDelivery.DeliverAsync(table.Session.Character, itemProvider.Create(reward.ItemVNum, reward.Amount), ItemOverflow.AlwaysParcel);
 
             if (table.Miniland.MapInstanceId != table.Session.Character.MapInstanceId)
             {

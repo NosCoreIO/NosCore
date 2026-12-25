@@ -62,7 +62,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             {
                 foreach (var item in definition.RequiredItems)
                 {
-                    await itemDeliveryService.DeliverAsync(session.Character, itemGenerationService.Create(item.VNum, item.Amount));
+                    await itemDeliveryService.DeliverAsync(session.Character, itemGenerationService.Create(item.VNum, item.Amount), ItemOverflow.AlwaysParcel);
                 }
             }
 
