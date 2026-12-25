@@ -42,7 +42,6 @@ public class TimeSpace35 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(lookoutOut, lookoutBack)
                 .AddTime(TimeSpan.FromSeconds(150))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_ELIMINATE_ALL_ENEMIES_QUESTION));
         lookout.OnKills(2, r => r.Spawn(Monster(83).At(11, 13)))
             .OnKills(3, r => r.Spawn(Monster(83).At(12, 20), Monster(83).At(22, 14)));
@@ -58,7 +57,6 @@ public class TimeSpace35 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(westCampOut)
                 .AddTime(TimeSpan.FromSeconds(100))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_ALL_MONSTERS_DEFEATED));
         westCamp.OnKills(1, r => r.Spawn(Monster(144).At(17, 19)))
             .OnKills(2, r => r.Spawn(Monster(139).At(10, 10)))
@@ -71,13 +69,12 @@ public class TimeSpace35 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(eastCampOut)
                 .AddTime(TimeSpan.FromSeconds(100))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_ALL_CLEAR));
         eastCamp.OnKills(2, r => r.Spawn(Monster(61).At(17, 11), Monster(61).At(18, 16)))
             .OnKills(3, r => r.Spawn(Monster(61).At(12, 10)));
 
         OnAllCleared([westCamp, eastCamp], r => r
-            .OpenDoor(crossroadsNorth)
+            .Unlock(crossroadsNorth)
             .Say(Game18NConstString.QuickMissionComplete));
 
         var (northPathOut, _) = northPath.Connect(new(15, 2), bend, new(14, 28), backLocked: false);
@@ -91,7 +88,6 @@ public class TimeSpace35 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(northPathOut, northPathBack)
                 .AddTime(TimeSpan.FromSeconds(100))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_ALL_MONSTERS_DEFEATED));
         northPath.OnKills(1, r => r.Spawn(Monster(7).At(11, 15)))
             .OnKills(3, r => r.Spawn(Monster(85).At(19, 19), Monster(85).At(20, 13)))
@@ -108,7 +104,6 @@ public class TimeSpace35 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(outpostOut, outpostBack)
                 .AddTime(TimeSpan.FromSeconds(140))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_ALL_CLEAR));
         outpost.OnKills(2, r => r.Spawn(Monster(60).At(15, 16), Monster(60).At(21, 17)))
             .OnKills(3, r => r.Spawn(Monster(60).At(8, 15)))
@@ -139,7 +134,7 @@ public class TimeSpace35 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_TRAP_HOLD_ON)
                 .StartRoomClock(TimeSpan.FromSeconds(30)))
             .OnClockOut(r => r
-                .OpenDoor(trapOut, trapBack)
+                .Unlock(trapOut, trapBack)
                 .Dialog(6149));
 
         den.Exit(new(15, 28), locked: false);

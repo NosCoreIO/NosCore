@@ -74,7 +74,6 @@ public class TimeSpace6 : TimeSpaceScript
                 .Dismiss(18, 97, 130)
                 .Unlock(holdoutToNorthEast, holdoutToMiddle, holdoutToSouthEast)
                 .AddTime(TimeSpan.FromSeconds(150))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_ALL_LOCKED_DOORS_OPENED));
 
         middle.Connect(new(1, 14), keyRoom, new(28, 15), locked: false);
@@ -117,7 +116,6 @@ public class TimeSpace6 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(bonusToSouthWest, bonusToWestEnd)
                 .AddTime(TimeSpan.FromSeconds(150))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_BONUS_TIME_ROOM)
                 .Say(LanguageKey.TIMESPACE_BONUS_TIME_EARNED, 150 * r.ClockScale));
 
@@ -138,7 +136,7 @@ public class TimeSpace6 : TimeSpaceScript
         leverRoom.Lever(new(14, 15))
             .OnUse(r => r
                 .AddTime(TimeSpan.FromSeconds(-60))
-                .OpenDoor(leverToWay)
+                .Unlock(leverToWay)
                 .Say(LanguageKey.TIMESPACE_LEVER_TOO_DANGEROUS));
         leverRoom.Spawn(Monster(27).At(10, 20), Monster(27).At(10, 11));
         leverRoom.OnKills(1, r => r.Spawn(Monster(0).At(18, 16)));
@@ -157,7 +155,7 @@ public class TimeSpace6 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(27).At(16, 19)));
         way.OnEnter(r => r.Dialog(6028).Say(LanguageKey.TIMESPACE_ROOM_WITH_A_WAY_OUT))
             .OnCleared(r => r
-                .OpenDoor(exit)
+                .Unlock(exit)
                 .Dialog(6029));
 
         southEast.Spawn(Monster(101).At(12, 17));

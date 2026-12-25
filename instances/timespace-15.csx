@@ -49,7 +49,7 @@ public class TimeSpace15 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Dialog(6190))
             .OnCleared(r => r
-                .OpenDoor(floor1ToFloor2, floor1ToCamp)
+                .Unlock(floor1ToFloor2, floor1ToCamp)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (floor2ToFloor3, floor3ToFloor2) = floor2.Connect(new(8, 0), floor3, new(8, 17));
@@ -66,7 +66,7 @@ public class TimeSpace15 : TimeSpaceScript
                     Monster(108).At(8, 7))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(floor2ToFloor3, floor2ToFloor1)
+                .Unlock(floor2ToFloor3, floor2ToFloor1)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (floor3ToFloor4, floor4ToFloor3) = floor3.Connect(new(8, 0), floor4, new(8, 17));
@@ -82,7 +82,7 @@ public class TimeSpace15 : TimeSpaceScript
                     Monster(108).At(8, 7))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(floor3ToFloor4, floor3ToFloor2)
+                .Unlock(floor3ToFloor4, floor3ToFloor2)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (floor4ToFloor5, floor5ToFloor4) = floor4.Connect(new(8, 0), floor5, new(8, 17));
@@ -99,7 +99,7 @@ public class TimeSpace15 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Dialog(6190))
             .OnCleared(r => r
-                .OpenDoor(floor4ToFloor5, floor4ToFloor3)
+                .Unlock(floor4ToFloor5, floor4ToFloor3)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (floor5ToFloor6, floor6ToFloor5) = floor5.Connect(new(8, 0), floor6, new(8, 17));
@@ -117,7 +117,7 @@ public class TimeSpace15 : TimeSpaceScript
                     Monster(108).At(2, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(floor5ToFloor6, floor5ToFloor4)
+                .Unlock(floor5ToFloor6, floor5ToFloor4)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (floor6ToFloor7, floor7ToFloor6) = floor6.Connect(new(8, 0), floor7, new(8, 17));
@@ -133,7 +133,7 @@ public class TimeSpace15 : TimeSpaceScript
                     Monster(108).At(8, 7))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(floor6ToFloor7, floor6ToFloor5)
+                .Unlock(floor6ToFloor7, floor6ToFloor5)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (floor7ToFloor8, floor8ToFloor7) = floor7.Connect(new(8, 0), floor8, new(8, 17));
@@ -152,7 +152,7 @@ public class TimeSpace15 : TimeSpaceScript
                     Monster(108).At(2, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(floor7ToFloor8, floor7ToFloor6)
+                .Unlock(floor7ToFloor8, floor7ToFloor6)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (floor8ToFloor9, floor9ToFloor8) = floor8.Connect(new(8, 0), floor9, new(8, 17));
@@ -170,7 +170,7 @@ public class TimeSpace15 : TimeSpaceScript
                     Monster(108).At(2, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(floor8ToFloor9, floor8ToFloor7)
+                .Unlock(floor8ToFloor9, floor8ToFloor7)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (floor9ToFailedAttack, _) = floor9.Connect(new(8, 0), failedAttack, new(8, 17), backLocked: false);
@@ -190,7 +190,7 @@ public class TimeSpace15 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Dismiss()
-                .OpenDoor(floor9ToFailedAttack, floor9ToFloor8)
+                .Unlock(floor9ToFailedAttack, floor9ToFloor8)
                 .Say(Game18NConstString.QuickMissionComplete));
         floor9.ClearedAfter(1, 112).OnKills(4, r => r.Spawn(Monster(112).At(8, 9)));
 

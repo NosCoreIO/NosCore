@@ -52,7 +52,7 @@ public class TimeSpace33 : TimeSpaceScript
             .OnKills(6, r => r.Spawn(Monster(152).At(16, 15)));
         firstAmbush.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
-                .OpenDoor(firstAmbushOut)
+                .Unlock(firstAmbushOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (secondAmbushOut, _) = secondAmbush.Connect(new(23, 11), firstCrossing, new(1, 12));
@@ -65,14 +65,14 @@ public class TimeSpace33 : TimeSpaceScript
             .OnKills(6, r => r.Spawn(Monster(152).At(16, 15)));
         secondAmbush.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
-                .OpenDoor(secondAmbushOut)
+                .Unlock(secondAmbushOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (firstCrossingNorth, firstNorthOut) = firstCrossing.Connect(new(12, 1), firstNorth, new(12, 23));
         var (firstCrossingEast, _) = firstCrossing.Connect(new(23, 12), secondCrossing, new(1, 12));
         var (firstCrossingSouth, firstSouthOut) = firstCrossing.Connect(new(12, 23), firstSouth, new(12, 1));
         firstCrossing.Lever(new(12, 12))
-            .OnUse(r => r.OpenDoor(firstCrossingNorth, firstCrossingSouth));
+            .OnUse(r => r.Unlock(firstCrossingNorth, firstCrossingSouth));
 
         firstNorth.Spawn(Monster(148).At(7, 10), Monster(148).At(7, 7));
         firstNorth.OnKills(1, r => r.Spawn(Monster(148).At(14, 11)))
@@ -83,7 +83,7 @@ public class TimeSpace33 : TimeSpaceScript
             .OnKills(8, r => r.Spawn(Monster(147).At(13, 7)));
         firstNorth.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
-                .OpenDoor(firstNorthOut)
+                .Unlock(firstNorthOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         firstSouth.Spawn(Monster(148).At(9, 12), Monster(148).At(8, 9));
@@ -95,18 +95,18 @@ public class TimeSpace33 : TimeSpaceScript
             .OnKills(8, r => r.Spawn(Monster(149).At(18, 8)));
         firstSouth.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
-                .OpenDoor(firstSouthOut)
+                .Unlock(firstSouthOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         OnAllCleared([firstNorth, firstSouth], r => r
-            .OpenDoor(firstCrossingEast)
+            .Unlock(firstCrossingEast)
             .Say(Game18NConstString.QuickMissionComplete));
 
         var (secondCrossingNorth, secondNorthOut) = secondCrossing.Connect(new(12, 1), secondNorth, new(12, 23));
         var (secondCrossingEast, _) = secondCrossing.Connect(new(23, 12), leverHall, new(1, 11));
         var (secondCrossingSouth, secondSouthOut) = secondCrossing.Connect(new(12, 23), secondSouth, new(12, 1));
         secondCrossing.Lever(new(12, 12))
-            .OnUse(r => r.OpenDoor(secondCrossingNorth, secondCrossingSouth));
+            .OnUse(r => r.Unlock(secondCrossingNorth, secondCrossingSouth));
 
         secondNorth.Spawn(Monster(148).At(8, 12), Monster(148).At(10, 11));
         secondNorth.OnKills(1, r => r.Spawn(Monster(148).At(14, 11)))
@@ -116,7 +116,7 @@ public class TimeSpace33 : TimeSpaceScript
             .OnKills(7, r => r.Spawn(Monster(149).At(18, 8)));
         secondNorth.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
-                .OpenDoor(secondNorthOut)
+                .Unlock(secondNorthOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         secondSouth.Spawn(Monster(148).At(14, 11), Monster(148).At(10, 8));
@@ -126,11 +126,11 @@ public class TimeSpace33 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(151).At(15, 9), Monster(152).At(16, 15)));
         secondSouth.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
-                .OpenDoor(secondSouthOut)
+                .Unlock(secondSouthOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         OnAllCleared([secondNorth, secondSouth], r => r
-            .OpenDoor(secondCrossingEast)
+            .Unlock(secondCrossingEast)
             .Say(Game18NConstString.QuickMissionComplete));
 
         var (leverHallOut, _) = leverHall.Connect(new(23, 11), hideout, new(1, 12), backLocked: false);
@@ -147,7 +147,6 @@ public class TimeSpace33 : TimeSpaceScript
         leverHall.OnCleared(r => r
             .Unlock(leverHallOut)
             .AddTime(TimeSpan.FromSeconds(30))
-            .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete));
 
         var (_, thirdAmbushBack) = hideout.Connect(new(12, 23), thirdAmbush, new(12, 1), locked: false, backLocked: true);
@@ -165,7 +164,7 @@ public class TimeSpace33 : TimeSpaceScript
             .OnKills(9, r => r.Spawn(Monster(153).At(16, 11)));
         thirdAmbush.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
-                .OpenDoor(thirdAmbushBack, thirdAmbushOut)
+                .Unlock(thirdAmbushBack, thirdAmbushOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (_, fourthAmbushBack) = camp.Connect(new(12, 23), fourthAmbush, new(12, 1), locked: false, backLocked: true);
@@ -181,7 +180,7 @@ public class TimeSpace33 : TimeSpaceScript
             .OnKills(8, r => r.Spawn(Monster(153).At(16, 11)));
         fourthAmbush.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
-                .OpenDoor(fourthAmbushBack, fourthAmbushOut)
+                .Unlock(fourthAmbushBack, fourthAmbushOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (meetingOut, _) = meeting.Connect(new(1, 11), exitHall, new(23, 11), backLocked: false);
@@ -196,7 +195,7 @@ public class TimeSpace33 : TimeSpaceScript
                     .Spawn(Monster(253).Anywhere().Count(3)),
                 from: TimeSpan.FromSeconds(60))
             .OnClockOut(r => r
-                .OpenDoor(meetingOut, meetingBack)
+                .Unlock(meetingOut, meetingBack)
                 .Dialog(6212));
 
         exitHall.Exit(new(1, 11), locked: false);

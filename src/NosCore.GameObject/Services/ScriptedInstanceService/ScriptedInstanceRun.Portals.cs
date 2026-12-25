@@ -46,6 +46,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 await room.SendPacketAsync(portal.GenerateRemovalGp());
                 portal.Type = type;
                 await room.SendPacketAsync(portal.GenerateGp());
+                if (_host.AnnouncesDoors && type is (PortalType.Open or PortalType.TsEnd))
+                {
+                    await AnnounceAsync(room, Game18NConstString.ADoorHasOpened);
+                }
             }
         });
 

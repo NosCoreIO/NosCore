@@ -299,8 +299,8 @@ namespace NosCore.Instances.Tests
             Assert.IsTrue(run.Unlocked.Contains((huntRoom, eastWing)));
             Assert.IsFalse(run.Unlocked.Contains((huntRoom, exitRoom)));
             CollectionAssert.AreEqual(
-                new[] { $"unlock({huntRoom}->{eastWing})", "message(ADoorHasOpened)", "addClock(120s)", "message(QuickMissionComplete)" },
-                run.Calls.TakeLast(4).ToList());
+                new[] { $"unlock({huntRoom}->{eastWing})", "addClock(120s)", "message(QuickMissionComplete)" },
+                run.Calls.TakeLast(3).ToList());
         }
 
         [TestMethod]
@@ -504,6 +504,17 @@ namespace NosCore.Instances.Tests
                 run.Elapsed = next.At;
                 next.Step(run);
             }
+        }
+
+        // The run announces a time-space's doors itself, so a script that says it too shows the line twice.
+        [TestMethod]
+        [DynamicData(nameof(TimeSpaces))]
+        public async Task NoTimeSpaceAnnouncesItsOwnDoors(string name)
+        {
+            var text = await File.ReadAllTextAsync(Path.Combine(Folder, $"{name}.csx"));
+
+            Assert.IsFalse(text.Contains(".OpenDoor(", StringComparison.Ordinal)
+                || text.Contains("(Game18NConstString.ADoorHasOpened)", StringComparison.Ordinal));
         }
 
         [TestMethod]

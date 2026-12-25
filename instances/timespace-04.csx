@@ -39,7 +39,7 @@ public class TimeSpace4 : TimeSpaceScript
                 .Spawn(Monster(129).At(21, 13), Monster(129).At(10, 11))
                 .Objective(LanguageKey.TIMESPACE_GOAL_ENEMY_CREATURES_APPROACHING))
             .OnCleared(r => r
-                .OpenDoor(room3ToRoom4)
+                .Unlock(room3ToRoom4)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Say(Game18NConstString.QuickMissionComplete));
         room3.OnKills(1, r => r.Spawn(Monster(129).At(17, 10)))
@@ -53,12 +53,12 @@ public class TimeSpace4 : TimeSpaceScript
         room4.OnEnter(r => r
                 .Objective(LanguageKey.TIMESPACE_GOAL_MORE_MONSTERS_KILL_THEM))
             .OnCleared(r => r
-                .OpenDoor(room4ToRoom5)
+                .Unlock(room4ToRoom5)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room5.LeverOnOneOf([new(23, 21), new(7, 16), new(11, 21)]).OnUse(r => r
-            .OpenDoor(room5ToRoom6)
+            .Unlock(room5ToRoom6)
             .AddTime(TimeSpan.FromSeconds(100)));
         room5.OnEnter(r => r.Dialog(6017))
             .OnDialogClosed(6017, r => r
@@ -67,7 +67,7 @@ public class TimeSpace4 : TimeSpaceScript
             .OnKills(2, r => r.Spawn(Monster(129).At(13, 14)))
             .OnKills(3, r => r.Spawn(Monster(55).At(13, 23)));
 
-        room6.LeverOnOneOf([new(14, 5), new(23, 8)]).OnUse(r => r.OpenDoor(room6Exit));
+        room6.LeverOnOneOf([new(14, 5), new(23, 8)]).OnUse(r => r.Unlock(room6Exit));
         room6.OnEnter(r => r.Dialog(6019).Say(LanguageKey.TIMESPACE_MORE_KEEP_COMING))
             .OnDialogClosed(6019, r => r
                 .Spawn(Monster(129).At(10, 21), Monster(129).At(10, 18)));

@@ -54,7 +54,6 @@ public class TimeSpace28 : TimeSpaceScript
         room3.Lever(new(16, 15)).OnUse(r => r
             .Unlock(room3ToRoom4)
             .AddTime(TimeSpan.FromSeconds(30))
-            .SayToRoom(Game18NConstString.ADoorHasOpened)
             .SayToRoom(Game18NConstString.NewGoal));
 
         room4.Spawn(Monster(145).At(13, 14));
@@ -77,7 +76,6 @@ public class TimeSpace28 : TimeSpaceScript
         room4.Lever(new(15, 15)).OnUse(r => r
             .Unlock(room4ToRoom5)
             .AddTime(TimeSpan.FromSeconds(30))
-            .SayToRoom(Game18NConstString.ADoorHasOpened)
             .SayToRoom(Game18NConstString.NewGoal));
 
         room5.Spawn(Monster(145).At(17, 16), Monster(145).At(13, 14));
@@ -97,7 +95,6 @@ public class TimeSpace28 : TimeSpaceScript
         room5.Lever(new(12, 15)).OnUse(r => r
             .Unlock(room5ToRoom6)
             .AddTime(TimeSpan.FromSeconds(30))
-            .SayToRoom(Game18NConstString.ADoorHasOpened)
             .SayToRoom(Game18NConstString.NewGoal));
 
         room6.Spawn(
@@ -124,7 +121,6 @@ public class TimeSpace28 : TimeSpaceScript
         room6.Lever(new(15, 16)).OnUse(r => r
             .Unlock(room6ToRoom7)
             .AddTime(TimeSpan.FromSeconds(30))
-            .SayToRoom(Game18NConstString.ADoorHasOpened)
             .SayToRoom(Game18NConstString.NewGoal));
 
         room7.Spawn(
@@ -146,7 +142,6 @@ public class TimeSpace28 : TimeSpaceScript
                 Monster(67).At(18, 16)));
         room7.Lever(new(16, 16)).OnUse(r => r
             .Unlock(room7ToRoom8)
-            .SayToRoom(Game18NConstString.ADoorHasOpened)
             .SayToRoom(Game18NConstString.NewGoal));
 
         room8.OnEnter(r => r.SayToRoom(Game18NConstString.NewGoal).Dialog(6130));

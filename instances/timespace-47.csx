@@ -154,7 +154,7 @@ public class TimeSpace47 : TimeSpaceScript
             .OnKills(7, r => r.Spawn(Monster(89).At(19, 17), Monster(217).At(20, 19)))
             .OnKills(8, r => r.Spawn(Monster(217).At(19, 22)))
             .OnCleared(r => r
-                .OpenDoor(room4ToRoom7, room4ToRoom5, room4ToRoom3)
+                .Unlock(room4ToRoom7, room4ToRoom5, room4ToRoom3)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Say(LanguageKey.TIMESPACE_VICTORY_BONUS_TIME, 100 * r.ClockScale));
 
@@ -165,14 +165,14 @@ public class TimeSpace47 : TimeSpaceScript
                 Monster(244).At(11, 11), Monster(244).At(15, 9), Monster(244).At(19, 11), Monster(244).At(22, 15)))
             .OnKills(2, r => r.Spawn(Monster(244).At(7, 15)))
             .OnCleared(r => r
-                .OpenDoor(room6ToRoom7, room6ToRoom5, room6ToRoom9, room6ToRoom14)
+                .Unlock(room6ToRoom7, room6ToRoom5, room6ToRoom9, room6ToRoom14)
                 .Say(LanguageKey.TIMESPACE_ALL_MONSTERS_DEFEATED));
 
         Scouts(room7, 9, Monster(91).At(17, 12), Monster(79).At(20, 11), Monster(91).At(8, 9));
 
         Wolves(room8, Monster(79).At(19, 18), Monster(79).At(18, 13))
             .OnCleared(r => r
-                .OpenDoor(room8ToRoom11, room8ToRoom9, room8ToRoom7)
+                .Unlock(room8ToRoom11, room8ToRoom9, room8ToRoom7)
                 .AddTime(TimeSpan.FromSeconds(60))
                 .Say(LanguageKey.TIMESPACE_WAY_IS_CLEAR_BONUS_TIME, 60 * r.ClockScale));
 
@@ -184,7 +184,7 @@ public class TimeSpace47 : TimeSpaceScript
                 Monster(89).At(7, 15))
             .Spawn(Item(1042).At(23, 5), Item(1042).At(24, 5))
             .OnCleared(r => r
-                .OpenDoor(room11ToRoom10, room11ToRoom8)
+                .Unlock(room11ToRoom10, room11ToRoom8)
                 .AddTime(TimeSpan.FromSeconds(120))
                 .Say(Game18NConstString.QuickMissionComplete));
 
@@ -195,7 +195,7 @@ public class TimeSpace47 : TimeSpaceScript
             .OnKills(7, r => r.Spawn(Monster(217).At(20, 19), Monster(89).At(22, 17)))
             .OnKills(8, r => r.Spawn(Monster(217).At(19, 22)))
             .OnCleared(r => r
-                .OpenDoor(room12ToRoom13, room12ToRoom10, room12ToRoom21)
+                .Unlock(room12ToRoom13, room12ToRoom10, room12ToRoom21)
                 .Say(LanguageKey.TIMESPACE_ALL_MONSTERS_DEFEATED));
 
         Bears(room13, Monster(200).At(26, 13), Monster(200).At(24, 17), Monster(232).At(13, 12));
@@ -204,7 +204,7 @@ public class TimeSpace47 : TimeSpaceScript
             .OnEnter(r => r.Say(LanguageKey.TIMESPACE_CHOOSE_ONE_OF_FOUR_SEALED_KEYS));
         room14.KeyAt(new(15, 11), 1057).OnUse(r => r
             .Say(Game18NConstString.DoorOpenedSomewhere)
-            .OpenDoor(room14ToRoom15, room14ToRoom19)
+            .Unlock(room14ToRoom15, room14ToRoom19)
             .Say(Game18NConstString.FindKey)
             .Say(Game18NConstString.NewGoal));
 
@@ -216,7 +216,7 @@ public class TimeSpace47 : TimeSpaceScript
         room17.Spawn(Item(1001).At(15, 20), Item(1001).At(13, 20), Item(1001).At(12, 20), Item(1001).At(10, 20))
             .OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(30)))
             .OnClockOut(r => r
-                .OpenDoor(room17ToRoom16, room17ToRoom18)
+                .Unlock(room17ToRoom16, room17ToRoom18)
                 .Say(LanguageKey.TIMESPACE_PORTAL_HAS_OPENED)
                 .Say(Game18NConstString.NewGoal));
 
@@ -230,7 +230,7 @@ public class TimeSpace47 : TimeSpaceScript
             .OnKills(8, r => r.Spawn(Monster(217).At(19, 22)))
             .OnCleared(r => r
                 .StopRoomClock()
-                .OpenDoor(room18ToRoom15, room18ToRoom17, room18ToRoom19)
+                .Unlock(room18ToRoom15, room18ToRoom17, room18ToRoom19)
                 .AddTime(TimeSpan.FromSeconds(150))
                 .Say(Game18NConstString.QuickMissionComplete));
 
@@ -240,7 +240,7 @@ public class TimeSpace47 : TimeSpaceScript
             .Spawn(Item(1042).At(25, 24), Item(1042).At(24, 5))
             .OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(120)))
             .OnClockOut(r => r
-                .OpenDoor(room21ToRoom12, room21ToRoom20)
+                .Unlock(room21ToRoom12, room21ToRoom20)
                 .AddTime(TimeSpan.FromSeconds(150))
                 .Say(LanguageKey.TIMESPACE_VICTORY_BONUS_TIME, 150 * r.ClockScale)
                 .Say(Game18NConstString.NewGoal));

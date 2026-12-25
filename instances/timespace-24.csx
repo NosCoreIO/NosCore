@@ -113,7 +113,6 @@ public class TimeSpace24 : TimeSpaceScript
             .OnClockOut(r => r
                 .Dismiss(20, 106, 107, 109, 110, 112, 113)
                 .Unlock(battlefieldToCamp)
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .Dialog(6120));
 
         var (campToWay, _) = camp.Connect(new(58, 37), way, new(1, 15), backLocked: false);
@@ -132,7 +131,6 @@ public class TimeSpace24 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_CUARRY_KNIGHTS_AND_DEMONS))
             .OnCleared(r => r
                 .Unlock(campToWay)
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(LanguageKey.TIMESPACE_DEMONS_CRUSH_KOVOLTS));
         camp.OnKills(4, r => r.Spawn(Monster(110).At(33, 31), Monster(110).At(35, 26)))
             .OnKills(5, r => r.Spawn(Monster(110).At(33, 35)))

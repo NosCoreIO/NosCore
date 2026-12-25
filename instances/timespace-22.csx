@@ -49,7 +49,7 @@ public class TimeSpace22 : TimeSpaceScript
                     Monster(114).At(10, 12))
                 .Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
-                .OpenDoor(firstFightToPassage, firstFightToEntrance)
+                .Unlock(firstFightToPassage, firstFightToEntrance)
                 .Say(LanguageKey.TIMESPACE_ENEMY_DEFEATED));
         firstFight.OnKills(1, r => r.Spawn(Monster(114).At(6, 12), Monster(114).At(9, 13), Monster(114).At(9, 17)))
             .OnKills(3, r => r.Spawn(Monster(120).At(6, 14), Monster(120).At(9, 15)));
@@ -77,7 +77,6 @@ public class TimeSpace22 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(secondFightToPassage, secondFightToTurn)
                 .AddTime(TimeSpan.FromSeconds(150))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (_, thirdFightToTurn) = turn.Connect(new(1, 12), thirdFight, new(23, 12), locked: false, backLocked: true);
@@ -107,7 +106,6 @@ public class TimeSpace22 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(thirdFightToTurn, thirdFightToBend)
                 .AddTime(TimeSpan.FromSeconds(100))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (_, fourthFightToBend) = bend.Connect(new(23, 12), fourthFight, new(1, 12), locked: false, backLocked: true);
@@ -135,7 +133,6 @@ public class TimeSpace22 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(fourthFightToBend, fourthFightToHallway)
                 .AddTime(TimeSpan.FromSeconds(150))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         hallway.Connect(new(23, 12), guardPost, new(1, 12), locked: false, backLocked: true);
@@ -149,7 +146,7 @@ public class TimeSpace22 : TimeSpaceScript
             Monster(120).At(9, 14));
         guardPost.Spawn(Npc(311).At(23, 14), Npc(311).At(20, 13), Npc(311).At(15, 18), Npc(311).At(14, 23), Npc(311).At(15, 19), Npc(311).At(11, 8), Npc(311).At(10, 18), Npc(311).At(7, 15), Npc(311).At(9, 11), Npc(311).At(9, 7), Npc(311).At(9, 6));
         guardPost.OnCleared(r => r
-                .OpenDoor(guardPostToCompanion)
+                .Unlock(guardPostToCompanion)
                 .Dialog(6116))
             .OnDialogClosed(6116, r => r.Say(Game18NConstString.NewGoal));
 
@@ -169,7 +166,6 @@ public class TimeSpace22 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(companionToFirstAmbush)
                 .AddTime(TimeSpan.FromSeconds(150))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (firstAmbushToSecond, _) = firstAmbush.Connect(new(23, 12), secondAmbush, new(1, 12));
@@ -181,7 +177,7 @@ public class TimeSpace22 : TimeSpaceScript
             Monster(338).At(12, 9));
         firstAmbush.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(firstAmbushToSecond)
+                .Unlock(firstAmbushToSecond)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (secondAmbushToThird, _) = secondAmbush.Connect(new(12, 23), thirdAmbush, new(12, 1));
@@ -196,7 +192,6 @@ public class TimeSpace22 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(secondAmbushToThird)
                 .AddTime(TimeSpan.FromSeconds(100))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (thirdAmbushToFourth, _) = thirdAmbush.Connect(new(12, 23), fourthAmbush, new(12, 1));
@@ -211,7 +206,7 @@ public class TimeSpace22 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(338).At(23, 12), Monster(338).At(23, 13)));
         thirdAmbush.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(thirdAmbushToFourth)
+                .Unlock(thirdAmbushToFourth)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (fourthAmbushToWay, _) = fourthAmbush.Connect(new(12, 23), way, new(12, 1));
@@ -224,12 +219,12 @@ public class TimeSpace22 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(338).At(23, 12)));
         fourthAmbush.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(fourthAmbushToWay)
+                .Unlock(fourthAmbushToWay)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var exit = way.Exit(new(12, 23));
         way.OnEnter(r => r
-            .OpenDoor(exit)
+            .Unlock(exit)
             .Dialog(6118)
             .Say(Game18NConstString.NewGoal));
     }

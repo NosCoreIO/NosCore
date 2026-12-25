@@ -64,7 +64,7 @@ public class TimeSpace72 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(447).At(16, 15), Monster(446).At(21, 28)))
             .OnKills(5, r => r.Spawn(Monster(447).At(16, 24), Monster(447).At(21, 11)))
             .OnCleared(r => r
-                .OpenDoor(troupeNorth, troupeEast)
+                .Unlock(troupeNorth, troupeEast)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (firstBattleNorth, secondBattleSouth) = firstBattle.Connect(new(21, 5), secondBattle, new(21, 38));
@@ -76,7 +76,7 @@ public class TimeSpace72 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(446).At(13, 32)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(firstBattleNorth, firstBattleSouth)
+                .Unlock(firstBattleNorth, firstBattleSouth)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (secondBattleEast, thirdBattleWest) = secondBattle.Connect(new(38, 20), thirdBattle, new(4, 22));
@@ -88,7 +88,7 @@ public class TimeSpace72 : TimeSpaceScript
             .OnKills(6, r => r.Spawn(Monster(446).At(15, 33), Monster(447).At(25, 17)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
-                .OpenDoor(secondBattleEast, secondBattleSouth)
+                .Unlock(secondBattleEast, secondBattleSouth)
                 .Dialog(7136));
 
         var (thirdBattleEast, _) = thirdBattle.Connect(new(37, 21), keyRoom, new(4, 23));
@@ -100,7 +100,7 @@ public class TimeSpace72 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(447).At(19, 14)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(thirdBattleEast, thirdBattleWest)
+                .Unlock(thirdBattleEast, thirdBattleWest)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // Its way back never opens; the sealed key opens its way on and the way to the exit room.
@@ -137,7 +137,6 @@ public class TimeSpace72 : TimeSpaceScript
             .OnUse(r => r
                 .Unlock(keyRoomNorth)
                 .Say(Game18NConstString.DoorOpenedSomewhere)
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.FindKey)
                 .In(westHall)
                 .Unlock(westHallNorth));
@@ -149,7 +148,6 @@ public class TimeSpace72 : TimeSpaceScript
 
         // The last stand sends a wave every 30 seconds for two and a half minutes, then opens the exit.
         var exit = lastStand.Exit(new(21, 5));
-        exit.OnReached(r => r.Say(Game18NConstString.PleaseWait));
         lastStand.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(150)))
             .Every(TimeSpan.FromSeconds(30), r => r
                 .Spawn(Monster(188).At(20, 30), Monster(188).At(10, 20), Monster(447).At(33, 27))
@@ -167,7 +165,7 @@ public class TimeSpace72 : TimeSpaceScript
                 .Spawn(Monster(188).At(28, 10), Monster(188).At(32, 36))
                 .Say(Game18NConstString.EnemiesReinforcements), from: TimeSpan.FromSeconds(120), times: 1)
             .OnClockOut(r => r
-                .OpenDoor(exit)
+                .Unlock(exit)
                 .Dialog(7138));
     }
 }

@@ -61,7 +61,7 @@ public class TimeSpace71 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
-                .OpenDoor(hubEast, hubSouth, hubWest)
+                .Unlock(hubEast, hubSouth, hubWest)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // Its doors open as the holdouts end: the south one after the north holdout, the north and east
@@ -96,14 +96,14 @@ public class TimeSpace71 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
-                .OpenDoor(westCrossingNorth, westCrossingEast, westCrossingSouth, westCrossingWest)
+                .Unlock(westCrossingNorth, westCrossingEast, westCrossingSouth, westCrossingWest)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // Empty until the south holdout ends.
         southDen.OnCleared(r => r
             .Say(Game18NConstString.QuickMissionComplete)
             .In(eastCrossing)
-            .OpenDoor(eastCrossingNorth, eastCrossingEast));
+            .Unlock(eastCrossingNorth, eastCrossingEast));
 
         // A second pack comes as the first one is down.
         westDen.Spawn(
@@ -142,7 +142,7 @@ public class TimeSpace71 : TimeSpaceScript
                 .Say(Game18NConstString.EnemiesReinforcements), from: TimeSpan.FromSeconds(60), times: 3)
             .OnClockOut(r => r
                 .Dismiss()
-                .OpenDoor(northHoldoutDoor)
+                .Unlock(northHoldoutDoor)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Say(Game18NConstString.NewGoal)
                 .In(eastCrossing)
@@ -157,7 +157,7 @@ public class TimeSpace71 : TimeSpaceScript
                 .Say(Game18NConstString.EnemiesReinforcements), from: TimeSpan.FromSeconds(120), times: 3)
             .OnClockOut(r => r
                 .Dismiss()
-                .OpenDoor(southHoldoutDoor)
+                .Unlock(southHoldoutDoor)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Say(Game18NConstString.NewGoal)
                 .In(southDen)
@@ -199,7 +199,7 @@ public class TimeSpace71 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Say(Game18NConstString.NewGoal));
         leverRoom.OnCleared(r => r
-            .OpenDoor(leverRoomDoor)
+            .Unlock(leverRoomDoor)
             .Say(Game18NConstString.QuickMissionComplete));
 
         // The pack is there as the lair is first entered.

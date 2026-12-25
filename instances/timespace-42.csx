@@ -78,7 +78,7 @@ public class TimeSpace42 : TimeSpaceScript
             .OnKills(7, r => r.Spawn(Monster(80).At(24, 12)))
             .OnKills(10, r => r.Spawn(Monster(71).At(24, 19)))
             .OnCleared(r => r
-                .OpenDoor(room3To2, room3To4)
+                .Unlock(room3To2, room3To4)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room5.Spawn(Monster(104).At(24, 16), Monster(104).At(15, 14), Monster(76).At(14, 16), Monster(76).At(12, 16))
@@ -89,7 +89,7 @@ public class TimeSpace42 : TimeSpaceScript
             .OnKills(7, r => r.Spawn(Monster(80).At(24, 12)))
             .OnKills(10, r => r.Spawn(Monster(71).At(24, 19)))
             .OnCleared(r => r
-                .OpenDoor(room5To4, room5To6)
+                .Unlock(room5To4, room5To6)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room7.Spawn(Monster(76).At(17, 15), Monster(76).At(12, 16))
@@ -98,7 +98,7 @@ public class TimeSpace42 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(76).At(24, 17)))
             .OnKills(4, r => r.Spawn(Monster(104).At(11, 18)))
             .OnCleared(r => r
-                .OpenDoor(room7To8, room7To6)
+                .Unlock(room7To8, room7To6)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room9.Spawn(Monster(104).At(24, 17), Monster(76).At(17, 15), Monster(104).At(17, 13), Monster(76).At(12, 16))
@@ -109,7 +109,7 @@ public class TimeSpace42 : TimeSpaceScript
             .OnKills(7, r => r.Spawn(Monster(80).At(24, 13)))
             .OnKills(10, r => r.Spawn(Monster(71).At(24, 19)))
             .OnCleared(r => r
-                .OpenDoor(room9To10, room9To8)
+                .Unlock(room9To10, room9To8)
                 .AddTime(TimeSpan.FromSeconds(150))
                 .Say(Game18NConstString.QuickMissionComplete));
 
@@ -121,7 +121,7 @@ public class TimeSpace42 : TimeSpaceScript
             .OnKills(6, r => r.Spawn(Monster(71).At(14, 19), Monster(80).At(24, 12)))
             .OnKills(8, r => r.Spawn(Monster(71).At(24, 19)))
             .OnCleared(r => r
-                .OpenDoor(room10To9, room10To11)
+                .Unlock(room10To9, room10To11)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room11.Spawn(Monster(104).At(24, 15), Monster(76).At(18, 14), Monster(104).At(17, 13), Monster(76).At(12, 16))
@@ -135,7 +135,7 @@ public class TimeSpace42 : TimeSpaceScript
             .OnKills(10, r => r.Spawn(Monster(71).At(23, 19)))
             .OnCleared(r => r
                 .StopRoomClock()
-                .OpenDoor(room11To10)
+                .Unlock(room11To10)
                 .AddTime(TimeSpan.FromSeconds(150))
                 .Say(Game18NConstString.QuickMissionComplete));
 
@@ -148,12 +148,12 @@ public class TimeSpace42 : TimeSpaceScript
             .OnKills(6, r => r.Spawn(Monster(71).At(14, 19), Monster(80).At(18, 12)))
             .OnKills(7, r => r.Spawn(Monster(80).At(24, 12)))
             .OnCleared(r => r
-                .OpenDoor(room12To6)
+                .Unlock(room12To6)
                 .AddTime(TimeSpan.FromSeconds(180))
                 .Say(Game18NConstString.QuickMissionComplete));
 
         OnAllCleared([room3, room5, room7], r => r
-            .OpenDoor(room8To13)
+            .Unlock(room8To13)
             .Say(Game18NConstString.QuickMissionComplete)
             .Say(Game18NConstString.NewGoal));
 

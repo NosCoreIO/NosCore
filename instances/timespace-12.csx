@@ -97,7 +97,7 @@ public class TimeSpace12 : TimeSpaceScript
                         Monster(57).At(30, 30))))
             .OnClockOut(r => r
                 .Dismiss(19, 56, 57, 131, 136)
-                .OpenDoor(room3ToRoom4)
+                .Unlock(room3ToRoom4)
                 .Dialog(6068));
 
         room4.OnEnter(r => r.Dialog(6069));

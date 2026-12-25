@@ -136,7 +136,7 @@ public class TimeSpace62 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(261).At(10, 8)))
             .OnKills(4, r => r.Spawn(Monster(256).At(10, 14)))
             .OnCleared(r => r
-                .OpenDoor(room6ToRoom7, room6ToRoom5)
+                .Unlock(room6ToRoom7, room6ToRoom5)
                 .AddTime(TimeSpan.FromSeconds(200))
                 .Say(LanguageKey.TIMESPACE_EVERY_MONSTER_ELIMINATED));
 
@@ -150,7 +150,7 @@ public class TimeSpace62 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(256).At(8, 5)))
             .OnKills(6, r => r.Spawn(Monster(256).At(6, 5)))
             .OnCleared(r => r
-                .OpenDoor(room9ToRoom8, room9ToRoom10)
+                .Unlock(room9ToRoom8, room9ToRoom10)
                 .AddTime(TimeSpan.FromSeconds(120))
                 .Say(LanguageKey.TIMESPACE_EVERY_MONSTER_ELIMINATED));
 
@@ -162,7 +162,7 @@ public class TimeSpace62 : TimeSpaceScript
             .Every(TimeSpan.FromSeconds(30), Reinforce, times: 6)
             .OnKills(2, r => r.Spawn(Monster(255).At(7, 5), Monster(255).At(10, 5)))
             .OnClockOut(r => r
-                .OpenDoor(room12ToRoom13, room12ToRoom11)
+                .Unlock(room12ToRoom13, room12ToRoom11)
                 .AddTime(TimeSpan.FromSeconds(420))
                 .Dialog(6306)
                 .Say(Game18NConstString.NewGoal));
@@ -184,7 +184,7 @@ public class TimeSpace62 : TimeSpaceScript
                 Monster(153).At(39, 35), Monster(153).At(39, 38), Monster(153).At(39, 41), Monster(153).At(39, 43),
                 Monster(153).At(39, 46), Monster(153).At(39, 49)))
             .OnCleared(r => r
-                .OpenDoor(room15ToRoom14, room15ToRoom16)
+                .Unlock(room15ToRoom14, room15ToRoom16)
                 .AddTime(TimeSpan.FromSeconds(600))
                 .Dialog(6308));
 
@@ -222,7 +222,7 @@ public class TimeSpace62 : TimeSpaceScript
                 Monster(254).At(24, 28), Monster(254).At(26, 28), Monster(254).At(27, 25)))
             .OnKills(25, r => r.Spawn(Monster(254).At(29, 29), Monster(254).At(30, 25), Monster(254).At(33, 25)))
             .OnCleared(r => r
-                .OpenDoor(room24ToRoom23)
+                .Unlock(room24ToRoom23)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dialog(6311)
                 .Succeed());

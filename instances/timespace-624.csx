@@ -5,6 +5,8 @@ public class TimeSpace624 : TimeSpaceScript
         Levels(30, 99);
         Start(11, 11);
         Lives(2);
+        GoldPerKill(78);
+        Reputation(900);
         KillAllMonsters();
 
         var room1 = Room(4201, 4, 11);
@@ -23,14 +25,14 @@ public class TimeSpace624 : TimeSpaceScript
         room2.OnKills(2, r => r.Spawn(Monster(196).At(12, 13), Monster(196).At(21, 13)));
         room2.OnEnter(r => r.StartClock(TimeSpan.FromSeconds(200)))
             .OnCleared(r => r
-                .OpenDoor(room2ToRoom3)
+                .Unlock(room2ToRoom3)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room3.Spawn(Monster(196).At(9, 10), Monster(196).At(8, 12));
         room3.OnKills(2, r => r.Spawn(Monster(196).At(10, 16), Monster(196).At(15, 10)))
             .OnKills(4, r => r.Spawn(Monster(196).At(20, 16), Monster(196).At(21, 10), Monster(196).At(21, 12)));
         room3.OnCleared(r => r
-                .OpenDoor(room3ToRoom4)
+                .Unlock(room3ToRoom4)
                 .AddTime(TimeSpan.FromSeconds(80))
                 .Say(Game18NConstString.QuickMissionComplete));
 
@@ -39,7 +41,7 @@ public class TimeSpace624 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(196).At(6, 15), Monster(196).At(9, 11)))
             .OnKills(6, r => r.Spawn(Monster(196).At(11, 9), Monster(196).At(15, 9), Monster(196).At(19, 9)));
         room4.OnCleared(r => r
-                .OpenDoor(room4Exit)
+                .Unlock(room4Exit)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .CompleteKillAll()
                 .Say(Game18NConstString.NewGoal));

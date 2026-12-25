@@ -71,7 +71,7 @@ public class TimeSpace74 : TimeSpaceScript
                 .Spawn(Monster(479).At(13, 29), Monster(485).At(11, 20))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(firstTalkDoors)
+                .Unlock(firstTalkDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
         firstTalk.OnKills(1, r => r.Spawn(Monster(485).At(13, 18)))
             .OnKills(2, r => r.Spawn(Monster(485).At(15, 21)))
@@ -94,7 +94,7 @@ public class TimeSpace74 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(480).At(15, 16)));
         firstBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(firstBattleDoors)
+                .Unlock(firstBattleDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var secondBattleDoors = new[]
@@ -109,7 +109,7 @@ public class TimeSpace74 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(480).At(18, 31)));
         secondBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(secondBattleDoors)
+                .Unlock(secondBattleDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var secondTalkDoors = new[]
@@ -125,7 +125,7 @@ public class TimeSpace74 : TimeSpaceScript
                     Monster(479).At(11, 17))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(secondTalkDoors)
+                .Unlock(secondTalkDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
         secondTalk.OnKills(2, r => r.Spawn(Monster(485).At(14, 28)))
             .OnKills(4, r => r.Spawn(Monster(479).At(10, 22), Monster(485).At(10, 31)))
@@ -183,7 +183,7 @@ public class TimeSpace74 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(473).At(22, 24)), from: TimeSpan.FromSeconds(120), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(472).At(22, 34)), from: TimeSpan.FromSeconds(180), times: 1)
             .OnClockOut(r => r
-                .OpenDoor(holdoutDoor)
+                .Unlock(holdoutDoor)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
@@ -195,7 +195,7 @@ public class TimeSpace74 : TimeSpaceScript
                     Monster(485).At(15, 20))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(thirdTalkDoor)
+                .Unlock(thirdTalkDoor)
                 .Say(Game18NConstString.QuickMissionComplete));
         thirdTalk.OnKills(1, r => r.Spawn(Monster(472).At(17, 23)));
 
@@ -211,7 +211,7 @@ public class TimeSpace74 : TimeSpaceScript
             gate.Portal(new(2, 16), westBattle, new(43, 15))
         };
         gate.Spawn(Monster(479).At(24, 33), Monster(480).At(24, 21), Monster(480).At(10, 20));
-        gate.OnEnter(r => r.OpenDoor(gateDoors));
+        gate.OnEnter(r => r.Unlock(gateDoors));
 
         var westBattleDoor = westBattle.Portal(new(43, 15), gate, new(2, 16));
         westBattle.Spawn(Monster(472).At(17, 18), Monster(480).At(10, 11));
@@ -221,7 +221,7 @@ public class TimeSpace74 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(472).At(22, 12)));
         westBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(westBattleDoor)
+                .Unlock(westBattleDoor)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var fourthTalkDoor = fourthTalk.Portal(new(2, 15), gate, new(43, 21));
@@ -233,7 +233,7 @@ public class TimeSpace74 : TimeSpaceScript
                     Monster(485).At(12, 14))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(fourthTalkDoor)
+                .Unlock(fourthTalkDoor)
                 .Say(Game18NConstString.QuickMissionComplete));
         fourthTalk.OnKills(2, r => r.Spawn(Monster(485).At(27, 17)))
             .OnKills(3, r => r.Spawn(Monster(472).At(29, 14)));
@@ -243,7 +243,7 @@ public class TimeSpace74 : TimeSpaceScript
 
         var (leverHallDoor, leverRoomDoor) = leverHall.Connect(new(43, 15), leverRoom, new(2, 15));
         leverHall.Spawn(Monster(479).At(24, 21), Monster(472).At(22, 12), Monster(479).At(9, 13));
-        leverHall.OnEnter(r => r.OpenDoor(leverHallDoor));
+        leverHall.OnEnter(r => r.Unlock(leverHallDoor));
 
         // The lever calls the room's fight; clearing it opens the way back and the door to the last room.
         leverRoom.Lever(new(20, 15))
@@ -256,7 +256,7 @@ public class TimeSpace74 : TimeSpaceScript
         leverRoom.OnKills(2, r => r.Spawn(Monster(480).At(20, 21)))
             .OnKills(3, r => r.Spawn(Monster(472).At(26, 17)));
         leverRoom.OnCleared(r => r
-            .OpenDoor(leverRoomDoor, lastHallDoor)
+            .Unlock(leverRoomDoor, lastHallDoor)
             .Say(Game18NConstString.QuickMissionComplete));
 
         // Its way back never opens; clearing it opens the exit and brings the closing talk.
@@ -266,7 +266,7 @@ public class TimeSpace74 : TimeSpaceScript
             .OnKills(2, r => r.Spawn(Monster(485).At(16, 18)))
             .OnKills(3, r => r.Spawn(Monster(485).At(19, 13)));
         lastRoom.OnCleared(r => r
-            .OpenDoor(exit)
+            .Unlock(exit)
             .Dialog(7147));
     }
 }

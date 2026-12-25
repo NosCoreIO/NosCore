@@ -7206,6 +7206,13 @@ dropping their `MaxHp` makes the run quick.
       second click shows "That won't move any more!" and no bar
 - [ ] Time-space 14, the mine: pull the lever, then pull it again. It turns back, the door it opened
       closes and a line says so; a third pull opens the door again
+- [ ] In any time-space, clear a room with two locked doors: "A door has opened." shows once for each, only
+      to the players in that room, and "Quick mission complete" is shown as a notification
+- [ ] Time-space 520: move the sculpture and hold the survival room, then go to the room south of the
+      crossroads. "A door has opened.", "Quick mission complete" and "New mission goal!" show on entering it
+- [ ] Time-spaces 519, 520, 521, 624, 625, 626 and 668 pay gold for each kill, and with 628 reputation, on a win
+- [ ] Walk onto an open exit: "Please wait." shows, then the score
+- [ ] Time-space 521: after the last fight the score shows only once the talk is closed
 - [ ] Enter the Time-Space Tutorial (time-space 0): the chat line "This is the lobby." shows
       as you arrive, before the waiting clock, and the mission window and the time-space window
       open before the "mission starts on entering the first room" message and the first talk

@@ -305,6 +305,8 @@ namespace NosCore.Instances.Tests
 
         public void Message(int room, Game18NConstString message) => Calls.Add($"message({room},{message})");
 
+        public void Announce(int room, Game18NConstString message) => Calls.Add($"announce({room},{message})");
+
         public void Message(int room, LanguageKey message, params object[] arguments) =>
             Calls.Add($"message({room},{message}{string.Concat(arguments.Select(a => $",{a}"))})");
 

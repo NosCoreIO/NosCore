@@ -51,7 +51,7 @@ public class TimeSpace13 : TimeSpaceScript
         room3.OnEnter(r => r
                 .Objective(LanguageKey.TIMESPACE_GOAL_ENEMIES_DRAWING_NEAR))
             .OnCleared(r => r
-                .OpenDoor(room3ToRoom4)
+                .Unlock(room3ToRoom4)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room4.Spawn(
@@ -61,7 +61,7 @@ public class TimeSpace13 : TimeSpaceScript
         room4.OnEnter(r => r
                 .Objective(LanguageKey.TIMESPACE_GOAL_ENEMIES_DRAWING_NEAR))
             .OnCleared(r => r
-                .OpenDoor(room4ToRoom5, room4ToRoom6)
+                .Unlock(room4ToRoom5, room4ToRoom6)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room5.OnEnter(r => r.Say(LanguageKey.TIMESPACE_ONLY_TRACES_OF_FIGHTING));
@@ -73,7 +73,7 @@ public class TimeSpace13 : TimeSpaceScript
         room7.OnEnter(r => r
                 .Objective(LanguageKey.TIMESPACE_GOAL_ENEMIES_DRAWING_NEAR))
             .OnCleared(r => r
-                .OpenDoor(room7ToRoom6)
+                .Unlock(room7ToRoom6)
                 .AddTime(TimeSpan.FromSeconds(70))
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Unlock(room6ToRoom8));
@@ -81,7 +81,7 @@ public class TimeSpace13 : TimeSpaceScript
         room8.Spawn(Npc(336).At(14, 16));
         room8.OnEnter(r => r.Dialog(6071));
 
-        room9.Lever(new(14, 15)).OnUse(r => r.OpenDoor(room9ToRoom10));
+        room9.Lever(new(14, 15)).OnUse(r => r.Unlock(room9ToRoom10));
         room9.OnEnter(r => r.Dialog(6072));
 
         room10.Spawn(Npc(317).At(14, 14).Protected());

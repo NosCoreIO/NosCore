@@ -5,6 +5,8 @@ public class TimeSpace626 : TimeSpaceScript
         Levels(30, 99);
         Start(11, 11);
         Lives(1);
+        GoldPerKill(78);
+        Reputation(900);
         Objective(ObjectiveKind.KillMonster, 355, 1);
 
         var room1 = Room(4201, 3, 11);
@@ -58,7 +60,7 @@ public class TimeSpace626 : TimeSpaceScript
                 .After(TimeSpan.FromSeconds(180), r => r.Spawn(room2Wave3)))
             .OnClockOut(r => r
                 .Dismiss(381)
-                .OpenDoor(room2ToRoom3, room2ToRoom1)
+                .Unlock(room2ToRoom3, room2ToRoom1)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Say(Game18NConstString.NewGoal));
 
@@ -71,7 +73,6 @@ public class TimeSpace626 : TimeSpaceScript
         room3.OnCleared(r => r
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Say(Game18NConstString.NewGoal)
-                .Say(Game18NConstString.QuestComplete)
                 .Succeed());
     }
 }

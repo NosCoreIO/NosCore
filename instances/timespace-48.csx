@@ -123,7 +123,7 @@ public class TimeSpace48 : TimeSpaceScript
             Monster(235).At(16, 14),
             Monster(235).At(15, 15))
             .OnCleared(r => r
-                .OpenDoor(room6ToRoom7, room6ToRoom5)
+                .Unlock(room6ToRoom7, room6ToRoom5)
                 .AddTime(TimeSpan.FromSeconds(180))
                 .Dialog(6239));
         room6.OnKills(2, r => r.Spawn(Monster(244).At(19, 14)))
@@ -150,7 +150,7 @@ public class TimeSpace48 : TimeSpaceScript
             Monster(235).At(18, 15),
             Monster(235).At(14, 15))
             .OnCleared(r => r
-                .OpenDoor(room9ToRoom8, room9ToRoom10)
+                .Unlock(room9ToRoom8, room9ToRoom10)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .AddTime(TimeSpan.FromSeconds(180)));
         room9.OnKills(2, r => r.Spawn(Monster(244).At(19, 14)))
@@ -179,7 +179,7 @@ public class TimeSpace48 : TimeSpaceScript
             Monster(235).At(14, 15))
             .OnEnter(r => r.Dialog(6240))
             .OnCleared(r => r
-                .OpenDoor(room12ToRoom13, room12ToRoom11)
+                .Unlock(room12ToRoom13, room12ToRoom11)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .AddTime(TimeSpan.FromSeconds(160)));
         room12.OnKills(2, r => r.Spawn(Monster(244).At(19, 14)))
@@ -203,7 +203,7 @@ public class TimeSpace48 : TimeSpaceScript
             Monster(235).At(14, 15))
             .OnEnter(r => r.Dialog(6242))
             .OnCleared(r => r
-                .OpenDoor(room15ToRoom14, room15ToRoom16)
+                .Unlock(room15ToRoom14, room15ToRoom16)
                 .AddTime(TimeSpan.FromSeconds(160))
                 .Dialog(6243));
         room15.OnKills(2, r => r.Spawn(Monster(244).At(19, 14)))
@@ -227,7 +227,7 @@ public class TimeSpace48 : TimeSpaceScript
 
         room18.OnEnter(r => r.Dialog(6244))
             .OnCleared(r => r
-                .OpenDoor(room18ToRoom19, room18ToRoom17)
+                .Unlock(room18ToRoom19, room18ToRoom17)
                 .Dialog(6245));
         room18Lever1.OnUse(r => r.Spawn(
             Monster(76).At(36, 17),

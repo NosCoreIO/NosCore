@@ -34,7 +34,7 @@ public class TimeSpace61 : TimeSpaceScript
                 .Say(Game18NConstString.EnemiesReinforcements))
             .OnClockOut(r => r
                 .Dismiss(205, 237, 243, 246)
-                .OpenDoor(firstHuntBack, firstHuntOut)
+                .Unlock(firstHuntBack, firstHuntOut)
                 .AddTime(TimeSpan.FromSeconds(400))
                 .Say(LanguageKey.TIMESPACE_MONSTERS_GONE_EXIT_OPENED));
 
@@ -45,7 +45,7 @@ public class TimeSpace61 : TimeSpaceScript
                 .Say(Game18NConstString.EnemiesReinforcements), times: 9)
             .OnClockOut(r => r
                 .Dismiss(235)
-                .OpenDoor(secondHuntBack, secondHuntOut)
+                .Unlock(secondHuntBack, secondHuntOut)
                 .Say(LanguageKey.TIMESPACE_MONSTERS_GONE_EXIT_OPENED));
 
         way.Exit(new(15, 28), locked: false);

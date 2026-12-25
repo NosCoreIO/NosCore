@@ -156,21 +156,21 @@ public class TimeSpace52 : TimeSpaceScript
             .Every(TimeSpan.FromSeconds(30), r => r.Spawn(Monster(122).Anywhere().Count(4)), times: 6)
             .OnClockOut(r => r
                 .Dismiss(122)
-                .OpenDoor(room9ToRoom8)
+                .Unlock(room9ToRoom8)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room12.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(180)))
             .Every(TimeSpan.FromSeconds(30), r => r.Spawn(Monster(122).Anywhere().Count(3)), times: 6)
             .OnClockOut(r => r
                 .Dismiss(122)
-                .OpenDoor(room12ToRoom11)
+                .Unlock(room12ToRoom11)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room14.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(120)))
             .Every(TimeSpan.FromSeconds(30), r => r.Spawn(Monster(122).Anywhere().Count(6).Level(60)), times: 4)
             .OnClockOut(r => r
                 .Dismiss(122)
-                .OpenDoor(room14ToRoom13)
+                .Unlock(room14ToRoom13)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room15.OnEnter(r => r.Dialog(6263));
@@ -180,7 +180,7 @@ public class TimeSpace52 : TimeSpaceScript
         room20.OnEnter(r => r.Dialog(6265))
             .OnDialogClosed(6265, r => r.Spawn(Monster(329).At(8, 12)))
             .OnCleared(r => r
-                .OpenDoor(room20ToRoom19, room20ToRoom21)
+                .Unlock(room20ToRoom19, room20ToRoom21)
                 .AddTime(TimeSpan.FromSeconds(300))
                 .Dialog(6266));
 
@@ -189,7 +189,7 @@ public class TimeSpace52 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(122).At(7, 8)))
             .OnKills(4, r => r.Spawn(Monster(122).At(8, 4)))
             .OnCleared(r => r
-                .OpenDoor(room21ToRoom20, room21ToRoom22)
+                .Unlock(room21ToRoom20, room21ToRoom22)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         IRoom Ambush(IRoom room, params IMonster[] monsters) => room.Spawn(monsters)
@@ -200,12 +200,12 @@ public class TimeSpace52 : TimeSpaceScript
 
         Ambush(room22, Monster(116).At(14, 9), Monster(116).At(10, 9), Monster(116).At(6, 7), Monster(116).At(3, 8))
             .OnCleared(r => r
-                .OpenDoor(room22ToRoom21, room22ToRoom23)
+                .Unlock(room22ToRoom21, room22ToRoom23)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         Ambush(room23, Monster(116).At(14, 9), Monster(116).At(12, 8), Monster(116).At(7, 8), Monster(116).At(3, 8))
             .OnCleared(r => r
-                .OpenDoor(room23ToRoom22, room23ToRoom24)
+                .Unlock(room23ToRoom22, room23ToRoom24)
                 .AddTime(TimeSpan.FromSeconds(200))
                 .Say(Game18NConstString.QuickMissionComplete));
 
@@ -214,7 +214,7 @@ public class TimeSpace52 : TimeSpaceScript
             .OnKills(2, r => r.Spawn(Monster(122).At(8, 9), Monster(122).At(9, 7)));
         room25Lever1.OnUse(r => r
             .StartClock(TimeSpan.FromSeconds(500))
-            .OpenDoor(room25ToRoom24, room24ToRoom26));
+            .Unlock(room25ToRoom24, room24ToRoom26));
 
         room27.Spawn(Npc(323).At(9, 9))
             .OnEnter(r => r.Dialog(6267));
@@ -226,7 +226,7 @@ public class TimeSpace52 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(122).At(10, 10)))
             .OnKills(5, r => r.Spawn(Monster(122).At(9, 8), Monster(122).At(11, 8)))
             .OnCleared(r => r
-                .OpenDoor(room31ToRoom30)
+                .Unlock(room31ToRoom30)
                 .Unlock(room29ToRoom32)
                 .Say(LanguageKey.TIMESPACE_EXIT_HAS_OPENED));
 
@@ -237,8 +237,8 @@ public class TimeSpace52 : TimeSpaceScript
                 Monster(122).Anywhere()), times: 6)
             .OnClockOut(r => r
                 .Dismiss(116, 119, 122)
-                .OpenDoor(room32Exit)
-                .OpenDoor(room32ToRoom29)
+                .Unlock(room32Exit)
+                .Unlock(room32ToRoom29)
                 .Say(LanguageKey.TIMESPACE_TRAPPED)
                 .Dialog(6269));
     }

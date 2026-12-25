@@ -51,7 +51,6 @@ public class TimeSpace18 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(firstAmbushToEastTurn, firstAmbushToPassage)
                 .AddTime(TimeSpan.FromSeconds(100))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6091));
 
         var (_, secondAmbushToEastTurn) = eastTurn.Connect(new(14, 28), secondAmbush, new(14, 1), locked: false, backLocked: true);
@@ -65,7 +64,6 @@ public class TimeSpace18 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(secondAmbushToHall, secondAmbushToEastTurn)
                 .AddTime(TimeSpan.FromSeconds(100))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6093));
         secondAmbush.OnKills(3, r => r.Spawn(Monster(338).At(11, 22), Monster(338).At(15, 22), Monster(338).At(22, 22)));
 
@@ -77,7 +75,6 @@ public class TimeSpace18 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(thirdAmbushToWestTurn, thirdAmbushToHall)
                 .AddTime(TimeSpan.FromSeconds(100))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6095));
         thirdAmbush.OnKills(2, r => r.Spawn(Monster(338).At(17, 16), Monster(338).At(17, 19)))
             .OnKills(3, r => r.Spawn(Monster(338).At(7, 8)))
@@ -98,7 +95,6 @@ public class TimeSpace18 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(fourthAmbushToCrossing, fourthAmbushToWestTurn)
                 .AddTime(TimeSpan.FromSeconds(100))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
         fourthAmbush.OnKills(3, r => r.Spawn(Monster(72).At(13, 20), Monster(72).At(17, 20)))
             .OnKills(4, r => r.Spawn(Monster(72).At(7, 12)))
@@ -126,7 +122,7 @@ public class TimeSpace18 : TimeSpaceScript
                     Monster(338).At(15, 10),
                     Monster(338).At(16, 20)))
             .OnClockOut(r => r
-                .OpenDoor(holdoutToCrossing, crossingToDescent)
+                .Unlock(holdoutToCrossing, crossingToDescent)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         descent.Connect(new(14, 28), barracks, new(14, 1), locked: false);

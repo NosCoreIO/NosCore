@@ -42,7 +42,7 @@ public class TimeSpace529 : TimeSpaceScript
             .ClearedAfter(1, 494)
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(westDenOut)
+                .Unlock(westDenOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (westPassageOut, northBendBack) = westPassage.Connect(new(14, 4), northBend, new(15, 41));
@@ -53,7 +53,7 @@ public class TimeSpace529 : TimeSpaceScript
             .OnKills(2, r => r.Spawn(Monster(470).At(11, 21)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(westPassageBack, westPassageOut)
+                .Unlock(westPassageBack, westPassageOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (northBendOut, _) = northBend.Connect(new(35, 16), crossing, new(4, 23), backLocked: false);
@@ -64,14 +64,14 @@ public class TimeSpace529 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(467).At(16, 33), Monster(467).At(18, 19)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(northBendBack, northBendOut)
+                .Unlock(northBendBack, northBendOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (_, eastBendBack) = crossing.Connect(new(41, 24), eastBend, new(4, 15), locked: false, backLocked: true);
         var (crossingOut, lairBack) = crossing.Connect(new(24, 4), lair, new(14, 42));
 
         crossing.OnCleared(r => r
-            .OpenDoor(crossingOut)
+            .Unlock(crossingOut)
             .Say(Game18NConstString.QuickMissionComplete));
 
         var (eastBendOut, eastPassageBack) = eastBend.Connect(new(29, 35), eastPassage, new(14, 4));
@@ -84,7 +84,7 @@ public class TimeSpace529 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(484).At(15, 16), Monster(484).At(27, 28)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(eastBendBack, eastBendOut)
+                .Unlock(eastBendBack, eastBendOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (eastPassageOut, _) = eastPassage.Connect(new(14, 42), eastHall, new(24, 4), backLocked: false);
@@ -96,7 +96,7 @@ public class TimeSpace529 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(484).At(15, 12), Monster(470).At(12, 32)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(eastPassageBack, eastPassageOut)
+                .Unlock(eastPassageBack, eastPassageOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var killFights = new[] { westDen, westPassage, northBend, eastBend, eastPassage };
@@ -109,7 +109,7 @@ public class TimeSpace529 : TimeSpaceScript
             .Every(HalfMinute, r => Reinforce(r, 467, 484), from: TimeSpan.FromSeconds(300), times: 1)
             .OnClockOut(r =>
             {
-                r.OpenDoor(siegeBack)
+                r.Unlock(siegeBack)
                     .Say(Game18NConstString.QuickMissionComplete)
                     .Dismiss();
                 if (Array.TrueForAll(killFights, r.WasCleared))
@@ -147,8 +147,8 @@ public class TimeSpace529 : TimeSpaceScript
             .Every(OneMinute, r => Reinforce(r, 467), from: TimeSpan.FromSeconds(300), times: 1)
             .Every(OneMinute, r => Reinforce(r, 470), from: TimeSpan.FromSeconds(360), times: 1)
             .OnClockOut(r => r
-                .OpenDoor(exit)
-                .OpenDoor(lairBack)
+                .Unlock(exit)
+                .Unlock(lairBack)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
     }

@@ -83,7 +83,7 @@ public class TimeSpace70 : TimeSpaceScript
             .OnKills(2, r => r.Spawn(Monster(484).At(31, 21).Level(70)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(firstBattleNorth)
+                .Unlock(firstBattleNorth)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         southHall.Connect(new(14, 42), southPassage, new(14, 4), locked: false);
@@ -120,7 +120,7 @@ public class TimeSpace70 : TimeSpaceScript
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Dismiss()
-                .OpenDoor(secondBattleEast, secondBattleWest)
+                .Unlock(secondBattleEast, secondBattleWest)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // Its way back never opens.
@@ -136,7 +136,7 @@ public class TimeSpace70 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnKills(1, r => r.Spawn(Monster(484).At(18, 25)))
             .OnCleared(r => r
-                .OpenDoor(denNorth, denSouth)
+                .Unlock(denNorth, denSouth)
                 .Dialog(7125));
 
         // Its way back to the den never opens.
@@ -156,7 +156,7 @@ public class TimeSpace70 : TimeSpaceScript
             Monster(484).At(25, 10),
             Monster(484).At(16, 18).Level(70),
             Monster(484).At(14, 32));
-        junction.OnEnter(r => r.OpenDoor(junctionNorth));
+        junction.OnEnter(r => r.Unlock(junctionNorth));
 
         upperPassage.Connect(new(14, 4), lastHall, new(14, 42), locked: false);
 
@@ -184,8 +184,7 @@ public class TimeSpace70 : TimeSpaceScript
         // Its way back never opens; the exit opens as it is cleared, and the run is won once the talk the
         // exit opens is closed.
         var exit = lastBattle.Exit(new(14, 4));
-        exit.OnReached(r => r.Say(Game18NConstString.PleaseWait))
-            .WinsAfterDialog(7127);
+        exit.WinsAfterDialog(7127);
         lastBattle.Spawn(
                 Monster(476).At(21, 16),
                 Monster(476).At(19, 22))
@@ -194,7 +193,7 @@ public class TimeSpace70 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(484).At(8, 18), Monster(469).At(14, 17)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(exit)
+                .Unlock(exit)
                 .Say(Game18NConstString.QuickMissionComplete));
     }
 }

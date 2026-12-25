@@ -51,7 +51,7 @@ public class TimeSpace9 : TimeSpaceScript
                 .Spawn(Monster(105).At(6, 8), Monster(105).At(3, 10))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(picketToHall)
+                .Unlock(picketToHall)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         hall.Spawn(Monster(105).At(15, 10), Monster(108).At(9, 9), Monster(108).At(1, 8));
@@ -168,8 +168,9 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | Verb | Meaning |
 |---|---|
 | `Say(message)` | A line for everyone in the run: a `Game18NConstString` first, a `LanguageKey` when the client has no text |
-| `Unlock(portals…)`, `Unlock(exit)` | Opens them |
-| `OpenDoor(portals…)`, `OpenDoor(exit)` | Opens them and tells the run a door has opened |
+| `Unlock(portals…)`, `Unlock(exit)` | Opens them. A time-space tells the room of each door itself, or the next player to come in when nobody is there |
+| `OpenDoor(portals…)`, `OpenDoor(exit)` | For a raid: opens them and tells the run a door has opened |
+| `Announce(message)` | A `Game18NConstString` for the players in the room, or for the next one to come in when nobody is there |
 | `Lock(portals…)` | Shuts them again |
 | `AddTime(length)` | More time on the run's clock, doubled in Loser Mode |
 | `Succeed()`, `Fail()` | Ends the run |
@@ -212,7 +213,7 @@ A step that depends on what the run has done elsewhere uses a statement body. Fr
 ```csharp
 var northSculpture = room4.Sculpture(new(15, 15), 1048, 1049).OnUse(r =>
 {
-    r.Unlock(room4ToRoom3).Say(Game18NConstString.ObjectHasBeenMoved);
+    r.Say(Game18NConstString.ObjectHasBeenMoved).Unlock(room4ToRoom3);
     if (r.IsOpen(room6ToRoom5))
     {
         r.Unlock(room10ToRoom11);
@@ -231,7 +232,7 @@ holdout.OnDialogClosed(6097, r => r
         .Say(Game18NConstString.EnemiesReinforcements)
         .Spawn(Monster(338).At(11, 20), Monster(338).At(11, 22)))
     .OnClockOut(r => r
-        .OpenDoor(holdoutToCrossing, crossingToDescent));
+        .Unlock(holdoutToCrossing, crossingToDescent));
 ```
 
 ### Testing a script

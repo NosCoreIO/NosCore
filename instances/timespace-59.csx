@@ -98,7 +98,7 @@ public class TimeSpace59 : TimeSpaceScript
             .Spawn(Npc(326).At(34, 16).Escort(), Npc(335).At(31, 16).Escort())
             .OnEnter(r => r.Dialog(6296))
             .OnCleared(r => r
-                .OpenDoor(room2ToRoom1, room2ToRoom3)
+                .Unlock(room2ToRoom1, room2ToRoom3)
                 .AddTime(TimeSpan.FromSeconds(120))
                 .Dialog(6297));
         room2.OnKills(1, r => r.Spawn(Monster(122).At(48, 27)))
@@ -124,7 +124,7 @@ public class TimeSpace59 : TimeSpaceScript
             Monster(243).At(11, 20),
             Monster(240).At(10, 10))
             .OnCleared(r => r
-                .OpenDoor(room4ToRoom5)
+                .Unlock(room4ToRoom5)
                 .Say(LanguageKey.TIMESPACE_EVERY_MONSTER_ELIMINATED)
                 .AddTime(TimeSpan.FromSeconds(100)));
         room4.OnKills(1, r => r.Spawn(Monster(243).At(19, 21)))
@@ -140,7 +140,7 @@ public class TimeSpace59 : TimeSpaceScript
             Monster(240).At(16, 11),
             Monster(205).At(13, 7))
             .OnCleared(r => r
-                .OpenDoor(room6ToRoom7)
+                .Unlock(room6ToRoom7)
                 .Say(LanguageKey.TIMESPACE_EVERY_MONSTER_ELIMINATED)
                 .AddTime(TimeSpan.FromSeconds(100)));
         room6.OnKills(3, r => r.Spawn(Monster(243).At(14, 14), Monster(243).At(17, 18)))
@@ -164,7 +164,7 @@ public class TimeSpace59 : TimeSpaceScript
             Monster(235).At(11, 8),
             Monster(235).At(10, 20))
             .OnCleared(r => r
-                .OpenDoor(room9ToRoom10)
+                .Unlock(room9ToRoom10)
                 .Say(LanguageKey.TIMESPACE_EVERY_MONSTER_ELIMINATED)
                 .AddTime(TimeSpan.FromSeconds(90)));
 
@@ -177,7 +177,7 @@ public class TimeSpace59 : TimeSpaceScript
             Monster(243).At(13, 18),
             Monster(240).At(10, 10))
             .OnCleared(r => r
-                .OpenDoor(room11ToRoom12)
+                .Unlock(room11ToRoom12)
                 .Say(LanguageKey.TIMESPACE_EVERY_MONSTER_ELIMINATED)
                 .AddTime(TimeSpan.FromSeconds(90)));
         room11.OnKills(1, r => r.Spawn(Monster(243).At(19, 21)));
@@ -192,7 +192,7 @@ public class TimeSpace59 : TimeSpaceScript
             Monster(205).At(15, 9),
             Monster(243).At(17, 18))
             .OnCleared(r => r
-                .OpenDoor(room12ToRoom13)
+                .Unlock(room12ToRoom13)
                 .Say(LanguageKey.TIMESPACE_EVERY_MONSTER_ELIMINATED)
                 .AddTime(TimeSpan.FromSeconds(80)));
         room12.OnKills(3, r => r.Spawn(Monster(243).At(14, 14)))
@@ -209,7 +209,7 @@ public class TimeSpace59 : TimeSpaceScript
             Monster(240).At(10, 10),
             Monster(265).At(9, 15))
             .OnCleared(r => r
-                .OpenDoor(room15ToRoom16)
+                .Unlock(room15ToRoom16)
                 .Say(LanguageKey.TIMESPACE_EVERY_MONSTER_ELIMINATED)
                 .AddTime(TimeSpan.FromSeconds(80)));
         room15.OnKills(1, r => r.Spawn(Monster(243).At(19, 21)))
@@ -228,7 +228,7 @@ public class TimeSpace59 : TimeSpaceScript
             Monster(243).At(12, 17),
             Monster(243).At(7, 7))
             .OnCleared(r => r
-                .OpenDoor(room17ToRoom18)
+                .Unlock(room17ToRoom18)
                 .Say(LanguageKey.TIMESPACE_EVERY_MONSTER_ELIMINATED)
                 .AddTime(TimeSpan.FromSeconds(70)));
         room17.OnKills(1, r => r.Spawn(Monster(243).At(9, 9)))

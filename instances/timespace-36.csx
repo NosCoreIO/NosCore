@@ -52,7 +52,7 @@ public class TimeSpace36 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(152).At(7, 12)));
         firstBattle.OnEnter(r => r.Dialog(6151).Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(firstBattleNorth, firstBattleEast)
+                .Unlock(firstBattleNorth, firstBattleEast)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .AddTime(TimeSpan.FromSeconds(150)));
 
@@ -73,7 +73,7 @@ public class TimeSpace36 : TimeSpaceScript
             .OnKills(7, r => r.Spawn(Monster(146).At(10, 13), Monster(146).At(20, 13)));
         secondBattle.OnEnter(r => r.Dialog(6151).Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(secondBattleEast, secondBattleSouth)
+                .Unlock(secondBattleEast, secondBattleSouth)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .AddTime(TimeSpan.FromSeconds(120)));
 
@@ -97,7 +97,7 @@ public class TimeSpace36 : TimeSpaceScript
             .OnKills(6, r => r.Spawn(Monster(146).At(10, 13), Monster(146).At(20, 13)));
         thirdBattle.OnEnter(r => r.Dialog(6151).Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(thirdBattleNorth, thirdBattleWest)
+                .Unlock(thirdBattleNorth, thirdBattleWest)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .AddTime(TimeSpan.FromSeconds(120)));
 
@@ -121,7 +121,7 @@ public class TimeSpace36 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(149).At(24, 13)));
         fourthBattle.OnEnter(r => r.Dialog(6151).Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(fourthBattleNorth, fourthBattleWest)
+                .Unlock(fourthBattleNorth, fourthBattleWest)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .AddTime(TimeSpan.FromSeconds(150)));
 
@@ -159,7 +159,7 @@ public class TimeSpace36 : TimeSpaceScript
         fifthBattle.Spawn(Item(1042).At(20, 6), Item(1042).At(9, 6));
         fifthBattle.OnEnter(r => r.Dialog(6151))
             .OnCleared(r => r
-                .OpenDoor(fifthBattleNorth, fifthBattleEast)
+                .Unlock(fifthBattleNorth, fifthBattleEast)
                 .AddTime(TimeSpan.FromSeconds(150))
                 .Dialog(6153));
 
@@ -183,7 +183,7 @@ public class TimeSpace36 : TimeSpaceScript
                 Monster(149).At(4, 14)))
             .OnCleared(r => r
                 .Unlock(exit)
-                .OpenDoor(lastStandSouth)
+                .Unlock(lastStandSouth)
                 .Dialog(6155));
         lastStand.OnKills(2, r => r.Spawn(Monster(152).At(8, 16), Monster(149).At(17, 10)))
             .OnKills(3, r => r.Spawn(Monster(152).At(16, 15), Monster(149).At(24, 13)))

@@ -140,8 +140,7 @@ public class TimeSpace37 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(62).At(8, 16), Monster(62).At(19, 14)))
             .OnKills(6, r => r.Spawn(Monster(75).At(13, 12)));
         leverRoomLever.OnUse(r => r
-            .Unlock(leverRoomToNorthGate)
-            .Say(Game18NConstString.ADoorHasOpened));
+            .Unlock(leverRoomToNorthGate));
 
         northGate.Spawn(
             Monster(85).At(17, 15),
@@ -158,7 +157,6 @@ public class TimeSpace37 : TimeSpaceScript
             .OnCleared(r => r
             .Unlock(kenkoDenToNorthGate)
             .AddTime(TimeSpan.FromSeconds(180))
-            .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete));
         kenkoDen.OnKills(2, r => r.Spawn(Monster(152).At(18, 18)))
             .OnKills(3, r => r.Spawn(Monster(147).At(11, 8)))
@@ -186,7 +184,6 @@ public class TimeSpace37 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(69).At(8, 12)));
         westCellLever.OnUse(r => r
             .Unlock(westCellToCrossroads)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Say(LanguageKey.TIMESPACE_WRONGLY_LOCKED_UP));
 
         eastCell.Spawn(
@@ -200,7 +197,6 @@ public class TimeSpace37 : TimeSpaceScript
             .OnKills(6, r => r.Spawn(Monster(62).At(14, 18), Monster(62).At(21, 15)));
         eastCellLever.OnUse(r => r
             .Unlock(eastCellToMiddlePath)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Say(LanguageKey.TIMESPACE_WRONGLY_LOCKED_UP));
 
         southDen.Spawn(
@@ -212,7 +208,6 @@ public class TimeSpace37 : TimeSpaceScript
             .OnCleared(r => r
             .Unlock(southDenToMiddleGate)
             .AddTime(TimeSpan.FromSeconds(150))
-            .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete)
             .Unlock(middleGateToKenkoHall));
         southDen.OnKills(3, r => r.Spawn(Monster(152).At(16, 16)))
@@ -228,7 +223,6 @@ public class TimeSpace37 : TimeSpaceScript
             .OnCleared(r => r
             .Unlock(kenkoHallToMiddleGate)
             .Unlock(kenkoHallToEastCorner)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Unlock(kenkoHallToTrapRoom));
         kenkoHall.OnKills(2, r => r.Spawn(Monster(152).At(12, 16)))
             .OnKills(3, r => r.Spawn(Monster(152).At(16, 16)))
@@ -239,7 +233,6 @@ public class TimeSpace37 : TimeSpaceScript
             .StartRoomClock(TimeSpan.FromSeconds(40))
             .After(TimeSpan.FromSeconds(40), r => r
                 .Unlock(trapRoomToKenkoHall)
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_TRAPPED)
                 .Say(LanguageKey.TIMESPACE_EXIT_IS_OPEN)
                 .StopRoomClock()));
@@ -260,8 +253,7 @@ public class TimeSpace37 : TimeSpaceScript
             .OnEnter(r => r.Dialog(6158))
             .OnCleared(r => r
             .Unlock(lastDenToEastPath)
-            .Unlock(lastDenToFirstReturn)
-            .Say(Game18NConstString.ADoorHasOpened));
+            .Unlock(lastDenToFirstReturn));
         lastDen.OnKills(2, r => r.Spawn(Monster(152).At(12, 16)))
             .OnKills(3, r => r.Spawn(Monster(152).At(16, 16)))
             .OnKills(5, r => r.Spawn(Monster(147).At(19, 20)))
@@ -295,8 +287,7 @@ public class TimeSpace37 : TimeSpaceScript
             .OnCleared(r => r
             .Unlock(exitRoomExit)
             .Unlock(exitRoomToThirdReturn)
-            .Dialog(6160)
-            .Say(Game18NConstString.ADoorHasOpened));
+            .Dialog(6160));
         exitRoom.OnKills(2, r => r.Spawn(Monster(152).At(12, 16)))
             .OnKills(3, r => r.Spawn(Monster(152).At(16, 16)))
             .OnKills(5, r => r.Spawn(Monster(147).At(19, 20)))

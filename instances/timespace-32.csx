@@ -168,7 +168,6 @@ public class TimeSpace32 : TimeSpaceScript
             .OnClockOut(r => r
                 .Dismiss(73, 138, 377)
                 .Unlock(room4ToRoom3, room4ToRoom5)
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(LanguageKey.TIMESPACE_MONSTERS_VANISH_EXIT_OPENS));
 
         room5.Lever(new(20, 19));
@@ -246,9 +245,7 @@ public class TimeSpace32 : TimeSpaceScript
             .OnClockOut(r => r
                 .SayToRoom(LanguageKey.TIMESPACE_HUNTING_TIME_OVER)
                 // One complete run only: the hub exit was open when the player came back after this clock ended.
-                .Unlock(room2Exit)
-                .In(room2)
-                .SayToRoom(Game18NConstString.ADoorHasOpened));
+                .Unlock(room2Exit));
     }
 }
 

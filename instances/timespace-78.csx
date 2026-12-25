@@ -55,7 +55,7 @@ public class TimeSpace78 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
-                .OpenDoor(firstFightDoors)
+                .Unlock(firstFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
         firstFight.OnKills(3, r => r.Spawn(Monster(485).At(32, 18), Monster(485).At(38, 21)))
             .OnKills(5, r => r.Spawn(Monster(486).At(13, 14), Monster(486).At(23, 11)))
@@ -81,7 +81,7 @@ public class TimeSpace78 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
-                .OpenDoor(secondFightDoors)
+                .Unlock(secondFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
         secondFight.OnKills(3, r => r.Spawn(Monster(486).At(13, 14), Monster(486).At(20, 13)))
             .OnKills(4, r => r.Spawn(Monster(486).At(33, 13)))
@@ -101,7 +101,7 @@ public class TimeSpace78 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(486).At(37, 20)));
         firstBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
-                .OpenDoor(firstBattleDoors)
+                .Unlock(firstBattleDoors)
                 .Dialog(7168));
 
         crossing.Portal(new(43, 16), secondBattle, new(9, 16), locked: false);
@@ -123,7 +123,7 @@ public class TimeSpace78 : TimeSpaceScript
             .OnKills(8, r => r.Spawn(Monster(486).At(29, 17)));
         secondBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
-                .OpenDoor(secondBattleDoors)
+                .Unlock(secondBattleDoors)
                 .Dialog(7170));
 
         var thirdBattleDoors = new[]
@@ -143,7 +143,7 @@ public class TimeSpace78 : TimeSpaceScript
             .OnKills(6, r => r.Spawn(Monster(486).At(36, 23)));
         thirdBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
-                .OpenDoor(thirdBattleDoors)
+                .Unlock(thirdBattleDoors)
                 .Dialog(7171));
 
         var fourthBattleDoors = new[]
@@ -161,7 +161,7 @@ public class TimeSpace78 : TimeSpaceScript
             .OnKills(6, r => r.Spawn(Monster(486).At(20, 18), Monster(486).At(25, 23), Monster(486).At(28, 18)));
         fourthBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
-                .OpenDoor(fourthBattleDoors)
+                .Unlock(fourthBattleDoors)
                 .Dialog(7172));
 
         var fifthBattleDoors = new[]
@@ -181,7 +181,7 @@ public class TimeSpace78 : TimeSpaceScript
             .OnKills(6, r => r.Spawn(Monster(486).At(28, 21)));
         fifthBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
-                .OpenDoor(fifthBattleDoors)
+                .Unlock(fifthBattleDoors)
                 .Dialog(7173));
 
         var sixthBattleDoors = new[]
@@ -198,7 +198,7 @@ public class TimeSpace78 : TimeSpaceScript
             .OnKills(7, r => r.Spawn(Monster(486).At(22, 11), Monster(486).At(35, 12), Monster(486).At(36, 31)));
         sixthBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
-                .OpenDoor(sixthBattleDoors)
+                .Unlock(sixthBattleDoors)
                 .Dialog(7174));
 
         // The last fight talks first; clearing it opens the exit and talks again.
@@ -214,7 +214,7 @@ public class TimeSpace78 : TimeSpaceScript
                 .Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
                 .Unlock(lastRoomDoor)
-                .OpenDoor(exit)
+                .Unlock(exit)
                 .Dialog(7176))
             .OnDialogClosed(7176, r => r.Say(Game18NConstString.NewGoal));
         lastRoom.OnKills(3, r => r.Spawn(Monster(486).At(20, 10), Monster(485).At(34, 17), Monster(485).At(41, 18)))

@@ -42,7 +42,7 @@ public class TimeSpace2 : TimeSpaceScript
             .Spawn(Monster(31).At(11, 15), Monster(31).At(11, 12)));
         room3.OnEnter(r => r.Dialog(6006))
             .OnCleared(r => r
-                .OpenDoor(room3ToRoom4, room3ToRoom5)
+                .Unlock(room3ToRoom4, room3ToRoom5)
                 .AddTime(TimeSpan.FromSeconds(60))
                 .Dialog(6007));
 
@@ -50,7 +50,7 @@ public class TimeSpace2 : TimeSpaceScript
         room4.OnKills(1, r => r.Spawn(Monster(54).At(15, 9)));
         room4.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_IS_IT_A_DEAD_END))
             .OnCleared(r => r
-                .OpenDoor(room4ToRoom3)
+                .Unlock(room4ToRoom3)
                 .AddTime(TimeSpan.FromSeconds(80))
                 .Dialog(6008));
 
@@ -60,7 +60,7 @@ public class TimeSpace2 : TimeSpaceScript
         room8.OnKills(1, r => r.Spawn(Monster(9).At(10, 10)));
         room8.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_DEAD_END_HURRY))
             .OnCleared(r => r
-                .OpenDoor(room8ToRoom6)
+                .Unlock(room8ToRoom6)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room9.Spawn(Monster(54).At(10, 17));
@@ -69,7 +69,7 @@ public class TimeSpace2 : TimeSpaceScript
         room9.OnEnter(r => r
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_FOR_BONUS_TIME))
             .OnCleared(r => r
-                .OpenDoor(room9ToRoom5)
+                .Unlock(room9ToRoom5)
                 .AddTime(TimeSpan.FromSeconds(30))
                 .Say(LanguageKey.TIMESPACE_ALL_MONSTERS_DEFEATED));
     }

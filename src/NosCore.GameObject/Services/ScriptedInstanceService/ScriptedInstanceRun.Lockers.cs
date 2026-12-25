@@ -215,9 +215,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 }
             }
 
-            if (lever.OpenedDoors.Count > 0)
+            if (lever is { IsOn: false, OpenedDoors.Count: > 0 })
             {
-                Message(room, lever.IsOn ? Game18NConstString.ADoorHasOpened : Game18NConstString.DoorIsLocked);
+                Message(room, Game18NConstString.DoorIsLocked);
             }
         }
     }

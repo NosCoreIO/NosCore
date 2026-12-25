@@ -35,7 +35,7 @@ public class TimeSpace670 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnKills(5, r => r.Spawn(Monster(2055).At(17, 27), Monster(2055).At(18, 19), Monster(2055).At(27, 29)))
             .OnCleared(r => r
-                .OpenDoor(guardPostOut)
+                .Unlock(guardPostOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (_, northCampBack) = barracks.Connect(new(28, 46), northCamp, new(24, 4), locked: false, backLocked: true);
@@ -46,15 +46,16 @@ public class TimeSpace670 : TimeSpaceScript
             Monster(2056).At(22, 32));
 
         var (northCampOut, _) = northCamp.Connect(new(23, 40), corridor, new(24, 4), backLocked: false);
-        northCamp.OnEnter(r => r.Dialog(9612).Say(Game18NConstString.NewGoal))
+        northCamp.OnEnter(r => r.Dialog(9612))
             .OnDialogClosed(9612, r => r
                 .Spawn(
                     Monster(2058).At(39, 28), Monster(2058).At(35, 15), Monster(2058).At(28, 35), Monster(2058).At(26, 23),
                     Monster(2058).At(19, 13), Monster(2058).At(15, 34), Monster(2058).At(11, 23),
                     Monster(2056).At(14, 24), Monster(2056).At(41, 35), Monster(2056).At(36, 41), Monster(2056).At(43, 32))
-                .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
+                .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
+                .Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
-                .OpenDoor(northCampBack, northCampOut)
+                .Unlock(northCampBack, northCampOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (_, southCampBack) = corridor.Connect(new(23, 40), southCamp, new(37, 3), locked: false, backLocked: true);
@@ -64,16 +65,17 @@ public class TimeSpace670 : TimeSpaceScript
             Monster(2056).At(25, 29), Monster(2056).At(10, 9), Monster(2056).At(32, 19), Monster(2056).At(12, 17));
 
         var (southCampOut, _) = southCamp.Connect(new(3, 30), approach, new(45, 22), backLocked: false);
-        southCamp.OnEnter(r => r.Dialog(9613).Say(Game18NConstString.NewGoal))
+        southCamp.OnEnter(r => r.Dialog(9613))
             .OnDialogClosed(9613, r => r
                 .Spawn(
                     Monster(2056).At(35, 34), Monster(2056).At(31, 17), Monster(2056).At(17, 35), Monster(2056).At(14, 22),
                     Monster(2055).At(31, 25), Monster(2055).At(26, 37), Monster(2055).At(23, 18), Monster(2055).At(12, 28),
                     Monster(2057).At(23, 28),
                     Monster(2058).At(27, 17), Monster(2058).At(37, 17), Monster(2058).At(24, 16), Monster(2058).At(22, 31))
-                .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
+                .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
+                .Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
-                .OpenDoor(southCampBack, southCampOut)
+                .Unlock(southCampBack, southCampOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (_, sealChamberBack) = approach.Connect(new(4, 22), sealChamber, new(52, 28), locked: false, backLocked: true);
@@ -85,7 +87,7 @@ public class TimeSpace670 : TimeSpaceScript
 
         // The seal falls with the commander's guard still standing; they leave with it.
         sealChamber.ClearedAfter(1, 2060)
-            .OnEnter(r => r.Dialog(9614).Say(Game18NConstString.NewGoal))
+            .OnEnter(r => r.Dialog(9614))
             .OnDialogClosed(9614, r => r
                 .Spawn(
                     Monster(2060).At(27, 38),
@@ -95,13 +97,14 @@ public class TimeSpace670 : TimeSpaceScript
                     Monster(2057).At(28, 42), Monster(2057).At(26, 31),
                     Monster(2058).At(41, 34), Monster(2058).At(27, 30), Monster(2058).At(34, 26), Monster(2058).At(7, 16),
                     Monster(2059).At(25, 38))
-                .Objective())
+                .Objective()
+                .Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
                 .Dismiss()
-                .OpenDoor(sealChamberBack)
+                .Unlock(sealChamberBack)
                 .Dialog(9615)
                 .Say(Game18NConstString.NewGoal))
-            .OnDialogClosed(9615, r => r.Succeed());
+            .OnDialogClosed(9615, r => r.Say(Game18NConstString.NewGoal).Succeed());
     }
 }
 

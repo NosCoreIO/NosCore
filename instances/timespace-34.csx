@@ -69,7 +69,7 @@ public class TimeSpace34 : TimeSpaceScript
         boxRoom.Spawn(Item(1001).At(7, 19), Item(1001).At(6, 18));
         boxRoom.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_PORTAL_OPENS_ONCE_ALL_DEFEATED))
             .OnCleared(r => r
-                .OpenDoor(boxRoomEast, boxRoomSouth, boxRoomWest)
+                .Unlock(boxRoomEast, boxRoomSouth, boxRoomWest)
                 .Say(LanguageKey.TIMESPACE_EXIT_IS_OPEN));
 
         northPassage.Connect(new(28, 15), thornRoom, new(1, 15), locked: false);
@@ -102,7 +102,7 @@ public class TimeSpace34 : TimeSpaceScript
         northCorner.Spawn(Item(1042).At(20, 6));
         northCorner.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_PORTAL_OPENS_ONCE_ALL_DEFEATED))
             .OnCleared(r => r
-                .OpenDoor(northCornerSouth, northCornerWest)
+                .Unlock(northCornerSouth, northCornerWest)
                 .Say(LanguageKey.TIMESPACE_EXIT_IS_OPEN));
 
         eastPassage.Connect(new(14, 28), eastWing, new(14, 1), locked: false);
@@ -128,7 +128,7 @@ public class TimeSpace34 : TimeSpaceScript
                 .StartRoomClock(TimeSpan.FromSeconds(120)))
             .OnCleared(r =>
             {
-                r.OpenDoor(bonusRoomNorth, bonusRoomSouth);
+                r.Unlock(bonusRoomNorth, bonusRoomSouth);
                 if (r.IsClockRunning)
                 {
                     r.AddTime(TimeSpan.FromMinutes(3)).Say(LanguageKey.TIMESPACE_BONUS_THREE_MINUTES);
@@ -169,7 +169,7 @@ public class TimeSpace34 : TimeSpaceScript
             .OnKills(9, r => r.Spawn(Monster(103).At(10, 17), Monster(73).At(16, 13)));
         demonRoom.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_DEMONS_TO_OPEN_EXIT))
             .OnCleared(r => r
-                .OpenDoor(demonRoomDoors)
+                .Unlock(demonRoomDoors)
                 .Say(LanguageKey.TIMESPACE_EXITS_ALL_AROUND_OPEN));
 
         westWing.Portal(new(28, 15), demonRoom, new(1, 15), locked: false);
@@ -198,7 +198,7 @@ public class TimeSpace34 : TimeSpaceScript
         leverRoom.Spawn(Item(1042).At(5, 13), Item(1042).At(4, 17));
         leverRoom.OnEnter(r => r.Say(LanguageKey.TIMESPACE_SEE_LEVER_IN_CENTRE));
         leverRoom.Lever(new(15, 16))
-            .OnUse(r => r.OpenDoor(leverRoomNorth, leverRoomEast));
+            .OnUse(r => r.Unlock(leverRoomNorth, leverRoomEast));
 
         impRoom.Portal(new(14, 1), demonRoom, new(14, 28), locked: false);
         var (_, trapWest) = impRoom.Connect(new(29, 15), trap, new(1, 15), locked: false, backLocked: true);
@@ -214,7 +214,7 @@ public class TimeSpace34 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_DARK_TRAP_ONE_MINUTE)
                 .StartRoomClock(TimeSpan.FromSeconds(60)))
             .OnClockOut(r => r
-                .OpenDoor(trapNorth, trapEast, trapWest)
+                .Unlock(trapNorth, trapEast, trapWest)
                 .Say(LanguageKey.TIMESPACE_PORTAL_HAS_OPENED))
             .OnItemCollected(1059, r => r.Succeed());
 
@@ -238,7 +238,7 @@ public class TimeSpace34 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(83).At(14, 7)));
         timeRoom.Spawn(Item(1042).At(20, 21));
         timeRoom.OnEnter(r => r
-            .OpenDoor(timeRoomNorth)
+            .Unlock(timeRoomNorth)
             .Say(LanguageKey.TIMESPACE_TIME_ROOM_TWO_MINUTES));
 
         eastWing.Spawn(

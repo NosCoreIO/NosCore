@@ -9,6 +9,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService.Verbs.Dialogs;
 using NosCore.Instances.Abstractions;
 using NosCore.Core.I18N;
@@ -171,6 +172,41 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public void Message(LanguageKey message, params object[] arguments) => Do(new TextMessageVerb(null, message, arguments));
 
         public void Message(int room, Game18NConstString message) => Do(new ClientMessageVerb(room, message));
+
+        public void Announce(int room, Game18NConstString message) => Do(new AnnounceVerb(room, message));
+
+        // Several doors opened in an empty room are told once.
+        internal async Task AnnounceAsync(MapInstance room, Game18NConstString message)
+        {
+            if (PlayersOf(room).Any())
+            {
+                await room.SendPacketAsync(Line(message));
+                return;
+            }
+
+            var held = _heldLines.GetOrAdd(room, _ => []);
+            if (!held.Contains(message))
+            {
+                held.Add(message);
+            }
+        }
+
+        private async Task AnnounceHeldLinesAsync(MapInstance room)
+        {
+            if (!_heldLines.TryRemove(room, out var held))
+            {
+                return;
+            }
+
+            foreach (var message in held)
+            {
+                await room.SendPacketAsync(Line(message));
+            }
+        }
+
+        // Every recorded run shows a cleared stage as a notification and its other lines plainly.
+        internal static MsgiPacket Line(Game18NConstString message) => I18NPackets.Msgi(
+            message == Game18NConstString.QuickMissionComplete ? MessageType.Notification : MessageType.Default, message);
 
         public void Message(int room, LanguageKey message, params object[] arguments) => Do(new TextMessageVerb(room, message, arguments));
 
