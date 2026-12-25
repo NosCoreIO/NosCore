@@ -243,21 +243,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task APartyKeepsItsFirstBlowWhenTheMemberWhoLandedItHasLeft()
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task AMemberWhoStruckFirstCountsAsAStrangerOnceOnAnotherMap(bool elsewhere)
         {
-            var party = new Group(GroupType.Group, World.SessionGroupFactory);
-            _first.Character.JoinGroup(party);
-            _second.Character.JoinGroup(party);
-
-            await _service.DistributeAsync(_monster, _second.Character,
-                new Dictionary<Entity, int> { [_second.Character.Entity] = 100 }, _first.Character.CharacterId + 1000);
-            Assert.IsTrue(_second.LastPackets.OfType<SayiPacket>()
-                .Any(p => p.Message == Game18NConstString.NotFirstAttaquantExperienceReduced));
-            _second.LastPackets.Clear();
+            BothPlayersAreInAParty();
+            if (elsewhere)
+            {
+                await World.MapChangeService.ChangeMapInstanceAsync(_first, World.GetBaseMap(TestWorld.ShopMapId).MapInstanceId, 1, 1);
+            }
 
             await _service.DistributeAsync(_monster, _second.Character,
                 new Dictionary<Entity, int> { [_second.Character.Entity] = 100 }, _first.Character.CharacterId);
-            Assert.IsFalse(_second.LastPackets.OfType<SayiPacket>()
+
+            Assert.AreEqual(elsewhere, _second.LastPackets.OfType<SayiPacket>()
                 .Any(p => p.Message == Game18NConstString.NotFirstAttaquantExperienceReduced));
         }
 

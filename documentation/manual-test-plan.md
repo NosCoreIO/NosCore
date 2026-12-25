@@ -2827,6 +2827,12 @@ As a martial artist with the Draconic Fist card (`$CreateItem 4486`), transforme
 - [ ] Grouped, the kill gives both their share by level and no line, whichever of them hit first or last
 - [ ] Grouped, when two members each deal 11% or more of the monster's HP themselves, everybody's share is
       half as large again (2.1 times with three members); a pet's or partner's blows do not count for this
+- [ ] Grouped, one member hits a monster first and leaves for another map; when the other kills it, they see
+      the yellow line and get a third, as after a stranger
+- [ ] Not grouped, the first one misses the monster and the second one then kills it: the miss counts as the
+      first blow, so the second one sees the yellow line
+- [ ] The same with a skill that does no damage, such as a debuff: it counts on the monster it was aimed at,
+      not on the ones around it
 - [ ] Grouped, when a stranger hit the monster first, everybody's share is a third and only the member who
       lands the last blow sees the yellow line
 - [ ] In a raid, only the member who lands the last blow gains the experience; it is a third, without
