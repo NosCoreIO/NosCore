@@ -175,7 +175,7 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | `Announce(message)` | A `Game18NConstString` for the players in the room, or for the next one to come in when nobody is there |
 | `Lock(portals…)` | Shuts them again |
 | `AddTime(length)` | More time on the run's clock, doubled in Loser Mode |
-| `Succeed()`, `Fail()`, `Fail(reason)` | Ends the run. An Instant Combat tells its players the reason, a `Game18NConstString`, once they are back home |
+| `Succeed()`, `Fail()` | Ends the run |
 | `StartClock(length)` | Starts the run's clock now, for a time-space whose clock waits for a room further in instead of `Clock` |
 | `CompleteKillAll()` | Marks the kill-everything goal met, as the last fight's room clears |
 | `Remove(lever)` | Takes a lever or key off the map, such as the key not chosen |
@@ -341,7 +341,7 @@ and `OnTimeout`.
 | `StartClock`, `AddClockTime`, `ClockScale`, `StartRoomClock`, `StopRoomClock`, `RoomClockOf`, `ShowCountdown` | The run's clock and a room's own |
 | `SetPvp`, `OneSideStanding`, `CallFighters`, `OpenBout`, `FightersStanding`, `EndBout` | Player against player rooms and bouts |
 | `Message`, `Objective`, `Dialog` | What the players read: a `Game18NConstString` first, a `LanguageKey` only when the client has no text |
-| `CompleteKillAll`, `Succeed`, `Fail` | Ending the run |
+| `CompleteKillAll`, `Succeed`, `Fail`, `Fail(reason)` | Ending the run. An Instant Combat tells its players the reason, a `Game18NConstString`, once they are back home |
 
 A `MonsterSpawn` passed to `Summon` can say more about the monster than its place:
 
