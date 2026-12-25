@@ -47,9 +47,7 @@ public sealed class MateVitalityService(IBuffService buffService, IPartnerSkillC
         }
 
         await owner.SendPacketAsync(mate.Mate.GeneratePst());
-        await owner.SendPacketAsync(mate.Mate.MateType == MateType.Pet
-            ? mate.Mate.GenerateScp()
-            : mate.Mate.GenerateScn(owner.Inventory, partnerSkillCatalog));
+        await owner.SendPacketAsync(mate.Mate.GenerateSheet(owner.Inventory, partnerSkillCatalog));
     }
 
     public static (int Hp, int Mp) MaximaOf(Mate mate, IEnumerable<BuffInstance> buffs)

@@ -39,6 +39,14 @@ namespace NosCore.GameObject.Services.MateService
             }
         }
 
+        public Task EndAsync(PlayerComponentBundle owner, Mate mate)
+        {
+            var cardId = mate.NpcMonster.OwnerBlessingCardId;
+            return cardId == 0 || owner.Mates.Values.Any(m => m.IsTeamMember && m.NpcMonster.OwnerBlessingCardId == cardId)
+                ? Task.CompletedTask
+                : buffService.LiftAsync(owner, cardId);
+        }
+
         private async Task GrantAsync(PlayerComponentBundle owner, Mate mate)
         {
             var cardId = mate.NpcMonster.OwnerBlessingCardId;

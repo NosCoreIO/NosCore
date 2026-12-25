@@ -105,6 +105,18 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public async Task AMateThatWasDownWhenItsOwnerLeftStandsAgainWithOneHpAsync()
+        {
+            var service = Build([new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, Level = 1, Hp = 0, IsTeamMember = true }],
+                Creature(ChickenVNum, "Chicken", 157, 10));
+
+            var mate = (await service.LoadAsync(CharacterId)).Single();
+
+            Assert.AreEqual(1, mate.Hp);
+            Assert.AreEqual(MateState.WithOwner, mate.State);
+        }
+
+        [TestMethod]
         public async Task PetsAndPartnersAreNumberedSeparatelyFromZeroAsync()
         {
             var service = Build(new[]

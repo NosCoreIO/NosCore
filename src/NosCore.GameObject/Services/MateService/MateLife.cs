@@ -42,7 +42,7 @@ public static class MateLife
             return false;
         }
 
-        mate.Hp = 0;
+        mate.Hp = 1;
         mate.RevivalHealth = revivalHealth;
         return true;
     }

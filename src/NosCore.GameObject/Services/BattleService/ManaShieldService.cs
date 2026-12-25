@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging;
@@ -26,9 +27,12 @@ public sealed class ManaShieldService(IHeldEffectService heldEffects, IGameEvent
             return damage;
         }
 
-        var percent = heldEffects.Of(target)
-            .Where(c => c.Effect() == BCardEffect.LightAndShadowInflictDamageToMp)
-            .Sum(c => BattleStatsProvider.ScaleByLevel(c, target.Level));
+        // A NosMate Trainer takes every blow on its MP, which is far larger than its HP.
+        var percent = target is MonsterComponentBundle monster && monster.World.HasComponent<TrainingDummyComponent>(monster.Entity)
+            ? 100
+            : heldEffects.Of(target)
+                .Where(c => c.Effect() == BCardEffect.LightAndShadowInflictDamageToMp)
+                .Sum(c => BattleStatsProvider.ScaleByLevel(c, target.Level));
         var absorbed = (int)Math.Min((long)damage * Math.Min(percent, 100) / 100, target.Mp);
         if (absorbed <= 0)
         {

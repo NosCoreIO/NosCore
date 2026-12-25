@@ -96,6 +96,8 @@ public interface IBuffService
     // Same as ClearAsync, but the bearer reads "Buff lifted" for each card.
     Task LiftAllAsync(IAliveEntity target);
 
+    Task LiftAsync(IAliveEntity target, short cardId);
+
     bool HasBuff(IAliveEntity target, short cardId);
 
     // Whether a buff that has not yet run out carries the effect, even if the life tick has

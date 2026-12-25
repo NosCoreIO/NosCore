@@ -63,8 +63,8 @@ namespace NosCore.GameObject.Services.MateService
         /// <summary>The map its body lies on after it fell.</summary>
         public MapInstance? Body { get; set; }
 
-        /// <summary>The body goes before the revival, by as long as its creature takes to come back in the wild.</summary>
-        public Instant? BodyLeavesAt => Body == null ? null : RevivesAt - Duration.FromMilliseconds(NpcMonster.RespawnTime * 100);
+        /// <summary>When the body goes ahead of the revival; null leaves it there until then.</summary>
+        public Instant? BodyLeavesAt { get; set; }
 
         /// <summary>The percentage of its HP the mate stands up with.</summary>
         public int RevivalHealth { get; set; } = 100;

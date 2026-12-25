@@ -26,6 +26,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.MateService;
+using NosCore.GameObject.Services.MinilandService;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -47,6 +48,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         private Mock<IPartnerSpecialistService> _specialists;
         private Mock<IMateBlessingService> _blessings;
         private Mock<IRandomProvider> _random;
+        private MinilandRegistry _minilands;
         private const short PreservationPrizeVNum = 13846;
 
         [TestInitialize]
@@ -67,6 +69,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _random = World.Freeze<Mock<IRandomProvider>>();
             _specialists = World.Freeze<Mock<IPartnerSpecialistService>>();
             _blessings = World.Freeze<Mock<IMateBlessingService>>();
+            _minilands = new MinilandRegistry();
+            World.Inject<IMinilandRegistry>(_minilands);
             World.Inject(new List<SkillDto> { new() { SkillVNum = PetSkill, SkillType = 5 } });
             World.Inject(new List<NpcMonsterSkillDto> { new() { NpcMonsterVNum = 333, SkillVNum = PetSkill } });
             _service = World.UseReal<INpcCombatCatalog, NpcCombatCatalog>()
@@ -202,6 +206,34 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public async Task ANosMateFallingInItsOwnersMinilandGetsUpByItselfForFree()
+        {
+            await new Spec("A NosMate that falls in its owner's Miniland gets up two seconds later with half its health, and no seed is used")
+                .Given(TheOwnerHas_Seeds, (short)5)
+                .And(TheOwnerStandsInTheirMiniland)
+                .AndAsync(TheNosMateDies)
+                .Then(TheNosMatesBodyLiesOnTheMap)
+                .WhenAsync(TheMapTicksAfter_Seconds, 3)
+                .Then(TheNosMateIsBackWithHalfItsHealth)
+                .And(TheOwnerHas_SeedsLeft, 5)
+                .And(TheOwnerIsToldNothingInTheMiddleOfTheScreen)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANosMateLivingInTheMinilandIsBackOnItsSpotAfterAFall()
+        {
+            await new Spec("A NosMate that is not in the team and falls in the Miniland is back on its spot with half its health")
+                .Given(TheNosMateLivesInTheMinilandAt_, (short)3, (short)4)
+                .And(TheOwnerStandsInTheirMiniland)
+                .WhenAsync(TheNosMateDies)
+                .Then(TheNosMateIsBackWithHalfItsHealth)
+                .And(TheNosMateStandsAt_, (short)3, (short)4)
+                .And(TheNosMateIsNoLongerInTheTeam)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ANosMateSentHomeLosesItsTransformation()
         {
             await new Spec("A NosMate that goes home because nothing revives it is turned back from its specialist")
@@ -230,6 +262,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .Then(TheNosMateLeftTheMap)
                 .And(TheOwnerHas_SeedsLeft, 4)
                 .And(TheOwnerWasTold_, Game18NConstString.NosMateDeadNoMorePowerSeed)
+                .And(TheNosMateHasHalfItsHealthLeft)
                 .And(TheNosMateIsNoLongerInTheTeam)
                 .ExecuteAsync();
         }
@@ -453,6 +486,21 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
         private void TheOwnerWasBlessedAgain() =>
             _blessings.Verify(s => s.BlessAsync(It.IsAny<PlayerComponentBundle>()), Times.Once);
+
+        private void TheOwnerStandsInTheirMiniland() =>
+            _minilands.Register(_session.Character.CharacterId,
+                new Miniland { OwnerId = _session.Character.CharacterId, MapInstanceId = _session.Character.MapInstance.MapInstanceId });
+
+        private void TheNosMateLivesInTheMinilandAt_(short x, short y)
+        {
+            _pet.TryGoHome();
+            (_pet.MapX, _pet.MapY) = (x, y);
+        }
+
+        private void TheNosMateStandsAt_(short x, short y) =>
+            Assert.AreEqual((x, y), (_pet.Entity.NotNull().PositionX, _pet.Entity.NotNull().PositionY));
+
+        private void TheNosMateHasHalfItsHealthLeft() => Assert.AreEqual(_pet.MaxHp / 2, _pet.Hp);
 
         private void TheNosMateIsStillInTheTeam() => Assert.IsTrue(_pet.IsTeamMember);
 

@@ -121,7 +121,8 @@ namespace NosCore.GameObject.Services.MateService
             // A pet never rates below its kind's original rating, which also covers rows saved before ratings were kept.
             mate.StarRating = Math.Max(mate.StarRating, npcMonster.BaseStarRating);
             mateStatsService.ApplyLevel(mate);
-            mate.Hp = mate.Hp <= 0 ? mate.MaxHp : Math.Min(mate.Hp, mate.MaxHp);
+            // One that was down when its owner left stands again, with next to nothing.
+            mate.Hp = Math.Max(1, Math.Min(mate.Hp, mate.MaxHp));
             mate.Mp = Math.Min(mate.Mp, mate.MaxMp);
             return mate;
         }
@@ -189,9 +190,7 @@ namespace NosCore.GameObject.Services.MateService
             IEnumerable<Mate> mates, InventoryService.Inventory inventory,
             IPartnerSkillCatalog partnerSkills)
         {
-            return mates.Select(mate => mate.MateType == MateType.Pet
-                ? (NosCore.Packets.Interfaces.IPacket)mate.GenerateScp()
-                : mate.GenerateScn(inventory, partnerSkills));
+            return mates.Select(mate => mate.GenerateSheet(inventory, partnerSkills));
         }
     }
 }

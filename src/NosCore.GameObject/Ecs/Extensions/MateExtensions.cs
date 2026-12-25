@@ -482,6 +482,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             }
 
             mate.Body = null;
+            mate.BodyLeavesAt = null;
             await mapInstance.SendPacketAsync(new OutPacket { VisualType = VisualType.Npc, VisualId = mate.MateTransportId });
         }
 
