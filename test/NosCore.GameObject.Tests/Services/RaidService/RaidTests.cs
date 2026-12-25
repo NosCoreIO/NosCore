@@ -136,7 +136,13 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 run.Summon(_room, Spawns);
             }
 
-            public override void OnRoomCleared(IInstanceRun run, int room) => run.Succeed();
+            public override void OnMonsterKilled(IInstanceRun run, int room, short vNum)
+            {
+                if (vNum == Boss)
+                {
+                    run.Succeed();
+                }
+            }
 
             public override void OnButtonUsed(IInstanceRun run, int room, int button) => LeverAnswers++;
 
@@ -1686,6 +1692,17 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task AWinHeldBackIsNotLostWithTheLastLives()
+        {
+            await new Spec("Once the boss has fallen the raid is won, even if the team runs out of lives before the banner")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(TheBossHasJustDiedAsync)
+                .AndAsync(TheTeamRunsOutOfLivesAsync)
+                .Then(TheRaidEnded_, EndStateType.Success)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task PullingACountedLeverAnnouncesTheNextGoal()
         {
             await new Spec("Pulling a lever the raid counts tells every member there is a new goal, and nothing about the lever itself")
@@ -2210,6 +2227,8 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             await TheBossHasJustDiedAsync();
             await TheBossCountsAsDeadAsync();
         }
+
+        private Task TheTeamRunsOutOfLivesAsync() => Run.RunOutOfLivesAsync();
 
         private Task TheBossHasJustDiedAsync() => Run.MonsterKilledAsync(Run.Rooms.Values.First(), Boss);
 

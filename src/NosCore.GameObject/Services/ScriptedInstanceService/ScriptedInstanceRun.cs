@@ -83,6 +83,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly ConcurrentDictionary<long, byte> _chestsOpened = new();
         private readonly ConcurrentDictionary<(Guid Room, long MonsterId), MonsterDamage> _damage = new();
         private MonsterDamage? _dying;
+        private bool _isHandlingFall;
+        private bool _isWinAwaited;
         private readonly Dictionary<int, long> _newestArrival = [];
         private readonly List<(MapInstance Room, int NpcId)> _escorts = [];
         private readonly ConcurrentDictionary<(Guid Room, long NpcId), byte> _livingNpcs = new();
@@ -262,6 +264,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
                 // Kept until the room's clear is handled too, so a success the clear asks for still ranks this kill.
                 _dying = damage;
+                _isHandlingFall = true;
                 try
                 {
                     await CallScriptAsync(run => _script.OnMonsterKilled(run, room.Value, vNum));
@@ -302,6 +305,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 }
                 finally
                 {
+                    _isHandlingFall = false;
                     _dying = null;
                 }
             });
@@ -372,28 +376,35 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             if (_clearsAwaited.Add(room))
             {
-                var lastFall = _dying;
-                Later(Duration.FromTimeSpan(_host.ClearDelay), async () =>
+                AfterClearDelay(async () =>
                 {
                     _clearsAwaited.Remove(room);
-                    if (!isStillClear())
-                    {
-                        return;
-                    }
-
-                    _dying = lastFall;
-                    try
+                    if (isStillClear())
                     {
                         await RoomClearedAsync(room, isOnClock);
-                    }
-                    finally
-                    {
-                        _dying = null;
                     }
                 });
             }
 
             return Task.CompletedTask;
+        }
+
+        // The kill stays the winning one while its consequences are held back.
+        private void AfterClearDelay(Func<Task> work)
+        {
+            var lastFall = _dying;
+            Later(Duration.FromTimeSpan(_host.ClearDelay), async () =>
+            {
+                _dying = lastFall;
+                try
+                {
+                    await work();
+                }
+                finally
+                {
+                    _dying = null;
+                }
+            });
         }
 
         private async Task RoomClearedAsync(int room, bool isOnClock)
@@ -902,12 +913,26 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         }
 
         // A run whose protected NPC has fallen is lost, even while its failure waits to be shown.
+        // A win on a monster's fall is held back like a room's clear.
         public void Succeed()
         {
-            if (!_protectedNpcFell)
+            if (_protectedNpcFell || _isWinAwaited)
+            {
+                return;
+            }
+
+            if (!_isHandlingFall || _host.ClearDelay == TimeSpan.Zero)
             {
                 End(EndStateType.Success);
+                return;
             }
+
+            _isWinAwaited = true;
+            AfterClearDelay(() =>
+            {
+                End(EndStateType.Success);
+                return Task.CompletedTask;
+            });
         }
 
         // Each player opens the reward chest of a successful run once.
@@ -925,11 +950,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return Task.CompletedTask;
         });
 
+        // Neither the clock nor a last life lost takes away a win that is only held back.
         private void End(EndStateType state)
         {
             if (_life.TryFire(RunTrigger.End))
             {
-                Settle(state);
+                Settle(_isWinAwaited ? EndStateType.Success : state);
             }
         }
 
