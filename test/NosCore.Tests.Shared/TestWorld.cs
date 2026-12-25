@@ -698,7 +698,7 @@ namespace NosCore.Tests.Shared
         }
 
         public async Task<ClientSession> CreateSessionAsync(List<IPacketHandler>? packetHandlers = null,
-            List<ISessionDisconnectHandler>? disconnectHandlers = null, PacketLimiter? packetLimiter = null)
+            List<ISessionDisconnectHandler>? disconnectHandlers = null, PacketLimiter? packetLimiter = null, bool isLoadingIn = false)
         {
             var id = ++_lastId;
             var account = await AccountDao.TryInsertOrUpdateAsync(new AccountDto
@@ -730,11 +730,11 @@ namespace NosCore.Tests.Shared
             };
             await CharacterDao.TryInsertOrUpdateAsync(characterDto).OrThrowAsync();
             session.InitializeAccount(account);
-            EnterTheWorld(session, account, characterDto);
+            EnterTheWorld(session, account, characterDto, isLoadingIn);
             return session;
         }
 
-        private void EnterTheWorld(ClientSession session, AccountDto account, CharacterDto characterDto)
+        private void EnterTheWorld(ClientSession session, AccountDto account, CharacterDto characterDto, bool isLoadingIn)
         {
             var mapInstance = GetBaseMap(TestMapId);
             var ecs = mapInstance.EcsWorld;
@@ -781,6 +781,10 @@ namespace NosCore.Tests.Shared
             group.JoinGroup(session.Character);
             session.Character.IsChangingMapInstance = false;
             session.Account = account;
+            if (!isLoadingIn)
+            {
+                session.Life.TryFire(SessionTrigger.StartGame);
+            }
         }
 
         // The player of that session comes back on a new connection, which has not signed in yet.
@@ -799,14 +803,14 @@ namespace NosCore.Tests.Shared
         }
 
         // The player loses that connection and is back in the world on a new one.
-        public async Task<ClientSession> LogBackInAsync(ClientSession session)
+        public async Task<ClientSession> LogBackInAsync(ClientSession session, bool isLoadingIn = false)
         {
             var player = session.Character;
             var characterDto = await CharacterDao.FirstOrDefaultAsync(c => c.CharacterId == player.CharacterId).OrThrowAsync();
             var account = session.Account;
             player.World.DestroyEntity(player.Entity);
             var again = SignInAgain(session);
-            EnterTheWorld(again, account, characterDto);
+            EnterTheWorld(again, account, characterDto, isLoadingIn);
             return again;
         }
 

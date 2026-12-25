@@ -238,7 +238,9 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
         }
 
         [TestMethod]
-        public async Task APlayerBackFromADisconnectionBeforeTheSignUpClosesStillTakesPart()
+        [DataRow(false, 1, DisplayName = "back in the game: goes in")]
+        [DataRow(true, 0, DisplayName = "still loading in: stays out")]
+        public async Task APlayerBackFromADisconnectionTakesPartOnceTheyAreInTheGame(bool isLoadingIn, int timesTaken)
         {
             var service = World.Create<InstantCombat>();
             Assert.IsTrue(service.TryStart(false));
@@ -247,7 +249,7 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
             var characterId = _fighter.Character.CharacterId;
 
             World.SessionRegistry.Unregister(_fighter.ConnectedChannel.Id);
-            var back = await World.CreateSessionAsync();
+            var back = await World.CreateSessionAsync(isLoadingIn: isLoadingIn);
             back.Character.CharacterId = characterId;
             back.Character.Level = 10;
             for (var i = 0; i < 200 && service.IsRunning; i++)
@@ -256,7 +258,7 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
                 await Task.Delay(10);
             }
 
-            _mapChange.Verify(s => s.ChangeMapInstanceAsync(back, _map.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()), Times.Once);
+            _mapChange.Verify(s => s.ChangeMapInstanceAsync(back, _map.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()), Times.Exactly(timesTaken));
         }
 
         [TestMethod]

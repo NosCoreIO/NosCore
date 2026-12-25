@@ -73,7 +73,7 @@ namespace NosCore.GameObject.Tests.Networking
 
             World = await TestWorld.CreateAsync();
             Handled.Clear();
-            Session = await World.CreateSessionAsync(Handlers());
+            Session = await World.CreateSessionAsync(Handlers(), isLoadingIn: true);
             Session.KeepAlive.LastIdentity = 1;
         }
 

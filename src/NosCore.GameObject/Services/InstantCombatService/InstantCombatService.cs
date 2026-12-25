@@ -194,7 +194,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
                 await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.AsgobasInstantCombat });
             }
 
-            var joining = signedUp.Where(s => s.Character.IsAlive
+            var joining = signedUp.Where(s => s.IsInGame && s.Character.IsAlive
                 && s.Character.MapInstance?.Kind.IsOpenWorld == true);
             return GroupIntoRooms(joining, _brackets).ToList();
         }

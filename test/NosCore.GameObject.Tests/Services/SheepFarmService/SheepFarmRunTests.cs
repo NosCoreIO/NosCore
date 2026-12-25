@@ -185,6 +185,20 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         }
 
         [TestMethod]
+        public async Task APlayerStillLoadingInWhenTheSignUpClosesIsLeftOut()
+        {
+            await new Spec("A player who signed up and is still loading in on a new connection when the sign-up closes stays where they are")
+                .GivenAsync(TheSignUpOpensAsync)
+                .AndAsync(_SignsUpAsync, _hunter)
+                .AndAsync(_SignsUpAsync, _other)
+                .AndAsync(TheHunterIsLoadingBackInAsync)
+                .WhenAsync(TheSignUpClosesAsync)
+                .Then(TheHunterShouldBeOutsideTheFarm)
+                .And(_ShouldBeAHunter, _other)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task EveryoneWhoSignedUpGoesInAsASheep()
         {
             await new Spec("The players who signed up lose their buffs, take the raid's look and are moved to the farm with an empty ranking")
@@ -475,6 +489,11 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         }
 
         private async Task TheHunterLogsBackInAsync() => _hunter = At(await World.LogBackInAsync(_hunter), 10, 10);
+
+        private async Task TheHunterIsLoadingBackInAsync() =>
+            _hunter = At(await World.LogBackInAsync(_hunter, isLoadingIn: true), 10, 10);
+
+        private void TheHunterShouldBeOutsideTheFarm() => Assert.AreSame(_map, _hunter.Character.MapInstance);
 
         private void TheHunterShouldBeOnTheNewConnectionInTheFarm() => _ShouldBeAHunter(_hunter);
 
