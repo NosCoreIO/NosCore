@@ -221,6 +221,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void AnElementalShieldWeakensAPlayersHitButNotItsBearersOwn()
+        {
+            var fire = Attacker with { IsPlayer = true, Element = 1, ElementRate = 50 };
+            var shield = StatsWith(0, Card(BCardEffect.AllElementalDamageReducedChance, 100, 50)).ElementalDamageTaken;
+            var physical = Hit(fire with { Element = 0 }, Monster);
+            var elemental = Hit(fire, Monster, element: 1) - physical;
+
+            Assert.IsGreaterThan(0, elemental);
+            Assert.AreEqual(physical + elemental / 2, Hit(fire, Monster with { ElementalDamageTaken = shield }, element: 1));
+            Assert.AreEqual(physical + elemental, Hit(fire with { ElementalDamageTaken = shield }, Monster, element: 1));
+        }
+
+        [TestMethod]
         public void AHigherLevelMonsterChanceNeedsAMonsterAtLeastTheAttackersLevel()
         {
             var bold = Attacker with { Level = 5, ChanceDamage = [new ChanceDamage(100, 30, ChanceDamageScope.MonsterOfSameOrHigherLevel)] };

@@ -63,10 +63,10 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | 13 | DefenceTakenOff | Takes the defence off the damage. |  |
 | 14 | Distance | A ranged hit at close range keeps 70%, then the percentage per cell of distance applies. | NoCloseRangePenalty, TargetDistance, DamagePerCellPercent |
 | 15 | ElementShare | Works out the elemental share from the attack, so the target's defence and level never cut it. | Element, ElementRate, ElementRateSp, FireResistance, WaterResistance, LightResistance, DarkResistance, EnemyFireResistance, EnemyWaterResistance, EnemyLightResistance, EnemyDarkResistance, IsPlayer, IsTransformed, ElementPercent, ElementalAttack, ElementNullified, IsMonster, skill.Element |
-| 16 | ElementTakenPercent | Changes the elemental share by the target's percentages of elemental damage taken whose chance rolls, in one sum. | ElementalDamageTaken |
-| 17 | CriticalBonus | Adds the critical bonus. The elemental share is not part of it. |  |
-| 18 | PhysicalDamageTaken | Changes the physical part of the hit by the target's percentage of damage taken. The critical bonus, the levels and the elemental share are not part of it. | PhysicalDamageTakenPercent |
-| 19 | WeakestBlowUnderElement | A blow whose own damage is under 5 does 1 to 5 before its elemental share is added. |  |
+| 16 | CriticalBonus | Adds the critical bonus. The elemental share is not part of it. |  |
+| 17 | PhysicalDamageTaken | Changes the physical part of the hit by the target's percentage of damage taken. The critical bonus, the levels and the elemental share are not part of it. | PhysicalDamageTakenPercent |
+| 18 | WeakestBlowUnderElement | A blow whose own damage is under 5 does 1 to 5 before its elemental share is added. |  |
+| 19 | ElementTakenPercent | Changes the elemental share by the target's percentages of elemental damage taken whose chance rolls, in one sum. | ElementalDamageTaken |
 | 20 | ElementAdded | Adds the elemental share to whatever is left of the damage. |  |
 | 21 | DamageDealtPercent | Adds every percentage that always applies, in one sum: all hits, bosses, monsters, Sealed Vessels, races and targets low on HP. | Race, RaceType, IsMapBoss, RaceDamage, MapBossDamagePercent, IsSealedVesselMonster, SealedVesselDamagePercent, IsMonster, MonsterDamagePercent, DamageDealtPercent, MonsterDamageTakenReducedPercent, HpPercent, LowHpTargetDamage |
 | 22 | DamageDealtChances | Adds the attacker's percentages whose chance rolls, in one sum. | Level, ChanceDamage, IsMonster |
