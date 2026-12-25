@@ -15,6 +15,9 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.Data.Enumerations.Character;
+using NodaTime;
 using NosCore.GameObject.Map;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MinilandService;
@@ -127,6 +130,65 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 .WhenAsync(CreatingCharacterWithExistingName)
                 .ThenAsync(OnlyOneCharacterWithNameShouldExistAsync)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASlotFreedLessThanSevenDaysAgoRefusesANewCharacter()
+        {
+            await new Spec("A slot freed less than seven days ago refuses a new character")
+                .GivenAsync(ACharacterOfTheSlotWasDeletedHoursAgoAsync, 24)
+                .WhenAsync(CreatingCharacter)
+                .ThenAsync(CharacterShouldNotExist)
+                .And(TheHoursLeftAreTold_, 144)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASlotCanBeUsedAgainAfterSevenDays()
+        {
+            await new Spec("A slot can be used again after seven days")
+                .GivenAsync(ACharacterOfTheSlotWasDeletedHoursAgoAsync, 168)
+                .WhenAsync(CreatingCharacter)
+                .ThenAsync(CharacterShouldExist)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACharacterDeletedBeforeTheDateWasKeptDoesNotCloseItsSlot()
+        {
+            await new Spec("A character deleted before the date was kept does not close its slot")
+                .GivenAsync(ACharacterOfTheSlotWasDeletedAtAnUnknownTime)
+                .WhenAsync(CreatingCharacter)
+                .ThenAsync(CharacterShouldExist)
+                .ExecuteAsync();
+        }
+
+        private Task ACharacterOfTheSlotWasDeletedHoursAgoAsync(int hours) =>
+            ACharacterOfTheSlotWasDeletedAsync(World.Clock.GetCurrentInstant() - Duration.FromHours(hours));
+
+        private Task ACharacterOfTheSlotWasDeletedAtAnUnknownTime() => ACharacterOfTheSlotWasDeletedAsync(null);
+
+        private async Task ACharacterOfTheSlotWasDeletedAsync(Instant? deletedAt)
+        {
+            var accountId = Session.Account.AccountId;
+            var other = await World.CharacterDao.FirstOrDefaultAsync(s => s.AccountId == accountId)
+                ?? throw new InvalidOperationException();
+            await World.CharacterDao.TryInsertOrUpdateAsync(new CharacterDto
+            {
+                Name = "Deleted",
+                AccountId = accountId,
+                ServerId = other.ServerId,
+                MapId = other.MapId,
+                Slot = 0,
+                State = CharacterState.Inactive,
+                DeletedAt = deletedAt
+            }).OrThrowAsync();
+        }
+
+        private void TheHoursLeftAreTold_(int hours)
+        {
+            PacketAssert.AreEqual(I18NPackets.Infoi(Game18NConstString.CharacterSlotLockedAfterDeletion, 4, hours),
+                Session.LastPackets.OfType<InfoiPacket>().Single());
         }
 
         [TestMethod]
