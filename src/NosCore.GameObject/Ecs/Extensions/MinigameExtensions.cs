@@ -33,10 +33,12 @@ public static class MinigameExtensions
         return player.MinigameRewardLevel;
     }
 
+    public static bool CanClaimMinigameReward(this PlayerComponentBundle player, Guid minilandObjectId, int tier) =>
+        player.MinigameObjectId == minilandObjectId && player.MinigameRewardLevel is { } level && tier >= 0 && tier <= level;
+
     public static bool TryClaimMinigameReward(this PlayerComponentBundle player, Guid minilandObjectId, int tier)
     {
-        if (player.MinigameObjectId != minilandObjectId || player.MinigameRewardLevel is not { } level
-            || tier < 0 || tier > level)
+        if (!player.CanClaimMinigameReward(minilandObjectId, tier))
         {
             return false;
         }

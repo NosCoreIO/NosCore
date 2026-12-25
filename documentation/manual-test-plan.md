@@ -9570,6 +9570,10 @@ Give yourself the quest through its script, or by walking the quest line that le
 - [ ] A chosen reward appears in its inventory slot at once, with the "received" chat line, without
       relogging. With that pocket full, the reward arrives in the parcel box instead. Items from
       an opened box batch behave the same way
+- [ ] With the bag and the parcel box both full (20 parcels), opening a box batch and choosing a reward
+      each say once that there is no space: the box count stays, no points or durability are taken, and both
+      work after making room
+- [ ] With 255 boxes of one level, the most an object keeps, its window says "Yield extraction is required"
 
 ## Miniland points
 

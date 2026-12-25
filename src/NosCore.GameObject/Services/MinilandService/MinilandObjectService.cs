@@ -103,7 +103,6 @@ namespace NosCore.GameObject.Services.MinilandService
             if (!instance.Item.IsWarehouse)
             {
                 var maximums = minigameRewards.GetMaximumScores(instance.Item.MinigameType ?? MinigameType.Quarry);
-                var full = false;
                 await session.SendPacketAsync(new MloInfoPacket
                 {
                     IsOwner = miniland.MapInstanceId == session.Character.MapInstanceId,
@@ -111,7 +110,7 @@ namespace NosCore.GameObject.Services.MinilandService
                     Slot = (byte)slot,
                     MinilandPoints = miniland.MinilandPoint,
                     LawDurability = instance.DurabilityPoint < 1000,
-                    IsFull = full,
+                    IsFull = minilandObject.HasFullBox,
                     MinigamePoints = maximums.Select((max, level) => new MloInfoPacketSubPacket
                     {
                         MinimumPoints = level == 0 ? 0 : maximums[level - 1] + 1,
