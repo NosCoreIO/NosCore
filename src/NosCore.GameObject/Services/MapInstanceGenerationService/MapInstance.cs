@@ -23,6 +23,7 @@ using NosCore.GameObject.Services.MinilandService;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Networking;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Concurrent;
@@ -44,6 +45,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         private readonly Lock _sleepLock = new();
         private bool _isSleeping;
         private bool _isSleepingRequest;
+        private Instant _lastUnregister;
         private ConcurrentDictionary<int, MonsterComponentBundle> _monsters;
 
         private ConcurrentDictionary<int, NpcComponentBundle> _npcs;
@@ -83,7 +85,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             _mapItemSystem = new MapItemSystem();
             _isSleeping = true;
             _clock = clock;
-            LastUnregister = _clock.GetCurrentInstant().Plus(Duration.FromMinutes(-1));
+            _lastUnregister = _clock.GetCurrentInstant().Plus(Duration.FromMinutes(-1));
             Sessions = sessionGroupFactory.Create();
             _logger = logger;
             _logLanguage = logLanguage;
@@ -93,8 +95,6 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             Time = time ?? TimeProvider.System;
             _life = new MapLifeLoop(this, ticks ?? MapTickSchedule.None, clock, logger, logLanguage);
         }
-
-        public Instant LastUnregister { get; set; }
 
         public Task StartLifeAsync() => _life.StartAsync();
 
@@ -138,7 +138,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                         return false;
                     }
 
-                    if (!_isSleepingRequest || _isSleeping || (LastUnregister.Plus(Duration.FromSeconds(30)) >= _clock.GetCurrentInstant()))
+                    if (!_isSleepingRequest || _isSleeping || (_lastUnregister.Plus(Duration.FromSeconds(30)) >= _clock.GetCurrentInstant()))
                     {
                         return _isSleeping;
                     }
@@ -235,6 +235,23 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         private int _lastNpcId;
 
         public ISessionGroup Sessions { get; set; }
+
+        // Whichever way a player leaves, by another map or by logging out, an emptied map falls asleep after a while.
+        public bool RemoveSession(IChannel channel)
+        {
+            if (!Sessions.Remove(channel))
+            {
+                return false;
+            }
+
+            _lastUnregister = _clock.GetCurrentInstant();
+            if (Sessions.Count == 0)
+            {
+                IsSleeping = true;
+            }
+
+            return true;
+        }
 
         public ConcurrentQueue<IPacket> LastPackets { get; }
 

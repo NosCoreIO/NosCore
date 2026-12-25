@@ -9,9 +9,11 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
+using NosCore.Networking.SessionGroup;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -45,6 +47,20 @@ namespace NosCore.GameObject.Tests.Networking
             Assert.IsTrue(map.LastPackets.OfType<OutPacket>()
                 .Any(s => s.VisualType == VisualType.Npc && s.VisualId == pet.MateTransportId));
             Assert.IsNull(pet.Entity);
+        }
+
+        [TestMethod]
+        public async Task TheMapFallsAsleepAfterItsLastPlayerLogsOut()
+        {
+            var map = _session.Character.MapInstance;
+            map.Sessions = Mock.Of<ISessionGroup>(s => s.Remove(_session.ConnectedChannel));
+            map.IsSleeping = false;
+
+            await World.Create<MapDisconnectHandler>().HandleDisconnectAsync(_session);
+
+            Assert.IsFalse(map.IsSleeping);
+            World.Clock.AdvanceSeconds(31);
+            Assert.IsTrue(map.IsSleeping);
         }
 
         [TestMethod]

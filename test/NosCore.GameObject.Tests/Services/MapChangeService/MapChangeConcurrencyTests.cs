@@ -22,6 +22,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.MiniMap;
@@ -236,10 +237,10 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
             var sessions = new Mock<ISessionGroup>();
             map.Sessions = sessions.Object;
 
-            // The last player leaves and asks for sleep while somebody else arrives.
+            // The last player leaves while somebody else arrives.
             map.IsSleeping = false;
-            map.LastUnregister = clock.GetCurrentInstant();
-            map.IsSleeping = true;
+            sessions.Setup(s => s.Remove(It.IsAny<IChannel>())).Returns(true);
+            map.RemoveSession(Mock.Of<IChannel>());
             sessions.Setup(s => s.Count).Returns(1);
             clock.Advance(Duration.FromMinutes(1));
 
