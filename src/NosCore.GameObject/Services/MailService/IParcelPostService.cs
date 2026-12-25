@@ -28,6 +28,10 @@ namespace NosCore.GameObject.Services.MailService
         // stored, or shown by the master server, is held for a retry.
         Task SendAsync(PlayerComponentBundle player, IItemInstance item, short amount);
 
+        // For an item a stored row still owes the player: settle marks that row, in the transaction that stores the parcel.
+        // False when neither was stored, so the row can be tried again. The player itself is not saved.
+        Task<bool> TrySendAsync(PlayerComponentBundle player, IItemInstance item, string sender, Func<Task<bool>> settle);
+
         Task RetryAsync();
     }
 }

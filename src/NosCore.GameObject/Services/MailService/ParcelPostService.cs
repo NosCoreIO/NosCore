@@ -47,7 +47,7 @@ namespace NosCore.GameObject.Services.MailService
             + _held.Values.Count(h => h.CharacterId == characterId && h.StoredMailId == null);
 
         // The parcel carries a stored copy of the item itself, so its options and what it holds come back with it.
-        public async Task SendAsync(PlayerComponentBundle player, IItemInstance item, short amount)
+        private HeldParcel Pack(PlayerComponentBundle player, IItemInstance item, short amount, string sender)
         {
             var parcel = (IItemInstance)item.Clone();
             parcel.Id = Guid.NewGuid();
@@ -57,8 +57,26 @@ namespace NosCore.GameObject.Services.MailService
                 wearable.EquipmentOptions = (item as IItemWithOptions)?.EquipmentOptions?.Select(o => o.CopyFor(parcel.Id)).ToList();
             }
 
-            var held = new HeldParcel(player.CharacterId, parcel, item.Id, GiftHelper.GenerateMailRequest(clock, player,
-                player.CharacterId, parcel, null, null, null, null, MailSenders.Game, null, null).Mail);
+            return new HeldParcel(player.CharacterId, parcel, item.Id, GiftHelper.GenerateMailRequest(clock, player,
+                player.CharacterId, parcel, null, null, null, null, sender, null, null).Mail);
+        }
+
+        public async Task<bool> TrySendAsync(PlayerComponentBundle player, IItemInstance item, string sender, Func<Task<bool>> settle)
+        {
+            var held = await StoreAsync(Pack(player, item, item.Amount, sender),
+                store => InATransactionAsync(async () => await store() && await settle()));
+            if (held.StoredMailId is not { } mailId)
+            {
+                return false;
+            }
+
+            await ShowAsync(held, mailId);
+            return true;
+        }
+
+        public async Task SendAsync(PlayerComponentBundle player, IItemInstance item, short amount)
+        {
+            var held = Pack(player, item, amount, MailSenders.Game);
             var session = sessionRegistry.GetSessionByCharacterId(player.CharacterId);
             Exception? failure = null;
             try
@@ -76,6 +94,7 @@ namespace NosCore.GameObject.Services.MailService
                 return;
             }
 
+            var parcel = held.Parcel;
             _held[parcel.Id] = held;
             logger.LogError(failure, logLanguage[LogLanguageKey.PARCEL_NOT_STORED], parcel.ItemVNum, amount,
                 player.CharacterId, JsonSerializer.Serialize(parcel, parcel.GetType().BaseType ?? typeof(object), DetailJson),
