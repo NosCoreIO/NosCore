@@ -87,39 +87,39 @@ public class TimeSpace56 : TimeSpaceScript
                 .StartRoomClock(TimeSpan.FromSeconds(180))
                 .Say(Game18NConstString.EnemiesReinforcements)
                 .Spawn(
-                    Monster(147).At(25, 49), Monster(147).At(19, 41), Monster(147).At(47, 39),
-                    Monster(150).At(46, 58), Monster(150).At(24, 45),
-                    Monster(153).At(37, 51), Monster(153).At(10, 39))
+                    Monster(147).Anywhere().Count(3),
+                    Monster(150).Anywhere().Count(2),
+                    Monster(153).Anywhere().Count(2))
                 .After(TimeSpan.FromSeconds(30), w => w
                     .Say(Game18NConstString.EnemiesReinforcements)
                     .Spawn(
-                        Monster(147).At(57, 21), Monster(147).At(12, 42), Monster(147).At(21, 35),
-                        Monster(150).At(18, 41), Monster(150).At(43, 18),
-                        Monster(153).At(57, 29), Monster(153).At(10, 25)))
+                        Monster(147).Anywhere().Count(3),
+                        Monster(150).Anywhere().Count(2),
+                        Monster(153).Anywhere().Count(2)))
                 .After(TimeSpan.FromSeconds(60), w => w
                     .Say(Game18NConstString.EnemiesReinforcements)
                     .Spawn(
-                        Monster(147).At(20, 46), Monster(147).At(35, 33), Monster(147).At(10, 20),
-                        Monster(150).At(25, 21), Monster(150).At(17, 35),
-                        Monster(153).At(26, 52), Monster(153).At(51, 41)))
+                        Monster(147).Anywhere().Count(3),
+                        Monster(150).Anywhere().Count(2),
+                        Monster(153).Anywhere().Count(2)))
                 .After(TimeSpan.FromSeconds(90), w => w
                     .Say(Game18NConstString.EnemiesReinforcements)
                     .Spawn(
-                        Monster(147).At(54, 18), Monster(147).At(41, 27), Monster(147).At(33, 39),
-                        Monster(150).At(48, 54), Monster(150).At(51, 56),
-                        Monster(153).At(12, 49), Monster(153).At(44, 16)))
+                        Monster(147).Anywhere().Count(3),
+                        Monster(150).Anywhere().Count(2),
+                        Monster(153).Anywhere().Count(2)))
                 .After(TimeSpan.FromSeconds(120), w => w
                     .Say(Game18NConstString.EnemiesReinforcements)
                     .Spawn(
-                        Monster(147).At(47, 14), Monster(147).At(11, 24), Monster(147).At(33, 27),
-                        Monster(150).At(44, 28), Monster(150).At(17, 58),
-                        Monster(153).At(10, 58), Monster(153).At(35, 55)))
+                        Monster(147).Anywhere().Count(3),
+                        Monster(150).Anywhere().Count(2),
+                        Monster(153).Anywhere().Count(2)))
                 .After(TimeSpan.FromSeconds(150), w => w
                     .Say(Game18NConstString.EnemiesReinforcements)
                     .Spawn(
-                        Monster(147).At(48, 21), Monster(147).At(33, 15), Monster(147).At(27, 32),
-                        Monster(150).At(39, 50), Monster(150).At(27, 12),
-                        Monster(153).At(24, 21), Monster(153).At(55, 55))))
+                        Monster(147).Anywhere().Count(3),
+                        Monster(150).Anywhere().Count(2),
+                        Monster(153).Anywhere().Count(2))))
             .OnClockOut(r => r
                 .Unlock(siegeToThirdPatrol, siegeToFourthPatrol)
                 .Dialog(6284));

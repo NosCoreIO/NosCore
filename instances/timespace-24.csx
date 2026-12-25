@@ -43,69 +43,50 @@ public class TimeSpace24 : TimeSpaceScript
                     Monster(20).At(34, 19))
                 .Objective(LanguageKey.TIMESPACE_GOAL_FLEE_AFTER_FOUR_MINUTES)
                 .StartRoomClock(TimeSpan.FromSeconds(240))
-                .Spawn(
-                    Monster(110).At(47, 22),
-                    Monster(110).At(10, 23),
-                    Monster(112).At(31, 17),
-                    Monster(112).At(13, 29))
+                .Spawn(Monster(110).Anywhere().Count(2), Monster(112).Anywhere().Count(2))
                 .SayToRoom(Game18NConstString.EnemiesReinforcements)
                 .After(TimeSpan.FromSeconds(30), r => r
-                    .Spawn(
-                        Monster(110).At(41, 40),
-                        Monster(110).At(46, 20),
-                        Monster(112).At(55, 21),
-                        Monster(112).At(49, 12))
+                    .Spawn(Monster(110).Anywhere().Count(2), Monster(112).Anywhere().Count(2))
                     .SayToRoom(Game18NConstString.EnemiesReinforcements))
                 .After(TimeSpan.FromSeconds(60), r => r
                     .Spawn(
-                        Monster(110).At(17, 57),
-                        Monster(110).At(19, 51),
-                        Monster(112).At(38, 30),
-                        Monster(112).At(31, 59),
+                        Monster(110).Anywhere().Count(2),
+                        Monster(112).Anywhere().Count(2),
                         Monster(113).At(47, 33))
                     .SayToRoom(Game18NConstString.EnemiesReinforcements))
                 .After(TimeSpan.FromSeconds(90), r => r
                     .Spawn(
-                        Monster(110).At(24, 29),
-                        Monster(110).At(45, 54),
-                        Monster(112).At(48, 42),
-                        Monster(112).At(22, 59),
+                        Monster(110).Anywhere().Count(2),
+                        Monster(112).Anywhere().Count(2),
                         Monster(113).At(47, 33))
                     .SayToRoom(Game18NConstString.EnemiesReinforcements))
                 .After(TimeSpan.FromSeconds(120), r => r
                     .Spawn(
-                        Monster(110).At(27, 35),
-                        Monster(110).At(28, 17),
-                        Monster(112).At(56, 13),
-                        Monster(112).At(30, 13),
+                        Monster(110).Anywhere().Count(2),
+                        Monster(112).Anywhere().Count(2),
                         Monster(110).At(43, 19),
                         Monster(113).At(47, 33),
                         Monster(113).At(47, 46))
                     .SayToRoom(Game18NConstString.EnemiesReinforcements))
                 .After(TimeSpan.FromSeconds(150), r => r
                     .Spawn(
-                        Monster(110).At(18, 20),
-                        Monster(110).At(57, 13),
-                        Monster(112).At(39, 32),
-                        Monster(112).At(52, 16),
+                        Monster(110).Anywhere().Count(2),
+                        Monster(112).Anywhere().Count(2),
                         Monster(110).At(43, 19),
                         Monster(113).At(47, 33),
                         Monster(113).At(47, 46))
                     .SayToRoom(Game18NConstString.EnemiesReinforcements))
                 .After(TimeSpan.FromSeconds(180), r => r
                     .Spawn(
-                        Monster(110).At(51, 20),
-                        Monster(110).At(45, 43),
-                        Monster(112).At(39, 43),
-                        Monster(112).At(15, 26),
+                        Monster(110).Anywhere().Count(2),
+                        Monster(112).Anywhere().Count(2),
                         Monster(110).At(43, 19),
                         Monster(113).At(47, 33),
                         Monster(113).At(47, 46))
                     .SayToRoom(Game18NConstString.EnemiesReinforcements))
                 .After(TimeSpan.FromSeconds(210), r => r
                     .Spawn(
-                        Monster(112).At(36, 52),
-                        Monster(112).At(22, 12),
+                        Monster(112).Anywhere().Count(2),
                         Monster(110).At(43, 19),
                         Monster(113).At(47, 33),
                         Monster(113).At(47, 46))

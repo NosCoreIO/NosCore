@@ -94,41 +94,22 @@ public class TimeSpace630 : TimeSpaceScript
         holdout.OnEnter(r => r
             .StartRoomClock(TimeSpan.FromSeconds(150))
             .Say(Game18NConstString.EnemiesReinforcements)
-            .Spawn(
-            Monster(147).At(5, 15),
-            Monster(147).At(9, 9),
-            Monster(147).At(7, 17),
-            Monster(150).At(10, 9))
+            .Spawn(Monster(147).Anywhere().Count(3), Monster(150).Anywhere())
             .After(TimeSpan.FromSeconds(30), r => r
                 .Say(Game18NConstString.EnemiesReinforcements)
-                .Spawn(
-                Monster(147).At(17, 15),
-                Monster(147).At(19, 10),
-                Monster(147).At(14, 9),
-                Monster(150).At(7, 17)))
+                .Spawn(Monster(147).Anywhere().Count(3), Monster(150).Anywhere()))
             .After(TimeSpan.FromSeconds(60), r => r
                 .Say(Game18NConstString.EnemiesReinforcements)
-                .Spawn(
-                Monster(147).At(10, 7),
-                Monster(147).At(12, 17),
-                Monster(147).At(9, 11),
-                Monster(150).At(7, 5)))
+                .Spawn(Monster(147).Anywhere().Count(3), Monster(150).Anywhere()))
             .After(TimeSpan.FromSeconds(90), r => r
                 .Say(Game18NConstString.EnemiesReinforcements)
-                .Spawn(
-                Monster(147).At(13, 17),
-                Monster(147).At(18, 9),
-                Monster(147).At(18, 7),
-                Monster(150).At(15, 5)))
+                .Spawn(Monster(147).Anywhere().Count(3), Monster(150).Anywhere()))
             .After(TimeSpan.FromSeconds(120), r => r
                 .Say(Game18NConstString.EnemiesReinforcements)
                 .Spawn(
-                Monster(147).At(9, 19),
-                Monster(147).At(13, 16),
-                Monster(147).At(19, 15),
-                Monster(150).At(15, 11),
-                Monster(153).At(16, 12),
-                Monster(153).At(5, 6)))
+                Monster(147).Anywhere().Count(3),
+                Monster(150).Anywhere(),
+                Monster(153).Anywhere().Count(2)))
             .After(TimeSpan.FromSeconds(150), r => r
                 .Dismiss(147)
                 .Dismiss(150)
