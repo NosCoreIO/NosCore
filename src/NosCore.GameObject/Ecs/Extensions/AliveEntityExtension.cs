@@ -343,6 +343,9 @@ namespace NosCore.GameObject.Ecs.Extensions
             };
         }
 
+        public static BfdPacket GenerateBfd(int rangeBonus) =>
+            new() { RangeBonus = (short)rangeBonus, IsActive = rangeBonus != 0 };
+
         // Only a Fairy Booster, the one item buff that raises the fairy's element, changes how the fairy looks.
         public static bool HasFairyBooster(this PlayerComponentBundle player) =>
             player.BuffState()?.Values.Any(buff => buff.Static

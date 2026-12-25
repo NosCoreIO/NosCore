@@ -19,6 +19,8 @@ using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.InventoryService;
@@ -28,7 +30,7 @@ using NosCore.Packets.ServerPackets.Groups;
 namespace NosCore.GameObject.Services.SpecialistGaugeService;
 
 public sealed class SpecialistGaugeService(IBuffService buffService, ICardCatalog cardCatalog, INpcCombatCatalog combatCatalog,
-    IRandomProvider random, List<SpecialistGaugeDto> gauges, List<SpecialistGaugeTierDto> tiers) : ISpecialistGaugeService, ISingletonService
+    IRandomProvider random, IGameEventDispatcher gameEvents, List<SpecialistGaugeDto> gauges, List<SpecialistGaugeTierDto> tiers) : ISpecialistGaugeService, ISingletonService
 {
     private const int HiddenGauge = -1;
     private const int HighHeatingSteps = 2;
@@ -45,6 +47,7 @@ public sealed class SpecialistGaugeService(IBuffService buffService, ICardCatalo
     {
         character.GaugePoints = 0;
         character.SecondGaugePoints = 0;
+        await TellRangeAsync(character);
         await (GaugeOf(character) is { } gauge
             ? ShowAsync(character, gauge)
             : character.SendPacketAsync(new FtptPacket { Type = HiddenGauge }));
@@ -195,12 +198,18 @@ public sealed class SpecialistGaugeService(IBuffService buffService, ICardCatalo
         character.GaugePoints = Math.Clamp(before + points, 0, gauge.Maximum);
         character.SecondGaugePoints = Math.Clamp(character.SecondGaugePoints + secondPoints, 0, gauge.Maximum);
         await ShowAsync(character, gauge);
+        await TellRangeAsync(character);
         await HoldTierAsync(character, gaugeTiers);
         if (gauge.Type == SpecialistGaugeType.Fuel && character.GaugePoints == 0)
         {
             await WeakenFuelledCardsAsync(character);
         }
     }
+
+    private Task TellRangeAsync(PlayerComponentBundle character) =>
+        buffService.GetActiveBuffs(character).SelectMany(b => b.BCards).Any(b => b.Effect() == BCardEffect.HeatPointsAttackRangeByHeatPoints)
+            ? gameEvents.RaiseAsync(new AttackRangeChangedEvent(character))
+            : Task.CompletedTask;
 
     // A card that burns fuel gives way to the weaker card of its family when the fuel runs out.
     private async Task WeakenFuelledCardsAsync(PlayerComponentBundle character)

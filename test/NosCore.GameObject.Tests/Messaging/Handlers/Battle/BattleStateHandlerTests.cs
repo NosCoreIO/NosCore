@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
@@ -20,12 +21,14 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Battle;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.SpeedCalculationService;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Player;
@@ -180,6 +183,23 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             await new FairyLookHandler().Handle(new FairyLookChangedEvent(_monster));
 
             Assert.IsFalse(_map.LastPackets.OfType<PairyPacket>().Any());
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.FearSkillAttackRangedIncreased, (short)2, true)]
+        [DataRow(BCardEffect.FearSkillAttackRangedDecreased, (short)-2, true)]
+        [DataRow(BCardEffect.FearSkillTimesUsed, (short)0, false)]
+        public async Task APlayersClientIsToldHowMuchFurtherItsAttacksReach(BCardEffect effect, short cells, bool active)
+        {
+            _buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(
+            [
+                new BuffInstance(74, BuffType.Good, null, World.Clock.GetCurrentInstant(), Instant.MaxValue,
+                    [new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = 2 }]),
+            ]);
+
+            await World.Create<AttackRangeHandler>().Handle(new AttackRangeChangedEvent(Player));
+
+            PacketAssert.AreEqual(new BfdPacket { RangeBonus = cells, IsActive = active }, _session.LastPackets.OfType<BfdPacket>().Single());
         }
 
         private void WearFairy()
