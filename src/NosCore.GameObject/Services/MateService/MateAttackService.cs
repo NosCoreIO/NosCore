@@ -40,8 +40,7 @@ namespace NosCore.GameObject.Services.MateService
 
             var distance = (int)distanceCalculator.GetDistance((attacker.PositionX, attacker.PositionY),
                 (target.PositionX, target.PositionY));
-            var targetArea = target is INonPlayableEntity { NpcMonster: { } targetMonster } ? targetMonster.BasicArea : (byte)0;
-            if (!SkillReach.IsInReach(SkillReach.TargetedSkill, npcMonster.BasicRange, 0, distance, targetArea))
+            if (!SkillReach.IsInReach(SkillReach.TargetedSkill, npcMonster.BasicRange, 0, distance, SkillReach.SizeOf(target)))
             {
                 return false;
             }

@@ -33,14 +33,13 @@ public static class SkillReach
     private const int MeleeRange = 1;
 
     // A targeted or ally skill reaches its range; any other skill is centred on the caster, so the
-    // target it names has to stand inside its area. A monster's body area widens the reach,
-    // so a large monster can be hit from its edge.
-    public static bool IsInReach(byte targetType, byte range, short targetRange, int distance, byte targetArea = 0,
+    // target it names has to stand inside its area. A large monster can be hit from its edge.
+    public static bool IsInReach(byte targetType, byte range, short targetRange, int distance, byte targetSize = 0,
         int rangeBonus = 0)
     {
         return targetType is TargetedSkill or AllySkill
-            ? IsTargetInReach(range, distance, targetArea, rangeBonus)
-            : distance <= targetRange + LatencyCells + targetArea;
+            ? IsTargetInReach(range, distance, targetSize, rangeBonus)
+            : distance <= targetRange + LatencyCells + targetSize;
     }
 
     // For the cell a ground skill or a dash names.
@@ -50,16 +49,19 @@ public static class SkillReach
     }
 
     // For casts that name their targets whatever the skill's target type says, as each entity of a target list.
-    public static bool IsTargetInReach(byte range, int distance, byte targetArea = 0, int rangeBonus = 0)
+    public static bool IsTargetInReach(byte range, int distance, byte targetSize = 0, int rangeBonus = 0)
     {
-        return distance <= Reach(range, rangeBonus) + WalkingTargetCells + targetArea;
+        return distance <= Reach(range, rangeBonus) + WalkingTargetCells + targetSize;
     }
 
     // An entity a client lists for a splash has to stand within the splash around the skill's target.
-    public static bool IsInSplash(short targetRange, int distanceFromTarget, byte targetArea = 0)
+    public static bool IsInSplash(short targetRange, int distanceFromTarget, byte targetSize = 0)
     {
-        return distanceFromTarget <= targetRange + LatencyCells + targetArea;
+        return distanceFromTarget <= targetRange + LatencyCells + targetSize;
     }
+
+    // Pets, partners and NPCs are never larger than their cell, whatever their kind's data says.
+    public static byte SizeOf(IAliveEntity entity) => entity is MonsterComponentBundle monster ? monster.NpcMonster.CellSize : (byte)0;
 
     // Type 72 subtype 3 and type 119 subtype 2: cells the bearer's cards add to or take from the range of its attacks.
     public static int RangeBonus(IBuffService buffs, IAliveEntity entity) =>

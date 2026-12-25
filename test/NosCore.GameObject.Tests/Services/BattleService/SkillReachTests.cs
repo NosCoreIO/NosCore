@@ -44,9 +44,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         [DataRow(3, 6, true)]
         [DataRow(3, 7, false)]
-        public void AMonstersAreaWidensTheReach(int area, int distance, bool inReach)
+        public void AMonstersSizeWidensTheReach(int size, int distance, bool inReach)
         {
-            Assert.AreEqual(inReach, SkillReach.IsInReach(targetType: 0, range: 1, targetRange: 0, distance, (byte)area));
+            Assert.AreEqual(inReach, SkillReach.IsInReach(targetType: 0, range: 1, targetRange: 0, distance, (byte)size));
         }
 
         [TestMethod]

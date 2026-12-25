@@ -120,7 +120,7 @@ namespace NosCore.Parser.Parsers
                     reads: new[] { ("SETTING", 0, 4), ("PREATT", 0, 2) },
                     source: "SETTING[4]", description: "Monsters per wave a quest-giving monster calls up")
                 .Field(x => x.SpriteSize, "SETTING", 0, 5, "Sprite scale bonus % (negative shrinks, positive grows)")
-                .Field(x => x.CellSize, "SETTING", 0, 6, "Cells its size adds to the reach of an area skill that strikes it")
+                .Field(x => x.CellSize, "SETTING", 0, 6, "Cells its size adds to the reach of an attack on it")
                 .Field(x => x.PetInfoVal1, "PETINFO", 0, 2, "Pet stat factor 1 (collectable: harvests it gives per period; teleporter: itemVnum; mate: HP/melee factor)")
                 .Field(x => x.PetInfoVal2, "PETINFO", 0, 3, "Pet stat factor 2 (collectable: that period in seconds, from its first harvest; teleporter: amount; mate: ranged/dodge factor)")
                 .Field(x => x.PetInfoVal3, "PETINFO", 0, 4, "Pet stat factor 3 (collectable: needItem flag; teleporter: removeItem; mate: magic/MP factor)")

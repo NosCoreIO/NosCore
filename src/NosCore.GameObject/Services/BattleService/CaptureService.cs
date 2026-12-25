@@ -65,7 +65,7 @@ namespace NosCore.GameObject.Services.BattleService
             var distance = (int)distanceCalculator.GetDistance((owner.PositionX, owner.PositionY),
                 (monster.PositionX, monster.PositionY));
             if (monster.MapInstance != owner.MapInstance
-                || !SkillReach.IsInReach(skill.TargetType, skill.Range, skill.TargetRange, distance, monster.NpcMonster.BasicArea))
+                || !SkillReach.IsInReach(skill.TargetType, skill.Range, skill.TargetRange, distance, SkillReach.SizeOf(monster)))
             {
                 await owner.SendPacketAsync(Cancel(skill.CastId));
                 return false;

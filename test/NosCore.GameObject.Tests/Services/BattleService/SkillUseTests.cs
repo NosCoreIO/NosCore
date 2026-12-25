@@ -299,6 +299,39 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(3, 0, true)]
+        [DataRow(4, 0, false)]
+        [DataRow(5, 2, true)]
+        [DataRow(6, 2, false)]
+        public async Task ALargeMonsterIsStruckFromFurtherAway(int x, int size, bool struck)
+        {
+            await new Spec("A monster is struck from as many cells further away as its size, however slow its own blow")
+                .Given(CharacterIsOnMap)
+                .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)0, (short)1)
+                .And(SkillHasRange_, (byte)1)
+                .And(CharacterIsAt_WithSpeed_, (short)0, (byte)10)
+                .WhenAsync(UsingSkillOnAMonsterOfSize_WithASlowBlowAt_, size, (short)x)
+                .Then(TheMonsterShouldBeStruck_, struck)
+                .ExecuteAsync();
+        }
+
+        private async Task UsingSkillOnAMonsterOfSize_WithASlowBlowAt_(int size, short x)
+        {
+            var monster = World.GetBaseMap(1).SpawnMonster(
+                new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 100, CellSize = (byte)size, BasicArea = 90 }, x, 0, false);
+            await Skills.UseAsync(Session, new UseSkillPacket
+            {
+                CastId = 1,
+                TargetVisualType = VisualType.Monster,
+                TargetId = monster.VisualId
+            });
+        }
+
+        private void TheMonsterShouldBeStruck_(bool struck) =>
+            BattleService.Verify(s => s.Hit(It.IsAny<NosCore.GameObject.Ecs.Interfaces.IAliveEntity>(),
+                It.IsAny<NosCore.GameObject.Ecs.Interfaces.IAliveEntity>(), It.IsAny<HitArguments>()), struck ? Times.Once : Times.Never);
+
+        [TestMethod]
         public async Task ACellThatBlocksSightBetweenTheCasterAndItsTargetCancelsTheCast()
         {
             await new Spec("A sight-blocking cell on the line to a target in range gets a cancel, no Hit, and no mana spent")
