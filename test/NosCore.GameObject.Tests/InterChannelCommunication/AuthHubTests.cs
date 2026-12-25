@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             Clients.Channels[ChannelKey] = new ChannelInfo { Host = "127.0.0.1", Id = 2, ConnectedAccountLimit = Limit };
             Clients.Channels[OtherChannelKey] = new ChannelInfo { Host = "127.0.0.1", Id = 3, ConnectedAccountLimit = Limit };
             Clients.ConnectedAccounts[ChannelKey] = new ConcurrentDictionary<long, Subscriber>();
-            Hub = new AuthHub(AuthCodeService, Clients);
+            Hub = new AuthHub(AuthCodeService, Clients, Clock);
         }
 
         [TestMethod]
@@ -61,6 +61,21 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .WhenAsync(SixteenAccountsReserveChannel2AtOnce)
                 .Then(ExactlyOneRequestShouldSucceed)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACharacterWhoseMoveIsReservedIsExpectedOnTheOtherSide()
+        {
+            var character = new Character { Id = 5, Name = "Alice" };
+            Clients.ConnectedAccounts[OtherChannelKey] = new ConcurrentDictionary<long, Subscriber>
+            {
+                [1] = new Subscriber { Id = 1, Name = AccountName, ChannelId = 3, ConnectedCharacter = character }
+            };
+
+            await AccountReservesChannel2();
+
+            Assert.AreEqual(new ExpectedCharacter(character, Clock.GetCurrentInstant() + GameObject.Services.AuthService.AuthCodeService.ChannelChangeLifetime),
+                Clients.Expected[character.Id]);
         }
 
         [TestMethod]

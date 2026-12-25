@@ -6614,6 +6614,9 @@ Two characters, A and B, on the same channel, then on different channels.
       your raid team "You cannot blacklist members of your raid group."; neither is added
 - [ ] A and B are friends and B logs in: A reads "B is online" as a yellow chat line, and B shows
       as online in A's friend list
+- [ ] B is on another channel and that world server is killed: within half a minute B turns offline in A's
+      friend list and family list. The same when B's client is closed during a move between channels
+- [ ] B logs out while the master server is stopped: B turns offline in A's lists once it is started again
 
 ---
 

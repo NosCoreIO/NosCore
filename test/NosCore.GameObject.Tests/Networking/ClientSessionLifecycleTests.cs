@@ -10,10 +10,10 @@ using Moq;
 using NosCore.Core.Configuration;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Infrastructure;
-using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PresenceHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
-using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.SaveService;
 using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Movement;
@@ -112,18 +112,17 @@ namespace NosCore.GameObject.Tests.Networking
         [TestMethod]
         public async Task TheSaveDoesNotWaitForTheMasterToHearOfTheDeparture()
         {
-            World.PubSubHub.Setup(h => h.SendMessageAsync(It.IsAny<IMessage>()))
-                .Callback(() => Events.Add("announce")).ReturnsAsync(true);
+            World.Freeze<Mock<IPresenceHub>>()
+                .Setup(h => h.CharacterLeftAsync(It.IsAny<Character>(), It.IsAny<long>(), It.IsAny<Occurrence>()))
+                .Callback(() => Events.Add("announce")).Returns(Task.CompletedTask);
             World.Freeze<Mock<ISaveService>>().Setup(s => s.SaveAsync(It.IsAny<ClientSession>()))
                 .Callback(() => Events.Add("save")).ReturnsAsync(true);
             Session = await World.CreateSessionAsync(
                 new List<IPacketHandler> { PulseHandler },
                 new List<ISessionDisconnectHandler>
                 {
-                    World.Create<FamilyNotificationDisconnectHandler>(), World.Create<FriendNotificationDisconnectHandler>(),
-                    World.Create<SaveDisconnectHandler>()
+                    World.Create<PresenceDisconnectHandler>(), World.Create<SaveDisconnectHandler>()
                 });
-            Session.Character.Family = new Family { FamilyId = 42, Name = "Testers" };
 
             await Session.OnDisconnectedAsync();
 

@@ -82,6 +82,26 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ThePlayersOfADroppedChannelAreExpectedBackForAWhile()
+        {
+            var character = new Data.WebApi.Character { Id = 5, Name = "Alice" };
+            await new Spec("The players of a dropped channel are expected back for a while")
+                .Given(Channel_IsBound, Silent)
+                .And(_IsOn_, character, Silent)
+                .When(Channel_IsDropped, Silent)
+                .Then(_ShouldBeExpectedUntilTheChannelsHadTimeToReturn, character)
+                .ExecuteAsync();
+        }
+
+        private void _IsOn_(Data.WebApi.Character character, string key) =>
+            Clients.ConnectedAccounts[key][1] = new Data.WebApi.Subscriber { Id = 1, Name = "account", ConnectedCharacter = character };
+
+        private void Channel_IsDropped(string key) => Hub.RemoveChannel(key);
+
+        private void _ShouldBeExpectedUntilTheChannelsHadTimeToReturn(Data.WebApi.Character character) =>
+            Assert.AreEqual(new ExpectedCharacter(character, World.Clock.GetCurrentInstant() + ChannelHub.ReturnWindow), Clients.Expected[character.Id]);
+
         private void Channel_IsBound(string key)
         {
             _ = Hub.Bind(key, new Channel

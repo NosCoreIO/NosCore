@@ -1,0 +1,154 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Collections.Concurrent;
+using System.Linq.Expressions;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NodaTime;
+using NosCore.Dao.Interfaces;
+using NosCore.Data.Dto;
+using NosCore.Data.WebApi;
+using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PresenceHub;
+using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Services.AbsenceService;
+using NosCore.GameObject.Services.FriendService;
+using NosCore.Tests.Shared;
+using SpecLight;
+
+namespace NosCore.GameObject.Tests.Services.AbsenceService
+{
+    [TestClass]
+    public class AbsenceServiceTests
+    {
+        private const string LeftChannel = "world-left";
+        private const string OtherChannel = "world-other";
+        private const long SessionId = 7;
+        private const long FamilyId = 42;
+        private static readonly Character Traveller = new() { Id = 5, Name = "Traveller" };
+
+        private TestWorld World;
+        private MasterClientList Clients;
+        private Mock<IFriendStatusService> Friends;
+        private IAbsenceService Absences;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            Clients = new MasterClientList();
+            World.Inject(Clients);
+            Friends = new Mock<IFriendStatusService>();
+            World.Inject(Friends.Object);
+            World.Freeze<Mock<IDao<FamilyCharacterDto, long>>>()
+                .Setup(d => d.FirstOrDefaultAsync(It.IsAny<Expression<Func<FamilyCharacterDto, bool>>>()))
+                .ReturnsAsync(new FamilyCharacterDto { CharacterId = Traveller.Id, FamilyId = FamilyId });
+            Absences = World.Create<GameObject.Services.AbsenceService.AbsenceService>();
+            World.Inject(Absences);
+        }
+
+        [TestMethod]
+        public async Task SomeoneWhoNeverArrivesIsShownOffline()
+        {
+            await new Spec("Someone expected on a channel who never arrives is shown offline once")
+                .Given(TheTravellerIsExpectedWithin_Seconds, 15)
+                .And(_SecondsPass, 15)
+                .WhenAsync(TheOverdueAreAnnounced)
+                .AndAsync(TheOverdueAreAnnounced)
+                .Then(FriendsAndFamilyShouldSeeTheTravellerOffline)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SomeoneStillOnTheWayIsNotShownOffline()
+        {
+            await new Spec("Someone still on the way is not shown offline")
+                .Given(TheTravellerIsExpectedWithin_Seconds, 15)
+                .And(_SecondsPass, 14)
+                .WhenAsync(TheOverdueAreAnnounced)
+                .Then(NobodyShouldBeTold)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SomeoneWhoArrivedIsNotShownOffline()
+        {
+            await new Spec("Someone who arrived is not shown offline")
+                .Given(TheTravellerIsExpectedWithin_Seconds, 15)
+                .And(TheTravellerIsOn_AsSession_, OtherChannel, SessionId)
+                .And(_SecondsPass, 15)
+                .WhenAsync(TheOverdueAreAnnounced)
+                .Then(NobodyShouldBeTold)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SomeoneWhoLogsOutIsShownOfflineWhileTheirSessionIsStillClosing()
+        {
+            await new Spec("Someone who logs out is shown offline although their session still holds the account")
+                .Given(TheTravellerIsOn_AsSession_, LeftChannel, SessionId)
+                .WhenAsync(TheChannelReportsTheTravellerLeft)
+                .Then(FriendsAndFamilyShouldSeeTheTravellerOffline)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SomeoneWhoArrivesAndLogsOutIsShownOfflineOnce()
+        {
+            await new Spec("Someone who arrives and then logs out is shown offline once")
+                .Given(TheTravellerIsExpectedWithin_Seconds, 15)
+                .WhenAsync(TheChannelReportsTheTravellerLeft)
+                .And(_SecondsPass, 15)
+                .AndAsync(TheOverdueAreAnnounced)
+                .Then(FriendsAndFamilyShouldSeeTheTravellerOffline)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(LeftChannel, SessionId + 1)]
+        [DataRow(OtherChannel, SessionId)]
+        public async Task ALateReportOfSomeoneWhoIsBackIsIgnored(string channel, long sessionId)
+        {
+            await new Spec("A late report of someone who is back already is ignored")
+                .Given(TheTravellerIsOn_AsSession_, channel, sessionId)
+                .WhenAsync(TheChannelReportsTheTravellerLeft)
+                .Then(NobodyShouldBeTold)
+                .ExecuteAsync();
+        }
+
+        private void TheTravellerIsExpectedWithin_Seconds(int seconds) =>
+            Clients.Expect(Traveller, World.Clock.GetCurrentInstant() + Duration.FromSeconds(seconds));
+
+        private void TheTravellerIsOn_AsSession_(string channel, long sessionId) =>
+            Clients.ConnectedAccounts[channel] = new ConcurrentDictionary<long, Subscriber>
+            {
+                [sessionId] = new Subscriber { Id = sessionId, ConnectedCharacter = Traveller }
+            };
+
+        private void _SecondsPass(int seconds) => World.Clock.AdvanceSeconds(seconds);
+
+        private Task TheOverdueAreAnnounced() => Absences.AnnounceOverdueAsync();
+
+        private Task TheChannelReportsTheTravellerLeft() =>
+            World.Create<PresenceHub>().CharacterLeftAsync(LeftChannel, Traveller, SessionId, Occurrence.Now(World.Clock));
+
+        private void FriendsAndFamilyShouldSeeTheTravellerOffline()
+        {
+            Friends.Verify(f => f.NotifyFriendsAsync(Traveller.Id, Traveller.Name, false), Times.Once);
+            World.PubSubHub.Verify(h => h.SendMessageAsync(It.Is<FamilyMemberConnectionData>(d =>
+                d.FamilyId == FamilyId && d.CharacterId == Traveller.Id && !d.IsConnected)), Times.Once);
+        }
+
+        private void NobodyShouldBeTold()
+        {
+            Friends.Verify(f => f.NotifyFriendsAsync(It.IsAny<long>(), It.IsAny<string?>(), It.IsAny<bool>()), Times.Never);
+            World.PubSubHub.Verify(h => h.SendMessageAsync(It.IsAny<IMessage>()), Times.Never);
+        }
+    }
+}

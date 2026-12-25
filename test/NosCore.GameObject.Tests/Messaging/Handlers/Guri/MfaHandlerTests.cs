@@ -38,7 +38,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            _authHub = new AuthHub(new AuthCodeService(World.Clock), new MasterClientList());
+            _authHub = new AuthHub(new AuthCodeService(World.Clock), new MasterClientList(), World.Clock);
             World.Inject<IAuthHub>(_authHub);
             _handler = World.Create<MfaHandler>();
         }

@@ -18,7 +18,7 @@ public sealed class RelationListStep(IFriendListService friendList,
 
     public async Task SendAsync(ClientSession session)
     {
-        await friendStatus.NotifyFriendsAsync(session.Character, true);
+        await friendStatus.NotifyFriendsAsync(session.Character.CharacterId, session.Character.Name, true);
         await friendList.RefreshAsync(session.Character);
         await session.SendPacketAsync(BlacklistPackets.GenerateBlinit(await blacklistCache.RefreshAsync(session.Character)));
     }

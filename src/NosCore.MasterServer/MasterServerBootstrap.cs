@@ -43,6 +43,7 @@ using NosCore.Algorithm.FamilyUpgradeService;
 using NosCore.Algorithm.RarityPointService;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Services.AbsenceService;
 using NosCore.GameObject.Services.AuthService;
 using NosCore.GameObject.Services.BazaarService;
 using NosCore.GameObject.Services.FriendService;
@@ -132,6 +133,7 @@ namespace NosCore.MasterServer
 
             services.AddHostedService<MasterServer>();
             services.AddHostedService<ChannelPresenceMonitor>();
+            services.AddHostedService<AbsenceMonitor>();
             services.AddHostedService<BazaarExpiryMonitor>();
             services.AddHostedService<MissedMailMonitor>();
         }

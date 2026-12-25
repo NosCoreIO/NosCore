@@ -9,6 +9,8 @@ using NosCore.Core;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using System.Collections.Concurrent;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.InterChannelCommunication;
 
@@ -27,11 +29,30 @@ public class MasterClientList
     // One world session per account name, across every channel.
     public readonly ConcurrentDictionary<string, AccountClaim> AccountClaims = new();
 
+    // Characters on their way to a channel, by id. Nobody else tells their friends when they never arrive.
+    public readonly ConcurrentDictionary<long, ExpectedCharacter> Expected = new();
+
     // Channels that outlived the previous master bind again within ChannelHub.ReturnWindow of this.
     public Instant? StartedAt { get; init; }
 
     public Duration ReturnTimeLeft(Instant now) =>
         StartedAt is { } startedAt ? Duration.Max(Duration.Zero, startedAt + ChannelHub.ReturnWindow - now) : Duration.Zero;
+
+    // Reports kept while the master was down are read as soon as it starts, before the channels that have
+    // to show the news, and the players they hold, are known again.
+    public Task ChannelsHaveReturnedAsync(IClock clock) => Task.Delay(ReturnTimeLeft(clock.GetCurrentInstant()).ToTimeSpan());
+
+    public bool IsOnline(long characterId, AccountClaim? leaving = null) =>
+        ConnectedAccounts.Any(channel => channel.Value.Any(s => s.Value.ConnectedCharacter?.Id == characterId
+            && new AccountClaim(channel.Key, s.Key) != leaving));
+
+    public void Expect(Character? character, Instant until)
+    {
+        if (character != null)
+        {
+            Expected[character.Id] = new ExpectedCharacter(character, until);
+        }
+    }
 
     public int ConnectionCounter { get; set; }
     public ConcurrentDictionary<string, long> ReadyForAuth { get; } = new();
@@ -40,3 +61,5 @@ public class MasterClientList
 }
 
 public record AccountClaim(string ChannelKey, long SessionId);
+
+public record ExpectedCharacter(Character Character, Instant Until);

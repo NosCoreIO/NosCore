@@ -21,28 +21,23 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub
 
         public async Task AddExperienceAsync(long familyId, long characterId, string characterName, int experience, Occurrence earned)
         {
-            await ChannelsHaveReturnedAsync();
+            await masterClientList.ChannelsHaveReturnedAsync(clock);
             await familyProgressionService.AddExperienceAsync(familyId, characterId, characterName, experience, earned);
         }
 
         public async Task AdvanceQuestsAsync(long familyId, long? characterId, FamilyQuestObjective objective, int amount, int? parameter,
             Occurrence earned)
         {
-            await ChannelsHaveReturnedAsync();
+            await masterClientList.ChannelsHaveReturnedAsync(clock);
             await familyProgressionService.AdvanceQuestsAsync(familyId, characterId, objective, amount, parameter, earned);
         }
 
         public async Task AdvanceMembersQuestsAsync(long familyId, IReadOnlyList<long> characterIds, FamilyQuestObjective objective,
             int? parameter, Occurrence earned)
         {
-            await ChannelsHaveReturnedAsync();
+            await masterClientList.ChannelsHaveReturnedAsync(clock);
             await familyProgressionService.AdvanceMembersQuestsAsync(familyId, characterIds, objective, parameter, earned);
         }
-
-        // Reports kept while the master was down are read as soon as it starts, before the channels that
-        // have to show the family's new state are known again.
-        private Task ChannelsHaveReturnedAsync() =>
-            Task.Delay(masterClientList.ReturnTimeLeft(clock.GetCurrentInstant()).ToTimeSpan());
 
         public Task<long?> CreateAsync(string name, byte maxSize, long headId, IReadOnlyList<long> deputyIds) =>
             familyRecordService.CreateAsync(name, maxSize, headId, deputyIds);

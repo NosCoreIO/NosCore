@@ -47,7 +47,7 @@ namespace NosCore.WebApi.Tests.ApiTests
             AuthCodeService = new AuthCodeService(World.Clock);
             Session = await World.CreateSessionAsync();
             Logger = new Mock<ILogger<AuthController>>();
-            Controller = CreateController(new AuthHub(AuthCodeService, new NosCore.GameObject.InterChannelCommunication.MasterClientList()));
+            Controller = CreateController(new AuthHub(AuthCodeService, new NosCore.GameObject.InterChannelCommunication.MasterClientList(), World.Clock));
         }
 
         private AuthController CreateController(IAuthHub authHub) =>
