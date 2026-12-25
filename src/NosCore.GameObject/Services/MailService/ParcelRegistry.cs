@@ -46,7 +46,7 @@ namespace NosCore.GameObject.Services.MailService
                     ? itemInstances.GetValueOrDefault(itemInstanceId)
                     : null;
                 var item = itemInstance == null ? null : itemCatalog.GetItem(itemInstance.ItemVNum);
-                TryAddMail(mail.IsSenderCopy ? mail.SenderId ?? 0 : mail.ReceiverId, mail.IsSenderCopy,
+                AddMail(mail.IsSenderCopy ? mail.SenderId ?? 0 : mail.ReceiverId, mail.IsSenderCopy,
                     new MailData
                     {
                         ItemInstance = (ItemInstanceDto?)itemInstance,
@@ -73,22 +73,28 @@ namespace NosCore.GameObject.Services.MailService
         public MailData? GetMail(long characterId, bool isSenderCopy, long mailId) =>
             GetMails(characterId, isSenderCopy).TryGetValue(mailId, out var mail) ? mail : null;
 
-        public bool TryAddMail(long characterId, bool isSenderCopy, MailData mailData)
+        public MailListing AddMail(long characterId, bool isSenderCopy, MailData mailData)
         {
             var mails = GetMails(characterId, isSenderCopy);
             lock (mails)
             {
+                if (mails.Values.Any(m => m.MailDto.MailId == mailData.MailDto.MailId))
+                {
+                    return MailListing.AlreadyListed;
+                }
+
                 var mailId = mailData.MailDto.BoxNumber is { } number && !mails.ContainsKey(number)
                     ? number
                     : mails.Keys.DefaultIfEmpty(-1).Max() + 1;
                 if (mailId > short.MaxValue)
                 {
-                    return false;
+                    return MailListing.BoxFull;
                 }
 
                 mailData.MailId = mailId;
                 mailData.MailDto.BoxNumber = (short)mailId;
-                return mails.TryAdd(mailId, mailData);
+                mails[mailId] = mailData;
+                return MailListing.Added;
             }
         }
 

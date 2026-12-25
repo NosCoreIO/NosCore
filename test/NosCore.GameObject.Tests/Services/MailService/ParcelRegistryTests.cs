@@ -14,11 +14,13 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MailService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Parcel;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System;
@@ -54,6 +56,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
         private Mock<IDao<CharacterDto, long>> _characters;
         private Mock<IDao<MailDto, long>> _mails;
         private Mock<IDao<IItemInstanceDto?, Guid>> _itemInstances;
+        private readonly Mock<IPubSubHub> _pubSubHub = new();
         private ParcelRegistry _registry;
         private long _lastMailId;
 
@@ -160,6 +163,59 @@ namespace NosCore.GameObject.Tests.Services.MailService
                 .Then(TheParcelOf_ShouldBeListedFor_, Seed, PocketType.Main)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AParcelShownByTwoRequestsAtOnceIsListedOnce()
+        {
+            await new Spec("A stored parcel two requests show at the same time is listed once, and its receiver told once")
+                .GivenAsync(TheRegistryIsStartedAsync)
+                .And(AParcelOf_IsStored, Seed)
+                .WhenAsync(TheStoredParcelIsShownTwiceAtOnce)
+                .Then(TheReceiverHasOneParcel)
+                .And(TheReceiverIsToldOnce)
+                .ExecuteAsync();
+        }
+
+        private async Task TheStoredParcelIsShownTwiceAtOnce()
+        {
+            var parcel = _storedMails.Single();
+            parcel.SenderId = null;
+            _mails.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<MailDto, bool>>>()))
+                .ReturnsAsync(() => new MailDto
+                {
+                    MailId = parcel.MailId, ReceiverId = parcel.ReceiverId, Title = parcel.Title, ItemInstanceId = parcel.ItemInstanceId
+                });
+            // Holds both requests until each has found the parcel not listed yet.
+            var bothLooked = new TaskCompletionSource();
+            var looking = 0;
+            _itemInstances.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<IItemInstanceDto?, bool>>>()))
+                .Returns(async () =>
+                {
+                    if (Interlocked.Increment(ref looking) == 2)
+                    {
+                        bothLooked.SetResult();
+                    }
+
+                    await bothLooked.Task;
+                    return _storedItems.Single();
+                });
+            var channels = new Mock<IChannelHub>();
+            channels.Setup(s => s.GetCommunicationChannels()).ReturnsAsync(
+                [new ChannelInfo { Id = 1, Host = "localhost", Name = "Channel", Type = ServerType.WorldServer }]);
+            _pubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(
+                [new Subscriber { ChannelId = 1, ConnectedCharacter = new Character { Id = ReceiverId, Name = "Receiver" } }]);
+            var service = new GameObject.Services.MailService.MailService(_mails.Object, _itemInstances.Object, _pubSubHub.Object,
+                channels.Object, new ItemCatalog(_items), World.CreateItemGenerator(_items), _registry, _characters.Object, World.Clock);
+
+            var shown = await Task.WhenAll(service.ShowStoredMailAsync(parcel.MailId), service.ShowStoredMailAsync(parcel.MailId))
+                .WaitAsync(TimeSpan.FromSeconds(10));
+
+            Assert.IsTrue(shown.All(s => s));
+        }
+
+        private void TheReceiverHasOneParcel() => Assert.AreEqual(1, _registry.GetMails(ReceiverId, false).Count);
+
+        private void TheReceiverIsToldOnce() => _pubSubHub.Verify(s => s.SendMessageAsync(It.IsAny<MailData>()), Times.Once);
 
         private void AParcelOf_IsStored(short vnum)
         {

@@ -83,9 +83,10 @@ namespace NosCore.GameObject.Services.MailService
             var item = mail.ItemInstanceId is { } itemId ? await itemInstanceDao.FirstOrDefaultAsync(s => s.Id == itemId) : null;
             var pocket = (item == null ? null : itemCatalog.GetItem(item.ItemVNum))?.Type.ToPocketType() ?? default;
             var mailData = await GenerateMailDataAsync(mail, pocket, item, receiverName);
-            if (!parcelRegistry.TryAddMail(mail.ReceiverId, false, mailData))
+            // Two requests can both have found it not listed yet; the one that adds it tells the receiver.
+            if (parcelRegistry.AddMail(mail.ReceiverId, false, mailData) is var listing and not MailListing.Added)
             {
-                return false;
+                return listing == MailListing.AlreadyListed;
             }
 
             _ = await mailDao.TryInsertOrUpdateAsync(mailData.MailDto);
@@ -244,9 +245,9 @@ namespace NosCore.GameObject.Services.MailService
             mailref = savedMail;
             var pocket = it?.Type.ToPocketType() ?? default;
             var mailData = await GenerateMailDataAsync(mailref, pocket, itemInstance, receiverName);
-            if (!await TryRegisterAsync(mailref.ReceiverId, mailData))
+            if (await RegisterAsync(mailref.ReceiverId, mailData) is var listing and not MailListing.Added)
             {
-                return false;
+                return listing == MailListing.AlreadyListed;
             }
 
             await PublishAsync(mailData, receiver);
@@ -284,18 +285,23 @@ namespace NosCore.GameObject.Services.MailService
             }
 
             var mailDataCopy = await GenerateMailDataAsync(savedCopy, mailData.Pocket, savedSenderItem, mailData.ReceiverName ?? string.Empty);
-            if (await TryRegisterAsync(senderId, mailDataCopy))
+            if (await RegisterAsync(senderId, mailDataCopy) == MailListing.Added)
             {
                 await NotifyAsync(0, await pubSubHub.GetWorldSubscriberAsync(channelHub, senderId), mailDataCopy);
             }
         }
 
-        private async Task<bool> TryRegisterAsync(long characterId, MailData mailData)
+        private async Task<MailListing> RegisterAsync(long characterId, MailData mailData)
         {
-            if (parcelRegistry.TryAddMail(characterId, mailData.MailDto.IsSenderCopy, mailData))
+            var listing = parcelRegistry.AddMail(characterId, mailData.MailDto.IsSenderCopy, mailData);
+            if (listing == MailListing.Added)
             {
                 _ = await mailDao.TryInsertOrUpdateAsync(mailData.MailDto);
-                return true;
+            }
+
+            if (listing != MailListing.BoxFull)
+            {
+                return listing;
             }
 
             // Undoes a mail nobody can see; whatever is left behind is unreachable.
@@ -305,7 +311,7 @@ namespace NosCore.GameObject.Services.MailService
                 _ = await itemInstanceDao.TryDeleteAsync(mailData.ItemInstance.Id);
             }
 
-            return false;
+            return listing;
         }
 
         private async Task<MailData> GenerateMailDataAsync(MailDto mailref, PocketType pocket, IItemInstanceDto? itemInstance,
