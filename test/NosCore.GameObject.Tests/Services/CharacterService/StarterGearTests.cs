@@ -18,6 +18,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.MateService;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -171,6 +172,19 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             CollectionAssert.AreEqual(new[] { Fairy }, _savedItems.Select(s => s.ItemVNum).ToArray());
             var character = (await World.CharacterDao.FirstOrDefaultAsync(c => c.Name == "Starter")).NotNull();
             Assert.AreEqual((81, 80), (character.Level, character.JobLevel));
+        }
+
+        [TestMethod]
+        [DataRow(CharacterClassType.Adventurer, false, FactionType.Neutral, true)]
+        [DataRow(CharacterClassType.Swordsman, false, FactionType.Angel, false)]
+        [DataRow(CharacterClassType.Swordsman, true, FactionType.Angel, false)]
+        public async Task ACharacterCreatedWithAClassStandsWithTheAngels(CharacterClassType @class, bool allClassAvailable,
+            FactionType faction, bool quickGetUp)
+        {
+            await CreateAsync(@class, allClassAvailable);
+
+            var character = (await World.CharacterDao.FirstOrDefaultAsync(c => c.Name == "Starter")).NotNull();
+            Assert.AreEqual((faction, quickGetUp), (character.Faction, character.QuickGetUp));
         }
 
         [TestMethod]
