@@ -95,10 +95,13 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             _itemProvider = World.CreateItemGenerator(MinilandItems);
             World.Inject(_mailHub.Object);
             _equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
-            _minigames = new MinigameService(World.InventoryService, _itemProvider, MinigameRewards,
+            UseRewards(MinigameRewards);
+        }
+
+        private void UseRewards(IMinigameRewardService rewards) =>
+            _minigames = new MinigameService(World.InventoryService, _itemProvider, rewards,
                 World.Clock, new ItemCatalog(MinilandItems), World.Create<ItemDeliveryService>(), Effects.Held(World.Create<BuffService>(), _equipment.Object),
                 _minilandProvider, new MinilandPointService(), new ReputationService());
-        }
 
         [TestMethod]
         public async Task PlayMinigameWithoutObjectShouldFail()
@@ -694,6 +697,36 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         }
 
         [TestMethod]
+        public async Task ARewardStillArrivesWhenTheParcelBoxFillsAfterItIsDrawn()
+        {
+            await new Spec("A reward still arrives when the parcel box fills after it is drawn")
+                .Given(MinigameObjectExistsAndPlaced)
+                .And(MinilandHasPoints)
+                .AndAsync(PlayingMinigame)
+                .And(GameRunsForSeconds_, 60)
+                .AndAsync(Scoring_, 5000)
+                .And(TheMainPocketIsFull)
+                .And(TheParcelBoxFillsDuringTheDraw)
+                .WhenAsync(SelectingGift_, 1)
+                .ThenAsync(TheRewardShouldGoToTheParcelBoxAsync)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AGiftBatchStillArrivesWhenTheParcelBoxFillsAfterItIsDrawn()
+        {
+            await new Spec("A gift batch still arrives when the parcel box fills after it is drawn")
+                .Given(MinigameObjectExistsAndPlaced)
+                .And(ObjectHasLevel1Boxes_, 1)
+                .And(TheMainPocketIsFull)
+                .And(TheParcelBoxFillsDuringTheDraw)
+                .WhenAsync(OpeningGiftBatch)
+                .Then(Level1BoxesShouldBe_, 0)
+                .AndAsync(TheRewardShouldGoToTheParcelBoxAsync)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ABatchWithRoomForOnlySomeOfItsKindsIsRefusedBeforeItIsDrawn()
         {
             PlaceMinigame(_session.Character.CharacterId, 1000, 3002);
@@ -905,6 +938,17 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         }
 
         private void TheParcelBoxHolds_(int parcels) => World.WorldConfiguration.Value.ParcelBoxSize = (byte)parcels;
+
+        private void TheParcelBoxFillsDuringTheDraw()
+        {
+            var real = MinigameRewards;
+            var rewards = new Mock<IMinigameRewardService>();
+            rewards.Setup(r => r.GetRewards(It.IsAny<short>(), It.IsAny<byte>())).Returns(real.GetRewards);
+            rewards.Setup(r => r.DrawReward(It.IsAny<short>(), It.IsAny<byte>()))
+                .Callback(() => TheParcelBoxHolds_(0))
+                .Returns(real.DrawReward);
+            UseRewards(rewards.Object);
+        }
 
         private Task TheBagIsEmptiedAndGift_IsSelectedAsync(int tier)
         {

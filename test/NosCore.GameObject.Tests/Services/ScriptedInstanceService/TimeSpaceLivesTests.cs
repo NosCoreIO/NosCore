@@ -7,6 +7,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.ServerPackets.Player;
 using NodaTime;
@@ -303,6 +304,18 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .AndAsync(TheRunHasStarted)
                 .WhenAsync(ThePlayerLeaves)
                 .Then(ThePlayerShouldCarry_Seeds, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task EntryItemsThatFitNowhereAreGivenBackByParcel()
+        {
+            await new Spec("Entry items given back to a full bag and a full parcel box still come by parcel")
+                .GivenAsync(ATimeSpaceWithRooms)
+                .AndAsync(TheRunHasStarted)
+                .And(TheBagAndTheParcelBoxAreFull)
+                .WhenAsync(ThePlayerLeaves)
+                .ThenAsync(_SeedsShouldComeByParcelAsync, (short)2)
                 .ExecuteAsync();
         }
 
@@ -618,6 +631,20 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private void ThePlayerShouldCarry_Seeds(int amount) =>
             Assert.AreEqual(amount, _session.Character.Inventory.CountItem(SeedOfPower));
+
+        private void TheBagAndTheParcelBoxAreFull()
+        {
+            World.WorldConfiguration.Value.BackpackSize = 0;
+            World.WorldConfiguration.Value.EtcAdditionalSlots = 0;
+            World.WorldConfiguration.Value.ParcelBoxSize = 0;
+        }
+
+        private async Task _SeedsShouldComeByParcelAsync(short amount)
+        {
+            var mail = (await World.MailDao.LoadAllAsync()).Single(m => m.ReceiverId == _session.Character.CharacterId);
+            var item = (await World.ItemInstanceDao.Where(i => i.Id == mail.ItemInstanceId).ToListAsync()).Single().NotNull();
+            Assert.AreEqual((SeedOfPower, amount), (item.ItemVNum, item.Amount));
+        }
 
         private async Task ThePlayerConfirmsTheStart() => Assert.IsTrue(await _run.ConfirmStartAsync(_session));
 
