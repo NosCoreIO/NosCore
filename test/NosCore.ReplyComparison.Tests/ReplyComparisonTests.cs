@@ -51,6 +51,35 @@ public class ReplyComparisonTests
         Assert.DoesNotContain("`get Player`", Compare(Played(PickUp, BagFull), Played(PickUp, BagFull)));
 
     [TestMethod]
+    public void RepliesInAnotherOrderAreReported() =>
+        Assert.Contains("- `get Player`: `msgi NotEnoughSpace` before `rest`",
+            Section("Replies in another order", Compare(PlayedInOrder(BagFull, Rest), PlayedInOrder(Rest, BagFull))));
+
+    [TestMethod]
+    public void RepliesInTheSameOrderAreNotReported() =>
+        Assert.DoesNotContain("`get Player`", Compare(PlayedInOrder(BagFull, Rest), PlayedInOrder(BagFull, Rest)));
+
+    [TestMethod]
+    public void AReplyThatComesLaterIsReported() =>
+        Assert.Contains("- `get Player` then `msgi NotEnoughSpace`: 500 ms, 50 ms in NosCore",
+            Section("Replies after another delay", Compare(Played(PickUp, BagFull, 500), Played(PickUp, BagFull))));
+
+    [TestMethod]
+    public void AnotherNumberInAFieldIsReported() =>
+        Assert.Contains("- `get Player` then `rest`, field 3: 1, 0 in NosCore",
+            Section("Replies with another number", Compare(Played(PickUp, Rest),
+                Played(PickUp, new RestPacket { VisualType = VisualType.Player, VisualId = 9, IsSitting = false }))));
+
+    [TestMethod]
+    public void AnIdInAFieldStaysOutOfTheReport()
+    {
+        const long id = 424242;
+        var report = Compare(Played(PickUp, new RestPacket { VisualType = VisualType.Player, VisualId = id, IsSitting = true }), Played(PickUp, Rest));
+
+        Assert.DoesNotContain($"{id}", report);
+    }
+
+    [TestMethod]
     public void WhatTheMapSendsAllTheTimeIsNoReply()
     {
         var busyMap = Played(PickUp).SelectMany(line => new[]
@@ -123,11 +152,19 @@ public class ReplyComparisonTests
         CollectionAssert.AreEqual(Enumerable.Repeat(new CapturedLine(new TimeSpan(0, 20, 44, 13, 633), true, packet), 2).ToList(), lines.ToList());
     }
 
-    private static List<CapturedLine> Played(IPacket action, IPacket? reply = null) =>
+    private static List<CapturedLine> PlayedInOrder(IPacket first, IPacket second) =>
+        Enumerable.Range(1, Times).SelectMany(minute => new[]
+        {
+            Line(TimeSpan.FromMinutes(minute), true, PickUp),
+            Line(TimeSpan.FromMinutes(minute) + TimeSpan.FromMilliseconds(50), false, first),
+            Line(TimeSpan.FromMinutes(minute) + TimeSpan.FromMilliseconds(60), false, second),
+        }).ToList();
+
+    private static List<CapturedLine> Played(IPacket action, IPacket? reply = null, int delay = 50) =>
         Enumerable.Range(1, Times).SelectMany(minute => new[]
         {
             Line(TimeSpan.FromMinutes(minute), true, action),
-            reply == null ? default : Line(TimeSpan.FromMinutes(minute) + TimeSpan.FromMilliseconds(50), false, reply),
+            reply == null ? default : Line(TimeSpan.FromMinutes(minute) + TimeSpan.FromMilliseconds(delay), false, reply),
         }).Where(line => line.Packet != null).ToList();
 
     private static CapturedLine Line(TimeSpan time, bool fromClient, IPacket packet) => new(time, fromClient, Writer.Serialize(packet));
