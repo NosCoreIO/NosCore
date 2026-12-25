@@ -237,6 +237,7 @@ namespace NosCore.Instances.Tests
             Assert.IsFalse(boxWins);
             Assert.AreEqual("succeed", run.Calls[^1]);
             CollectionAssert.Contains(run.Items, (trap, (short)1059));
+            CollectionAssert.AreEqual(new[] { trap }, run.RandomCellRooms);
             Assert.AreEqual(new InstanceObjective(ObjectiveKind.CollectItem, 1059, 1), script.Definition.Objectives.Single());
         }
 

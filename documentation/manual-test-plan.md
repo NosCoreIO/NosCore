@@ -7707,7 +7707,7 @@ and "Le cœur de Fernon" (44, level 54). Point a test stone at each and use a ch
 - [ ] In `timespace-34`, the dark trap (map 4211, middle of the bottom row) shows "Le piège des
       ténèbres ! Tu es piégé pendant 1 minute." and a red one-minute clock; killing the Dark Gargs
       opens nothing, and when the clock ends its three doors open with "Le portail s'est ouvert."
-      The Artifact (1059) lies on its floor: picking it up wins at once with Mission Clear
+      The Artifact (1059) lies on its floor, on another cell in each run: picking it up wins at once with Mission Clear
 - [ ] In `timespace-34`, the Large Mimic room east of the centre shows a red two-minute clock;
       clearing it within the two minutes opens its north and south doors only and adds three minutes
       with "Tu as gagné 3 minutes de temps bonus."; clearing it after the clock has run out opens the

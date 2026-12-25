@@ -208,5 +208,8 @@ namespace NosCore.Instances.Abstractions
     public interface IItem
     {
         IItem At(short x, short y);
+
+        // A walkable cell picked anew for each run.
+        IItem Anywhere();
     }
 }

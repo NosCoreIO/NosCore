@@ -261,16 +261,18 @@ namespace NosCore.Instances.Abstractions
 
     internal sealed record ItemSpec(short VNum) : IItem
     {
-        private Spot? Place { get; init; }
+        private Func<IInstanceRun, int, Spot>? Place { get; init; }
 
         internal static ItemSpec Of(IItem item)
         {
             var spec = item as ItemSpec ?? throw new ArgumentException($"{item} is not an item of this script.", nameof(item));
-            return spec.Place == null ? throw new InvalidOperationException($"Item {spec.VNum} has no place: give it At.") : spec;
+            return spec.Place == null ? throw new InvalidOperationException($"Item {spec.VNum} has no place: give it At or Anywhere.") : spec;
         }
 
-        public IItem At(short x, short y) => this with { Place = new Spot(x, y) };
+        public IItem At(short x, short y) => this with { Place = (_, _) => new Spot(x, y) };
 
-        internal Spot Cell => Place ?? default;
+        public IItem Anywhere() => this with { Place = (run, room) => run.RandomCell(room) };
+
+        internal Spot CellIn(IInstanceRun run, int room) => Place!(run, room);
     }
 }

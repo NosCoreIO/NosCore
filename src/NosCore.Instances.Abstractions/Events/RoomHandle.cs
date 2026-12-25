@@ -47,7 +47,7 @@ namespace NosCore.Instances.Abstractions
         public IRoom Spawn(params IItem[] items)
         {
             var specs = items.Select(ItemSpec.Of).ToList();
-            script.Setup(run => specs.ForEach(item => run.PlaceItem(Key, item.VNum, item.Cell)));
+            script.Setup(run => specs.ForEach(item => run.PlaceItem(Key, item.VNum, item.CellIn(run, Key))));
             return this;
         }
 

@@ -209,7 +209,7 @@ public class TimeSpace34 : TimeSpaceScript
 
         var (trapEast, _) = trap.Connect(new(29, 15), mimicRoom, new(1, 15), backLocked: false);
         trap.Spawn(Monster(271).At(13, 13));
-        trap.Spawn(Item(1059).At(19, 11));
+        trap.Spawn(Item(1059).Anywhere());
         trap.OnEnter(r => r
                 .Objective(LanguageKey.TIMESPACE_GOAL_DARK_TRAP_ONE_MINUTE)
                 .StartRoomClock(TimeSpan.FromSeconds(60)))
