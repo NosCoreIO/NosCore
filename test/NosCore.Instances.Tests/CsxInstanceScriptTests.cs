@@ -1691,6 +1691,20 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task TheFarmsOwnChickensAreTougherThanThePacksAGamecockCalls()
+        {
+            var script = await LoadAsync("raid-chicken-king");
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+
+            CollectionAssert.AreEquivalent(new int?[] { 900 },
+                run.Summoned.Where(m => m.VNum is 384 or 385 or 386).Select(m => m.Strength?.MaxHp).Distinct().ToArray());
+            CollectionAssert.AreEquivalent(new int?[] { 3200 },
+                run.Summoned.Where(m => m.VNum == 387).Select(m => m.Strength?.MaxHp).Distinct().ToArray());
+            Assert.IsNull(run.Summoned.Single(m => m.VNum == 388).Strength);
+        }
+
+        [TestMethod]
         public async Task TheBreedingGroundsOpenOnceTheGamecocksAreDownAndTheLeversPulled()
         {
             var script = await LoadAsync("raid-chicken-king");
