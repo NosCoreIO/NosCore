@@ -564,6 +564,8 @@ same damage means only one of the two is being read.
       card's level. A second one straight away is refused with "already at 100%" and stays in the bag
 - [ ] Transformed with a specialist card of level 20 or more, kill a monster of your level, then one
       20 levels below you: the card's bar moves about a tenth as far on the second kill
+- [ ] At level 93, kill a level 83 monster on an Act 6 map (229): your experience bar gains all of its
+      experience. On a map of an earlier act a monster 10 levels below you gives a tenth of it
 - [ ] In a party, let one member die and leave them unrevived, then kill a monster with another member:
       the dead member's level, job and hero bars do not move; the living members get the same share as
       with the dead member alive

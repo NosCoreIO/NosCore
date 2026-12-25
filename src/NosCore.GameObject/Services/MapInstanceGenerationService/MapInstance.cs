@@ -204,6 +204,9 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         // Acts 8, 9 and 10, whose monsters some cards hit harder; 0 anywhere else.
         public byte ExpansionAct { get; set; }
 
+        // The Land of Life and the Land of Death keep the ordinary level gap.
+        public bool IsAct6OrLater { get; set; }
+
         public byte MapIndexX { get; set; }
 
         public byte MapIndexY { get; set; }
