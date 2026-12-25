@@ -257,7 +257,7 @@ namespace NosCore.Instances.Abstractions
         {
             var startedAt = run.Elapsed;
             run.StartRoomClock(Key, length);
-            var clock = run.RoomClockOf(Key) ?? new RoomClock(0, startedAt + length, length);
+            var clock = run.RoomClockOf(Key) ?? new RoomClock(0, startedAt + length);
             run.At(clock.End, over =>
             {
                 if (over.RoomClockOf(Key) != clock)

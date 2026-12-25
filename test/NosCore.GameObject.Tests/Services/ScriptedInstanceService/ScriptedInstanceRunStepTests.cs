@@ -172,7 +172,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             await run.StartAsync();
 
-            Assert.AreEqual(new RoomClock(1, run.Elapsed + TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60)), run.RoomClockOf(2));
+            Assert.AreEqual(new RoomClock(1, run.Elapsed + TimeSpan.FromSeconds(60)), run.RoomClockOf(2));
             Assert.IsNull(run.RoomClockOf(1));
 
             run.StopRoomClock(2);

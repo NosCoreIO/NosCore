@@ -20,7 +20,7 @@ public sealed class StartRoomClockHandler : IScriptVerbHandler<StartRoomClockVer
     public void Handle(ScriptedInstanceRun run, StartRoomClockVerb verb)
     {
         var start = run.RoomClockStarts[verb.Room] = run.RoomClockStarts.GetValueOrDefault(verb.Room) + 1;
-        run.RoomClocks[verb.Room] = new RoomClock(start, run.Elapsed + verb.Length, verb.Length);
+        run.RoomClocks[verb.Room] = new RoomClock(start, run.Elapsed + verb.Length);
         run.TakeTheMarkOff(verb.Room);
         var room = run.Room(verb.Room);
         var clock = run.GenerateRoomClock(run.RoomClocks[verb.Room]);
