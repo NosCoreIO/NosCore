@@ -96,6 +96,21 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
             Assert.AreEqual(50, speed);
         }
 
+        [TestMethod]
+        [DataRow(MapInstanceType.SheepFarmInstance, 5)]
+        [DataRow(MapInstanceType.DodgeMeteorInstance, 11)]
+        [DataRow(MapInstanceType.BushiKingDefenceInstance, 13)]
+        public async Task AMiniRaidGivesEveryoneItsOwnSpeed(MapInstanceType map, int expected)
+        {
+            SpeedService.Setup(x => x.GetSpeed(CharacterClassType.Archer)).Returns((byte)12);
+            var character = (await World.CreateSessionAsync()).Character;
+            character.Class = CharacterClassType.Archer;
+            character.MapInstance.MapInstanceType = map;
+            Catalog.Setup(c => c.GetItemBCards(It.IsAny<short>())).Throws<InvalidOperationException>();
+
+            Assert.AreEqual((byte)expected, SpeedCalculationService.CalculateSpeed(character));
+        }
+
         // On foot VehicleSpeed is 0, not null - the component declares it as a plain byte. Reading
         // it whenever it "is not null" therefore answered 0 for everyone, and it went unnoticed
         // because nothing called this service.

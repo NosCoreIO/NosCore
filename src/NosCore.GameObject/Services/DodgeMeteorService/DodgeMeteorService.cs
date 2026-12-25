@@ -98,7 +98,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
         // No packet trace shows how few players are too few; the raid of the trace had ten.
         public const int MinimumPlayers = 2;
 
-        // The card every player is given on coming in and on going home.
+        // The card every player is given on going home.
         public const short ArrivalCard = 635;
 
         // What the raid throws on the floor between rounds and pays each player on leaving: both players of the
@@ -308,7 +308,6 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
                 await transformationService.ChangeMonsterFormAsync(session, PlayerLook);
                 var (x, y) = RandomCell(room);
                 await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
-                await GiveArrivalCardAsync(player);
             }
 
             foreach (var session in players.Where(s => s.HasPlayerEntity))
@@ -367,11 +366,11 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
         }
 
         private Task PayAsync(PlayerComponentBundle player) =>
-            itemDelivery.DeliverAsync(player, itemGenerationService.Create(Coin, Reward), ItemOverflow.Refuse);
+            itemDelivery.DeliverAsync(player, itemGenerationService.Create(Coin, Reward), ItemOverflow.AnnouncedParcel);
 
         private async Task GiveArrivalCardAsync(PlayerComponentBundle player)
         {
-            if (cardCatalog.GetCard(ArrivalCard) is { } card)
+            if (!buffService.GetActiveBuffs(player).Any(b => b.CardId == ArrivalCard) && cardCatalog.GetCard(ArrivalCard) is { } card)
             {
                 await buffService.ApplyAsync(player, card, cardCatalog.GetCardBCards(card.CardId), player);
             }

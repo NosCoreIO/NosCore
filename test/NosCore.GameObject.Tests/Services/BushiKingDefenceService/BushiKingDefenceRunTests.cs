@@ -206,7 +206,7 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
                 .And(TheRedPlayersShouldHaveBeenMovedTo__, 35, 13)
                 .And(TheBluePlayersShouldHaveBeenMovedTo__, 38, 59)
                 .And(Player_ShouldSeeTheWaitWindow_, 0, BsInfoMode.Close)
-                .And(EveryPlayerShouldCarryTheArrivalCard)
+                .And(NoPlayerShouldCarryTheArrivalCard)
                 .ExecuteAsync();
         }
 
@@ -1084,13 +1084,9 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
             }
         }
 
-        private void EveryPlayerShouldCarryTheArrivalCard()
-        {
-            foreach (var player in _players)
-            {
-                ShouldCarry(player, BushiKing.ArrivalCard);
-            }
-        }
+        private void NoPlayerShouldCarryTheArrivalCard() =>
+            _buffs.Verify(b => b.ApplyAsync(It.IsAny<IAliveEntity>(), It.Is<CardDto>(c => c.CardId == BushiKing.ArrivalCard),
+                It.IsAny<IReadOnlyList<BCardDto>>(), It.IsAny<IAliveEntity?>(), It.IsAny<int>()), Times.Never);
 
         private void ShouldCarry(ClientSession session, short cardId)
         {
@@ -1317,7 +1313,7 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         {
             var id = session.Character.CharacterId;
             _delivery.Verify(d => d.DeliverAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
-                It.Is<IItemInstance>(i => i.ItemVNum == item && i.Amount == amount), ItemOverflow.Refuse,
+                It.Is<IItemInstance>(i => i.ItemVNum == item && i.Amount == amount), ItemOverflow.AnnouncedParcel,
                 It.Is<IPacket>(p => p is SayiPacket && ((SayiPacket)p).Message == line && ((SayiPacket)p).Type == SayColorType.Yellow
                     && ((SayiPacket)p).ArgumentType == 2 && ((SayiPacket)p).VisualId == id)), Times.Once);
         }

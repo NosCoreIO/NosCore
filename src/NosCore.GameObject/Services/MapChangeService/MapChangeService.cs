@@ -200,7 +200,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 var teamMates = character.Mates.Values.Where(s => s.State == MateState.WithOwner).ToList();
                 var placement = MatePlacement.Arrange(mapX != null ? (short)mapX : character.PositionX,
                     mapY != null ? (short)mapY : character.PositionY, newMapInstance.Map,
-                    character.KeepsTeamAway() ? [] : teamMates);
+                    character.KeepsTeamAwayFrom(newMapInstance) ? [] : teamMates);
                 foreach (var mate in character.Mates.Values)
                 {
                     if (placement.Any(p => p.Mate == mate) && mate.Entity is { } entity && entity.World == currentMapInstance.EcsWorld)
@@ -209,7 +209,9 @@ namespace NosCore.GameObject.Services.MapChangeService
                         continue;
                     }
 
-                    await mate.DespawnAsync(currentMapInstance);
+                    await (mate.State == MateState.WithOwner
+                        ? mate.WaitAwayAsync(currentMapInstance)
+                        : mate.DespawnAsync(currentMapInstance));
                 }
 
                 // Holding both maps keeps their own work away from the player while they move;

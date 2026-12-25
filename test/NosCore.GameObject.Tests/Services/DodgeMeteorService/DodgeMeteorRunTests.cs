@@ -203,7 +203,7 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
                 .WhenAsync(TheRaidBeginsAsync)
                 .Then(EveryPlayerShouldWearTheRaidsLook)
                 .And(EveryPlayerShouldHaveBeenMovedIntoTheRoom)
-                .And(EveryPlayerShouldCarryTheArrivalCard)
+                .And(NoPlayerShouldCarryTheArrivalCard)
                 .And(Player_ShouldSeeTheWaitWindow_, 0, BsInfoMode.Close)
                 .ExecuteAsync();
         }
@@ -750,16 +750,9 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
             }
         }
 
-        private void EveryPlayerShouldCarryTheArrivalCard()
-        {
-            foreach (var session in _players)
-            {
-                var id = session.Character.CharacterId;
-                _buffs.Verify(b => b.ApplyAsync(It.Is<IAliveEntity>(e => e.VisualId == id),
-                    It.Is<CardDto>(c => c.CardId == DodgeMeteor.ArrivalCard), It.IsAny<IReadOnlyList<BCardDto>>(),
-                    It.IsAny<IAliveEntity?>(), It.IsAny<int>()), Times.Once);
-            }
-        }
+        private void NoPlayerShouldCarryTheArrivalCard() =>
+            _buffs.Verify(b => b.ApplyAsync(It.IsAny<IAliveEntity>(), It.Is<CardDto>(c => c.CardId == DodgeMeteor.ArrivalCard),
+                It.IsAny<IReadOnlyList<BCardDto>>(), It.IsAny<IAliveEntity?>(), It.IsAny<int>()), Times.Never);
 
         private void Player_ShouldHaveLeftTheSpecialistCard(int player) =>
             _transformation.Verify(t => t.RemoveSpAsync(_players[player]), Times.Once);
@@ -943,7 +936,7 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         {
             var id = _players[player].Character.CharacterId;
             _delivery.Verify(d => d.DeliverAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
-                It.Is<IItemInstance>(i => i.ItemVNum == 5947 && i.Amount == 10), ItemOverflow.Refuse, null), Times.Exactly(times));
+                It.Is<IItemInstance>(i => i.ItemVNum == 5947 && i.Amount == 10), ItemOverflow.AnnouncedParcel, null), Times.Exactly(times));
         }
 
         private void Player_ShouldSeeTheRaidWindowsClear(int player) =>

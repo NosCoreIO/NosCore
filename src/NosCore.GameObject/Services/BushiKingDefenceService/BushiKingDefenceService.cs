@@ -112,7 +112,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         // The card a player struck by the raid's skill carries for two seconds.
         public const short SkillCard = 386;
 
-        // The card every player is given on coming in and on going home.
+        // The card every player is given on standing up again and on going home.
         public const short ArrivalCard = 635;
 
         // One soldier in this many drops something as it falls: five did among the fifty-odd of one trace and
@@ -384,7 +384,6 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                 await transformationService.ChangeMonsterFormAsync(session, PlayerLooks[random.Next(0, PlayerLooks.Count)]);
                 var arrival = Arrival(side);
                 await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, arrival.X, arrival.Y);
-                await GiveArrivalCardAsync(player);
             }
 
             foreach (var (session, _) in players.Where(p => p.Session.HasPlayerEntity))
@@ -457,12 +456,12 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         }
 
         private Task PayAsync(PlayerComponentBundle player, short vNum, short amount, Game18NConstString line) =>
-            itemDelivery.DeliverAsync(player, itemGenerationService.Create(vNum, amount), ItemOverflow.Refuse,
+            itemDelivery.DeliverAsync(player, itemGenerationService.Create(vNum, amount), ItemOverflow.AnnouncedParcel,
                 player.GenerateSayi(SayColorType.Yellow, line, ItemAndAmount, vNum, amount));
 
         private async Task GiveArrivalCardAsync(PlayerComponentBundle player)
         {
-            if (cardCatalog.GetCard(ArrivalCard) is { } card)
+            if (!buffService.GetActiveBuffs(player).Any(b => b.CardId == ArrivalCard) && cardCatalog.GetCard(ArrivalCard) is { } card)
             {
                 await buffService.ApplyAsync(player, card, cardCatalog.GetCardBCards(card.CardId), player);
             }

@@ -8,10 +8,10 @@ using NosCore.Data.Enumerations.Map;
 
 namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
 {
-    public sealed class BushiKingDefenceKind : InstanceKind
+    public sealed class BushiKingDefenceKind : MiniRaidKind
     {
         public override MapInstanceType Type => MapInstanceType.BushiKingDefenceInstance;
 
-        public override bool AllowsSkills => false;
+        public override byte? WalkingSpeed(byte classSpeed) => (byte)(classSpeed + 1);
     }
 }

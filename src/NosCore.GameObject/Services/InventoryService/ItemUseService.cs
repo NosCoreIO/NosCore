@@ -38,6 +38,11 @@ namespace NosCore.GameObject.Services.InventoryService
                 return Task.CompletedTask;
             }
 
+            if (session.Character.MapInstance is { Kind.AllowsItems: false })
+            {
+                return session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotUseThisItemWhileTransformed));
+            }
+
             if (session.Character.IsVehicled && !WorksOnAMount(inv.ItemInstance.Item))
             {
                 return session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.OnlyPotionInVehicle));
