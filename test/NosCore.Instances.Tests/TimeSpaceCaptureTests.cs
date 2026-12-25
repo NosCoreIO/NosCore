@@ -2774,6 +2774,19 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task EachOfTheSevenWavesOfTimeSpace626IsAnnounced()
+        {
+            await LoadAsync("timespace-626");
+            var holdout = Room(4206, 3, 10);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, holdout);
+            RunTimers();
+
+            Assert.AreEqual(7, CallsSince(before).Count(c => c == "message(EnemiesReinforcements)"));
+        }
+
+        [TestMethod]
         [DataRow("timespace-519", 91, 70)]
         [DataRow("timespace-520", 126, 90)]
         [DataRow("timespace-521", 126, 90)]
