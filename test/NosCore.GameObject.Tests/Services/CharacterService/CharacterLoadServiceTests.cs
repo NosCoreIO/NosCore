@@ -86,6 +86,16 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         }
 
         [TestMethod]
+        public async Task ACharacterSavedInsideAWallComesBackBesideIt()
+        {
+            await new Spec("A character saved inside a wall comes back on the open ground beside it")
+                .GivenAsync(ACharacterSavedInsideAWall)
+                .WhenAsync(LoadingAndSavingIt)
+                .Then(TheyShouldStandAt_And_, (short)4, (short)6)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task EveryColumnSurvivesALoadAndASave()
         {
             await new Spec("Every column of a character row comes back unchanged after a load and a save")
@@ -362,6 +372,19 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 .Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<ScriptDto, bool>>>()))
                 .ReturnsAsync(script);
         }
+
+        private async Task ACharacterSavedInsideAWall()
+        {
+            const byte side = 10;
+            World.GetBaseMap(TestWorld.TestMapId).Map.Data =
+                [side, 0, side, 0, .. Enumerable.Range(0, side * side).Select(i => i / side < 6 ? (byte)1 : (byte)0)];
+            await ACharacterWithEveryColumnSet();
+            (Stored.MapId, Stored.MapX, Stored.MapY) = (TestWorld.TestMapId, 5, 5);
+            Assert.IsNotNull(await World.CharacterDao.TryInsertOrUpdateAsync(Stored));
+        }
+
+        private void TheyShouldStandAt_And_(short x, short y) =>
+            Assert.AreEqual((x, y), (Saved.NotNull().MapX, Saved.NotNull().MapY));
 
         private async Task LoadingAndSavingIt()
         {

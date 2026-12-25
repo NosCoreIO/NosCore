@@ -9,11 +9,13 @@ using NosCore.GameObject.Ecs;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
@@ -56,7 +58,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                         ReturnMapTypeId = RespawnType.ReturnAct5
                     },
                 },
-                new List<RespawnMapTypeDto>(), new NosCore.GameObject.Services.BattleService.RandomProvider());
+                new List<RespawnMapTypeDto>(), Mock.Of<IMapInstanceAccessorService>(),
+                new NosCore.GameObject.Services.BattleService.RandomProvider());
         }
 
         [TestMethod]

@@ -15,6 +15,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
 using NosCore.GameObject.Services.GroupService;
+using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -53,7 +54,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             _shares = World.UseReal<IRespawnService, RespawnService>().Create<ReturnPointShareService>();
         }
 
-        private static RespawnService Respawns() => new(new(), new(), new(), new RandomProvider());
+        private static RespawnService Respawns() => new(new(), new(), new(), Mock.Of<IMapInstanceAccessorService>(), new RandomProvider());
 
         private void Party(int leader, int member) =>
             _sessions[member].Character.JoinGroup(_sessions[leader].Character.Group);

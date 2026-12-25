@@ -13,6 +13,7 @@ using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.BattleService;
@@ -20,7 +21,9 @@ namespace NosCore.GameObject.Services.BattleService;
 public sealed class RespawnService(
     List<MapTypeMapDto> mapTypeMaps,
     List<MapTypeDto> mapTypes,
-    List<RespawnMapTypeDto> respawnMapTypes, IRandomProvider random) : IRespawnService, ISingletonService
+    List<RespawnMapTypeDto> respawnMapTypes,
+    IMapInstanceAccessorService mapInstances,
+    IRandomProvider random) : IRespawnService, ISingletonService
 {
     private const int SpawnJitter = 3;
 
@@ -64,8 +67,13 @@ public sealed class RespawnService(
         return Jitter(catalog?.MapId ?? 1, catalog?.DefaultX ?? 80, catalog?.DefaultY ?? 116);
     }
 
-    private (short MapId, short X, short Y) Jitter(short mapId, short baseX, short baseY) =>
-        (mapId, (short)(baseX + random.Next(-SpawnJitter, SpawnJitter + 1)), (short)(baseY + random.Next(-SpawnJitter, SpawnJitter + 1)));
+    private (short MapId, short X, short Y) Jitter(short mapId, short baseX, short baseY)
+    {
+        const short side = 2 * SpawnJitter + 1;
+        var cell = mapInstances.GetBaseMapById(mapId)?.Map
+            .RandomWalkableCell(random, (short)(baseX - SpawnJitter), (short)(baseY - SpawnJitter), side, side);
+        return (mapId, cell?.X ?? baseX, cell?.Y ?? baseY);
+    }
 
     public bool SetRespawnPoint(PlayerComponentBundle character, short mapId, short x, short y)
     {

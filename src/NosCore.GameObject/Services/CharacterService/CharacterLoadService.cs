@@ -48,6 +48,9 @@ namespace NosCore.GameObject.Services.CharacterService
             IEnumerable<ICharacterPart> parts, LadderCatalog ladders, IGameLanguageLocalizer gameLanguageLocalizer)
         : ICharacterLoadService
     {
+        // A character saved inside a wall cannot walk out by itself.
+        private const int WayOutReach = 10;
+
         private readonly ICharacterPart[] _parts = parts.OrderBy(p => p.Order).ToArray();
 
         public async Task<PlayerComponentBundle> LoadAsync(ClientSession session, CharacterDto character)
@@ -61,6 +64,11 @@ namespace NosCore.GameObject.Services.CharacterService
 
             var mapInstance = mapInstanceAccessorService.GetBaseMapById(character.MapId)
                 ?? throw new InvalidOperationException($"Map {character.MapId} is not loaded.");
+            if (mapInstance.Map.NearestWalkableCell(character.MapX, character.MapY, WayOutReach) is { } openGround)
+            {
+                (character.MapX, character.MapY) = openGround;
+            }
+
             var script = character.CurrentScriptId != null
                 ? await scriptDao.FirstOrDefaultAsync(s => s.Id == character.CurrentScriptId)
                 : null;
