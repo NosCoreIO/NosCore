@@ -180,6 +180,21 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
         }
 
         [TestMethod]
+        public async Task APercentSlowLeavesTheFlatBonusesWhole()
+        {
+            SpeedService.Setup(x => x.GetSpeed(CharacterClassType.Archer)).Returns((byte)12);
+            var character = (await World.CreateSessionAsync()).Character;
+            character.Class = CharacterClassType.Archer;
+            Buffs.Setup(b => b.GetActiveBuffs(character)).Returns(new[]
+            {
+                Buff(9, Move(BCardEffect.MoveMoveSpeedDecreased, 50)),
+                Buff(72, Move(BCardEffect.MoveMovementSpeedIncreased, 4)),
+            });
+
+            Assert.AreEqual(10, SpeedCalculationService.CalculateSpeed(character));
+        }
+
+        [TestMethod]
         public async Task ARootedCharacterHasNoSpeed()
         {
             SpeedService.Setup(x => x.GetSpeed(CharacterClassType.Archer)).Returns((byte)12);
@@ -339,11 +354,11 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
         }
 
         [TestMethod]
-        [DataRow((byte)3, (short)0, 12, DisplayName = "transformed")]
-        [DataRow((byte)0, (short)1100, 11, DisplayName = "in a skin")]
-        [DataRow((byte)3, (short)1100, 14, DisplayName = "transformed over a skin")]
-        [DataRow((byte)0, (short)1199, 9, DisplayName = "in a skin of another partner")]
-        public async Task APartnersCardAndSkinAddTheirSpeed(byte cardSpeed, short skin, int expected)
+        [DataRow((byte)3, (short)0, 14, DisplayName = "transformed")]
+        [DataRow((byte)0, (short)1100, 13, DisplayName = "in a skin")]
+        [DataRow((byte)3, (short)1100, 16, DisplayName = "transformed over a skin")]
+        [DataRow((byte)0, (short)1199, 11, DisplayName = "in a skin of another partner")]
+        public async Task APartnerWalksTwoFasterThanItsDataAndItsCardAndSkinAddTheirSpeed(byte cardSpeed, short skin, int expected)
         {
             World.Inject<IItemCatalog>(new ItemCatalog(
             [
