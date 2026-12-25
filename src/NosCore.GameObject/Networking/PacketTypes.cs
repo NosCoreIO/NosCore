@@ -10,6 +10,7 @@ using System.Linq;
 using System.Reflection;
 using Autofac;
 using NosCore.Data.CommandPackets;
+using NosCore.Networking.Encoding;
 using NosCore.Packets;
 using NosCore.Packets.Attributes;
 using NosCore.Packets.Enumerations;
@@ -52,6 +53,8 @@ namespace NosCore.GameObject.Networking
         {
             builder.Register(_ => WorldDeserializer()).As<IDeserializer>().SingleInstance();
             builder.Register(_ => WorldSerializer()).As<ISerializer>().SingleInstance();
+            // Clients with the same encoder share the bytes of a broadcast, which is otherwise encoded once for each.
+            builder.RegisterType<WorldEncoder>().AsImplementedInterfaces().SingleInstance();
         }
 
         private static IEnumerable<Type> ConcretePackets(Assembly assembly) =>
