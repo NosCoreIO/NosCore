@@ -17,6 +17,9 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Bazaar;
+using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -129,6 +132,32 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             var shown = Session.LastPackets.OfType<RCScalcPacket>().Single();
             Assert.AreEqual((50_000L, 1_000_000L), (shown.Taxes, shown.Total));
         }
+
+        [TestMethod]
+        public async Task ASoldOutListingOnlyTellsTheGoldItEarned()
+        {
+            await RetrievingOwnItem();
+
+            CollectionAssert.AreEqual(new[] { Game18NConstString.PurchaseCompletedWithGoldUsed }, ClaimLines());
+        }
+
+        [TestMethod]
+        public async Task ItemsHandedBackAreInTheBagBeforeTheyAreAnnounced()
+        {
+            BazaarHttpClient.Setup(b => b.GetBazaar(3, null, null, null, null, null, null, null, null))
+                .ReturnsAsync(new List<BazaarLink> { StockedListing() });
+            Listings.Setup(b => b.CollectAsync(3, It.IsAny<long>()))
+                .ReturnsAsync(new BazaarCollection(StockedListing().BazaarItem, World.GenerateItemProvider().Create(1012, 2), 0, 0, 0));
+
+            await RetrievingListing_Async(3);
+
+            CollectionAssert.AreEqual(new[] { Game18NConstString.PurchaseCompleted, Game18NConstString.PurchaseCompletedWithGoldUsed }, ClaimLines());
+            CollectionAssert.AreEqual(
+                new[] { typeof(IvnPacket), typeof(SayiPacket), typeof(GoldPacket), typeof(SayiPacket), typeof(RCScalcPacket) },
+                Session.LastPackets.OfType<IPacket>().Where(p => p is IvnPacket or SayiPacket or GoldPacket or RCScalcPacket).Select(p => p.GetType()).ToList());
+        }
+
+        private Game18NConstString[] ClaimLines() => Session.LastPackets.OfType<SayiPacket>().Select(p => p.Message).ToArray();
 
         private void NoPacketShouldBeSent()
         {

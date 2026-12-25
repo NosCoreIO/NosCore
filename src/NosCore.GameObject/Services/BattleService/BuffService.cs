@@ -310,7 +310,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                 .ToList();
             if (removable.Count > 0 && buffs.TryRemove(removable[randomProvider.Next(0, removable.Count)], out var removed))
             {
-                await SendIconRemovalAsync(target, removed);
+                await LiftAsync(target, removed);
             }
         }
     }
@@ -333,7 +333,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             removable.Remove(cardId);
             if (buffs.TryRemove(cardId, out var buff))
             {
-                await SendIconRemovalAsync(target, buff);
+                await LiftAsync(target, buff);
             }
         }
     }
@@ -355,25 +355,12 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             if (cardCatalog.GetCard(cardId) is { } card && removes(buff, card)
                 && buffs.TryRemove(cardId, out var removed))
             {
-                await SendIconRemovalAsync(target, removed);
+                await LiftAsync(target, removed);
             }
         }
     }
 
-    public Task ClearAsync(IAliveEntity target) => RemoveAllAsync(target, null);
-
-    public Task LiftAllAsync(IAliveEntity target) => RemoveAllAsync(target, Game18NConstString.BuffLifted);
-
-    public async Task LiftAsync(IAliveEntity target, short cardId)
-    {
-        if (target.BuffState() is { } buffs && buffs.TryRemove(cardId, out var removed))
-        {
-            await target.AnnounceBuffAsync(removed, Game18NConstString.BuffLifted);
-            await SendIconRemovalAsync(target, removed, announce: false);
-        }
-    }
-
-    private async Task RemoveAllAsync(IAliveEntity target, Game18NConstString? line)
+    public async Task ClearAsync(IAliveEntity target)
     {
         var buffs = target.BuffState();
         if (buffs == null || buffs.IsEmpty)
@@ -385,18 +372,32 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         {
             if (!buff.Static && buffs.TryRemove(cardId, out var removed))
             {
-                if (line is { } message)
-                {
-                    await target.AnnounceBuffAsync(removed, message);
-                }
-
                 await SendIconRemovalAsync(target, removed, announce: false);
             }
         }
     }
 
+    public async Task LiftAsync(IAliveEntity target, short cardId)
+    {
+        if (target.BuffState() is { } buffs && buffs.TryRemove(cardId, out var removed))
+        {
+            await LiftAsync(target, removed);
+        }
+    }
+
+    private async Task LiftAsync(IAliveEntity target, BuffInstance removed)
+    {
+        if (!removed.IsPermanent)
+        {
+            await target.AnnounceBuffAsync(removed, Game18NConstString.BuffLifted,
+                removed.BuffType == BuffType.Bad ? SayColorType.Yellow : SayColorType.WhiteTimeout);
+        }
+
+        await SendIconRemovalAsync(target, removed, announce: false);
+    }
+
     // The client keeps a greyed icon on bf_e; a bf with no duration left is what takes it down.
-    // Cards cleared by a death go without a line.
+    // Cards cleared by a death or a change of specialist go without a line.
     private async Task SendIconRemovalAsync(IAliveEntity target, BuffInstance buff, bool announce = true)
     {
         if (target.MapInstance != null && target.GenerateShadow(buff, false) is { } shadow)
@@ -756,7 +757,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             if (cardId != card.CardId && cardCatalog.GetCard(cardId)?.GroupId == card.GroupId
                 && buffs.TryRemove(cardId, out var removed))
             {
-                await SendIconRemovalAsync(target, removed);
+                await LiftAsync(target, removed);
             }
         }
     }

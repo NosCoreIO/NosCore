@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
@@ -30,12 +31,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private TestWorld World;
         private ClientSession _session;
         private BuffService _buffs;
+        private Mock<ICardCatalog> _cards;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
+            _cards = World.Freeze<Mock<ICardCatalog>>();
             _buffs = World.Create<BuffService>();
         }
 
@@ -119,15 +122,33 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task CardsLiftedByTakingOffASpecialistAreEachAnnounced()
+        public async Task ACardMakingWayForOneOfItsGroupIsAnnouncedAsLifted()
         {
-            await _buffs.ApplyAsync(_session.Character, Card, [], null);
+            var held = new CardDto { CardId = 374, GroupId = 428, Duration = 100 };
+            _cards.Setup(c => c.GetCard(held.CardId)).Returns(held);
+            await _buffs.ApplyAsync(_session.Character, held, [], null);
             _session.LastPackets.Clear();
 
-            await _buffs.LiftAllAsync(_session.Character);
+            await _buffs.ApplyAsync(_session.Character, new CardDto { CardId = 394, GroupId = 428, Duration = 100 }, [], null);
 
-            PacketAssert.AreEqual(Line(Game18NConstString.BuffLifted), Lines().Single());
-            Assert.AreEqual(0, _buffs.GetActiveBuffs(_session.Character).Count);
+            CollectionAssert.AreEqual(new[] { Game18NConstString.BuffLifted, Game18NConstString.UnderEffect },
+                Lines().Select(l => l.Message).ToArray());
+        }
+
+        [TestMethod]
+        [DataRow(BuffType.Bad, SayColorType.Yellow)]
+        [DataRow(BuffType.Good, SayColorType.WhiteTimeout)]
+        public async Task ACardCuredOrDispelledIsAnnouncedAsLifted(BuffType type, SayColorType color)
+        {
+            var card = new CardDto { CardId = Card.CardId, Duration = 100, BuffType = type, Level = 2 };
+            _cards.Setup(c => c.GetCard(card.CardId)).Returns(card);
+            await _buffs.ApplyAsync(_session.Character, card, [], null);
+            _session.LastPackets.Clear();
+
+            await _buffs.RemoveUpToLevelAsync(_session.Character, type, 3);
+
+            var line = Lines().Single();
+            Assert.AreEqual((Game18NConstString.BuffLifted, color), (line.Message, line.Type));
         }
 
         [TestMethod]

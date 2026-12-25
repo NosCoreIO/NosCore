@@ -57,9 +57,10 @@ public static class BuffDisplayExtensions
     }
 
     // Only the bearer reads which card started or ended, and only for a card with a bf icon.
-    public static Task AnnounceBuffAsync(this IAliveEntity target, BuffInstance buff, Game18NConstString message) =>
+    public static Task AnnounceBuffAsync(this IAliveEntity target, BuffInstance buff, Game18NConstString message,
+        SayColorType color = SayColorType.WhiteTimeout) =>
         target is PlayerComponentBundle player && !buff.Static
-            ? player.SendPacketAsync(player.GenerateSayi(SayColorType.WhiteTimeout, message, CardArgument, buff.CardId.ToString()))
+            ? player.SendPacketAsync(player.GenerateSayi(color, message, CardArgument, buff.CardId.ToString()))
             : Task.CompletedTask;
 
     // The client takes a bf with no duration as the end of the card, so one without an end has its icon in vb.

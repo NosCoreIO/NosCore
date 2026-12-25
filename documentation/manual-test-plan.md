@@ -2124,7 +2124,9 @@ A card's 2ST effects start only once its Delay (TIME c2, tenths of a second) has
       23 and 321 on the Large Dander, the follow-up hits of skill 261 carry the cleanse): the green
       icon under the monster's bars goes, the pink one stays until it runs out
 - [ ] A card that "removes bad effects" (card 506 from skill 1066) clears your level 4 and lower
-      debuffs when it lands
+      debuffs when it lands: the chat says "Buff lifted: [debuff]" in yellow, not that you have lost it
+- [ ] `$Buff 374`, then `$Buff 394`, which takes its place: "Buff lifted: Owl Blessing" shows, and a card that runs
+      out still says you have lost its effect
 - [ ] A card that "removes buffs below level N" (card 159) takes the lower-level buffs off whoever
       receives it; static buffs such as a fairy booster stay
 - [ ] Under five level 1 debuffs, receive Letter Received! (card 4441, "removes 4 debuffs up to level 1",
@@ -3326,8 +3328,7 @@ item already bound in the bag, with the delete time of both set a minute ahead i
       costume and wings on the card's look although your client is no longer sent its own gear
       line, and the second client still sees the card's look with its weapon drawn
 - [ ] With a buff running and a second client beside you, take the card off: the cooldown line and
-      the cooldown bar appear, the buff icons leave the bar with a "Buff lifted: [card]" line for
-      each and no "effect ended" line, the
+      the cooldown bar appear, the buff icons leave the bar without a line in the chat, the
       character plays the end-of-transformation animation with the class's own gear on both
       screens, and the skill bar, SP points bar, level bar and character window go back to the
       class. When the cooldown ends, the "you can transform again" line appears
@@ -5486,6 +5487,8 @@ IconVNum = slot puts an inventory slot on it.
       and the seller's "My listings" shows 3 sold
 - [ ] Buy from a listing while its seller is online anywhere, even on another channel: the seller's
       chat shows the green line "You have sold 3x [item] in the NosBazaar"
+- [ ] Collect a listing that sold out: the chat names the gold only, with no "[item] x 0" line. Take back an unsold
+      one: the item is named with its amount, then 0 gold
 - [ ] Buy an item into a bag with free slots: the item lands in the first free slot, the gold drops,
       the "bought" line names the item and amount, and the result window names that slot; the
       listing refreshes on its own

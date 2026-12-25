@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Services.TransformationService
 
             await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.DurationOfSideEffect, 4, spCooldown));
             await session.SendPacketAsync(new SdPacket { Cooldown = spCooldown });
-            await buffService.LiftAllAsync(character);
+            await buffService.ClearAsync(character);
             character.Speed = speedCalculationService.CalculateSpeed(character);
             vitalityService.Refresh(character);
 
@@ -264,7 +264,7 @@ namespace NosCore.GameObject.Services.TransformationService
                                  || (ridingCard.GroupId != 0 && cardCatalog.GetCard(b.CardId)?.GroupId == ridingCard.GroupId))
                              .ToList())
                 {
-                    await buffService.RemoveAsync(character, buff.CardId);
+                    await buffService.LiftAsync(character, buff.CardId);
                 }
             }
 
@@ -274,7 +274,7 @@ namespace NosCore.GameObject.Services.TransformationService
             foreach (var boost in buffService.GetActiveBuffs(character)
                          .Where(b => cardCatalog.IsGrantedBy(b.CardId, ItemEffectType.SpeedBooster)).ToList())
             {
-                await buffService.RemoveAsync(character, boost.CardId);
+                await buffService.LiftAsync(character, boost.CardId);
             }
             character.Speed = speedCalculationService.CalculateSpeed(character);
 

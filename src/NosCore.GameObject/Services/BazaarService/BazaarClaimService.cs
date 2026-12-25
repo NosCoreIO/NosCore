@@ -88,16 +88,16 @@ namespace NosCore.GameObject.Services.BazaarService
             }
 
             var listing = collected.Listing;
-            await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.PurchaseCompleted,
-                2, bz.ItemInstance.ItemVNum.ToString(), returned));
-            await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.PurchaseCompletedWithGoldUsed,
-                4, collected.Gold));
-            await session.SendPacketAsync(session.Character.GenerateGold());
             if (placed.Count > 0)
             {
                 await session.SendPacketAsync(placed.Select(p => p.Stack).ToList().GeneratePocketChange());
+                await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.PurchaseCompleted,
+                    2, bz.ItemInstance.ItemVNum.ToString(), returned));
             }
 
+            await session.SendPacketAsync(session.Character.GenerateGold());
+            await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.PurchaseCompletedWithGoldUsed,
+                4, collected.Gold));
             await session.SendPacketAsync(new RCScalcPacket
             {
                 Type = VisualType.Player,

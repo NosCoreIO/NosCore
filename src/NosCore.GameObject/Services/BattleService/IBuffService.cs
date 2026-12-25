@@ -93,9 +93,7 @@ public interface IBuffService
 
     Task ClearAsync(IAliveEntity target);
 
-    // Same as ClearAsync, but the bearer reads "Buff lifted" for each card.
-    Task LiftAllAsync(IAliveEntity target);
-
+    // Same as RemoveAsync, but the bearer reads "Buff lifted" rather than that the card was lost.
     Task LiftAsync(IAliveEntity target, short cardId);
 
     bool HasBuff(IAliveEntity target, short cardId);
