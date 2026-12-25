@@ -61,7 +61,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SpouseSeparated));
             await friendList.RefreshAsync(character);
-            if (sessionRegistry.GetSessionByCharacterId(spouseId)?.Character is { } spouse)
+            if (sessionRegistry.TryGetCharacter(spouseId, out var spouse))
             {
                 await friendList.RefreshAsync(spouse);
             }

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.InterChannelCommunication.Messages;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -211,6 +212,19 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
 
             Assert.AreEqual(0, _proposer.Character.Inventory.CountItem(LetterVNum));
             Assert.IsTrue(_proposer.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.SpouseSeparated));
+        }
+
+        [TestMethod]
+        public async Task TheLetterSeparatesACoupleWhoseOtherHalfIsLeaving()
+        {
+            Marry();
+            _friendHub.Setup(s => s.SeparateAsync(_proposerId)).ReturnsAsync(_belovedId);
+            var letter = Give(_proposer, LetterVNum, ItemEffectType.MarriageSeparation);
+            await _beloved.ClearPlayerEntityAsync();
+
+            await SeparateAsync(letter, 1);
+
+            World.Freeze<Mock<IPubSubHub>>().Verify(s => s.SendMessageAsync(It.Is<IMessage>(m => m is RelationsChangedData)), Times.Once);
         }
 
         [TestMethod]

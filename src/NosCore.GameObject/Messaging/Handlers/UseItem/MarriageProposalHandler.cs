@@ -32,10 +32,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var itemInstance = evt.InventoryItem;
             var session = evt.ClientSession;
             var character = session.Character;
-            var target = evt.Packet.VisualId == character.CharacterId
-                ? null
-                : sessionRegistry.GetSessionByCharacterId(evt.Packet.VisualId)?.Character;
-            if (target is not { } spouse)
+            if (evt.Packet.VisualId == character.CharacterId
+                || !sessionRegistry.TryGetCharacter(evt.Packet.VisualId, out var spouse))
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SelectAppropriateTarget));
                 return;

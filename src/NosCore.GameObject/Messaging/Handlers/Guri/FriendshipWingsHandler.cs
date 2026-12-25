@@ -83,8 +83,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            var friend = sessionRegistry.GetSessionByCharacterId(friendId)?.Character;
-            if (friend == null)
+            if (!sessionRegistry.TryGetCharacter(friendId, out var friend))
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YourFriendIsOffline));
                 return;
@@ -96,19 +95,19 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            if (!friend.Value.MapInstance.Kind.IsOpenWorld)
+            if (!friend.MapInstance.Kind.IsOpenWorld)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotMoveBecauseFriendNotOnGeneralField));
                 return;
             }
 
-            if (friend.Value.MapInstance.IsAct4 && friend.Value.Faction != character.Faction)
+            if (friend.MapInstance.IsAct4 && friend.Faction != character.Faction)
             {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CanNotBeUsedHere));
                 return;
             }
 
-            var (mapId, x, y) = (friend.Value.MapId, friend.Value.PositionX, friend.Value.PositionY);
+            var (mapId, x, y) = (friend.MapId, friend.PositionX, friend.PositionY);
             if (!await mapEntryService.CanEnterAsync(session, mapId))
             {
                 return;

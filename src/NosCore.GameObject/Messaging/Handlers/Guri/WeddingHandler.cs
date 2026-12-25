@@ -35,7 +35,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 
             var session = evt.ClientSession;
             var character = session.Character;
-            if (sessionRegistry.GetSessionByCharacterId(proposerId)?.Character is not { } proposer
+            if (!sessionRegistry.TryGetCharacter(proposerId, out var proposer)
                 || !proposer.MarriageProposalCharacterIds.TryRemove(character.CharacterId, out _))
             {
                 return;

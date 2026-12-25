@@ -112,7 +112,7 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
 
     private async Task ReviveAsync(ClientSession session, RevivalType type)
     {
-        var character = session.Character;
+        if (!session.TryGetCharacter(out var character)) return;
         var inLandOfDeath = character.MapInstance?.MapInstanceType == MapInstanceType.LodInstance;
         try
         {
@@ -124,6 +124,10 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
                 _ when inLandOfDeath => landOfDeathService.ReturnToEntranceAsync(session),
                 _ => ReviveAtSavePointAsync(session),
             });
+        }
+        catch when (character.HasLeft)
+        {
+            // Logging out has already saved them where they fell.
         }
         catch
         {

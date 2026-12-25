@@ -89,6 +89,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task APlayerWhoLeavesOnTheWayToTheSavePointIsNotAFailure()
+        {
+            await new Spec("A player who logs out while being sent to the save point is not reported as a failed revive")
+                .Given(ThePlayerIsDead)
+                .And(ThePlayerIsFoundOnlineAgainLater)
+                .And(ThePlayerLeavesDuringTheMapChange)
+                .And(TheReviveQuestionIsAsked)
+                .WhenAsync(TheQuestionTimesOut)
+                .AndAsync(TheWaitForAnAnswerPasses)
+                .Then(NothingShouldHaveFailed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnAnsweredReviveIsNotOverriddenByTheTimeout()
         {
             await new Spec("A player who answered the revive question stays where their answer put them")
@@ -132,6 +146,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _logger.Setup(l => l.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
             _service = World.Create<PlayerRevivalService>();
         }
+
+        private void ThePlayerLeavesDuringTheMapChange() =>
+            _mapChange.Setup(m => m.ChangeMapAsync(_session, It.IsAny<short?>(), It.IsAny<short?>(), It.IsAny<short?>()))
+                .Returns(() => _session.ClearPlayerEntityAsync());
 
         private Task ThePlayerLeavesTheWorld() => _session.ClearPlayerEntityAsync();
 

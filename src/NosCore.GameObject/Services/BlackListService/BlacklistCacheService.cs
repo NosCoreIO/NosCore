@@ -25,7 +25,7 @@ public sealed class BlacklistCacheService(IBlacklistHub blacklistHub, IClock clo
 
     public async Task<IReadOnlyList<CharacterRelationStatus>> GetBlacklistedAsync(long characterId)
     {
-        if (sessionRegistry.GetSessionByCharacterId(characterId)?.Character.Blacklist is { } online)
+        if (sessionRegistry.TryGetCharacter(characterId, out var character) && character.Blacklist is { } online)
         {
             return online;
         }
