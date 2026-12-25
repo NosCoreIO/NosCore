@@ -32,6 +32,7 @@ using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Arena;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
@@ -322,6 +323,38 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             Assert.IsFalse(called.Character.InTalentArenaRing);
             Assert.IsFalse(Broadcast().OfType<Msgi2Packet>().Any(p => p.Message == Game18NConstString.PlayerHasDefeteadPlayerX));
         }
+
+        [TestMethod]
+        public async Task AFallenFighterIsShownStandingUpOnceTheirFallIsOver()
+        {
+            await TheBoutIsOpenAsync();
+            var fallen = FirstOf(ArenaTeamType.Zenas);
+
+            await TheFirstOf_IsKnockedOutAsync(ArenaTeamType.Zenas);
+            World.Clock.AdvanceSeconds(1);
+            await Host.TickAsync(_run.NotNull());
+            Assert.AreEqual(0, TimesShownStandingUp(fallen));
+
+            World.Clock.AdvanceSeconds(1);
+            await Host.TickAsync(_run.NotNull());
+            await Host.TickAsync(_run.NotNull());
+            Assert.AreEqual(1, TimesShownStandingUp(fallen));
+        }
+
+        [TestMethod]
+        public async Task AFighterTakenHomeDuringTheirFallIsShownStandingUpThere()
+        {
+            await TheBoutIsOpenAsync();
+            var fallen = FirstOf(ArenaTeamType.Zenas);
+            await TheFirstOf_IsKnockedOutAsync(ArenaTeamType.Zenas);
+
+            await Host.ReturnAsync(fallen);
+
+            Assert.AreEqual(1, fallen.LastPackets.OfType<RevivePacket>().Count(p => p.VisualId == fallen.Character.CharacterId));
+        }
+
+        private int TimesShownStandingUp(ClientSession fighter) =>
+            Broadcast().OfType<RevivePacket>().Count(p => p.VisualId == fighter.Character.CharacterId);
 
         [TestMethod]
         public async Task AHelperWhoseTurnComesCannotBeHitBeforeTheNextBoutOpens()

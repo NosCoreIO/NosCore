@@ -6272,6 +6272,19 @@ player in the arena who is not registered.
 - [ ] With only a Talents match running, ask to watch the Arena of Masters: "No battle is currently
       taking place." and the player stays where they are
 
+### Falling in an arena match or in Icebreaker
+
+A match of either arena with at least two fighters a side, one of them this client; then an Icebreaker.
+
+- [ ] Fall in the ring: the character lies down for about two seconds, then stands on their team's
+      side, and everyone else sees them stand up
+- [ ] Call a helper and let the helper fall: the helper is sent back standing, and when their own
+      bout comes they can walk and attack
+- [ ] The last fall of the match: the character is back on the map they came from, standing and able
+      to walk
+- [ ] Fall in Icebreaker: the character lies down, stands up after about two seconds under the
+      frozen effect, and a teammate can click them to free them
+
 ### Arena of Masters monthly reset
 
 Master points and Arena of Masters entries are cleared once per month, from midnight on the first,
