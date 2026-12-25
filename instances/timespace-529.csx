@@ -49,7 +49,7 @@ public class TimeSpace529 : TimeSpaceScript
         westPassage.Spawn(
                 Monster(484).At(16, 37),
                 Monster(484).At(12, 26))
-            .OnKills(1, r => r.Spawn(Monster(484).At(6, 20), Monster(470).At(16, 35)))
+            .OnKills(1, r => r.Spawn(Monster(484).Anywhere(), Monster(470).At(16, 35)))
             .OnKills(2, r => r.Spawn(Monster(470).At(11, 21)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
@@ -59,8 +59,8 @@ public class TimeSpace529 : TimeSpaceScript
         var (northBendOut, _) = northBend.Connect(new(35, 16), crossing, new(4, 23), backLocked: false);
         northBend.Spawn(
                 Monster(476).At(19, 21),
-                Monster(467).At(18, 12))
-            .OnKills(2, r => r.Spawn(Monster(467).At(14, 40), Monster(476).At(14, 23)))
+                Monster(467).Anywhere())
+            .OnKills(2, r => r.Spawn(Monster(467).Anywhere(), Monster(476).Anywhere()))
             .OnKills(3, r => r.Spawn(Monster(467).At(16, 33), Monster(467).At(18, 19)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
@@ -70,6 +70,8 @@ public class TimeSpace529 : TimeSpaceScript
         var (_, eastBendBack) = crossing.Connect(new(41, 24), eastBend, new(4, 15), locked: false, backLocked: true);
         var (crossingOut, lairBack) = crossing.Connect(new(24, 4), lair, new(14, 42));
 
+        crossing.OnKills(1, r => r.Spawn(Monster(470).At(22, 22)))
+            .OnKills(2, r => r.Spawn(Monster(484).At(15, 23), Monster(484).At(21, 28)));
         crossing.OnCleared(r => r
             .Unlock(crossingOut)
             .Say(Game18NConstString.QuickMissionComplete));
@@ -77,10 +79,10 @@ public class TimeSpace529 : TimeSpaceScript
         var (eastBendOut, eastPassageBack) = eastBend.Connect(new(29, 35), eastPassage, new(14, 4));
         eastBend.Spawn(
                 Monster(484).At(25, 14),
-                Monster(476).At(6, 14),
-                Monster(467).At(35, 36))
-            .OnKills(2, r => r.Spawn(Monster(467).At(36, 35), Monster(467).At(35, 30)))
-            .OnKills(3, r => r.Spawn(Monster(476).At(8, 8)))
+                Monster(476).Anywhere(),
+                Monster(467).Anywhere())
+            .OnKills(2, r => r.Spawn(Monster(467).Anywhere().Count(2)))
+            .OnKills(3, r => r.Spawn(Monster(476).Anywhere()))
             .OnKills(4, r => r.Spawn(Monster(484).At(15, 16), Monster(484).At(27, 28)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
@@ -90,10 +92,9 @@ public class TimeSpace529 : TimeSpaceScript
         var (eastPassageOut, _) = eastPassage.Connect(new(14, 42), eastHall, new(24, 4), backLocked: false);
         eastPassage.Spawn(
                 Monster(470).At(14, 22),
-                Monster(484).At(18, 12),
-                Monster(484).At(14, 28))
-            .OnKills(2, r => r.Spawn(Monster(484).At(7, 21)))
-            .OnKills(3, r => r.Spawn(Monster(484).At(15, 12), Monster(470).At(12, 32)))
+                Monster(484).Anywhere().Count(2))
+            .OnKills(2, r => r.Spawn(Monster(484).Anywhere()))
+            .OnKills(3, r => r.Spawn(Monster(484).Anywhere(), Monster(470).At(12, 32)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(eastPassageBack, eastPassageOut)
@@ -123,11 +124,7 @@ public class TimeSpace529 : TimeSpaceScript
         void HoldCrossingFightOnceAllWon(RoomEvent atCrossing)
         {
             atCrossing
-                .Spawn(
-                    Monster(484).At(37, 23).OnDeath(s => s.Spawn(Monster(470).At(22, 22))),
-                    Monster(470).At(23, 18).OnDeath(s => s.Spawn(
-                        Monster(484).At(15, 23),
-                        Monster(484).At(21, 28))))
+                .Spawn(Monster(484).At(37, 23), Monster(470).At(23, 18))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES);
         }
 

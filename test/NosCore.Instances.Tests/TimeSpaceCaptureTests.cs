@@ -2629,15 +2629,15 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task TheBasiliskWestPassageCallsItsReinforcementsOnTheFallOfOneMonsterEach()
+        public async Task TheBasiliskWestPassageCallsItsReinforcementsByTheNumberOfKills()
         {
             await LoadAsync("timespace-529");
             var passage = Room(4631, 4, 8);
             var before = _run.Calls.Count;
 
-            Fall(484, 16, 37);
-            Fall(484, 12, 26);
-            Fall(484, 6, 20);
+            KillInRoom(passage, 484);
+            KillInRoom(passage, 484);
+            KillInRoom(passage, 484);
 
             CollectionAssert.AreEqual(new[]
             {
@@ -2667,6 +2667,21 @@ namespace NosCore.Instances.Tests
             _run.Cleared.Add(fights[^1]);
 
             TheCrossingFightShouldBeHeldSince(before);
+        }
+
+        [TestMethod]
+        [DataRow((short)484)]
+        [DataRow((short)470)]
+        public async Task TheBasiliskCrossingBringsTheSameMonstersWhicheverFallsFirst(short first)
+        {
+            await LoadAsync("timespace-529");
+            var crossing = Room(4637, 5, 7);
+            var before = _run.Calls.Count;
+
+            KillInRoom(crossing, first);
+            KillInRoom(crossing, 470);
+
+            CollectionAssert.AreEqual(new[] { $"summon({crossing},470)", $"summon({crossing},484,484)" }, CallsSince(before));
         }
 
         [TestMethod]
