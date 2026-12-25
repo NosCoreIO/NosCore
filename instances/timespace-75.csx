@@ -9,6 +9,8 @@ public class TimeSpace75 : TimeSpaceScript
     public TimeSpace75() : base(75, LanguageKey.TIMESPACE_75_TITLE)
     {
         Levels(77, 99);
+        MonsterLevel(477, 75);
+        MonsterLevel(485, 77);
         Start(21, 16);
         Requires(1012, 9);
         Lives(3);
@@ -51,8 +53,8 @@ public class TimeSpace75 : TimeSpaceScript
         firstFight.OnEnter(r => r.Dialog(7149))
             .OnDialogClosed(7149, r => r
                 .Spawn(
-                    Monster(485).At(54, 47),
-                    Monster(485).At(47, 46),
+                    Monster(485).At(54, 47).Level(75),
+                    Monster(485).At(47, 46).Level(75),
                     Monster(477).At(44, 28))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
@@ -135,8 +137,8 @@ public class TimeSpace75 : TimeSpaceScript
                 .Dialog(7154));
         fifthFight.OnKills(2, r => r.Spawn(Monster(477).At(56, 49)))
             .OnKills(4, r => r.Spawn(Monster(485).At(48, 34), Monster(485).At(53, 43)))
-            .OnKills(5, r => r.Spawn(Monster(485).At(44, 38), Monster(485).At(46, 55), Monster(485).At(53, 50)))
-            .OnKills(6, r => r.Spawn(Monster(485).At(57, 55)));
+            .OnKills(5, r => r.Spawn(Monster(485).At(44, 38), Monster(485).At(46, 55).Level(75), Monster(485).At(53, 50).Level(75)))
+            .OnKills(6, r => r.Spawn(Monster(485).At(57, 55).Level(75)));
 
         var (_, lastRoomDoor) = crossing.Connect(new(45, 34), lastRoom, new(26, 34), locked: false, backLocked: true);
         crossing.Portal(new(57, 59), fifthFight, new(45, 34), locked: false);
@@ -157,12 +159,12 @@ public class TimeSpace75 : TimeSpaceScript
         lastRoom.OnKills(3, r => r.Spawn(Monster(485).At(13, 12), Monster(485).At(18, 11)))
             .OnKills(5, r => r.Spawn(Monster(485).At(30, 12), Monster(485).At(37, 13)))
             .OnKills(7, r => r.Spawn(
-                Monster(485).At(18, 20),
-                Monster(485).At(24, 26),
-                Monster(486).At(25, 12),
-                Monster(485).At(27, 22),
-                Monster(485).At(33, 25),
-                Monster(485).At(36, 18)));
+                Monster(485).At(18, 20).Level(75),
+                Monster(485).At(24, 26).Level(75),
+                Monster(486).At(25, 12).Level(80),
+                Monster(485).At(27, 22).Level(75),
+                Monster(485).At(33, 25).Level(75),
+                Monster(485).At(36, 18).Level(75)));
         exit.OnReached(r => r.Dialog(7158));
     }
 }
