@@ -66,7 +66,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         private static async Task<Team> TeamAtTheGateAsync(string name, int size, short seals = 1, short? quest = null,
-            bool lastBagFull = false)
+            bool lastHasNoRoom = false)
         {
             var players = new List<Player>();
             for (var i = 0; i < size; i++)
@@ -86,9 +86,14 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 }
             }
 
-            for (short slot = 0; lastBagFull && slot < WorldData.EtcSlots; slot++)
+            for (short slot = 0; lastHasNoRoom && slot < WorldData.EtcSlots; slot++)
             {
                 await Harness.GiveAsync(players[^1], WorldData.Pebble, 1, slot);
+            }
+
+            if (lastHasNoRoom)
+            {
+                await Harness.FillParcelBoxAsync(players[^1]);
             }
 
             await Harness.GiveAsync(players[0], WorldData.GlacerusSeal, seals, pocket: NoscorePocketType.Main);
@@ -194,7 +199,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AFullTeamWinsAndEveryMemberIsRewardedWhereverTheyStand()
         {
-            await using var team = await TeamAtTheGateAsync("Fifteen", FullTeam, lastBagFull: true);
+            await using var team = await TeamAtTheGateAsync("Fifteen", FullTeam, lastHasNoRoom: true);
             var marks = await StartAsync(team);
             foreach (var member in team.Clients)
             {
@@ -218,7 +223,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }
 
             await fallen.ExpectSinceAsync<ParcelPacket>(marks[fallen], p => p.ParcelAttachment?.AttachmentVNum == WorldData.GlacerusReward,
-                "the box of the member with a full bag, as a parcel");
+                "the box of the member with a full bag and a full parcel box, as one parcel more");
             await fallen.ExpectSinceAsync<RevivePacket>(marks[fallen], null, "the fallen member stood up again");
             var back = team.Clients.ToDictionary(c => c, c => c.Mark());
             await Harness.Stack.AdvanceClockAsync(0, SentBack);

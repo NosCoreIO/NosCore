@@ -154,9 +154,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             return Since(mark);
         }
 
-        // Selects the character and starts the game, without waiting for the map: for a character
-        // the world hands on to another channel.
-        public async Task StartGameAsync(byte slot)
+        // Selects the character and goes no further, as a client that is still loading.
+        public async Task SelectAsync(byte slot)
         {
             if (_world == null)
             {
@@ -165,6 +164,23 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
             await SendAsync(new SelectPacket { Slot = slot });
             await ExpectAsync<OkPacket>(timeout: ArrivalTimeout);
+        }
+
+        // Finishes the entry that SelectAsync began; returns what the server sent for it.
+        public async Task<IReadOnlyList<IPacket>> FinishLoadingAsync()
+        {
+            var mark = Mark();
+            await SendAsync(new GameStartPacket());
+            await SendAsync(new LbsPacket { Type = 0 });
+            await ArriveAsync();
+            return Since(mark);
+        }
+
+        // Selects the character and starts the game, without waiting for the map: for a character
+        // the world hands on to another channel.
+        public async Task StartGameAsync(byte slot)
+        {
+            await SelectAsync(slot);
             await SendAsync(new GameStartPacket());
             await SendAsync(new LbsPacket { Type = 0 });
         }
@@ -481,6 +497,16 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
             _disconnected = true;
             Signal();
+        }
+
+        // The connection drops without the player leaving the game first.
+        public async Task LoseConnectionAsync()
+        {
+            _world?.Dispose();
+            if (_reading != null)
+            {
+                await _reading.WaitAsync(DefaultTimeout);
+            }
         }
 
         public async ValueTask DisposeAsync()

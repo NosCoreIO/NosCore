@@ -8,6 +8,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
@@ -15,6 +16,7 @@ using NosCore.Data.Enumerations.Miniland;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Commands;
+using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Miniland;
 using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.ClientPackets.Npcs;
@@ -329,6 +331,53 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await bob.ExpectSinceAsync(sentOut, BackInTown(bob), "the town he came from");
         }
+
+        // Bob keeps the owner waiting, Carol starts to leave meanwhile and is still being saved when he is done.
+        [TestMethod]
+        public async Task AVisitorWhoLeavesWhileTheOwnerDoesIsSavedWhole()
+        {
+            var bobs = await Harness.AddPlayerAsync("Bob", x: 72, y: 116);
+            var carols = await Harness.AddPlayerAsync("Carol", x: 72, y: 116);
+            await Harness.GiveAsync(carols, WorldData.Pebble, 1);
+            await using var bob = await Harness.EnterAsync(bobs);
+            await using var carol = await Harness.EnterAsync(carols);
+            await using var alice = await Harness.EnterAsync(await OwnerAsync());
+            await BefriendAsync(alice, bob);
+            await BefriendAsync(alice, carol);
+            await GoHomeAsync(alice);
+            foreach (var visitor in new[] { bob, carol })
+            {
+                await visitor.SendAsync(Visit(VisualType.Player, alice));
+                await visitor.ExpectAsync(InTheMiniland(visitor), "the miniland");
+            }
+
+            await carol.SendAsync(new MviPacket { InventoryType = PocketType.Etc, Slot = 0, Amount = 1, DestinationSlot = 5 });
+            await carol.HandledAsync();
+            await using (await HoldTheSaveOfAsync(carols))
+            {
+                await using (await HoldTheSaveOfAsync(bobs))
+                {
+                    await bob.LoseConnectionAsync();
+                    await Task.Delay(Moment);
+                    await alice.LoseConnectionAsync();
+                    await Task.Delay(Moment);
+                    await carol.LoseConnectionAsync();
+                    await Task.Delay(Moment);
+                }
+
+                await Task.Delay(Moment);
+            }
+
+            await using var back = await Harness.ComeBackAsync(carols);
+
+            Assert.IsTrue(back.Since<InvPacket>(0).Any(p => p.Type == PocketType.Etc
+                && p.IvnSubPackets?.Any(i => i is { Slot: 5, VNum: WorldData.Pebble }) == true), "the pebble where she put it");
+        }
+
+        private static readonly TimeSpan Moment = TimeSpan.FromMilliseconds(500);
+
+        private static Task<IAsyncDisposable> HoldTheSaveOfAsync(Player player) => Harness.HoldAsync(context => context.Set<Character>()
+            .Where(c => c.CharacterId == player.CharacterId).ExecuteUpdateAsync(c => c.SetProperty(x => x.Hp, x => x.Hp)));
 
         [TestMethod]
         public async Task SomethingIsStoodInAMinilandOnlyWhileItIsLocked()

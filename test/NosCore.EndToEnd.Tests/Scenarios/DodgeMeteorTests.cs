@@ -32,15 +32,15 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static readonly TimeSpan Second = TimeSpan.FromSeconds(1);
 
         [TestMethod]
-        public async Task TwoPlayersAreTakenToTheMapWhereMeteorsFallAndBurst()
+        public async Task TwoPlayersOneOfWhomReconnectedAreTakenToTheMapWhereMeteorsFallAndBurst()
         {
             var first = await Harness.AddPlayerAsync("Dodger", authority: AuthorityType.GameMaster);
             var second = await Harness.AddPlayerAsync("Runner");
             await using var one = Harness.Client(first, channel: Channel);
-            await using var other = Harness.Client(second, channel: Channel);
+            await using var before = Harness.Client(second, channel: Channel);
             await one.EnterWorldAsync(first.Slot);
-            await other.EnterWorldAsync(second.Slot);
-            var clients = new[] { one, other };
+            await before.EnterWorldAsync(second.Slot);
+            var clients = new[] { one, before };
             var started = clients.Select(client => client.Mark()).ToArray();
             await one.SendAsync(new EventPacket { EventType = EventType.DodgeMeteor });
             for (var i = 0; i < clients.Length; i++)
@@ -51,6 +51,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await clients[i].ExpectSinceAsync<BSInfoPacket>(started[i], null, "the wait window");
             }
 
+            await before.HandledAsync();
+            await before.LoseConnectionAsync();
+            await using var other = await Harness.ComeBackAsync(second, Channel);
+            (clients[1], started[1]) = (other, 0);
             await Harness.Stack.AdvanceClockAsync(Channel, SignUp + Second);
             for (var i = 0; i < clients.Length; i++)
             {

@@ -15,6 +15,7 @@ using NodaTime;
 using NosCore.Core.Time;
 using NosCore.Packets.Enumerations;
 using NosCore.Data.Enumerations;
+using NosCore.Database;
 using NosCore.Database.Entities;
 using NosCore.Shared.Enumerations;
 
@@ -98,7 +99,14 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         // A character that has just left, in the world again: its account is refused until the
         // servers have let go of the session it had.
-        public static async Task<TestClient> ComeBackAsync(Player player, int channel = 0)
+        public static Task<TestClient> ComeBackAsync(Player player, int channel = 0) =>
+            ComeBackAsync(player, channel, client => client.EnterWorldAsync(player.Slot));
+
+        // The same for one who has picked the character and is still loading.
+        public static Task<TestClient> ComeBackLoadingAsync(Player player, int channel = 0) =>
+            ComeBackAsync(player, channel, client => client.SelectAsync(player.Slot));
+
+        private static async Task<TestClient> ComeBackAsync(Player player, int channel, Func<TestClient, Task> enter)
         {
             var waited = Stopwatch.StartNew();
             while (true)
@@ -106,7 +114,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 var client = Client(player, channel: channel);
                 try
                 {
-                    await client.EnterWorldAsync(player.Slot);
+                    await enter(client);
                     return client;
                 }
                 catch (Exception refused) when (refused is InvalidOperationException or TimeoutException
@@ -163,6 +171,31 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         {
             await using var context = Database.CreateContext();
             await WorldData.GiveBuffAsync(context, player.CharacterId, cardId, seconds);
+        }
+
+        // Fills a character's parcel box. Call it before the character enters the world.
+        public static async Task FillParcelBoxAsync(Player player)
+        {
+            await using var context = Database.CreateContext();
+            await WorldData.FillParcelBoxAsync(context, player.CharacterId);
+        }
+
+        // Makes the servers wait where they would next store the rows that the change touches, until the hold is
+        // let go. The change itself is never kept.
+        public static async Task<IAsyncDisposable> HoldAsync(Func<NosCoreContext, Task> change)
+        {
+            var context = Database.CreateContext();
+            try
+            {
+                await context.Database.BeginTransactionAsync();
+                await change(context);
+                return context;
+            }
+            catch
+            {
+                await context.DisposeAsync();
+                throw;
+            }
         }
 
         // Gives a character a pet, in its team unless told otherwise. Call it before the character enters the world.
