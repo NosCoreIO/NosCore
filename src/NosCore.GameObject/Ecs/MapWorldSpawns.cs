@@ -252,6 +252,7 @@ public static class MapWorldSpawns
             w.Add(entity, default(MateSlotsComponent));
             w.Add(entity, default(CharacterRecordComponent));
             w.Add(entity, default(CoupleEffectComponent));
+            w.Add(entity, default(RaidTeamMarkComponent));
             w.Add(entity, new EffectComponent(0, PlayerBundleExtensions.WornEffectInterval));
             CharacterMapping.Load(spawn.Character, new PlayerComponentBundle(entity, world));
             return entity;
