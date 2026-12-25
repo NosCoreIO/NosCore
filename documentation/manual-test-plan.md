@@ -5398,6 +5398,8 @@ in the Main bag; `SPEED=10` lets the Dander walk to the partner.
 
 - [ ] Put on Phantom's Amulet (`$CreateItem 332`): a coloured effect plays around you right away
       and again every five seconds, and a second player on the map sees it on you too
+- [ ] Hero's Amulet of Fire (`$CreateItem 4503`) and Mystical Glacier Stone (4504) glow differently on a swordsman, an
+      archer and a magician; a martial artist keeps one of the three
 - [ ] Take the amulet off: the effect stops
 - [ ] Wear it, change map and relog: the effect carries on
 - [ ] An amulet with no effect of its own (an Amulet of Reinforcement) plays nothing

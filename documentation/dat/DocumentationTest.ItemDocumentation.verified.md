@@ -132,4 +132,5 @@
 | WaterResistance | Int16 | DATA[8] or DATA[16] | Water resistance; DATA[8] on fashion pieces, DATA[16] on specialist cards |
 | Width | Byte | DATA[3] (miniland only) | Miniland object footprint width |
 | WornEffect | Int16 | INDEX[7] of an amulet, else AmuletEffects | Effect replayed on the wearer while the amulet is worn |
+| WornEffectFollowsClass | Boolean | AmuletEffects | The worn effect is the Swordsman's; the Archer's and the Magician's follow it |
 

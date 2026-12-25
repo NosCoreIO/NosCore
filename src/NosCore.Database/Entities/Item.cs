@@ -205,6 +205,9 @@ namespace NosCore.Database.Entities
         // Replayed on the wearer every few seconds while the amulet is worn.
         public short WornEffect { get; set; }
 
+        // The effect is the Swordsman's, and the next two are the Archer's and the Magician's.
+        public bool WornEffectFollowsClass { get; set; }
+
         public short Mp { get; set; }
 
         public byte PartnerSkillSet { get; set; }
