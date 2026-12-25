@@ -105,56 +105,76 @@ namespace NosCore.GameObject.Services.ChannelService
                     return true;
                 }
 
-                // Taken before anything is committed: the destination only meets the player once this
-                // channel has let them go.
-                if (!await authHttpClient.ReserveChannelChangeAsync(clientSession.Account.Name, server.Id,
-                        clientSession.SessionId, clientSession.Auth.MfaValidated, clientSession.Account.Authority >= AuthorityType.Moderator))
-                {
-                    return false;
-                }
-
-                var character = clientSession.Character;
-                var previous = (character.MapId, character.MapX, character.MapY);
-                // Written only once the packets are held, so none of the player's sees it before the save.
-                if (destination is { } to)
-                {
-                    character.MapId = to.MapId;
-                    character.MapX = to.MapX;
-                    character.MapY = to.MapY;
-                }
-
-                if (!await saveService.SaveAsync(clientSession))
-                {
-                    if (destination is { } written)
-                    {
-                        Restore(character, written, previous);
-                    }
-
-                    await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name);
-                    return false;
-                }
-
+                // A reward being paid out right now belongs in the save the destination loads.
+                var moved = false;
                 try
                 {
-                    await clientSession.HandOverAsync();
-                    await clientSession.SendPacketAsync(new MzPacket(server.DisplayHost ?? server.Host)
-                    {
-                        Port = server.DisplayPort ?? server.Port,
-                        CharacterSlot = clientSession.Character.Slot
-                    });
-
-                    await clientSession.SendPacketAsync(new ItPacket
-                    {
-                        Mode = mode
-                    });
+                    moved = await MapExecutor.StepAwayAsync(() => clientSession.Departure.StartAsync(SessionPacketLock.DisconnectTimeout))
+                        && await SaveAndHandOverAsync(clientSession, server, mode, destination);
+                    return moved;
                 }
                 finally
                 {
-                    await clientSession.DisconnectAsync();
+                    if (!moved)
+                    {
+                        clientSession.Departure.Stay();
+                    }
+                }
+            }
+        }
+
+        private async Task<bool> SaveAndHandOverAsync(ClientSession clientSession, ChannelInfo server, ItModeType mode,
+            (short MapId, short MapX, short MapY)? destination)
+        {
+            // Taken before anything is committed: the destination only meets the player once this
+            // channel has let them go.
+            if (!await authHttpClient.ReserveChannelChangeAsync(clientSession.Account.Name, server.Id,
+                    clientSession.SessionId, clientSession.Auth.MfaValidated, clientSession.Account.Authority >= AuthorityType.Moderator))
+            {
+                return false;
+            }
+
+            var character = clientSession.Character;
+            var previous = (character.MapId, character.MapX, character.MapY);
+            // Written only once the packets are held, so none of the player's sees it before the save.
+            if (destination is { } to)
+            {
+                character.MapId = to.MapId;
+                character.MapX = to.MapX;
+                character.MapY = to.MapY;
+            }
+
+            if (!await saveService.SaveAsync(clientSession))
+            {
+                if (destination is { } written)
+                {
+                    Restore(character, written, previous);
                 }
 
-                return true;
+                await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name);
+                return false;
             }
+
+            try
+            {
+                await clientSession.HandOverAsync();
+                await clientSession.SendPacketAsync(new MzPacket(server.DisplayHost ?? server.Host)
+                {
+                    Port = server.DisplayPort ?? server.Port,
+                    CharacterSlot = clientSession.Character.Slot
+                });
+
+                await clientSession.SendPacketAsync(new ItPacket
+                {
+                    Mode = mode
+                });
+            }
+            finally
+            {
+                await clientSession.DisconnectAsync();
+            }
+
+            return true;
         }
 
         // A field another path has written since holds the newer value, and is kept.

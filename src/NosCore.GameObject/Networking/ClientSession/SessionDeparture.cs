@@ -52,11 +52,20 @@ namespace NosCore.GameObject.Networking.ClientSession
             return true;
         }
 
+        // The move to another channel fell through: the player can be owed again.
+        public void Stay()
+        {
+            lock (_gate)
+            {
+                _started = false;
+            }
+        }
+
         private Task? Owed()
         {
             lock (_gate)
             {
-                _started = _owed.IsCompleted;
+                _started |= _owed.IsCompleted;
                 return _started ? null : _owed;
             }
         }
