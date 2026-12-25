@@ -32,8 +32,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
         {
             World = await TestWorld.CreateAsync();
             _playing = await World.CreateSessionAsync();
-            _loading = await World.CreateSessionAsync();
-            _playing.Life.TryFire(SessionTrigger.StartGame);
+            _loading = await World.CreateSessionAsync(isLoadingIn: true);
             World.Freeze<Mock<ISessionRegistry>>()
                 .Setup(s => s.GetSessions(It.IsAny<Func<ClientSession, bool>?>()))
                 .Returns(() => new[] { _playing, _loading });
