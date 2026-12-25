@@ -15,6 +15,7 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -383,6 +384,27 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
             PacketAssert.AreEqual(_fighter.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.LevelRewardInInventory, 4, 2), lines[0]);
             PacketAssert.AreEqual(_fighter.Character.GenerateSayi(SayColorType.Green, Game18NConstString.VictoryReceivedGold, 4, 30_000L), lines[1]);
             PacketAssert.AreEqual(_fighter.Character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem, 2, "1015", (short)4), lines[2]);
+        }
+
+        [TestMethod]
+        [DataRow(2_199, 1)]
+        [DataRow(2_200, 0)]
+        public async Task APrizeLineWithAChanceComesOnlyWhenItsRollHits(int roll, int boxes)
+        {
+            World.Freeze<Mock<IRandomProvider>>().Setup(r => r.Next(0, 100_000)).Returns(roll);
+            World.Inject(new List<InstantCombatDropDto>
+            {
+                new() { InstantCombatDropId = 1, LevelMinimum = 1, Wave = 0, ItemVNum = 1015, Amount = 3 },
+                new() { InstantCombatDropId = 2, LevelMinimum = 1, Wave = 0, ItemVNum = 1012, Amount = 1, Chance = 2_200 },
+            });
+            await RunTheSignUpAsync(World.Create<InstantCombat>());
+            var host = _run.NotNull().Host;
+
+            host.PlayerHitMonster(_fighter.Character.CharacterId, 1);
+            await host.DropWaveAsync(_map, 0);
+
+            Assert.AreEqual(3, _fighter.Character.Inventory.CountItem(1015));
+            Assert.AreEqual(boxes, _fighter.Character.Inventory.CountItem(1012));
         }
 
         private void TheFirstTwoWavesGive1015() => World.Inject(new List<InstantCombatDropDto>

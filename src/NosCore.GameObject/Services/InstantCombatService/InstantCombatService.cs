@@ -57,10 +57,12 @@ namespace NosCore.GameObject.Services.InstantCombatService
         IFamilyContributionService familyContributionService,
         IOptions<WorldConfiguration> worldConfiguration,
         ILogger<InstantCombatService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time,
-        IPenaltyService penaltyService, IItemDeliveryService itemDelivery) : IInstantCombatService, ISingletonService
+        IPenaltyService penaltyService, IItemDeliveryService itemDelivery, IRandomProvider random) : IInstantCombatService, ISingletonService
     {
         public const int PlayersPerRoom = 50;
         public const string Script = "instant-combat";
+
+        private const int ChanceScale = 100_000;
 
         // The client formats the delay line with the first two arguments and puts it before the message.
         private const byte DelayThenMessage = 10;
@@ -249,7 +251,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
                     await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.VictoryReceivedGold, 4, gold));
                 }
 
-                foreach (var line in prize)
+                foreach (var line in prize.Where(l => l.Chance is not { } chance || random.Next(0, ChanceScale) < chance))
                 {
                     await itemDelivery.GiveAsync(character, itemGenerationService.Create(line.ItemVNum, line.Amount));
                 }

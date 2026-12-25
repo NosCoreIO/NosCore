@@ -26,5 +26,8 @@ namespace NosCore.Database.Entities
 
         /// <summary>How many each player in the room receives.</summary>
         public short Amount { get; set; }
+
+        /// <summary>The chance in 100 000 that a player who earned the prize gets this too; null when they always do.</summary>
+        public int? Chance { get; set; }
     }
 }
