@@ -121,11 +121,12 @@ compute and will mask a regression.
 - [ ] With a level 80 character and a martial artist on the account, create another martial
       artist: the client shows "You can only have one Martial Artist character per server." and
       no character is added
-- [ ] With a level 80 character on the account, create a martial artist and enter the game: the
-      Equip bag holds the Steel Fist, the Trainee Martial Artist's Uniform, the One-Horse Bronze
-      Token, the four 30% fairies, the amulet, the glacier stone and the Shining gloves and boots,
+- [ ] With a level 80 character on the account, create a martial artist and enter the game: it
+      wears the Steel Fist, the Trainee Martial Artist's Uniform and the One-Horse Bronze Token at
+      rare 5 and +7, the Equip bag holds the four 30% fairies, the amulet, the glacier stone and the Shining gloves and boots,
       the Main bag 99 Huge Recovery Potions, and the skill window lists the class skills with
-      Standard Punch and Side Kick on the basic attack slots
+      Standard Punch and Side Kick on the basic attack slots, its Training tab the best course of
+      each kind, and 140 CP left
 - [ ] With `AllClassAvailableOnCreate: true` in `configuration/world.yml`, create a Mage and enter the game: level 81
       with job level 80 in NosVille, the story at the first step of chapter 23, reputation 10 000, worn Fair'losue,
       Ray Spell Gun and Ridy'arce at rare 5 and +7, and in the Equip bag the Red Magician and Holy Mage cards at +5
