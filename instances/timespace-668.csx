@@ -38,7 +38,7 @@ public class TimeSpace668 : TimeSpaceScript
         var (huntOut, _) = hunt.Connect(new(16, 3), siege, new(12, 30));
         hunt.Spawn(Monster(2038).At(18, 29), Monster(2037).At(17, 20), Monster(2038).At(14, 26), Monster(2037).At(14, 15))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_HUNT_ALL_MONSTERS))
-            .OnKills(3, r => r.Spawn(Monster(2037).At(12, 27), Monster(2038).At(13, 7)))
+            .OnKills(3, r => r.Spawn(Monster(2037).Anywhere(), Monster(2038).Anywhere()))
             .OnCleared(r => r
                 .Unlock(huntOut)
                 .Dialog(9560));
@@ -50,8 +50,7 @@ public class TimeSpace668 : TimeSpaceScript
                 .Spawn(Monster(2037).At(21, 18), Monster(2038).At(16, 9), Monster(2038).At(12, 22), Monster(2037).At(7, 12))
                 .Objective(LanguageKey.TIMESPACE_GOAL_SAVE_SURROUNDED_IRENE)
                 .Say(Game18NConstString.NewGoal))
-            .OnKills(2, r => r.Spawn(
-                Monster(2037).At(18, 23), Monster(2037).At(16, 23), Monster(2038).At(10, 15), Monster(2038).At(17, 13)))
+            .OnKills(2, r => r.Spawn(Monster(2037).Anywhere().Count(2), Monster(2038).Anywhere().Count(2)))
             .OnCleared(r => r
                 .Unlock(siegeOut)
                 .Dialog(9562));
@@ -68,24 +67,21 @@ public class TimeSpace668 : TimeSpaceScript
 
         var (firstAttackOut, _) = firstAttack.Connect(new(20, 1), secondAttack, new(12, 30));
         firstAttack.Spawn(
-                Monster(2039).At(9, 17), Monster(2039).At(13, 5), Monster(2038).At(19, 8), Monster(2038).At(7, 26),
-                Monster(2037).At(7, 18), Monster(2037).At(23, 19), Monster(2037).At(7, 26), Monster(2037).At(8, 13),
-                Monster(2036).At(23, 17), Monster(2036).At(20, 27))
+                Monster(2036).Anywhere().Count(2), Monster(2037).Anywhere().Count(4),
+                Monster(2038).Anywhere().Count(2), Monster(2039).Anywhere().Count(2))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_ENEMIES_ATTACKING))
-            .OnKills(5, r => r.Spawn(
-                Monster(2038).At(6, 5), Monster(2038).At(10, 15), Monster(2039).At(26, 16), Monster(2039).At(10, 17)))
+            .OnKills(5, r => r.Spawn(Monster(2038).Anywhere().Count(2), Monster(2039).Anywhere().Count(2)))
             .OnCleared(r => r
                 .Unlock(firstAttackOut)
                 .Dialog(9563));
 
         var (secondAttackOut, _) = secondAttack.Connect(new(20, 1), thirdPass, new(16, 38), backLocked: false);
         secondAttack.Spawn(
-                Monster(2039).At(12, 11), Monster(2039).At(23, 14), Monster(2038).At(23, 27), Monster(2038).At(13, 13),
-                Monster(2038).At(26, 10), Monster(2037).At(20, 15), Monster(2037).At(21, 7), Monster(2037).At(27, 9),
-                Monster(2036).At(14, 13), Monster(2036).At(18, 26))
+                Monster(2036).Anywhere().Count(2), Monster(2037).Anywhere().Count(3),
+                Monster(2038).Anywhere().Count(3), Monster(2039).Anywhere().Count(2))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_ENEMIES_ATTACKING))
             .OnKills(5, r => r.Spawn(
-                Monster(2037).At(18, 14), Monster(2038).At(10, 24), Monster(2039).At(6, 26), Monster(2039).At(16, 21)))
+                Monster(2037).Anywhere(), Monster(2038).Anywhere(), Monster(2039).Anywhere().Count(2)))
             .OnCleared(r => r
                 .Unlock(secondAttackOut)
                 .Say(Game18NConstString.QuickMissionComplete));
@@ -109,10 +105,8 @@ public class TimeSpace668 : TimeSpaceScript
 
         var (lastFightOut, _) = lastFight.Connect(new(20, 1), antechamber, new(12, 30), backLocked: false);
         lastFight.Spawn(
-                Monster(2039).At(8, 19), Monster(2039).At(14, 27), Monster(2039).At(3, 14), Monster(2039).At(25, 17),
-                Monster(2038).At(15, 24), Monster(2038).At(5, 21), Monster(2038).At(13, 11), Monster(2038).At(17, 10),
-                Monster(2037).At(24, 22), Monster(2037).At(7, 18), Monster(2037).At(16, 19), Monster(2037).At(13, 27),
-                Monster(2036).At(12, 21), Monster(2036).At(20, 26))
+                Monster(2036).Anywhere().Count(2), Monster(2037).Anywhere().Count(4),
+                Monster(2038).Anywhere().Count(4), Monster(2039).Anywhere().Count(4))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(lastFightOut)
