@@ -374,6 +374,16 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
         }
 
         [TestMethod]
+        [DataRow(30L * 24 * 3600, 720)]
+        [DataRow(0L, null)]
+        public void AMaskShowsTheHoursItHasLeft(long validSeconds, int? hours)
+        {
+            var mask = Wearable(new Item { VNum = 4601, ItemType = ItemType.Fashion, EquipmentSlot = EquipmentType.Mask, ItemValidTime = validSeconds });
+
+            Assert.AreEqual(hours, Info<EInfoAccessoryPacket>(mask).RemainingHours);
+        }
+
+        [TestMethod]
         public void APermanentSkinShowsNoRemainingTime()
         {
             var skin = Wearable(new Item { VNum = 4270, ItemType = ItemType.Fashion, EquipmentSlot = EquipmentType.WeaponSkin });

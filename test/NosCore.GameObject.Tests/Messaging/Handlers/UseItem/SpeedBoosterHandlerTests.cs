@@ -349,6 +349,38 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.IsFalse(_buffs.HasEffect(_session.Character, BCardEffect.SpecialActionsHide));
         }
 
+        [TestMethod]
+        public async Task ATimedBoosterIsKeptAndCountsDownFromItsFirstUse()
+        {
+            Mount(speed: 20, boost: 2, seconds: 3);
+            GiveBoosters(1, validSeconds: 24 * 3600);
+
+            await UseAsync();
+
+            var firstUse = World.Clock.GetCurrentInstant();
+            Assert.AreEqual(22, _session.Character.Speed);
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(BoosterVNum));
+            Assert.AreEqual(firstUse + Duration.FromDays(1), _booster.ItemInstance.ItemDeleteTime);
+
+            World.Clock.Advance(Duration.FromMinutes(5));
+            await _buffs.RemoveAsync(_session.Character, BoostCardId);
+            await UseAsync();
+
+            Assert.IsTrue(_buffs.HasBuff(_session.Character, BoostCardId));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(BoosterVNum));
+            Assert.AreEqual(firstUse + Duration.FromDays(1), _booster.ItemInstance.ItemDeleteTime);
+        }
+
+        [TestMethod]
+        public async Task OnFootATimedBoosterDoesNotStartCountingDown()
+        {
+            GiveBoosters(1, validSeconds: 24 * 3600);
+
+            await UseAsync();
+
+            Assert.IsNull(_booster.ItemInstance.ItemDeleteTime);
+        }
+
         private void HidingOn(short mapId)
         {
             World.Inject(new List<MountMapSpeedDto>
@@ -377,7 +409,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             character.Speed = _speed.CalculateSpeed(character);
         }
 
-        private void GiveBoosters(short amount)
+        private void GiveBoosters(short amount, long validSeconds = 0)
         {
             var item = new Item
             {
@@ -385,6 +417,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Type = NoscorePocketType.Main,
                 ItemType = ItemType.Special,
                 Effect = ItemEffectType.SpeedBooster,
+                ItemValidTime = validSeconds,
             };
             var instance = new ItemInstance(item) { Amount = amount };
             _booster = _session.Character.Hold(instance, NoscorePocketType.Main, 5);

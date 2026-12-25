@@ -169,7 +169,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.ReputationMinimum, chunk => ImportReputationMinimum(chunk),
                     source: "DATA[varies]", description: "Minimum reputation tier")
                 .Field(x => x.ItemValidTime, chunk => ImportItemValidTime(chunk),
-                    source: "DATA[13] (amulet, costume, weapon or wing skin, mini pet) or DATA[3] (amulet)", description: "Expiration duration in seconds; DATA[13] is the usage time in hours. The 30-day warehouses come from a table")
+                    source: "DATA[13] (amulet, costume, weapon or wing skin, mini pet), DATA[3] (amulet) or DATA[4] (speed booster)", description: "Expiration duration in seconds; DATA[13] and DATA[4] are the usage time in hours. The 30-day warehouses and masks come from a table")
                 .Field(x => x.Element, chunk => ImportElement(chunk),
                     source: "DATA[2] (fairy) or DATA[3] (partner specialist card); other cards take their strongest resistance", description: "Primary elemental alignment")
                 .Field(x => x.MaxCellonLvl, chunk => ImportMaxCellonLvl(chunk),
@@ -489,19 +489,21 @@ namespace NosCore.Parser.Parsers
         {
             var row = Row(chunk);
             var usageHours = Convert.ToInt64(row.Data[13]);
+            var vNum = Convert.ToInt16(chunk["VNUM"][0][2]);
             return (row.ItemType, row.EquipmentType) switch
             {
                 (ItemType.Jewelery, EquipmentType.Amulet) when usageHours > 0 => usageHours * 3600,
                 (ItemType.Jewelery, EquipmentType.Amulet) => Convert.ToInt64(row.Data[3]) / 10,
                 (ItemType.Jewelery, EquipmentType.MiniPet) => usageHours * 3600,
                 (ItemType.Fashion, EquipmentType.CostumeHat or EquipmentType.CostumeSuit or EquipmentType.WeaponSkin or EquipmentType.WingSkin) => usageHours * 3600,
-                (ItemType.House, _) when ThirtyDayWarehouses.Contains(Convert.ToInt16(chunk["VNUM"][0][2])) => 30 * 24 * 3600,
+                (ItemType.Box, _) when ItemEffects.ByVNum.GetValueOrDefault(vNum) == ItemEffectType.SpeedBooster => Convert.ToInt64(row.Data[4]) * 3600,
+                _ when ThirtyDayItems.Contains(vNum) => 30 * 24 * 3600,
                 _ => 0
             };
         }
 
-        // Only their names and descriptions tell them from the lasting ones.
-        private static readonly HashSet<short> ThirtyDayWarehouses = [3112, 3229, 3236, 3240, 3245];
+        // Warehouses and Honeybee Shades: only their names and descriptions tell them from the lasting ones.
+        private static readonly HashSet<short> ThirtyDayItems = [3112, 3229, 3236, 3240, 3245, 4601, 4609, 8459, 8467];
 
         private ShellType? ImportShellType(Dictionary<string, string[][]> chunk)
         {

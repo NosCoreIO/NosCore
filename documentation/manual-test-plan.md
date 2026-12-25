@@ -3121,6 +3121,8 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 - [ ] A timed item never worn (no delete time yet) stays in the bag
 - [ ] Wear a timed costume, note its remaining time in the tooltip, take it off and wear it
       again: the remaining time keeps counting down instead of starting over
+- [ ] Honeybee Shades (30 Days) (4601 and 4609): the tooltip gives 30 days, wearing them starts the time, and
+      the permanent ones (4602, 4610, 8460 and 8468) show no remaining time
 - [ ] Put a worn timed costume in the miniland warehouse (or the family warehouse) and let its time
       pass: opening the warehouse no longer lists it and the chat says "Item <name> has expired and
       disappeared."
@@ -3960,6 +3962,9 @@ Re-run the parser first: it marks card 1424 and the last champion level that sti
       the boost effect plays, a buff icon appears and the scooter runs faster (speed 22 against 20)
 - [ ] Use a second one while boosted: "Cannot be used twice." shows and it stays in the inventory
 - [ ] After 3 seconds the icon goes and the scooter is back to its own speed
+- [ ] The Magic Speed Booster (4340, 4341 and 4342, in the Equipment tab) does the same and stays in the
+      inventory: use it as often as you like once the icon is gone. From its first use it can no longer be
+      traded, and 1, 3 or 7 days later it disappears. On foot it says so and its time does not start
 - [ ] Dismount while boosted and ride again: the icon is gone and the speed is the scooter's own
 - [ ] On a White Unicorn (5319) the booster is used up and the character lands on a random
       walkable cell of the map with the teleport effect

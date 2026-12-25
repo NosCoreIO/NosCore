@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using NodaTime;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
@@ -22,6 +23,7 @@ using NosCore.GameObject.Services.SpeedCalculationService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
@@ -29,7 +31,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [OnItemEffect(ItemEffectType.SpeedBooster)]
     public sealed class SpeedBoosterHandler(IInventoryService inventoryService, IBuffService buffService, ICardCatalog cardCatalog,
         ISpeedCalculationService speedCalculationService, IItemCatalog itemCatalog, List<MountMapSpeedDto> mountMapSpeeds,
-        IRandomProvider random)
+        IRandomProvider random, IClock clock)
     {
         private const int TeleportAttempts = 100;
 
@@ -63,8 +65,17 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
-            await character.MapInstance.SendPacketAsync(character.GenerateEff(evt.InventoryItem.ItemInstance.Item.EffectValue));
+            var booster = evt.InventoryItem.ItemInstance;
+            if (booster.Item.ItemValidTime > 0)
+            {
+                booster.StartUsageTime(clock.GetCurrentInstant());
+            }
+            else
+            {
+                await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
+            }
+
+            await character.MapInstance.SendPacketAsync(character.GenerateEff(booster.Item.EffectValue));
 
             if (mount.SpeedBoostDuration > 0)
             {
