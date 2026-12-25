@@ -115,7 +115,7 @@ namespace NosCore.GameObject.Services.CharacterService
                 }
 
                 var written = await characterSkillDao.TryInsertOrUpdateAsync(skills.Distinct().Select(skill =>
-                        new CharacterSkillDto { CharacterId = characterId, SkillVNum = skill, Id = Guid.NewGuid() }).ToArray())
+                        new CharacterSkillDto { CharacterId = characterId, SkillVNum = skill, Id = Guid.NewGuid(), IsStarterSkill = true }).ToArray())
                     && await quicklistEntryDao.TryInsertOrUpdateAsync(StarterQuicklist(characterId))
                     && await itemInstanceDao.TryInsertOrUpdateAsync(inventory.Values.Select(s => s.ItemInstance).ToArray())
                     && await inventoryItemInstanceDao.TryInsertOrUpdateAsync(inventory.Values.ToArray())

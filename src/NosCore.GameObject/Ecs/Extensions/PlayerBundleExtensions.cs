@@ -30,10 +30,10 @@ public static class PlayerBundleExtensions
         return player.SendPacketAsync(left.GeneratePocketChange(item.Type.ToPocketType(), item.Slot));
     }
 
-    // Passives and specialist card skills are free; only the class skills spend CP.
+    // Passives, specialist card skills and the skills given at creation are free.
     public static int RemainingSkillPoints(this PlayerComponentBundle characterEntity, ISkillPointService skillPointService)
         => skillPointService.GetSkillPoints(characterEntity.Class, characterEntity.JobLevel)
            - characterEntity.Skills.Values
-               .Where(s => s.Skill != null && !s.Skill.IsPassive() && !s.Skill.IsSpecialist())
+               .Where(s => s.Skill != null && !s.IsStarterSkill && !s.Skill.IsPassive() && !s.Skill.IsSpecialist())
                .Sum(s => s.Skill.CpCost);
 }

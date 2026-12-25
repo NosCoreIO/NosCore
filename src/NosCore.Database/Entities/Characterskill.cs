@@ -19,5 +19,8 @@ namespace NosCore.Database.Entities
         public short SkillVNum { get; set; }
 
         public byte Level { get; set; }
+
+        // Given when the character was created: it costs no skill points.
+        public bool IsStarterSkill { get; set; }
     }
 }
