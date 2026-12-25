@@ -49,7 +49,9 @@ public sealed class IgnoredDefence(IRandomProvider random) : IDamageStep
     public void Apply(DamageRoll roll)
     {
         var ignored = random.RollPercent(roll.Attacker.DefenceIgnoredChance, 0, 100) + roll.Skill.DefenceIgnoredPercent;
-        roll.Profile.MonsterDefence = roll.Profile.MonsterDefence * (100 - Math.Min(100, ignored)) / 100;
+        var kept = 100 - Math.Min(100, ignored);
+        roll.Profile.MonsterDefence = roll.Profile.MonsterDefence * kept / 100;
+        roll.Profile.MonsterArmour = roll.Profile.MonsterArmour * kept / 100;
     }
 }
 

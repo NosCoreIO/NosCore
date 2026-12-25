@@ -19,6 +19,8 @@ public struct AttackProfile
     public int MainCritHit;
     public int MainUpgrade;
     public int MonsterDefence;
+    // The part of MonsterDefence that the target's armour gives.
+    public int MonsterArmour;
     public int MonsterDodge;
     public int MainWeaponMin;
     public int MainWeaponMax;
@@ -40,6 +42,7 @@ public struct AttackProfile
             MainWeaponMin = attacker.WeaponMinHit,
             MainWeaponMax = attacker.WeaponMaxHit,
             MonsterDefence = defender.Defence,
+            MonsterArmour = defender.ArmourDefence,
             MonsterDodge = defender.DefenceDodge,
             Kind = DamageCalculator.KindOf(skill, attacker.Class),
         };
@@ -49,6 +52,7 @@ public struct AttackProfile
             ctx.MainMinDmg = attacker.MinMagic ?? attacker.MinHit;
             ctx.MainMaxDmg = attacker.MaxMagic ?? attacker.MaxHit;
             ctx.MonsterDefence = defender.MagicDefence;
+            ctx.MonsterArmour = defender.ArmourMagicDefence;
         }
 
         void UseSecondary()
@@ -70,6 +74,7 @@ public struct AttackProfile
             case 0: // melee
                 if (skill.UsesSecondaryWeapon) UseSecondary();
                 ctx.MonsterDefence = defender.Defence;
+                ctx.MonsterArmour = defender.ArmourDefence;
                 ctx.MonsterDodge = defender.DefenceDodge;
                 break;
             case 1: // ranged
@@ -77,6 +82,7 @@ public struct AttackProfile
                 // A swordsman aims with the crossbow even when the skill strikes with the sword's damage.
                 else if (attacker.Class == CharacterClassType.Swordsman) ctx.MainHitRate = attacker.DistanceRate;
                 ctx.MonsterDefence = defender.DistanceDefence;
+                ctx.MonsterArmour = defender.ArmourDistanceDefence;
                 ctx.MonsterDodge = defender.DistanceDefenceDodge;
                 break;
             case 2: // magic — no dodge, no crit (handled in caller)
@@ -90,6 +96,7 @@ public struct AttackProfile
                 {
                     case AttackKind.Ranged:
                         ctx.MonsterDefence = defender.DistanceDefence;
+                        ctx.MonsterArmour = defender.ArmourDistanceDefence;
                         ctx.MonsterDodge = defender.DistanceDefenceDodge;
                         break;
                     case AttackKind.Magical:
