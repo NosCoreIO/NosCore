@@ -19,6 +19,10 @@ public class InstantCombat : InstanceScript
     private static readonly TimeSpan ThirtySecondsLeft = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan Length = TimeSpan.FromMinutes(15);
 
+    // Fewer players than this in the arena when they are counted, and they are all sent home.
+    private const byte FewestPlayers = 3;
+    private static readonly TimeSpan PlayersAreCounted = TimeSpan.FromSeconds(9);
+
     // Once the fight is won a way home opens beside where the players landed.
     private static readonly Spot WayOut = new(47, 33);
 
@@ -34,6 +38,14 @@ public class InstantCombat : InstanceScript
 
     public override void OnFirstEnter(IInstanceRun run)
     {
+        run.At(PlayersAreCounted, r =>
+        {
+            if (r.PlayersIn(_arena) < FewestPlayers)
+            {
+                r.Fail(Game18NConstString.NotEnoughPlayerToPlay);
+            }
+        });
+
         for (byte wave = 0; wave < Waves.Length; wave++)
         {
             var current = wave;

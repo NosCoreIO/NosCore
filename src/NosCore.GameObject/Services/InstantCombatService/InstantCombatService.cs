@@ -256,11 +256,13 @@ namespace NosCore.GameObject.Services.InstantCombatService
             }));
         }
 
-        private Task TimedOutAsync(ScriptedInstanceRun run) => run.Players().ForEachPlayerAsync(async (session, _) =>
+        private Task SendEveryoneBackAsync(ScriptedInstanceRun run) => run.Players().ForEachPlayerAsync(async (session, _) =>
         {
             await ReturnAsync(session);
-            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.InstantCombatOver,
-                MessageThenReason, (int)Game18NConstString.TimeLimitExceeded));
+            await session.SendPacketAsync(run.FailReason is { } reason
+                ? I18NPackets.Msgi(MessageType.Default, reason)
+                : I18NPackets.Msgi(MessageType.Default, Game18NConstString.InstantCombatOver, MessageThenReason,
+                    (int)Game18NConstString.TimeLimitExceeded));
         });
 
         private Task RewardSurvivorsAsync(ScriptedInstanceRun run) => run.Players()
@@ -305,7 +307,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) => state switch
             {
                 EndStateType.Success => service.RewardSurvivorsAsync(run),
-                EndStateType.Fail => service.TimedOutAsync(run),
+                EndStateType.Fail => service.SendEveryoneBackAsync(run),
                 _ => Task.CompletedTask,
             };
 

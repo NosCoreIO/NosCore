@@ -175,7 +175,7 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | `Announce(message)` | A `Game18NConstString` for the players in the room, or for the next one to come in when nobody is there |
 | `Lock(portals…)` | Shuts them again |
 | `AddTime(length)` | More time on the run's clock, doubled in Loser Mode |
-| `Succeed()`, `Fail()` | Ends the run |
+| `Succeed()`, `Fail()`, `Fail(reason)` | Ends the run. An Instant Combat tells its players the reason, a `Game18NConstString`, once they are back home |
 | `StartClock(length)` | Starts the run's clock now, for a time-space whose clock waits for a room further in instead of `Clock` |
 | `CompleteKillAll()` | Marks the kill-everything goal met, as the last fight's room clears |
 | `Remove(lever)` | Takes a lever or key off the map, such as the key not chosen |
