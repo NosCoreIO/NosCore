@@ -161,7 +161,7 @@ namespace NosCore.Parser.Parsers
                     source: "LEVEL[2]", description: "Parsed by Level(chunk) helper")
                 .Field(x => x.HeroXp, chunk => ImportXp(chunk) / 25,
                     reads: new[] { ("EXP", 0, 2), ("LEVEL", 0, 2) },
-                    source: "EXP[2] / 25", description: "Hero-level XP award, scaled down from XP")
+                    source: "EXP[2] / 25, MonsterExperiences", description: "Hero-level XP award, scaled down from XP")
                 .Field(x => x.MaxHp, chunk => (int)(Convert.ToInt32(chunk["HP/MP"][0][2]) + _monsterStatService.GetMaxHp(Race(chunk), Level(chunk))),
                     reads: new[] { ("HP/MP", 0, 2), ("LEVEL", 0, 2), ("RACE", 0, 2) },
                     source: "HP/MP[2] + race/level HP curve", description: "Flat HP on top of the race and level baseline")
@@ -179,7 +179,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.ConcentrateBonus, "WEAPON", 0, 6, "Flat hit rate added to the curve")
                 .Field(x => x.Xp, chunk => ImportXp(chunk),
                     reads: new[] { ("EXP", 0, 2), ("LEVEL", 0, 2) },
-                    source: "EXP[2]", description: "Base XP award")
+                    source: "EXP[2], MonsterExperiences", description: "Base XP award")
                 .Field(x => x.JobXp, chunk => ImportJxp(chunk),
                     reads: new[] { ("EXP", 0, 3), ("LEVEL", 0, 2) },
                     source: "EXP[3]", description: "Base job XP award")
@@ -326,7 +326,6 @@ namespace NosCore.Parser.Parsers
             _logger.LogInformation(_logLanguage[LogLanguageKey.NPCMONSTERS_PARSED], monsters.Count);
         }
 
-        // A negative EXP column lowers the level's base award rather than replacing it.
         private static int HitsToKill(Dictionary<string, string[][]> chunk) =>
             ObjectHitCounts.All.TryGetValue(Convert.ToInt16(chunk["VNUM"][0][2]), out var hits)
                 ? hits
@@ -337,10 +336,11 @@ namespace NosCore.Parser.Parsers
             return Math.Max(0, MonsterExperience.JobOfLevel(Level(chunk)) + Convert.ToInt32(chunk["EXP"][0][3]));
         }
 
-        private int ImportXp(Dictionary<string, string[][]> chunk)
-        {
-            return Math.Max(0, MonsterExperience.OfLevel(Level(chunk)) + Convert.ToInt32(chunk["EXP"][0][2]));
-        }
+        // A negative EXP column lowers the level's base award rather than replacing it.
+        private int ImportXp(Dictionary<string, string[][]> chunk) =>
+            MonsterExperiences.All.TryGetValue(Convert.ToInt16(chunk["VNUM"][0][2]), out var experience)
+                ? experience
+                : Math.Max(0, MonsterExperience.OfLevel(Level(chunk)) + Convert.ToInt32(chunk["EXP"][0][2]));
 
         private short Defence(Dictionary<string, string[][]> chunk, Func<byte, byte, byte, int> curve, int modifierColumn) =>
             Convert.ToInt16(curve(Race(chunk), Level(chunk), Convert.ToByte(chunk["ARMOR"][0][2]))
