@@ -18,5 +18,8 @@ namespace NosCore.GameObject.Services.MateService
 
         // The team comes back beside an owner who gets up where they fell.
         Task RejoinOwnerAsync(PlayerComponentBundle owner, short x, short y);
+
+        // Whoever still waits for its revival stands up as its owner enters their Miniland, with next to nothing.
+        Task GetUpAtHomeAsync(PlayerComponentBundle owner, MapInstance destination);
     }
 }

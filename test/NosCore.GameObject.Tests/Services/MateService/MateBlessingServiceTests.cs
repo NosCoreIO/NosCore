@@ -73,6 +73,25 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        [DataRow(false, false)]
+        [DataRow(true, true)]
+        public async Task ABlessingEndsWithTheLastTeammateGrantingIt(bool anotherGrantsIt, bool kept)
+        {
+            await APetGrantingABlessingIsOut_InTheTeam(true);
+            await TheOwnerIsBlessed();
+            var leaving = Pet;
+            leaving.IsTeamMember = false;
+            if (anotherGrantsIt)
+            {
+                await APetGrantingABlessingIsOut_InTheTeam(true);
+            }
+
+            await Service.EndAsync(Session.Character, leaving);
+
+            TheOwnerHasTheBlessing_(kept);
+        }
+
+        [TestMethod]
         public async Task AnotherCardRunningOutRenewsNothing()
         {
             await new Spec("Another card running out does not renew the blessing")

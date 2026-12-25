@@ -105,9 +105,7 @@ namespace NosCore.GameObject.Services.MateService
                 await owner.SendPacketAsync(mate.GeneratePst());
             }
 
-            await owner.SendPacketAsync(mate.MateType == MateType.Pet
-                ? mate.GenerateScp()
-                : mate.GenerateScn(owner.Inventory, partnerSkillCatalog));
+            await owner.SendPacketAsync(mate.GenerateSheet(owner.Inventory, partnerSkillCatalog));
         }
     }
 }

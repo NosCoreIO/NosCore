@@ -17,6 +17,8 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MateService;
+using NosCore.GameObject.Services.MinilandService;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Packets.ServerPackets.Mates;
@@ -56,6 +58,28 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
             World.MapChangeService.ChangeMapInstanceAsync(_session, _destination.MapInstanceId, 1, 1);
 
         private static int MateEntities(MapInstance map) => map.EcsWorld.Exclusive(w => w.CountEntities(in Mates));
+
+        [TestMethod]
+        [DataRow(0, true)]
+        [DataRow(1, false)]
+        public async Task AFallenMateGetsUpOnlyInItsOwnersOwnMiniland(int ownerOffset, bool getsUp)
+        {
+            var minilands = new MinilandRegistry();
+            World.Inject<IMinilandRegistry>(minilands);
+            World.UseReal<IMateRevivalService, MateRevivalService>();
+            minilands.Register(_session.Character.CharacterId + ownerOffset,
+                new Miniland { OwnerId = _session.Character.CharacterId + ownerOffset, MapInstanceId = _destination.MapInstanceId });
+            _pet.Fall(_start);
+            _pet.TryKnockOut(World.Clock.GetCurrentInstant().Plus(Duration.FromMinutes(3)), 50);
+
+            await World.Create<GameObject.Services.MapChangeService.MapChangeService>()
+                .ChangeMapInstanceAsync(_session, _destination.MapInstanceId, 1, 1);
+
+            Assert.AreEqual(1, _pet.CurrentHp);
+            Assert.AreEqual(getsUp ? 1 : null, _pet.Entity?.GenerateIn().InNonPlayerSubPacket?.InAliveSubPacket?.Hp);
+            Assert.AreEqual(getsUp, _pet.Entity != null);
+            Assert.AreEqual(getsUp ? MateState.WithOwner : MateState.Recovering, _pet.State);
+        }
 
         [TestMethod]
         public async Task ATeamMateFollowsItsOwnerToTheNewMap()

@@ -364,6 +364,15 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
     public Task LiftAllAsync(IAliveEntity target) => RemoveAllAsync(target, Game18NConstString.BuffLifted);
 
+    public async Task LiftAsync(IAliveEntity target, short cardId)
+    {
+        if (target.BuffState() is { } buffs && buffs.TryRemove(cardId, out var removed))
+        {
+            await target.AnnounceBuffAsync(removed, Game18NConstString.BuffLifted);
+            await SendIconRemovalAsync(target, removed, announce: false);
+        }
+    }
+
     private async Task RemoveAllAsync(IAliveEntity target, Game18NConstString? line)
     {
         var buffs = target.BuffState();

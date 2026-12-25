@@ -18,7 +18,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Mate
 {
     [UsedImplicitly]
     public sealed class MatesLeaveUndignifiedOwnerHandler(IPartnerSpecialistService partnerSpecialistService,
-        IPetSkillBarService petSkillBarService, IMateBlessingService mateBlessingService)
+        IPetSkillBarService petSkillBarService, IMateBlessingService mateBlessingService,
+        IPartnerSkillCatalog partnerSkillCatalog)
     {
         [UsedImplicitly]
         public async Task Handle(DignityTierLostEvent evt)
@@ -34,10 +35,12 @@ namespace NosCore.GameObject.Messaging.Handlers.Mate
             {
                 await partnerSpecialistService.UntransformAsync(owner, mate);
                 mate.TryGoHome();
+                await mateBlessingService.EndAsync(owner, mate);
                 await mate.DespawnAsync(owner.MapInstance);
             }
 
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.DignityTooLawForNosmate));
+            await owner.SendPacketsAsync(owner.GenerateMateSheets(partnerSkillCatalog));
             await owner.SendPartyPanelAsync();
             await petSkillBarService.RefreshAsync(owner);
             await mateBlessingService.BlessAsync(owner);

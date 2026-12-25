@@ -36,7 +36,7 @@ namespace NosCore.GameObject.Services.MapChangeService
             ISessionRegistry sessionRegistry, IGameEventDispatcher gameEvents,
             ScriptedInstanceService.IScriptedInstanceService scriptedInstanceService,
             ChannelService.IChannelService channelService, ExchangeService.IExchangeService exchangeService,
-            IEnumerable<IMapArrivalStep> arrivalSteps)
+            IEnumerable<IMapArrivalStep> arrivalSteps, IMateRevivalService mateRevivalService)
         : IMapChangeService
     {
         private readonly IMapArrivalStep[] _arrivalSteps = arrivalSteps.OrderBy(s => s.Order).ToArray();
@@ -194,6 +194,8 @@ namespace NosCore.GameObject.Services.MapChangeService
                     await session.SendPacketAsync(currentMapInstance.GenerateCMap(false));
                     await currentMapInstance.SendPacketAsync(character.GenerateOut(), new EveryoneBut(session.ConnectedChannel.Id));
                 }
+
+                await mateRevivalService.GetUpAtHomeAsync(character, newMapInstance);
 
                 // The team walks over with its owner, keeping its buffs and cooldowns; the others stay behind.
                 var teamMates = character.Mates.Values.Where(s => s.State == MateState.WithOwner).ToList();

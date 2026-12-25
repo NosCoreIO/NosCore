@@ -334,8 +334,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         }
 
         private Task RefreshAsync(PlayerComponentBundle owner, MateModel mate) =>
-            owner.SendPacketAsync(mate.MateType == MateType.Pet
-                ? mate.GenerateScp()
-                : mate.GenerateScn(owner.Inventory, partnerSkillCatalog));
+            owner.SendPacketAsync(mate.GenerateSheet(owner.Inventory, partnerSkillCatalog));
     }
 }

@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                     Dialog = dialog,
                     InAliveSubPacket = new InAliveSubPacket
                     {
-                        Hp = entity.MaxHp > 0 ? (int)(entity.Hp / (float)entity.MaxHp * 100) : 100,
+                        Hp = entity.MaxHp > 0 ? Math.Max(entity.IsAlive ? 1 : 0, (int)(entity.Hp / (float)entity.MaxHp * 100)) : 100,
                         Mp = entity.MaxMp > 0 ? (int)(entity.Mp / (float)entity.MaxMp * 100) : 100
                     },
                     SpawnEffect = spawnEffect,

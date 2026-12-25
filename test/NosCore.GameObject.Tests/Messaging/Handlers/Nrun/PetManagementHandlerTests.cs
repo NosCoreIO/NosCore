@@ -104,6 +104,20 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         }
 
         [TestMethod]
+        public async Task ATeamChangeShowsInThePartnerWindowOfBoth()
+        {
+            InOwnMiniland();
+            var replaced = Add(TestMates.Partner(_session.Character.CharacterId));
+            var joining = Add(TestMates.Partner(_session.Character.CharacterId, false));
+
+            await RunAsync(2, joining);
+
+            var sheets = _session.LastPackets.OfType<ScnPacket>().ToDictionary(s => s.TransportId, s => s.IsTeamMember);
+            Assert.IsTrue(sheets[joining.MateTransportId]);
+            Assert.IsFalse(sheets[replaced.MateTransportId]);
+        }
+
+        [TestMethod]
         public async Task APetJoiningTheTeamBringsItsSkillBar()
         {
             InOwnMiniland();

@@ -5087,6 +5087,26 @@ Bushi Scarecrow (2478) work the same way.
 - [ ] Let the trainer hit the pet: now and then "<pet> ...'s defence level increased:" shows and the
       defence level rises by one, up to +10
 - [ ] A partner fighting the trainer never gains a level
+- [ ] Select the trainer while it is hit, by yourself too: its MP goes down and its HP stays full
+- [ ] Let the trainer knock out the pet of the team: it lies there for two seconds and gets up with half its HP, no
+      Seeds of Power are used and nothing is said
+- [ ] Let it knock out a pet that lives in the Miniland and is not in the team: it is back on its spot with half its HP
+
+### Pets and partners changing the team
+
+- [ ] In the Miniland open the character window and let another partner join: its page says "Company" and the page of
+      the one it replaced no longer does
+- [ ] Set `"OwnerBlessingCardId"` to 840 on a pet of yours (Golden Gloopy Cake, 709, has it already) and let it join:
+      "You are under the effect of ..." shows. Send it back, or let another pet join: "Buff lifted: ..." shows and the
+      icon goes
+
+### Logging out while a pet is down
+
+- [ ] With automatic revival on and Seeds of Power held, let a monster knock the pet out, log out and back in within
+      three minutes: the pet stands beside you with 1 HP and heals from there
+- [ ] Do the same but go to your Miniland instead: it gets up there with 1 HP. Going to any other map leaves it down
+      until its three minutes are over
+- [ ] With automatic revival off, let the pet be knocked out and go to the Miniland: it has about half its HP
 - [ ] A pet with a higher attack level hits an ordinary monster harder than before
 - [ ] Not verifiable yet: how often a hit should raise a level. The item texts only say "a certain
       chance", and NosCore uses 10 %

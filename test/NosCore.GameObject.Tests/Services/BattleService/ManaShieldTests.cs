@@ -11,6 +11,7 @@ using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
@@ -69,6 +70,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(360, await Hit(400));
             Assert.AreEqual(0, Target.Mp);
+        }
+
+        [TestMethod]
+        public async Task ANosMateTrainerTakesItsBlowsOnItsMp()
+        {
+            var trainer = Target.MapInstance.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 900, MaxHp = 121, MaxMp = 3060 }, 6, 6, false);
+            trainer.World.AddComponent(trainer.Entity, new TrainingDummyComponent());
+            Target = trainer;
+
+            Assert.AreEqual(0, await Hit(400));
+            Assert.AreEqual(2660, Target.Mp);
         }
 
         [TestMethod]

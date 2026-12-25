@@ -25,6 +25,7 @@ using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MinilandService;
 using NosCore.Packets.Enumerations;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Interaction;
@@ -42,6 +43,7 @@ namespace NosCore.GameObject.Services.MateService
         IPartnerSkillCatalog partnerSkillCatalog,
         IPetSkillBarService petSkillBarService,
         IMateBlessingService mateBlessingService,
+        IMinilandRegistry minilandRegistry,
         IRandomProvider random,
         IGameEventDispatcher gameEvents,
         ILogger<MateRevivalService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IMateRevivalService, ISingletonService
@@ -49,6 +51,7 @@ namespace NosCore.GameObject.Services.MateService
         public static readonly Duration ReviveDelay = Duration.FromMinutes(3);
         private const int RevivalHealthPercentage = 50;
         public static readonly Duration AngelDelay = Duration.FromMilliseconds(1400);
+        public static readonly Duration HomeDelay = Duration.FromMilliseconds(2100);
 
         public async Task KnockOutAsync(PlayerComponentBundle owner, Mate mate)
         {
@@ -58,6 +61,12 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             await petSkillBarService.RefreshAsync(owner);
+
+            if (IsAtHome(owner, owner.MapInstance))
+            {
+                await FallAtHomeAsync(owner, mate);
+                return;
+            }
 
             if (await TryGuardianAngelAsync(owner, mate))
             {
@@ -78,11 +87,15 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            if (!mate.TryKnockOut(clock.GetCurrentInstant().Plus(ReviveDelay), RevivalHealthPercentage))
+            var revivesAt = clock.GetCurrentInstant().Plus(ReviveDelay);
+            if (!mate.TryKnockOut(revivesAt, RevivalHealthPercentage))
             {
                 await SendHomeAsync(owner, mate, Game18NConstString.NosMateDeadMiniland);
                 return;
             }
+
+            // The body goes before the revival, by as long as its creature takes to come back in the wild.
+            mate.BodyLeavesAt = revivesAt - Duration.FromMilliseconds(mate.NpcMonster.RespawnTime * 100);
 
             await owner.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(owner, seedOfPower, price.SeedsOfPower));
             if (mate.MateType == MateType.Partner)
@@ -143,6 +156,44 @@ namespace NosCore.GameObject.Services.MateService
             await petSkillBarService.RefreshAsync(owner);
         }
 
+        public async Task GetUpAtHomeAsync(PlayerComponentBundle owner, MapInstance destination)
+        {
+            if (!IsAtHome(owner, destination))
+            {
+                return;
+            }
+
+            foreach (var mate in owner.Mates.Values.Where(s => s.State == MateState.Recovering && s.TryRecover()))
+            {
+                mate.Hp = 1;
+                await owner.SendPacketAsync(mate.GenerateSheet(owner.Inventory, partnerSkillCatalog));
+            }
+        }
+
+        private bool IsAtHome(PlayerComponentBundle owner, MapInstance map) =>
+            minilandRegistry.GetByMapInstanceId(map.MapInstanceId)?.OwnerId == owner.CharacterId;
+
+        // In its owner's Miniland a mate, such as one beaten by a trainer, gets up by itself.
+        private async Task FallAtHomeAsync(PlayerComponentBundle owner, Mate mate)
+        {
+            if (mate.TryKnockOut(clock.GetCurrentInstant().Plus(HomeDelay), RevivalHealthPercentage))
+            {
+                await owner.SendPacketAsync(mate.GeneratePst());
+                return;
+            }
+
+            StandUp(mate, RevivalHealthPercentage);
+            var (x, y) = MatePlacement.MinilandSpot(mate, owner.MapInstance.Map, random);
+            await mate.SpawnAsync(owner, owner.MapInstance, x, y, partnerSkillCatalog);
+            await owner.SendPacketAsync(mate.GenerateSheet(owner.Inventory, partnerSkillCatalog));
+        }
+
+        private static void StandUp(Mate mate, int healthPercentage)
+        {
+            mate.Refill();
+            mate.Hp = Math.Max(1, mate.MaxHp * healthPercentage / 100);
+        }
+
         private async Task ReviveAsync(PlayerComponentBundle owner, Mate mate, MapInstance mapInstance)
         {
             if (!mate.TryRecover())
@@ -150,7 +201,7 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            mate.Hp = Math.Max(1, mate.MaxHp * mate.RevivalHealth / 100);
+            StandUp(mate, mate.RevivalHealth);
             if (owner.KeepsTeamAway())
             {
                 return;
@@ -193,7 +244,8 @@ namespace NosCore.GameObject.Services.MateService
             await mate.TakeBodyAwayAsync();
             await partnerSpecialistService.UntransformAsync(owner, mate);
             mate.TryGoHome();
-            mate.Refill();
+            StandUp(mate, RevivalHealthPercentage);
+            await mateBlessingService.EndAsync(owner, mate);
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
             await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
             await owner.SendPartyPanelAsync();

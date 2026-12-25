@@ -142,6 +142,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                     return;
             }
 
+            await character.SendPacketsAsync(character.GenerateMateSheets(partnerSkillCatalog));
             await character.SendPartyPanelAsync();
             await petSkillBarService.RefreshAsync(character);
             await mateBlessingService.BlessAsync(character);
@@ -194,6 +195,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         {
             await partnerSpecialistService.UntransformAsync(character, mate);
             mate.TryGoHome();
+            await mateBlessingService.EndAsync(character, mate);
             if (inOwnMiniland)
             {
                 if (mate.Entity is { } entity)
