@@ -7788,7 +7788,8 @@ TS 80, level 80). Point a test stone at each (74's is on map 116) and use a leve
       closes, and the last fight (7163) opens the exit and shows talk 7164
 - [ ] In `timespace-75`, `-77` and `-78` the same kind comes at two levels: click the monsters and read the level.
       Kind 477 is always 75. Kind 485 is 77, but 75 for the first two of 75, for the last waves of 75 and for some of
-      77. Kind 486 is 78, or 80 for the waves that come first in each room of 78
+      77. Kind 486 is 78 or 80, set for each one in the script: the two that
+      stand in the first battle room of 78 are 80
 - [ ] In `timespace-78`, the camp talks (7165), each opponents room shows "Élimine tous les
       opposants.", opens both its doors once cleared and talks (7168, 7170-7174), the crossing talks
       on entry (7169), and the last room talks (7175), fights, opens the exit and talks again (7176)
