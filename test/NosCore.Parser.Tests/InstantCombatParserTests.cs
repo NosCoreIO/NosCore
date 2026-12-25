@@ -87,7 +87,10 @@ namespace NosCore.Parser.Tests
                 savedMonster.Amount, savedMonster.IsMoving));
             var drop = InstantCombatWaves.Drops[0];
             var savedDrop = _savedDrops[0];
-            Assert.AreEqual(drop, (savedDrop.LevelMinimum, savedDrop.Wave, savedDrop.ItemVNum, savedDrop.Amount));
+            Assert.AreEqual(drop, (savedDrop.LevelMinimum, savedDrop.Wave, savedDrop.ItemVNum, savedDrop.Amount, savedDrop.Chance));
+            var box = InstantCombatWaves.Drops[^1];
+            Assert.AreEqual<(byte, byte, short, short, int?)>((80, 3, 5723, 1, 3_500), box);
+            Assert.AreEqual(box.Chance, _savedDrops[^1].Chance);
             var requirement = InstantCombatWaves.PrizeRequirements[0];
             var savedRequirement = _savedRequirements[0];
             Assert.AreEqual(requirement, (savedRequirement.LevelMinimum, savedRequirement.Wave, savedRequirement.RequiredDamage, savedRequirement.Gold));

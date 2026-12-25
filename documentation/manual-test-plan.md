@@ -8717,6 +8717,8 @@ countdown starts at :55). Use two characters on a base map.
       Recovery Potions and an Attack Potion, 5 Large Recovery Potions and a Defence Potion,
       10 Large Recovery Potions with one of each, then 10 Huge Recovery Potions, a Half Moon
       Crystal and 3 Energy Potions
+- [ ] At level 80 and above a prize now and then also brings a reward box, item 5722 (about 1 prize in 45) or item
+      5723 (about 1 in 29), with its own "You received ..." line after the usual items
 - [ ] A character that hits no monster between two prizes gets only the red "You cannot receive
       the reward because you don't have enough action points." line at the next prize, and
       nothing in the bag; one that hits once gets the prize

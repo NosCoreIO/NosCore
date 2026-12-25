@@ -40,6 +40,7 @@ namespace NosCore.Parser.Parsers
                 Wave = d.Wave,
                 ItemVNum = d.ItemVNum,
                 Amount = d.Amount,
+                Chance = d.Chance,
             }).ToList();
             var prizes = InstantCombatWaves.PrizeRequirements.Select((p, i) => new InstantCombatPrizeRequirementDto
             {
