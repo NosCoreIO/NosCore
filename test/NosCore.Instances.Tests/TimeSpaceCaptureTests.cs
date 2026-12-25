@@ -1768,11 +1768,45 @@ namespace NosCore.Instances.Tests
 
             CollectionAssert.AreEqual(new[]
             {
+                $"dismiss({travellerRoom})",
                 $"unlock({travellerRoom}->{westHall})",
                 $"unlock({travellerRoom}->{exitRoom})",
-                $"dialog({travellerRoom},9480)",
-                "message(ADoorHasOpened)"
+                "message(ADoorHasOpened)",
+                $"dialog({travellerRoom},9480)"
             }, CallsSince(before));
+        }
+
+        [TestMethod]
+        [DataRow(5007, 5, 6, 9473, 9474, 4)]
+        [DataRow(5009, 5, 0, 9477, 9478, 5)]
+        [DataRow(5005, 3, 0, 9479, 9480, 6)]
+        [DataRow(5005, 2, 0, 9481, 9482, 7)]
+        public async Task TheRashidCatacombsMonstersWaitForTheTalkOfTheirRoomAndAnotherTalkFollowsTheFight(int map, int x, int y,
+            int before, int after, int monsters)
+        {
+            await LoadAsync("timespace-80");
+            var room = Room((short)map, (byte)x, (byte)y);
+            Assert.IsFalse(_run.Calls.Any(c => c.StartsWith($"summon({room},", StringComparison.Ordinal)));
+
+            _script.OnRoomEntered(_run, room);
+            CollectionAssert.Contains(_run.Calls, $"dialog({room},{before})");
+            _script.OnDialogClosed(_run, room, (short)before);
+            Assert.HasCount(monsters, _run.Calls.Single(c => c.StartsWith($"summon({room},", StringComparison.Ordinal)).Split(',')[1..]);
+
+            _script.OnRoomCleared(_run, room);
+            CollectionAssert.Contains(_run.Calls, $"dialog({room},{after})");
+        }
+
+        [TestMethod]
+        public async Task TheTravellerGivesUpAtSeventyPercentAndTheRoomIsClearedWithThem()
+        {
+            await LoadAsync("timespace-80");
+            var room = Room(5005, 3, 0);
+            CollectionAssert.Contains(_run.Calls, $"monsterLocker({room},1,1908)");
+
+            _script.OnDialogClosed(_run, room, 9479);
+
+            Assert.AreEqual(70, (int?)_run.Summoned.Single(m => m.VNum == 1908).FallsAtPercent);
         }
 
         [TestMethod]
@@ -2262,6 +2296,37 @@ namespace NosCore.Instances.Tests
             _script.OnRoomCleared(_run, last);
 
             CollectionAssert.AreEqual(new[] { $"dialog({last},6231)", $"dialog({last},6232)", "succeed" }, CallsSince(before).TakeLast(3).ToList());
+        }
+
+        [TestMethod]
+        public async Task TheFinalTrialKeepsCallingItsMonstersUntilTheThirtyFirstKill()
+        {
+            await LoadAsync("timespace-45");
+            var last = Room(4503, 4, 7);
+            _script.OnRoomEntered(_run, last);
+            _script.OnDialogClosed(_run, last, 6230);
+            var waves = new List<string>();
+
+            for (var kill = 1; kill <= 32; kill++)
+            {
+                var before = _run.Calls.Count;
+                KillInRoom(last, 154);
+                waves.AddRange(CallsSince(before).Where(c => c.StartsWith($"summon({last},", StringComparison.Ordinal)));
+            }
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({last},154)", $"summon({last},154)", $"summon({last},154,154,154)", $"summon({last},154,154)"
+            }, waves.TakeLast(4).ToList());
+            Assert.HasCount(29, waves);
+        }
+
+        [TestMethod]
+        public async Task SomeoneWaitsInTheLastRoomBehindTheSeal()
+        {
+            await LoadAsync("timespace-81");
+
+            CollectionAssert.Contains(_run.Calls, $"npcs({Room(217, 8, 3)},2006)");
         }
 
         [TestMethod]
