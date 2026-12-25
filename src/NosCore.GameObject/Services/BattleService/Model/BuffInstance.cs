@@ -32,6 +32,8 @@ public sealed record BuffInstance(
     // The area BCards have reached everyone around the bearer for every step up to this instant.
     public Instant AuraPulsedUntil { get; init; } = StartedAt;
 
+    public bool IsPermanent => ExpiresAt == Instant.MaxValue;
+
     public bool HasLastingEffect { get; init; }
 
     // The item whose use started the buff, for the time-left reminders.

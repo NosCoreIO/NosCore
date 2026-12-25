@@ -82,6 +82,32 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ACardWithNoEndShowsItsIconUntilItIsTakenOff()
+        {
+            var endless = new CardDto { CardId = 635, Duration = 0 };
+
+            await _buffs.ApplyAsync(_session.Character, endless, [], null);
+
+            PacketAssert.AreEqual(new VbPacket { CardId = 635, IsActivated = true },
+                _session.LastPackets.OfType<VbPacket>().Single());
+
+            _session.LastPackets.Clear();
+            await _buffs.RemoveAsync(_session.Character, endless.CardId);
+
+            PacketAssert.AreEqual(new VbPacket { CardId = 635, IsActivated = false, RemainingTime = 0 },
+                _session.LastPackets.OfType<VbPacket>().Single());
+            Assert.AreEqual(0, Lines().Count);
+        }
+
+        [TestMethod]
+        public async Task ACardWithAnEndHasItsIconInBfAlone()
+        {
+            await _buffs.ApplyAsync(_session.Character, Card, [], null);
+
+            Assert.AreEqual(0, _session.LastPackets.OfType<VbPacket>().Count());
+        }
+
+        [TestMethod]
         public async Task CardsClearedByADeathGoWithoutALine()
         {
             await _buffs.ApplyAsync(_session.Character, Card, [], null);

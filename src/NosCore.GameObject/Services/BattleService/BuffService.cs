@@ -135,6 +135,11 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             await target.AnnounceBuffAsync(buff, Game18NConstString.UnderEffect);
         }
 
+        if (buff.IsPermanent)
+        {
+            await target.ShowPermanentIconAsync(card.CardId, true);
+        }
+
         await Reactions.ActOnceAsync(target, buff);
     }
 
@@ -188,7 +193,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         await ReplaceSameGroupAsync(target, buffs, card);
         buffs.AddOrUpdate(card.CardId, buff, (_, _) => buff);
         await BuffChanges.RaiseAsync(gameEvents, target, buff);
-        await target.SendPacketAsync(new VbPacket { CardId = card.CardId, IsActivated = true });
+        await target.ShowPermanentIconAsync(card.CardId, true);
     }
 
     public async Task ApplyStaticAsync(PlayerComponentBundle target, CardDto card, IReadOnlyList<BCardDto> bCards, Duration duration, short? itemVNum = null)
@@ -390,7 +395,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             await target.MapInstance.SendPacketAsync(shadow);
         }
 
-        if (announce)
+        if (announce && !buff.IsPermanent)
         {
             await target.AnnounceBuffAsync(buff, Game18NConstString.LostSideEffect);
         }
