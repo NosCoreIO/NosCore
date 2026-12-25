@@ -737,8 +737,10 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         {
             Scripts.Add(new ScriptDto { Id = Guid.NewGuid(), ScriptId = chapter, ScriptStepId = 50, StepType = "quest" });
             Scripts.Add(new ScriptDto { Id = Guid.NewGuid(), ScriptId = chapter, ScriptStepId = 10, StepType = "talk" });
-            World.WorldConfiguration.Value.StartingStories[Session.Character.Class.ToString()] =
-                new StartingStory { Chapter = chapter, Quests = [questId] };
+            World.WorldConfiguration.Value.StartingStories[Session.Character.Class.ToString()] = new()
+            {
+                [World.WorldConfiguration.Value.CreationOrigin(Session.Character.Class)] = new StartingStory { Chapter = chapter, Quests = [questId] }
+            };
         }
 
         private void TheStoryShouldBeAtStep_OfChapter_(short step, byte chapter) =>

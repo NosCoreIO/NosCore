@@ -6,6 +6,7 @@
 
 using NosCore.Data.Enumerations;
 using NosCore.Shared.Configuration;
+using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -89,18 +90,29 @@ namespace NosCore.Core.Configuration
 
         public Dictionary<string, Dictionary<StarterOrigin, List<short>>> BasicSkills { get; set; } = new();
 
-        public Dictionary<string, StartingStory> StartingStories { get; set; } = new();
+        public Dictionary<string, Dictionary<StarterOrigin, StartingStory>> StartingStories { get; set; } = new();
 
         public List<ScheduledEventConfiguration> Events { get; set; } = new();
 
 #pragma warning restore CA2227 // Collection properties should be read only
+
+        // A Martial Artist starts at level 81 whether or not every class is open.
+        public StarterOrigin CreationOrigin(CharacterClassType characterClass) => characterClass switch
+        {
+            CharacterClassType.Adventurer => StarterOrigin.CreateAndUpgrade,
+            CharacterClassType.MartialArtist => StarterOrigin.Create56,
+            _ => AllClassAvailableOnCreate ? StarterOrigin.Create81 : StarterOrigin.Create56,
+        };
+
+        public StartingStory? CreationStory(CharacterClassType characterClass) =>
+            StartingStories.GetValueOrDefault(characterClass.ToString())?.GetValueOrDefault(CreationOrigin(characterClass));
     }
 
     public enum StarterOrigin : byte
     {
         CreateAndUpgrade,
         Create56,
-        Create80
+        Create81
     }
 
     public class StartingStory
@@ -146,5 +158,7 @@ namespace NosCore.Core.Configuration
         public byte SpLevel { get; set; }
 
         public bool IsLimited { get; set; }
+
+        public bool IsBound { get; set; }
     }
 }

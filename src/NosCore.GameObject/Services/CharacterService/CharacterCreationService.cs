@@ -60,15 +60,6 @@ namespace NosCore.GameObject.Services.CharacterService
 
         private readonly WorldConfiguration _worldConfiguration = worldConfiguration.Value;
 
-        private static StarterOrigin ResolveStarterOrigin(CharacterClassType @class, bool allClassAvailable)
-        {
-            if (@class == CharacterClassType.Adventurer)
-            {
-                return StarterOrigin.CreateAndUpgrade;
-            }
-            return allClassAvailable ? StarterOrigin.Create80 : StarterOrigin.Create56;
-        }
-
         private static List<TItem> ResolvePack<TItem>(
             Dictionary<string, Dictionary<StarterOrigin, List<TItem>>> packs,
             CharacterClassType @class,
@@ -96,7 +87,8 @@ namespace NosCore.GameObject.Services.CharacterService
             .Distinct()
             .ToList();
 
-        private async Task<bool> StoreAsync(CharacterDto character, InventoryService.Inventory inventory, List<short> skills,
+        private async Task<bool> StoreAsync(CharacterDto character, InventoryService.Inventory inventory,
+            List<IItemInstance> boundItems, List<short> skills,
             List<short> clearedTimeSpaces)
         {
             try
@@ -112,6 +104,11 @@ namespace NosCore.GameObject.Services.CharacterService
                 foreach (var item in inventory.Values)
                 {
                     item.CharacterId = characterId;
+                }
+
+                foreach (var item in boundItems)
+                {
+                    item.BoundCharacterId = characterId;
                 }
 
                 var written = await characterSkillDao.TryInsertOrUpdateAsync(skills.Distinct().Select(skill =>
@@ -229,7 +226,7 @@ namespace NosCore.GameObject.Services.CharacterService
                     var @class = packet.Class;
                     var level = levelRequirementService.GetCreationLevel(@class, _worldConfiguration.AllClassAvailableOnCreate);
                     var jobLevel = levelRequirementService.GetCreationJobLevel(@class, _worldConfiguration.AllClassAvailableOnCreate);
-                    var story = _worldConfiguration.StartingStories.GetValueOrDefault(@class.ToString());
+                    var story = _worldConfiguration.CreationStory(@class);
                     var start = story?.Place is { } place
                         ? (place.MapId, X: (short)random.Next(place.MinX, place.MaxX + 1),
                             Y: (short)random.Next(place.MinY, place.MaxY + 1))
@@ -267,14 +264,20 @@ namespace NosCore.GameObject.Services.CharacterService
                     };
                     // Everything is built before anything is written, and written in one transaction:
                     // a creation that fails must not leave a character without its equipment and skills.
-                    var origin = ResolveStarterOrigin(@class, _worldConfiguration.AllClassAvailableOnCreate);
+                    var origin = _worldConfiguration.CreationOrigin(@class);
                     var inventory = new InventoryService.Inventory();
+                    var boundItems = new List<IItemInstance>();
                     try
                     {
                         foreach (var itemToAdd in ResolvePack(_worldConfiguration.BasicEquipments, @class, origin, new List<BasicEquipment>()))
                         {
                             var item = itemBuilderService.Create(itemToAdd.VNum, itemToAdd.Amount, itemToAdd.Rare, itemToAdd.Upgrade);
                             item.IsLimited = itemToAdd.IsLimited;
+                            if (itemToAdd.IsBound)
+                            {
+                                boundItems.Add(item);
+                            }
+
                             if (itemToAdd.SpLevel > 0 && item is SpecialistInstance card)
                             {
                                 card.SpLevel = itemToAdd.SpLevel;
@@ -298,7 +301,7 @@ namespace NosCore.GameObject.Services.CharacterService
                     var skillsToAdd = new List<short> { 200, 201, 209 };
                     skillsToAdd.AddRange(ResolvePack(_worldConfiguration.BasicSkills, @class, origin, new List<short>()));
 
-                    if (!await StoreAsync(chara, inventory, skillsToAdd,
+                    if (!await StoreAsync(chara, inventory, boundItems, skillsToAdd,
                             story?.ClearsTimeSpacesBelowLevel == true ? TimeSpacesBelow(level) : []))
                     {
                         // Another channel may have taken the name between the check and the write.

@@ -62,7 +62,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 [nameof(CharacterClassType.Swordsman)] = new()
                 {
                     [StarterOrigin.Create56] = new() { new BasicEquipment { VNum = Costume, Amount = 1, NoscorePocketType = NoscorePocketType.Equipment } },
-                    [StarterOrigin.Create80] = new() { new BasicEquipment { VNum = Fairy, Amount = 1, NoscorePocketType = NoscorePocketType.Equipment } },
+                    [StarterOrigin.Create81] = new() { new BasicEquipment { VNum = Fairy, Amount = 1, NoscorePocketType = NoscorePocketType.Equipment } },
                     [StarterOrigin.CreateAndUpgrade] = new() { new BasicEquipment { VNum = Fairy, Amount = 1, NoscorePocketType = NoscorePocketType.Equipment } }
                 }
             };
@@ -132,15 +132,15 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         [TestMethod]
         public async Task AClassWithALaterStoryStartsAtItsPlaceWithItsReputationAndTheEarlierTimeSpacesCleared()
         {
-            _configuration.Value.StartingStories = new Dictionary<string, StartingStory>
+            _configuration.Value.StartingStories = new Dictionary<string, Dictionary<StarterOrigin, StartingStory>>
             {
-                [nameof(CharacterClassType.Swordsman)] = new()
+                [nameof(CharacterClassType.Swordsman)] = new() { [StarterOrigin.Create56] = new()
                 {
                     Chapter = 12,
                     Place = new StartingPlace { MapId = 20, MinX = 7, MaxX = 7, MinY = 94, MaxY = 94 },
                     Reputation = 10000,
                     ClearsTimeSpacesBelowLevel = true
-                }
+                } }
             };
             World.Inject(new List<ScriptedInstanceDto>
             {
@@ -164,11 +164,37 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         }
 
         [TestMethod]
-        public async Task AClassCreatedAtLevel80GetsTheLevel80Pack()
+        public async Task AClassCreatedWithEveryClassOpenGetsTheLevel81Pack()
         {
             await CreateAsync(CharacterClassType.Swordsman, allClassAvailable: true);
 
             CollectionAssert.AreEqual(new[] { Fairy }, _savedItems.Select(s => s.ItemVNum).ToArray());
+            var character = (await World.CharacterDao.FirstOrDefaultAsync(c => c.Name == "Starter")).NotNull();
+            Assert.AreEqual((81, 80), (character.Level, character.JobLevel));
+        }
+
+        [TestMethod]
+        public async Task ABoundStarterItemBelongsToTheNewCharacter()
+        {
+            _configuration.Value.BasicEquipments[nameof(CharacterClassType.Swordsman)][StarterOrigin.Create81][0].IsBound = true;
+
+            await CreateAsync(CharacterClassType.Swordsman, allClassAvailable: true);
+
+            var character = (await World.CharacterDao.FirstOrDefaultAsync(c => c.Name == "Starter")).NotNull();
+            Assert.AreEqual(character.CharacterId, _savedItems.Single().BoundCharacterId);
+        }
+
+        [TestMethod]
+        public async Task AMartialArtistGetsItsOwnPackWithEveryClassOpen()
+        {
+            _configuration.Value.BasicEquipments[nameof(CharacterClassType.MartialArtist)] = new()
+            {
+                [StarterOrigin.Create56] = [new BasicEquipment { VNum = Costume, Amount = 1, NoscorePocketType = NoscorePocketType.Equipment }]
+            };
+
+            await CreateAsync(CharacterClassType.MartialArtist, allClassAvailable: true);
+
+            CollectionAssert.AreEqual(new[] { Costume }, _savedItems.Select(s => s.ItemVNum).ToArray());
         }
 
         [TestMethod]

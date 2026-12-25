@@ -51,7 +51,7 @@ namespace NosCore.GameObject.Services.QuestService
             }
 
             if (character.Script == null
-                && worldConfiguration.Value.StartingStories.GetValueOrDefault(character.Class.ToString()) is { } start)
+                && worldConfiguration.Value.CreationStory(character.Class) is { } start)
             {
                 await StartStoryAsync(character, start);
                 return;

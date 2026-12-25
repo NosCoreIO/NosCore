@@ -126,6 +126,10 @@ compute and will mask a regression.
       Token, the four 30% fairies, the amulet, the glacier stone and the Shining gloves and boots,
       the Main bag 99 Huge Recovery Potions, and the skill window lists the class skills with
       Standard Punch and Side Kick on the basic attack slots
+- [ ] With `AllClassAvailableOnCreate: true` in `configuration/world.yml`, create a Mage and enter the game: level 81
+      with job level 80 in NosVille, the story at the first step of chapter 23, reputation 10 000, worn Fair'losue,
+      Ray Spell Gun and Ridy'arce at rare 5 and +7, and in the Equip bag the Red Magician and Holy Mage cards at +5
+      and level 50, the six champion pieces, the four 30% fairies and the Shining gloves and boots
 - [ ] Create an Archer (Lv. 56) and enter the game: the character stands in Western Krem wearing the Bow of
       Courage, the Scrammer and the Sentinel Look, all rare 5 and +7, the reputation is 10 000, the Ranger and
       Assassin cards in the bag are level 21 and +5, and the story opens with "Set up a NosCamp outpost on

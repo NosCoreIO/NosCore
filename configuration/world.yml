@@ -96,47 +96,63 @@ Events:
   Offset: 00:00:00
 # The classes whose story starts at a later chapter, and what comes with it: side quests, the place, the reputation
 # and whether the time-spaces below the starting level count as cleared. The others start at the first chapter, the
-# beginner tutorial. The three classes created at level 56 start with Act 2 in Western Krem, a martial artist with
-# the Act 4 story and "Mastering Martial Arts".
+# beginner tutorial. The three classes created at level 56 start with Act 2 in Western Krem, those created at level
+# 81 with chapter 23 in NosVille, a martial artist with the Act 4 story and "Mastering Martial Arts".
 StartingStories:
   Swordsman:
-    Chapter: 12
-    Place:
-      MapId: 20
-      MinX: 7
-      MaxX: 13
-      MinY: 89
-      MaxY: 94
-    Reputation: 10000
-    ClearsTimeSpacesBelowLevel: true
+    Create56:
+      Chapter: 12
+      Place:
+        MapId: 20
+        MinX: 7
+        MaxX: 13
+        MinY: 89
+        MaxY: 94
+      Reputation: 10000
+      ClearsTimeSpacesBelowLevel: true
+    Create81:
+      Chapter: 23
+      Reputation: 10000
+      ClearsTimeSpacesBelowLevel: true
   Archer:
-    Chapter: 12
-    Place:
-      MapId: 20
-      MinX: 7
-      MaxX: 13
-      MinY: 89
-      MaxY: 94
-    Reputation: 10000
-    ClearsTimeSpacesBelowLevel: true
+    Create56:
+      Chapter: 12
+      Place:
+        MapId: 20
+        MinX: 7
+        MaxX: 13
+        MinY: 89
+        MaxY: 94
+      Reputation: 10000
+      ClearsTimeSpacesBelowLevel: true
+    Create81:
+      Chapter: 23
+      Reputation: 10000
+      ClearsTimeSpacesBelowLevel: true
   Mage:
-    Chapter: 12
-    Place:
-      MapId: 20
-      MinX: 7
-      MaxX: 13
-      MinY: 89
-      MaxY: 94
-    Reputation: 10000
-    ClearsTimeSpacesBelowLevel: true
+    Create56:
+      Chapter: 12
+      Place:
+        MapId: 20
+        MinX: 7
+        MaxX: 13
+        MinY: 89
+        MaxY: 94
+      Reputation: 10000
+      ClearsTimeSpacesBelowLevel: true
+    Create81:
+      Chapter: 23
+      Reputation: 10000
+      ClearsTimeSpacesBelowLevel: true
   MartialArtist:
-    Chapter: 22
-    Quests:
-    - 6275
-# BasicEquipments / BasicSkills are keyed first by class name, then by starter origin:
+    Create56:
+      Chapter: 22
+      Quests:
+      - 6275
+# StartingStories / BasicEquipments / BasicSkills are keyed first by class name, then by starter origin:
 #   CreateAndUpgrade : Adventurer creation (lvl 1) and Adventurer -> specialist upgrade
 #   Create56         : specialist direct-create on normal server (level 56, martial artist 81)
-#   Create80         : any class direct-create when AllClassAvailableOnCreate=true
+#   Create81         : swordsman, archer and mage direct-create when AllClassAvailableOnCreate=true
 BasicEquipments:
   Adventurer:
     CreateAndUpgrade:
@@ -238,7 +254,113 @@ BasicEquipments:
       Amount: 100
       NoscorePocketType: 2
       IsLimited: true
-    Create80: []
+    Create81:
+    - VNum: 401
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+    - VNum: 761
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+    - VNum: 409
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+    - VNum: 901
+      Amount: 1
+      NoscorePocketType: 0
+      Upgrade: 5
+      SpLevel: 50
+    - VNum: 902
+      Amount: 1
+      NoscorePocketType: 0
+      Upgrade: 5
+      SpLevel: 50
+    - VNum: 4447
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4459
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4475
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4964
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4961
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4952
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 884
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 885
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 886
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 887
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4833
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4834
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4870
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4989
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4995
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4996
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4997
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4998
+      Amount: 1
+      NoscorePocketType: 0
   Archer:
     CreateAndUpgrade:
     - VNum: 32
@@ -322,7 +444,113 @@ BasicEquipments:
       Amount: 100
       NoscorePocketType: 2
       IsLimited: true
-    Create80: []
+    Create81:
+    - VNum: 404
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+    - VNum: 763
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+    - VNum: 769
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+    - VNum: 903
+      Amount: 1
+      NoscorePocketType: 0
+      Upgrade: 5
+      SpLevel: 50
+    - VNum: 904
+      Amount: 1
+      NoscorePocketType: 0
+      Upgrade: 5
+      SpLevel: 50
+    - VNum: 4450
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4466
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4478
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4966
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4963
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4954
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 884
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 885
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 886
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 887
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4833
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4834
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4870
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4989
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4995
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4996
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4997
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4998
+      Amount: 1
+      NoscorePocketType: 0
   Mage:
     CreateAndUpgrade:
     - VNum: 46
@@ -399,7 +627,113 @@ BasicEquipments:
     - VNum: 4998
       Amount: 1
       NoscorePocketType: 0
-    Create80: []
+    Create81:
+    - VNum: 407
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+    - VNum: 294
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+    - VNum: 411
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+    - VNum: 905
+      Amount: 1
+      NoscorePocketType: 0
+      Upgrade: 5
+      SpLevel: 50
+    - VNum: 906
+      Amount: 1
+      NoscorePocketType: 0
+      Upgrade: 5
+      SpLevel: 50
+    - VNum: 4453
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4469
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4481
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4965
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4962
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4953
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 884
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 885
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 886
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 887
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4833
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4834
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4870
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4989
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4995
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4996
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4997
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4998
+      Amount: 1
+      NoscorePocketType: 0
   MartialArtist:
     # The game's Martial Artist Starter Pack, in its untradable versions.
     Create56:
@@ -457,7 +791,6 @@ BasicEquipments:
     - VNum: 9042
       Amount: 99
       NoscorePocketType: 1
-    Create80: []
 BasicSkills:
   # 200 / 201 / 209 (Adventurer primary / secondary / Pet Catcher) are given to every
   # new character by CharNewPacketHandler and must not live here, otherwise a misedit
@@ -495,7 +828,32 @@ BasicSkills:
     - 50
     - 53
     - 57
-    Create80: []
+    Create81:
+    - 220
+    - 221
+    - 222
+    - 223
+    - 224
+    - 225
+    - 226
+    - 227
+    - 228
+    - 229
+    - 230
+    - 231
+    - 232
+    - 233
+    - 234
+    - 235
+    - 22
+    - 25
+    - 29
+    - 38
+    - 41
+    - 46
+    - 50
+    - 53
+    - 57
   Archer:
     CreateAndUpgrade:
     - 240
@@ -530,7 +888,35 @@ BasicSkills:
     - 53
     - 57
     - 60
-    Create80: []
+    Create81:
+    - 240
+    - 241
+    - 242
+    - 243
+    - 244
+    - 245
+    - 246
+    - 247
+    - 248
+    - 249
+    - 250
+    - 251
+    - 252
+    - 253
+    - 254
+    - 255
+    - 256
+    - 236
+    - 21
+    - 26
+    - 29
+    - 37
+    - 41
+    - 46
+    - 50
+    - 53
+    - 57
+    - 60
   Mage:
     CreateAndUpgrade:
     - 260
@@ -563,7 +949,36 @@ BasicSkills:
     - 50
     - 53
     - 58
-    Create80: []
+    Create81:
+    - 260
+    - 261
+    - 262
+    - 263
+    - 264
+    - 265
+    - 266
+    - 267
+    - 268
+    - 269
+    - 270
+    - 271
+    - 272
+    - 273
+    - 274
+    - 275
+    - 276
+    - 277
+    - 237
+    - 21
+    - 26
+    - 30
+    - 38
+    - 42
+    - 46
+    - 50
+    - 53
+    - 58
+    - 60
   MartialArtist:
     Create56:
     - 1525
@@ -582,4 +997,3 @@ BasicSkills:
     - 1538
     - 1539
     - 1565
-    Create80: []
