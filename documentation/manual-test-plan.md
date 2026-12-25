@@ -8483,6 +8483,9 @@ Seal 1195, levels 65 to 99, gate on Chicken Farm Path (2550 at 19,3). Raise A to
 - [ ] Ten Gamecocks carry the raid-target mark; bringing one of those away from 91,131, 56,145 and
       142,116 below half its HP calls a pack of Chickies. The levers at 50,139 and 151,72 each bring
       a pack of Jumpy Chickies
+- [ ] With skills that land one blow, a Jumpy or Dancing Chicky standing in the farm at the start, or
+      brought by a lever, loses 45 HP a blow and dies on the 20th; a Gamecock loses 32 and dies on the
+      100th. One called by a Gamecock loses 5 a blow and dies on the 32nd
 - [ ] The lever at 76,145 moves whoever stands within 4 cells of it to 68,140; the teleport levers
       switch back and forth on each pull
 - [ ] With the ten Gamecocks down and the seven levers pulled, "A door has opened" appears and the
