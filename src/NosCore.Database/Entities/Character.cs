@@ -224,6 +224,9 @@ namespace NosCore.Database.Entities
 
         public int SpAdditionPoint { get; set; }
 
+        // A character created above job level 50 never receives the skill points of the levels it skipped.
+        public int WithheldSkillPoints { get; set; }
+
         public int SpPoint { get; set; }
 
         public CharacterState State { get; set; }

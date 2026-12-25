@@ -139,7 +139,9 @@ compute and will mask a regression.
 - [ ] Skill Info > Skill of that new character shows "Remaining CP" 140, whatever its class
 - [ ] Character Info of any character created with a class shows the Angels' side, and the ship to Glacernon takes
       it aboard. A new Adventurer has no side until it takes a class
-- [ ] With that character step on a time-space stone for a level below 56: its window shows it as cleared
+- [ ] Create a Mage with every class open (level 81, job level 80): "Remaining CP" is 140 too, and stays 140
+      after logging in again
+- [ ] With a character created at level 56 step on a time-space stone for a level below 56: its window shows it as cleared
 
 - [ ] Delete a character and create another in the same slot: the client shows "This character slot can
       be used again once 7 days have elapsed since the character was deleted (168 hour(s) remaining)" and

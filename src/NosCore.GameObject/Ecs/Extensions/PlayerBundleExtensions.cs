@@ -33,6 +33,7 @@ public static class PlayerBundleExtensions
     // Passives, specialist card skills and the skills given at creation are free.
     public static int RemainingSkillPoints(this PlayerComponentBundle characterEntity, ISkillPointService skillPointService)
         => skillPointService.GetSkillPoints(characterEntity.Class, characterEntity.JobLevel)
+           - characterEntity.WithheldSkillPoints
            - characterEntity.Skills.Values
                .Where(s => s.Skill != null && !s.IsStarterSkill && !s.Skill.IsPassive() && !s.Skill.IsSpecialist())
                .Sum(s => s.Skill.CpCost);

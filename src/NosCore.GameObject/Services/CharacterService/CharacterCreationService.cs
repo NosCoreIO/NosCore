@@ -7,6 +7,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NosCore.Algorithm.LevelRequirementService;
+using NosCore.Algorithm.SkillPointService;
 using NosCore.Core.Configuration;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.CommandPackets;
@@ -48,7 +49,7 @@ namespace NosCore.GameObject.Services.CharacterService
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRespawnService respawnService, IClock clock,
             ICharacterListService characterList, ILevelRequirementService levelRequirementService,
             IDao<CompletedTimeSpaceDto, Guid> completedTimeSpaceDao, List<ScriptedInstanceDto> scriptedInstances,
-            IRandomProvider random)
+            IRandomProvider random, ISkillPointService skillPointService)
         : ICharacterCreationService
     {
         private readonly ILogger<CharacterCreationService> logger = loggerFactory.CreateLogger<CharacterCreationService>();
@@ -252,6 +253,8 @@ namespace NosCore.GameObject.Services.CharacterService
                         SpPointsRefilledAt = clock.GetCurrentInstant(),
                         Act4ResetAt = clock.GetCurrentInstant(),
                         SpAdditionPoint = 0,
+                        WithheldSkillPoints = skillPointService.GetSkillPoints(@class, jobLevel)
+                            - skillPointService.GetSkillPoints(@class, levelRequirementService.GetCreationJobLevel(@class, false)),
                         Name = characterName,
                         Slot = slot,
                         AccountId = accountId,
