@@ -5,6 +5,7 @@ public class TimeSpace626 : TimeSpaceScript
         Levels(30, 99);
         Start(11, 11);
         Lives(1);
+        Clock(TimeSpan.FromSeconds(300));
         GoldPerKill(78);
         Reputation(900);
         Objective(ObjectiveKind.KillMonster, 355, 1);
@@ -41,7 +42,6 @@ public class TimeSpace626 : TimeSpaceScript
 
         room2.Spawn(Monster(381).At(18, 8), Monster(381).At(10, 8));
         room2.OnEnter(r => r
-                .StartClock(TimeSpan.FromSeconds(300))
                 .StartRoomClock(TimeSpan.FromSeconds(190))
                 .Say(Game18NConstString.EnemiesReinforcements)
                 .Spawn(room2Wave1)

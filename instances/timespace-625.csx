@@ -5,6 +5,7 @@ public class TimeSpace625 : TimeSpaceScript
         Levels(30, 99);
         Start(11, 11);
         Lives(3);
+        Clock(TimeSpan.FromSeconds(250));
         GoldPerKill(78);
         Reputation(900);
 
@@ -26,7 +27,6 @@ public class TimeSpace625 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(380).At(11, 10)))
             .OnKills(4, r => r.Spawn(Monster(380).At(17, 10)));
         room2.OnEnter(r => r
-                .StartClock(TimeSpan.FromSeconds(250))
                 .StartRoomClock(TimeSpan.FromSeconds(150)))
             .OnCleared(r => r
                 .Unlock(room2ToRoom3, room2ToRoom1)

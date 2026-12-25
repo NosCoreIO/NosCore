@@ -28,7 +28,7 @@ public sealed class SpawnPortalHandler : IScriptVerbHandler<SpawnPortalVerb>
             DestinationX = verb.Arrival.X,
             DestinationY = verb.Arrival.Y,
             DestinationMapInstanceId = to.MapInstanceId,
-            Type = verb.Locked ? PortalType.Closed : PortalType.Open
+            Type = verb.Locked ? PortalType.Closed : PortalType.TsNormal
         });
     }
 }

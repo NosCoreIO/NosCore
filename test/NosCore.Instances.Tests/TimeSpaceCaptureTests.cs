@@ -2855,6 +2855,25 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        [DataRow("timespace-519", 300)]
+        [DataRow("timespace-520", 420)]
+        [DataRow("timespace-521", 450)]
+        [DataRow("timespace-624", 200)]
+        [DataRow("timespace-625", 250)]
+        [DataRow("timespace-626", 300)]
+        public async Task TheClockIsAlreadyShownInTheFirstRoom(string name, int seconds)
+        {
+            await LoadAsync(name);
+            var second = _script.Definition.Rooms[1].Key;
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, second);
+
+            CollectionAssert.Contains(_run.Calls.Take(before).ToList(), $"clock({TimeSpan.FromSeconds(seconds).TotalMinutes}m)");
+            Assert.IsFalse(CallsSince(before).Any(c => c.StartsWith("clock(", StringComparison.Ordinal)));
+        }
+
+        [TestMethod]
         public async Task TimeSpace521IsWonOnlyOnceItsLastTalkIsClosed()
         {
             await LoadAsync("timespace-521");

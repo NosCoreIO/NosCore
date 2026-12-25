@@ -9,6 +9,7 @@ public class TimeSpace519 : TimeSpaceScript
         MonsterLevel(143, 38);
         Start(11, 11);
         Lives(1);
+        Clock(TimeSpan.FromSeconds(300));
         GoldPerKill(91);
         Reputation(70);
         Objective(ObjectiveKind.KillMonster, 73, 1);
@@ -43,8 +44,6 @@ public class TimeSpace519 : TimeSpaceScript
         var (room12ToRoom14, room14ToRoom12) = room12.Connect(new(14, 1), room14, new(14, 28));
 
         room1.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
-
-        room2.OnEnter(r => r.StartClock(TimeSpan.FromSeconds(300)));
 
         room3.Spawn(
             Monster(65).At(17, 17),
