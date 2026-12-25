@@ -13,6 +13,7 @@ using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.ClientPackets.Instance;
 using NosCore.Packets.ClientPackets.Movement;
+using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.MiniMap;
@@ -30,6 +31,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     {
         // The channel whose clock this scenario moves, as the Act 4 scenarios do.
         private const int OwnClock = 1;
+        private static readonly TimeSpan SentBack = TimeSpan.FromSeconds(125);
         private const short WayOutX = 30;
         private const short WayOutY = 33;
 
@@ -90,6 +92,21 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var failed = await tim.ExpectSinceAsync<ScoreFailedPacket>(running, description: "the run failing on its clock",
                 timeout: TimeSpan.FromSeconds(20));
             PacketAssert.AreEqual(new ScoreFailedPacket { EndState = EndStateType.Timeout }, failed);
+
+            // Every one of these asks the run for its turn while the run is sending him back.
+            var closing = tim.Mark();
+            var sentBack = Harness.Stack.AdvanceClockAsync(OwnClock, SentBack);
+            for (var talk = 0; talk < 2000 && !tim.Since<AtPacket>(closing).Any(); talk++)
+            {
+                await tim.SendAsync(new NrunPacket
+                {
+                    Runner = NrunRunnerType.FinishedTSDialog, Type = 0, VisualType = VisualType.Player, VisualId = tim.CharacterId
+                });
+            }
+
+            await sentBack;
+            await tim.ExpectSinceAsync<AtPacket>(closing, p => p.CharacterId == tim.CharacterId && p.MapId == WorldData.Meadow,
+                "back on the meadow without the run freezing");
         }
 
     }

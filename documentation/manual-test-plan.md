@@ -26,7 +26,7 @@ even when its packets are covered here.
 | Chat: whispers, a whisper to nobody, a muted account, a game master's shout | `ChatTests` |
 | Friends and groups: a request accepted, friend and group messages | `SocialTests` |
 | Two channels: the channel list, players apart, a whisper across, one account on one channel | `ChannelTests` |
-| Combat: a hit and its `su`, a kill and its experience, a dead monster on arrival, a main-weapon card marking what it hits | `CombatTests` |
+| Combat: a hit and its `su`, a kill and its experience, a dead monster on arrival, a main-weapon card marking what it hits, the second and third blow of a streak hitting harder | `CombatTests` |
 | Families: founding and its conditions, chat on one channel and across two, inviting, leaving, disbanding, dismissing, the notice, the shout, deputies | `FamilyTests`, `FamilyManagementTests` |
 | Job level: an adventurer's level that teaches a skill, told in the chat and across the screen before the skill list and the quick bar, while a swordsman learns nothing by itself; an adventurer reaching job level 20 told the class change is open | `JobLevelTests` |
 | Family experience: a member reaching level 30, the history lines, the level-up at the bar, what members on both channels are sent, a purchase the new level allows | `FamilyExperienceTests` |
@@ -36,7 +36,7 @@ even when its packets are covered here.
 | The bag: moving, splitting and merging stacks, sorting, wearing and taking off, costumes, potions, dropping, destroying | `InventoryTests` |
 | The bank: depositing, withdrawing and its fee, every limit, a window that is not open | `BankTests` |
 | Groups: inviting, declining, leaving, disbanding, a full group, a member leaving the world, shared experience | `GroupTests` |
-| Fights: a monster hitting back, death and what the dead cannot do, both revivals, range, cooldown and MP, an attack on an NPC, a taunt drawing a monster off another player, a charge sliding its caster | `FightTests` |
+| Fights: a monster hitting back, death and what the dead cannot do, both revivals, range, cooldown and MP, an attack on an NPC, a taunt drawing a monster off another player, a charge sliding its caster, a monster forgetting a target that got away | `FightTests` |
 | Sacrifice cast on a friendly player: the card for its target and the one for its caster | `SacrificeTests` |
 | Loot: whose a drop is, loot in turn and shared loot, how far a drop can be picked up from | `LootTests` |
 | Minilands: entering, friends and strangers, locking, placing and taking away objects, what visitors see, invitations | `MinilandTests` |
@@ -44,14 +44,14 @@ even when its packets are covered here.
 | NPC shops: buying and its refusals, a full bag, selling, what cannot be sold, reputation prices | `NpcShopTests` |
 | Friends and the blacklist: requests, deleting, blacklisting, what a blacklisted player can no longer send | `FriendTests` |
 | Raid team invitations: a player blocking group requests or on either side of a blacklist is not asked to join; listing a team calls the other players and their yes opens the board; opening or joining a team for a raid limited per day tells the wins left; a kick asks the leader first, who holds the list of members it can kick | `RaidTests` |
-| Whole raid teams: a full team's win rewarding every member, a leader leaving or dropping out, falls and lives, a member coming back after dropping out, a late invite, two teams in the same raid | `RaidTeamPlayTests` |
+| Whole raid teams: a full team's win rewarding every member, a leader leaving or dropping out, falls and lives, a member coming back after dropping out, a late invite, two teams in the same raid, the marks over a team before and after it starts | `RaidTeamPlayTests` |
 | Specialist skins: the skin used up, the look another player sees on transforming, the skin kept after relogging | `SpecialistSkinTests` |
 | Score quests: a band's button hands out its quest, a band above the character's level is refused, the button sent to an NPC whose dialog has none is refused | `ScoreQuestTests` |
 | Finishing quests: a quest ended by its last kill, items shown to an NPC and kept, a talk quest handed out by a hand-in waiting for its own talk | `QuestCompletionTests` |
 | Story chapters: the NPC that hands out the next chapter named when one ends, and cleared once it is taken; picking one asks first, and answering Yes mid-chapter says a main quest is underway | `StoryChapterTests` |
 | Dialog buttons naming their quest: the Merling's Curse button hands out the quest it names | `NamedQuestButtonTests` |
 | The ship to Moritius: boarding from the dialog, the countdown and the landing | `MoritiusShipTests` |
-| The place of revival of Act 8: set at Captain Enrico, kept apart from the one of Act 1, reviving there after a death on another map of the act | `DragonveilRevivalTests` |
+| The place of revival of Act 8: set at Captain Enrico, kept apart from the one of Act 1, reviving there after a death on another map of the act, standing up on open ground beside a wall | `DragonveilRevivalTests` |
 | Protection scrolls: the menu a scroll opens away from an NPC, the protected upgrade spending the scroll or its event copy, none of it at the blacksmith | `UpgradeTests`, `GamblerTests` |
 | Pet food: Gourmet Pet Food eaten (its line and effects) before the pet levels up, and refused five levels under the owner | `PetTests` |
 

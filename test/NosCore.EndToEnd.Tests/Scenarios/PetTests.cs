@@ -40,7 +40,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private const short SendBackBar = 3000;
         private const short NoSkill = -1;
         private const short NoTeam = -2;
-        private const int MaulerOrders = 5;
+        private const int MostOrders = 5;
+        private const int BiterDamage = 150;
 
         // The channel whose clock the hit back scenario moves past the pet's cooldown.
         private const int OwnClock = 1;
@@ -180,6 +181,22 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 "the pet does not go home");
         }
 
+        [TestMethod]
+        public async Task TheLevelAndDefenceOfAPetTakeFromAMonstersBlow()
+        {
+            const byte level = 40;
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 78, 18, c => c.Level = level);
+            await Harness.GivePetAsync(player, level: level);
+            await using var alice = await Harness.EnterAsync(player, OwnClock);
+            var pet = await PetOfAsync(alice);
+            var sent = alice.Mark();
+
+            var blow = await ProvokeAsync(alice, pet, WorldData.Biter, sent);
+
+            // The 39 levels between them take 39 off; what is missing beyond that is the pet's defence.
+            Assert.IsTrue(blow.Damage < BiterDamage - (level - 1), $"the blow of {BiterDamage} took {blow.Damage}");
+        }
+
         // The pet comes in a cell down and right of her, beside the mauler.
         private static async Task<TestClient> NextToTheMaulerAsync(short angels)
         {
@@ -193,31 +210,33 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             return await Harness.EnterAsync(player, OwnClock);
         }
 
-        private static async Task KnockOutAsync(TestClient alice, long pet, int sent)
-        {
+        private static async Task KnockOutAsync(TestClient alice, long pet, int sent) =>
+            Assert.IsFalse((await ProvokeAsync(alice, pet, WorldData.Mauler, sent)).TargetIsAlive, "the blow knocks the pet out");
 
+        // Sends the pet at a monster that hits back, and returns the first blow the pet takes.
+        private static async Task<SuPacket> ProvokeAsync(TestClient alice, long pet, int monster, int sent)
+        {
             // A dodged blow deals nothing and draws no aggro, so the pet is sent again until one lands.
             for (var order = 1; ; order++)
             {
                 var ordered = alice.Mark();
-                await alice.SendAsync(new SuCtlPacket { MapId = WorldData.Meadow, Amount = 1, Mates = [new SuCtlSubPacket { MateTransportId = pet, TargetType = VisualType.Monster, TargetId = WorldData.Mauler }] });
+                await alice.SendAsync(new SuCtlPacket { MapId = WorldData.Meadow, Amount = 1, Mates = [new SuCtlSubPacket { MateTransportId = pet, TargetType = VisualType.Monster, TargetId = monster }] });
                 var hit = await alice.ExpectSinceAsync<SuPacket>(ordered,
                     p => p.VisualType == VisualType.Npc && p.VisualId == pet
-                        && p.TargetVisualType == VisualType.Monster && p.TargetId == WorldData.Mauler, "the pet's blow");
+                        && p.TargetVisualType == VisualType.Monster && p.TargetId == monster, "the pet's blow");
                 if (hit.Damage != 0)
                 {
                     break;
                 }
 
-                Assert.IsTrue(order < MaulerOrders, "the mauler dodged every blow of the pet");
+                Assert.IsTrue(order < MostOrders, "the monster dodged every blow of the pet");
                 await Harness.Stack.AdvanceClockAsync(OwnClock, TimeSpan.FromMilliseconds(WorldData.PetBasicCooldown * 100));
             }
 
-            var blow = await alice.ExpectSinceAsync<SuPacket>(sent,
-                p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Mauler
+            return await alice.ExpectSinceAsync<SuPacket>(sent,
+                p => p.VisualType == VisualType.Monster && p.VisualId == monster
                     && p.TargetVisualType == VisualType.Npc && p.TargetId == pet && p.Damage != 0,
-                "the mauler hitting the pet back", TimeSpan.FromSeconds(20));
-            Assert.IsFalse(blow.TargetIsAlive, "the blow knocks the pet out");
+                "the monster hitting the pet back", TimeSpan.FromSeconds(20));
         }
 
         [TestMethod]

@@ -634,5 +634,28 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             return sincePress.Elapsed + jump < WorldData.SlowSkillCastTime + WorldData.SlowSkillCooldown;
         }
+
+        [TestMethod]
+        public async Task AMonsterForgetsATargetThatGotAwayWhileSomeoneElseKeepsHittingIt()
+        {
+            const int ownClock = 1;
+            await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 80, 81, channel: ownClock);
+            await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 80, 79, channel: ownClock);
+            var provoked = alice.Mark();
+            await Steps.HitUntilAsync(alice, alice, WorldData.Brute, hit => hit.Damage != 0);
+            await alice.ExpectSinceAsync(provoked, HitOn(alice, WorldData.Brute), "the brute hitting her back", TimeSpan.FromSeconds(20));
+            await Steps.WalkToAsync(alice, 80, 81, 80, 97);
+
+            var alone = bob.Mark();
+            for (var blow = 0; blow < 3; blow++)
+            {
+                var (_, cast) = await Steps.HitUntilAsync(bob, bob, WorldData.Brute, hit => hit.Damage != 0);
+                await bob.ExpectSinceAsync<SkillResetPacket>(cast, p => p.CastId == 0, "the skill ready again");
+                await Harness.Stack.AdvanceClockAsync(ownClock, TimeSpan.FromSeconds(10));
+            }
+
+            await Steps.HitUntilAsync(bob, bob, WorldData.Brute, hit => hit.Damage != 0);
+            await bob.ExpectSinceAsync(alone, HitOn(bob, WorldData.Brute), "the brute turning on who still hits it", TimeSpan.FromSeconds(10));
+        }
     }
 }

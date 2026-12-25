@@ -431,6 +431,24 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short HealingSkill = 270;
         public const short HealingSkillCastId = 34;
         public const int HealingSkillHp = 50;
+        // A blow that hits harder the second and the third time in a row, each with its own animation.
+        public const short ComboSkill = 271;
+        public const short ComboSkillCastId = 35;
+        public const short ComboFirstAnimation = 11;
+        public const short ComboSecondAnimation = 12;
+        public const short ComboThirdAnimation = 13;
+        // Lengthens the reach of its caster's attacks for two seconds.
+        public const short RangeSkill = 274;
+        public const short RangeSkillCastId = 38;
+        public const short RangeCard = 92;
+        public const short RangeCardCells = 3;
+        // A skill of the fairy's element, whose blow carries the fairy's rate.
+        public const short FireSkill = 273;
+        public const short FireSkillCastId = 37;
+        // Takes all elemental damage off its bearer, from a skill cast on oneself.
+        public const short ElementWardSkill = 272;
+        public const short ElementWardSkillCastId = 36;
+        public const short ElementWardCard = 93;
         public const short MainWeaponMark = 54;
         public const short SecondaryWeaponMark = 55;
 
@@ -631,6 +649,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static readonly int Enrico = CellId(Dragonveil, EnricoX, EnricoY);
         // Enrico also leads to the Land of Life and tells how long a family member may still stay there today.
         public const short LandOfLife = 2702;
+
+        // Walls all over but for one cell.
+        public const short WalledMap = 2710;
+        public const short OpenCellX = 10;
+        public const short OpenCellY = 12;
         public static readonly int SkytrailBiter = CellId(Skytrail, 20, 20);
 
         // Falls to one hit.
@@ -1105,6 +1128,29 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new BCard
             {
                 SkillVNum = HealingSkill, Type = BCardType.CardType.HealingBurningAndCasting, SubType = 11, FirstData = HealingSkillHp
+            });
+            context.Add(new Skill
+            {
+                SkillVNum = ComboSkill, IsAdventurerSkill = true, Name = "skill" + ComboSkill, CastId = ComboSkillCastId, SkillType = 1, Type = 0,
+                Range = 1, Cooldown = 6, Effect = 200, AttackAnimation = ComboFirstAnimation, CastAnimation = -1, CastEffect = -1
+            });
+            context.Add(new Skill
+            {
+                SkillVNum = FireSkill, IsAdventurerSkill = true, Name = "skill" + FireSkill, CastId = FireSkillCastId, SkillType = 1, Type = 0,
+                Element = (byte)ElementType.Fire, Range = 7, Cooldown = 6, Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+            });
+            context.Add(SelfSkill(ElementWardSkill, ElementWardSkillCastId));
+            context.Add(SelfSkill(RangeSkill, RangeSkillCastId));
+            context.Add(new Card { CardId = RangeCard, Name = "range", Duration = 20, BuffType = BuffType.Good });
+            context.Add(new Card { CardId = ElementWardCard, Name = "elementward", Duration = 600, BuffType = BuffType.Good });
+            context.Add(new Combo { SkillVNum = ComboSkill, Hit = 2, Animation = ComboSecondAnimation, Effect = 200 });
+            context.Add(new Combo { SkillVNum = ComboSkill, Hit = 3, Animation = ComboThirdAnimation, Effect = 200 });
+            context.Add(new BCard { CardId = RangeCard, Type = BCardType.CardType.FearSkill, SubType = 31, FirstData = RangeCardCells });
+            context.Add(new BCard { SkillVNum = ElementWardSkill, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = ElementWardCard });
+            context.Add(new BCard { SkillVNum = RangeSkill, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = RangeCard });
+            context.Add(new BCard
+            {
+                CardId = ElementWardCard, Type = BCardType.CardType.ElementalDamageChance, SubType = 12, FirstData = 100, SecondData = 100
             });
             context.Add(SelfSkill(DispelSkill, DispelSkillCastId));
             context.Add(SelfSkill(HasteSkill, HasteSkillCastId));
@@ -1834,6 +1880,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(OpenMap(Dragonveil, 60, 60));
             context.Add(OpenMap(Skytrail, 60, 60));
             context.Add(OpenMap(LandOfLife, 60, 60));
+            var walled = OpenMap(WalledMap, 20, 20);
+            walled.Data.AsSpan(4).Fill(1);
+            walled.Data[4 + OpenCellY * 20 + OpenCellX] = 0;
+            context.Add(walled);
             context.Add(new RespawnMapType { RespawnMapTypeId = RespawnType.DefaultAct8, MapId = Town, DefaultX = 80, DefaultY = 116, Name = "act8" });
             context.Add(new NpcTalk { DialogId = EnricoDialog, Name = "enrico" });
             context.Add(new NpcMonster { NpcMonsterVNum = EnricoVNum, Name = "enrico", Level = 1, MaxHp = 100 });
