@@ -114,11 +114,11 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         }
 
         [TestMethod]
-        public async Task AStarterSpecialistCardComesAtTheLevelThePackGives()
+        public async Task AStarterSpecialistCardComesAsThePackDescribesIt()
         {
             _configuration.Value.BasicEquipments[nameof(CharacterClassType.Swordsman)][StarterOrigin.Create56] =
             [
-                new BasicEquipment { VNum = SpecialistCard, Amount = 1, Upgrade = 5, SpLevel = 21, NoscorePocketType = NoscorePocketType.Equipment }
+                new BasicEquipment { VNum = SpecialistCard, Amount = 1, Upgrade = 5, SpLevel = 21, IsLimited = true, NoscorePocketType = NoscorePocketType.Equipment }
             ];
 
             await CreateAsync(CharacterClassType.Swordsman);
@@ -126,6 +126,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             var card = _savedItems.OfType<SpecialistInstanceDto>().Single();
             Assert.AreEqual((byte)21, card.SpLevel);
             Assert.AreEqual((byte)5, card.Upgrade);
+            Assert.IsTrue(card.IsLimited);
         }
 
         [TestMethod]
@@ -136,7 +137,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 [nameof(CharacterClassType.Swordsman)] = new()
                 {
                     Chapter = 12,
-                    Place = new StartingPlace { MapId = 20, MapX = 12, MapY = 94 },
+                    Place = new StartingPlace { MapId = 20, MinX = 7, MaxX = 7, MinY = 94, MaxY = 94 },
                     Reputation = 10000,
                     ClearsTimeSpacesBelowLevel = true
                 }
@@ -157,7 +158,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             await CreateAsync(CharacterClassType.Swordsman);
 
             var character = (await World.CharacterDao.FirstOrDefaultAsync(c => c.Name == "Starter")).NotNull();
-            Assert.AreEqual((20, 12, 94), (character.MapId, character.MapX, character.MapY));
+            Assert.AreEqual((20, 7, 94), (character.MapId, character.MapX, character.MapY));
             Assert.AreEqual(10000, character.Reput);
             CollectionAssert.AreEqual(new short[] { 45 }, cleared.Select(c => c.TimeSpaceId).ToArray());
         }

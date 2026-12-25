@@ -103,24 +103,30 @@ StartingStories:
     Chapter: 12
     Place:
       MapId: 20
-      MapX: 12
-      MapY: 94
+      MinX: 7
+      MaxX: 13
+      MinY: 89
+      MaxY: 94
     Reputation: 10000
     ClearsTimeSpacesBelowLevel: true
   Archer:
     Chapter: 12
     Place:
       MapId: 20
-      MapX: 12
-      MapY: 94
+      MinX: 7
+      MaxX: 13
+      MinY: 89
+      MaxY: 94
     Reputation: 10000
     ClearsTimeSpacesBelowLevel: true
   Mage:
     Chapter: 12
     Place:
       MapId: 20
-      MapX: 12
-      MapY: 94
+      MinX: 7
+      MaxX: 13
+      MinY: 89
+      MaxY: 94
     Reputation: 10000
     ClearsTimeSpacesBelowLevel: true
   MartialArtist:
@@ -169,16 +175,19 @@ BasicEquipments:
       NoscorePocketType: 8
       Rare: 5
       Upgrade: 7
+      IsLimited: true
     - VNum: 77
       Amount: 1
       NoscorePocketType: 8
       Rare: 5
       Upgrade: 7
+      IsLimited: true
     - VNum: 297
       Amount: 1
       NoscorePocketType: 8
       Rare: 5
       Upgrade: 7
+      IsLimited: true
     - VNum: 901
       Amount: 1
       NoscorePocketType: 0
@@ -228,6 +237,7 @@ BasicEquipments:
     - VNum: 2082
       Amount: 100
       NoscorePocketType: 2
+      IsLimited: true
     Create80: []
   Archer:
     CreateAndUpgrade:
@@ -249,16 +259,19 @@ BasicEquipments:
       NoscorePocketType: 8
       Rare: 5
       Upgrade: 7
+      IsLimited: true
     - VNum: 289
       Amount: 1
       NoscorePocketType: 8
       Rare: 5
       Upgrade: 7
+      IsLimited: true
     - VNum: 295
       Amount: 1
       NoscorePocketType: 8
       Rare: 5
       Upgrade: 7
+      IsLimited: true
     - VNum: 903
       Amount: 1
       NoscorePocketType: 0
@@ -308,6 +321,7 @@ BasicEquipments:
     - VNum: 2083
       Amount: 100
       NoscorePocketType: 2
+      IsLimited: true
     Create80: []
   Mage:
     CreateAndUpgrade:
@@ -326,16 +340,19 @@ BasicEquipments:
       NoscorePocketType: 8
       Rare: 5
       Upgrade: 7
+      IsLimited: true
     - VNum: 88
       Amount: 1
       NoscorePocketType: 8
       Rare: 5
       Upgrade: 7
+      IsLimited: true
     - VNum: 271
       Amount: 1
       NoscorePocketType: 8
       Rare: 5
       Upgrade: 7
+      IsLimited: true
     - VNum: 905
       Amount: 1
       NoscorePocketType: 0
@@ -504,7 +521,7 @@ BasicSkills:
     - 256
     - 236
     - 21
-    - 25
+    - 26
     - 29
     - 37
     - 41
@@ -512,6 +529,7 @@ BasicSkills:
     - 50
     - 53
     - 57
+    - 60
     Create80: []
   Mage:
     CreateAndUpgrade:

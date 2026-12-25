@@ -121,9 +121,13 @@ namespace NosCore.Core.Configuration
     {
         public short MapId { get; set; }
 
-        public short MapX { get; set; }
+        public short MinX { get; set; }
 
-        public short MapY { get; set; }
+        public short MaxX { get; set; }
+
+        public short MinY { get; set; }
+
+        public short MaxY { get; set; }
     }
 
     public class BasicEquipment
@@ -140,5 +144,7 @@ namespace NosCore.Core.Configuration
 
         // Specialist cards only; 0 leaves the card at its first level.
         public byte SpLevel { get; set; }
+
+        public bool IsLimited { get; set; }
     }
 }

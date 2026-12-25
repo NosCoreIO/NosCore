@@ -46,7 +46,8 @@ namespace NosCore.GameObject.Services.CharacterService
             IInventoryService inventoryService, ILoggerFactory loggerFactory, IDaoTransactionScope daoTransactionScope,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRespawnService respawnService, IClock clock,
             ICharacterListService characterList, ILevelRequirementService levelRequirementService,
-            IDao<CompletedTimeSpaceDto, Guid> completedTimeSpaceDao, List<ScriptedInstanceDto> scriptedInstances)
+            IDao<CompletedTimeSpaceDto, Guid> completedTimeSpaceDao, List<ScriptedInstanceDto> scriptedInstances,
+            IRandomProvider random)
         : ICharacterCreationService
     {
         private readonly ILogger<CharacterCreationService> logger = loggerFactory.CreateLogger<CharacterCreationService>();
@@ -197,7 +198,8 @@ namespace NosCore.GameObject.Services.CharacterService
                     var jobLevel = (byte)(@class == CharacterClassType.Adventurer ? 1 : 50);
                     var story = _worldConfiguration.StartingStories.GetValueOrDefault(@class.ToString());
                     var start = story?.Place is { } place
-                        ? (place.MapId, X: place.MapX, Y: place.MapY)
+                        ? (place.MapId, X: (short)random.Next(place.MinX, place.MaxX + 1),
+                            Y: (short)random.Next(place.MinY, place.MaxY + 1))
                         : respawnService.GetDefaultLocation(RespawnType.DefaultAct1);
                     var chara = new CharacterDto
                     {
@@ -239,6 +241,7 @@ namespace NosCore.GameObject.Services.CharacterService
                         foreach (var itemToAdd in ResolvePack(_worldConfiguration.BasicEquipments, @class, origin, new List<BasicEquipment>()))
                         {
                             var item = itemBuilderService.Create(itemToAdd.VNum, itemToAdd.Amount, itemToAdd.Rare, itemToAdd.Upgrade);
+                            item.IsLimited = itemToAdd.IsLimited;
                             if (itemToAdd.SpLevel > 0 && item is SpecialistInstance card)
                             {
                                 card.SpLevel = itemToAdd.SpLevel;
