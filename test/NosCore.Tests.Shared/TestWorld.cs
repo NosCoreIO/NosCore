@@ -298,6 +298,7 @@ namespace NosCore.Tests.Shared
                     .ToList());
             Fixture.UseReal<GameObject.Services.CharacterService.ICharacterCreationService, GameObject.Services.CharacterService.CharacterCreationService>();
             Fixture.UseReal<GameObject.Services.MailService.IParcelPostService, GameObject.Services.MailService.ParcelPostService>();
+            Fixture.UseReal<IItemDeliveryService, ItemDeliveryService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarListingService, GameObject.Services.BazaarService.BazaarListingService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarRegisterService, GameObject.Services.BazaarService.BazaarRegisterService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarPurchaseService, GameObject.Services.BazaarService.BazaarPurchaseService>();

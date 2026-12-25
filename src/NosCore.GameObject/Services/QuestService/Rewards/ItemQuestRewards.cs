@@ -20,7 +20,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Services.QuestService.Rewards;
@@ -42,8 +41,6 @@ public abstract class ItemQuestReward(IQuestItemRewardService items) : IQuestRew
     // Reached only when the roll gave nothing.
     public Task<QuestRewardSlot?> GiveAsync(PlayerComponentBundle character, CharacterQuest quest, QuestRewardDto reward) =>
         Task.FromResult<QuestRewardSlot?>(null);
-
-    public SayiPacket? ChatLine(PlayerComponentBundle character, QuestRewardSlot slot) => items.ChatLine(character, slot);
 
     public virtual QuestRewardSlot WindowSlot(QuestRewardSlot slot) => slot;
 

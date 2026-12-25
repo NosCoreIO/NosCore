@@ -21,7 +21,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.QuestService
 {
-    public class ScriptRunRewardService(IInventoryService inventoryService, List<ScriptRunRewardDto> rewards, ISkillService skillService,
+    public class ScriptRunRewardService(IInventoryService inventoryService, IItemDeliveryService itemDelivery, List<ScriptRunRewardDto> rewards, ISkillService skillService,
         IItemGenerationService itemGenerationService, IExperienceProgressionService progression) : IScriptRunRewardService
     {
         private readonly ILookup<System.Guid, ScriptRunRewardDto> _byStep = rewards.ToLookup(r => r.ScriptId);
@@ -61,14 +61,14 @@ namespace NosCore.GameObject.Services.QuestService
                     skillLearnt |= await skillService.GrantAsync(character, skill);
                 }
 
-                if (reward.ItemVNum is { } vnum && !await GiveItemAsync(character, reward, vnum))
+                var line = reward.Line is { } message ? character.GenerateSayi(SayColorType.Yellow, message) : null;
+                if (reward.ItemVNum is { } vnum)
                 {
-                    continue;
+                    await itemDelivery.GiveAsync(character, itemGenerationService.Create(vnum, reward.Amount, reward.Rare, reward.Upgrade), line);
                 }
-
-                if (reward.Line is { } line)
+                else if (line != null)
                 {
-                    await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, line));
+                    await character.SendPacketAsync(line);
                 }
 
                 if (reward.Notice is { } notice)
@@ -81,23 +81,6 @@ namespace NosCore.GameObject.Services.QuestService
             {
                 await skillService.SendSkillBarAsync(character);
             }
-        }
-
-        private async Task<bool> GiveItemAsync(PlayerComponentBundle character, ScriptRunRewardDto reward, short vnum)
-        {
-            var item = itemGenerationService.Create(vnum, reward.Amount, reward.Rare, reward.Upgrade);
-            if (inventoryService.AddItemToPocket(character, InventoryItemInstance.Create(item, character.CharacterId)) is not { Count: > 0 } added)
-            {
-                await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
-                return false;
-            }
-
-            foreach (var slot in added)
-            {
-                await character.SendPacketAsync(slot.GeneratePocketChange(slot.Type.ToPocketType(), slot.Slot));
-            }
-
-            return true;
         }
     }
 }

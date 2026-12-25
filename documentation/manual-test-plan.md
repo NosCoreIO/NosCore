@@ -3223,6 +3223,7 @@ item already bound in the bag, with the delete time of both set a minute ahead i
       and log back in: both bars are still full, not short by the bonus
 - [ ] As an Adventurer knowing a few courses, change class (`$ChangeClass 1`): Skill Info >
       Training still lists them and their HP/MP bonus stays, without a relog
+- [ ] Change class with a full bag: what the class starts with and does not fit arrives as a parcel
 - [ ] The HP and MP recovery courses make the bars refill faster while standing, by the same part of their
       points as of the class rate: a level 8 adventurer with the beginner HP course regains 25 HP every two
       seconds standing and 50 sitting. The beginner Natural Healing course raises that part by 20 points

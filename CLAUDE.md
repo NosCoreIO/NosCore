@@ -106,6 +106,13 @@ between keeps half of it: `TakeOutAsync`/`PutInAsync` when this server stores th
 `ITransferService`, a payout to several players `PayBeforeTheyLeaveAsync`. `ActionsSavedInStepsTests`
 and `OwnedDataWritesTests` fail on code that goes around them.
 
+### Giving an item
+
+An item reaches a player through `IItemDeliveryService`. `GiveAsync` is for what was won or paid for: it always arrives,
+in the bag or by parcel, also when both are full or the player is leaving. `OfferAsync` is for what the player can come
+back for: it answers false when the bag is full, so ask it before taking anything. When a prize costs something, ask
+`HasRoomForAsync` before drawing it. `GivenItemsTests` fails on code that adds to the bag directly.
+
 ### Deciding, in order
 
 1. A **wire shape** — field order, separator, sentinel? → `NosCore.Packets`, evidenced by a

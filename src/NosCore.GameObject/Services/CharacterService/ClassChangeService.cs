@@ -32,7 +32,7 @@ using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.CharacterService
 {
-    public sealed class ClassChangeService(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration, IPlayerRefreshService playerRefresh,
+    public sealed class ClassChangeService(IInventoryService inventoryService, IItemDeliveryService itemDelivery, IOptions<WorldConfiguration> worldConfiguration, IPlayerRefreshService playerRefresh,
         IItemGenerationService itemProvider, ISkillService skillService, IVitalityService vitalityService,
         IGameEventDispatcher gameEvents, IPartnerSkillCatalog partnerSkills, IFactionService factionService, IRandomProvider random) : IClassChangeService
     {
@@ -95,13 +95,14 @@ namespace NosCore.GameObject.Services.CharacterService
 
             foreach (var itemToAdd in itemsToAdd)
             {
-                var inv = inventoryService.AddItemToPocket(character,
-                    InventoryItemInstance.Create(itemProvider.Create(itemToAdd.VNum, itemToAdd.Amount), characterId),
-                    itemToAdd.NoscorePocketType);
-                if (inv != null && itemToAdd.NoscorePocketType != NoscorePocketType.Wear)
+                var item = itemProvider.Create(itemToAdd.VNum, itemToAdd.Amount);
+                if (itemToAdd.NoscorePocketType == NoscorePocketType.Wear)
                 {
-                    await session.SendPacketsAsync(
-                        inv.Select(invItem => invItem.GeneratePocketChange(invItem.Type.ToPocketType(), invItem.Slot)));
+                    inventoryService.AddItemToPocket(character, InventoryItemInstance.Create(item, characterId), NoscorePocketType.Wear);
+                }
+                else
+                {
+                    await itemDelivery.GiveAsync(character, item, null);
                 }
             }
 

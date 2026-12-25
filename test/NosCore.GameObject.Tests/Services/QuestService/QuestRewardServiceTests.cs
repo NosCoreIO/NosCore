@@ -37,7 +37,6 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         private TestWorld World;
         private ClientSession Session;
         private Mock<IExperienceProgressionService> Experience;
-        private Mock<IItemDeliveryService> Delivery;
         private Mock<IParcelPostService> Parcels;
         private PlayerComponentBundle Character;
         private readonly List<QuestRewardDto> Rewards = new();
@@ -57,9 +56,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Session = await World.CreateSessionAsync();
             Character = Session.Character;
             Experience = World.Freeze<Mock<IExperienceProgressionService>>();
-            Delivery = World.Freeze<Mock<IItemDeliveryService>>();
             Parcels = World.Freeze<Mock<IParcelPostService>>();
-            ThereIsRoom(true);
             World.Inject(Rewards);
             World.Inject(Links);
             World.Inject(Monsters);
@@ -81,8 +78,14 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Links.Add(new QuestQuestRewardDto { Id = System.Guid.NewGuid(), QuestId = QuestId, QuestRewardId = reward.QuestRewardId, Position = (byte)Links.Count });
         }
 
-        private void ThereIsRoom(bool room) =>
-            Delivery.Setup(d => d.HasRoomForAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IReadOnlyCollection<IItemInstance>>())).ReturnsAsync(room);
+        private void TheBagIsFull()
+        {
+            for (short slot = 0; slot < World.WorldConfiguration.Value.BackpackSize; slot++)
+            {
+                World.InventoryService.AddItemToPocket(Character, InventoryItemInstance.Create(
+                    World.GenerateItemProvider().Create(1013, 999), Character.CharacterId), NoscorePocketType.Main, slot);
+            }
+        }
 
         private Task<bool> GiveAsync() => World.Create<QuestRewardService>().GiveAsync(Character, Tracked);
 
@@ -243,11 +246,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [TestMethod]
         public async Task AnItemThatDoesNotFitInTheBagIsSentAsAParcel()
         {
-            for (short slot = 0; slot < World.WorldConfiguration.Value.BackpackSize; slot++)
-            {
-                World.InventoryService.AddItemToPocket(Character, InventoryItemInstance.Create(
-                    World.GenerateItemProvider().Create(1013, 999), Character.CharacterId), NoscorePocketType.Main, slot);
-            }
+            TheBagIsFull();
             Prize(new QuestRewardDto { RewardType = QuestRewardType.EtcMainItem, Data = 1012, Amount = 1 });
 
             await GiveAsync();
@@ -262,7 +261,8 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         public async Task APrizeWithNoRoomAnywhereGivesNothingAtAll()
         {
             Character.Gold = 100;
-            ThereIsRoom(false);
+            TheBagIsFull();
+            Parcels.Setup(p => p.CountAsync(Character.CharacterId)).ReturnsAsync(World.WorldConfiguration.Value.ParcelBoxSize);
             Prize(new QuestRewardDto { RewardType = QuestRewardType.Gold, Amount = 2500 });
             Prize(new QuestRewardDto { RewardType = QuestRewardType.EtcMainItem, Data = 1012, Amount = 1 });
 

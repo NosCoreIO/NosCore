@@ -19,7 +19,6 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.MailService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.I18N;
@@ -31,12 +30,10 @@ public interface IQuestItemRewardService
     IItemInstance? Roll(PlayerComponentBundle character, QuestRewardDto reward, List<short> candidates);
 
     Task<QuestRewardSlot?> GiveAsync(PlayerComponentBundle character, QuestRewardDto reward, IItemInstance item);
-
-    SayiPacket ChatLine(PlayerComponentBundle character, QuestRewardSlot slot);
 }
 
-public class QuestItemRewardService(IInventoryService inventoryService, IItemCatalog itemCatalog, IItemGenerationService itemGenerationService,
-        IParcelPostService parcelPost, IRandomProvider random, ILogger<QuestItemRewardService> logger,
+public class QuestItemRewardService(IItemDeliveryService itemDelivery, IItemCatalog itemCatalog, IItemGenerationService itemGenerationService,
+        IRandomProvider random, ILogger<QuestItemRewardService> logger,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     : IQuestItemRewardService
 {
@@ -57,23 +54,11 @@ public class QuestItemRewardService(IInventoryService inventoryService, IItemCat
     public async Task<QuestRewardSlot?> GiveAsync(PlayerComponentBundle character, QuestRewardDto reward, IItemInstance item)
     {
         var slot = new QuestRewardSlot(reward.RewardType, item.ItemVNum, item.Amount);
-        var added = inventoryService.AddItemToPocket(character, InventoryItemInstance.Create(item, character.VisualId));
-        if (added == null || added.Count == 0)
-        {
-            // The claim already found room, so a mail that arrived since must not refuse the prize.
-            await parcelPost.SendAsync(character, item, item.Amount);
-            return slot;
-        }
-
-        foreach (var inv in added)
-        {
-            await character.SendPacketAsync(inv.GeneratePocketChange(inv.Type.ToPocketType(), inv.Slot));
-        }
-
+        await itemDelivery.GiveAsync(character, item, ChatLine(character, slot));
         return slot;
     }
 
-    public SayiPacket ChatLine(PlayerComponentBundle character, QuestRewardSlot slot) =>
+    private SayiPacket ChatLine(PlayerComponentBundle character, QuestRewardSlot slot) =>
         itemCatalog.GetItem((short)slot.Data) is { ItemType: ItemType.Specialist }
             ? character.GenerateSayi(SayColorType.Red, Game18NConstString.ReceivedSpecialistCard)
             : character.GenerateSayi(SayColorType.Yellow, Game18NConstString.QuestRewardItem, ItemArgument, slot.Data.ToString(), (long)slot.Amount);
