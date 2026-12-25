@@ -84,7 +84,6 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly ConcurrentDictionary<(Guid Room, long MonsterId), MonsterDamage> _damage = new();
         private MonsterDamage? _dying;
         private bool _isHandlingFall;
-        private bool _isWinAwaited;
         private readonly Dictionary<int, long> _newestArrival = [];
         private readonly List<(MapInstance Room, int NpcId)> _escorts = [];
         private readonly ConcurrentDictionary<(Guid Room, long NpcId), byte> _livingNpcs = new();
@@ -186,6 +185,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         // The players' hits on the monster whose death won the run, for a host that ranks them.
         public MonsterDamage? WinningKillDamage { get; private set; }
+
+        // The moment the win was earned, which a held-back win shows a little later.
+        public Instant? WonAt { get; private set; }
 
         // The first boss the run spawned, which names the raid in its announcements.
         public short? BossVNum { get; private set; }
@@ -916,10 +918,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // A win on a monster's fall is held back like a room's clear.
         public void Succeed()
         {
-            if (_protectedNpcFell || _isWinAwaited)
+            if (_protectedNpcFell || IsOver || WonAt != null)
             {
                 return;
             }
+
+            WonAt = _clock.GetCurrentInstant();
+            WinningKillDamage = _dying;
 
             if (!_isHandlingFall || _host.ClearDelay == TimeSpan.Zero)
             {
@@ -927,7 +932,6 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            _isWinAwaited = true;
             AfterClearDelay(() =>
             {
                 End(EndStateType.Success);
@@ -955,18 +959,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             if (_life.TryFire(RunTrigger.End))
             {
-                Settle(_isWinAwaited ? EndStateType.Success : state);
+                Settle(WonAt == null ? state : EndStateType.Success);
             }
         }
 
         private void Settle(EndStateType state)
         {
             EndState = state;
-            if (state == EndStateType.Success)
-            {
-                WinningKillDamage = _dying;
-            }
-
             PercentOfClockLeft = PercentOfClockLeftNow();
             _clockEndsAt = null;
             _clockPausedAt = null;

@@ -167,7 +167,7 @@ namespace NosCore.GameObject.Services.RaidService
             {
                 await messageBus.PublishAsync(new RaidWonEvent(familyWinners, won.Id, raid.IsHeroic,
                     _falls.Count == 0,
-                    run.BossFacedAt is { } facedAt && clock.GetCurrentInstant() - facedAt <= BossRush));
+                    run.BossFacedAt is { } facedAt && run.WonAt - facedAt <= BossRush));
             }
         }
 

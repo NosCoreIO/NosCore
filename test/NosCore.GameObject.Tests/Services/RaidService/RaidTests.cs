@@ -1695,10 +1695,11 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         public async Task AWinHeldBackIsNotLostWithTheLastLives()
         {
             await new Spec("Once the boss has fallen the raid is won, even if the team runs out of lives before the banner")
-                .GivenAsync(AStartedRaidOf_Async, 2)
-                .WhenAsync(TheBossHasJustDiedAsync)
+                .GivenAsync(AStartedRaidAgainstTheBossOf_Async, 2)
+                .WhenAsync(Player_HasJustKilledTheBossWithAHitOf_Async, 0, 100)
                 .AndAsync(TheTeamRunsOutOfLivesAsync)
                 .Then(TheRaidEnded_, EndStateType.Success)
+                .And(EveryMemberIsShownTheRanking_, new[] { (0, 10, 0) })
                 .ExecuteAsync();
         }
 
@@ -2296,10 +2297,15 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private async Task Player_KillsTheBossWithAHitOf_Async(int player, int damage)
         {
+            await Player_HasJustKilledTheBossWithAHitOf_Async(player, damage);
+            await TheBossCountsAsDeadAsync();
+        }
+
+        private Task Player_HasJustKilledTheBossWithAHitOf_Async(int player, int damage)
+        {
             var boss = Monster(Boss);
             Lands(_players[player].Character, boss, damage);
-            await World.Create<TimeSpaceProgressHandler>().Handle(new EntityDiedEvent(boss, _players[player].Character));
-            await TheBossCountsAsDeadAsync();
+            return World.Create<TimeSpaceProgressHandler>().Handle(new EntityDiedEvent(boss, _players[player].Character));
         }
 
         // The damage event of a blow the queue applied before the kill can be raised after the death is handled.
