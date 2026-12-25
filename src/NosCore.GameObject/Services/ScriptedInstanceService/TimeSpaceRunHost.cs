@@ -62,7 +62,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private HashSet<long>? _firstClears;
 
         private int _livesLost;
-        private long? _quitterId;
+        private readonly HashSet<long> _quitters = [];
 
         private Instant? _standsUpAt;
 
@@ -275,7 +275,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            foreach (var character in participants.Where(c => c.CharacterId != _quitterId))
+            foreach (var character in participants.Where(c => !_quitters.Contains(c.CharacterId)))
             {
                 await gameEvents.RaiseAsync(new TimeSpaceFailedEvent(character, definition.Id));
             }
@@ -317,7 +317,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // Whoever leaves a started run takes one of its lives along. That is no failure of theirs, even when it ends the run.
         public void GiveUp(ScriptedInstanceRun run, PlayerComponentBundle quitter)
         {
-            _quitterId = quitter.CharacterId;
+            _quitters.Add(quitter.CharacterId);
             if (!TakeLife())
             {
                 run.MemberGaveUp();

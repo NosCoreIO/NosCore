@@ -724,6 +724,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .And(TheCasterCarriesTheMarkingCard)
                 .WhenAsync(TheCasterCastsItOn_, "caster")
                 .Then(TheCasterShouldStandAt_, (short)10, (short)10)
+                .And(TheCastersWayHomeShouldBe_, (short)10, (short)10)
                 .And(TheCasterShouldHaveNoMark)
                 .And(TheMarkingCardShouldBeRemoved)
                 .And(TheMarkingCardShouldBeGivenOnlyOnce)
@@ -745,6 +746,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         private const short MarkingCard = 620;
+
+        private void TheCastersWayHomeShouldBe_(short x, short y) =>
+            Assert.AreEqual((x, y), (_caster.Character.MapX, _caster.Character.MapY));
 
         private void TheSkillTeleportsTheGroupToTheSavedLocation()
         {

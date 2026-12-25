@@ -50,18 +50,23 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // The waiting time and the dignity come once the player is back outside.
         private async Task GiveUpAsync(ClientSession session, TimeSpaceRunHost host, ScriptedInstanceRun run)
         {
-            if (!await giveUp.TakeSeedsAsync(session))
+            var (refused, gaveUp) = (false, false);
+            await run.RunHostAsync(async () =>
+            {
+                if (!await giveUp.TakeSeedsAsync(session))
+                {
+                    refused = true;
+                    return;
+                }
+
+                gaveUp = true;
+                host.GiveUp(run, session.Character);
+            });
+            if (refused)
             {
                 return;
             }
 
-            var gaveUp = false;
-            await run.RunHostAsync(() =>
-            {
-                gaveUp = true;
-                host.GiveUp(run, session.Character);
-                return Task.CompletedTask;
-            });
             await host.ReturnAsync(session);
             if (gaveUp)
             {
