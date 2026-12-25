@@ -219,6 +219,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return (int)Math.Clamp(Math.Floor(100 * left.TotalMilliseconds / _clockLimit.TotalMilliseconds), 0, 100);
         }
 
+        internal EventPacket GenerateRoomClock(RoomClock clock) => new()
+        {
+            Type = EventPacketType.RedTimer,
+            Parameter = (int)(Math.Max(0, (clock.End - Elapsed).TotalMilliseconds) / 100),
+            SecondParameter = (int)(clock.Length.TotalMilliseconds / 100)
+        };
+
         private EventPacket GenerateClock()
         {
             var endsAt = _clockEndsAt ?? _clock.GetCurrentInstant();

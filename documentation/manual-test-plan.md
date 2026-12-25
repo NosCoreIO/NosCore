@@ -8075,6 +8075,9 @@ each flashing (the marked monster) while it is the one to kill. Kill nothing bef
       three monsters stand at once, one of them flashing, kill the flashing one first and wait for
       another to start flashing. Then kill one that is not flashing: it adds only 1 to 4. The one now
       flashing then adds 6 to 9, not 11 to 14, so the run of marked kills started over
+- [ ] In a party of two, let one player walk into a room with a red clock (the trap of `timespace-518`) and follow ten
+      seconds later: the second player sees the same clock with the time left. Back in the room once the clock is over,
+      neither the clock nor the goal of the room shows again
 - [ ] Every room with monsters and no red clock has one of them flashing, also in a time-space such as `timespace-01`, and it
       is not always the same one from run to run
 - [ ] In `timespace-11`, the room with the red clock: nothing flashes while the clock runs, emptying the

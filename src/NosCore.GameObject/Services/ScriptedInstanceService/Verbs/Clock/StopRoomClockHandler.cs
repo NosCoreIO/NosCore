@@ -20,6 +20,8 @@ public sealed class StopRoomClockHandler : IScriptVerbHandler<StopRoomClockVerb>
         if (run.RoomClocks.Remove(verb.Room))
         {
             run.ScoreRoom(verb.Room);
+            // The players still inside keep the goal on screen until they leave, but nobody who comes back sees it.
+            run.RoomObjectives.Remove(verb.Room);
         }
 
         var room = run.Room(verb.Room);

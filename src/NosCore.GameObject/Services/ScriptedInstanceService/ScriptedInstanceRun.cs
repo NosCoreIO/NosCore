@@ -624,6 +624,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             {
                 var room = RoomOf(mapInstanceId);
                 var discovered = room != null && _visited.Add(room.Value);
+                (int Room, RoomClock Clock)? ticking = room is { } clocked && _roomClocks.TryGetValue(clocked, out var roomClock)
+                    ? (clocked, roomClock)
+                    : null;
                 if (room != null && session.HasPlayerEntity)
                 {
                     _opener ??= session.Character.CharacterId;
@@ -693,6 +696,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                             ? Task.CompletedTask
                             : ShowDialogAsync(player, current, dialog));
                     }
+                }
+
+                if (ticking is { } shown && !IsOver && _roomClocks.GetValueOrDefault(shown.Room) == shown.Clock)
+                {
+                    var roomClockPacket = GenerateRoomClock(shown.Clock);
+                    _pending.Add(() => session.SendPacketAsync(roomClockPacket));
                 }
 
                 if (_clockEndsAt != null && !IsOver && !_clockBroadcastQueued)
