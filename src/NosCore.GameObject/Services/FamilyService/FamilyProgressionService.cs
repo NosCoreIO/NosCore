@@ -33,6 +33,8 @@ namespace NosCore.GameObject.Services.FamilyService
         IDaoTransactionScope daoTransactionScope, IFamilyLogService familyLogService,
         IPubSubHub pubSubHub, IHandledReportService handledReports) : IFamilyProgressionService
     {
+        private const int MissionContributionExperience = 200;
+
         public async Task<FamilyExperienceGain?> AddExperienceAsync(long familyId, long characterId, string characterName,
             int experience, Occurrence earned)
         {
@@ -89,7 +91,8 @@ namespace NosCore.GameObject.Services.FamilyService
             {
                 FamilyId = familyId,
                 ReachedFamilyLevel = gain.LeveledUp ? gain.FamilyLevel : null,
-                CompletedQuestIds = [.. gain.CompletedQuestIds]
+                CompletedQuestIds = [.. gain.CompletedQuestIds],
+                Contributions = [.. gain.Contributions]
             });
         }
 
@@ -146,7 +149,8 @@ namespace NosCore.GameObject.Services.FamilyService
 
                 total = new FamilyExperienceGain(gain.FamilyLevel, gain.LeveledUp || total?.LeveledUp == true)
                 {
-                    CompletedQuestIds = [.. total?.CompletedQuestIds ?? [], .. gain.CompletedQuestIds]
+                    CompletedQuestIds = [.. total?.CompletedQuestIds ?? [], .. gain.CompletedQuestIds],
+                    Contributions = [.. total?.Contributions ?? [], .. gain.Contributions]
                 };
             }
 
@@ -167,7 +171,24 @@ namespace NosCore.GameObject.Services.FamilyService
                 : [];
             var progress = new Progress(family, await LoadQuestsAsync(familyId), contributions, characterId, earnedAt);
             Gain(progress, Advance(progress, objective, amount, parameter));
-            return await SaveAsync(progress, null);
+            return await SaveAsync(progress, await RewardMemberAsync(progress));
+        }
+
+        private async Task<FamilyCharacterDto?> RewardMemberAsync(Progress progress)
+        {
+            if (progress.CharacterId is not { } characterId || progress.NewContributions.Count == 0)
+            {
+                return null;
+            }
+
+            var membership = await familyCharacterDao.FirstOrDefaultAsync(s => s.CharacterId == characterId && s.FamilyId == progress.Family.FamilyId);
+            if (membership != null)
+            {
+                progress.MemberExperience = progress.NewContributions.Count * MissionContributionExperience;
+                membership.Experience += progress.MemberExperience;
+            }
+
+            return membership;
         }
 
         private async Task<Dictionary<short, FamilyQuestProgressDto>> LoadQuestsAsync(long familyId) =>
@@ -216,15 +237,19 @@ namespace NosCore.GameObject.Services.FamilyService
                 }
 
                 var previous = quest.PreviousQuestId is { } previousId ? progress.Quests.GetValueOrDefault(previousId) : null;
-                if (row?.CompletedAt != null || progress.Family.FamilyLevel < quest.FamilyLevelMinimum
+                if (progress.Family.FamilyLevel < quest.FamilyLevelMinimum
                     || (quest.PreviousQuestId != null && previous?.CompletedAt == null))
                 {
                     continue;
                 }
 
-                progress.Contributions.TryGetValue(quest.QuestId, out var contribution);
-                if (quest.OncePerMemberPerDay && (progress.CharacterId == null
-                    || contribution?.ContributedAt >= FamilyDay.StartOf(progress.Now)))
+                if (quest.OncePerMemberPerDay && !Contribute(progress, quest.QuestId))
+                {
+                    continue;
+                }
+
+                // A member still earns their own share of a mission the family has already finished that day.
+                if (row?.CompletedAt != null)
                 {
                     continue;
                 }
@@ -243,16 +268,6 @@ namespace NosCore.GameObject.Services.FamilyService
                 row ??= new FamilyQuestProgressDto { FamilyId = progress.Family.FamilyId, QuestId = quest.QuestId };
                 row.Progress = Math.Min(count, quest.Target);
                 row.ProgressedAt = progress.Now;
-                if (quest.OncePerMemberPerDay && progress.CharacterId is { } characterId)
-                {
-                    contribution ??= new FamilyQuestContributionDto
-                    {
-                        FamilyId = progress.Family.FamilyId, QuestId = quest.QuestId, CharacterId = characterId
-                    };
-                    contribution.ContributedAt = progress.Now;
-                    progress.Contributions[quest.QuestId] = contribution;
-                }
-
                 progress.Quests[quest.QuestId] = row;
                 progress.Changed.Add(row);
                 if (count < quest.Target)
@@ -269,6 +284,25 @@ namespace NosCore.GameObject.Services.FamilyService
             return experience;
         }
 
+        // False when nobody in particular took part, or whoever did has already had their share that day.
+        private static bool Contribute(Progress progress, short questId)
+        {
+            progress.Contributions.TryGetValue(questId, out var contribution);
+            if (progress.CharacterId is not { } characterId || contribution?.ContributedAt >= FamilyDay.StartOf(progress.Now))
+            {
+                return false;
+            }
+
+            contribution ??= new FamilyQuestContributionDto
+            {
+                FamilyId = progress.Family.FamilyId, QuestId = questId, CharacterId = characterId
+            };
+            contribution.ContributedAt = progress.Now;
+            progress.Contributions[questId] = contribution;
+            progress.NewContributions.Add(contribution);
+            return true;
+        }
+
         private async Task<FamilyExperienceGain> SaveAsync(Progress progress, FamilyCharacterDto? membership)
         {
             await familyDao.TryInsertOrUpdateAsync(progress.Family).OrThrowAsync();
@@ -282,14 +316,17 @@ namespace NosCore.GameObject.Services.FamilyService
                 await familyQuestProgressDao.TryInsertOrUpdateAsync(row).OrThrowAsync();
             }
 
-            foreach (var contribution in progress.Contributions.Values.Where(s => s.ContributedAt == progress.Now))
+            foreach (var contribution in progress.NewContributions)
             {
                 await familyQuestContributionDao.TryInsertOrUpdateAsync(contribution).OrThrowAsync();
             }
 
             return new FamilyExperienceGain(progress.Family.FamilyLevel, progress.Family.FamilyLevel > progress.PreviousLevel)
             {
-                CompletedQuestIds = progress.Completed
+                CompletedQuestIds = progress.Completed,
+                Contributions = progress is { CharacterId: { } characterId, MemberExperience: > 0 }
+                    ? [new MissionContribution(characterId, progress.MemberExperience)]
+                    : []
             };
         }
 
@@ -302,7 +339,9 @@ namespace NosCore.GameObject.Services.FamilyService
             public Dictionary<short, FamilyQuestContributionDto> Contributions { get; } = contributions;
             public long? CharacterId { get; } = characterId;
             public Instant Now { get; } = now;
+            public int MemberExperience { get; set; }
             public List<FamilyQuestProgressDto> Changed { get; } = [];
+            public List<FamilyQuestContributionDto> NewContributions { get; } = [];
             public List<short> Completed { get; } = [];
         }
     }
