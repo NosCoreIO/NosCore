@@ -154,15 +154,12 @@ namespace NosCore.GameObject.Services.ExperienceService
                 fairy = player.Inventory
                     .LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)
                     ?.ItemInstance as WearableInstance;
-                var baseRate = fairy?.Item?.ElementRate ?? 0;
-                var maxRate = fairy?.Item?.MaxElementRate ?? 0;
-                if (fairy != null && (fairy.ElementRate ?? 0) + baseRate < maxRate)
+                if (fairy is { CanGrow: true })
                 {
                     fairy.Xp = (fairy.Xp ?? 0) + fairyXpDelta;
-                    while ((fairy.ElementRate ?? 0) + baseRate < maxRate)
+                    while (fairy.CanGrow)
                     {
-                        var threshold = fairyExperienceService.GetFairyExperience(
-                            (byte)((fairy.ElementRate ?? 0) + baseRate));
+                        var threshold = fairyExperienceService.GetFairyExperience((byte)fairy.FairyLevel);
                         if (threshold <= 0 || (fairy.Xp ?? 0) < threshold)
                         {
                             break;
@@ -171,7 +168,7 @@ namespace NosCore.GameObject.Services.ExperienceService
                         fairy.ElementRate = (short)((fairy.ElementRate ?? 0) + 1);
                         fairyLeveledUp = true;
                     }
-                    if ((fairy.ElementRate ?? 0) + baseRate >= maxRate)
+                    if (!fairy.CanGrow)
                     {
                         fairy.Xp = 0;
                         fairyMaxed = true;

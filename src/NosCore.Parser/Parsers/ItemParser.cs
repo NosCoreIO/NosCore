@@ -748,6 +748,8 @@ namespace NosCore.Parser.Parsers
                 item.ReputationMinimum = (byte)requirement.Reputation;
             }
 
+            item.LevelMinimum = ChampionExperienceCardLevels.ByVNum.GetValueOrDefault(item.VNum, item.LevelMinimum);
+
             item.PerfectionMaterial = item.ItemType != ItemType.Specialist ? MaterialType.None : PerfectionStones.ByMorph.GetValueOrDefault(item.Morph, MaterialType.None);
 
             item.UseSound = item.Effect == ItemEffectType.PlayEffect ? PlayEffectSounds.ByEffect.GetValueOrDefault(item.EffectValue) : (short)0;
