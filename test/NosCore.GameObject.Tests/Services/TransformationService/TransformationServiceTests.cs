@@ -272,8 +272,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .WhenAsync(RemovingSp)
                 .Then(ThePlayerIsSentTheUntransformationLinesInOrder)
                 .And(ThePlayerIsNoLongerUnderTheCard)
-                .And(TheEndOfTheCardIsNotAnnouncedAsLost)
-                .And(TheCardIsAnnouncedAsLifted)
+                .And(TheEndOfTheCardIsNotAnnounced)
                 .ExecuteAsync();
         }
 
@@ -642,7 +641,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         {
             CollectionAssert.AreEqual(new[]
             {
-                typeof(SayiPacket), typeof(SdPacket), typeof(SayiPacket), typeof(BfPacket), typeof(CondPacket), typeof(ScPacket), typeof(CModePacket),
+                typeof(SayiPacket), typeof(SdPacket), typeof(BfPacket), typeof(CondPacket), typeof(ScPacket), typeof(CModePacket),
                 typeof(GuriPacket), typeof(SkiPacket), typeof(SpPacket), typeof(LevPacket), typeof(EqPacket), typeof(StatPacket)
             }, Session.LastPackets.OfType<IPacket>()
                 .Where(p => p is SayiPacket or SdPacket or BfPacket or CondPacket or ScPacket or CModePacket or GuriPacket
@@ -650,12 +649,6 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .Select(p => p.GetType()).ToList());
             PacketAssert.AreEqual(new SdPacket { Cooldown = 10 }, Session.LastPackets.OfType<SdPacket>().Single());
         }
-
-        private void TheCardIsAnnouncedAsLifted() =>
-            Assert.IsTrue(Session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.BuffLifted));
-
-        private void TheEndOfTheCardIsNotAnnouncedAsLost() =>
-            Assert.IsFalse(Session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.LostSideEffect));
 
         private const short MateBlessingCardId = 840;
 
@@ -706,7 +699,8 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
 
         private void ThePlayerIsNoLongerUnderTheCard() => Assert.IsFalse(Buffs.HasBuff(Session.Character, MateBlessingCardId));
 
-        private void TheEndOfTheCardIsNotAnnounced() => Assert.IsFalse(Session.LastPackets.OfType<SayiPacket>().Any());
+        private void TheEndOfTheCardIsNotAnnounced() => Assert.IsFalse(
+            Session.LastPackets.OfType<SayiPacket>().Any(p => p.Message is Game18NConstString.BuffLifted or Game18NConstString.LostSideEffect));
 
         private const short PermanentCardId = 999;
 

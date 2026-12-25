@@ -53,7 +53,7 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
             var good = buffService.GetActiveBuffs(target).Where(b => b.BuffType == BuffType.Good && !b.Static).ToList();
             if (good.Count > 0)
             {
-                await buffService.RemoveAsync(target, good[randomProvider.Next(0, good.Count)].CardId);
+                await buffService.LiftAsync(target, good[randomProvider.Next(0, good.Count)].CardId);
             }
         }
 
@@ -234,7 +234,7 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
                 : bCard.SecondData);
             if (effect is BCardEffect.BuffChanceRemoving or BCardEffect.LeonaPassiveSkillOnSpWearRemoving)
             {
-                await buffService.RemoveAsync(recipient, cardId);
+                await buffService.LiftAsync(recipient, cardId);
                 continue;
             }
 
@@ -379,7 +379,7 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
                 }
                 else
                 {
-                    await buffService.RemoveAsync(ally, card.CardId);
+                    await buffService.LiftAsync(ally, card.CardId);
                 }
             }
         }
@@ -405,7 +405,7 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
 
             if (bCard.Effect() == BCardEffect.BuffChanceRemoving)
             {
-                await buffService.RemoveAsync(bearer, cardId);
+                await buffService.LiftAsync(bearer, cardId);
                 continue;
             }
 

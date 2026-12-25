@@ -40,7 +40,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
-            await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReceivedFairyXpFromItem, 4, item.EffectValue));
+            await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.FairyExp, 4, item.EffectValue));
             await experienceProgression.AddExperienceAsync(character, 0, 0, 0, 0, item.EffectValue);
         }
     }
