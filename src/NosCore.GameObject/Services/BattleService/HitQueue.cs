@@ -230,7 +230,7 @@ public sealed class HitQueue(
 
         if (!debuffOnly && damage.HitMode != SuPacketHitMode.Miss && defenderStats.MaxHpPercentPerHit > 0)
         {
-            damage = damage with { Damage = Math.Max(1, target.MaxHp * defenderStats.MaxHpPercentPerHit / 100), OnyxDragon = false };
+            damage = damage with { Damage = Math.Max(1, target.MaxHp / 100 * defenderStats.MaxHpPercentPerHit), OnyxDragon = false };
         }
 
         if (!debuffOnly && damage.HitMode != SuPacketHitMode.Miss && defenderStats.HitsToKill > 0)
