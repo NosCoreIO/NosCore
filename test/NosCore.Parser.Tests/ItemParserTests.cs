@@ -1206,6 +1206,39 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)4601, 720, 30L * 24 * 3600)]
+        [DataRow((short)8467, 720, 30L * 24 * 3600)]
+        [DataRow((short)8460, 720, 0L)]
+        [DataRow((short)4602, 0, 0L)]
+        public async Task ItemParser_OnlyTheThirtyDayHoneybeeShadesRunOut(short vnum, int hours, long seconds)
+        {
+            CreateTestFile(CreateItemData(vnum: vnum, indexSubType: 2, equipmentSlot: 9,
+                data: $"20\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t{hours}\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(seconds, _savedItems.Single().ItemValidTime);
+        }
+
+        [TestMethod]
+        [DataRow((short)4340, 24)]
+        [DataRow((short)8307, 72)]
+        [DataRow((short)4342, 168)]
+        public async Task ItemParser_AMagicSpeedBoosterIsASpeedBoosterWithAUsageTime(short vnum, int hours)
+        {
+            CreateTestFile(CreateItemData(vnum: vnum, indexType: 4, indexSubType: 5, indexItemType: 7, equipmentSlot: 10,
+                data: $"888\t6\t{hours}\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var booster = _savedItems.Single();
+            Assert.AreEqual((ItemEffectType.SpeedBooster, hours * 3600L), (booster.Effect, booster.ItemValidTime));
+            Assert.AreEqual(336, _savedBCards.Single(b => b.ItemVNum == vnum).SecondData);
+        }
+
+        [TestMethod]
         public async Task ItemParser_AMaskKeepsNoLifetimeFromItsTwelfthDataColumn()
         {
             CreateTestFile(CreateItemData(vnum: 207, indexSubType: 2, equipmentSlot: 9,

@@ -170,7 +170,7 @@ public sealed class ItemInfoService(
         };
     }
 
-    private static EInfoAccessoryPacket GenerateAccessoryInfo(WearableInstance accessory)
+    private EInfoAccessoryPacket GenerateAccessoryInfo(WearableInstance accessory)
     {
         var item = accessory.Item;
         return new EInfoAccessoryPacket
@@ -188,6 +188,7 @@ public sealed class ItemInfoService(
             DarkResistance = (short)(item.DarkResistance + (accessory.DarkResistance ?? 0)),
             Price = item.Price,
             Upgrade = accessory.Upgrade,
+            RemainingHours = RemainingHours(accessory),
         };
     }
 

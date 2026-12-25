@@ -101,7 +101,7 @@
 | IsHardcoreRaidSeal | Boolean | DATA[5] on raid seals | 1 on the seals that open a raid's hardcore version |
 | IsWarehouse | Boolean | FLAG[6] + FLAG[7] | Miniland object that opens a warehouse; the Tree House sets FLAG[7] alone |
 | ItemType | ItemType | INDEX[0,1] | ItemType composite enum, built from the INDEX pocket even for Raid and Mount items |
-| ItemValidTime | Int64 | DATA[13] (amulet, costume, weapon or wing skin, mini pet) or DATA[3] (amulet) | Expiration duration in seconds; DATA[13] is the usage time in hours. The 30-day warehouses come from a table |
+| ItemValidTime | Int64 | DATA[13] (amulet, costume, weapon or wing skin, mini pet), DATA[3] (amulet) or DATA[4] (speed booster) | Expiration duration in seconds; DATA[13] and DATA[4] are the usage time in hours. The 30-day warehouses and masks come from a table |
 | LevelJobMinimum | Byte | DATA[varies] | Minimum job level to use/equip |
 | LevelMinimum | Byte | DATA[varies] | Minimum level to equip/use, per-ItemType |
 | LightResistance | Int16 | DATA[9] or DATA[17] | Light resistance; DATA[9] on fashion pieces, DATA[17] on specialist cards |
