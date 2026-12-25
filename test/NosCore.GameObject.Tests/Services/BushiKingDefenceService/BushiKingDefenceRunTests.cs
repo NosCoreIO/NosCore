@@ -1329,8 +1329,8 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         private void ShouldHaveReceived(ClientSession session, int amount, short item, Game18NConstString line)
         {
             var id = session.Character.CharacterId;
-            _delivery.Verify(d => d.DeliverAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
-                It.Is<IItemInstance>(i => i.ItemVNum == item && i.Amount == amount), ItemOverflow.AnnouncedParcel,
+            _delivery.Verify(d => d.GiveAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
+                It.Is<IItemInstance>(i => i.ItemVNum == item && i.Amount == amount),
                 It.Is<IPacket>(p => p is SayiPacket && ((SayiPacket)p).Message == line && ((SayiPacket)p).Type == SayColorType.Yellow
                     && ((SayiPacket)p).ArgumentType == 2 && ((SayiPacket)p).VisualId == id)), Times.Once);
         }
@@ -1338,15 +1338,15 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         private void TheBluePlayerShouldNotHaveReceivedItem_(short item)
         {
             var id = Blue.Character.CharacterId;
-            _delivery.Verify(d => d.DeliverAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
-                It.Is<IItemInstance>(i => i.ItemVNum == item), It.IsAny<ItemOverflow>(), It.IsAny<IPacket>()), Times.Never);
+            _delivery.Verify(d => d.GiveAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
+                It.Is<IItemInstance>(i => i.ItemVNum == item), It.IsAny<IPacket>()), Times.Never);
         }
 
         private void TheOtherRedPlayerShouldHaveReceivedNothing()
         {
             var id = OtherRed.Character.CharacterId;
-            _delivery.Verify(d => d.DeliverAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
-                It.IsAny<IItemInstance>(), It.IsAny<ItemOverflow>(), It.IsAny<IPacket>()), Times.Never);
+            _delivery.Verify(d => d.GiveAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
+                It.IsAny<IItemInstance>(), It.IsAny<IPacket>()), Times.Never);
         }
 
         private Task TheRedPlayerIsLeavingAsync() => Red.Departure.StartAsync(TimeSpan.FromSeconds(5));
@@ -1354,13 +1354,13 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         private void TheRedPlayerShouldHaveReceivedNothing()
         {
             var id = Red.Character.CharacterId;
-            _delivery.Verify(d => d.DeliverAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
-                It.IsAny<IItemInstance>(), It.IsAny<ItemOverflow>(), It.IsAny<IPacket>()), Times.Never);
+            _delivery.Verify(d => d.GiveAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
+                It.IsAny<IItemInstance>(), It.IsAny<IPacket>()), Times.Never);
         }
 
         private void NobodyShouldHaveBeenPaid() =>
-            _delivery.Verify(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>(),
-                It.IsAny<ItemOverflow>(), It.IsAny<IPacket>()), Times.Never);
+            _delivery.Verify(d => d.GiveAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>(),
+                It.IsAny<IPacket>()), Times.Never);
 
         private void Item_ShouldLieAt__(short item, int x, int y) =>
             _items.Verify(i => i.PlaceAsync(_map, new Spot((short)x, (short)y), item), Times.Once);

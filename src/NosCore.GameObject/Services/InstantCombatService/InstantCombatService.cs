@@ -251,8 +251,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
 
                 foreach (var line in prize)
                 {
-                    await itemDelivery.DeliverAsync(character, itemGenerationService.Create(line.ItemVNum, line.Amount),
-                        ItemOverflow.Refuse);
+                    await itemDelivery.GiveAsync(character, itemGenerationService.Create(line.ItemVNum, line.Amount));
                 }
             }));
         }

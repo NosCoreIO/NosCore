@@ -387,7 +387,7 @@ namespace NosCore.GameObject.Services.RaidService
 
                 foreach (var gift in definition.HelperItems)
                 {
-                    await itemDelivery.DeliverAsync(helper, itemProvider.Create(gift.VNum, gift.Amount));
+                    await itemDelivery.GiveAsync(helper, itemProvider.Create(gift.VNum, gift.Amount));
                 }
             });
 

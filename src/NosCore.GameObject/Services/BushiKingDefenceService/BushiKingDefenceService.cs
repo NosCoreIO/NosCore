@@ -456,7 +456,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         }
 
         private Task PayAsync(PlayerComponentBundle player, short vNum, short amount, Game18NConstString line) =>
-            itemDelivery.DeliverAsync(player, itemGenerationService.Create(vNum, amount), ItemOverflow.AnnouncedParcel,
+            itemDelivery.GiveAsync(player, itemGenerationService.Create(vNum, amount),
                 player.GenerateSayi(SayColorType.Yellow, line, ItemAndAmount, vNum, amount));
 
         private async Task GiveArrivalCardAsync(PlayerComponentBundle player)

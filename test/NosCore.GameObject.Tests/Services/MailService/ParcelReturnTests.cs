@@ -90,7 +90,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
         [TestMethod]
         public async Task AnItemThatFitsInTheBagSavesNothing()
         {
-            await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(SeedVNum, 1));
+            await _delivery.GiveAsync(_session.Character, World.GenerateItemProvider().Create(SeedVNum, 1));
 
             _saves.Verify(s => s.SaveAsync(It.IsAny<ClientSession>(), It.IsAny<Func<Task<bool>>>()), Times.Never);
         }

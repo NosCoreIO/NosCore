@@ -44,10 +44,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             var given = new HashSet<InstanceGift>(ReferenceEqualityComparer.Instance);
             foreach (var gift in bonuses.Concat(specials).Append(drawn).OfType<InstanceGift>())
             {
-                if (await itemDeliveryService.DeliverAsync(character,
-                        itemGenerationService.Create(gift.VNum, gift.Amount, 0, 0, gift.Design),
-                        specials.Contains(gift) ? ItemOverflow.AlwaysParcel : ItemOverflow.Parcel) != DeliveryResult.Refused)
+                var item = itemGenerationService.Create(gift.VNum, gift.Amount, 0, 0, gift.Design);
+                // The special item comes with the first clear only; recordings show a full parcel box refusing the others.
+                if (specials.Contains(gift) || await itemDeliveryService.HasRoomForAsync(character, [item]))
                 {
+                    await itemDeliveryService.GiveAsync(character, item);
                     given.Add(gift);
                 }
             }

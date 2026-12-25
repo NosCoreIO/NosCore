@@ -952,8 +952,8 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         private void Player_ShouldHaveReceivedTheReward_Times(int player, int times)
         {
             var id = _players[player].Character.CharacterId;
-            _delivery.Verify(d => d.DeliverAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
-                It.Is<IItemInstance>(i => i.ItemVNum == 5947 && i.Amount == 10), ItemOverflow.AnnouncedParcel, null), Times.Exactly(times));
+            _delivery.Verify(d => d.GiveAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
+                It.Is<IItemInstance>(i => i.ItemVNum == 5947 && i.Amount == 10)), Times.Exactly(times));
         }
 
         private void Player_ShouldSeeTheRaidWindowsClear(int player) =>

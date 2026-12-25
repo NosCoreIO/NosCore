@@ -249,7 +249,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
                 foreach (var gift in won ? definition.GiftItems : definition.ConsolationItems)
                 {
-                    await itemDelivery.DeliverAsync(player, itemGenerationService.Create(gift.VNum, gift.Amount), ItemOverflow.Refuse);
+                    await itemDelivery.GiveAsync(player, itemGenerationService.Create(gift.VNum, gift.Amount));
                 }
             }));
 

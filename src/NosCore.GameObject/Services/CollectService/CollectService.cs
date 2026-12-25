@@ -151,20 +151,15 @@ public sealed class CollectService(IInventoryService inventoryService, INpcComba
     private async Task<bool> GiveAsync(PlayerComponentBundle character, DropDto drop)
     {
         var amount = (short)(drop.Amount > 0 ? drop.Amount : 1);
-        var delivery = await itemDelivery.DeliverAsync(character, itemProvider.Create(drop.VNum, amount), ItemOverflow.Refuse,
-            character.GenerateSayi(SayColorType.Red, Game18NConstString.ReceivedThisItem, 2, drop.VNum.ToString(), amount));
-        if (delivery == DeliveryResult.Refused)
+        if (!await itemDelivery.OfferAsync(character, itemProvider.Create(drop.VNum, amount),
+                character.GenerateSayi(SayColorType.Red, Game18NConstString.ReceivedThisItem, 2, drop.VNum.ToString(), amount)))
         {
             return false;
         }
 
         await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReceivedThisItem,
             2, drop.VNum.ToString(), amount));
-        if (delivery == DeliveryResult.Inventory)
-        {
-            await gameEvents.RaiseAsync(new ItemsReceivedEvent(character, drop.VNum, amount));
-        }
-
+        await gameEvents.RaiseAsync(new ItemsReceivedEvent(character, drop.VNum, amount));
         return true;
     }
 }

@@ -1652,7 +1652,9 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
 - [ ] After the win banner, wait: the boss's items fly out about six seconds later, and the gold about two seconds after
       them, both from where it fell. Win the same raid again: its own item is there again, the others differ
 - [ ] Fill the bag the raid's box goes to and win the raid (or a Glacernon raid): the box arrives as a parcel, and
-      can be taken from the postbox once there is room. With the parcel box full as well, it is lost
+      can be taken from the postbox once there is room. With 20 parcels in the postbox as well, it is the 21st
+- [ ] With the bag full, win a wave prize of the Instant Combat, a Rainbow Battle or an Arena of Talents match: the prize
+      is named in the chat and arrives as a parcel, also when the postbox already holds 20
 
 ### Levelling past a raid's range inside it
 

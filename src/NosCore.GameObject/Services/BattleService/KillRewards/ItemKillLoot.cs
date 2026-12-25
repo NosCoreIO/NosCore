@@ -128,7 +128,14 @@ public sealed class ItemKillLoot(
             {
                 try
                 {
-                    await itemDeliveryService.DeliverAsync(attacker, CreateDrop(drop.VNum, (short)drop.Amount));
+                    // Hunting has no end, so unlike a prize a drop does not go to a parcel box that is full.
+                    var item = CreateDrop(drop.VNum, (short)drop.Amount);
+                    if (!await itemDeliveryService.HasRoomForAsync(attacker, [item]))
+                    {
+                        continue;
+                    }
+
+                    await itemDeliveryService.GiveAsync(attacker, item);
                     await gameEvents.RaiseAsync(new ItemsReceivedEvent(attacker, drop.VNum, (short)drop.Amount));
                 }
                 catch (System.Exception ex)
