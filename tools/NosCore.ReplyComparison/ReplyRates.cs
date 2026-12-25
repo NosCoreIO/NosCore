@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace NosCore.ReplyComparison;
@@ -24,7 +25,7 @@ public sealed class ReplyRates(PacketNames names)
     {
         // Windows overlap, and reading a packet is most of the work.
         var replies = capture.Where(line => !line.FromClient)
-            .Select(line => new SentReply(line.Time, new Lazy<string?>(() => names.Reply(line.Packet)))).ToList();
+            .Select(line => new SentReply(line.Time, line.Packet, new Lazy<string?>(() => names.Reply(line.Packet)))).ToList();
         var sent = 0;
         for (var at = 0; at < capture.Count; at++)
         {
@@ -55,6 +56,9 @@ public sealed class ReplyRates(PacketNames names)
                 .TakeWhile(reply => IsNear(reply.Time, time)).ToList();
             var before = Enumerable.Range(1, sent).Select(back => replies[sent - back]).TakeWhile(reply => IsNear(reply.Time, time));
             tally.Add(NamesOf(after), NamesOf(after.Take(beforeNextAction)), NamesOf(before));
+            tally.AddSequence(after.Where(reply => reply.Name.Value != null)
+                .DistinctBy(reply => reply.Name.Value)
+                .Select(reply => new Answer(reply.Name.Value ?? string.Empty, reply.Time - time, reply.Packet)).ToList());
         }
     }
 
@@ -63,11 +67,18 @@ public sealed class ReplyRates(PacketNames names)
     private static HashSet<string> NamesOf(IEnumerable<SentReply> replies) =>
         replies.Select(reply => reply.Name.Value).OfType<string>().ToHashSet();
 
-    private readonly record struct SentReply(TimeSpan Time, Lazy<string?> Name);
+    private readonly record struct SentReply(TimeSpan Time, string Packet, Lazy<string?> Name);
+
+    public readonly record struct Answer(string Reply, TimeSpan Delay, string Packet);
 
     public sealed class Tally
     {
+        // Enough to tell an order or a delay, and a walk is recorded hundreds of thousands of times.
+        private const int EnoughSequences = 2000;
+        private const int LongestNumber = 5;
+
         private readonly Dictionary<string, Seen> _replies = new();
+        private readonly List<IReadOnlyList<Answer>> _sequences = [];
 
         public int Count { get; private set; }
 
@@ -91,6 +102,56 @@ public sealed class ReplyRates(PacketNames names)
 
                 int One(IReadOnlySet<string> replies) => replies.Contains(reply) ? 1 : 0;
             }
+        }
+
+        public void AddSequence(IReadOnlyList<Answer> replies)
+        {
+            if (_sequences.Count < EnoughSequences)
+            {
+                _sequences.Add(replies);
+            }
+        }
+
+        public IReadOnlyList<TimeSpan> Delays(string reply) =>
+            _sequences.SelectMany(sequence => sequence.Where(sent => sent.Reply == reply).Select(sent => sent.Delay)).Order().ToList();
+
+        // The number a field nearly always holds, by its place in the packet. Ids of players and mates are longer than
+        // anything here, so none gets out.
+        public IReadOnlyDictionary<int, int> UsualNumbers(string reply, int enoughTimes, double nearlyAlways)
+        {
+            var packets = _sequences.SelectMany(sequence => sequence.Where(sent => sent.Reply == reply)).Select(sent => sent.Packet.Split(' ')).ToList();
+            return packets.Count < enoughTimes
+                ? new Dictionary<int, int>()
+                : Enumerable.Range(1, packets.Max(packet => packet.Length) - 1)
+                    .Select(place => (Place: place, Most: packets.Select(packet => packet.ElementAtOrDefault(place) ?? string.Empty).CountBy(value => value).MaxBy(value => value.Value)))
+                    .Where(field => field.Most.Value >= nearlyAlways * packets.Count && field.Most.Key.Length <= LongestNumber && int.TryParse(field.Most.Key, out _))
+                    .ToDictionary(field => field.Place, field => int.Parse(field.Most.Key, CultureInfo.InvariantCulture));
+        }
+
+        public (int Before, int After) Order(string first, string second)
+        {
+            var before = 0;
+            var after = 0;
+            foreach (var sequence in _sequences)
+            {
+                var firstAt = -1;
+                var secondAt = -1;
+                for (var at = 0; at < sequence.Count; at++)
+                {
+                    firstAt = sequence[at].Reply == first ? at : firstAt;
+                    secondAt = sequence[at].Reply == second ? at : secondAt;
+                }
+
+                if (firstAt < 0 || secondAt < 0)
+                {
+                    continue;
+                }
+
+                before += firstAt < secondAt ? 1 : 0;
+                after += firstAt > secondAt ? 1 : 0;
+            }
+
+            return (before, after);
         }
 
         private double RateOf(int times, string reply) => Math.Max(0, times - _replies.GetValueOrDefault(reply).Before) / (double)Count;
