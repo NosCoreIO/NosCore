@@ -1357,6 +1357,16 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task TheTeamWindowLeavesOutAMemberWhoGoesWhileItIsDrawn()
+        {
+            await new Spec("The team window leaves out a member who goes while it is drawn")
+                .GivenAsync(ATeamOf_Async, 3)
+                .WhenAsync(TheWindowIsRedrawnAsPlayer_GoesAsync, 1)
+                .Then(Player_SeesTheTeam_, 2, new[] { 0, 2 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ALeaderWhoDisconnectsLeavesWhenTheNextMemberIsAlreadyGone()
         {
             await new Spec("A leader who disconnects while the member next in line is already gone still leaves the team")
@@ -2458,6 +2468,22 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             Assert.AreEqual(0, _startedTeam.NotNull().Count);
             Assert.IsFalse(World.Create<IIdService<Group>>().Items.ContainsKey(_startedTeam.NotNull().GroupId));
+        }
+
+        private Task TheWindowIsRedrawnAsPlayer_GoesAsync(int player)
+        {
+            var last = _players[2].Character.CharacterId;
+            var registry = new Mock<ISessionRegistry>();
+            registry.Setup(r => r.GetSessionByCharacterId(It.IsAny<long>())).Returns((long id) =>
+            {
+                if (id == last)
+                {
+                    Player_sCharacterIsGone(player);
+                }
+
+                return World.SessionRegistry.GetSessionByCharacterId(id);
+            });
+            return new RaidTeamBroadcastService(registry.Object).RefreshAsync(Team);
         }
 
         private void Player_sCharacterIsGone(int player) => _players[player].ClearPlayerEntity();
