@@ -531,7 +531,7 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
                 .AndAsync(TheBarGains_, 200)
                 .AndAsync(TheSynchronisationCardCarriesAHero_, synchronised)
                 .WhenAsync(TheCharacterIsBlessedWithAsync_, Card(BCardEffect.HeroSummonAndSyncAttackWithDimensionalSynchronisation, 3))
-                .ThenAsync(TheBlessingShouldAdd_PercentAsync, percent)
+                .Then(TheBlessingShouldAdd_Percent, percent)
                 .ExecuteAsync();
         }
 
@@ -544,7 +544,7 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
             await new Spec("A card that grows with each attack adds two percent for each, five times at most")
                 .GivenAsync(TheCharacterIsBlessedWithAsync_, Card(BCardEffect.AttackPerStack, 2, 5))
                 .WhenAsync(TheCharacterAttacks_Times, attacks)
-                .ThenAsync(TheBlessingShouldAdd_PercentAsync, percent)
+                .Then(TheBlessingShouldAdd_Percent, percent)
                 .ExecuteAsync();
         }
 
@@ -724,17 +724,11 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
             Assert.AreEqual(new HeroStrike(chance, share, Blessing), stats.HeroStrike);
         }
 
-        private async Task TheBlessingShouldAdd_PercentAsync(int percent)
+        private void TheBlessingShouldAdd_Percent(int percent)
         {
-            Session.Character.Level = 99;
             World.Freeze<Mock<IEquipmentStatsService>>().Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
-            var stats = World.Create<BattleStatsProvider>();
-            var raised = stats.GetStats(Session.Character).MaxHit;
-            await Buffs.RemoveAsync(Session.Character, Blessing);
-            var normal = stats.GetStats(Session.Character).MaxHit;
 
-            Assert.IsTrue(normal > 0);
-            Assert.AreEqual(normal * (100 + percent) / 100, raised);
+            Assert.AreEqual(new AttackByKind(percent, percent, percent), World.Create<BattleStatsProvider>().GetStats(Session.Character).AttackPercent);
         }
 
         private Task TheCharacterHoldsHighSync_(bool held) => held
@@ -942,15 +936,9 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
 
         private void TheAttackShouldBeRaisedBy_Percent(int percent)
         {
-            Session.Character.Level = 99;
             World.Freeze<Mock<IEquipmentStatsService>>().Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
-            var stats = World.Create<BattleStatsProvider>();
-            var raised = stats.GetStats(Session.Character).MaxHit;
-            Session.Character.GaugePoints = 0;
-            var normal = stats.GetStats(Session.Character).MaxHit;
 
-            Assert.IsTrue(normal > 0);
-            Assert.AreEqual(normal * (100 + percent) / 100, raised);
+            Assert.AreEqual(new AttackByKind(percent, percent, percent), World.Create<BattleStatsProvider>().GetStats(Session.Character).AttackPercent);
         }
     }
 }

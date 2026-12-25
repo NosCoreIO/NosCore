@@ -86,8 +86,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var card = Card(BCardEffect.TeamArenaBuffLowHpAttackBonus, 30, 50);
 
-            Assert.AreEqual(100, StatsWith(1000, card).MaxHit);
-            Assert.AreEqual(150, StatsWith(200, card).MaxHit);
+            Assert.AreEqual(0, StatsWith(1000, card).AttackPercent.Melee);
+            Assert.AreEqual(50, StatsWith(200, card).AttackPercent.Melee);
         }
 
         [TestMethod]
@@ -95,9 +95,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var card = Buff(BuffType.Good, Card(BCardEffect.AttackAndDefencePerDebuff, 10));
 
-            Assert.AreEqual(100, StatsOf(1000, [card]).MaxHit);
+            Assert.AreEqual(0, StatsOf(1000, [card]).AttackPercent.Melee);
             var cursed = StatsOf(1000, [card, Buff(BuffType.Bad), Buff(BuffType.Bad)]);
-            Assert.AreEqual(120, cursed.MaxHit);
+            Assert.AreEqual(20, cursed.AttackPercent.Melee);
             Assert.AreEqual(240, cursed.Defence);
         }
 

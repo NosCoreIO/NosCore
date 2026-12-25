@@ -96,7 +96,9 @@ public readonly record struct CombatStats(
     // Type 24 subtype 2: critical chance added to hits on one race.
     IReadOnlyList<RaceAttack>? RaceCritical = null,
     // Attack the skill in use adds to its own hit.
-    SkillAttack SkillAttack = default,
+    AttackByKind SkillAttack = default,
+    // Percent added to the whole attack before the target's defence.
+    AttackByKind AttackPercent = default,
     // Set on monsters only, so that race bonuses never match a player.
     MonsterRace? Race = null,
     byte RaceType = 0,
@@ -215,7 +217,7 @@ public readonly record struct CombatStats(
 // Type 132 subtype 1: Percent added to hits on a target with less than HpPercent of its HP.
 public readonly record struct LowHpTargetDamage(int HpPercent, int Percent);
 
-public readonly record struct SkillAttack(int Melee, int Ranged, int Magical)
+public readonly record struct AttackByKind(int Melee, int Ranged, int Magical)
 {
     public int Of(AttackKind kind) => kind switch
     {

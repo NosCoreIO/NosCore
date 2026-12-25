@@ -133,14 +133,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public void AnAllAttacksPercentRaisesTheAttackLikeACostumeBonus()
+        public void AllAttacksPercentagesAddUp()
         {
             var stats = StatsWith(
                 Card(BCardEffect.IncreaseAllAttack, 20),
                 Card(BCardEffect.DecreaseAllAttack, 10));
 
-            Assert.AreEqual(55, stats.MinHit);
-            Assert.AreEqual(55, stats.MaxHit);
+            Assert.AreEqual(new AttackByKind(10, 10, 10), stats.AttackPercent);
         }
 
         [TestMethod]
@@ -150,9 +149,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 Card(BCardEffect.IncreaseMeleeAttack, 20),
                 Card(BCardEffect.IncreaseMagicAttack, 50));
 
-            Assert.AreEqual(60, stats.MinHit);
-            Assert.AreEqual(60, stats.MaxHit);
-            Assert.AreEqual(50, stats.MinDistance);
+            Assert.AreEqual(new AttackByKind(20, 0, 50), stats.AttackPercent);
         }
 
         [TestMethod]
@@ -241,12 +238,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public void ACostumeAttackBonusRaisesEveryAttackByItsPercent()
+        public void ACostumeAttackBonusRaisesTheWholeHit()
         {
             var stats = StatsWith(Card(BCardEffect.ItemAttackIncreased, 10));
 
-            Assert.AreEqual(55, stats.MinHit);
-            Assert.AreEqual(55, stats.MaxHit);
+            Assert.AreEqual(10, stats.DamageDealtPercent);
         }
 
         [TestMethod]
