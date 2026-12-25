@@ -121,6 +121,31 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void ATargetThatGotAwayIsForgottenWhoeverElseHitsTheMonster()
+        {
+            _aggro.AddThreat(_monster, Attacker(7), 500);
+            _clock.Advance(Duration.FromSeconds(15));
+
+            _aggro.AddThreat(_monster, Attacker(8), 10);
+            _clock.Advance(Duration.FromSeconds(1));
+
+            Assert.IsFalse(_aggro.Current(_monster).HasTarget);
+        }
+
+        [TestMethod]
+        public void OnceTheTargetIsForgottenTheNextAttackerTakesItsPlaceHoweverWeakTheBlow()
+        {
+            _aggro.AddThreat(_monster, Attacker(7), 500);
+            _clock.Advance(Duration.FromSeconds(16));
+
+            _aggro.AddThreat(_monster, Attacker(8), 10);
+
+            var snapshot = _aggro.Current(_monster);
+            Assert.AreEqual(8, snapshot.TargetVisualId);
+            Assert.AreEqual(10, snapshot.ThreatScore);
+        }
+
+        [TestMethod]
         public void ClearingDropsTheTargetAtOnce()
         {
             _aggro.AddThreat(_monster, Attacker(7), 10);

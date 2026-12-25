@@ -2946,6 +2946,8 @@ Check how often gold falls with a normal build. To check the amounts outside the
 - [ ] Attacks come at an even pace, not in bursts
 - [ ] Run off: it follows, then gives up; a monster that gave up walks home at the pace it
       chased at and wanders around its spawn point from there
+- [ ] Fall in Western Krem with the respawn point set at its Time Circle, past the two Koaren guards on the
+      road: the monster that felled you fights the guards or goes home, and does not follow you to the Time Circle
 - [ ] A monster that is not hostile ignores you until you hit it, then fights back
 - [ ] In a time-space, a door that was open from the start is a golden ring with a violet light; one that opens
       when the room is cleared turns blue. Time-space 624, opened with a Gate 1 (1184), shows both

@@ -16,7 +16,8 @@ namespace NosCore.GameObject.Services.BattleService;
 // whole HitList every tick — instead each damage event bumps threat for the attacker
 // and replaces the target only when the new threat exceeds the current (with a small
 // sticky bonus so a single big hit doesn't thrash targeting). The leash is refreshed
-// on every damage event, giving the AI ~16s grace before forgetting the player.
+// by blows between the mob and its target only, giving the AI ~16s grace before forgetting
+// a target that got away, whoever else hits the mob meanwhile.
 public sealed class AggroService(IClock clock) : IAggroService
 {
     private const int StickyBonus = 100;
@@ -49,14 +50,16 @@ public sealed class AggroService(IClock clock) : IAggroService
         int newThreat;
         long newTargetId;
         Shared.Enumerations.VisualType newTargetType;
+        var untilLeash = now.Plus(LeashDuration);
+        var hasTarget = aggro.TargetVisualId != 0 && aggro.UntilLeash > now;
 
-        if (isSameTarget)
+        if (hasTarget && isSameTarget)
         {
             newThreat = aggro.ThreatScore + baseThreat;
             newTargetId = aggro.TargetVisualId;
             newTargetType = aggro.TargetVisualType;
         }
-        else if (baseThreat > aggro.ThreatScore + StickyBonus || aggro.TargetVisualId == 0)
+        else if (!hasTarget || baseThreat > aggro.ThreatScore + StickyBonus)
         {
             newThreat = baseThreat;
             newTargetId = attacker.VisualId;
@@ -69,9 +72,10 @@ public sealed class AggroService(IClock clock) : IAggroService
             newThreat = System.Math.Max(1, aggro.ThreatScore - 1);
             newTargetId = aggro.TargetVisualId;
             newTargetType = aggro.TargetVisualType;
+            untilLeash = aggro.UntilLeash;
         }
 
-        world.SetComponent(handle, new AggroComponent(newTargetType, newTargetId, newThreat, now.Plus(LeashDuration)));
+        world.SetComponent(handle, new AggroComponent(newTargetType, newTargetId, newThreat, untilLeash));
     }
 
     // The mob turns on the taunter at once, and the taunter inherits the threat the previous
