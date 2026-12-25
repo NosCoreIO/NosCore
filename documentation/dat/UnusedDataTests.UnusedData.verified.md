@@ -62,7 +62,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 19 | 51 | MoveTempMaximized | Your speed is temporarily maximised. | 1 card |
 | 27 | 41 | SpecialEffectsAbleToFightPvp | Able to fight against people in PvP mode. | 1 card |
 | 28 | 21 | CaptureCanHuntSheep | Can hunt sheep. | 1 skill |
-| 29 | 11 | SpecialDamageAndExplosionsChanceExplosion | There is a %s%% chance of causing an explosion which inflicts %s damage. | 1 skill |
 | 30 | 51 | SpecialEffects2BefriendMonsters | Certain monster groups mistake you as a friend. | 1 item |
 | 31 | 11 | CalculatingLevelCalculatedAttackLevel | Calculated Attack Level 0 | 1 card |
 | 47 | 11 | QuestSummonMonsterBased | Summons monsters based on the rules. | 1 skill |

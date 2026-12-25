@@ -228,6 +228,47 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             TheExplosionTook(ExplosionDamage);
         }
 
+        // Flame Explosion (skill 374) carries 60 and 4, the 4 times the caster's level.
+        [TestMethod]
+        [DataRow(59, 4 * 50)]
+        [DataRow(60, 0)]
+        public async Task ASkillWithAChanceOfAnExplosionCatchesItsTargetAlone(int rolled, int taken)
+        {
+            var monster = Spawn(10, 11);
+            monster.Level = 50;
+            CastsASkillCarrying(ChanceOfExplosion(60, 4));
+            Rolls(rolled);
+
+            await SwingsAtTheTargetAsync(monster);
+
+            Assert.AreEqual((FullHp - taken, FullHp), (_target.Character.Hp, _nearby.Character.Hp));
+        }
+
+        [TestMethod]
+        public async Task ASkillWithAChanceOfAnExplosionSetsOffNoneWhenItMisses()
+        {
+            CastsASkillCarrying(ChanceOfExplosion(60, 4));
+            Rolls(0);
+            World.Freeze<Mock<IHitQueue>>().Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
+                .ReturnsAsync(new HitOutcome(HitStatus.Missed, 0, SuPacketHitMode.Miss, false));
+
+            await SwingsAtTheTargetAsync(Spawn(10, 11));
+
+            Assert.AreEqual(FullHp, _target.Character.Hp);
+        }
+
+        private static BCardDto ChanceOfExplosion(short chance, short perLevel) => new()
+        {
+            Type = BCardEffect.SpecialDamageAndExplosionsChanceExplosion.Type(),
+            SubType = BCardEffect.SpecialDamageAndExplosionsChanceExplosion.SubType(),
+            FirstData = chance,
+            SecondData = perLevel,
+            IsSecondLevelScaled = true,
+        };
+
+        private void Rolls(int roll) => World.Freeze<Mock<IRandomProvider>>()
+            .Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(roll);
+
         private void TheBlowPushesItsTargetTo(short x, short y) =>
             World.Freeze<Mock<IHitQueue>>()
                 .Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))

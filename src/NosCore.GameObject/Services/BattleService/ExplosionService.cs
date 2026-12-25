@@ -19,14 +19,25 @@ using NosCore.Networking;
 namespace NosCore.GameObject.Services.BattleService;
 
 public sealed class ExplosionService(ITargetResolver targetResolver, IBattleStatsProvider statsProvider, IBuffService buffService,
-    ISessionRegistry sessionRegistry) : IExplosionService, ISingletonService
+    ISessionRegistry sessionRegistry, IRandomProvider random) : IExplosionService, ISingletonService
 {
     private const int CaughtEffect = 194;
 
     // The packet traces show the loss 0.4 to 1 second after the death.
     private static readonly TimeSpan AfterDeath = TimeSpan.FromMilliseconds(700);
 
-    public Explosion? Prepare(IAliveEntity attacker, SkillInfo skill)
+    public Explosion? Prepare(IAliveEntity attacker, IAliveEntity target, SkillInfo skill) =>
+        AroundTheAttacker(attacker, skill) ?? OnTheTarget(attacker, target, skill);
+
+    private Explosion? OnTheTarget(IAliveEntity attacker, IAliveEntity target, SkillInfo skill)
+    {
+        var damage = skill.BCards
+            .Where(card => card.Effect() == BCardEffect.SpecialDamageAndExplosionsChanceExplosion && random.RollsPercent(card.FirstData))
+            .Sum(card => BattleStatsProvider.ScaleSecondByLevel(card, attacker.Level));
+        return damage <= 0 ? null : new Explosion([target], damage);
+    }
+
+    private Explosion? AroundTheAttacker(IAliveEntity attacker, SkillInfo skill)
     {
         var stats = statsProvider.GetStats(attacker);
         var skillCards = skill.BCards
