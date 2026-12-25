@@ -76,16 +76,17 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // and stays. Every yes from the first room lets its player through; only the first starts the clock.
         public async Task<bool> AskToStartAsync(ClientSession session)
         {
-            var asked = false;
+            // Stays true when the packet could not wait for its turn: the question still comes, and nobody walks past it.
+            var asked = true;
             await RunAsync(() =>
             {
                 if (!AwaitsStart || IsOver || !session.HasPlayerEntity
                     || RoomOf(session.Character.MapInstance.MapInstanceId) is not { } room || room != FirstRoom)
                 {
+                    asked = false;
                     return Task.CompletedTask;
                 }
 
-                asked = true;
                 if (!MayStart(session))
                 {
                     var player = session.Character;

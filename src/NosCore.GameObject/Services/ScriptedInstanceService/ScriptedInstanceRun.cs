@@ -1102,13 +1102,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             {
                 if (!MapExecutor.IsInsideAny)
                 {
-                    return Enqueue(trigger);
+                    return EnqueueFromPacketAsync(trigger);
                 }
 
                 // A packet handler gives its map back while it waits for its trigger's turn.
                 if (MapExecutor.CanStepAway)
                 {
-                    return MapExecutor.StepAwayAsync(() => Enqueue(trigger));
+                    return MapExecutor.StepAwayAsync(() => EnqueueFromPacketAsync(trigger));
                 }
             }
 
@@ -1133,13 +1133,43 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
         }
 
-        private Task Enqueue(Func<Task> trigger)
+        // A trigger ahead in the queue may be moving the player whose packet waits here, which takes that player's
+        // packet lock. The packet then goes on without waiting, and its trigger runs in its turn.
+        private async Task EnqueueFromPacketAsync(Func<Task> trigger)
+        {
+            if (SessionPacketLock.WantedByOthers() is not { } wanted)
+            {
+                await Enqueue(trigger);
+                return;
+            }
+
+            var waitedFor = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var ran = Enqueue(trigger, waitedFor);
+            await Task.WhenAny(waitedFor.Task, wanted);
+            if (!waitedFor.TrySetResult(false))
+            {
+                await ran;
+            }
+        }
+
+        private Task Enqueue(Func<Task> trigger, TaskCompletionSource<bool>? waitedFor = null)
         {
             lock (_queueLock)
             {
-                _queue = _queue.ContinueWith(_ => RunTriggerAsync(trigger), CancellationToken.None,
+                _queue = _queue.ContinueWith(_ => waitedFor == null || waitedFor.TrySetResult(true)
+                        ? RunTriggerAsync(trigger)
+                        : RunOnItsOwnAsync(trigger), CancellationToken.None,
                     TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
                 return _queue;
+            }
+        }
+
+        // The packet that raised the trigger no longer waits for it, so it lends it neither its map nor its session.
+        private Task RunOnItsOwnAsync(Func<Task> trigger)
+        {
+            using (ExecutionContext.SuppressFlow())
+            {
+                return Task.Run(() => RunTriggerAsync(trigger));
             }
         }
 
