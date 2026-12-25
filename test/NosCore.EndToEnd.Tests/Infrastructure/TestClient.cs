@@ -72,7 +72,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         public long CharacterId { get; private set; }
 
-        public int Speed { get; private set; }
+        // The speed the server last gave this character, on entering or since.
+        public int Speed => Since<CondPacket>(0).LastOrDefault(p => p.VisualType == VisualType.Player && p.VisualId == CharacterId)?.Speed ?? 0;
 
         // Every packet received so far, oldest first.
         public IReadOnlyList<IPacket> Received => Since(0);
@@ -216,7 +217,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         {
             CharacterId = (await ExpectAsync<CInfoPacket>(timeout: ArrivalTimeout)).CharacterId;
             await ExpectAsync<CMapPacket>();
-            Speed = (await ExpectAsync<CondPacket>(p => p.VisualType == VisualType.Player, "own speed")).Speed;
+            await ExpectAsync<CondPacket>(p => p.VisualType == VisualType.Player, "own speed");
             // The map's packets come first and game_start carries on after them; the fish log right
             // after the title list is the last packet it always sends, so nothing of the login is
             // left to arrive once it is here.
