@@ -137,6 +137,8 @@ compute and will mask a regression.
       Mt. Krem!". The worn pieces read "(Limited)". The same for a Swordsman (Katzbalger, Crossbow of Courage, Brave Defender) and a Mage
       (Loon's Wand, Magic Spell Gun, Blue Robe of the Wise)
 - [ ] Skill Info > Skill of that new character shows "Remaining CP" 140, whatever its class
+- [ ] Character Info of any character created with a class shows the Angels' side, and the ship to Glacernon takes
+      it aboard. A new Adventurer has no side until it takes a class
 - [ ] With that character step on a time-space stone for a level below 56: its window shows it as cleared
 
 - [ ] Delete a character and create another in the same slot: the client shows "This character slot can

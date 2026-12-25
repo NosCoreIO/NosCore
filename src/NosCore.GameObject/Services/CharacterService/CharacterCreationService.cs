@@ -34,6 +34,7 @@ using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Shared.I18N;
+using FactionType = NosCore.Packets.Enumerations.FactionType;
 using NosCore.GameObject.Services.BattleService;
 
 namespace NosCore.GameObject.Services.CharacterService
@@ -258,7 +259,8 @@ namespace NosCore.GameObject.Services.CharacterService
                         PetAutoRelive = true,
                         PartnerAutoRelive = true,
                         MouseAimLock = true,
-                        QuickGetUp = true,
+                        QuickGetUp = @class == CharacterClassType.Adventurer,
+                        Faction = @class == CharacterClassType.Adventurer ? FactionType.Neutral : FactionType.Angel,
                         ServerId = _worldConfiguration.ServerId
                     };
                     // Everything is built before anything is written, and written in one transaction:
