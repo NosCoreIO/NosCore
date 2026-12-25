@@ -84,7 +84,8 @@ namespace NosCore.GameObject.Ecs;
     typeof(ArenaScoreComponent),
     typeof(MateSlotsComponent),
     typeof(CharacterRecordComponent),
-    typeof(CoupleEffectComponent)
+    typeof(CoupleEffectComponent),
+    typeof(RaidTeamMarkComponent)
 )]
 [RowMapping(typeof(CharacterDto))]
 [RowColumn(nameof(CharacterDto.HeroXp), nameof(HeroLevelXp))]

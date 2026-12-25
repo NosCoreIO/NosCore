@@ -10252,6 +10252,8 @@ get their objective. Two members of the same family, one on each team, take part
 - [ ] The leader leaves: everyone left reads it in the middle of the screen and in red in the chat, followed by the name
       of the new leader in both places
 - [ ] A member loses the connection: everyone left reads it in the middle of the screen
+- [ ] While the team gathers, a mark plays over its leader and another over each member every five seconds; a player
+      outside the team sees a different pair over them. Inside the raid only the leader keeps theirs
 
 ## Clicking a private shop
 
