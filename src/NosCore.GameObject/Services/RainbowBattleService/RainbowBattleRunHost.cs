@@ -23,7 +23,6 @@ using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.RainbowBattle;
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -50,9 +49,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
         private readonly Dictionary<long, Crystal> _crystals = [];
 
-        // The client drops a revive that arrives while the fall still plays, and a player it takes for dead
-        // cannot be clicked, so nobody could free them. Leaving through the window happens outside the run's queue.
-        private readonly ConcurrentDictionary<long, Instant> _standsUpAt = new();
+        private readonly FallPlayback _falls = new(clock);
         private Instant? _scoresAt;
 
         public string Name => definition.Title ?? RainbowBattleService.Script;
@@ -163,7 +160,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             });
             if (player.MapInstance is { } room)
             {
-                _standsUpAt[player.CharacterId] = clock.GetCurrentInstant().Plus(Duration.FromTimeSpan(FallTime));
+                _falls.Start(player);
                 await room.SendPacketAsync(player.GenerateEff(IceBreakerService.IceBreakerService.FrozenEffect));
             }
 
@@ -174,16 +171,11 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
         public async Task TickAsync(ScriptedInstanceRun run)
         {
+            await _falls.ShowStandingUpAsync(run);
             var now = clock.GetCurrentInstant();
             foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
             {
                 var player = session.Character;
-                if (_standsUpAt.TryGetValue(player.CharacterId, out var standsUpAt) && now >= standsUpAt
-                    && _standsUpAt.TryRemove(player.CharacterId, out _))
-                {
-                    await run.BroadcastAsync(player.GenerateRevive());
-                }
-
                 if (player.RainbowBattleThawsAt is not { } thawsAt)
                 {
                     continue;
@@ -276,7 +268,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 }
             }
 
-            var stillFalling = _standsUpAt.TryRemove(characterId, out _);
+            var stillFalling = _falls.Interrupt(characterId);
 
             // Whoever is taken elsewhere without being sent back would stay on the team, or frozen.
             if (sessionRegistry.GetSessionByCharacterId(characterId) is { HasPlayerEntity: true, IsClosing: false } session
@@ -290,17 +282,12 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             }
         }
 
-        public async Task ReturnAsync(ClientSession session)
+        public Task ReturnAsync(ClientSession session) => _falls.TakeHomeAsync(session, async () =>
         {
             var player = session.Character;
-            var stillFalling = _standsUpAt.TryRemove(player.CharacterId, out _);
             await LeaveTeamAsync(player);
             await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
-            if (stillFalling)
-            {
-                await session.Character.SendPacketAsync(session.Character.GenerateRevive());
-            }
-        }
+        });
 
         private static async Task LeaveTeamAsync(PlayerComponentBundle player)
         {

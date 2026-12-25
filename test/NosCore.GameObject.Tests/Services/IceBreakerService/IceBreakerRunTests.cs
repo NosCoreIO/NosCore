@@ -21,6 +21,7 @@ using NosCore.Instances.Abstractions;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
@@ -206,6 +207,21 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
         }
 
         [TestMethod]
+        public async Task AFrozenPlayerIsShownStandingUpOnceTheirFallIsOver()
+        {
+            await new Spec("The room sees a frozen player stand up once, after the fall has played")
+                .GivenAsync(TheSignUpOpensAsync)
+                .AndAsync(TheLoserIsFrozenAsync)
+                .WhenAsync(TheIcebreakerTicksAsync)
+                .Then(TheLoserShouldStandUp_Times, 0)
+                .WhenAsync(_SecondsPassAsync, 2)
+                .Then(TheLoserShouldStandUp_Times, 1)
+                .WhenAsync(_SecondsPassAsync, 2)
+                .Then(TheLoserShouldStandUp_Times, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task GoingBackThawsTheFrozenPlayer()
         {
             await new Spec("A frozen player sent back can move and attack again")
@@ -255,6 +271,12 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
             return _host.NotNull().TickAsync(_run.NotNull());
         }
 
+        private Task _SecondsPassAsync(int seconds)
+        {
+            World.Clock.AdvanceSeconds(seconds);
+            return TheIcebreakerTicksAsync();
+        }
+
         private async Task TheLoserIsSentBackAsync()
         {
             await _service.FreezeAsync(_loser.Character);
@@ -301,6 +323,9 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
             Assert.AreEqual(1, effects.Count);
             Assert.AreEqual(frozen.Character.CharacterId, effects[0].VisualEntityId);
         }
+
+        private void TheLoserShouldStandUp_Times(int times) =>
+            Assert.AreEqual(times, Broadcast().OfType<RevivePacket>().Count(p => p.VisualId == _loser.Character.CharacterId));
 
         private void TheLoserShouldBeFreeToMove()
         {

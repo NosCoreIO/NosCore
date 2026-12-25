@@ -15,7 +15,6 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
@@ -91,10 +90,9 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
         [TestMethod]
         public async Task EveryoneSeesWhoIsFrozen()
         {
-            await new Spec("A frozen player is shown standing again, and everyone on the map is told who is frozen")
+            await new Spec("Everyone on the map is told who is frozen")
                 .WhenAsync(ThePlayerIsFrozenAsync)
-                .Then(TheMapShouldSeeThePlayerRevived)
-                .And(TheMapShouldBeToldThePlayerIsFrozen)
+                .Then(TheMapShouldBeToldThePlayerIsFrozen)
                 .And(ThePlayerShouldGetTheirStatsAndConditions)
                 .ExecuteAsync();
         }
@@ -155,10 +153,6 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
 
         private void ThePlayerShouldBeTold_(Game18NConstString message) =>
             Assert.IsTrue(_player.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == message));
-
-        private void TheMapShouldSeeThePlayerRevived() =>
-            PacketAssert.AreEqual(new RevivePacket { VisualType = VisualType.Player, VisualId = _player.Character.VisualId, Data = 0 },
-                _map.LastPackets.OfType<RevivePacket>().Single());
 
         private void TheMapShouldBeToldThePlayerIsFrozen()
         {

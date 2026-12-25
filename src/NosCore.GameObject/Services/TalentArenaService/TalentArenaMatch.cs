@@ -7,6 +7,7 @@
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
@@ -47,6 +48,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
         private readonly Dictionary<ArenaTeamType, int> _wins = new() { [ArenaTeamType.Zenas] = 0, [ArenaTeamType.Erenia] = 0 };
         private readonly Dictionary<ArenaTeamType, int> _calls = new() { [ArenaTeamType.Zenas] = 0, [ArenaTeamType.Erenia] = 0 };
         private readonly Dictionary<long, (Guid MapInstanceId, short X, short Y)> _spectators = new();
+        private readonly FallPlayback _falls = new(clock);
         private TimeSpan _roundEndsAt;
 
         public string Name => "talent arena";
@@ -210,6 +212,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
         public async Task TickAsync(ScriptedInstanceRun run)
         {
+            await _falls.ShowStandingUpAsync(run);
             foreach (var fighter in _fighters.Where(f => !f.IsOut))
             {
                 if (Session(fighter.CharacterId) is { } session && run.Rooms.Values.Contains(session.Character.MapInstanceId))
@@ -402,7 +405,17 @@ namespace NosCore.GameObject.Services.TalentArenaService
             player.InTalentArenaRing = false;
         }
 
-        public async Task ReturnAsync(ClientSession session)
+        public async Task PlayerLeftAsync(ScriptedInstanceRun run, long characterId)
+        {
+            if (_falls.Interrupt(characterId) && Session(characterId) is { IsClosing: false } session)
+            {
+                await session.SendPacketAsync(session.Character.GenerateRevive());
+            }
+        }
+
+        public Task ReturnAsync(ClientSession session) => _falls.TakeHomeAsync(session, () => TakeBackAsync(session));
+
+        private async Task TakeBackAsync(ClientSession session)
         {
             var player = session.Character;
             player.TalentArenaTeam = null;
@@ -503,11 +516,21 @@ namespace NosCore.GameObject.Services.TalentArenaService
             }
         }
 
-        private static async Task StandUpAsync(ScriptedInstanceRun run, PlayerComponentBundle player)
+        private async Task StandUpAsync(ScriptedInstanceRun run, PlayerComponentBundle player)
         {
             player.InTalentArenaRing = false;
-            await player.ReviveAsync(fully: true);
             run.StoodUp(player.CharacterId);
+            if (!player.IsAlive)
+            {
+                _falls.Start(player);
+            }
+
+            await player.OnMapAsync(() =>
+            {
+                player.StandUp(player.MaxHp, player.MaxMp);
+                return Task.CompletedTask;
+            });
+            await player.SendPacketAsync(player.GenerateStat());
         }
 
         private TalentArenaFighter? Next(ArenaTeamType team) =>

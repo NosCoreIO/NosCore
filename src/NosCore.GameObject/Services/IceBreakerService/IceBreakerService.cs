@@ -6,6 +6,7 @@
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NodaTime;
 using NosCore.Algorithm.IceBreakerRewardService;
 using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations.Map;
@@ -50,7 +51,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
         IIceBreakerRewardService rewardService,
         IOptions<WorldConfiguration> worldConfiguration,
         ILogger<IceBreakerService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time,
-        IPenaltyService penaltyService) : IIceBreakerService, ISingletonService
+        IPenaltyService penaltyService, IClock clock) : IIceBreakerService, ISingletonService
     {
         public const string Script = "ice-breaker";
         public const int MaxPlayers = 50;
@@ -150,7 +151,6 @@ namespace NosCore.GameObject.Services.IceBreakerService
             });
             if (player.MapInstance is { } mapInstance)
             {
-                await mapInstance.SendPacketAsync(player.GenerateRevive());
                 await mapInstance.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.IsFrozen, 1, player.Name));
             }
 
@@ -208,7 +208,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
         {
             var bracket = _runBracket;
             if (_script is not { } script
-                || await scriptedInstanceService.InstantiateAsync(script, MapInstanceType.IceBreakerInstance, new RunHost(this, bracket)) is not { } run
+                || await scriptedInstanceService.InstantiateAsync(script, MapInstanceType.IceBreakerInstance, new RunHost(this, bracket, clock)) is not { } run
                 || mapInstanceRegistry.GetById(run.Rooms[script.Definition.Rooms[0].Key]) is not { } mapInstance)
             {
                 return false;
@@ -257,17 +257,23 @@ namespace NosCore.GameObject.Services.IceBreakerService
             return true;
         }
 
-        private sealed class RunHost(IceBreakerService service, int bracket) : IInstanceRunHost
+        private sealed class RunHost(IceBreakerService service, int bracket, IClock clock) : IInstanceRunHost
         {
+            private readonly FallPlayback _falls = new(clock);
+
             public string Name => service.NameOf(bracket);
 
             public bool StartsOnFirstEntry => false;
 
-            public Task PlayerDownAsync(ScriptedInstanceRun run, PlayerComponentBundle player) =>
-                service.FreezeAsync(player);
+            public Task PlayerDownAsync(ScriptedInstanceRun run, PlayerComponentBundle player)
+            {
+                _falls.Start(player);
+                return service.FreezeAsync(player);
+            }
 
             public async Task TickAsync(ScriptedInstanceRun run)
             {
+                await _falls.ShowStandingUpAsync(run);
                 foreach (var session in run.Players().Where(s => s.HasPlayerEntity && run.IsDown(s.Character.CharacterId)).ToList())
                 {
                     await run.BroadcastAsync(session.Character.GenerateEff(FrozenEffect));
@@ -292,7 +298,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
                 await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReturnToStartingPosition));
             }
 
-            public Task ReturnAsync(ClientSession session) => service.ReturnAsync(session);
+            public Task ReturnAsync(ClientSession session) => _falls.TakeHomeAsync(session, () => service.ReturnAsync(session));
         }
 
         private async Task RewardAsync(int bracket, PlayerComponentBundle character)
