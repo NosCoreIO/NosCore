@@ -730,7 +730,12 @@ namespace NosCore.Tests.Shared
             };
             await CharacterDao.TryInsertOrUpdateAsync(characterDto).OrThrowAsync();
             session.InitializeAccount(account);
+            EnterTheWorld(session, account, characterDto);
+            return session;
+        }
 
+        private void EnterTheWorld(ClientSession session, AccountDto account, CharacterDto characterDto)
+        {
             var mapInstance = GetBaseMap(TestMapId);
             var ecs = mapInstance.EcsWorld;
             var playerEntity = ecs.CreatePlayer(new PlayerSpawn(
@@ -776,7 +781,6 @@ namespace NosCore.Tests.Shared
             group.JoinGroup(session.Character);
             session.Character.IsChangingMapInstance = false;
             session.Account = account;
-            return session;
         }
 
         // The player of that session comes back on a new connection, which has not signed in yet.
@@ -791,6 +795,18 @@ namespace NosCore.Tests.Shared
         {
             var again = Reconnect(session, packetHandlers);
             again.InitializeAccount(session.Account);
+            return again;
+        }
+
+        // The player loses that connection and is back in the world on a new one.
+        public async Task<ClientSession> LogBackInAsync(ClientSession session)
+        {
+            var player = session.Character;
+            var characterDto = await CharacterDao.FirstOrDefaultAsync(c => c.CharacterId == player.CharacterId).OrThrowAsync();
+            var account = session.Account;
+            player.World.DestroyEntity(player.Entity);
+            var again = SignInAgain(session);
+            EnterTheWorld(again, account, characterDto);
             return again;
         }
 

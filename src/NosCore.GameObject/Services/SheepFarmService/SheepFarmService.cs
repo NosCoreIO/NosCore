@@ -100,10 +100,10 @@ namespace NosCore.GameObject.Services.SheepFarmService
         private const uint CatchAnimation = 11;
 
         private IInstanceScript? _script;
-        private ActivityLobby<ClientSession, Flock>? _lobby;
+        private ActivityLobby<long, Flock>? _lobby;
 
-        private ActivityLobby<ClientSession, Flock> Lobby => LazyInitializer.EnsureInitialized(ref _lobby,
-            () => new ActivityLobby<ClientSession, Flock>(new Activity(this), time));
+        private ActivityLobby<long, Flock> Lobby => LazyInitializer.EnsureInitialized(ref _lobby,
+            () => new ActivityLobby<long, Flock>(new Activity(this), time));
 
         public bool IsRunning => Lobby.IsRunning;
 
@@ -124,7 +124,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
         {
             if (!session.HasPlayerEntity || session.Character.MapInstance?.Kind.IsOpenWorld != true
                 || !session.Character.IsAlive || await session.RefusesRaidTeamAsync()
-                || !Lobby.TrySignUp(session.Character.CharacterId, session))
+                || !Lobby.TrySignUp(session.Character.CharacterId, session.Character.CharacterId))
             {
                 return;
             }
@@ -170,7 +170,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
             return run.RunHostAsync(() => host.DownAsync(player));
         }
 
-        private sealed class Activity(SheepFarmService service) : ILobbyActivity<ClientSession, Flock>
+        private sealed class Activity(SheepFarmService service) : ILobbyActivity<long, Flock>
         {
             public TimeSpan SignUpTime => SheepFarmService.SignUpTime;
 
@@ -180,7 +180,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
             public Task<bool> OpenAsync(DateTimeOffset closesAt) => service.InviteAsync();
 
-            public Task<IReadOnlyList<Flock>> MatchAsync(IReadOnlyCollection<ClientSession> entrants) =>
+            public Task<IReadOnlyList<Flock>> MatchAsync(IReadOnlyCollection<long> entrants) =>
                 service.MatchAsync(entrants);
 
             public Task<bool> LaunchAsync(Flock match) => service.LaunchAsync(match);
@@ -223,7 +223,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
             return true;
         }
 
-        private async Task<IReadOnlyList<Flock>> MatchAsync(IReadOnlyCollection<ClientSession> entrants)
+        private async Task<IReadOnlyList<Flock>> MatchAsync(IReadOnlyCollection<long> entrants)
         {
             foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity).ToList())
             {
@@ -231,10 +231,10 @@ namespace NosCore.GameObject.Services.SheepFarmService
             }
 
             // Read again: someone may have cancelled while the others were told.
-            var joining = Lobby.Entrants
+            var joining = sessionRegistry.GetSessionsOf(Lobby.Entrants)
                 .Where(CanJoin)
                 .ToList();
-            foreach (var session in entrants.Except(joining).Where(s => s.HasPlayerEntity))
+            foreach (var session in sessionRegistry.GetSessionsOf(entrants).Except(joining).Where(s => s.HasPlayerEntity))
             {
                 await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
             }

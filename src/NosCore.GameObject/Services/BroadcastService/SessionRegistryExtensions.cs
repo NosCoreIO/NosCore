@@ -5,6 +5,8 @@
 //
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
@@ -19,6 +21,10 @@ namespace NosCore.GameObject.Services.BroadcastService
             character = default;
             return sessionRegistry.GetSessionByCharacterId(characterId)?.TryGetCharacter(out character) == true;
         }
+
+        // Whoever is connected among them, in the same order.
+        public static IEnumerable<ClientSession> GetSessionsOf(this ISessionRegistry sessionRegistry, IEnumerable<long> characterIds) =>
+            characterIds.Select(sessionRegistry.GetSessionByCharacterId).OfType<ClientSession>();
 
         // Runs the step for every session that has a character in the world, holding that session's packet lock.
         public static async Task ForEachPlayerAsync(this ISessionRegistry sessionRegistry, Func<ClientSession, Task> step)

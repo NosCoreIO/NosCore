@@ -136,10 +136,10 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
         private const byte DelayThenMessage = 10;
 
         private IInstanceScript? _script;
-        private ActivityLobby<ClientSession, Dodgers>? _lobby;
+        private ActivityLobby<long, Dodgers>? _lobby;
 
-        private ActivityLobby<ClientSession, Dodgers> Lobby => LazyInitializer.EnsureInitialized(ref _lobby,
-            () => new ActivityLobby<ClientSession, Dodgers>(new Activity(this), time));
+        private ActivityLobby<long, Dodgers> Lobby => LazyInitializer.EnsureInitialized(ref _lobby,
+            () => new ActivityLobby<long, Dodgers>(new Activity(this), time));
 
         public bool IsRunning => Lobby.IsRunning;
 
@@ -161,7 +161,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
         {
             if (!session.HasPlayerEntity || session.Character.MapInstance?.Kind.IsOpenWorld != true
                 || !session.Character.IsAlive || await session.RefusesRaidTeamAsync()
-                || !Lobby.TrySignUp(session.Character.CharacterId, session))
+                || !Lobby.TrySignUp(session.Character.CharacterId, session.Character.CharacterId))
             {
                 return;
             }
@@ -194,7 +194,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
             return run.RunHostAsync(() => host.OutAsync(player));
         }
 
-        private sealed class Activity(DodgeMeteorService service) : ILobbyActivity<ClientSession, Dodgers>
+        private sealed class Activity(DodgeMeteorService service) : ILobbyActivity<long, Dodgers>
         {
             public TimeSpan SignUpTime => DodgeMeteorService.SignUpTime;
 
@@ -204,7 +204,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
 
             public Task<bool> OpenAsync(DateTimeOffset closesAt) => service.InviteAsync();
 
-            public Task<IReadOnlyList<Dodgers>> MatchAsync(IReadOnlyCollection<ClientSession> entrants) =>
+            public Task<IReadOnlyList<Dodgers>> MatchAsync(IReadOnlyCollection<long> entrants) =>
                 service.MatchAsync(entrants);
 
             public Task<bool> LaunchAsync(Dodgers match) => service.LaunchAsync(match);
@@ -242,7 +242,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
             return true;
         }
 
-        private async Task<IReadOnlyList<Dodgers>> MatchAsync(IReadOnlyCollection<ClientSession> entrants)
+        private async Task<IReadOnlyList<Dodgers>> MatchAsync(IReadOnlyCollection<long> entrants)
         {
             foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity).ToList())
             {
@@ -250,11 +250,11 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
             }
 
             // Read again: someone may have cancelled while the others were told.
-            var joining = Lobby.Entrants
+            var joining = sessionRegistry.GetSessionsOf(Lobby.Entrants)
                 .Where(CanJoin)
                 .ToList();
             var enough = joining.Count >= MinimumPlayers;
-            foreach (var session in entrants.Where(s => s.HasPlayerEntity && !(enough && joining.Contains(s))))
+            foreach (var session in sessionRegistry.GetSessionsOf(entrants).Where(s => s.HasPlayerEntity && !(enough && joining.Contains(s))))
             {
                 if (!enough)
                 {

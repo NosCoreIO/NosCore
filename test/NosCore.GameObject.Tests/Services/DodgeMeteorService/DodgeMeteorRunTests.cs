@@ -181,6 +181,19 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         }
 
         [TestMethod]
+        public async Task APlayerWhoLogsBackInBeforeTheSignUpClosesIsStillTakenIn()
+        {
+            await new Spec("A player who signed up, lost the connection and is back before the sign-up closes goes in with the others")
+                .GivenAsync(TheSignUpOpensAsync)
+                .AndAsync(EveryPlayerSignsUpAsync)
+                .AndAsync(Player_LogsBackInAsync, 0)
+                .WhenAsync(TheSignUpClosesOnARaidAsync)
+                .Then(Player_ShouldBeInTheRaid, 0)
+                .And(Player_ShouldBeInTheRaid, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task OnePlayerIsTooFew()
         {
             await new Spec("With a single player signed up the raid is called off: they are told so, the wait closes and nobody moves")
@@ -521,9 +534,13 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
 
         private ScriptedInstanceRun Run => _run.NotNull();
 
-        private async Task<ClientSession> PlayerAtAsync(short x, short y)
+        private async Task Player_LogsBackInAsync(int player) =>
+            _players[player] = At(await World.LogBackInAsync(_players[player]), Far, Far);
+
+        private async Task<ClientSession> PlayerAtAsync(short x, short y) => At(await World.CreateSessionAsync(), x, y);
+
+        private ClientSession At(ClientSession session, short x, short y)
         {
-            var session = await World.CreateSessionAsync();
             session.Character.MapInstance = _map;
             session.Character.PositionX = x;
             session.Character.PositionY = y;
