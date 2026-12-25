@@ -8,6 +8,7 @@ using NosCore.Data.Dto;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.ServerPackets.Miniland;
+using System.Linq;
 
 namespace NosCore.GameObject.Services.MinilandService
 {
@@ -59,6 +60,8 @@ namespace NosCore.GameObject.Services.MinilandService
                     break;
             }
         }
+
+        public bool HasFullBox => Enumerable.Range(0, HighestBoxTier + 1).Any(tier => BoxAmount(tier) == byte.MaxValue);
 
         // The count is stored in a byte: a full stack keeps its boxes instead of wrapping to none.
         public void AddBox(int tier)

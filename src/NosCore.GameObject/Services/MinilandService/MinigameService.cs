@@ -196,11 +196,18 @@ namespace NosCore.GameObject.Services.MinilandService
                 gifts[reward.ItemVNum] = gifts.GetValueOrDefault(reward.ItemVNum) + reward.Amount;
             }
 
-            table.Object.SetBoxAmount(tier, 0);
-
-            foreach (var (vnum, total) in gifts)
+            var items = gifts.Select(gift => itemProvider.Create(gift.Key, (short)gift.Value)).ToList();
+            if (!await itemDelivery.HasRoomForAsync(table.Session.Character, items))
             {
-                await itemDelivery.DeliverAsync(table.Session.Character, itemProvider.Create(vnum, (short)total));
+                return;
+            }
+
+            // A visitor may have earned another box meanwhile.
+            table.Object.SetBoxAmount(tier, (byte)(table.Object.BoxAmount(tier) - amount));
+
+            foreach (var item in items)
+            {
+                await itemDelivery.DeliverAsync(table.Session.Character, item);
             }
 
             // A box can hold more kinds of item than the window has places for.
@@ -217,7 +224,7 @@ namespace NosCore.GameObject.Services.MinilandService
                 MinigameVNum = table.MinigameVNum,
                 MinilandPoint = table.Miniland.MinilandPoint,
                 LowDurability = table.Instance.DurabilityPoint < 1000,
-                IsFull = false,
+                IsFull = table.Object.HasFullBox,
                 MloPmgSubPackets = itemCatalog.GetItemsWithEffect(ItemEffectType.MinigameChest)
                     .OrderBy(chest => chest.EffectValue)
                     .Select(chest => new MloPmgSubPacket { BoxVNum = chest.VNum, BoxAmount = table.Object.BoxAmount(chest.EffectValue) })
@@ -257,13 +264,14 @@ namespace NosCore.GameObject.Services.MinilandService
             }
 
             if (Tier(table.Packet) is not { } tier
-                || !table.Session.Character.TryClaimMinigameReward(table.Object.MinilandObjectId, tier))
+                || minigameRewards.DrawReward(table.MinigameVNum, tier) is not { } reward)
             {
                 return;
             }
 
-            var reward = minigameRewards.DrawReward(table.MinigameVNum, tier);
-            if (reward == null)
+            var item = itemProvider.Create(reward.ItemVNum, reward.Amount);
+            if (!await itemDelivery.HasRoomForAsync(table.Session.Character, [item])
+                || !table.Session.Character.TryClaimMinigameReward(table.Object.MinilandObjectId, tier))
             {
                 return;
             }
@@ -272,7 +280,7 @@ namespace NosCore.GameObject.Services.MinilandService
             await table.Session.SendPacketAsync(new MloRwPacket { Amount = reward.Amount, VNum = reward.ItemVNum });
             table.Miniland.MinilandPoint -= cost;
             await table.Session.SendPacketAsync(new MinilandPointPacket { MinilandPoint = table.Miniland.MinilandPoint, Unknown = 100 });
-            await itemDelivery.DeliverAsync(table.Session.Character, itemProvider.Create(reward.ItemVNum, reward.Amount));
+            await itemDelivery.DeliverAsync(table.Session.Character, item);
 
             if (table.Miniland.MapInstanceId != table.Session.Character.MapInstanceId)
             {

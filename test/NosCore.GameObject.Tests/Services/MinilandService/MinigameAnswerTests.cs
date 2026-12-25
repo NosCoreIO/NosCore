@@ -659,6 +659,54 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         }
 
         [TestMethod]
+        public async Task ARewardThatFitsNowhereCanBeTakenOnceThereIsRoom()
+        {
+            await new Spec("A reward that fits nowhere can be taken once there is room")
+                .Given(MinigameObjectExistsAndPlaced)
+                .And(MinilandHasPoints_, 2000L)
+                .AndAsync(PlayingMinigame)
+                .And(GameRunsForSeconds_, 60)
+                .AndAsync(Scoring_, 5000)
+                .And(TheMainPocketIsFull)
+                .And(TheParcelBoxHolds_, 0)
+                .WhenAsync(SelectingGift_, 1)
+                .Then(RewardsShouldBeGranted_, 0)
+                .And(MinilandPointsShouldBe_, 2000L)
+                .And(DurabilityShouldBe_, 1000)
+                .WhenAsync(TheBagIsEmptiedAndGift_IsSelectedAsync, 1)
+                .Then(RewardsShouldBeGranted_, 1)
+                .And(CharacterShouldHold_Of_, 2, (short)1269)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AGiftBatchThatFitsNowhereKeepsItsBoxes()
+        {
+            await new Spec("A gift batch that fits nowhere keeps its boxes")
+                .Given(MinigameObjectExistsAndPlaced)
+                .And(ObjectHasLevel1Boxes_, 200)
+                .And(TheMainPocketIsFull)
+                .And(TheParcelBoxHolds_, 0)
+                .WhenAsync(OpeningGiftBatch)
+                .Then(Level1BoxesShouldBe_, 200)
+                .And(NoSpaceShouldBeSaid)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(254, false)]
+        [DataRow(255, true)]
+        public async Task AStackOfBoxesThatTakesNoMoreShowsInTheEarnings(int boxes, bool isFull)
+        {
+            MinigameObjectExistsAndPlaced();
+            SetBoxes(3, (byte)boxes);
+
+            await Send_(MinigamePacketType.ShowGifts, null);
+
+            Assert.AreEqual(isFull, _session.LastPackets.OfType<MloPmgPacket>().Single().IsFull);
+        }
+
+        [TestMethod]
         public async Task AVisitorRewardKeepsAFullStackOfBoxes()
         {
             await new Spec("A visitor's reward on an object holding the most boxes a stack can count keeps them all")
@@ -815,6 +863,17 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                     NoscorePocketType.Main, slot);
             }
         }
+
+        private void TheParcelBoxHolds_(int parcels) => World.WorldConfiguration.Value.ParcelBoxSize = (byte)parcels;
+
+        private Task TheBagIsEmptiedAndGift_IsSelectedAsync(int tier)
+        {
+            _session.Character.Inventory.Clear();
+            return SelectingGift_(tier);
+        }
+
+        private void NoSpaceShouldBeSaid() =>
+            Assert.AreEqual(Game18NConstString.NoSpaceForQuestReward, _session.LastPackets.OfType<InfoiPacket>().Single().Message);
 
         private void Level1BoxesShouldBe_(int amount) => Assert.AreEqual(amount, _mapObject.Level1BoxAmount);
 

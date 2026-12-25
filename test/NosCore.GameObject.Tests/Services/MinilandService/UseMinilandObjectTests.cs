@@ -121,6 +121,19 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         }
 
         [TestMethod]
+        [DataRow((byte)254, false)]
+        [DataRow(byte.MaxValue, true)]
+        public async Task TheInfoAsksToExtractAStackOfBoxesThatTakesNoMore(byte boxes, bool full)
+        {
+            await new Spec("The info asks to extract a stack of boxes that takes no more")
+                .Given(MinigameObjectExistsAndPlaced)
+                .And(ItHolds_BoxesOfTheThirdLevel, boxes)
+                .WhenAsync(UsingMinigameObject)
+                .Then(TheInfoShouldSayABoxIsFull_, full)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task UseMinigameObjectShouldShowInfo()
         {
             await new Spec("Use minigame object should show info")
@@ -214,6 +227,16 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         private void TheInfoShouldSayDurabilityIsLow_(bool low)
         {
             Assert.AreEqual(low, _session.LastPackets.OfType<MloInfoPacket>().Single().LawDurability);
+        }
+
+        private void ItHolds_BoxesOfTheThirdLevel(byte boxes)
+        {
+            _session.Character.MapInstance.MapDesignObjects.Values.Single().Level3BoxAmount = boxes;
+        }
+
+        private void TheInfoShouldSayABoxIsFull_(bool full)
+        {
+            Assert.AreEqual(full, _session.LastPackets.OfType<MloInfoPacket>().Single().IsFull);
         }
 
         private void WarehouseHubReturnsEmptyList()
