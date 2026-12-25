@@ -13,6 +13,5 @@ namespace NosCore.GameObject.BCardEffects.Defence;
 [HandlesBCard(BCardEffect.DamageMagicalDecreased, Reduces = true)]
 public sealed class MagicDamageTaken : IBCardStatEffect
 {
-    public static void Apply(in BCardStatContext context) =>
-        (context.Totals.ChanceDamageTaken ??= []).Add(new ChanceDamageTaken(100, context.Value, AttackKind.Magical));
+    public static void Apply(in BCardStatContext context) => context.Totals.PhysicalTakenMagical += context.Value;
 }

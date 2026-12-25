@@ -376,6 +376,10 @@ public sealed class BattleStatsProvider(
             FairyElementChance = gear.FairyWorn ? totals.FairyElementChance ?? stats.FairyElementChance : null,
             DamageDealtPercent = stats.DamageDealtPercent + totals.DamageDealt,
             DamageTakenPercent = stats.DamageTakenPercent + totals.DamageTaken,
+            PhysicalDamageTakenPercent = new AttackByKind(
+                stats.PhysicalDamageTakenPercent.Melee + totals.PhysicalTakenAll + totals.PhysicalTakenMelee,
+                stats.PhysicalDamageTakenPercent.Ranged + totals.PhysicalTakenAll + totals.PhysicalTakenRanged,
+                stats.PhysicalDamageTakenPercent.Magical + totals.PhysicalTakenAll + totals.PhysicalTakenMagical),
             CriticalDamageReceivedChance = totals.CriticalDamageReceivedChance ?? stats.CriticalDamageReceivedChance,
             IsHidden = stats.IsHidden || totals.Hidden,
             HiddenTargetDamage = stats.HiddenTargetDamage + totals.HiddenTargetDamage,

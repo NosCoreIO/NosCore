@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -201,13 +202,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        [DataRow(BCardEffect.DamageDamageIncreased, nameof(CombatStats.DamageTakenPercent), 10)]
-        [DataRow(BCardEffect.DamageDamageDecreased, nameof(CombatStats.DamageTakenPercent), -10)]
-        public void DamageTakenCardsLeaveTheBearersOwnAttackAlone(BCardEffect effect, string property, int expected)
+        [DataRow(BCardEffect.DamageDamageIncreased, 10)]
+        [DataRow(BCardEffect.DamageDamageDecreased, -10)]
+        public void DamageTakenCardsLeaveTheBearersOwnAttackAlone(BCardEffect effect, int expected)
         {
             var stats = StatsWith(Card(effect));
 
-            Assert.AreEqual(expected, Read(stats, property));
+            Assert.AreEqual(new AttackByKind(expected, expected, expected), stats.PhysicalDamageTakenPercent);
             Assert.AreEqual(100, stats.MinHit);
             Assert.AreEqual(100, stats.MinMagic);
         }
@@ -221,7 +222,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [DataRow(BCardEffect.DamageMagicalDecreased, AttackKind.Magical, -10)]
         public void DamageTakenCardsOfOneKindAlwaysApplyToThatKind(BCardEffect effect, AttackKind kind, int percent)
         {
-            Assert.AreEqual(new ChanceDamageTaken(100, percent, kind), StatsWith(Card(effect)).ChanceDamageTaken?.Single());
+            var taken = StatsWith(Card(effect)).PhysicalDamageTakenPercent;
+
+            foreach (var other in Enum.GetValues<AttackKind>())
+            {
+                Assert.AreEqual(other == kind ? percent : 0, taken.Of(other), $"{other}");
+            }
         }
 
         [TestMethod]
