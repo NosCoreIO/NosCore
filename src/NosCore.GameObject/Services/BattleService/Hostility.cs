@@ -33,12 +33,17 @@ public static class Hostility
     {
         if (!target.IsAlive) return false;
         if (target.NoAttack) return false;
+        if (IsObject(target)) return false;
         if (FightingPlayer(origin) is { } attacker && StruckPlayer(target) is { } defender)
         {
             return AreOpponents(attacker, defender) && Arena.IsOnFightingGround(origin) && Arena.IsOnFightingGround(target);
         }
         return AreEnemies(origin, target);
     }
+
+    // The statues, trees and signposts of a map have 7 HP: one that fell would take its quest or harvest with it.
+    private static bool IsObject(IAliveEntity target) =>
+        target is NpcComponentBundle { Race: (byte)MonsterRace.Object };
 
     // A pet, a partner, a Sun Wolf and the monsters a player or a NosMate summons fight whoever their owner fights.
     private static PlayerComponentBundle? FightingPlayer(IAliveEntity? entity) => entity switch

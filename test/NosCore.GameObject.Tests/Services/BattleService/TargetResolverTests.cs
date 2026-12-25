@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
@@ -331,6 +332,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var targets = _resolver.Resolve(monsters[0], _bystander.Character, AreaSkill());
 
             Assert.IsTrue(targets.Any(t => t.VisualType == VisualType.Npc && t.VisualId == 300));
+        }
+
+        [TestMethod]
+        public void AMonstersAreaSkillSparesTheStatuesAndTreesInTheArea()
+        {
+            var monsters = SpawnMonsters((5, 5));
+            _map.LoadNpcs(new List<MapNpcDto> { new() { MapNpcId = 300, MapId = 0, VNum = 2, MapX = 4, MapY = 4 } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(
+                    new List<NpcMonsterDto> { new() { NpcMonsterVNum = 2, MaxHp = 7, Race = (byte)MonsterRace.Object } }));
+
+            var targets = _resolver.Resolve(monsters[0], _bystander.Character, AreaSkill());
+
+            Assert.IsFalse(targets.Any(t => t.VisualType == VisualType.Npc));
         }
 
         [TestMethod]
