@@ -29,6 +29,7 @@ using NosCore.Algorithm.SpExperienceService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Items;
+using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
@@ -62,6 +63,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private readonly Dictionary<long, (long Xp, long JobXp)> _awarded = new();
         private readonly Dictionary<long, long> _heroAwarded = new();
         private readonly Dictionary<long, long> _spAwarded = new();
+        private readonly Dictionary<long, int> _fairyAwarded = new();
         private bool _givesChampionExperience = true;
         private readonly TaskCompletionSource<PartyKillExperienceElsewhereEvent> _handed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -81,11 +83,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var progression = new Mock<IExperienceProgressionService>();
             progression.Setup(p => p.AddExperienceAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>(),
                     It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()))
-                .Callback((PlayerComponentBundle player, long xp, long jobXp, long heroXp, long spXp, int _) =>
+                .Callback((PlayerComponentBundle player, long xp, long jobXp, long heroXp, long spXp, int fairyXp) =>
                 {
                     _awarded[player.CharacterId] = (xp, jobXp);
                     _heroAwarded[player.CharacterId] = heroXp;
                     _spAwarded[player.CharacterId] = spXp;
+                    _fairyAwarded[player.CharacterId] = fairyXp;
                 })
                 .Returns(Task.CompletedTask);
             var catalog = new Mock<INpcCombatCatalog>();
@@ -455,6 +458,31 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await KillAsync((_session, 100));
 
             Assert.AreEqual(0L, _spAwarded[_session.Character.CharacterId]);
+        }
+
+        [TestMethod]
+        [DataRow(false, (byte)0, MapInstanceType.BaseMapInstance, false, 1)]
+        [DataRow(true, (byte)0, MapInstanceType.BaseMapInstance, false, 0)]
+        [DataRow(true, (byte)8, MapInstanceType.BaseMapInstance, false, 0)]
+        [DataRow(true, (byte)9, MapInstanceType.BaseMapInstance, false, 1)]
+        [DataRow(true, (byte)10, MapInstanceType.BaseMapInstance, false, 1)]
+        [DataRow(true, (byte)0, MapInstanceType.RaidInstance, false, 0)]
+        [DataRow(true, (byte)0, MapInstanceType.RaidInstance, true, 1)]
+        public async Task ASteamDroneOnlyLearnsInActsNineAndTenAndInHardcoreRaids(bool isSteamDrone, byte act,
+            MapInstanceType mapType, bool isHardcore, int experience)
+        {
+            _session.Character.Level = 30;
+            _session.Character.MapInstance.ExpansionAct = act;
+            _session.Character.MapInstance.MapInstanceType = mapType;
+            _session.Character.Group.IsHardcore = isHardcore;
+            _session.Character.Hold(new WearableInstance(new Item
+            {
+                VNum = 8672, Type = NoscorePocketType.Equipment, EquipmentSlot = EquipmentType.Fairy, IsHeroic = isSteamDrone,
+            }, NullLogger<WearableInstance>.Instance, World.LogLanguageLocalizer) { Amount = 1 }, NoscorePocketType.Wear, (short)EquipmentType.Fairy);
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual(experience, _fairyAwarded[_session.Character.CharacterId]);
         }
 
         [TestMethod]

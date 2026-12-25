@@ -33,8 +33,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            // The Steam Drones are the only champion fairies.
-            if (!fairy.CanGrow || (item.Effect == ItemEffectType.SteamDroneExperienceCard && !fairy.Item.IsHeroic))
+            if (!fairy.CanGrow || (item.Effect == ItemEffectType.SteamDroneExperienceCard && !fairy.IsSteamDrone))
             {
                 await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CantUseItem));
                 return;

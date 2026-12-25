@@ -29,6 +29,7 @@ namespace NosCore.GameObject.Tests.Services.FairyBeadService
         private const short FairyBeadVNum = 4194;
         private const short HolderVNum = 4195;
         private const short FairyVNum = 274;
+        private const short SteamDroneVNum = 8672;
         private const short BeadSlot = 1;
         private const short FairySlot = 0;
 
@@ -55,6 +56,11 @@ namespace NosCore.GameObject.Tests.Services.FairyBeadService
                 Type = NoscorePocketType.Equipment, VNum = FairyVNum, ItemType = ItemType.Jewelery,
                 EquipmentSlot = EquipmentType.Fairy, ElementRate = 10
             });
+            DefaultItems.Add(new Item
+            {
+                Type = NoscorePocketType.Equipment, VNum = SteamDroneVNum, ItemType = ItemType.Jewelery,
+                EquipmentSlot = EquipmentType.Fairy, ElementRate = 80, IsHeroic = true
+            });
             await base.SetupAsync();
             World.Inject<IItemGenerationService>(ItemProvider);
         }
@@ -70,6 +76,25 @@ namespace NosCore.GameObject.Tests.Services.FairyBeadService
                 .And(TheBeadKeepsTheBond)
                 .And(TheFairyIsGoneFromTheBag)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASteamDroneFallsBackToItsFirstLevel()
+        {
+            await new Spec("A Steam Drone put in a bead loses the levels it gained")
+                .Given(A_InTheBeadSlot, FairyBeadVNum)
+                .And(ASteamDroneAt_Percent, (short)15)
+                .When(StoringTheFairyFrom_, NoscorePocketType.Equipment)
+                .Then(TheBeadKeepsNoLevel)
+                .ExecuteAsync();
+        }
+
+        private void ASteamDroneAt_Percent(short elementRate) => AFairyInTheBag(SteamDroneVNum, elementRate);
+
+        private void TheBeadKeepsNoLevel()
+        {
+            Assert.AreEqual(SteamDroneVNum, Bead().HoldingVNum);
+            Assert.IsNull(Bead().ElementRate);
         }
 
         [TestMethod]
@@ -164,9 +189,11 @@ namespace NosCore.GameObject.Tests.Services.FairyBeadService
                 InventoryItemInstance.Create(ItemProvider.Create(vnum, 1), Session.Character.CharacterId),
                 NoscorePocketType.Equipment, BeadSlot).NotNull().Single();
 
-        private void ABoundFairyAt_Percent(short elementRate)
+        private void ABoundFairyAt_Percent(short elementRate) => AFairyInTheBag(FairyVNum, elementRate);
+
+        private void AFairyInTheBag(short vnum, short elementRate)
         {
-            var fairy = (WearableInstance)ItemProvider.Create(FairyVNum, 1);
+            var fairy = (WearableInstance)ItemProvider.Create(vnum, 1);
             fairy.ElementRate = elementRate;
             fairy.BoundCharacterId = Session.Character.CharacterId;
             World.InventoryService.AddItemToPocket(Session.Character,

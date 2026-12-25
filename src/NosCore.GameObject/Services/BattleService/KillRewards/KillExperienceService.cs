@@ -18,6 +18,7 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Interaction;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -152,7 +153,7 @@ public sealed class KillExperienceService(
         }
 
         var fairyXp = 0;
-        if (levelPenaltyService.GivesFairyExperience(player.Level, mob.Level))
+        if (levelPenaltyService.GivesFairyExperience(player.Level, mob.Level) && WornFairyLearnsHere(player))
         {
             fairyXp = bonus.ApplyToFairyExperience(fairyExperienceService.KillExperience);
         }
@@ -170,6 +171,12 @@ public sealed class KillExperienceService(
 
     private int SpecialistExperienceBonus(PlayerComponentBundle player) =>
         buffService.GetActiveBuffs(player).Sum(b => cardCatalog.GetCard(b.CardId)?.SpecialistExperienceBonus ?? 0);
+
+    // A Steam Drone only learns in Acts 9 and 10 and in hardcore raids.
+    private static bool WornFairyLearnsHere(PlayerComponentBundle player) =>
+        player.Inventory.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)?.ItemInstance is not WearableInstance { IsSteamDrone: true }
+        || player.MapInstance is { ExpansionAct: 9 or 10 }
+        || (player.MapInstance is { MapInstanceType: MapInstanceType.RaidInstance } && player.Group.IsHardcore);
 
     // The Angler card only learns by fishing.
     private static bool IsAngler(PlayerComponentBundle player) =>

@@ -698,6 +698,7 @@ namespace NosCore.Parser.Parsers
                         35 => 35,
                         40 => 70,
                         50 => 80,
+                        80 => 110,
                         _ => 0,
                     });
             }

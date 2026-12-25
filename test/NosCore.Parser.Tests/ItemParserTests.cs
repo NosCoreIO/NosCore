@@ -342,6 +342,22 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)4129, 50, 80)]
+        [DataRow((short)8672, 80, 110)]
+        public async Task ItemParser_AFairyKnowsItsHighestLevel(short vnum, int firstLevel, int lastLevel)
+        {
+            CreateTestFile(CreateItemData(vnum: vnum, indexType: 4, indexSubType: 3, indexItemType: 3, equipmentSlot: 10,
+                data: $"1\t{firstLevel}\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var fairy = _savedItems.Single();
+            Assert.AreEqual(firstLevel, fairy.ElementRate);
+            Assert.AreEqual(lastLevel, fairy.MaxElementRate);
+        }
+
+        [TestMethod]
         [DataRow((short)1285)]
         [DataRow((short)1499)]
         [DataRow((short)5210)]

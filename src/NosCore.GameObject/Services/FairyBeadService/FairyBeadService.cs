@@ -42,7 +42,8 @@ public sealed class FairyBeadService(IInventoryService inventoryService, IItemGe
         }
 
         bead.HoldingVNum = fairy.ItemVNum;
-        bead.ElementRate = fairy.ElementRate;
+        // A Steam Drone falls back to its first level in a bead.
+        bead.ElementRate = fairy.IsSteamDrone ? null : fairy.ElementRate;
         bead.BoundCharacterId = fairy.BoundCharacterId;
         bead.ItemDeleteTime = fairy.ItemDeleteTime;
         bead.Upgrade = fairy.Upgrade;
