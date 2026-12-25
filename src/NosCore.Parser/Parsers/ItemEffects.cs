@@ -177,7 +177,11 @@ namespace NosCore.Parser.Parsers
                 [13589] = ItemEffectType.PowerfulShellProtectionScroll,
                 [13590] = ItemEffectType.DivineShellUpgradeScroll,
                 [13799] = ItemEffectType.ShellEngravingPen,
+                [13593] = ItemEffectType.FairyExperienceCard,
+                [13594] = ItemEffectType.SteamDroneExperienceCard,
             }
+            .WithRange(13881, 13883, ItemEffectType.FairyExperienceCard)
+            .WithRange(13886, 13889, ItemEffectType.ChampionExperienceCard)
             .WithRange(5936, 5940, ItemEffectType.BuffPotions)
             .WithRange(5942, 5946, ItemEffectType.BuffPotions)
             .WithRange(5892, 5899, ItemEffectType.MedalOfHonour)

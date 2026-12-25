@@ -323,6 +323,25 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)13886, ItemEffectType.ChampionExperienceCard, 10_000_000, 60)]
+        [DataRow((short)13889, ItemEffectType.ChampionExperienceCard, 100_000_000, 90)]
+        [DataRow((short)13593, ItemEffectType.FairyExperienceCard, 1_000, 0)]
+        [DataRow((short)13883, ItemEffectType.FairyExperienceCard, 50_000, 0)]
+        [DataRow((short)13594, ItemEffectType.SteamDroneExperienceCard, 150, 0)]
+        public async Task ItemParser_ExperienceCardsKnowWhatTheyGive(short vnum, ItemEffectType effect, int experience, int championLevel)
+        {
+            CreateTestFile(CreateItemData(vnum: vnum, indexType: 1, indexSubType: 6, data: "0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var card = _savedItems.Single();
+            Assert.AreEqual(effect, card.Effect);
+            Assert.AreEqual(experience, card.EffectValue);
+            Assert.AreEqual(championLevel, card.LevelMinimum);
+        }
+
+        [TestMethod]
         [DataRow((short)1285)]
         [DataRow((short)1499)]
         [DataRow((short)5210)]

@@ -251,6 +251,15 @@ namespace NosCore.Data.Enumerations.Items
         // Fills the experience of the worn specialist card up to its next level.
         SpecialistExperienceFill = 1063,
 
+        // EffectValue is the champion experience its user receives.
+        ChampionExperienceCard = 1064,
+
+        // EffectValue is the experience the worn fairy receives.
+        FairyExperienceCard = 1065,
+
+        // The same, for a Steam Drone only.
+        SteamDroneExperienceCard = 1066,
+
         BuffPotions = 6600,
         MarriageSeparation = 6969
     }

@@ -45,6 +45,11 @@ namespace NosCore.GameObject.Services.ItemGenerationService.Item
             return (WearableInstance)MemberwiseClone();
         }
 
+        // Whether a fairy is still below the highest level of its kind.
+        public bool CanGrow => FairyLevel < Item.MaxElementRate;
+
+        public int FairyLevel => (ElementRate ?? 0) + Item.ElementRate;
+
         // Heroic equipment counts its level past the 95 regular ones.
         private int RarityPoints(IRarityPointService rarityPoints) =>
             rarityPoints.GetRarityPoint((sbyte)Rare, (byte)(Item.IsHeroic ? 95 + Item.LevelMinimum : Item.LevelMinimum));
