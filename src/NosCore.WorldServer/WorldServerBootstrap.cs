@@ -157,7 +157,6 @@ namespace NosCore.WorldServer
             //NosCore.Core
             containerBuilder.RegisterModule<NetworkingModule>();
             containerBuilder.RegisterType<WorldDecoder>().AsImplementedInterfaces();
-            containerBuilder.RegisterType<WorldEncoder>().AsImplementedInterfaces();
             containerBuilder.Register(x => new List<IRequestFilter>()).As<IEnumerable<IRequestFilter>>();
             containerBuilder.RegisterType<WorldPacketHandlingStrategy>().As<IPacketHandlingStrategy>().SingleInstance();
             containerBuilder.RegisterTypes(GeneratedTypeScans.SessionDisconnectHandlers).AsImplementedInterfaces();

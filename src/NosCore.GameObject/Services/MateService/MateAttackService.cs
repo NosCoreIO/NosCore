@@ -45,7 +45,7 @@ namespace NosCore.GameObject.Services.MateService
                 return false;
             }
 
-            return await strikes.StrikeAsync(attacker, new MateStrike(npcMonster.BasicArea,
+            return await strikes.StrikeAsync(attacker, new MateStrike(target, npcMonster.BasicArea,
                 DamageCalculator.KindOf(npcMonster.AttackClass, CharacterClassType.Adventurer), BasicAttackKey, async () =>
                 {
                     if (!await battleService.Hit(attacker, target, new HitArguments { BasicAttack = true }))

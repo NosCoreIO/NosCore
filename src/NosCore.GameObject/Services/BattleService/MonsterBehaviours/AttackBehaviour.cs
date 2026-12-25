@@ -22,6 +22,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.PathFinder.Interfaces;
 using NosCore.Packets.Enumerations;
@@ -326,10 +327,10 @@ public sealed class AttackBehaviour(
             entity.Mp = Math.Max(0, entity.Mp - skill.MpCost);
             entity.CastingUntil = Instant.MaxValue;
             // The hit must not inherit the tick's map scope, or it would run beside the tick
-            // instead of queueing on the target's map like any other work.
+            // instead of queueing on the map like any other work.
             using (ExecutionContext.SuppressFlow())
             {
-                _ = Task.Run(() => HitAfterCastAsync(entity, target, skill));
+                _ = Task.Run(() => HitAfterCastAsync(entity, target, map, skill));
             }
 
             return;
@@ -365,46 +366,46 @@ public sealed class AttackBehaviour(
         cooldowns.NextUsableAt[basic.SkillVnum] = from.Plus(Duration.FromMilliseconds(basic.CooldownMs)).Plus(PauseBeforeNextBlow(entity));
     }
 
-    private async Task HitAfterCastAsync(INonPlayableEntity entity, IAliveEntity target, ChosenSkill skill)
+    // The blow lands as work of the map the cast began on, so nobody leaves that map while it is dealt.
+    private async Task HitAfterCastAsync(INonPlayableEntity entity, IAliveEntity target, MapInstance map, ChosenSkill skill)
     {
-        var (targetType, targetId) = (target.VisualType, target.VisualId);
-        var landed = false;
         try
         {
-            landed = await battleService.Hit(entity, target, Arguments(skill));
+            await map.Executor.RunHandlerAsync(async () =>
+            {
+                try
+                {
+                    if (map.EcsWorld.IsAlive(entity.Entity) && map.EcsWorld.IsAlive(target.Entity))
+                    {
+                        await StrikeAsync(entity, target, map, skill);
+                    }
+                }
+                finally
+                {
+                    if (map.EcsWorld.IsAlive(entity.Entity))
+                    {
+                        entity.CastingUntil = Instant.MinValue;
+                    }
+                }
+            });
+        }
+        catch (ObjectDisposedException) when (map.Executor.IsClosed)
+        {
         }
         catch (Exception ex)
         {
             logger.LogError(ex, logLanguage[LogLanguageKey.MONSTER_CAST_FAILED], skill.SkillVnum, entity.VisualId);
             NosCoreMetrics.RecordFailure(FailureBoundary.MapEntity);
         }
+    }
 
-        // The cast ends outside the caster's map work, so its aggro and wind-up are written back there.
-        if (entity.MapInstance is not { } map)
+    private async Task StrikeAsync(INonPlayableEntity entity, IAliveEntity target, MapInstance map, ChosenSkill skill)
+    {
+        // The blow can knock out a pet, whose entity is gone by the time it returns.
+        var (targetType, targetId) = (target.VisualType, target.VisualId);
+        if (await battleService.Hit(entity, target, Arguments(skill)) && map.EcsWorld.IsAlive(entity.Entity))
         {
-            return;
-        }
-
-        try
-        {
-            await map.Executor.RunAsync(() =>
-            {
-                if (!map.EcsWorld.IsAlive(entity.Entity))
-                {
-                    return Task.CompletedTask;
-                }
-
-                if (landed)
-                {
-                    aggroService.KeepFighting(entity, targetType, targetId);
-                }
-
-                entity.CastingUntil = Instant.MinValue;
-                return Task.CompletedTask;
-            });
-        }
-        catch (ObjectDisposedException) when (map.Executor.IsClosed)
-        {
+            aggroService.KeepFighting(entity, targetType, targetId);
         }
     }
 

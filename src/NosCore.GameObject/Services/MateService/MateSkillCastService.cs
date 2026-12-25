@@ -68,7 +68,7 @@ namespace NosCore.GameObject.Services.MateService
 
             var map = entity.MapInstance;
             var form = mate.SpecialistMorph;
-            return await strikes.StrikeAsync(entity, new MateStrike(skill.CastTime, kind, skill.SkillVNum, async () =>
+            return await strikes.StrikeAsync(entity, new MateStrike(target, skill.CastTime, kind, skill.SkillVNum, async () =>
             {
                 if (!await battleService.Hit(entity, target,
                         new HitArguments { SkillId = skill.CastId, Skill = skill, PartnerSkillRank = rank, Cooldown = cooldown }))
