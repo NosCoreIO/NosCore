@@ -32,7 +32,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             [typeof(CharacterQuestDto)] = [typeof(QuestPart)],
             [typeof(CharacterQuestObjectiveDto)] = [typeof(QuestPart)],
             [typeof(CharacterSkillDto)] = [typeof(CharacterCreationService), typeof(GameObject.Services.SkillService.SkillService)],
-            [typeof(CompletedTimeSpaceDto)] = [typeof(CompletedTimeSpacePart)],
+            [typeof(CompletedTimeSpaceDto)] = [typeof(CharacterCreationService), typeof(CompletedTimeSpacePart)],
             [typeof(InventoryItemInstanceDto)] = [typeof(CharacterCreationService), typeof(InventoryPart)],
             [typeof(MateDto)] = [typeof(GameObject.Services.MateService.MateService)],
             [typeof(QuicklistEntryDto)] = [typeof(CharacterCreationService), typeof(QuicklistPart)],
