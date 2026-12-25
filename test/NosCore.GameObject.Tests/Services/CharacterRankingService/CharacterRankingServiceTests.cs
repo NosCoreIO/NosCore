@@ -105,6 +105,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
         [TestMethod]
         public async Task TheListsChangeOnceADay()
         {
+            World.Clock.Reset(ServerTime.At(2026, 12, 10, 12, 0));
             await AddAsync("Ann", reputation: 100);
             Assert.AreEqual(1, (await _service.GetRankingsAsync()).Reputation.Count);
 
@@ -141,6 +142,19 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
         }
 
         [TestMethod]
+        public async Task WhatWasEarnedBeforeFiveOnTheFirstIsNotRanked()
+        {
+            World.Clock.Reset(ServerTime.At(2026, 12, 6, 12, 0));
+            await AddAsync("Ann", compliment: 3, reputation: 30, lastRankingMonth: ServerTime.At(2026, 12, 1, 4, 59));
+            await AddAsync("Bob", compliment: 1, reputation: 10, lastRankingMonth: ServerTime.At(2026, 12, 1, 5, 0));
+
+            var rankings = await _service.GetRankingsAsync();
+
+            CollectionAssert.AreEqual(new[] { "Bob" }, rankings.Popularity.Select(c => c.Name).ToArray());
+            CollectionAssert.AreEqual(new[] { "Bob" }, rankings.Reputation.Select(c => c.Name).ToArray());
+        }
+
+        [TestMethod]
         public async Task ThePacketsCarryTheLists()
         {
             await AddAsync("Ann", compliment: 5, reputation: 100, points: 30, level: 40, heroLevel: 3);
@@ -160,7 +174,8 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
 
         private async Task<long> AddAsync(string name, short compliment = 0, long reputation = 0, int points = 0,
             byte level = 1, byte heroLevel = 0, AuthorityType authority = AuthorityType.User,
-            CharacterState state = CharacterState.Active, bool otherServer = false, Instant? lastAct4Reset = null)
+            CharacterState state = CharacterState.Active, bool otherServer = false, Instant? lastAct4Reset = null,
+            Instant? lastRankingMonth = null)
         {
             var id = _nextId++;
             await World.AccountDao.TryInsertOrUpdateAsync(new AccountDto
@@ -181,7 +196,8 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
                 Level = level,
                 HeroLevel = heroLevel,
                 Compliment = compliment,
-                Reput = reputation,
+                MonthlyReputation = reputation,
+                RankingMonthAt = lastRankingMonth ?? World.Clock.GetCurrentInstant(),
                 Act4Points = points,
                 Act4ResetAt = lastAct4Reset ?? World.Clock.GetCurrentInstant(),
                 ServerId = (byte)(World.WorldConfiguration.Value.ServerId + (otherServer ? 1 : 0))

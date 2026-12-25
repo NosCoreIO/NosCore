@@ -159,6 +159,10 @@ namespace NosCore.Database.Entities
 
         public Instant Act4ResetAt { get; set; }
 
+        public long MonthlyReputation { get; set; }
+
+        public Instant RankingMonthAt { get; set; }
+
         public int LandOfLifeMinutes { get; set; }
 
         public Instant LandOfLifeResetAt { get; set; }

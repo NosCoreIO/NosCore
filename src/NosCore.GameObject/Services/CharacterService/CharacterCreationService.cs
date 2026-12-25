@@ -252,6 +252,7 @@ namespace NosCore.GameObject.Services.CharacterService
                         MasterArenaResetAt = clock.GetCurrentInstant(),
                         SpPointsRefilledAt = clock.GetCurrentInstant(),
                         Act4ResetAt = clock.GetCurrentInstant(),
+                        RankingMonthAt = clock.GetCurrentInstant(),
                         SpAdditionPoint = 0,
                         WithheldSkillPoints = skillPointService.GetSkillPoints(@class, jobLevel)
                             - skillPointService.GetSkillPoints(@class, levelRequirementService.GetCreationJobLevel(@class, false)),

@@ -143,6 +143,32 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public async Task TheMonthCountsExperienceOverALevelUpAndDefeatedEnemies()
+        {
+            var bar = (int)_curve.GetFamilyExperience(1);
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, bar + 400, Earned());
+            await _service.AdvanceQuestsAsync(_familyId, MemberId, FamilyQuestObjective.GlacernonEnemy, 1, null, Earned());
+            await _service.AdvanceQuestsAsync(_familyId, MemberId, FamilyQuestObjective.GlacernonEnemy, 1, null, Earned());
+
+            var family = (await FamilyAsync()).NotNull();
+            Assert.AreEqual(bar + 400, family.MonthlyExperience);
+            Assert.AreEqual(2, family.MonthlyPvpPoints);
+        }
+
+        [TestMethod]
+        public async Task TheFirstGainOfAMonthMovesTheOldOneToLastMonth()
+        {
+            World.Clock.Reset(ServerTime.At(2026, 12, 1, 4, 59));
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 600, Earned());
+            World.Clock.Reset(ServerTime.At(2026, 12, 1, 5, 0));
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 50, Earned());
+
+            var family = (await FamilyAsync()).NotNull();
+            Assert.AreEqual(600, family.LastMonthExperience);
+            Assert.AreEqual(50, family.MonthlyExperience);
+        }
+
+        [TestMethod]
         public async Task ACompletedMissionIsAHistoryLineAndAnAchievementIsNot()
         {
             await _service.AdvanceQuestsAsync(_familyId, null, FamilyQuestObjective.DailyMessage, 2, null, Earned());

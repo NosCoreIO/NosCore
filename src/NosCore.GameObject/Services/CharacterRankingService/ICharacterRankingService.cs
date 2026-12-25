@@ -16,7 +16,7 @@ public interface ICharacterRankingService
     // The rankings when they were built anew since the last call, null while they are the same.
     Task<CharacterRankings?> GetRenewedRankingsAsync();
 
-    // The character's place among every ranked character by reputation, 1 for the highest.
+    // The character's place among every ranked character by the reputation earned this month, 1 for the highest.
     int? GetReputationPlace(long characterId);
 }
 

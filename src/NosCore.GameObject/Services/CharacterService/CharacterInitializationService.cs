@@ -6,6 +6,8 @@
 
 using NodaTime;
 using NosCore.Algorithm.MinilandPointService;
+using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -49,7 +51,12 @@ namespace NosCore.GameObject.Services.CharacterService
                 && miniland.RefreshDailyPoints(_clock.GetCurrentInstant(), _minilandPoints) is > 0 and var earned
                 && (_penaltyService == null || await player.MayGainReputationAsync(_penaltyService)))
             {
-                player.Reputation += earned;
+                player.StartRankingMonthIfDue(_clock.GetCurrentInstant());
+                player.Update((ref ReputationComponent record) => record = record with
+                {
+                    Reputation = record.Reputation + earned,
+                    MonthlyReputation = record.MonthlyReputation + earned,
+                });
             }
         }
     }

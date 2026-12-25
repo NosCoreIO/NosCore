@@ -5,6 +5,8 @@
 //
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
+using NodaTime.Testing;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Services.FamilyService;
@@ -23,6 +25,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
     [TestClass]
     public class FamilyRankingServiceTests
     {
+        private readonly FakeClock _clock = new(ServerTime.At(2026, 12, 6, 12, 0));
         private readonly List<FamilyDto> _families = new();
         private readonly List<FamilyCharacterDto> _memberships = new();
         private readonly List<CharacterDto> _characters = new();
@@ -34,7 +37,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             var familyDao = ListDao(_families);
             Mock.Get(familyDao).Setup(s => s.LoadAllAsync()).ReturnsAsync(() => _families);
-            _familyRankingService = new FamilyRankingService(familyDao, ListDao(_memberships), ListDao(_characters));
+            _familyRankingService = new FamilyRankingService(familyDao, ListDao(_memberships), ListDao(_characters), _clock);
         }
 
         private static IDao<T, long> ListDao<T>(List<T> rows) where T : class
@@ -53,7 +56,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .And(AFamily_AtLevel_With_Experience, "Beta", (byte)5, 10)
                 .And(AFamily_AtLevel_With_Experience, "Gamma", (byte)3, 100)
                 .And(AFamily_AtLevel_With_Experience, "Delta", (byte)3, 50)
-                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.CurrentExperience)
+                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.DailyExperience)
                 .Then(TheRankingShouldBe_, new[] { "1|Beta|5|10", "2|Alpha|3|100", "2|Gamma|3|100", "4|Delta|3|50" })
                 .ExecuteAsync();
         }
@@ -83,41 +86,62 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
-        public async Task AMonthlyTabIsEmpty()
+        public async Task TheMonthlyTabsListWhatWasEarnedThisMonth()
         {
-            await new Spec("Nothing records monthly experience, so that tab comes back empty rather than wrong")
-                .Given(AFamily_AtLevel_With_Experience, "Alpha", (byte)3, 100)
+            await new Spec("The monthly rankings hold the families that earned something this month, by how much")
+                .Given(TheFamily_Of_Earned_ExperienceAnd_PvpPointsUntil_, "Alpha", FactionType.Angel, 100, 3, ServerTime.At(2026, 12, 2, 12, 0))
+                .And(TheFamily_Of_Earned_ExperienceAnd_PvpPointsUntil_, "Beta", FactionType.Demon, 300, 5, ServerTime.At(2026, 12, 3, 12, 0))
+                .And(TheFamily_Of_Earned_ExperienceAnd_PvpPointsUntil_, "Gamma", FactionType.Angel, 0, 0, ServerTime.At(2026, 12, 3, 12, 0))
+                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.Experience)
+                .Then(TheRankingShouldBe_, new[] { "1|Beta|1|300", "2|Alpha|1|100" })
+                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.CurrentAngels)
+                .Then(TheRankingShouldBe_, new[] { "1|Alpha|1|3" })
+                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.CurrentDemons)
+                .Then(TheRankingShouldBe_, new[] { "1|Beta|1|5" })
                 .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.LastMonthExperience)
                 .Then(TheRankingShouldBe_, Array.Empty<string>())
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task TheDailyExperienceTabListsTheSameOrderAsTheCurrentOne()
+        public async Task FromFiveOnTheFirstTheMonthMovesToTheMonthlyRankingsTab()
         {
-            await new Spec("The More tab's FXP ranking orders families like the Current tab")
-                .Given(AFamily_AtLevel_With_Experience, "Alpha", (byte)3, 100)
-                .And(AFamily_AtLevel_With_Experience, "Beta", (byte)5, 10)
-                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.DailyExperience)
-                .Then(TheRankingShouldBe_, new[] { "1|Beta|5|10", "2|Alpha|3|100" })
+            await new Spec("What a family earned until 5 AM on the first shows as last month's result, older months are gone")
+                .Given(TheFamily_Of_Earned_ExperienceAnd_PvpPointsUntil_, "Alpha", FactionType.Angel, 100, 3, ServerTime.At(2026, 12, 1, 4, 59))
+                .And(TheFamily_Of_Earned_ExperienceAnd_PvpPointsUntil_, "Beta", FactionType.Demon, 300, 5, ServerTime.At(2026, 11, 1, 5, 0))
+                .And(TheFamily_Of_Earned_ExperienceAnd_PvpPointsUntil_, "Gamma", FactionType.Angel, 900, 9, ServerTime.At(2026, 11, 1, 4, 59))
+                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.LastMonthExperience)
+                .Then(TheRankingShouldBe_, new[] { "1|Beta|1|300", "2|Alpha|1|100" })
+                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.LastMonthAngels)
+                .Then(TheRankingShouldBe_, new[] { "1|Alpha|1|3" })
+                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.LastMonthDemons)
+                .Then(TheRankingShouldBe_, new[] { "1|Beta|1|5" })
+                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.Experience)
+                .Then(TheRankingShouldBe_, Array.Empty<string>())
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        [DataRow(FamilyRankingType.CurrentAngels)]
-        [DataRow(FamilyRankingType.CurrentDemons)]
-        [DataRow(FamilyRankingType.LastMonthExperience)]
-        [DataRow(FamilyRankingType.LastMonthAngels)]
-        [DataRow(FamilyRankingType.LastMonthDemons)]
-        [DataRow(FamilyRankingType.SpireCatacombs)]
-        public async Task AnUntrackedTabIsEmpty(FamilyRankingType tab)
+        public async Task TheCatacombsTabIsEmpty()
         {
-            await new Spec("Nothing records PvP points, last month's results or the catacombs, so those tabs come back empty")
+            await new Spec("Nothing records the catacombs, so that tab comes back empty")
                 .Given(AFamily_AtLevel_With_Experience, "Alpha", (byte)3, 100)
-                .WhenAsync(AskingForTheRanking_Async, tab)
+                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.SpireCatacombs)
                 .Then(TheRankingShouldBe_, Array.Empty<string>())
                 .ExecuteAsync();
         }
+
+        private void TheFamily_Of_Earned_ExperienceAnd_PvpPointsUntil_(string name, FactionType faction, int experience,
+            int pvpPoints, Instant month) => _families.Add(new FamilyDto
+        {
+            FamilyId = _families.Count + 1,
+            Name = name,
+            FamilyLevel = 1,
+            FamilyFaction = faction,
+            MonthlyExperience = experience,
+            MonthlyPvpPoints = pvpPoints,
+            RankingMonthAt = month,
+        });
 
         private void AFamily_AtLevel_With_Experience(string name, byte level, int experience) => _families.Add(new FamilyDto
         {

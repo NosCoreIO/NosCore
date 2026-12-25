@@ -6793,14 +6793,16 @@ day or after a restart of the world server.
 
 - [ ] Stay in the game over 5 AM: within a minute the three tabs show the new lists without a relog
 
-- [ ] Popularity List: characters by compliments, highest first, as rank, level, name and
+- [ ] Popularity List: characters by the compliments of this month, highest first, as rank, level, name and
       count; a hero level shows as `Lv80(+7)`
-- [ ] Rep. Rankings: the same by reputation
+- [ ] Rep. Rankings: the same by the reputation gained this month; reputation lost or spent is not taken off
 - [ ] CP Rankings: the same by Act 4 points
+- [ ] At 5 AM on the 1st, compliments go back to 0 (record box, and "Popularity rankings have been reset." for a
+      player who had some) and both lists start again; the reputation itself stays
 - [ ] A character with 0 in a list's value is not in that list
 - [ ] Characters of a game master account are in none of them, however high their values
 - [ ] Above 5 000 000 reputation, the icon next to the name and in the reputation window follows
-      the character's place by reputation: 4th to 20th, 21st to 50th and 51st to 100th each draw
+      the character's place in Rep. Rankings: 4th to 20th, 21st to 50th and 51st to 100th each draw
       their ranked icon (icons 30, 29 and 28); 3rd, 2nd and 1st draw Ancient, Mysterious and
       Legendary Hero (icons 31, 32 and 33, named in the Character Info tooltip); past 100th keeps
       the highest Elite icon, and a ranked character under 5 000 000 keeps its band's icon
@@ -6941,11 +6943,15 @@ families in the database with different levels.
       refreshes on its own and the join is at the top, also on the other member's open window
 - [ ] As a plain member, the history tab shows nothing while "members can read the history"
       is unticked, and the entries once the head ticks it; a keeper follows the keeper box
-- [ ] The family ranking's experience tab lists families by level, then experience, with
-      rank, name, level and experience; families with the same level and experience share a
-      rank
-- [ ] The reputation tab lists families by the summed reputation of their members
-- [ ] Both monthly tabs are empty
+- [ ] In the family ranking window, More / FXP Rankings lists families by level, then experience, with
+      rank, name, level and experience; families with the same level and experience share a rank
+- [ ] More / Reputation Rankings lists families by the summed reputation of their members
+- [ ] Current Rankings / Cur. FXP Rankings lists the family experience earned since 5 AM on the 1st, and goes up
+      after a family mission; a family that earned nothing is not listed
+- [ ] Current Rankings / Angels and Demons list the families of that side with one point for each enemy
+      player defeated in Glacernon this month
+- [ ] After 5 AM on the 1st, the Monthly Rankings tab shows those three lists as they ended and the Current ones are empty
+- [ ] Spire Catacombs is empty
 - [ ] The daily message button in the family window opens the input box for a member; a
       character without a family gets nothing
 

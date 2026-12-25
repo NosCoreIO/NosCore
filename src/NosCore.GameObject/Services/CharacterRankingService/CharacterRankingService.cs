@@ -75,11 +75,12 @@ public class CharacterRankingService(IDao<CharacterDto, long> characterDao, IDao
         var serverId = worldConfiguration.Value.ServerId;
         var characters = await characterDao.Where(c => c.ServerId == serverId && c.State == CharacterState.Active
                 && !unranked.Contains(c.AccountId)).ToListAsync();
+        var earnedThisMonth = characters.Where(c => c.CountsThisMonth(now)).ToList();
         var rankings = new CharacterRankings(
-            Top(characters, c => c.Compliment, PopularityPlaces),
-            Top(characters, c => c.Reput, ReputationPlaces),
+            Top(earnedThisMonth, c => c.Compliment, PopularityPlaces),
+            Top(earnedThisMonth, c => c.MonthlyReputation, ReputationPlaces),
             Top(characters.Where(c => c.IsCurrent(now)), c => c.Act4Points, CombatPointsPlaces));
-        var places = Top(characters, c => c.Reput, int.MaxValue)
+        var places = Top(earnedThisMonth, c => c.MonthlyReputation, int.MaxValue)
             .Select((c, index) => (c.CharacterId, Place: index + 1))
             .ToDictionary(c => c.CharacterId, c => c.Place);
         return new Built(rankings, places, now);

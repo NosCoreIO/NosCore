@@ -4,8 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 using Microsoft.EntityFrameworkCore;
+using NodaTime;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
+using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.Packets.Enumerations;
 using System;
 using System.Collections.Generic;
@@ -16,21 +18,41 @@ namespace NosCore.GameObject.Services.FamilyService
 {
     public class FamilyRankingService(IDao<FamilyDto, long> familyDao,
         IDao<FamilyCharacterDto, long> familyCharacterDao,
-        IDao<CharacterDto, long> characterDao) : IFamilyRankingService
+        IDao<CharacterDto, long> characterDao, IClock clock) : IFamilyRankingService
     {
         private const int Shown = 100;
 
         public async Task<IReadOnlyList<FamilyRankingEntry>> GetRankingAsync(FamilyRankingType type)
         {
             var families = await familyDao.LoadAllAsync();
+            var now = clock.GetCurrentInstant();
+            foreach (var family in families)
+            {
+                family.StartRankingMonthIfDue(now);
+            }
+
             return type switch
             {
-                FamilyRankingType.CurrentExperience or FamilyRankingType.DailyExperience =>
+                FamilyRankingType.DailyExperience =>
                     Rank(families, s => (s.FamilyLevel, s.FamilyExperience), s => s.FamilyExperience),
                 FamilyRankingType.DailyReputation => await RankByReputationAsync(families),
+                // The client lists the running month under "Cur. FXP Rankings" and the total under the More tab.
+                FamilyRankingType.Experience or FamilyRankingType.MonthlyExperience =>
+                    RankEarned(families, s => s.MonthlyExperience),
+                FamilyRankingType.LastMonthExperience => RankEarned(families, s => s.LastMonthExperience),
+                FamilyRankingType.CurrentAngels => RankEarned(Of(families, FactionType.Angel), s => s.MonthlyPvpPoints),
+                FamilyRankingType.CurrentDemons => RankEarned(Of(families, FactionType.Demon), s => s.MonthlyPvpPoints),
+                FamilyRankingType.LastMonthAngels => RankEarned(Of(families, FactionType.Angel), s => s.LastMonthPvpPoints),
+                FamilyRankingType.LastMonthDemons => RankEarned(Of(families, FactionType.Demon), s => s.LastMonthPvpPoints),
                 _ => new List<FamilyRankingEntry>()
             };
         }
+
+        private static IEnumerable<FamilyDto> Of(IEnumerable<FamilyDto> families, FactionType faction) =>
+            families.Where(s => s.FamilyFaction == faction);
+
+        private static IReadOnlyList<FamilyRankingEntry> RankEarned(IEnumerable<FamilyDto> families, Func<FamilyDto, long> earned) =>
+            Rank(families.Where(s => earned(s) > 0), s => (earned(s), 0), earned);
 
         private async Task<IReadOnlyList<FamilyRankingEntry>> RankByReputationAsync(IReadOnlyCollection<FamilyDto> families)
         {
