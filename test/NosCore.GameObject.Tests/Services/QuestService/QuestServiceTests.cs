@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapChangeService;
@@ -1963,6 +1964,68 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task ADeadPlayerIsNotTakenToTheirMiniland()
+        {
+            await new Spec("Reporting the Miniland run while dead moves nobody")
+                .Given(ThePlayerHasAMiniland)
+                .And(CharacterIsOnRun_LeadingTo___, (short)12, (short)20001, (short)5, (short)8)
+                .And(ThePlayerIsDead)
+                .WhenAsync(TheClientReportsRun_, (short)12)
+                .Then(ThePlayerShouldNotBeTakenAnywhere)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(MapInstanceType.RaidInstance)]
+        [DataRow(MapInstanceType.TimeSpaceInstance)]
+        public async Task ARunStepDoesNotLeadOutOfAnInstance(MapInstanceType instance)
+        {
+            await new Spec("Reporting the Miniland run inside an instance moves nobody")
+                .Given(ThePlayerHasAMiniland)
+                .And(CharacterIsOnRun_LeadingTo___, (short)12, (short)20001, (short)5, (short)8)
+                .And(ThePlayerIsInA_, instance)
+                .WhenAsync(TheClientReportsRun_, (short)12)
+                .Then(ThePlayerShouldNotBeTakenAnywhere)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARunStepAsksNothingInsideAnInstance()
+        {
+            await new Spec("Reporting a run that asks to teleport opens no question inside an instance")
+                .Given(CharacterIsOnRun_LeadingTo___, (short)200, (short)1, (short)81, (short)33)
+                .And(ThePlayerIsInA_, MapInstanceType.RaidInstance)
+                .WhenAsync(TheClientReportsRun_, (short)200)
+                .Then(NoPacketShouldBeSent)
+                .And(NoTeleportShouldBeOffered)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWithAnOpenShopIsNotTakenToTheirMiniland()
+        {
+            await new Spec("Reporting the Miniland run with a private shop open moves nobody")
+                .Given(ThePlayerHasAMiniland)
+                .And(CharacterIsOnRun_LeadingTo___, (short)12, (short)20001, (short)5, (short)8)
+                .And(ThePlayerKeepsAShop)
+                .WhenAsync(TheClientReportsRun_, (short)12)
+                .Then(ThePlayerShouldNotBeTakenAnywhere)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheMinilandRunMovesThePlayerOnce()
+        {
+            await new Spec("Reporting the Miniland run again and again takes the player there once")
+                .Given(ThePlayerHasAMiniland)
+                .And(CharacterIsOnRun_LeadingTo___, (short)12, (short)20001, (short)5, (short)8)
+                .WhenAsync(TheClientReportsRun_, (short)12)
+                .AndAsync(TheClientReportsRun_, (short)12)
+                .Then(ThePlayerShouldBeTakenToTheirMinilandAt__, 5, 8)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AReportOfAnotherRunAsksNothing()
         {
             await new Spec("A run report that is not the current step's run opens no question")
@@ -2116,6 +2179,15 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private void ThePlayerShouldBeTakenToTheirMinilandAt__(int x, int y) =>
             MapChange.Verify(m => m.ChangeMapInstanceAsync(Session, MinilandInstanceId, x, y), Times.Once);
+
+        private void ThePlayerShouldNotBeTakenAnywhere() =>
+            MapChange.Verify(m => m.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()), Times.Never);
+
+        private void ThePlayerKeepsAShop() => Session.Character.Occupation = OccupationState.KeepingShop;
+
+        private void ThePlayerIsDead() => Session.Character.IsAlive = false;
+
+        private void ThePlayerIsInA_(MapInstanceType instance) => Session.Character.MapInstance.MapInstanceType = instance;
 
         private void TheRunStepShouldBeTheOfferedTeleport() =>
             Assert.AreSame(Session.Character.Script, Session.Character.OfferedScriptTeleport);

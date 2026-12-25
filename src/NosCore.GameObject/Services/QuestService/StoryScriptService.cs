@@ -109,14 +109,15 @@ namespace NosCore.GameObject.Services.QuestService
             }
 
             await scriptRunRewardService.GiveAsync(character, current);
-            if (current is not { TeleportMapId: { } mapId, TeleportX: { } x, TeleportY: { } y } step)
+            if (current is not { TeleportMapId: { } mapId, TeleportX: { } x, TeleportY: { } y } step
+                || !character.CanTakeStoryTeleport(step, minilandRegistry))
             {
                 return;
             }
 
             if (mapSpots.Find(MapSpotType.MinilandArrival)?.MapId == mapId)
             {
-                await EnterMinilandAsync(character.CharacterId, x, y);
+                await EnterMinilandAsync(character, step, x, y);
                 return;
             }
 
@@ -129,11 +130,12 @@ namespace NosCore.GameObject.Services.QuestService
             });
         }
 
-        private async Task EnterMinilandAsync(long characterId, short x, short y)
+        private async Task EnterMinilandAsync(PlayerComponentBundle character, ScriptDto step, short x, short y)
         {
-            if (sessionRegistry.GetSessionByCharacterId(characterId) is { } session
-                && minilandRegistry.GetByCharacterId(characterId) is { } miniland)
+            if (sessionRegistry.GetSessionByCharacterId(character.CharacterId) is { } session
+                && minilandRegistry.GetByCharacterId(character.CharacterId) is { } miniland)
             {
+                character.TeleportedScriptRunId = step.Id;
                 await mapChangeService.ChangeMapInstanceAsync(session, miniland.MapInstanceId, x, y);
             }
         }

@@ -40,6 +40,8 @@ public record struct PlayerStateComponent(
     ImmutableHashSet<short>? CompletedTimeSpaces = null,
     // The run step whose teleport question is open, until the player answers it.
     ScriptDto? OfferedScriptTeleport = null,
+    // The run step that already moved the player since login, so a repeated report of it moves nobody.
+    Guid? TeleportedScriptRunId = null,
     // The run step whose rewards were handed over, so a repeated report of it gives nothing more.
     Guid? RewardedScriptRunId = null,
     // A raid won since login: the next seal used offers to invite that team again.
