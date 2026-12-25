@@ -363,6 +363,7 @@ public sealed class BattleStatsProvider(
             ChanceDamage = totals.ChanceDamage ?? stats.ChanceDamage,
             AttackPowerChance = totals.AttackPowerChance ?? stats.AttackPowerChance,
             ChanceDamageTaken = totals.ChanceDamageTaken ?? stats.ChanceDamageTaken,
+            ElementalDamageTaken = totals.ElementalDamageTaken ?? stats.ElementalDamageTaken,
             LowUpgradeAttack = totals.LowUpgradeAttack ?? stats.LowUpgradeAttack,
             RaceAttack = totals.RaceAttack ?? stats.RaceAttack,
             RaceCritical = totals.RaceCritical ?? stats.RaceCritical,

@@ -45,6 +45,29 @@ public sealed class ElementShare(IElementService elements) : IDamageStep
     }
 }
 
+[Description("Changes the elemental share by the target's percentages of elemental damage taken whose chance rolls, in one sum.")]
+public sealed class ElementTakenPercent(IRandomProvider random) : IDamageStep
+{
+    public void Apply(DamageRoll roll)
+    {
+        if (roll.ElementalDamage == 0 || roll.Defender.ElementalDamageTaken is not { } effects)
+        {
+            return;
+        }
+
+        var percent = 0;
+        foreach (var effect in effects)
+        {
+            if ((effect.Element == null || effect.Element == roll.Element) && random.NextDouble() * 100 < effect.Chance)
+            {
+                percent += effect.Percent;
+            }
+        }
+
+        roll.ElementalDamage = (int)Math.Clamp((long)roll.ElementalDamage * Math.Max(0, 100 + percent) / 100, 0, int.MaxValue);
+    }
+}
+
 [Description("Adds the critical bonus. The elemental share is not part of it.")]
 public sealed class CriticalBonus : IDamageStep
 {

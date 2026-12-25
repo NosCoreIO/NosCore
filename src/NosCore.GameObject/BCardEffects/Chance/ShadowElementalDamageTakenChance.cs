@@ -9,10 +9,10 @@ using NosCore.GameObject.Services.BattleService.Model;
 
 namespace NosCore.GameObject.BCardEffects.Chance;
 
-[HandlesBCard(BCardEffect.WaterDamageIncreasedChance)]
-[HandlesBCard(BCardEffect.WaterDamageReducedChance, Reduces = true)]
-public sealed class WaterDamageChance : IBCardStatEffect
+[HandlesBCard(BCardEffect.ShadowDamageIncreasedChance)]
+[HandlesBCard(BCardEffect.ShadowDamageReducedChance, Reduces = true)]
+public sealed class ShadowElementalDamageTakenChance : IBCardStatEffect
 {
     public static void Apply(in BCardStatContext context) =>
-        (context.Totals.ChanceDamage ??= []).Add(new ChanceDamage(context.Card.FirstData, context.Second, ChanceDamageScope.ElementalHit, 2));
+        (context.Totals.ElementalDamageTaken ??= []).Add(new ElementalDamageTaken(context.Card.FirstData, context.Second, 4));
 }

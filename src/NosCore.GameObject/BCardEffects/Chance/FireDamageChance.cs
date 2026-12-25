@@ -11,8 +11,6 @@ namespace NosCore.GameObject.BCardEffects.Chance;
 
 [HandlesBCard(BCardEffect.FireAttackDamageIncreasedChance)]
 [HandlesBCard(BCardEffect.FireAttackDamageReducedChance, Reduces = true)]
-[HandlesBCard(BCardEffect.FireDamageIncreasedChance)]
-[HandlesBCard(BCardEffect.FireDamageReducedChance, Reduces = true)]
 public sealed class FireDamageChance : IBCardStatEffect
 {
     public static void Apply(in BCardStatContext context) =>
