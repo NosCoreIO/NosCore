@@ -2427,7 +2427,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.TickAsync();
 
             Assert.IsTrue(guard.IsEscort);
-            Assert.IsFalse(guard.IsProtected);
+            Assert.IsTrue(guard.IsProtected);
             Assert.AreEqual(player.Character.CharacterId, guard.LeaderId);
         }
 
@@ -3843,9 +3843,14 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
-        public async Task ALedEscortFollowsItsLeaderIntoTheNextRoomAsync()
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task ALedEscortFollowsItsLeaderIntoTheNextRoomAsync(bool isProtected)
         {
-            var run = Run(new Script { Enter = r => r.SummonNpcs(1, new NpcSpawn(Grunt, new Spot(2, 2), IsEscort: true)) });
+            var run = Run(new Script
+            {
+                Enter = r => r.SummonNpcs(1, new NpcSpawn(Grunt, new Spot(2, 2), IsEscort: true, IsProtected: isProtected))
+            });
             var session = await PlayerInFirstRoomAsync();
             await run.EnteredAsync(session, _first.MapInstanceId);
             var escort = _first.EnumerateNpcs().Single();
@@ -3861,8 +3866,13 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var moved = _second.EnumerateNpcs().Single();
             Assert.AreEqual(session.Character.CharacterId, moved.LeaderId);
             Assert.IsTrue(moved.IsEscort);
+            Assert.AreEqual(isProtected, moved.IsProtected);
             Assert.AreEqual(4, moved.Hp);
             Assert.AreEqual((short)1, moved.PositionX);
+
+            await run.NpcFellAsync(_second.MapInstanceId, moved.VisualId, moved.VNum);
+
+            Assert.AreEqual(1, run.NpcsLost);
         }
 
         [TestMethod]

@@ -807,11 +807,45 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-12", (short)337, (short)10, (short)14)]
         [DataRow("timespace-14", (short)332, (short)15, (short)15)]
         [DataRow("timespace-15", (short)337, (short)3, (short)9)]
+        [DataRow("timespace-36", (short)329, (short)14, (short)20)]
+        [DataRow("timespace-46", (short)329, (short)12, (short)20)]
+        [DataRow("timespace-76", (short)314, (short)26, (short)32)]
         public async Task TheNpcToKeepAliveFollowsThePlayer(string name, short vNum, short x, short y)
         {
             await LoadAsync(name);
 
-            Assert.IsTrue(_run.SummonedNpcs.Single(n => n.VNum == vNum && n.At == new Spot(x, y)).IsEscort);
+            var npc = _run.SummonedNpcs.Single(n => n.VNum == vNum && n.At == new Spot(x, y));
+            Assert.IsTrue(npc.IsEscort);
+            Assert.IsTrue(npc.IsProtected);
+        }
+
+        [TestMethod]
+        [DataRow("timespace-20", (short)320, 5)]
+        [DataRow("timespace-26", (short)311, 3)]
+        [DataRow("timespace-29", (short)310, 1)]
+        [DataRow("timespace-29", (short)311, 2)]
+        [DataRow("timespace-76", (short)329, 1)]
+        public async Task HelpersFollowThePlayerButTheirFallLosesNothing(string name, short vNum, int followers)
+        {
+            await LoadAsync(name);
+
+            var helpers = _run.SummonedNpcs.Where(n => n.VNum == vNum && n.IsEscort).ToList();
+            Assert.AreEqual(followers, helpers.Count);
+            Assert.IsFalse(helpers.Any(n => n.IsProtected));
+        }
+
+        [TestMethod]
+        public async Task TheRescuersFollowThePlayerOutOfThePrisonOnceTheTalkIsClosed()
+        {
+            await LoadAsync("timespace-23");
+            var guardRoom = Room(5204, 6, 3);
+            var before = _run.Calls.Count;
+
+            _script.OnDialogClosed(_run, guardRoom, 6204);
+
+            CollectionAssert.IsSubsetOf(new[] { $"escort({guardRoom},310)", $"escort({guardRoom},312)", $"escort({guardRoom},337)" },
+                CallsSince(before));
+            Assert.AreEqual(337, _run.SummonedNpcs.Single(n => n.IsProtected).VNum);
         }
 
         [TestMethod]

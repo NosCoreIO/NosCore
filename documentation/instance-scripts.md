@@ -154,8 +154,8 @@ It also walks about and gives chase, even a kind that stands still in the open w
 Walkers in a time-space, monsters included, drift anywhere rather than around the cell they appeared on.
 
 A monster needs one of `At`, `Anywhere` or `Around`. `Npc(vnum).At(x, y)` places an NPC. `.Escort()` makes it
-follow the first player who reaches it, and the run fails if it falls; that failure takes the place of its
-`OnDeath`. `Ally()` sets it on the monsters around it, whatever its kind would do, and `OnDeath(step)` runs in
+follow the first player who reaches it. `.Protected()` fails the run if it falls, wherever it is; that failure
+takes the place of its `OnDeath`. `Ally()` sets it on the monsters around it, whatever its kind would do, and `OnDeath(step)` runs in
 its room when it falls. `Item(vnum).At(x, y)` lays an item on the floor for anyone to pick up,
 `Item(vnum).Anywhere()` on a walkable cell picked anew for each run.
 

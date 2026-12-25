@@ -153,7 +153,7 @@ public class TimeSpace22 : TimeSpaceScript
             .OnDialogClosed(6116, r => r.Say(Game18NConstString.NewGoal));
 
         var (companionToFirstAmbush, _) = companion.Connect(new(23, 12), firstAmbush, new(1, 12));
-        companion.Spawn(Npc(318).At(10, 15).Escort());
+        companion.Spawn(Npc(318).At(10, 15).Protected().Escort());
         companion.OnEnter(r => r.Dialog(6117))
             .OnDialogClosed(6117, r => r
                 .Spawn(

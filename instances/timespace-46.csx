@@ -58,7 +58,7 @@ public class TimeSpace46 : TimeSpaceScript
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (squareOut, northPathBack) = square.Connect(new(29, 14), northPath, new(1, 14));
-        square.Spawn(Npc(329).At(12, 20));
+        square.Spawn(Npc(329).At(12, 20).Protected().Escort());
         square.OnEnter(r => r.Dialog(6234))
             .OnDialogClosed(6234, r => r
                 .Spawn(

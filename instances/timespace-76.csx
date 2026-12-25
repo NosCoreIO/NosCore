@@ -213,8 +213,8 @@ public class TimeSpace76 : TimeSpaceScript
         // the rest comes as monsters or Koarens fall, and the 445's fall wins the run.
         lastRoom.Spawn(
             Npc(121).At(29, 31).Ally(),
-            Npc(314).At(26, 32).Ally().Protected(),
-            Npc(329).At(23, 32).Ally(),
+            Npc(314).At(26, 32).Ally().Protected().Escort(),
+            Npc(329).At(23, 32).Ally().Escort(),
             Npc(121).At(19, 31).Ally());
         lastRoom.OnEnter(r => r.Dialog(7159))
             .OnDialogClosed(7159, r => r

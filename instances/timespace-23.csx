@@ -151,7 +151,7 @@ public class TimeSpace23 : TimeSpaceScript
         retreat.OnEnter(r => r.Dialog(6203));
 
         var (firstGuardToSecond, secondGuardToFirst) = firstGuard.Connect(new(23, 12), secondGuard, new(1, 12));
-        firstGuard.Spawn(Npc(310).At(5, 14), Npc(310).At(4, 10), Npc(337).At(3, 14), Npc(312).At(3, 9));
+        firstGuard.Spawn(Npc(310).At(5, 14), Npc(310).At(4, 10), Npc(337).At(3, 14).Protected(), Npc(312).At(3, 9));
         firstGuard.OnEnter(r => r.Dialog(6204).Say(LanguageKey.TIMESPACE_ESCAPE_WITH_THE_CAPTAIN))
             .OnDialogClosed(6204, r => r
                 .Spawn(
@@ -163,7 +163,10 @@ public class TimeSpace23 : TimeSpaceScript
                     Monster(115).At(9, 10),
                     Monster(121).At(8, 8),
                     Monster(115).At(6, 9))
-                .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
+                .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
+                .Escort(310)
+                .Escort(312)
+                .Escort(337))
             .OnCleared(r => r
                 .Unlock(firstGuardToSecond, firstGuardToRetreat)
                 .Say(Game18NConstString.QuickMissionComplete));

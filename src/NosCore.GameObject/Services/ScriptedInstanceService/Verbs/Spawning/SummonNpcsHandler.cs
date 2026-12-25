@@ -43,14 +43,10 @@ public sealed class SummonNpcsHandler(IMonsterLevelService monsterLevels) : IScr
                 npc.IsHostile |= spawn.IsAlly;
                 npc.DeathStep = spawn.OnDeath;
                 npc.IsProtected = spawn.IsProtected;
+                run.AddLivingNpc(mapInstance, npc.VisualId);
                 if (spawn.IsEscort)
                 {
-                    npc.IsEscort = true;
-                    run.AddEscort(mapInstance, (int)npc.VisualId);
-                }
-                else
-                {
-                    run.AddLivingNpc(mapInstance, npc.VisualId);
+                    run.MakeEscort(mapInstance, npc);
                 }
 
                 return spawn.Says is { } line

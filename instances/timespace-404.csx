@@ -94,7 +94,7 @@ public class TimeSpace404 : TimeSpaceScript
 
         // Whitney waits where the way down is blocked, then follows the party to the end.
         var (blockedPathWest, _) = blockedPath.Connect(new(1, 12), raccoonPassage, new(23, 11), backLocked: false);
-        blockedPath.Spawn(Npc(503).At(10, 14).Escort());
+        blockedPath.Spawn(Npc(503).At(10, 14).Protected().Escort());
         blockedPath.OnEnter(r => r.Unlock(blockedPathWest).Dialog(7322));
 
         var (_, leverHallEast) = raccoonPassage.Connect(new(1, 11), leverHall, new(23, 12), locked: false, backLocked: true);

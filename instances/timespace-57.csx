@@ -303,7 +303,7 @@ public class TimeSpace57 : TimeSpaceScript
                 .Say(LanguageKey.TIMESPACE_EVERY_MONSTER_ELIMINATED));
 
         room27.Spawn(Npc(307).At(18, 14), Npc(249).At(16, 15), Npc(247).At(16, 11), Npc(249).At(15, 17), Npc(247).At(13, 10))
-            .Spawn(Npc(335).At(13, 14).Escort())
+            .Spawn(Npc(335).At(13, 14).Protected().Escort())
             .OnEnter(r => r.Dialog(6290));
 
         Rocks(room29, Monster(207).At(5, 12), Monster(207).At(14, 17), Monster(207).At(5, 5), Monster(207).At(16, 19));

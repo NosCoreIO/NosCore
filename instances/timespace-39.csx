@@ -187,7 +187,7 @@ public class TimeSpace39 : TimeSpaceScript
 
         room1.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        room2.Spawn(Npc(319).At(7, 11).Escort())
+        room2.Spawn(Npc(319).At(7, 11).Protected().Escort())
             .OnEnter(r => r.Dialog(6214));
 
         room3.OnEnter(r => r.Dialog(6215));

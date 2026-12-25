@@ -53,7 +53,7 @@ public class TimeSpace72 : TimeSpaceScript
 
         // The troupe joins the party here and must be kept alive to the end.
         var (troupeNorth, firstBattleSouth) = troupe.Connect(new(22, 4), firstBattle, new(22, 37));
-        troupe.Spawn(Npc(460).At(27, 21).Escort());
+        troupe.Spawn(Npc(460).At(27, 21).Protected().Escort());
         troupe.OnEnter(r => r.Dialog(7135))
             .OnDialogClosed(7135, r => r
                 .Spawn(

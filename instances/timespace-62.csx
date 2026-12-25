@@ -120,7 +120,7 @@ public class TimeSpace62 : TimeSpaceScript
             .Spawn(Monster(243).Anywhere(), Monster(243).Anywhere(), Monster(246).Anywhere())
             .Say(Game18NConstString.EnemiesReinforcements);
 
-        room2.Spawn(Npc(315).At(3, 10).Escort(), Npc(335).At(3, 7).Escort())
+        room2.Spawn(Npc(315).At(3, 10).Protected().Escort(), Npc(335).At(3, 7).Protected().Escort())
             .OnEnter(r => r
                 .Dialog(6305)
                 .Say(Game18NConstString.NewGoal));
