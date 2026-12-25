@@ -22,9 +22,10 @@ namespace NosCore.GameObject.Services.BroadcastService
             return sessionRegistry.GetSessionByCharacterId(characterId)?.TryGetCharacter(out character) == true;
         }
 
-        // Whoever is connected among them, in the same order.
+        // Whoever is in the game among them, in the same order. A session is not while it is still loading in, and
+        // moving its player then would cross its own entry.
         public static IEnumerable<ClientSession> GetSessionsOf(this ISessionRegistry sessionRegistry, IEnumerable<long> characterIds) =>
-            characterIds.Select(sessionRegistry.GetSessionByCharacterId).OfType<ClientSession>();
+            characterIds.Select(sessionRegistry.GetSessionByCharacterId).OfType<ClientSession>().Where(s => s.IsInGame);
 
         // Runs the step for every session that has a character in the world, holding that session's packet lock.
         public static async Task ForEachPlayerAsync(this ISessionRegistry sessionRegistry, Func<ClientSession, Task> step)

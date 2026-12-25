@@ -84,7 +84,7 @@ namespace NosCore.PacketHandlers.Tests.Game
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
-            Session = await World.CreateSessionAsync();
+            Session = await World.CreateSessionAsync(isLoadingIn: true);
 
             MapChangeService = World.Freeze<Mock<IMapChangeService>>();
             ChannelService = World.Freeze<Mock<IChannelService>>();
