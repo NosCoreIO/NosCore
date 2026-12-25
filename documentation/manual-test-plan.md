@@ -1719,6 +1719,9 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
       (effect 194) and no damage number, the third loses nothing. When its blow misses, nobody loses
       anything. Either way the Small Wiggler collapses and is gone
 - [ ] The same with an Angry Wiggler (228), whose Small Wiggler (231) deals 1200
+- [ ] As a Magician with Fire Bolt (262) and its upgrade Flame Explosion (374) learned, cast Fire Bolt on a
+      strong monster: about 6 times in 10 it flashes (effect 194) and loses your level times 4 HP more than
+      the damage number says. A monster beside it loses nothing. Without the upgrade it never happens
 - [ ] Drink a Mighty Shield (1071): "You are under the effect of Invincibility Shield." shows. For the next 30
       seconds neither the Small Wiggler's explosion nor the cry of a Mandra (19) you kill takes any HP
 - [ ] A monster standing next to the Small Wiggler takes nothing from the explosion

@@ -13,11 +13,12 @@ using NosCore.GameObject.Services.BattleService.Model;
 namespace NosCore.GameObject.Services.BattleService;
 
 // Type 29 subtype 21: an explosion takes its damage straight off the HP of every enemy within its radius. The
-// clients see the HP go down and a flash on each victim, never a blow.
+// clients see the HP go down and a flash on each victim, never a blow. Subtype 11 has a chance instead of a
+// radius, so it catches the target alone.
 public interface IExplosionService
 {
     // The explosion the attacker or its skill sets off once the blow lands, with those standing in its radius now.
-    Explosion? Prepare(IAliveEntity attacker, SkillInfo skill);
+    Explosion? Prepare(IAliveEntity attacker, IAliveEntity target, SkillInfo skill);
 
     Task ExplodeAsync(Explosion explosion);
 

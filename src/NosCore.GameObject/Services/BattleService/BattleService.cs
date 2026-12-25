@@ -634,7 +634,7 @@ namespace NosCore.GameObject.Services.BattleService
                 Cancellation: CancellationToken.None);
 
             // Before the blow, which can push someone out of the radius.
-            var explosion = isPrimary ? explosions.Prepare(origin, skill) : null;
+            var explosion = isPrimary ? explosions.Prepare(origin, target, skill) : null;
             var outcome = await hitQueue.EnqueueAsync(request);
             if (outcome.Status == HitStatus.Cancelled)
             {
