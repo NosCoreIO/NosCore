@@ -11,6 +11,7 @@ using Moq;
 using NodaTime;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
@@ -77,6 +78,29 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ALedNpcsOwnBlowDoesNotHoldUpItsLeadersOrder()
+        {
+            await new Spec("An NPC that just struck by itself obeys the next order, then leaves its own blows until the order's pause is over")
+                .Given(ALedNpcWhoseAttackIsASkill)
+                .And(AMonsterAt_, (short)8, (short)5)
+                .And(TheNpcJustStruckByItself)
+                .WhenAsync(TheNpcAttacks)
+                .Then(TheAttackShouldBe_, true)
+                .And(TheNpcStrikesByItselfAgainAfter_Seconds, 2)
+                .WhenAsync(TheNpcAttacks)
+                .Then(TheAttackShouldBe_, false)
+                .ExecuteAsync();
+        }
+
+        private SkillCooldownComponent Cooldowns => _map.EcsWorld.TryGetComponent<SkillCooldownComponent>(_npc.Entity).NotNull();
+
+        private void TheNpcJustStruckByItself() =>
+            Cooldowns.NextUsableAt[0] = World.Clock.GetCurrentInstant().Plus(Duration.FromSeconds(5));
+
+        private void TheNpcStrikesByItselfAgainAfter_Seconds(int seconds) =>
+            Assert.AreEqual(World.Clock.GetCurrentInstant().Plus(Duration.FromSeconds(seconds)), Cooldowns.NextUsableAt[0]);
+
         private NpcComponentBundle _npc;
 
         private void ALedNpcWhoseAttackIsASkill()
@@ -88,7 +112,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 new() { NpcMonsterSkillId = 2, NpcMonsterVNum = 503, SkillVNum = 532, IsBasicAttack = true },
             });
             World.UseReal<INpcCombatCatalog, NpcCombatCatalog>();
-            _npc = _map.SummonNpc(new NpcMonsterDto { NpcMonsterVNum = 503, MaxHp = 10, BasicRange = 1 }, 5, 5);
+            _npc = _map.SummonNpc(new NpcMonsterDto { NpcMonsterVNum = 503, MaxHp = 10, BasicRange = 1, BasicCooldown = 10 }, 5, 5);
             _npc.LeaderId = _session.Character.CharacterId;
         }
 
