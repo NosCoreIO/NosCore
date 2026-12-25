@@ -70,9 +70,9 @@ public sealed class KillExperienceService(
         var members = inParty ? [.. present, .. MembersInOtherRooms(finisher, kill.Map)] : present;
         var levelSum = members.Sum(m => m.Level);
         var partyBonus = 1d;
-        // The first hitter may have left the map since, but their party still counts as first.
+        // A member who struck first and then left for another map counts as an outsider.
         var landedFirst = kill.FirstHitCharacterId is not { } first || finisher.CharacterId == first
-            || (inParty && finisher.Group.IsMember(first));
+            || members.Any(m => m.CharacterId == first);
         if (landedFirst)
         {
             // Only the members' own blows count, not their pets' or partners'.

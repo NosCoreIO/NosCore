@@ -131,6 +131,7 @@ public sealed class HitQueue(
             }
 
             var blow = await RollAsync(request);
+            RememberFirstStrike(request, blow);
             if ((blow.Damage.HitMode == SuPacketHitMode.Miss && !blow.Blocked) || (blow.Damage.Damage <= 0 && !blow.DebuffOnly))
             {
                 if (blow.Damage.HitMode == SuPacketHitMode.Miss)
@@ -152,6 +153,17 @@ public sealed class HitQueue(
         {
             logger.LogError(ex, logLanguage[LogLanguageKey.HIT_APPLY_FAILED], request.Target.Entity);
             request.Completion.TrySetException(ex);
+        }
+    }
+
+    // A miss counts as the first strike, and so does a skill without damage, but only on the target it was aimed at.
+    private static void RememberFirstStrike(HitRequest request, Blow blow)
+    {
+        var target = request.Target;
+        if ((!blow.DebuffOnly || request.IsPrimaryTarget) && target.FirstHitCharacterId == null
+            && target.MapInstance?.EcsWorld.TryGetComponent<PlayerComponent>(request.Origin.CreditedHandle()) is { } striker)
+        {
+            target.FirstHitCharacterId = striker.CharacterId;
         }
     }
 
@@ -359,12 +371,6 @@ public sealed class HitQueue(
             if (credited > 0)
             {
                 target.HitList[creditedHandle] = target.HitList.GetValueOrDefault(creditedHandle) + credited;
-            }
-
-            if (target.FirstHitCharacterId == null
-                && target.MapInstance?.EcsWorld.TryGetComponent<PlayerComponent>(creditedHandle) is { } firstHitter)
-            {
-                target.FirstHitCharacterId = firstHitter.CharacterId;
             }
         }
 

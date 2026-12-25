@@ -884,6 +884,37 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMissStillCountsAsTheFirstStrike()
+        {
+            var missing = (await World.CreateSessionAsync()).Character;
+            var landing = (await World.CreateSessionAsync()).Character;
+            var target = World.SpawnMonster(1, missing.PositionX, missing.PositionY, maxHp: 1000, map: missing.MapInstance);
+
+            await QueueDealing(0, hitMode: SuPacketHitMode.Miss).EnqueueAsync(Request(missing, target));
+            await QueueDealing(10).EnqueueAsync(Request(landing, target));
+
+            Assert.AreEqual(missing.CharacterId, target.FirstHitCharacterId);
+            Assert.IsFalse(target.HitList.ContainsKey(missing.Entity));
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task ADebuffCountsAsTheFirstStrikeOnlyOnTheTargetItWasAimedAt(bool aimedAt)
+        {
+            var caster = (await World.CreateSessionAsync()).Character;
+            var target = World.SpawnMonster(1, caster.PositionX, caster.PositionY, maxHp: 1000, map: caster.MapInstance);
+
+            await QueueDealing(0).EnqueueAsync(Request(caster, target) with
+            {
+                Skill = MakeSkill() with { Kind = SkillKind.Debuff, BCards = [Card(BCardEffect.BuffChanceCausing, 100, 7)] },
+                IsPrimaryTarget = aimedAt
+            });
+
+            Assert.AreEqual(aimedAt ? caster.CharacterId : null, target.FirstHitCharacterId);
+        }
+
+        [TestMethod]
         public async Task ASkillThatCannotKillLeavesOneHp()
         {
             var target = Fighter(50, maxHp: 1000);
