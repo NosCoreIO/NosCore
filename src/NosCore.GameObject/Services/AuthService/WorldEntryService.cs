@@ -184,7 +184,11 @@ namespace NosCore.GameObject.Services.AuthService
             {
                 sessionMapping.Value.RegionType = account.Language;
             }
-            clientSession.InitializeAccount(await TakeOverAsync(account.AccountId));
+            if (!clientSession.InitializeAccount(await TakeOverAsync(account.AccountId)))
+            {
+                logger.LogWarning(logLanguage[LogLanguageKey.WORLD_ENTRY_REFUSED_STOPPING], accountName);
+                await clientSession.DisconnectAsync();
+            }
         }
 
         // From here on a session left behind on another channel can no longer save, so what is read afterwards,

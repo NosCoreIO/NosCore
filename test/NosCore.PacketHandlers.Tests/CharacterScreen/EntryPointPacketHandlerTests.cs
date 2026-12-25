@@ -171,6 +171,17 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
+        public async Task ConnectionToAStoppingChannelShouldFail()
+        {
+            await new Spec("Connection to a channel that has started to stop should fail")
+                .Given(AccountIsInWaitingState)
+                .And(TheChannelIsStopping)
+                .WhenAsync(ConnectingWithGfMode)
+                .Then(AccountShouldBeNull)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AModeratorEntersAFullChannel()
         {
             await new Spec("A moderator enters a channel holding its account limit")
@@ -446,6 +457,8 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                     .RedeemWorldEntryAsync(It.IsAny<string>(), It.IsAny<int>()))
                 .ReturnsAsync((WorldEntryGrant?)null);
         }
+
+        private void TheChannelIsStopping() => World.SessionRegistry.StopRegistering();
 
         private void TheChannelIsFull()
         {

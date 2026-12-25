@@ -28,6 +28,7 @@ namespace NosCore.GameObject.Services.BroadcastService
         private readonly ConcurrentDictionary<Guid, ConcurrentDictionary<string, SessionInfo>> _sessionsByMapInstanceId = new();
         private readonly HashSet<string> _admitted = new();
         private readonly Lock _mapIndex = new();
+        private bool _isStopping;
 
         // Enumerating the dictionary itself takes no lock; its Values property copies every entry under all of them.
         private IEnumerable<SessionInfo> AllSessions => _sessionsByChannelId.Select(pair => pair.Value);
@@ -48,11 +49,16 @@ namespace NosCore.GameObject.Services.BroadcastService
             }
         }
 
-        public void Register(SessionInfo sessionInfo)
+        public bool Register(SessionInfo sessionInfo)
         {
             lock (_mapIndex)
             {
                 _admitted.Remove(sessionInfo.ChannelId);
+                if (_isStopping)
+                {
+                    return false;
+                }
+
                 if (_sessionsByChannelId.TryAdd(sessionInfo.ChannelId, sessionInfo))
                 {
                     NosCoreMetrics.SessionsOnline.Add(1);
@@ -68,6 +74,17 @@ namespace NosCore.GameObject.Services.BroadcastService
                 }
 
                 Index(sessionInfo);
+                return true;
+            }
+        }
+
+        // Under the same lock as Register: whoever is not in the list returned here was refused.
+        public IReadOnlyCollection<SessionInfo> StopRegistering()
+        {
+            lock (_mapIndex)
+            {
+                _isStopping = true;
+                return AllSessions.ToList();
             }
         }
 
