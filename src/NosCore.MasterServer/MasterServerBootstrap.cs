@@ -155,7 +155,7 @@ namespace NosCore.MasterServer
             });
             containerBuilder.RegisterModule(new PersistenceModule
             {
-                LoadsStaticList = static type => type == typeof(ItemDto) || type == typeof(FamilyQuestDto),
+                LoadsStaticList = static type => type == typeof(ItemDto) || type == typeof(TrainedSpecialistDto) || type == typeof(FamilyQuestDto),
             });
             containerBuilder.Register<IIdService<ChannelInfo>>(_ => new IdService<ChannelInfo>(1)).SingleInstance();
 
