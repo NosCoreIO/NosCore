@@ -95,24 +95,20 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
-        public void APartnerKeepsItsMonstersAttackAndDefence()
+        public void APartnersOwnStatsGrowWithoutTheWorthOfItsGear()
         {
             var monster = new NpcMonsterDto
             {
-                Race = 3, PetInfoVal1 = 8, PetInfoVal2 = 12, PetInfoVal3 = 6, DamageMinimum = 70, DamageMaximum = 90,
-                Concentrate = 60, CloseDefence = 40, DistanceDefence = 41, MagicDefence = 42, DefenceDodge = 50,
+                Race = 2, PetInfoVal1 = 10, PetInfoVal2 = 4, PetInfoVal3 = 12, DamageMinimum = 180, DamageMaximum = 240,
+                Concentrate = 215, CriticalChance = 4, CriticalRate = 70, CloseDefence = 125, DefenceDodge = 219
             };
-            var partner = Build(MateType.Partner, 60, monster);
+            var partner = Build(MateType.Partner, 86, monster);
 
             _service.ApplyLevel(partner);
 
-            Assert.AreEqual(70, partner.DamageMinimum);
-            Assert.AreEqual(90, partner.DamageMaximum);
-            Assert.AreEqual(60, partner.Concentrate);
-            Assert.AreEqual(40, partner.CloseDefence);
-            Assert.AreEqual(41, partner.DistanceDefence);
-            Assert.AreEqual(42, partner.MagicDefence);
-            Assert.AreEqual(50, partner.Dodge);
+            Assert.AreEqual((222, 222, 129), (partner.DamageMinimum, partner.DamageMaximum, partner.Concentrate));
+            Assert.AreEqual((0, 0), (partner.CriticalChance, partner.CriticalRate));
+            Assert.AreEqual((111, 64, 90, 129), (partner.CloseDefence, partner.DistanceDefence, partner.MagicDefence, partner.Dodge));
         }
 
         [TestMethod]

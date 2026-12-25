@@ -5,8 +5,10 @@
 //
 
 using System.Collections.Generic;
+using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
+using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.ItemGenerationService
 {
@@ -22,5 +24,8 @@ namespace NosCore.GameObject.Services.ItemGenerationService
 
         // 0 when no item is that material, so a cost in it can never be paid.
         short GetMaterialVNum(MaterialType material);
+
+        // The plain weapon or armour partners of that attack type start with.
+        ItemDto? GetPartnerStarterGear(EquipmentType slot, AttackType attackType);
     }
 }

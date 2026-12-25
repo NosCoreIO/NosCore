@@ -4670,8 +4670,8 @@ under half health first.
       with the level
 - [ ] Open the page of a level 40 Otter (683): attack reads 314 to 441 with hit rate 269,
       defence 155 / 142 / 117 and dodge 254, not the level 1 creature's own values
-- [ ] Level a pet up: its attack, defence and dodge grow with the level; a partner keeps its
-      creature's values
+- [ ] Level a pet or partner up: its attack, hit rate, defences and dodge grow with the level; what a partner's weapon and
+      armour add stays the same
 - [ ] Use a pet pick-up training item on a pet, then drop an item beside it: the pet collects
       the item into your inventory and the drop disappears for everyone on the map
 - [ ] A pet that was never trained leaves drops where they are
@@ -7158,7 +7158,11 @@ A Bold Warrior: Part 3 (`timespace-15`) on a character without partner 317.
 - [ ] In the last room the talk opens; press the button to take the companion along: a yellow
       line says the companion joined, a sparkle plays on your character, and the companion
       disappears from the room
-- [ ] The partner window lists the companion at level 24, not in your team
+- [ ] The companion stands beside you at once, at level 24 and in your team, and follows you out of the time-space. With
+      another partner already out it waits in the Miniland instead
+- [ ] Its page in the character window shows a partner bow and armour already worn: attack 124~156, hit rate 196, defences
+      66/77/63 and dodge 140. Take both off: the attack becomes one number (60~60) without a critical chance
+- [ ] Win a level with it: attack, hit rate, defences and dodge all go up (126~158 and hit rate 200 at level 25)
 - [ ] The time-space clock runs again after the button, and walking out of the last room and back
       in does not open the talk again
 - [ ] Finish the time-space, change map and log out and back in: the partner is still listed

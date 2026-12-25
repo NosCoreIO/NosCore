@@ -10,7 +10,9 @@ using System.Collections.Generic;
 using System.Linq;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
+using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 
 namespace NosCore.GameObject.Services.ItemGenerationService
 {
@@ -43,5 +45,10 @@ namespace NosCore.GameObject.Services.ItemGenerationService
             _byEffect.TryGetValue(effect, out var items) ? items : [];
 
         public short GetMaterialVNum(MaterialType material) => _materials.GetValueOrDefault(material);
+
+        public ItemDto? GetPartnerStarterGear(EquipmentType slot, AttackType attackType) =>
+            _items.Values
+                .Where(i => i.IsPartnerGear() && i.EquipmentSlot == slot && i.AttackType == attackType && !i.IsHeroic)
+                .MinBy(i => i.VNum);
     }
 }
