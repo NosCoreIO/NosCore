@@ -15,5 +15,6 @@ public sealed class QuestTargetStep : IWorldEntryStep
     public int Order => 1000;
 
     public Task SendAsync(ClientSession session) => session.SendPacketsAsync(session.Character.Quests.Values
-        .Where(o => o.CompletedOn == null).Select(quest => quest.Quest.GenerateTargetPacket()));
+        .Where(quest => quest is { CompletedOn: null, ObjectivesCompletedOn: null, Quest.TargetMap: not null })
+        .Select(quest => quest.Quest.GenerateTargetPacket()));
 }
