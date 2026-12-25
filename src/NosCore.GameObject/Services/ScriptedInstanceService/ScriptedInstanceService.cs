@@ -72,6 +72,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private static readonly Duration EmptyRunLifetime = Duration.FromMinutes(5);
 
         private readonly ConcurrentDictionary<Guid, ScriptedInstanceRun> _runsByRoom = new();
+        private readonly ConcurrentDictionary<ScriptedInstanceRun, int> _ticksAsked = new();
         private readonly Dictionary<short, MapDto> _mapsByVNum;
         private readonly INpcMonsterCatalog _npcMonsters;
         private readonly ILogger<ScriptedInstanceService> _logger;
@@ -301,25 +302,40 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             mapInstance.LoadNpcs(npcs, _npcMonsters);
         }
 
-        public async Task TickAsync()
+        // A run that waits, such as one whose prize goes through a master server that does not answer, must not stop
+        // the others.
+        public Task TickAsync() => Task.WhenAll(_runsByRoom.Values.Distinct().Select(TickAsync));
+
+        // Asked for again while it is still ticking, a run ticks once more when it is done rather than queueing each.
+        private async Task TickAsync(ScriptedInstanceRun run)
         {
-            var now = _clock.GetCurrentInstant();
-            foreach (var run in _runsByRoom.Values.Distinct().ToList())
+            var asked = _ticksAsked.AddOrUpdate(run, 1, (_, times) => times + 1);
+            if (asked > 1)
+            {
+                return;
+            }
+
+            while (true)
             {
                 try
                 {
-                    if (await ClosedForBeingEmptyAsync(run, now))
+                    if (!await ClosedForBeingEmptyAsync(run, _clock.GetCurrentInstant()))
                     {
-                        continue;
+                        await run.TickAsync();
                     }
-
-                    await run.TickAsync();
                 }
                 catch (Exception exception)
                 {
                     _logger.LogError(exception, _logLanguage[LogLanguageKey.SCRIPTED_INSTANCE_TICK_FAILED], run.Name);
                     NosCoreMetrics.RecordFailure(FailureBoundary.ScriptedInstance);
                 }
+
+                if (_ticksAsked.TryRemove(new KeyValuePair<ScriptedInstanceRun, int>(run, asked)))
+                {
+                    return;
+                }
+
+                asked = _ticksAsked[run];
             }
         }
 
