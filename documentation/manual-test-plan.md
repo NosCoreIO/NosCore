@@ -9203,6 +9203,10 @@ Rookie Training quest 1512) outside Nosville, for example on map 2, and enter th
 - [ ] Back on step 474, answering No leaves the character where they stand; the story still carries on
 - [ ] Script 1 step 1030 (also `run 200`) asks the same; the steps with `run 201` and `run 202`
       take the character to map 2 at 72, 15 and to map 3 at 173, 186
+- [ ] Leave the question open, enter a time-space or a raid, then answer Yes: the chat shows "That cannot be used
+      here." and the character stays. Leaving asks "Teleport now?" again, and Yes teleports
+- [ ] Reach a run step while dead: no question. Reviving opens it, without logging in again, and Yes teleports
+- [ ] Two run steps in the same login each teleport, for example step 474 and the Miniland step 544
 - [ ] Not verifiable yet: `run 203` and `run 204`. No trace shows where they lead, so NosCore asks
       nothing on them
 

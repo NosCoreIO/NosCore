@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Ticks;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapChangeService;
@@ -41,6 +42,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         private TestWorld World;
         private GameObject.Services.QuestService.QuestService Service;
         private StoryScriptService Story;
+        private StoryTeleportService Teleports;
         private ClientSession Session;
         private List<ScriptDto> Scripts;
         private List<ScriptOfferDto> ScriptOffers;
@@ -209,16 +211,18 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 GameEvents.Object,
                 RewardService.Object,
                 Random.Object);
+            Teleports = new StoryTeleportService(
+                new MapSpotCatalog([new MapSpotDto { MapSpotType = MapSpotType.MinilandArrival, MapId = 20001, MapX = 5, MapY = 8 }]),
+                Minilands.Object,
+                World.SessionRegistry,
+                MapChange.Object);
             Story = new StoryScriptService(
                 Scripts,
                 ScriptOffers,
                 World.WorldConfiguration,
                 Service,
                 RunRewardService.Object,
-                new MapSpotCatalog([new MapSpotDto { MapSpotType = MapSpotType.MinilandArrival, MapId = 20001, MapX = 5, MapY = 8 }]),
-                Minilands.Object,
-                World.SessionRegistry,
-                MapChange.Object);
+                Teleports);
         }
 
         [TestMethod]
@@ -1963,6 +1967,121 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task ADeadPlayerIsNotTakenToTheirMiniland()
+        {
+            await new Spec("Reporting the Miniland run while dead moves nobody")
+                .Given(ThePlayerHasAMiniland)
+                .And(CharacterIsOnRun_LeadingTo___, (short)12, (short)20001, (short)5, (short)8)
+                .And(ThePlayerIsDead)
+                .WhenAsync(TheClientReportsRun_, (short)12)
+                .Then(ThePlayerShouldNotBeTakenAnywhere)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(MapInstanceType.RaidInstance)]
+        [DataRow(MapInstanceType.TimeSpaceInstance)]
+        public async Task ARunStepDoesNotLeadOutOfAnInstance(MapInstanceType instance)
+        {
+            await new Spec("Reporting the Miniland run inside an instance moves nobody")
+                .Given(ThePlayerHasAMiniland)
+                .And(CharacterIsOnRun_LeadingTo___, (short)12, (short)20001, (short)5, (short)8)
+                .And(ThePlayerIsInA_, instance)
+                .WhenAsync(TheClientReportsRun_, (short)12)
+                .Then(ThePlayerShouldNotBeTakenAnywhere)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARunStepAsksNothingInsideAnInstance()
+        {
+            await new Spec("Reporting a run that asks to teleport opens no question inside an instance")
+                .Given(CharacterIsOnRun_LeadingTo___, (short)200, (short)1, (short)81, (short)33)
+                .And(ThePlayerIsInA_, MapInstanceType.RaidInstance)
+                .WhenAsync(TheClientReportsRun_, (short)200)
+                .Then(NoPacketShouldBeSent)
+                .And(NoTeleportShouldBeOffered)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATeleportRefusedToADeadPlayerIsOfferedOnceTheyStandUp()
+        {
+            await new Spec("A player who was dead when the run played is asked once alive, and goes")
+                .Given(ThePlayerHasAMiniland)
+                .And(CharacterIsOnRun_LeadingTo___, (short)12, (short)20001, (short)5, (short)8)
+                .And(ThePlayerIsDead)
+                .WhenAsync(TheClientReportsRun_, (short)12)
+                .AndAsync(TheMapTicks)
+                .Then(NoPacketShouldBeSent)
+                .When(ThePlayerStandsUp)
+                .AndAsync(TheMapTicks)
+                .Then(TheTeleportQuestionTo___ShouldBeSent, 20001, 5L, 8L)
+                .WhenAsync(ThePlayerAcceptsTheTeleportTo___, 20001, 5L, 8L)
+                .Then(ThePlayerShouldBeTakenToTheirMinilandAt__, 5, 8)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATeleportRefusedInAnInstanceIsOfferedOnceOutside()
+        {
+            await new Spec("A player who was in a time-space when the run played is asked once outside, and only once")
+                .Given(CharacterIsOnRun_LeadingTo___, (short)200, (short)1, (short)81, (short)33)
+                .And(ThePlayerIsInA_, MapInstanceType.TimeSpaceInstance)
+                .WhenAsync(TheClientReportsRun_, (short)200)
+                .AndAsync(TheMapTicks)
+                .Then(NoPacketShouldBeSent)
+                .When(ThePlayerIsInA_, MapInstanceType.BaseMapInstance)
+                .AndAsync(TheMapTicks)
+                .AndAsync(TheMapTicks)
+                .Then(TheTeleportQuestionTo___ShouldBeSent, 1, 81L, 33L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAnswerRefusedInAnInstanceIsAskedAgainOutside()
+        {
+            await new Spec("Accepting inside a raid moves nobody and uses nothing up")
+                .Given(CharacterIsOnRun_LeadingTo___, (short)200, (short)1, (short)81, (short)33)
+                .WhenAsync(TheClientReportsRun_, (short)200)
+                .And(ThePlayerIsInA_, MapInstanceType.RaidInstance)
+                .AndAsync(ThePlayerAcceptsTheTeleportTo___, 1, 81L, 33L)
+                .Then(ThePlayerShouldNotBeCarriedToAnotherMap)
+                .When(ThePlayerIsInA_, MapInstanceType.BaseMapInstance)
+                .AndAsync(TheMapTicks)
+                .AndAsync(ThePlayerAcceptsTheTeleportTo___, 1, 81L, 33L)
+                .Then(ThePlayerShouldBeCarriedOnceTo___, (short)1, (short)81, (short)33)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TeleportStepsInARowEachMoveThePlayer()
+        {
+            await new Spec("Two teleport steps one after the other each move the player")
+                .Given(CharacterIsOnRun_LeadingTo___, (short)201, (short)2, (short)72, (short)15)
+                .WhenAsync(TheClientReportsRun_, (short)201)
+                .AndAsync(ThePlayerAcceptsTheTeleportTo___, 2, 72L, 15L)
+                .And(CharacterIsOnRun_LeadingTo___, (short)200, (short)1, (short)81, (short)33)
+                .AndAsync(TheClientReportsRun_, (short)200)
+                .AndAsync(ThePlayerAcceptsTheTeleportTo___, 1, 81L, 33L)
+                .Then(ThePlayerShouldBeCarriedOnceTo___, (short)2, (short)72, (short)15)
+                .And(ThePlayerShouldBeCarriedOnceTo___, (short)1, (short)81, (short)33)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheMinilandRunMovesThePlayerOnce()
+        {
+            await new Spec("Reporting the Miniland run again and again takes the player there once")
+                .Given(ThePlayerHasAMiniland)
+                .And(CharacterIsOnRun_LeadingTo___, (short)12, (short)20001, (short)5, (short)8)
+                .WhenAsync(TheClientReportsRun_, (short)12)
+                .AndAsync(TheClientReportsRun_, (short)12)
+                .Then(ThePlayerShouldBeTakenToTheirMinilandAt__, 5, 8)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AReportOfAnotherRunAsksNothing()
         {
             await new Spec("A run report that is not the current step's run opens no question")
@@ -2116,6 +2235,25 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private void ThePlayerShouldBeTakenToTheirMinilandAt__(int x, int y) =>
             MapChange.Verify(m => m.ChangeMapInstanceAsync(Session, MinilandInstanceId, x, y), Times.Once);
+
+        private void ThePlayerShouldNotBeTakenAnywhere() =>
+            MapChange.Verify(m => m.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()), Times.Never);
+
+        private void ThePlayerStandsUp() => Session.Character.IsAlive = true;
+
+        private Task TheMapTicks() => new StoryTeleportTick(Teleports).TickAsync(Session.Character.MapInstance, World.Clock.GetCurrentInstant());
+
+        private Task ThePlayerAcceptsTheTeleportTo___(int mapId, long x, long y) => Teleports.AcceptAsync(Session.Character, mapId, x, y);
+
+        private void ThePlayerShouldNotBeCarriedToAnotherMap() =>
+            MapChange.Verify(m => m.ChangeMapAsync(It.IsAny<ClientSession>(), It.IsAny<short?>(), It.IsAny<short?>(), It.IsAny<short?>()), Times.Never);
+
+        private void ThePlayerShouldBeCarriedOnceTo___(short mapId, short x, short y) =>
+            MapChange.Verify(m => m.ChangeMapAsync(Session, mapId, x, y), Times.Once);
+
+        private void ThePlayerIsDead() => Session.Character.IsAlive = false;
+
+        private void ThePlayerIsInA_(MapInstanceType instance) => Session.Character.MapInstance.MapInstanceType = instance;
 
         private void TheRunStepShouldBeTheOfferedTeleport() =>
             Assert.AreSame(Session.Character.Script, Session.Character.OfferedScriptTeleport);

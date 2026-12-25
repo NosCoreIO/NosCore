@@ -8,11 +8,13 @@ using System;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Guri;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.ClientPackets.UI;
 using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
@@ -34,7 +36,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _mapChange = World.Freeze<Mock<IMapChangeService>>();
-            _handler = World.Create<ScriptTeleportHandler>();
+            _handler = new ScriptTeleportHandler(World.Create<StoryTeleportService>());
         }
 
         [TestMethod]
@@ -79,8 +81,41 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AQuestionLeftOpenDoesNotLeadOutOfARaid()
+        {
+            await new Spec("Accepting a question left open from before is refused inside a raid")
+                .Given(ARunStepOfferedTheTeleportTo___, (short)1, (short)81, (short)33)
+                .And(ThePlayerIsInARaid)
+                .WhenAsync(TheClientAccepts___, 1, 81L, 33L)
+                .Then(NobodyIsCarried)
+                .And(NoTeleportIsOfferedAnyMore)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheSameStepCarriesThePlayerOnce()
+        {
+            await new Spec("A step offered again after its teleport was taken carries nobody")
+                .Given(ARunStepOfferedTheTeleportTo___, (short)1, (short)81, (short)33)
+                .WhenAsync(TheClientAccepts___, 1, 81L, 33L)
+                .AndAsync(TheSameQuestionIsAcceptedAgain)
+                .Then(ThePlayerIsCarriedTo___, (short)1, (short)81, (short)33)
+                .ExecuteAsync();
+        }
+
+        private void ThePlayerIsInARaid() => _session.Character.MapInstance.MapInstanceType = MapInstanceType.RaidInstance;
+
+        private Task TheSameQuestionIsAcceptedAgain()
+        {
+            _session.Character.OfferedScriptTeleport = _step;
+            return TheClientAccepts___(1, 81, 33);
+        }
+
+        private ScriptDto _step;
+
         private void ARunStepOfferedTheTeleportTo___(short mapId, short x, short y) =>
-            _session.Character.OfferedScriptTeleport = new ScriptDto
+            _session.Character.OfferedScriptTeleport = _step = new ScriptDto
             {
                 Id = Guid.NewGuid(), ScriptId = 1, ScriptStepId = 474, StepType = "run", Argument1 = 200,
                 TeleportMapId = mapId, TeleportX = x, TeleportY = y

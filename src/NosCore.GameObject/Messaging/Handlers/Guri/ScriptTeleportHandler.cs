@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
-using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.Guri
@@ -17,23 +17,19 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
     [UsedImplicitly]
     [OnGuri(GuriPacketType.ScriptTeleportDeclined)]
     [OnGuri(GuriPacketType.ScriptTeleport)]
-    public sealed class ScriptTeleportHandler(IMapChangeService mapChangeService)
+    public sealed class ScriptTeleportHandler(IStoryTeleportService storyTeleports)
     {
         [UsedImplicitly]
         public Task Handle(GuriPacketReceivedEvent evt)
         {
             var player = evt.ClientSession.Character;
-            switch (evt.Packet.Type)
+            switch (evt.Packet)
             {
-                case GuriPacketType.ScriptTeleportDeclined:
+                case { Type: GuriPacketType.ScriptTeleportDeclined }:
                     player.OfferedScriptTeleport = null;
                     return Task.CompletedTask;
-                case GuriPacketType.ScriptTeleport
-                    when player.OfferedScriptTeleport is { TeleportMapId: { } mapId, TeleportX: { } x, TeleportY: { } y }
-                    && evt.Packet is { Argument: { } argument, VisualId: { } visualId, Data: { } data }
-                    && argument == mapId && visualId == x && data == y:
-                    player.OfferedScriptTeleport = null;
-                    return mapChangeService.ChangeMapAsync(evt.ClientSession, mapId, x, y);
+                case { Type: GuriPacketType.ScriptTeleport, Argument: { } mapId, VisualId: { } x, Data: { } y }:
+                    return storyTeleports.AcceptAsync(player, mapId, x, y);
                 default:
                     return Task.CompletedTask;
             }

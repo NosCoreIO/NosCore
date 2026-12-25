@@ -7,13 +7,8 @@
 using NosCore.GameObject.Ecs;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
-using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Services.BroadcastService;
-using NosCore.GameObject.Services.MapChangeService;
-using NosCore.GameObject.Services.MapSpotService;
-using NosCore.GameObject.Services.MinilandService;
 using NosCore.Packets.ClientPackets.Quest;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
@@ -23,7 +18,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 
 namespace NosCore.GameObject.Services.QuestService
 {
@@ -31,8 +25,7 @@ namespace NosCore.GameObject.Services.QuestService
     // chapters NPCs offer. Quests a step hands out or checks go through the quest service.
     public class StoryScriptService(List<ScriptDto> scripts, List<ScriptOfferDto> scriptOffers,
             IOptions<WorldConfiguration> worldConfiguration, IQuestService questService,
-            IScriptRunRewardService scriptRunRewardService, IMapSpotCatalog mapSpots, IMinilandRegistry minilandRegistry,
-            ISessionRegistry sessionRegistry, IMapChangeService mapChangeService)
+            IScriptRunRewardService scriptRunRewardService, IStoryTeleportService storyTeleports)
         : IStoryScriptService
     {
         public Task RunScriptAsync(PlayerComponentBundle character) => RunScriptAsync(character, null);
@@ -45,7 +38,7 @@ namespace NosCore.GameObject.Services.QuestService
 
             if (packet is { Type: QuestActionType.Achieve, FirstArgument: { } run, SecondArgument: null })
             {
-                await OfferRunTeleportAsync(character, run);
+                await PlayRunAsync(character, run);
                 return;
             }
 
@@ -100,8 +93,8 @@ namespace NosCore.GameObject.Services.QuestService
         }
 
         // The client reports each run step it plays as "script 1 <run>": a run hands over its rewards, and one with
-        // a destination asks to teleport there, or goes straight to the player's own Miniland.
-        private async Task OfferRunTeleportAsync(PlayerComponentBundle character, short run)
+        // a destination takes the player there.
+        private async Task PlayRunAsync(PlayerComponentBundle character, short run)
         {
             if (character.Script is not { StepType: "run" } current || current.Argument1 != run)
             {
@@ -109,33 +102,7 @@ namespace NosCore.GameObject.Services.QuestService
             }
 
             await scriptRunRewardService.GiveAsync(character, current);
-            if (current is not { TeleportMapId: { } mapId, TeleportX: { } x, TeleportY: { } y } step)
-            {
-                return;
-            }
-
-            if (mapSpots.Find(MapSpotType.MinilandArrival)?.MapId == mapId)
-            {
-                await EnterMinilandAsync(character.CharacterId, x, y);
-                return;
-            }
-
-            character.OfferedScriptTeleport = step;
-            await character.SendPacketAsync(new DlgiPacket
-            {
-                YesPacket = new ClientGuriPacket { Type = GuriPacketType.ScriptTeleport, Argument = mapId, VisualId = x, Data = y },
-                NoPacket = new ClientGuriPacket { Type = GuriPacketType.ScriptTeleportDeclined, IsWrittenWithoutHash = true },
-                Question = Game18NConstString.TeleportNow
-            });
-        }
-
-        private async Task EnterMinilandAsync(long characterId, short x, short y)
-        {
-            if (sessionRegistry.GetSessionByCharacterId(characterId) is { } session
-                && minilandRegistry.GetByCharacterId(characterId) is { } miniland)
-            {
-                await mapChangeService.ChangeMapInstanceAsync(session, miniland.MapInstanceId, x, y);
-            }
+            await storyTeleports.ReportAsync(character, current);
         }
 
         private async Task PointAtOfferAsync(PlayerComponentBundle character, ScriptOfferDto offer)
