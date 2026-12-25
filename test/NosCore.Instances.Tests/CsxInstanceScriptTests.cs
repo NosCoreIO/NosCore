@@ -330,6 +330,16 @@ namespace NosCore.Instances.Tests
         private static async Task<IInstanceScript> LoadAsync(string name) =>
             await Loader().LoadAsync(name) ?? throw new AssertFailedException($"{name}.csx did not load.");
 
+        // Runs the step scheduled last and returns the monsters it brought in.
+        private static MonsterSpawn[] NextWave(RecordingRun run)
+        {
+            var before = run.Summoned.Count;
+            var (at, step) = run.Scheduled.Last();
+            run.Elapsed = at;
+            step(run);
+            return run.Summoned.Skip(before).ToArray();
+        }
+
         [TestMethod]
         public async Task AScriptThatDoesNotExistLoadsAsNothing()
         {
@@ -987,7 +997,7 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task JellyWavesComeEveryTwentySecondsAfterTheFirstHalfMinuteInTheSquare()
+        public async Task JellyWavesComeEveryThirtySecondsInTheSquareWithMoreMonstersFromTheSecondOn()
         {
             var script = await LoadAsync("raid-mother-cuby");
             var run = new RecordingRun { Elapsed = TimeSpan.FromMinutes(5) };
@@ -995,12 +1005,15 @@ namespace NosCore.Instances.Tests
             script.OnRoomEntered(run, 1);
             Assert.AreEqual(0, run.Scheduled.Count);
             script.OnRoomEntered(run, 2);
-
             Assert.AreEqual(TimeSpan.FromSeconds(330), run.Scheduled.Single().At);
-            run.Elapsed = TimeSpan.FromSeconds(330);
-            run.Scheduled.Single().Step(run);
-            Assert.AreEqual(32, run.Summoned.Count);
-            Assert.AreEqual(TimeSpan.FromSeconds(350), run.Scheduled.Last().At);
+            var first = NextWave(run);
+            var second = NextWave(run);
+
+            Assert.AreEqual(32, first.Length);
+            Assert.AreEqual(41, second.Length);
+            Assert.AreEqual(9, second.Count(m => m.VNum == 103));
+            Assert.AreEqual(2, run.Calls.Count(c => c == "message(2,EnemiesReinforcements)"));
+            Assert.AreEqual(TimeSpan.FromSeconds(390), run.Scheduled.Last().At);
         }
 
         [TestMethod]
@@ -1557,6 +1570,41 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task GinsengIsReinforcedAMinuteAfterHisLastPotFellThenEveryThirtySeconds()
+        {
+            var script = await LoadAsync("raid-ginseng");
+            var run = new RecordingRun { Elapsed = TimeSpan.FromMinutes(5) };
+
+            script.OnRoomEntered(run, 2);
+            run.Kills[2] = 6;
+            script.OnMonsterKilled(run, 2, 291);
+            Assert.AreEqual(0, run.Scheduled.Count, "he still sleeps");
+            run.Kills[2] = 7;
+            script.OnMonsterKilled(run, 2, 291);
+            Assert.AreEqual(TimeSpan.FromSeconds(360), run.Scheduled.Single().At);
+            var first = NextWave(run);
+            var second = NextWave(run);
+
+            CollectionAssert.AreEqual(Enumerable.Repeat((short)290, 19).ToArray(), first.Select(m => m.VNum).ToArray());
+            Assert.AreEqual(19, second.Count(m => m.VNum == 290));
+            Assert.AreEqual(13, second.Count(m => m.VNum == 161));
+            Assert.AreEqual(2, run.Calls.Count(c => c == "message(2,EnemiesReinforcements)"));
+            Assert.AreEqual(TimeSpan.FromSeconds(420), run.Scheduled.Last().At);
+        }
+
+        [TestMethod]
+        public async Task AFullGinsengFarmGetsNoMoreReinforcements()
+        {
+            var script = await LoadAsync("raid-ginseng");
+            var run = new RecordingRun { Alive = 100 };
+
+            run.Kills[2] = 7;
+            script.OnMonsterKilled(run, 2, 291);
+
+            Assert.AreEqual(0, NextWave(run).Length);
+        }
+
+        [TestMethod]
         public async Task GinsengThrowsItsLootWhereItFellAsTheRaidIsWon()
         {
             var script = await LoadAsync("raid-ginseng");
@@ -1835,6 +1883,7 @@ namespace NosCore.Instances.Tests
             run.Scheduled[0].Step(run);
 
             CollectionAssert.AreEqual(new[] { TimeSpan.FromSeconds(330), TimeSpan.FromSeconds(360) }, run.Scheduled.Select(s => s.At).ToArray());
+            CollectionAssert.Contains(run.Calls, "message(3,EnemiesReinforcements)");
             CollectionAssert.AreEquivalent(new short[] { 1352, 1352, 1353, 1353, 1354, 1354, 1355, 1355 },
                 run.Summoned.Select(m => m.VNum).ToArray());
         }

@@ -1,9 +1,9 @@
 using System.Linq;
 
-// The rooms, the start point, the monsters, the levers, the portals and the loot follow a packet trace of
-// the raid. The eleven Cubies and the three levers open the way to Mother Cuby. The trace is one fast run, so
-// the Cubies' half-HP calls, the reach of the teleport levers and the jelly waves around Mother Cuby are not
-// confirmed by it; no trace shows her fight, so whether the jellies come on the same cells each wave is unknown.
+// The rooms, the start point, the monsters, the levers, the portals and the loot follow packet traces of the
+// raid. The eleven Cubies and the three levers open the way to Mother Cuby. The field's trace is one fast run,
+// so the Cubies' half-HP calls and the reach of the teleport levers are not confirmed by it. The one trace of a
+// whole fight with her ends after 85 seconds and two waves, so the waves after those repeat the second.
 public class MotherCubyRaid : BossRaidScript
 {
     private const short MotherCuby = 282;
@@ -14,7 +14,7 @@ public class MotherCubyRaid : BossRaidScript
     private const short TeleportLeverOff = 1137;
     private const short TeleportLeverOn = 1138;
     private const short TeleportReach = 4;
-    // A square left alone would otherwise fill with a wave every 20 seconds for the whole raid.
+    // A square left alone would otherwise fill with a wave every 30 seconds for the whole raid.
     private const int MostMonstersInSquare = 100;
 
     private static readonly IMonster[] JellyWave =
@@ -24,6 +24,10 @@ public class MotherCubyRaid : BossRaidScript
         .. Pack(169, (42, 49), (43, 51), (44, 44), (45, 48), (47, 46), (49, 44), (49, 47)),
         .. Pack(170, (41, 8), (42, 4), (43, 7), (45, 5), (46, 9), (46, 12), (48, 8))
     ];
+
+    // Joins the jellies from the second wave on.
+    private static readonly IMonster[] LaterWave =
+        [.. JellyWave, .. Pack(103, (19, 25), (20, 29), (22, 22), (23, 33), (26, 20), (27, 33), (30, 22), (31, 27), (31, 31))];
 
     private static readonly int[] GoldPiles =
     [
@@ -87,8 +91,10 @@ public class MotherCubyRaid : BossRaidScript
         square.ClearedAfter(1, MotherCuby)
             .Spawn(Monster(MotherCuby).At(26, 28).Boss())
             .Spawn(Monster(WeakRedJelly).At(7, 8))
-            .OnEnter(fight => fight.Every(TimeSpan.FromSeconds(20), from: TimeSpan.FromSeconds(30), round: wave => wave
-                .IfFewerMonstersThan(MostMonstersInSquare, room => room.Spawn(JellyWave))));
+            .OnEnter(fight => fight.Every(TimeSpan.FromSeconds(30), (wave, n) => wave
+                .IfFewerMonstersThan(MostMonstersInSquare, room => room
+                    .SayToRoom(Game18NConstString.EnemiesReinforcements)
+                    .Spawn(n == 0 ? JellyWave : LaterWave))));
     }
 
     // A Cuby the counter waits for, which calls its pack once half its HP is gone.
