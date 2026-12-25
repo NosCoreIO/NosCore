@@ -565,6 +565,72 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsTrue(await alice.ClosedWithinAsync(TimeSpan.FromSeconds(2)), "the player's connection ends with the channel");
         }
 
+        private static async Task BefriendAsync(TestDatabase database, Player player, IEnumerable<Player> friends)
+        {
+            await using var context = database.CreateContext();
+            foreach (var friend in friends)
+            {
+                foreach (var (from, to) in new[] { (friend, player), (player, friend) })
+                {
+                    context.Add(new CharacterRelation
+                    {
+                        CharacterRelationId = Guid.NewGuid(), CharacterId = from.CharacterId, RelatedCharacterId = to.CharacterId,
+                        RelationType = CharacterRelationType.Friend
+                    });
+                }
+            }
+
+            await context.SaveChangesAsync();
+        }
+
+        private static Func<FinfoPacket, bool> Offline(Player friend) =>
+            packet => packet.FriendList?.Any(f => f?.CharacterId == friend.CharacterId && !f.IsConnected) == true;
+
+        [TestMethod]
+        public async Task FriendsElsewhereAreToldWhenAPlayersChannelCrashes()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var watcher = await AddPlayerAsync(database, "Bob");
+            var friend = await AddPlayerAsync(database, "Alice");
+            await BefriendAsync(database, watcher, [friend]);
+            await using var bob = Client(stack, watcher, Second);
+            await bob.EnterWorldAsync(watcher.Slot);
+            await using var alice = Client(stack, friend);
+            await alice.EnterWorldAsync(friend.Slot);
+            var crashing = bob.Mark();
+
+            await stack.KillChannelAsync(0);
+
+            await bob.ExpectSinceAsync(crashing, Offline(friend), "her going offline", ComingBack);
+        }
+
+        [TestMethod]
+        public async Task FriendsAreToldOfSomeoneWhoLeftWhileTheMasterWasDown()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var watcher = await AddPlayerAsync(database, "Bob");
+            var friend = await AddPlayerAsync(database, "Alice");
+            await BefriendAsync(database, watcher, [friend]);
+            await using var bob = Client(stack, watcher, Second);
+            await bob.EnterWorldAsync(watcher.Slot);
+            int leaving;
+            await using (var alice = Client(stack, friend))
+            {
+                await alice.EnterWorldAsync(friend.Slot);
+                await alice.HandledAsync();
+                await stack.KillMasterAsync();
+                leaving = bob.Mark();
+            }
+
+            await stack.StartMasterAgainAsync();
+
+            await bob.ExpectSinceAsync(leaving, Offline(friend), "her going offline", ComingBack);
+        }
+
         // Several friends, so that some are still leaving when the channel closes what it no longer needs.
         [TestMethod]
         [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
@@ -580,23 +646,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 friends.Add(await AddPlayerAsync(database, "Alice"));
             }
 
-            await using (var context = database.CreateContext())
-            {
-                foreach (var friend in friends)
-                {
-                    foreach (var (from, to) in new[] { (friend, watcher), (watcher, friend) })
-                    {
-                        context.Add(new CharacterRelation
-                        {
-                            CharacterRelationId = Guid.NewGuid(), CharacterId = from.CharacterId, RelatedCharacterId = to.CharacterId,
-                            RelationType = CharacterRelationType.Friend
-                        });
-                    }
-                }
-
-                await context.SaveChangesAsync();
-            }
-
+            await BefriendAsync(database, watcher, friends);
             await using var bob = Client(stack, watcher, Second);
             await bob.EnterWorldAsync(watcher.Slot);
             var clients = friends.Select(friend => Client(stack, friend)).ToList();
@@ -609,8 +659,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
                 foreach (var friend in friends)
                 {
-                    await bob.ExpectSinceAsync<FinfoPacket>(stopping,
-                        p => p.FriendList?.Any(f => f?.CharacterId == friend.CharacterId && !f.IsConnected) == true, $"{friend.Name} going offline");
+                    await bob.ExpectSinceAsync(stopping, Offline(friend), $"{friend.Name} going offline");
                 }
             }
             finally

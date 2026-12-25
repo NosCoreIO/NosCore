@@ -190,7 +190,16 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
 
         private void ReleaseAccountsOf(string channelKey)
         {
-            masterClientList.ConnectedAccounts.TryRemove(channelKey, out _);
+            if (masterClientList.ConnectedAccounts.TryRemove(channelKey, out var accounts))
+            {
+                // A channel that is still up claims its players again; the others are gone.
+                var until = clock.GetCurrentInstant() + ReturnWindow;
+                foreach (var subscriber in accounts.Values)
+                {
+                    masterClientList.Expect(subscriber.ConnectedCharacter, until);
+                }
+            }
+
             foreach (var claim in masterClientList.AccountClaims)
             {
                 if (claim.Value.ChannelKey == channelKey)

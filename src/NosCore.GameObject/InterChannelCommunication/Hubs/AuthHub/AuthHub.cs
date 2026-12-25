@@ -5,6 +5,7 @@
 //
 
 using NosCore.GameObject.Services.AuthService;
+using NodaTime;
 using System;
 using System.Linq;
 using System.Text;
@@ -12,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
 {
-    public class AuthHub(IAuthCodeService authCodeService, MasterClientList masterClientList) : IAuthHub
+    public class AuthHub(IAuthCodeService authCodeService, MasterClientList masterClientList, IClock clock) : IAuthHub
     {
         public Task<string?> GetAwaitingConnectionAsync(string? id, string? token, int sessionId)
         {
@@ -45,13 +46,20 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
                 return Task.FromResult(false);
             }
 
-            var connected = masterClientList.ConnectedAccounts.Values
-                .SelectMany(accounts => accounts.Values)
+            var subscribers = masterClientList.ConnectedAccounts.Values.SelectMany(accounts => accounts.Values).ToList();
+            var connected = subscribers
                 .Where(s => s.ChannelId == channelId)
                 .Select(s => s.Name)
                 .OfType<string>();
-            return Task.FromResult(authCodeService.TryReserveChannelChange(accountName, channelId, sessionId, mfaValidated,
-                connected, ignoreLimit ? int.MaxValue : channel.ConnectedAccountLimit));
+            if (!authCodeService.TryReserveChannelChange(accountName, channelId, sessionId, mfaValidated,
+                    connected, ignoreLimit ? int.MaxValue : channel.ConnectedAccountLimit))
+            {
+                return Task.FromResult(false);
+            }
+
+            masterClientList.Expect(subscribers.FirstOrDefault(s => s.Name == accountName)?.ConnectedCharacter,
+                clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime);
+            return Task.FromResult(true);
         }
 
         public Task CancelChannelChangeAsync(string accountName)
