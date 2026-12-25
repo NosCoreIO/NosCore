@@ -117,7 +117,8 @@ namespace NosCore.GameObject.Tests.Services.SaveService
                 ],
                 new DaoTransactionScope(contextBuilder),
                 NullLogger<NosCore.GameObject.Services.SaveService.SaveService>.Instance,
-                World.LogLanguageLocalizer);
+                World.LogLanguageLocalizer,
+                World.Clock);
             Service = Build(titleDao);
         }
 
@@ -127,6 +128,17 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         public async Task AStoredSaveReportsSuccess()
         {
             Assert.IsTrue(await Service.SaveAsync(Session));
+        }
+
+        [TestMethod]
+        public async Task ASaveRemembersWhenTheCharacterWasLastOnline()
+        {
+            var characterId = Session.Character.CharacterId;
+
+            await Service.SaveAsync(Session);
+
+            var stored = await World.CharacterDao.FirstOrDefaultAsync(c => c.CharacterId == characterId);
+            Assert.AreEqual(World.Clock.GetCurrentInstant(), stored?.LastOnlineAt);
         }
 
         [TestMethod]

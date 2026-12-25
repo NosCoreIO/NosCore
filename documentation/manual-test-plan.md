@@ -6664,6 +6664,12 @@ Two characters, A and B, on the same channel, then on different channels.
 
 ## Family
 
+### Family member list
+
+- [ ] Family window > member list: a member who left three hours ago reads "(3 hour(s) ago)" after the name, one who
+      left two days ago "(2 day(s) ago)", one who just left "(within 1 hour(s))"; a member online reads none of them
+- [ ] A member who has not logged in since the update that added this shows no time
+
 ### Founding a family
 
 Three characters with a class (not Adventurer) and no family, in one party, next to the

@@ -6,11 +6,17 @@ using NodaTime;
 namespace NosCore.Database.Migrations;
 
 /// <inheritdoc />
-public partial class _20261225104211_MonthlyRankings : Migration
+public partial class _20261225112102_MonthlyRankings : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.AddColumn<Instant>(
+            name: "JoinedAt",
+            table: "FamilyCharacter",
+            type: "timestamp with time zone",
+            nullable: true);
+
         migrationBuilder.AddColumn<int>(
             name: "LastMonthExperience",
             table: "Family",
@@ -45,6 +51,12 @@ public partial class _20261225104211_MonthlyRankings : Migration
             type: "timestamp with time zone",
             nullable: false,
             defaultValue: NodaTime.Instant.FromUnixTimeTicks(0L));
+
+        migrationBuilder.AddColumn<Instant>(
+            name: "LastOnlineAt",
+            table: "Character",
+            type: "timestamp with time zone",
+            nullable: true);
 
         migrationBuilder.AddColumn<long>(
             name: "MonthlyReputation",
@@ -65,6 +77,10 @@ public partial class _20261225104211_MonthlyRankings : Migration
     protected override void Down(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.DropColumn(
+            name: "JoinedAt",
+            table: "FamilyCharacter");
+
+        migrationBuilder.DropColumn(
             name: "LastMonthExperience",
             table: "Family");
 
@@ -83,6 +99,10 @@ public partial class _20261225104211_MonthlyRankings : Migration
         migrationBuilder.DropColumn(
             name: "RankingMonthAt",
             table: "Family");
+
+        migrationBuilder.DropColumn(
+            name: "LastOnlineAt",
+            table: "Character");
 
         migrationBuilder.DropColumn(
             name: "MonthlyReputation",

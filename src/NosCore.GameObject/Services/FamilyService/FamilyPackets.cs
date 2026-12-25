@@ -115,7 +115,7 @@ public static class FamilyPackets
 
     // A member playing on this channel may have levelled since the database row was last saved.
     public static GmbrPacket GenerateGmbr(this Family family, IEnumerable<CharacterDto> characters,
-        IReadOnlySet<long> connectedCharacterIds, Func<long, PlayerComponentBundle?> playing)
+        IReadOnlySet<long> connectedCharacterIds, Func<long, PlayerComponentBundle?> playing, Instant now)
     {
         var byId = characters.ToDictionary(s => s.CharacterId);
         return new GmbrPacket
@@ -129,6 +129,7 @@ public static class FamilyPackets
                     return (GmbrSubPacket?)new GmbrSubPacket
                     {
                         CharacterId = member.CharacterId,
+                        JoinedAt = member.JoinedAt is { } joinedAt ? HourOf(joinedAt) : 0,
                         Name = character.Name,
                         Level = live?.Level ?? character.Level,
                         Class = live?.Class ?? character.Class,
@@ -136,10 +137,16 @@ public static class FamilyPackets
                         Rank = (Packets.Enumerations.FamilyMemberRank)member.Rank,
                         IsConnected = connectedCharacterIds.Contains(member.CharacterId),
                         HeroLevel = live?.HeroLevel ?? character.HeroLevel,
-                        HoursOffline = -1
+                        HoursOffline = character.LastOnlineAt is { } lastOnlineAt ? (int)(now - lastOnlineAt).TotalHours : -1
                     };
                 }).ToList()
         };
+    }
+
+    private static int HourOf(Instant instant)
+    {
+        var local = ServerCalendar.Local.At(instant);
+        return local.Year % 100 * 1_000_000 + local.Month * 10_000 + local.Day * 100 + local.Hour;
     }
 
     public static GmsgPacket GenerateGmsg(this Family family) => new()

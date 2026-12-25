@@ -14,8 +14,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace NosCore.Database.Migrations;
 
 [DbContext(typeof(NosCoreContext))]
-[Migration("20261225104211_MonthlyRankings")]
-partial class _20261225104211_MonthlyRankings
+[Migration("20261225112102_MonthlyRankings")]
+partial class _20261225112102_MonthlyRankings
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -567,6 +567,9 @@ partial class _20261225104211_MonthlyRankings
                     .HasColumnType("integer");
 
                 b.Property<Instant>("LandOfLifeResetAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Instant?>("LastOnlineAt")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<byte>("Level")
@@ -1205,6 +1208,9 @@ partial class _20261225104211_MonthlyRankings
 
                 b.Property<long>("FamilyId")
                     .HasColumnType("bigint");
+
+                b.Property<Instant?>("JoinedAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<byte>("Rank")
                     .HasColumnType("smallint");

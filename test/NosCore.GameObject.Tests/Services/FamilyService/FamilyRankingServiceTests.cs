@@ -92,7 +92,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .Given(TheFamily_Of_Earned_ExperienceAnd_PvpPointsUntil_, "Alpha", FactionType.Angel, 100, 3, ServerTime.At(2026, 12, 2, 12, 0))
                 .And(TheFamily_Of_Earned_ExperienceAnd_PvpPointsUntil_, "Beta", FactionType.Demon, 300, 5, ServerTime.At(2026, 12, 3, 12, 0))
                 .And(TheFamily_Of_Earned_ExperienceAnd_PvpPointsUntil_, "Gamma", FactionType.Angel, 0, 0, ServerTime.At(2026, 12, 3, 12, 0))
-                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.Experience)
+                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.CurrentExperience)
                 .Then(TheRankingShouldBe_, new[] { "1|Beta|1|300", "2|Alpha|1|100" })
                 .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.CurrentAngels)
                 .Then(TheRankingShouldBe_, new[] { "1|Alpha|1|3" })
@@ -116,7 +116,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .Then(TheRankingShouldBe_, new[] { "1|Alpha|1|3" })
                 .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.LastMonthDemons)
                 .Then(TheRankingShouldBe_, new[] { "1|Beta|1|5" })
-                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.Experience)
+                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.CurrentExperience)
                 .Then(TheRankingShouldBe_, Array.Empty<string>())
                 .ExecuteAsync();
         }
