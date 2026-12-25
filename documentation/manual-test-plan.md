@@ -2745,6 +2745,10 @@ being used in a row.
       and third blows play different swings from the first, then the cycle starts over
 - [ ] Use another skill in the middle of the streak: the next basic attack starts again from
       the first swing
+- [ ] The first swing with a combo row adds 5% to the attack and the next one 15%, so the damage climbs along the
+      streak: with the Swordsman's Slash (220) on a weak monster, blows 3, 4 and 5 beat blows 1 and 2
+- [ ] Wait four seconds in the middle of the streak: the next blow is the first swing again
+- [ ] Miss a blow: it is drawn as the first swing, and so is the next one
 
 ### Skills on a list of targets
 

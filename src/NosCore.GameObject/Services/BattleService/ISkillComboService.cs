@@ -4,13 +4,16 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Services.BattleService.Model;
 
 namespace NosCore.GameObject.Services.BattleService;
 
 public interface ISkillComboService
 {
-    // Counts this use of the skill and returns the combo row its streak has reached, if any.
-    ComboDto? Advance(PlayerComponentBundle player, short skillVnum);
+    // Counts this use of the skill and gives the blow its streak has reached, if a combo row changes it.
+    SkillInfo? Advance(PlayerComponentBundle player, SkillInfo skill);
+
+    // A blow that misses ends the streak: the next one is the first again.
+    void Break(PlayerComponentBundle player);
 }

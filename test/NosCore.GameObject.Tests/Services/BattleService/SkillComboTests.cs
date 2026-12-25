@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -20,6 +21,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using NosCore.Tests.Shared;
@@ -45,6 +47,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Mock<ISkillResolver> _skillResolver;
         private GameObject.Services.BattleService.BattleService _service;
         private readonly List<short> _drawnEffects = new();
+        private readonly List<int> _attackPercents = new();
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -59,8 +62,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _skillResolver.Setup(r => r.Resolve(caster, 0L)).Returns(Skill(BasicAttack, 0));
             _skillResolver.Setup(r => r.Resolve(caster, 1L)).Returns(Skill(OtherSkill, 1));
 
-            World.EveryHitLands(r => _drawnEffects.Add(r.Skill.Effect));
-            World.Inject<ISkillComboService>(new SkillComboService(Combos));
+            LandEveryHit();
+            World.Inject<ISkillComboService>(new SkillComboService(Combos, World.Clock));
             World.UseReal<ISkillCastService, SkillCastService>();
             _service = World.Create<GameObject.Services.BattleService.BattleService>();
         }
@@ -83,6 +86,40 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task TheComboStepsHitHarder()
+        {
+            await new Spec("The second blow in a row adds 5% to the attack and the third 15%")
+                .WhenAsync(TheCasterUses_, new long[] { 0, 0, 0, 0 })
+                .Then(TheAttackPercentsShouldBe_, new[] { 0, 5, 15, 0 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APauseBreaksTheStreak()
+        {
+            await new Spec("More than three seconds without a blow restart the combo")
+                .GivenAsync(TheCasterUses_, new long[] { 0, 0 })
+                .And(FourSecondsPass)
+                .WhenAsync(TheCasterUses_, new long[] { 0, 0 })
+                .Then(TheEffectsShouldBe_, new short[] { 4100, 4101, 4100, 4101 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMissedBlowIsDrawnAsTheFirstAndBreaksTheStreak()
+        {
+            await new Spec("A blow that misses shows the first swing, and so does the next one")
+                .GivenAsync(TheCasterUses_, new long[] { 0 })
+                .And(TheNextBlowMisses)
+                .WhenAsync(TheCasterUses_, new long[] { 0 })
+                .Then(TheMissShouldBeDrawnAs_, (short)4100)
+                .Given(LandEveryHit)
+                .WhenAsync(TheCasterUses_, new long[] { 0 })
+                .Then(TheLastEffectShouldBe_, (short)4100)
+                .ExecuteAsync();
+        }
+
         private static SkillInfo Skill(short vnum, long castId) => new(
             SkillVnum: vnum, CastId: castId, Cooldown: 0, AttackAnimation: 11,
             CastEffect: 0, Effect: vnum == BasicAttack ? (short)4100 : (short)9000,
@@ -97,6 +134,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 Assert.IsTrue(await _service.Hit(_caster.Character, monster, new HitArguments { SkillId = castId }));
             }
         }
+
+        private void FourSecondsPass() => World.Clock.AdvanceSeconds(4);
+
+        private void TheNextBlowMisses()
+        {
+            _map.LastPackets.Clear();
+            World.Freeze<Mock<IHitQueue>>().Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
+                .ReturnsAsync(new HitOutcome(HitStatus.Missed, 0, SuPacketHitMode.Miss, false));
+        }
+
+        private void LandEveryHit() => World.EveryHitLands(r =>
+        {
+            _drawnEffects.Add(r.Skill.Effect);
+            _attackPercents.Add(r.Skill.AttackPercent);
+        });
+
+        private void TheMissShouldBeDrawnAs_(short effect) =>
+            Assert.AreEqual((long)effect, _map.LastPackets.OfType<SuPacket>().Single().SkillEffect);
+
+        private void TheLastEffectShouldBe_(short effect) => Assert.AreEqual(effect, _drawnEffects[^1]);
+
+        private void TheAttackPercentsShouldBe_(int[] percents) => CollectionAssert.AreEqual(percents, _attackPercents);
 
         private void TheEffectsShouldBe_(short[] effects) => CollectionAssert.AreEqual(effects, _drawnEffects);
     }
