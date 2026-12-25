@@ -64,6 +64,18 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
         // Whether the players may use their skills here.
         public virtual bool AllowsSkills => true;
 
+        // Whether the players may put on their specialist card here.
+        public virtual bool AllowsTransforming => true;
+
+        // Whether the players may use the items they carry, mounts included.
+        public virtual bool AllowsItems => true;
+
+        // Whether the players' pets and partners wait elsewhere.
+        public virtual bool KeepsTeamAway => false;
+
+        // The speed every player walks at here whatever they wear, or null when it is their own.
+        public virtual byte? WalkingSpeed(byte classSpeed) => null;
+
         // The map type the client is told, when the kind overrides the map's own.
         public virtual MapType? ShownMapType => null;
     }

@@ -8,10 +8,10 @@ using NosCore.Data.Enumerations.Map;
 
 namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
 {
-    public sealed class SheepFarmKind : InstanceKind
+    public sealed class SheepFarmKind : MiniRaidKind
     {
         public override MapInstanceType Type => MapInstanceType.SheepFarmInstance;
 
-        public override bool AllowsSkills => false;
+        public override byte? WalkingSpeed(byte classSpeed) => 5;
     }
 }

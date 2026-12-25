@@ -8,10 +8,10 @@ using NosCore.Data.Enumerations.Map;
 
 namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
 {
-    public sealed class DodgeMeteorKind : InstanceKind
+    public sealed class DodgeMeteorKind : MiniRaidKind
     {
         public override MapInstanceType Type => MapInstanceType.DodgeMeteorInstance;
 
-        public override bool AllowsSkills => false;
+        public override byte? WalkingSpeed(byte classSpeed) => 11;
     }
 }

@@ -8608,6 +8608,10 @@ them on a specialist card. The map (2009) and the sheep (monster 9) come from a 
       seconds after a catch and comes back
 - [ ] With a sheep selected within two cells, the catch button (key Y) catches it
 - [ ] A skill used on a sheep or on a player does nothing and says "Can't be used here"
+- [ ] On the farm every character walks at the same slow pace (speed 5), whatever its class, set and shoes; the
+      Dodge Meteor gives everyone 11, the Bushi King Defence a swordsman 12 and an archer 13
+- [ ] In all three raids the specialist key does nothing, a potion or a mount says "You cannot use this item while
+      you are transformed.", and a pet or partner stays out of the raid and is back beside its owner afterwards
 - [ ] Clicking a sheep from three cells or more says it is too far away; from two cells or less the
       character plays its catch, the sheep falls and the ranking shows 5 points and one sheep more
 - [ ] For ten seconds after a catch nothing more can be caught, then the cursor works again
@@ -8626,6 +8630,7 @@ them on a specialist card. The map (2009) and the sheep (monster 9) come from a 
       with a yellow line in the chat: 3 and 15 for the first, 2 and 10 for the second, 1 and 10 for the third,
       1 and 7 for the others. Of two players with the same score the one who reached it first ranks higher.
       A player on 0 points or below gets nothing, whatever the rank
+- [ ] In all three raids a prize that finds no room in the bag is still named in the chat and arrives as a parcel
 - [ ] Stop the world server, move `sheep-farm.csx` out of `instances/`, start it again and run
       `$Event SheepFarm`: no question appears and the world server logs no error
 - [ ] Not verifiable yet: how many players a farm takes before a second one opens and whether too few call it off, whether members of one group can strike

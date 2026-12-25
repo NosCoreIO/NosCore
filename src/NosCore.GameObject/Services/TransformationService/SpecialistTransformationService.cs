@@ -70,7 +70,7 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
     public async Task<SpecialistTransformationResult> ToggleAsync(ClientSession session, bool barCompleted)
     {
         var character = session.Character;
-        if (character.IsSitting)
+        if (character.IsSitting || character.MapInstance is { Kind.AllowsTransforming: false })
         {
             return SpecialistTransformationOutcome.Ignored;
         }

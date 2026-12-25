@@ -11,6 +11,9 @@ namespace NosCore.GameObject.Services.InventoryService
         Parcel,
         Refuse,
 
+        // Posted, after the same line an item that fits is given with.
+        AnnouncedParcel,
+
         // For an item given only once: posted even to a full parcel box.
         AlwaysParcel
     }

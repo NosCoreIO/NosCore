@@ -340,6 +340,21 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         [TestMethod]
+        public async Task AnAnnouncedParcelThatDoesNotFitSaysItsLine()
+        {
+            FillMain();
+            _session.LastPackets.Clear();
+            var line = _session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.ReceivedThisItem);
+
+            var landed = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5),
+                ItemOverflow.AnnouncedParcel, line);
+
+            Assert.AreEqual(DeliveryResult.ParcelBox, landed);
+            Assert.AreEqual((short)5, (await ParcelAsync()).Amount);
+            Assert.AreSame(line, _session.LastPackets.OfType<SayiPacket>().Single());
+        }
+
+        [TestMethod]
         public async Task ARewardThatFitsNeitherTheBagNorAFullParcelBoxIsRefused()
         {
             FillMain();

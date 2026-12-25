@@ -30,14 +30,14 @@ namespace NosCore.GameObject.Services.InventoryService
             ItemOverflow overflow, IPacket? received = null)
         {
             var amount = item.Amount;
+            received ??= player.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem, 2, item.ItemVNum.ToString(), amount);
             // The last save of a leaving character may already be written, so what it gets now only reaches it by parcel.
             var leaving = player.IsDisconnecting;
             var slots = leaving ? null : inventoryService.AddItemToPocket(player, InventoryItemInstance.Create(item, player.CharacterId));
             if (slots is { Count: > 0 })
             {
                 await player.SendPacketsAsync(slots.Select(s => s.GeneratePocketChange(s.Type.ToPocketType(), s.Slot)));
-                await player.SendPacketAsync(received ?? player.GenerateSayi(SayColorType.Green,
-                    Game18NConstString.ReceivedThisItem, 2, item.ItemVNum.ToString(), amount));
+                await player.SendPacketAsync(received);
                 return DeliveryResult.Inventory;
             }
 
@@ -51,6 +51,11 @@ namespace NosCore.GameObject.Services.InventoryService
             if (!leaving && overflow != ItemOverflow.AlwaysParcel && !await HasParcelRoomForAsync(player, 1))
             {
                 return DeliveryResult.Refused;
+            }
+
+            if (overflow == ItemOverflow.AnnouncedParcel && !leaving)
+            {
+                await player.SendPacketAsync(received);
             }
 
             await parcelPost.SendAsync(player, item, amount);

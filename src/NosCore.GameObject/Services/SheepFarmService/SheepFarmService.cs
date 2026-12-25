@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
         public const int SheepPoints = 5;
         public const int PlayerPoints = 20;
 
-        // The card a player carries from each revival until the next fall.
+        // The card a player carries from each revival until the next fall, and from going home.
         public const short RevivalCard = 635;
 
         public static readonly TimeSpan SignUpTime = TimeSpan.FromSeconds(29);
@@ -311,8 +311,6 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
         private IHeuristic Distance => distanceCalculator;
 
-        private ICardCatalog Cards => cardCatalog;
-
         private (short X, short Y) RandomCell(MapInstance room) => room.Map.RandomWalkableCell(random, 100) ?? (0, 0);
 
         private async Task ReturnAsync(ClientSession session)
@@ -331,11 +329,20 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
             await session.SendPacketAsync(new EventPacket { Type = EventPacketType.ClearTimeSpaceUI });
             await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
+            await GiveRevivalCardAsync(player);
             await session.SendPacketAsync(new SrlstPacket { Type = SrlstType.Close });
         }
 
+        private async Task GiveRevivalCardAsync(PlayerComponentBundle player)
+        {
+            if (!buffService.GetActiveBuffs(player).Any(b => b.CardId == RevivalCard) && cardCatalog.GetCard(RevivalCard) is { } card)
+            {
+                await buffService.ApplyAsync(player, card, cardCatalog.GetCardBCards(card.CardId), player);
+            }
+        }
+
         private Task PayAsync(PlayerComponentBundle player, short vNum, short amount) =>
-            itemDelivery.DeliverAsync(player, itemGenerationService.Create(vNum, amount), ItemOverflow.Refuse,
+            itemDelivery.DeliverAsync(player, itemGenerationService.Create(vNum, amount), ItemOverflow.AnnouncedParcel,
                 player.GenerateSayi(SayColorType.Yellow, Game18NConstString.ReceivedThisItem, ItemAndAmount, vNum, amount));
 
         private static BSInfoPacket Waiting(BsInfoMode mode, short seconds) => new()
@@ -597,10 +604,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
                     await player.TeleportAsync(x, y);
                 }
 
-                if (service.Cards.GetCard(RevivalCard) is { } card)
-                {
-                    await service.Buffs.ApplyAsync(player, card, service.Cards.GetCardBCards(card.CardId), player);
-                }
+                await service.GiveRevivalCardAsync(player);
             }
 
             private static SrlstPacket Score(PlayerComponentBundle player, SheepFarmHunter hunter) => new()

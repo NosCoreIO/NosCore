@@ -70,6 +70,21 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         }
 
         [TestMethod]
+        [DataRow(MapInstanceType.SheepFarmInstance)]
+        [DataRow(MapInstanceType.DodgeMeteorInstance)]
+        [DataRow(MapInstanceType.BushiKingDefenceInstance)]
+        public async Task ATeamMateWaitsOutsideAMiniRaidAndIsBackAfterIt(MapInstanceType raid)
+        {
+            _destination.MapInstanceType = raid;
+            await ChangeMapAsync();
+            Assert.AreEqual((0, 0), (MateEntities(_start), MateEntities(_destination)));
+
+            await World.MapChangeService.ChangeMapInstanceAsync(_session, _start.MapInstanceId, 1, 1);
+
+            Assert.AreEqual((1, 0), (MateEntities(_start), MateEntities(_destination)));
+        }
+
+        [TestMethod]
         public async Task ATeamMateKeepsItsBuffsAndHealthAcrossTheMove()
         {
             var bundle = _pet.Entity.NotNull();

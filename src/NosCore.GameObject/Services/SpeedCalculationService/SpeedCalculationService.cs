@@ -103,6 +103,11 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
 
         public byte CalculateSpeed(PlayerComponentBundle characterEntity)
         {
+            if (characterEntity.MapInstance?.Kind.WalkingSpeed(speedService.GetSpeed(characterEntity.Class)) is { } walkingSpeed)
+            {
+                return buffService.HasEffect(characterEntity, BCardEffect.MoveMovementImpossible) ? (byte)0 : walkingSpeed;
+            }
+
             if (characterEntity.IsVehicled)
             {
                 var boost = buffService.GetActiveBuffs(characterEntity)

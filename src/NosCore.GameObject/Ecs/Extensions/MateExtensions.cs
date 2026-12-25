@@ -409,8 +409,11 @@ namespace NosCore.GameObject.Ecs.Extensions
             }
         }
 
-        // A rider's or a hidden player's team is off the map but keeps the cards it holds.
-        public static bool KeepsTeamAway(this PlayerComponentBundle owner) => owner.IsVehicled || owner.Invisible;
+        public static bool KeepsTeamAway(this PlayerComponentBundle owner) => owner.KeepsTeamAwayFrom(owner.MapInstance);
+
+        // A rider's or a hidden player's team is off the map but keeps the cards it holds, and so does everyone's in a mini-raid.
+        public static bool KeepsTeamAwayFrom(this PlayerComponentBundle owner, MapInstance? map) =>
+            owner.IsVehicled || owner.Invisible || map?.Kind.KeepsTeamAway == true;
 
         public static Task WaitAwayAsync(this Mate mate, MapInstance mapInstance)
         {

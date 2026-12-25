@@ -5,6 +5,7 @@
 //
 
 using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Ecs.Lifecycles;
@@ -765,6 +766,24 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             var packet = (DelayPacket?)Session.LastPackets.FirstOrDefault(s => s is DelayPacket);
             Assert.IsTrue(packet?.Delay == 5000);
         }
+
+        [TestMethod]
+        [DataRow(MapInstanceType.SheepFarmInstance)]
+        [DataRow(MapInstanceType.DodgeMeteorInstance)]
+        [DataRow(MapInstanceType.BushiKingDefenceInstance)]
+        public async Task TransformingInAMiniRaidIsIgnored(MapInstanceType map)
+        {
+            await new Spec("A specialist card does nothing in a mini-raid")
+                .Given(CharacterHasSpPoints)
+                .And(CharacterHasSpEquipped)
+                .And(TheMapIsA_, map)
+                .WhenAsync(AttemptingToTransform)
+                .Then(ShouldEndWith_, SpecialistTransformationOutcome.Ignored)
+                .And(TheTransformationBarDoesNotStart)
+                .ExecuteAsync();
+        }
+
+        private void TheMapIsA_(MapInstanceType map) => Session.Character.MapInstance.MapInstanceType = map;
 
         [TestMethod]
         public async Task TransformingWithALentCardOutsideItsTimeSpaceIsRefused()

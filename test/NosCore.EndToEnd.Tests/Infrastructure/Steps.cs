@@ -45,15 +45,18 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         // At most four cells on each axis, since a diagonal step of five is past what one walk may cover and a refused
         // walk strands the character where the server last had it, then the time an adventurer takes to cover them.
+        // Somebody slower covers fewer cells in that time.
         private const int Stride = 4;
+        private const int AdventurerSpeed = 11;
         private static readonly TimeSpan StrideTime = TimeSpan.FromMilliseconds(1300);
 
         public static async Task WalkToAsync(TestClient client, short fromX, short fromY, short x, short y)
         {
+            var stride = Math.Clamp(Stride * client.Speed / AdventurerSpeed, 1, Stride);
             while (fromX != x || fromY != y)
             {
-                fromX = (short)(fromX + Math.Clamp(x - fromX, -Stride, Stride));
-                fromY = (short)(fromY + Math.Clamp(y - fromY, -Stride, Stride));
+                fromX = (short)(fromX + Math.Clamp(x - fromX, -stride, stride));
+                fromY = (short)(fromY + Math.Clamp(y - fromY, -stride, stride));
                 await client.WalkAsync(fromX, fromY);
                 await Task.Delay(StrideTime);
             }
