@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Services.CharacterService
                 (s.AccountId == session.Account.AccountId) && (s.State == CharacterState.Active) && s.ServerId == configuration.Value.ServerId).ToListAsync();
 
             // load characterlist packet for each character in Character
-            await session.SendPacketAsync(new ClistStartPacket { Mode = configuration.Value.AllClassAvailableOnCreate ? CharacterCreationMode.AllClasses : CharacterCreationMode.Default });
+            await session.SendPacketAsync(new ClistStartPacket { Mode = configuration.Value.AllClassAvailableOnCreate ? CharacterCreationMode.AllClassesAtLevel81 : CharacterCreationMode.Default });
             foreach (var character in characters)
             {
                 var equipment = await LoadWornItemsAsync(character.CharacterId);

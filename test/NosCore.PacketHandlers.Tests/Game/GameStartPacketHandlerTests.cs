@@ -142,7 +142,7 @@ namespace NosCore.PacketHandlers.Tests.Game
                 typeof(GoldPacket), typeof(CondPacket),
                 typeof(SkiPacket), typeof(QSlotPacket), typeof(QSlotPacket),
                 typeof(FinitPacket), typeof(BlinitPacket),
-                typeof(ClinitPacket), typeof(FlinitPacket), typeof(KdlinitPacket),
+                typeof(ClinitPacket), typeof(FlinitPacket), typeof(KdlinitPacket), typeof(ScrPacket),
                 typeof(TitlePacket), typeof(FishPacket),
                 typeof(NowTimePacket),
             }, Session.LastPackets.Select(p => p?.GetType()).ToList());
@@ -172,13 +172,13 @@ namespace NosCore.PacketHandlers.Tests.Game
                 typeof(TargetPacket),
                 typeof(FsPacket),
                 typeof(PclearPacket), typeof(ScpPacket), typeof(ScPStcPacket), typeof(PinitPacket), typeof(PstPacket), typeof(PstPacket),
-                typeof(GInfoPacket), typeof(FmiPacket), typeof(FhisStcPacket),
+                typeof(GInfoPacket), typeof(FmiPacket), typeof(GhisPacket),
                 typeof(InvPacket), typeof(InvPacket), typeof(InvPacket), typeof(InvPacket),
                 typeof(InvPacket), typeof(InvPacket), typeof(InvPacket), typeof(InvPacket), typeof(MlobjlstPacket),
                 typeof(GoldPacket), typeof(CondPacket),
                 typeof(SkiPacket), typeof(QSlotPacket), typeof(QSlotPacket),
                 typeof(FinitPacket), typeof(BlinitPacket),
-                typeof(ClinitPacket), typeof(FlinitPacket), typeof(KdlinitPacket),
+                typeof(ClinitPacket), typeof(FlinitPacket), typeof(KdlinitPacket), typeof(ScrPacket),
                 typeof(PostPacket), typeof(PostPacket),
                 typeof(TitlePacket), typeof(FishPacket),
                 typeof(SayiPacket), typeof(SayiPacket),
@@ -645,23 +645,23 @@ namespace NosCore.PacketHandlers.Tests.Game
         }
 
         [TestMethod]
-        public async Task GameStartLetsAFamilyMemberAskForTheHistory()
+        public async Task GameStartShowsAFamilyMemberTheHistory()
         {
-            await new Spec("A family member logging in is told to ask for the family history")
+            await new Spec("A family member logging in sees the family history")
                 .Given(CharacterIsReadyToStart)
                 .And(CharacterIsInAFamily)
                 .WhenAsync(ExecutingGameStart)
-                .Then(TheHistoryRefreshShouldBeSent)
+                .Then(TheHistoryShouldBeSent)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task GameStartWithoutAFamilySendsNoHistoryRefresh()
+        public async Task GameStartWithoutAFamilySendsNoHistory()
         {
-            await new Spec("A character without a family is not told to ask for a history")
+            await new Spec("A character without a family gets no history")
                 .Given(CharacterIsReadyToStart)
                 .WhenAsync(ExecutingGameStart)
-                .Then(NoHistoryRefreshShouldBeSent)
+                .Then(NoHistoryShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -675,9 +675,9 @@ namespace NosCore.PacketHandlers.Tests.Game
             }
         };
 
-        private void TheHistoryRefreshShouldBeSent() => Assert.IsTrue(Session.LastPackets.Any(p => p is FhisStcPacket));
+        private void TheHistoryShouldBeSent() => Assert.IsTrue(Session.LastPackets.Any(p => p is GhisPacket));
 
-        private void NoHistoryRefreshShouldBeSent() => Assert.IsFalse(Session.LastPackets.Any(p => p is FhisStcPacket));
+        private void NoHistoryShouldBeSent() => Assert.IsFalse(Session.LastPackets.Any(p => p is GhisPacket));
 
         private Mate _pet;
 

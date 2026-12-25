@@ -5,11 +5,10 @@
 //
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
-using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Ecs.Extensions
@@ -17,26 +16,10 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
     [TestClass]
     public class NpcInfoLineTests
     {
-        private static NpcMonsterDto Cuby()
-        {
-            var name = new I18NString
-            {
-                [RegionType.EN] = "Mother Cuby",
-                [RegionType.FR] = "Cuby Mere"
-            };
-
-            return new NpcMonsterDto
-            {
-                NpcMonsterVNum = 303,
-                Level = 35,
-                MaxHp = 1360,
-                MaxMp = 630,
-                Name = name
-            };
-        }
+        private static NpcMonsterDto Cuby() => new() { NpcMonsterVNum = 303, Level = 35, MaxHp = 1360, MaxMp = 630 };
 
         [TestMethod]
-        public void TheInfoCarriesTheStatsThePortraitAndTheName()
+        public void TheClientNamesTheMonsterItself()
         {
             PacketAssert.AreEqual(new EInfoNpcMonsterPacket
             {
@@ -45,15 +28,11 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
                 Level = 35,
                 MaxHp = 1360,
                 MaxMp = 630,
-                Unknown = -1,
-                Name = "Mother Cuby",
-            }, Cuby().GenerateNpcInfo(RegionType.EN));
-        }
-
-        [TestMethod]
-        public void TheNameIsTheReadersLanguage()
-        {
-            Assert.AreEqual("Cuby Mere", Cuby().GenerateNpcInfo(RegionType.FR).Name);
+                Morph = -1,
+                Name = "@",
+                SpecialistName = Game18NConstString.Undefined,
+                Unknown = 0,
+            }, Cuby().GenerateNpcInfo());
         }
     }
 }

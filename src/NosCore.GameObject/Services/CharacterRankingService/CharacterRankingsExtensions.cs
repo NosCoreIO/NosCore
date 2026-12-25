@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,6 +13,9 @@ namespace NosCore.GameObject.Services.CharacterRankingService;
 
 public static class CharacterRankingsExtensions
 {
+    public static IReadOnlyList<IPacket> GenerateLists(this CharacterRankings rankings) =>
+        [rankings.GeneratePopularityList(), rankings.GenerateReputationList(), rankings.GenerateCombatPointsList()];
+
     public static ClinitPacket GeneratePopularityList(this CharacterRankings rankings) => new()
     {
         SubPackets = rankings.Popularity.Select(c => (ClinitSubPacket?)new ClinitSubPacket

@@ -37,6 +37,7 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
 
                 if (cleared)
                 {
+                    await session.SendPacketAsync(session.Character.GenerateScr());
                     await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ContributionAndBattleStatsReset));
                 }
             }

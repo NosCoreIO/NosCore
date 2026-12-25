@@ -81,8 +81,7 @@ public static class PlayerSheetExtensions
     }
 
     // The right-click info card for a player: class, level, family, worn gear, faction and PvP stats.
-    public static TcInfoPacket GenerateReqInfo(this PlayerComponentBundle player,
-        IGameLanguageLocalizer localizer, RegionType viewerLanguage)
+    public static TcInfoPacket GenerateReqInfo(this PlayerComponentBundle player)
     {
         var inv = player.Inventory;
         var weapon = (inv.LoadBySlotAndType(EquipmentType.MainWeapon, NoscorePocketType.Wear)
@@ -102,7 +101,8 @@ public static class PlayerSheetExtensions
             Class = player.Class,
             Gender = player.Gender,
             FamilyId = player.Family?.FamilyId,
-            FamilyName = player.GenerateFamilyTag(localizer, viewerLanguage),
+            FamilyRank = player.FamilyRank(),
+            FamilyName = player.Family?.Name,
             ReputationIco = (ExtendedReputationType)player.ReputIcon,
             DignityIco = player.DignityIcon,
             HaveWeapon = weapon != null,
@@ -117,11 +117,14 @@ public static class PlayerSheetExtensions
             Act4Kill = player.Act4Kill,
             Act4Dead = player.Act4Dead,
             Reputation = player.Reputation,
+            CombatPointsLeft = player.Act4Points,
+            MonthlyCombatPoints = player.Act4Points,
             Morph = player.UseSp ? player.Morph : 0,
             TalentWin = player.TalentWin,
             TalentLose = player.TalentLose,
             TalentSurrender = player.TalentSurrender,
             MasterPoints = player.MasterPoints,
+            MasterEntries = player.MasterTicket,
             Compliments = player.Compliment,
             Act4Points = player.Act4Points,
             IsPvpPrimary = false,
@@ -131,6 +134,15 @@ public static class PlayerSheetExtensions
             Biography = player.Biography,
         };
     }
+
+    public static ScrPacket GenerateScr(this PlayerComponentBundle player) => new()
+    {
+        Kills = player.Act4Kill,
+        Deaths = player.Act4Dead,
+        Compliments = player.Compliment,
+        MonthlyCombatPoints = player.Act4Points,
+        CombatPointsLeft = player.Act4Points,
+    };
 
     public static AtPacket GenerateAt(this PlayerComponentBundle player, short mapId, int music, MapType mapType)
     {

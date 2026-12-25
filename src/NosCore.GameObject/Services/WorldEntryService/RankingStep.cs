@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterRankingService;
 using System.Threading.Tasks;
@@ -17,8 +18,7 @@ public sealed class RankingStep(ICharacterRankingService characterRankingService
     public async Task SendAsync(ClientSession session)
     {
         var rankings = await characterRankingService.GetRankingsAsync();
-        await session.SendPacketAsync(rankings.GeneratePopularityList());
-        await session.SendPacketAsync(rankings.GenerateReputationList());
-        await session.SendPacketAsync(rankings.GenerateCombatPointsList());
+        await session.SendPacketsAsync(rankings.GenerateLists());
+        await session.SendPacketAsync(session.Character.GenerateScr());
     }
 }

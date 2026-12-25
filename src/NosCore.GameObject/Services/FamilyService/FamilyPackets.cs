@@ -113,26 +113,6 @@ public static class FamilyPackets
         };
     }
 
-    public static string? GenerateFamilyTag(this PlayerComponentBundle player,
-        IGameLanguageLocalizer localizer, RegionType viewerLanguage)
-    {
-        var family = player.Family;
-        if (family == null)
-        {
-            return null;
-        }
-
-        var rank = family.AuthorityOf(player.CharacterId) switch
-        {
-            FamilyAuthority.Head => LanguageKey.FAMILY_AUTHORITY_HEAD,
-            FamilyAuthority.Assistant => LanguageKey.FAMILY_AUTHORITY_ASSISTANT,
-            FamilyAuthority.Manager => LanguageKey.FAMILY_AUTHORITY_MANAGER,
-            _ => LanguageKey.FAMILY_AUTHORITY_MEMBER
-        };
-
-        return $"{family.Name}({localizer[rank, viewerLanguage]})";
-    }
-
     // A member playing on this channel may have levelled since the database row was last saved.
     public static GmbrPacket GenerateGmbr(this Family family, IEnumerable<CharacterDto> characters,
         IReadOnlySet<long> connectedCharacterIds, Func<long, PlayerComponentBundle?> playing)

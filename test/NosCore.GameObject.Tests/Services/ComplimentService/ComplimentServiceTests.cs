@@ -15,6 +15,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.ComplimentService;
 using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System.Collections.Generic;
@@ -55,6 +56,7 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
                 .Given(OneHourHasPassedSinceConnection)
                 .WhenAsync(ComplimentingTargetAsync)
                 .Then(TargetComplimentShouldBeIncreasedBy_, 1)
+                .And(TargetRecordBoxShouldShow_MoreCompliments, 1)
                 .And(TheResultShouldNameTheTarget)
                 .And(LastComplimentShouldBeRecorded)
                 .ExecuteAsync();
@@ -252,6 +254,9 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
 
         private void TargetComplimentShouldBeIncreasedBy_(int amount) =>
             Assert.AreEqual(InitialCompliment + amount, Target.Character.Compliment);
+
+        private void TargetRecordBoxShouldShow_MoreCompliments(int amount) =>
+            Assert.AreEqual(InitialCompliment + amount, Target.LastPackets.OfType<ScrPacket>().Single().Compliments);
 
         private void SenderComplimentShouldBeUnchanged() =>
             Assert.AreEqual(InitialCompliment, Session.Character.Compliment);

@@ -197,21 +197,6 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
-        public void EveryRankLabelIsASingleWord()
-        {
-            foreach (var authority in Enum.GetValues<FamilyAuthority>())
-            {
-                _session.Character.Family = Lanterns(_session.Character.CharacterId, authority);
-                foreach (var language in Enum.GetValues<RegionType>())
-                {
-                    var tag = _session.Character.GenerateFamilyTag(World.GameLanguageLocalizer,
-                        language).NotNull();
-                    Assert.IsFalse(tag.Contains(' '), $"{authority} in {language} splits the tag: {tag}");
-                }
-            }
-        }
-
-        [TestMethod]
         [DataRow(FamilyLogType.MissionCompleted, Packets.Enumerations.FamilyLogType.MissionCompleted)]
         [DataRow(FamilyLogType.ChampionLevelUp, Packets.Enumerations.FamilyLogType.ChampionLevelUp)]
         [DataRow(FamilyLogType.DailyMessage, Packets.Enumerations.FamilyLogType.DailyMessage)]
@@ -240,18 +225,13 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
-        public void TheProfileCardReadsTheRankInTheLanguageOfWhoeverIsLooking()
+        public void TheProfileCardNamesTheFamilyAndTheRank()
         {
             _session.Character.Family = Lanterns(_session.Character.CharacterId, FamilyAuthority.Manager);
 
-            var english = _session.Character
-                .GenerateReqInfo(World.GameLanguageLocalizer, Shared.Enumerations.RegionType.EN)
-                .FamilyName;
-            var french = _session.Character
-                .GenerateReqInfo(World.GameLanguageLocalizer, Shared.Enumerations.RegionType.FR)
-                .FamilyName;
+            var card = _session.Character.GenerateReqInfo();
 
-            Assert.AreNotEqual(english, french);
+            Assert.AreEqual((4021L, Game18NConstString.Familykeeper, "-Lanterns-"), (card.FamilyId, card.FamilyRank, card.FamilyName));
         }
     }
 }

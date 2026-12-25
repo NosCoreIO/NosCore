@@ -108,7 +108,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         [TestMethod]
         public void TheInfoCardCountsTheElementTheFairyHasGrown()
         {
-            var info = _session.Character.GenerateReqInfo(TestLocalizers.Game, RegionType.EN);
+            var info = _session.Character.GenerateReqInfo();
 
             Assert.AreEqual(50, info.ElementRate);
         }

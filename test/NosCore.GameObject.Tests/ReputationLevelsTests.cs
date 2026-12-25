@@ -186,6 +186,8 @@ namespace NosCore.GameObject.Tests
         {
             public Task<CharacterRankings> GetRankingsAsync() => Task.FromResult(new CharacterRankings([], [], []));
 
+            public Task<CharacterRankings?> GetRenewedRankingsAsync() => Task.FromResult<CharacterRankings?>(null);
+
             public int? GetReputationPlace(long characterId) =>
                 characterId >= 1 && characterId <= places ? (int)characterId : null;
         }

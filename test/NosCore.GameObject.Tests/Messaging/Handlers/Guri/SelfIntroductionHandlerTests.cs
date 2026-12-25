@@ -132,7 +132,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             Assert.IsNull(_session.Character.Biography);
 
         private void TheCardShouldShow_(string text) =>
-            Assert.AreEqual(text, _session.Character.GenerateReqInfo(TestLocalizers.Game, RegionType.EN).Biography);
+            Assert.AreEqual(text, _session.Character.GenerateReqInfo().Biography);
 
         private void TheRegistrationShouldBeConfirmed() =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>()

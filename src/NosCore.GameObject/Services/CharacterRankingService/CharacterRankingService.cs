@@ -37,7 +37,21 @@ public class CharacterRankingService(IDao<CharacterDto, long> characterDao, IDao
 
     private Built? _built;
 
+    private Built? _shown;
+
     public async Task<CharacterRankings> GetRankingsAsync() => (await CurrentAsync()).Rankings;
+
+    public async Task<CharacterRankings?> GetRenewedRankingsAsync()
+    {
+        var built = await CurrentAsync();
+        if (ReferenceEquals(built, _shown))
+        {
+            return null;
+        }
+
+        _shown = built;
+        return built.Rankings;
+    }
 
     // Read from the last build: entering the world refreshes it before any icon is drawn.
     public int? GetReputationPlace(long characterId) =>

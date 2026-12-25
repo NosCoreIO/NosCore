@@ -16,11 +16,13 @@ using NosCore.Core.I18N;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
@@ -42,13 +44,11 @@ namespace NosCore.GameObject.Services.EntityInfoService
     //                                                   and MateVNum carries the VisualId.
     //
     // Type 6 is not mate-only — it's "info for any map entity"; the VisualType field picks
-    // between player/npc/monster/mate. For NPC (2) and monster (3) branches we use the same
-    // NpcMonsterDto template the in-packet carries.
+    // between player/npc/monster/mate, and the card shows the numbers of that very creature.
     public sealed class EntityInfoService(ILogger<EntityInfoService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             ISessionRegistry sessionRegistry,
             INpcMonsterCatalog npcMonsters,
-            IGameLanguageLocalizer gameLanguageLocalizer,
             IShellUpgradeOptionService shellUpgradeOptions)
         : IEntityInfoService
     {
@@ -59,7 +59,7 @@ namespace NosCore.GameObject.Services.EntityInfoService
                 case ReqInfoType.PlayerInfo:
                     if (sessionRegistry.TryGetCharacter(s => s.VisualId == targetVNum, out var target))
                     {
-                        await session.SendPacketAsync(target.GenerateReqInfo(gameLanguageLocalizer, session.Character.AccountLanguage));
+                        await session.SendPacketAsync(target.GenerateReqInfo());
                     }
                     return;
 
@@ -72,7 +72,7 @@ namespace NosCore.GameObject.Services.EntityInfoService
                     {
                         return;
                     }
-                    await session.SendPacketAsync(template.GenerateNpcInfo(session.Character.AccountLanguage));
+                    await session.SendPacketAsync(template.GenerateNpcInfo());
                     return;
 
                 case ReqInfoType.MateInfo:
@@ -124,34 +124,33 @@ namespace NosCore.GameObject.Services.EntityInfoService
             }
         }
 
-        // `req_info 6 <visualType> <visualId>` — live-map entity lookup. TargetVNum is the
-        // VisualType byte (1 player, 2 npc, 3 monster, 9 pet/mate) and MateVNum is the
-        // VisualId of the clicked entity on the current map.
+        // Mates are drawn as NPCs but live on their owner rather than in the map's NPC list.
         private async Task HandleMapEntityInfoAsync(ClientSession session, long targetVNum, long visualId)
         {
             var visualType = (VisualType)(int)targetVNum;
-            NpcMonsterDto? template = null;
+            var map = session.Character.MapInstance;
+            EInfoNpcMonsterPacket? info;
             switch (visualType)
             {
+                case VisualType.Npc when sessionRegistry.FindMate(map, visualId) is MateComponentBundle { Mate: var mate }:
+                    info = sessionRegistry.TryGetCharacter(s => s.CharacterId == mate.CharacterId, out var owner)
+                        ? mate.GenerateNpcInfo(owner.Inventory) : null;
+                    break;
                 case VisualType.Npc:
-                    var npcLookup = session.Character.MapInstance.FindNpc(n => n.VisualId == visualId);
-                    template = npcLookup?.NpcMonster;
+                    info = map.FindNpc(n => n.VisualId == visualId)?.GenerateNpcInfo();
                     break;
                 case VisualType.Monster:
-                    var monsterLookup = session.Character.MapInstance.FindMonster(m => m.VisualId == visualId);
-                    template = monsterLookup?.NpcMonster;
+                    info = map.FindMonster(m => m.VisualId == visualId)?.GenerateNpcInfo();
                     break;
                 default:
                     logger.LogDebug(logLanguage[LogLanguageKey.REQINFO_UNSUPPORTED_VISUAL_TYPE], visualType, visualId);
                     return;
             }
 
-            if (template is null)
+            if (info != null)
             {
-                return;
+                await session.SendPacketAsync(info);
             }
-
-            await session.SendPacketAsync(template.GenerateNpcInfo(session.Character.AccountLanguage));
         }
 
         // `req_info 6 <mateTransportId>` (single-arg form) — mate / partner info card.

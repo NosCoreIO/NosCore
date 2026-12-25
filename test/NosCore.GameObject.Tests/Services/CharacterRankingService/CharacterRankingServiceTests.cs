@@ -117,6 +117,20 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
         }
 
         [TestMethod]
+        public async Task RenewedRankingsAreHandedOutOnce()
+        {
+            World.Clock.Reset(ServerTime.At(2026, 12, 10, 4, 59));
+            await AddAsync("Ann", reputation: 100);
+            await _service.GetRankingsAsync();
+            Assert.IsNotNull(await _service.GetRenewedRankingsAsync());
+            Assert.IsNull(await _service.GetRenewedRankingsAsync());
+
+            World.Clock.Advance(Duration.FromMinutes(1));
+
+            Assert.IsNotNull(await _service.GetRenewedRankingsAsync());
+        }
+
+        [TestMethod]
         public async Task PointsFromAPreviousMonthAreNotRanked()
         {
             World.Clock.Reset(Instant.FromUtc(2026, 12, 6, 12, 0));

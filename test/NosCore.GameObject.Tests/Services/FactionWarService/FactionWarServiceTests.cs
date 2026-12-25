@@ -20,6 +20,7 @@ using NosCore.GameObject.Services.FactionWarService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -348,7 +349,7 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
                 .Given(TheDemonIsAnAngel)
                 .WhenAsync(TheAngelKillsTheDemon_Times, 1)
                 .Then(TheAngelSideShouldBeAt_, 0)
-                .And(TheAngelShouldHave_Kills_Deaths_Points, 0, 0, 0)
+                .And(NoRecordBoxShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -551,11 +552,20 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
         private void TheDemonShouldHave_Kills_Deaths_Points(int kills, int deaths, int points) =>
             AssertCounters(_demon, kills, deaths, points);
 
+        private void NoRecordBoxShouldBeSent()
+        {
+            Assert.AreEqual(0, _angel.Character.Act4Kill);
+            Assert.IsFalse(_angel.LastPackets.OfType<ScrPacket>().Any());
+            Assert.IsFalse(_demon.LastPackets.OfType<ScrPacket>().Any());
+        }
+
         private static void AssertCounters(ClientSession session, int kills, int deaths, int points)
         {
             Assert.AreEqual(kills, session.Character.Act4Kill);
             Assert.AreEqual(deaths, session.Character.Act4Dead);
             Assert.AreEqual(points, session.Character.Act4Points);
+            PacketAssert.AreEqual(new ScrPacket { Kills = kills, Deaths = deaths, MonthlyCombatPoints = points, CombatPointsLeft = points },
+                session.LastPackets.OfType<ScrPacket>().Last());
         }
 
         private ClientSession Named(string who) => who == "angel" ? _angel : _demon;
