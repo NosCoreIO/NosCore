@@ -98,11 +98,11 @@ namespace NosCore.GameObject.Tests.Services.MailService
             var mail = await StoredMailAsync(isSenderCopy: false);
             var box = new ConcurrentDictionary<long, MailData>();
             ParcelRegistry.Setup(s => s.GetMails(ReceiverId, false)).Returns(box);
-            ParcelRegistry.Setup(s => s.TryAddMail(ReceiverId, false, It.IsAny<MailData>()))
+            ParcelRegistry.Setup(s => s.AddMail(ReceiverId, false, It.IsAny<MailData>()))
                 .Returns((long _, bool _, MailData shown) =>
                 {
                     shown.MailDto.BoxNumber = 4;
-                    return box.TryAdd(4, shown);
+                    return box.TryAdd(4, shown) ? MailListing.Added : MailListing.AlreadyListed;
                 });
             World.Freeze<Mock<IPubSubHub>>().Setup(s => s.GetSubscribersAsync()).ReturnsAsync([]);
             ChannelHub.Setup(s => s.GetCommunicationChannels()).ReturnsAsync([]);
@@ -111,7 +111,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
             Assert.IsTrue(await Service.ShowStoredMailAsync(mail.MailId));
 
             Assert.AreEqual(mail.MailId, box.Single().Value.MailDto.MailId);
-            ParcelRegistry.Verify(s => s.TryAddMail(ReceiverId, false, It.IsAny<MailData>()), Times.Once);
+            ParcelRegistry.Verify(s => s.AddMail(ReceiverId, false, It.IsAny<MailData>()), Times.Once);
             Assert.AreEqual((short)4, (await World.MailDao.FirstOrDefaultAsync(s => s.MailId == mail.MailId))?.BoxNumber);
         }
 
@@ -128,7 +128,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
             Assert.IsTrue(await Service.ShowStoredMailAsync(mail.MailId));
 
             hub.Verify(s => s.SendMessageAsync(It.Is<MailData>(m => m.MailDto.MailId == mail.MailId)), Times.Once);
-            ParcelRegistry.Verify(s => s.TryAddMail(It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<MailData>()), Times.Never);
+            ParcelRegistry.Verify(s => s.AddMail(It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<MailData>()), Times.Never);
         }
 
         [TestMethod]
@@ -136,22 +136,22 @@ namespace NosCore.GameObject.Tests.Services.MailService
         {
             var mail = await StoredMailAsync(isSenderCopy: false);
             ParcelRegistry.Setup(s => s.GetMails(ReceiverId, false)).Returns(new ConcurrentDictionary<long, MailData>());
-            ParcelRegistry.Setup(s => s.TryAddMail(ReceiverId, false, It.IsAny<MailData>()))
+            ParcelRegistry.Setup(s => s.AddMail(ReceiverId, false, It.IsAny<MailData>()))
                 .Returns((long _, bool _, MailData shown) =>
                 {
                     shown.MailDto.BoxNumber = 4;
-                    return true;
+                    return MailListing.Added;
                 });
             World.Freeze<Mock<IPubSubHub>>().Setup(s => s.GetSubscribersAsync()).ReturnsAsync([]);
             ChannelHub.Setup(s => s.GetCommunicationChannels()).ReturnsAsync([]);
 
             await Service.ShowMissedAsync();
-            ParcelRegistry.Verify(s => s.TryAddMail(It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<MailData>()), Times.Never);
+            ParcelRegistry.Verify(s => s.AddMail(It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<MailData>()), Times.Never);
             World.Clock.AdvanceMinutes(1);
             await Service.ShowMissedAsync();
             await Service.ShowMissedAsync();
 
-            ParcelRegistry.Verify(s => s.TryAddMail(ReceiverId, false, It.Is<MailData>(m => m.MailDto.MailId == mail.MailId)), Times.Once);
+            ParcelRegistry.Verify(s => s.AddMail(ReceiverId, false, It.Is<MailData>(m => m.MailDto.MailId == mail.MailId)), Times.Once);
         }
 
         [TestMethod]
@@ -162,7 +162,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
 
             await Service.ShowMissedAsync();
 
-            ParcelRegistry.Verify(s => s.TryAddMail(It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<MailData>()), Times.Never);
+            ParcelRegistry.Verify(s => s.AddMail(It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<MailData>()), Times.Never);
         }
 
         [TestMethod]

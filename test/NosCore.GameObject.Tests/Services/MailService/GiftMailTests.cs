@@ -95,7 +95,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
             _pubSubHub = new Mock<IPubSubHub>();
             _pubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
             _parcelRegistry = new Mock<IParcelRegistry>();
-            _parcelRegistry.Setup(s => s.TryAddMail(It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<MailData>())).Returns(true);
+            _parcelRegistry.Setup(s => s.AddMail(It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<MailData>())).Returns(MailListing.Added);
 
             _service = new GameObject.Services.MailService.MailService(mails.Object, itemInstances.Object, _pubSubHub.Object,
                 channels.Object, new ItemCatalog(_items), World.CreateItemGenerator(_items),
@@ -151,8 +151,8 @@ namespace NosCore.GameObject.Tests.Services.MailService
             Assert.IsTrue(_savedMails[1].IsSenderCopy);
             Assert.AreNotEqual(_savedMails[0].ItemInstanceId, _savedMails[1].ItemInstanceId);
             Assert.AreNotEqual(Guid.Empty, _savedMails[1].ItemInstanceId);
-            _parcelRegistry.Verify(s => s.TryAddMail(ReceiverId, false, It.IsAny<MailData>()), Times.Once);
-            _parcelRegistry.Verify(s => s.TryAddMail(SenderId, true, It.IsAny<MailData>()), Times.Once);
+            _parcelRegistry.Verify(s => s.AddMail(ReceiverId, false, It.IsAny<MailData>()), Times.Once);
+            _parcelRegistry.Verify(s => s.AddMail(SenderId, true, It.IsAny<MailData>()), Times.Once);
         }
 
         [TestMethod]
@@ -170,7 +170,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
             await _service.SendMailAsync(Gift(senderId: null), Seed, 1, 0, 0);
 
             Assert.AreEqual(1, _savedMails.Count);
-            _parcelRegistry.Verify(s => s.TryAddMail(ReceiverId, false,
+            _parcelRegistry.Verify(s => s.AddMail(ReceiverId, false,
                 It.Is<MailData>(m => m.SenderName == MailSenders.NosMall && m.ReceiverName == "Receiver")), Times.Once);
         }
 
