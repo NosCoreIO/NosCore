@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using Moq;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
@@ -552,6 +553,53 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             Assert.AreEqual(0, removed.Count);
             Assert.AreSame(run, service.GetRun(run.Rooms[1]));
+        }
+
+        private sealed class TickingHost(Task? waitsFor = null) : IInstanceRunHost
+        {
+            private readonly TaskCompletionSource _firstTick = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public int Ticks { get; private set; }
+
+            public Task FirstTick => _firstTick.Task;
+
+            public string Name => "ticking";
+
+            public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) => Task.CompletedTask;
+
+            public Task ReturnAsync(ClientSession session) => Task.CompletedTask;
+
+            public Task HudTickAsync(ScriptedInstanceRun run)
+            {
+                Ticks++;
+                _firstTick.TrySetResult();
+                return waitsFor ?? Task.CompletedTask;
+            }
+        }
+
+        [TestMethod]
+        public async Task ARunThatWaitsDoesNotStopTheOthersAsync()
+        {
+            var (service, _, _) = BuildWithMaps(Scripted(1, 1, 5, 6, TwoRooms), 2004, 2005);
+            var answer = new TaskCompletionSource();
+            var waiting = new TickingHost(answer.Task);
+            var others = Enumerable.Range(0, 4).Select(_ => new TickingHost()).ToList();
+            foreach (var host in others.Prepend(waiting))
+            {
+                await (await service.InstantiateAsync(new TwoRoomScript(), MapInstanceType.TimeSpaceInstance, host)).NotNull().StartAsync();
+            }
+
+            var held = service.TickAsync();
+            await Task.WhenAll(others.Prepend(waiting).Select(host => host.FirstTick)).WaitAsync(TimeSpan.FromSeconds(30));
+            await service.TickAsync();
+            await service.TickAsync();
+
+            Assert.IsFalse(held.IsCompleted);
+            Assert.AreEqual(1, waiting.Ticks);
+
+            answer.SetResult();
+            await held;
+            Assert.AreEqual(2, waiting.Ticks);
         }
 
         [TestMethod]
