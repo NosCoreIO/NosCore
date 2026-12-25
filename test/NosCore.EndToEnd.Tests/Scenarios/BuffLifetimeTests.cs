@@ -48,7 +48,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var alice = Harness.Client(player);
             await alice.EnterWorldAsync(player.Slot);
 
-            PacketAssert.AreEqual(new VbPacket { CardId = WorldData.FleetingCard, IsActivated = false },
+            PacketAssert.AreEqual(new VbPacket { CardId = WorldData.FleetingCard, IsActivated = false, RemainingTime = 0 },
                 await alice.ExpectSinceAsync<VbPacket>(0, p => p.CardId == WorldData.FleetingCard && !p.IsActivated, "the card taken off",
                     TimeSpan.FromSeconds(10)));
             PacketAssert.AreEqual(new SayiPacket

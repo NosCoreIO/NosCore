@@ -62,15 +62,21 @@ public static class BuffDisplayExtensions
             ? player.SendPacketAsync(player.GenerateSayi(SayColorType.WhiteTimeout, message, CardArgument, buff.CardId.ToString()))
             : Task.CompletedTask;
 
+    // The client takes a bf with no duration as the end of the card, so one without an end has its icon in vb.
+    public static Task ShowPermanentIconAsync(this IAliveEntity target, short cardId, bool shown) =>
+        target is PlayerComponentBundle player
+            ? player.SendPacketAsync(new VbPacket { CardId = cardId, IsActivated = shown, RemainingTime = shown ? null : 0 })
+            : Task.CompletedTask;
+
     public static async Task TakeDownBuffIconAsync(this IAliveEntity target, BuffInstance buff)
     {
+        if (buff.Static || buff.IsPermanent)
+        {
+            await target.ShowPermanentIconAsync(buff.CardId, false);
+        }
+
         if (buff.Static)
         {
-            if (target is PlayerComponentBundle character)
-            {
-                await character.SendPacketAsync(new VbPacket { CardId = buff.CardId, IsActivated = false });
-            }
-
             return;
         }
 
