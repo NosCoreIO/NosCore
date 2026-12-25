@@ -372,10 +372,24 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             if (_clearsAwaited.Add(room))
             {
-                Later(Duration.FromTimeSpan(_host.ClearDelay), () =>
+                var lastFall = _dying;
+                Later(Duration.FromTimeSpan(_host.ClearDelay), async () =>
                 {
                     _clearsAwaited.Remove(room);
-                    return isStillClear() ? RoomClearedAsync(room, isOnClock) : Task.CompletedTask;
+                    if (!isStillClear())
+                    {
+                        return;
+                    }
+
+                    _dying = lastFall;
+                    try
+                    {
+                        await RoomClearedAsync(room, isOnClock);
+                    }
+                    finally
+                    {
+                        _dying = null;
+                    }
                 });
             }
 

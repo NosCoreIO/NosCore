@@ -136,13 +136,11 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 run.Summon(_room, Spawns);
             }
 
-            public override void OnMonsterKilled(IInstanceRun run, int room, short vNum)
-            {
-                if (vNum == Boss)
-                {
-                    run.Succeed();
-                }
-            }
+            public override void OnRoomCleared(IInstanceRun run, int room) => run.Succeed();
+
+            public override void OnButtonUsed(IInstanceRun run, int room, int button) => LeverAnswers++;
+
+            public int LeverAnswers { get; private set; }
 
             public override void OnTimeout(IInstanceRun run) => run.Fail();
         }
@@ -1663,6 +1661,31 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task ALeverIsAnsweredOnTheNextTick()
+        {
+            await new Spec("What a raid's lever brings waits for the next one-second tick")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(Player_PullsTheLeverAsync, 0)
+                .Then(TheLeverWasAnswered_Times, 0)
+                .AndAsync(ASecondPassesAsync)
+                .And(TheLeverWasAnswered_Times, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheWinComesOnTheSecondTickAfterTheBossFalls()
+        {
+            await new Spec("A boss counts as dead a second and a half after its fall, so the raid is won on the second tick")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(TheBossHasJustDiedAsync)
+                .AndAsync(ASecondPassesAsync)
+                .Then(TheRaidIsStillRunning)
+                .AndAsync(ASecondPassesAsync)
+                .And(TheRaidEnded_, EndStateType.Success)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task PullingACountedLeverAnnouncesTheNextGoal()
         {
             await new Spec("Pulling a lever the raid counts tells every member there is a new goal, and nothing about the lever itself")
@@ -2182,7 +2205,21 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private Task Player_PullsTheLeverAsync(int player) =>
             Run.UseButtonAsync(Run.Rooms.Values.First(), Lever, _players[player].Character.VisualId);
 
-        private Task TheBossDiesAsync() => Run.MonsterKilledAsync(Run.Rooms.Values.First(), Boss);
+        private async Task TheBossDiesAsync()
+        {
+            await TheBossHasJustDiedAsync();
+            await TheBossCountsAsDeadAsync();
+        }
+
+        private Task TheBossHasJustDiedAsync() => Run.MonsterKilledAsync(Run.Rooms.Values.First(), Boss);
+
+        private async Task TheBossCountsAsDeadAsync()
+        {
+            await ASecondPassesAsync();
+            await ASecondPassesAsync();
+        }
+
+        private void TheLeverWasAnswered_Times(int times) => Assert.AreEqual(times, _raid.LeverAnswers);
 
         private async Task AStartedRaidAgainstTheBossOf_Async(int size)
         {
@@ -2238,11 +2275,12 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private Task Player_KillsTheBossAsync(int player) => Player_KillsTheBossWithAHitOf_Async(player, 0);
 
-        private Task Player_KillsTheBossWithAHitOf_Async(int player, int damage)
+        private async Task Player_KillsTheBossWithAHitOf_Async(int player, int damage)
         {
             var boss = Monster(Boss);
             Lands(_players[player].Character, boss, damage);
-            return World.Create<TimeSpaceProgressHandler>().Handle(new EntityDiedEvent(boss, _players[player].Character));
+            await World.Create<TimeSpaceProgressHandler>().Handle(new EntityDiedEvent(boss, _players[player].Character));
+            await TheBossCountsAsDeadAsync();
         }
 
         // The damage event of a blow the queue applied before the kill can be raised after the death is handled.
@@ -2308,10 +2346,9 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             await Run.TickAsync();
         }
 
-        // The members are sent back 30 seconds after the win.
         private async Task TheReturnDelayPassesAsync()
         {
-            World.Clock.Advance(Duration.FromSeconds(30));
+            World.Clock.Advance(Duration.FromSeconds(28));
             await Run.TickAsync();
         }
 
