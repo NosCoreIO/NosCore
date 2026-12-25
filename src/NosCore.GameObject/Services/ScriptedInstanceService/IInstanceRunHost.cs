@@ -113,6 +113,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // How long after its last monster falls a room counts as cleared, checked on the one-second tick.
         TimeSpan ClearDelay => TimeSpan.Zero;
 
+        // Whether what a closed talk or a pulled lever brings waits for the next one-second tick.
+        bool AnswersOnTheTick => false;
+
         // Whether the run counts the players' own hits on each monster, so the kill that wins it can rank them.
         bool RanksDamage => false;
 

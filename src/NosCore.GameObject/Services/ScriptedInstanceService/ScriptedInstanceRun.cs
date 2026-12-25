@@ -830,6 +830,17 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // It is checked on each tick, and dropped once the run is over.
         internal void Later(Duration delay, Func<Task> work) => _delayed.Add((_clock.GetCurrentInstant().Plus(delay), work));
 
+        private Task AnswerAsync(Func<Task> work)
+        {
+            if (!_host.AnswersOnTheTick)
+            {
+                return work();
+            }
+
+            Later(Duration.Zero, work);
+            return Task.CompletedTask;
+        }
+
         // For a host's hooks: packets sent once the delay is over, if the run is still going.
         public void SendLater(TimeSpan delay, Func<Task> send) => Later(Duration.FromTimeSpan(delay), () =>
         {

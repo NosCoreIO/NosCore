@@ -85,13 +85,16 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 }
             }));
 
-            await CallScriptAsync(run => _script.OnDialogClosed(run, closed.Room, closed.Dialog));
-            if (!IsOver && !_roomDialogs.ContainsKey(closed.Room)
-                && _heldClears.Remove(closed.Room)
-                && (_lockers.ContainsKey(closed.Room) || _aliveByRoom.GetValueOrDefault(closed.Room) == 0))
+            await AnswerAsync(async () =>
             {
-                await RoomClearedAsync(closed.Room, _roomClocks.ContainsKey(closed.Room));
-            }
+                await CallScriptAsync(run => _script.OnDialogClosed(run, closed.Room, closed.Dialog));
+                if (!IsOver && !_roomDialogs.ContainsKey(closed.Room)
+                    && _heldClears.Remove(closed.Room)
+                    && (_lockers.ContainsKey(closed.Room) || _aliveByRoom.GetValueOrDefault(closed.Room) == 0))
+                {
+                    await RoomClearedAsync(closed.Room, _roomClocks.ContainsKey(closed.Room));
+                }
+            });
         }
 
         // A talk can offer to take an NPC of the player's room along as a partner. The client closes

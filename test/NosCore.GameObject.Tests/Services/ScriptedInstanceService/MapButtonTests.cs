@@ -387,7 +387,11 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private void TwoSecondsPass() => World.Clock.Advance(Duration.FromMilliseconds(MapButtonService.PullDelay));
 
-        private Task ThePlayerFinishesTheBar() => _service.UseAsync(_session.Character, Button);
+        private async Task ThePlayerFinishesTheBar()
+        {
+            await _service.UseAsync(_session.Character, Button);
+            await _run.TickAsync();
+        }
 
         private async Task TheButtonIsPulled()
         {

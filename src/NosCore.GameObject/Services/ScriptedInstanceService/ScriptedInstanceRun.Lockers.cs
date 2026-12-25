@@ -168,7 +168,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 }));
                 if (turnedBack)
                 {
-                    TurnDoorsOf(used, room.Value);
+                    await AnswerAsync(() =>
+                    {
+                        TurnDoorsOf(used, room.Value);
+                        return Task.CompletedTask;
+                    });
                     return;
                 }
 
@@ -181,9 +185,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     }
                 }
 
-                PulledLever = used.TurnsBack ? used : null;
-                await CallScriptAsync(run => _script.OnButtonUsed(run, room.Value, button));
-                PulledLever = null;
+                await AnswerAsync(async () =>
+                {
+                    PulledLever = used.TurnsBack ? used : null;
+                    await CallScriptAsync(run => _script.OnButtonUsed(run, room.Value, button));
+                    PulledLever = null;
+                });
             });
         }
 
