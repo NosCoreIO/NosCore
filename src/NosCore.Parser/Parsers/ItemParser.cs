@@ -70,6 +70,9 @@ namespace NosCore.Parser.Parsers
                     source: "DATA[4] (partner or specialist skin) or INDEX[7]", description: "Morph id: a skin's look, else the item's own")
                 .Field(x => x.WornEffect, chunk => ImportWornEffect(chunk),
                     source: "INDEX[7] of an amulet, else AmuletEffects", description: "Effect replayed on the wearer while the amulet is worn")
+                .Field(x => x.WornEffectFollowsClass, chunk => ImportEquipmentType(chunk) == EquipmentType.Amulet
+                        && AmuletEffects.ByVNum.ContainsKey(Convert.ToInt16(chunk["VNUM"][0][2])),
+                    source: "AmuletEffects", description: "The worn effect is the Swordsman's; the Archer's and the Magician's follow it")
                 .Field(x => x.Class, "TYPE", 0, 3, "Class restriction bitmask; 0 = every class")
                 .Field(x => x.Flag8, "FLAG", 0, 24, "Variant of another item (INDEX[6] holds the original's icon); the client appends a fixed word to its name")
                 .Field(x => x.Flag7, "FLAG", 0, 23, "Headgear that also hides the mask; only changes what the client draws")

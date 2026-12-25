@@ -268,6 +268,22 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        [DataRow(CharacterClassType.Swordsman, (short)4544)]
+        [DataRow(CharacterClassType.Archer, (short)4545)]
+        [DataRow(CharacterClassType.Mage, (short)4546)]
+        public async Task AnAmuletThatFollowsTheClassGlowsInTheWearersOwn(CharacterClassType wearer, short effect)
+        {
+            await new Spec("An amulet whose effect follows the class plays the one of its wearer's class")
+                .Given(AnAmuletWithEffect_InTheBag, (short)4544)
+                .And(TheAmuletsEffectFollowsTheClass)
+                .And(CharacterIsLevel_, (byte)50)
+                .And(TheWearerIs_, wearer)
+                .WhenAsync(UsingTheItemWithMode_, (byte)1)
+                .Then(TheWearersAmbientEffectShouldBe_, effect)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task GearOtherThanAnAmuletLeavesNoWornEffect()
         {
             await new Spec("Armour put on gives the wearer no ambient effect")
@@ -313,6 +329,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             }, new Mock<ILogger<WearableInstance>>().Object, World.LogLanguageLocalizer) { ItemVNum = AmuletVNum };
             _item = _session.Character.Hold(amulet, NoscorePocketType.Equipment, 0);
         }
+
+        private void TheAmuletsEffectFollowsTheClass() => _item.ItemInstance.Item.WornEffectFollowsClass = true;
+
+        private void TheWearerIs_(CharacterClassType characterClass) => _session.Character.Class = characterClass;
 
         private void TheWearersAmbientEffectShouldBe_(short effect) => Assert.AreEqual(effect, _session.Character.Effect);
 
