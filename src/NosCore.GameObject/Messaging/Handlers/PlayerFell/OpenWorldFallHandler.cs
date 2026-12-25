@@ -81,7 +81,6 @@ namespace NosCore.GameObject.Messaging.Handlers.PlayerFell
             }
 
             await player.SendPacketAsync(player.GenerateStat());
-            await player.SendPacketAsync(player.GenerateFd());
             await player.SendPacketAsync(new EffObPacket { EffectId = DeathEffect });
 
             if (factionEnemy is { } defeatedBy)
@@ -95,13 +94,12 @@ namespace NosCore.GameObject.Messaging.Handlers.PlayerFell
                 ? Game18NConstString.ContinueHereFree
                 : Game18NConstString.ContinueHereTenSeeds;
 
-            await player.SendPacketAsync(new DlgiPacket
+            playerRevivalService.AskHowToRevive(player, new DlgiPacket
             {
                 YesPacket = new RevivalPacket { Type = RevivalType.InPlace },
                 NoPacket = new RevivalPacket { Type = RevivalType.AtSavePoint },
                 Question = question,
             });
-            playerRevivalService.ReviveAtSavePointUnlessAnswered(player);
         }
     }
 }

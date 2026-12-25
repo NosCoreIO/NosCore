@@ -42,6 +42,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private PlayerRevivalService _service;
         private Mock<ILogger<PlayerRevivalService>> _logger;
         private int _armedBeforeQuestion;
+        private readonly DlgiPacket _question = new() { Question = Game18NConstString.ContinueHereFree };
         private bool _answered;
 
         private const short SealVNum = 1564;
@@ -74,13 +75,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task TheQuestionComesOnceTheBodyHasLainForAMoment()
+        {
+            await new Spec("A fallen player is asked how to revive a moment after the fall")
+                .Given(ThePlayerIsDead)
+                .And(TheReviveQuestionIsAsked)
+                .And(NoQuestionShouldHaveCome)
+                .WhenAsync(TheBodyLies)
+                .Then(TheQuestionShouldHaveCome)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task APlayerWhoLoggedBackInIsNotSentToTheSavePointByTheirEarlierFall()
         {
             await new Spec("A player who falls, leaves and is back within thirty seconds is left alone by the first question")
                 .Given(ThePlayerIsDead)
                 .And(ThePlayerIsFoundOnlineAgainLater)
                 .And(TheReviveQuestionIsAsked)
-                .AndAsync(TheTimeoutIsArmed)
+                .AndAsync(TheBodyLies)
                 .AndAsync(ThePlayerLeavesTheWorld)
                 .WhenAsync(TheWaitForAnAnswerPasses)
                 .Then(NothingShouldHaveFailed)
@@ -132,7 +145,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await new Spec("A player who was revived and fell again keeps the new question for its own thirty seconds")
                 .Given(ThePlayerIsDead)
                 .And(TheReviveQuestionIsAsked)
-                .AndAsync(TheTimeoutIsArmed)
+                .AndAsync(TheBodyLies)
                 .And(ThePlayerStandsUpAndFallsAgainLater)
                 .WhenAsync(TheFirstTimeoutPasses)
                 .Then(ThePlayerShouldStillBeAwaitingAnswer)
@@ -160,8 +173,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         private void NothingShouldHaveFailed() => Assert.AreEqual(0, _logger.Invocations.Count);
-
-        private Task TheTimeoutIsArmed() => World.Clock.WhenArmedAsync(_armedBeforeQuestion);
 
         private void ThePlayerStandsUpAndFallsAgainLater()
         {
@@ -348,7 +359,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void TheReviveQuestionIsAsked()
         {
             _armedBeforeQuestion = World.Clock.ArmedTimers;
-            _service.ReviveAtSavePointUnlessAnswered(_session.Character);
+            _service.AskHowToRevive(_session.Character, _question);
         }
 
         private void ThePlayerAnswers()
@@ -357,11 +368,32 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _answered = true;
         }
 
+        private void NoQuestionShouldHaveCome() => Assert.IsFalse(_session.LastPackets.OfType<DlgiPacket>().Any());
+
+        private void TheQuestionShouldHaveCome() => Assert.AreSame(_question, _session.LastPackets.OfType<DlgiPacket>().Single());
+
+        private async Task TheBodyLies()
+        {
+            await World.Clock.WhenArmedAsync(_armedBeforeQuestion);
+            World.Clock.AdvanceMilliseconds((long)PlayerRevivalService.QuestionDelay.TotalMilliseconds);
+            var watch = Stopwatch.StartNew();
+            while (!_session.LastPackets.OfType<DlgiPacket>().Any() && !_answered && watch.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                await Task.Delay(10);
+            }
+
+            if (!_answered)
+            {
+                await World.Clock.WhenArmedAsync(_armedBeforeQuestion);
+            }
+        }
+
         private async Task TheQuestionTimesOut()
         {
             await World.Clock.WhenArmedAsync(_armedBeforeQuestion);
             var watch = Stopwatch.StartNew();
 
+            await TheBodyLies();
             World.Clock.AdvanceSeconds((long)PlayerRevivalService.AnswerTimeout.TotalSeconds);
             while (!_answered && _mapChange.Invocations.Count == 0 && _landOfDeath.Invocations.Count == 0 && watch.Elapsed < TimeSpan.FromSeconds(10))
             {

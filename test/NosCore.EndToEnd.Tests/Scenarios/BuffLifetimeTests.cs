@@ -112,7 +112,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await Steps.HitUntilAsync(alice, alice, WorldData.Biter, hit => hit.Damage != 0);
 
-            await alice.ExpectSinceAsync<DiePacket>(provoked, p => p.VisualId == alice.CharacterId, "her death", TimeSpan.FromSeconds(20));
+            await alice.ExpectSinceAsync<SuPacket>(provoked, p => p.TargetVisualType == VisualType.Player && p.TargetId == alice.CharacterId
+                && !p.TargetIsAlive, "her death", TimeSpan.FromSeconds(20));
             await alice.ExpectSinceAsync<BfPacket>(provoked, p => p.VisualId == alice.CharacterId && p.Buff is { Duration: 0 } buff
                 && buff.BuffId == WorldData.WingsCard, "the wings taken off");
         }

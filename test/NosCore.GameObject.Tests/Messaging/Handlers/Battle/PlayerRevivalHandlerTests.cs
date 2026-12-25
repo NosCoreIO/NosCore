@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Collections.Generic;
 using NosCore.Packets.ServerPackets.Event;
 using System.Linq;
 using System.Threading.Tasks;
@@ -48,6 +49,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         private Mock<IFactionWarService> _factionWar;
         private Mock<IQuestService> _quests;
         private Mock<IPlayerRevivalService> _revival;
+        private readonly List<DlgiPacket> _questions = [];
         private Mock<IEquipmentStatsService> _equipment;
 
         [TestInitialize]
@@ -59,6 +61,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             _factionWar = World.Freeze<Mock<IFactionWarService>>();
             _quests = World.Freeze<Mock<IQuestService>>();
             _revival = World.Freeze<Mock<IPlayerRevivalService>>();
+            _revival.Setup(r => r.AskHowToRevive(It.IsAny<PlayerComponentBundle>(), It.IsAny<DlgiPacket>()))
+                .Callback((PlayerComponentBundle _, DlgiPacket question) => _questions.Add(question));
             _equipment = World.Freeze<Mock<IEquipmentStatsService>>();
             _equipment.Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             World.UseRealHandlersOf<PlayerFellEvent>();
@@ -150,8 +154,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         private void TheVictimShouldBeSealedInsteadOfAsked()
         {
             _revival.Verify(r => r.SealUntilReturn(It.IsAny<PlayerComponentBundle>()), Times.Once);
-            _revival.Verify(r => r.ReviveAtSavePointUnlessAnswered(It.IsAny<PlayerComponentBundle>()), Times.Never);
-            Assert.IsFalse(_session.LastPackets.OfType<DlgiPacket>().Any());
+            Assert.IsEmpty(_questions);
         }
 
         private void TheWarCountsTheKill_(bool counted) =>
@@ -164,11 +167,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             _quests.Verify(q => q.OnEnemyPlayerDefeatedAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == killer)), Times.Exactly(times));
         }
 
-        private void TheReviveQuestionShouldBeOpen()
-        {
-            _revival.Verify(r => r.ReviveAtSavePointUnlessAnswered(It.IsAny<PlayerComponentBundle>()), Times.Once);
-            Assert.IsTrue(_session.LastPackets.OfType<DlgiPacket>().Any());
-        }
+        private void TheReviveQuestionShouldBeOpen() => Assert.HasCount(1, _questions);
 
         private void TheCharacterIsInGlacernon() => _session.Character.MapInstance.IsAct4 = true;
 
@@ -313,8 +312,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         {
             await new Spec("A fall on a normal map sends the death effect and sends the player home if the question goes unanswered")
                 .Given(CharacterHasHpMpAndDignity_, 1000, 500, (short)0)
+                .And(CharacterLevelIs_, (byte)70)
                 .WhenAsync(PlayerDiesWithoutKiller)
                 .Then(TheDeathEffectShouldBeShown)
+                .And(TheDignityShouldBeSentOnce)
                 .And(TheUnansweredReviveShouldBeTimed_, 1)
                 .ExecuteAsync();
         }
@@ -330,11 +331,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .ExecuteAsync();
         }
 
+        private void TheDignityShouldBeSentOnce() => Assert.AreEqual(1, _session.LastPackets.OfType<FdPacket>().Count());
+
         private void TheDeathEffectShouldBeShown() =>
             PacketAssert.AreEqual(new EffObPacket { EffectId = 4269 }, _session.LastPackets.OfType<EffObPacket>().Single());
 
         private void TheUnansweredReviveShouldBeTimed_(int times) =>
-            _revival.Verify(r => r.ReviveAtSavePointUnlessAnswered(It.IsAny<PlayerComponentBundle>()), Times.Exactly(times));
+            Assert.HasCount(times, _questions);
 
         [TestMethod]
         public async Task LevelAtOrBelow20GetsFreeReviveDialog()
@@ -458,14 +461,14 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             _session.Character.MapInstance.MapInstanceType = MapInstanceType.InstantCombatInstance;
 
         private void NoRevivalQuestionShouldBeAsked() =>
-            Assert.IsFalse(_session.LastPackets.OfType<DlgiPacket>().Any());
+            Assert.IsEmpty(_questions);
 
         private void TheCharacterIsInAnArena() =>
             _session.Character.MapInstance.MapInstanceType = MapInstanceType.ArenaInstance;
 
         private void TheDialogShouldAnswerWith_And_(RevivalType yes, RevivalType no)
         {
-            var dlg = _session.LastPackets.OfType<DlgiPacket>().First();
+            var dlg = _questions.Single();
             Assert.AreEqual(yes, ((RevivalPacket)dlg.YesPacket.NotNull()).Type);
             Assert.AreEqual(no, ((RevivalPacket)dlg.NoPacket.NotNull()).Type);
         }
@@ -534,9 +537,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
 
         private void DialogQuestionShouldBe_(Game18NConstString expected)
         {
-            var dlg = _session.LastPackets.OfType<DlgiPacket>().FirstOrDefault();
-            Assert.IsNotNull(dlg);
-            Assert.AreEqual(expected, dlg.Question);
+            Assert.AreEqual(expected, _questions.Single().Question);
         }
 
         private void VictimReputationShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Reputation);

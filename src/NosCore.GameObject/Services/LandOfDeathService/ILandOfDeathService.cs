@@ -6,6 +6,7 @@
 
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.LandOfDeathService
@@ -23,7 +24,7 @@ namespace NosCore.GameObject.Services.LandOfDeathService
 
         Task EnterAsync(ClientSession session);
 
-        Task AskReviveAsync(PlayerComponentBundle player);
+        DlgiPacket RevivalQuestion();
 
         Task ReturnToEntranceAsync(ClientSession session);
 

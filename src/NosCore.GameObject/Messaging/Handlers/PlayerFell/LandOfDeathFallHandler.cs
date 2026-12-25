@@ -22,8 +22,8 @@ namespace NosCore.GameObject.Messaging.Handlers.PlayerFell
         [UsedImplicitly]
         public async Task Handle(PlayerFellEvent evt)
         {
-            await landOfDeathService.AskReviveAsync(evt.Player);
-            playerRevivalService.ReviveAtSavePointUnlessAnswered(evt.Player);
+            await evt.Player.SendPacketAsync(evt.Player.GenerateStat());
+            playerRevivalService.AskHowToRevive(evt.Player, landOfDeathService.RevivalQuestion());
         }
     }
 }

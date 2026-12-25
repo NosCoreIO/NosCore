@@ -109,19 +109,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task ADyingCharacterIsToldWhoKilledHer()
+        public async Task TheBlowThatKillsSaysSoAndIsFollowedByNoWordOfHerDeath()
         {
             await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 80, 21, c => c.Hp = 1);
 
             var died = await DieAsync(alice);
 
-            PacketAssert.AreEqual(new DiePacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = alice.CharacterId,
-                TargetVisualType = VisualType.Monster,
-                TargetId = WorldData.Biter
-            }, await alice.ExpectSinceAsync<DiePacket>(died, p => p.VisualId == alice.CharacterId, "her own death"));
+            Assert.IsFalse(alice.Since<DiePacket>(died).Any(p => p.VisualId == alice.CharacterId));
         }
 
         [TestMethod]

@@ -8,6 +8,7 @@ using NosCore.Packets.Enumerations;
 using System.Threading.Tasks;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -21,9 +22,9 @@ public interface IPlayerRevivalService
     // The fallen player's answer to the revive question: on the spot, at the save point, or in an arena.
     Task AnswerAsync(ClientSession session, RevivalType type);
 
-    // A revive question left unanswered sends the fallen player to the save point once it times out,
-    // or back to the entrance of the Land of Death.
-    void ReviveAtSavePointUnlessAnswered(PlayerComponentBundle player);
+    // Asks once the body has lain for a moment. A question left unanswered sends the fallen player to the
+    // save point once it times out, or back to the entrance of the Land of Death.
+    void AskHowToRevive(PlayerComponentBundle player, DlgiPacket question);
 
     // A fall to an enemy player in Glacernon asks nothing: the player gets up sealed, and goes back to their
     // side's citadel with half their HP and MP once the seal breaks.

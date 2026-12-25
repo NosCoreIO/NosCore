@@ -61,6 +61,9 @@ public static class PlayerLife
         return true;
     }
 
+    public static bool AwaitsAnswerTo(this PlayerComponentBundle player, Instant askedAt) =>
+        player.ReviveAskedAt == askedAt && player.Life == LifeState.AwaitingAnswer;
+
     // Only the question asked at that moment times out: the player may have been revived and have
     // fallen again since.
     public static bool TryTimeOut(this PlayerComponentBundle player, Instant askedAt) =>
