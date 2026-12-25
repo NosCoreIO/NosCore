@@ -13,6 +13,7 @@ namespace NosCore.Data.Enumerations.Bazaar
         Production = 3,
         Special = 4,
         Potion = 5,
-        Event = 6
+        Event = 6,
+        Title = 7
     }
 }

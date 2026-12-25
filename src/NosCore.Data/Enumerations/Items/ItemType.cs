@@ -27,6 +27,7 @@ namespace NosCore.Data.Enumerations.Items
         Sell = 20,
         Food = 21,
         Snack = 22,
+        Fish = 23,
         Magical = 24,
         Part = 25,
         Teacher = 26,

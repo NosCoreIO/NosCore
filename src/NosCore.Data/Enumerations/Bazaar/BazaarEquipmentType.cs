@@ -13,6 +13,12 @@ namespace NosCore.Data.Enumerations.Bazaar
         CostumeHat = 6,
         CostumeSuit = 5,
         Gloves = 3,
-        Boots = 4
+        Boots = 4,
+        WeaponSkin = 7,
+        WingSkin = 8,
+        FemaleCostumeSuit = 9,
+        FemaleCostumeHat = 10,
+        MaleCostumeSuit = 11,
+        MaleCostumeHat = 12
     }
 }
