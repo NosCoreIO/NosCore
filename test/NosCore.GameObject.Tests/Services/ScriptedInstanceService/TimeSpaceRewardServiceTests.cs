@@ -22,6 +22,7 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.Enumerations;
@@ -55,7 +56,9 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private Mock<IScriptedInstanceService> _instances;
         private Mock<IFamilyContributionService> _families;
         private readonly List<short> _delivered = [];
+        private Mock<ISoundFlowerService> _flowers;
         private bool _opened;
+        private bool _chestShownBeforeTheFlower;
 
         private sealed class Script : InstanceScript
         {
@@ -96,6 +99,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             World.UseReal<IItemCatalog, ItemCatalog>();
             _instances = World.Freeze<Mock<IScriptedInstanceService>>();
             _families = World.Freeze<Mock<IFamilyContributionService>>();
+            _flowers = World.Freeze<Mock<ISoundFlowerService>>();
+            _flowers.Setup(f => f.OfferFlowerQuestAsync(It.IsAny<PlayerComponentBundle>()))
+                .Callback(() => _chestShownBeforeTheFlower |= _session.LastPackets.OfType<RepayPacket>().Any())
+                .Returns(Task.CompletedTask);
             World.UseReal<ITimeSpaceClearRewardService, TimeSpaceClearRewardService>();
             World.Inject(new Lazy<ITimeSpaceRewardService>(World.Create<TimeSpaceRewardService>));
             var delivery = World.Freeze<Mock<IItemDeliveryService>>();
@@ -151,13 +158,35 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
-        public async Task ASoundFlowerIsListedButNeverGiven()
+        public async Task ASoundFlowerGoesToTheQuestWindowAndNotToTheBag()
         {
-            await new Spec("The stone's window lists a Sound Flower that the chest never holds")
+            await new Spec("The Sound Flower a stone lists waits in the quest window before the chest is shown, and the chest never holds it")
                 .GivenAsync(TheTimeSpaceWasWon)
                 .WhenAsync(ThePlayerOpensTheChest)
                 .Then(TheEntranceListsTheSoundFlower)
                 .And(NoSoundFlowerShouldBeGiven)
+                .And(TheFlowerShouldBeOffered_TimesBeforeTheChest, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALoserModeWinOffersNoSoundFlower()
+        {
+            await new Spec("A time-space won in Loser Mode leaves no Sound Flower")
+                .GivenAsync(TheTimeSpaceWasWonInLoserMode)
+                .WhenAsync(ThePlayerOpensTheChest)
+                .Then(TheFlowerShouldBeOffered_TimesBeforeTheChest, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATimeSpaceWithoutASoundFlowerOffersNone()
+        {
+            await new Spec("A time-space whose stone lists no Sound Flower leaves none")
+                .Given(TheStoneListsNoSoundFlower)
+                .AndAsync(TheTimeSpaceWasWon)
+                .WhenAsync(ThePlayerOpensTheChest)
+                .Then(TheFlowerShouldBeOffered_TimesBeforeTheChest, 0)
                 .ExecuteAsync();
         }
 
@@ -496,6 +525,15 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             CollectionAssert.DoesNotContain(_delivered, SoundFlower);
             Assert.IsFalse(_session.LastPackets.OfType<RepayPacket>().Single().BonusRewards.Any(r => r.ItemId == SoundFlower));
         }
+
+        private void TheFlowerShouldBeOffered_TimesBeforeTheChest(int times)
+        {
+            _flowers.Verify(f => f.OfferFlowerQuestAsync(It.IsAny<PlayerComponentBundle>()), Times.Exactly(times));
+            Assert.IsFalse(_chestShownBeforeTheFlower);
+        }
+
+        private void TheStoneListsNoSoundFlower() =>
+            _definition = InstanceDefinitionBuilder.Named(1, "timespace", "timespace").ForLevels(20, 99).WithReward(Bonus, 2).Build();
 
         private void ThePlayerShouldReceiveOnlyTheSpecialItem()
         {

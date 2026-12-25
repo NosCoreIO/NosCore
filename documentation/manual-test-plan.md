@@ -7870,7 +7870,12 @@ other buffs.
       Mission Clear shows 8 rooms and no "Perfect" stamp on rooms
 - [ ] Clear it a second time and compare the window with the first clear's: the server now marks
       the run as cleared before, so note what the client shows differently
-- [ ] Clear a time-space whose window lists a Sound Flower, such as `timespace-24`: the reward has none
+- [ ] Clear a time-space whose window lists a Sound Flower, such as `timespace-24`, and press Draw Item: the reward
+      has none, and the quest window (`U`) says "Some Sound Flower are not opened!" under General quest. Click that
+      line and confirm "Start quest ?": a hunt for your level takes its place and its talk opens
+- [ ] With the first four places of the quest window taken, or in Loser Mode, the same clear adds no Sound Flower
+- [ ] Leave a Sound Flower unopened and log in again: it is gone, while a quest started from one stays
+- [ ] Finish a quest that came from a Sound Flower: a later clear can offer it again
 - [ ] Press Draw Item on that second clear: the bonus and drawn items come, and the special slot, filled on
       the first clear, stays empty
 - [ ] Fill the bag and the parcel box, then clear a time-space for the first time and press Draw Item: the

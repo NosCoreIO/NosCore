@@ -51,27 +51,36 @@ namespace NosCore.GameObject.Services.QuestService
 
         // Main quests take the first five quest window slots and secondary quests the four after the story slot.
         // A secondary quest that follows another through its link keeps that quest's slot; a main one takes the first free slot.
-        public static byte FreeSlot(IEnumerable<CharacterQuest> quests, bool secondary, byte? previous = null)
+        public static byte FreeSlot(IEnumerable<CharacterQuest> quests, bool secondary, byte? previous = null,
+            IEnumerable<byte>? offered = null)
         {
-            var taken = TakenSlots(quests);
+            var taken = TakenSlots(quests, offered);
             var candidates = previous is { } slot && secondary ? new[] { (int)slot }.Concat(SlotRange(secondary)) : SlotRange(secondary);
             return (byte)candidates.Concat(Enumerable.Range(0, 10)).FirstOrDefault(s => s != StorySlot && !taken.Contains((byte)s));
         }
 
-        public static bool HasFreeSlot(IEnumerable<CharacterQuest> quests, bool secondary)
+        public static bool HasFreeSlot(IEnumerable<CharacterQuest> quests, bool secondary, IEnumerable<byte>? offered = null)
         {
-            var taken = TakenSlots(quests);
+            var taken = TakenSlots(quests, offered);
             return SlotRange(secondary).Any(s => !taken.Contains((byte)s));
         }
 
-        private static HashSet<byte> TakenSlots(IEnumerable<CharacterQuest> quests) =>
-            quests.Where(q => q.CompletedOn == null).Select(q => q.Slot).ToHashSet();
+        // A Sound Flower only ever waits in one of the first four slots; the fifth holds main quests alone.
+        public static byte? FreeOfferSlot(IEnumerable<CharacterQuest> quests, IEnumerable<byte> offered)
+        {
+            var taken = TakenSlots(quests, offered);
+            return Enumerable.Range(0, 4).Select(s => (byte)s).Where(s => !taken.Contains(s)).Select(s => (byte?)s).FirstOrDefault();
+        }
+
+        private static HashSet<byte> TakenSlots(IEnumerable<CharacterQuest> quests, IEnumerable<byte>? offered) =>
+            quests.Where(q => q.CompletedOn == null).Select(q => q.Slot).Concat(offered ?? []).ToHashSet();
 
         private static IEnumerable<int> SlotRange(bool secondary) => secondary ? Enumerable.Range(StorySlot + 1, 4) : Enumerable.Range(0, 5);
 
         // A daily quest can be taken again from the next server day, so it only counts as done until midnight.
+        // One from a time-space's Sound Flower never counts as done.
         public bool IsDoneAt(NodaTime.Instant now) =>
-            CompletedOn is { } done && (!Quest.IsDaily || ServerCalendar.Local.IsSameDay(done, now));
+            CompletedOn is { } done && !Quest.IsSoundFlowerOffer && (!Quest.IsDaily || ServerCalendar.Local.IsSameDay(done, now));
 
         public QstiPacket GenerateQstiPacket(bool showDialog)
         {
@@ -187,6 +196,6 @@ namespace NosCore.GameObject.Services.QuestService
         public bool HidesItsPlace => QuestType == Packets.Enumerations.QuestType.GoTo && TargetMap != null && TargetX < 0;
 
         // Every Sound Flower hands out a flower quest, so finishing one does not close it for good.
-        public bool IsRepeatable => IsDaily || QuestType == Packets.Enumerations.QuestType.FlowerQuest;
+        public bool IsRepeatable => IsDaily || IsSoundFlowerOffer || QuestType == Packets.Enumerations.QuestType.FlowerQuest;
     }
 }

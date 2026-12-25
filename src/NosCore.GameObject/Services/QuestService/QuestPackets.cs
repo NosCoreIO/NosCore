@@ -21,7 +21,9 @@ public static class QuestPackets
     public static QstlistPacket GenerateQuestPacket(this PlayerComponentBundle visualEntity, CharacterQuest? taken = null)
     {
         return new QstlistPacket(visualEntity.Quests.Values
-            .Where(s => s.CompletedOn == null).Select(quest => quest.GenerateQuestSubPacket(quest == taken)).ToList());
+            .Where(s => s.CompletedOn == null).Select(quest => quest.GenerateQuestSubPacket(quest == taken))
+            // A slot that names no quest is what the client draws as an unopened Sound Flower.
+            .Concat(visualEntity.SoundFlowerOffers.Keys.Order().Select(slot => new QuestSubPacket { QuestSlot = slot })).ToList());
     }
 
     public static SqstPacket GenerateCompletedQuests(this PlayerComponentBundle visualEntity, byte block, NodaTime.Instant now) =>

@@ -228,7 +228,7 @@ namespace NosCore.GameObject.Services.QuestService
             GameObjectMapper.CopyTo(questDto, quest);
 
             if (quest.QuestType != QuestType.WinRaid && !scripts.HandOut(questId)
-                && !CharacterQuest.HasFreeSlot(character.Quests.Values, quest.IsSecondary))
+                && !CharacterQuest.HasFreeSlot(character.Quests.Values, quest.IsSecondary, character.SoundFlowerOffers.Keys))
             {
                 await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.TooManyQuests));
                 await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.TooManyQuests));
@@ -260,7 +260,8 @@ namespace NosCore.GameObject.Services.QuestService
                 foreach (var unpaid in character.Quests.Values.Where(q => q.CompletedOn == null
                     && q.ObjectivesCompletedOn != null && q.Slot == CharacterQuest.StorySlot))
                 {
-                    unpaid.Slot = CharacterQuest.FreeSlot(character.Quests.Values, unpaid.Quest.IsSecondary);
+                    unpaid.Slot = CharacterQuest.FreeSlot(character.Quests.Values, unpaid.Quest.IsSecondary,
+                        offered: character.SoundFlowerOffers.Keys);
                 }
             }
 
@@ -274,7 +275,8 @@ namespace NosCore.GameObject.Services.QuestService
                     ? CharacterQuest.StorySlot
                     : CharacterQuest.FreeSlot(character.Quests.Values, quest.IsSecondary,
                         character.Quests.Values.Where(q => q.CompletedOn != null && q.Quest.NextQuestFor(character.Class) == quest.QuestId)
-                            .OrderByDescending(q => q.CompletedOn).FirstOrDefault()?.Slot)
+                            .OrderByDescending(q => q.CompletedOn).FirstOrDefault()?.Slot,
+                        character.SoundFlowerOffers.Keys)
             };
             added.RollAmounts(random);
             character.Quests.TryAdd(added.Id, added);

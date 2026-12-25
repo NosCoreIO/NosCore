@@ -751,6 +751,7 @@ namespace NosCore.Tests.Shared
                 new Inventory(),
                 new ConcurrentDictionary<short, GameObject.Services.BattleService.CharacterSkill>(),
                 new ConcurrentDictionary<Guid, GameObject.Services.QuestService.CharacterQuest>(),
+                new ConcurrentDictionary<byte, short>(),
                 new List<QuicklistEntryDto>(),
                 new List<StaticBonusDto>(),
                 new List<TitleDto>(),

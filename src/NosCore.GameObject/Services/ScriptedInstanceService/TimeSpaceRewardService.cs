@@ -9,6 +9,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.QuestService;
 using NosCore.Instances.Abstractions;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Packets.ServerPackets.Event;
@@ -20,7 +21,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
     public class TimeSpaceRewardService(IScriptedInstanceService scriptedInstanceService,
             IItemGenerationService itemGenerationService, IItemDeliveryService itemDeliveryService, IItemCatalog itemCatalog,
-            IRandomProvider random)
+            IRandomProvider random, ISoundFlowerService soundFlowers)
         : ITimeSpaceRewardService
     {
         public async Task<bool> OpenChestAsync(ClientSession session)
@@ -38,7 +39,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             var drawn = run.IsLoserMode || definition.DrawItems.Count == 0
                 ? null
                 : definition.DrawItems[random.Next(0, definition.DrawItems.Count)];
-            var bonuses = run.IsLoserMode ? [] : definition.GiftItems.Where(IsHandedOut).ToList();
+            var bonuses = run.IsLoserMode ? [] : definition.GiftItems.Where(g => !IsSoundFlower(g)).ToList();
             var specials = host.IsFirstClearOf(character.CharacterId) ? definition.SpecialItems : [];
             var given = new HashSet<InstanceGift>(ReferenceEqualityComparer.Instance);
             foreach (var gift in bonuses.Concat(specials).Append(drawn).OfType<InstanceGift>())
@@ -49,6 +50,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 {
                     given.Add(gift);
                 }
+            }
+
+            if (!run.IsLoserMode && definition.GiftItems.Any(IsSoundFlower))
+            {
+                await soundFlowers.OfferFlowerQuestAsync(character);
             }
 
             // The chest lists only what was handed out, so an item refused for a full parcel box leaves its slot empty.
@@ -62,8 +68,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return true;
         }
 
-        // Captures show the stones list a Sound Flower that no clear ever gives.
-        private bool IsHandedOut(InstanceGift gift) => itemCatalog.GetItem(gift.VNum)?.Effect != ItemEffectType.SoundFlower;
+        // The Sound Flower a stone lists goes to the quest window; the chest never holds it.
+        private bool IsSoundFlower(InstanceGift gift) => itemCatalog.GetItem(gift.VNum)?.Effect == ItemEffectType.SoundFlower;
 
         private static List<RepaySubPacketItem> Slots(IEnumerable<InstanceGift?> gifts, int count) =>
             [.. gifts.Take(count).Select(Slot)];

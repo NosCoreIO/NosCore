@@ -233,6 +233,21 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)118, false)]
+        [DataRow((short)200, true)]
+        [DataRow((short)867, true)]
+        [DataRow((short)900, false)]
+        public async Task QuestParser_AStandingHuntCanComeFromASoundFlower(short questId, bool offered)
+        {
+            CreateTestFile(CreateQuestData(questId: questId, questLineId: -1));
+
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, _characterQuestObjectiveDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestsAsync(_tempFolder);
+
+            Assert.AreEqual(offered, _savedQuests.Single().IsSoundFlowerOffer);
+        }
+
+        [TestMethod]
         public async Task QuestParser_AQuestOutsideAnyQuestLineIsNotDaily()
         {
             CreateTestFile(CreateQuestData(questId: 100, questLineId: -1));
