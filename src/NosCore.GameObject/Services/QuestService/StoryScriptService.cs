@@ -209,7 +209,7 @@ namespace NosCore.GameObject.Services.QuestService
 
             await questService.PayPassedStoryQuestsAsync(character);
             var awaited = step.StepType == "q_complete" ? character.Quests.Values.Where(q => q.QuestId == step.Argument1).ToList() : [];
-            if (awaited.Count > 0 && awaited.All(q => q.CompletedOn != null))
+            if (awaited.Count > 0 && awaited.All(q => (q.ObjectivesCompletedOn ?? q.CompletedOn) != null))
             {
                 await RunCurrentScriptStepAsync(character, QuestActionType.Validate);
                 return;
