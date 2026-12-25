@@ -55,6 +55,7 @@ namespace NosCore.GameObject.Services.CharacterService
 
             character = session.Character;
             character.JobLevel = 1;
+            character.WithheldSkillPoints = 0;
             await session.SendPacketAsync(new NpInfoPacket());
 
             if (classType == CharacterClassType.Adventurer)

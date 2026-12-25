@@ -92,6 +92,20 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         }
 
         [TestMethod]
+        [DataRow(CharacterClassType.Adventurer, false, 0)]
+        [DataRow(CharacterClassType.Swordsman, false, 0)]
+        [DataRow(CharacterClassType.Swordsman, true, 60)]
+        [DataRow(CharacterClassType.MartialArtist, false, 0)]
+        public async Task TheSkillPointsOfTheJobLevelsSkippedAtCreationAreWithheld(CharacterClassType @class,
+            bool allClassAvailable, int withheld)
+        {
+            await CreateAsync(@class, allClassAvailable);
+
+            var character = (await World.CharacterDao.FirstOrDefaultAsync(c => c.Name == "Starter")).NotNull();
+            Assert.AreEqual(withheld, character.WithheldSkillPoints);
+        }
+
+        [TestMethod]
         public async Task AnAdventurerStartsWithTheConfiguredPack()
         {
             await CreateAsync(CharacterClassType.Adventurer);

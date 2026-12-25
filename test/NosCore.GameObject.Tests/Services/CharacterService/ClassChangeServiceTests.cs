@@ -62,6 +62,17 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         }
 
         [TestMethod]
+        public async Task SkillPointsWithheldAtCreationAreForgotten()
+        {
+            await new Spec("A class change starts the job levels again, so none of them is skipped any more")
+                .Given(TheCharacterIsAnAdventurerWith_MaxHp, 100)
+                .And(TheCharacterHas_WithheldSkillPoints, 60)
+                .WhenAsync(ChangingClassTo_, CharacterClassType.Mage)
+                .Then(TheWithheldSkillPointsShouldBe_, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheNewClassHealthIsUsedAtOnce()
         {
             await new Spec("A class change fills the health bar of the new class, not the adventurer's")
@@ -234,6 +245,10 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
 
         private void TheCharacterShouldKnow_(short[] skills) =>
             CollectionAssert.AreEquivalent(skills, _session.Character.Skills.Keys.ToArray());
+
+        private void TheCharacterHas_WithheldSkillPoints(int points) => _session.Character.WithheldSkillPoints = points;
+
+        private void TheWithheldSkillPointsShouldBe_(int points) => Assert.AreEqual(points, _session.Character.WithheldSkillPoints);
 
         private void TheCharacterIsAnAdventurerWith_MaxHp(int maxHp)
         {

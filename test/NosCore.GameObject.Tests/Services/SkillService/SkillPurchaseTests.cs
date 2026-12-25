@@ -70,6 +70,18 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         private Game18NConstString? LastMessage() => _session.GetLastPacket<MsgiPacket>()?.Message;
 
         [TestMethod]
+        public void WithheldSkillPointsAreNotAvailable()
+        {
+            var points = new NosCore.Algorithm.SkillPointService.SkillPointService();
+            _session.Character.JobLevel = 80;
+            Assert.AreEqual(200, _session.Character.RemainingSkillPoints(points));
+
+            _session.Character.WithheldSkillPoints = 60;
+
+            Assert.AreEqual(140, _session.Character.RemainingSkillPoints(points));
+        }
+
+        [TestMethod]
         public async Task APassiveIsLearnedAndPaidFor()
         {
             await _service.BuyAsync(_session.Character, Beginner);
