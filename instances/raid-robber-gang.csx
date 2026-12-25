@@ -108,6 +108,7 @@ public class RobberGangRaid : BossRaidScript
         bossRoom.OnEnter(fight => fight
             .BringEveryoneFrom(pass, BossRoomDoor)
             .Every(ReinforcementPace, round => round
+                .SayToRoom(Game18NConstString.EnemiesReinforcements)
                 .Spawn(Pack(EliteSamurai, (47, 39), (78, 39)))
                 .Spawn(Pack(Assassin, (39, 47), (88, 47)))
                 .Spawn(Pack(Hunter, (35, 58), (93, 54)))

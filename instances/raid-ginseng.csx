@@ -2,11 +2,13 @@ using System.Linq;
 
 // The rooms, the start point, the boss portal, the levers, the monsters and the loot follow packet traces of
 // the raid. Seven of the field's nineteen levers count; with them pulled and the eight marked Giant Mandras
-// down, the way to the farm opens.
+// down, the way to the farm opens. Two waves of the farm's reinforcements are in the traces, one and one and a
+// half minutes after the last pot fell; the waves after those repeat the second.
 public class GinsengRaid : BossRaidScript
 {
     private const short Ginseng = 284;
     private const short GiantMandra = 161;
+    private const short GinsengPot = 291;
     private const short LeverOff = 1135;
     private const short LeverOn = 1136;
 
@@ -23,6 +25,19 @@ public class GinsengRaid : BossRaidScript
     private static readonly Spot[] MarkedMandras =
     [
         new(86, 181), new(59, 74), new(32, 31), new(24, 113), new(160, 38), new(150, 132), new(149, 178), new(122, 123)
+    ];
+
+    // A farm left alone would otherwise fill with a wave every 30 seconds for the whole raid.
+    private const int MostMonstersInFarm = 100;
+
+    private static readonly IMonster[] FirstWave = Pack(290,
+        (14, 30), (14, 34), (15, 27), (16, 41), (19, 22), (19, 45), (23, 46), (25, 19), (27, 16), (28, 47),
+        (31, 18), (34, 47), (36, 18), (39, 20), (39, 46), (42, 23), (43, 26), (43, 32), (44, 36));
+
+    private static readonly IMonster[] LaterWave =
+    [
+        .. FirstWave,
+        .. Pack(GiantMandra, (16, 37), (22, 20), (23, 42), (25, 33), (26, 26), (29, 34), (30, 44), (31, 26), (33, 19), (34, 31), (37, 41), (38, 22), (45, 35))
     ];
 
     private static readonly ItemPile[] Drops =
@@ -77,7 +92,7 @@ public class GinsengRaid : BossRaidScript
             .Spawn(Pack(212, (149, 180), (146, 180), (145, 175), (144, 177), (143, 173)))
             .Spawn(Pack(226, (157, 106), (156, 107), (156, 103), (154, 109), (154, 105)))
             .Spawn(Pack(290, (42, 38), (33, 31), (37, 41), (41, 31), (32, 40), (37, 35), (35, 32), (33, 32), (42, 40), (35, 40), (42, 32), (37, 34), (38, 34), (40, 41), (39, 33), (35, 41), (35, 31), (36, 35), (35, 38), (39, 37), (42, 31), (40, 32), (34, 38), (34, 37), (41, 33), (41, 39)))
-            .Spawn(Pack(291, (50, 96)))
+            .Spawn(Pack(GinsengPot, (50, 96)))
             .Spawn(Pack(950, (90, 141), (78, 141), (177, 86), (177, 70), (177, 133), (177, 110), (129, 103), (126, 33), (120, 89), (108, 86)))
             .Spawn(Pack(951, (177, 93), (177, 78), (177, 125), (177, 117)))
             .Spawn(MarkedMandras.Select(cell => Monster(GiantMandra).At(cell.X, cell.Y).Target()).ToArray());
@@ -90,7 +105,13 @@ public class GinsengRaid : BossRaidScript
         farm.ClearedAfter(1, Ginseng)
             .Spawn(Monster(Ginseng).At(31, 37).Boss())
             .Spawn(Pack(851, (39, 34), (36, 30), (34, 30), (34, 26), (33, 33), (32, 23), (29, 25), (27, 35), (27, 33), (26, 28), (26, 24), (24, 31), (23, 28)))
-            .Spawn(Pack(291, (44, 21), (41, 18), (37, 16), (32, 15), (27, 15), (21, 17), (16, 20)));
+            .Spawn(Pack(GinsengPot, (44, 21), (41, 18), (37, 16), (32, 15), (27, 15), (21, 17), (16, 20)))
+            // The seventh pot to fall wakes him.
+            .OnKills(7, awake => awake.Every(TimeSpan.FromSeconds(30), (wave, n) => wave
+                .IfFewerMonstersThan(MostMonstersInFarm, room => room
+                    .SayToRoom(Game18NConstString.EnemiesReinforcements)
+                    .Spawn(n == 0 ? FirstWave : LaterWave)),
+                from: TimeSpan.FromMinutes(1)));
     }
 }
 

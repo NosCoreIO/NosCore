@@ -8115,8 +8115,9 @@ confirms "Do you want to create the raid map?".
 - [ ] Once the eleven Cubies are down and the three levers pulled (in any order), "A door has
       opened" appears and the portal at 154,11 leads to the square (2512) at 26,40, where Mother
       Cuby waits at 26,28. Its way back stays shut
-- [ ] 30 seconds after the first player enters the square, and every 20 seconds after that,
-      32 jellies come in around its corners. A wave is skipped while the square already holds
+- [ ] 30 seconds after the first player enters the square, and every 30 seconds after that, the room
+      reads that the enemies receive reinforcements and 32 jellies come in around its corners; from the
+      second wave on, nine Steel Hamsters come in a ring around Mother Cuby. A wave is skipped while the square already holds
       100 monsters; the next one after the count drops below 100 comes in as usual
 - [ ] Killing Mother Cuby ends the raid: her loot (gold and items) is scattered around her, every
       member still inside gets one Raid Box of Mother Cuby (4684) and a red "Received raid box." chat
@@ -8243,6 +8244,10 @@ levels 40 to 59 first. Dropping `MaxHp` of the Ginseng (284) makes the end quick
       open nothing, and killing unmarked monsters leaves the counter alone
 - [ ] Through the portal the team lands at the bottom of the Ginseng Farm (2522) with the Ginseng
       at 31,37, thirteen Falling Rocks around it and pots along the top
+- [ ] A minute after the seventh pot of the farm fell, and every 30 seconds after that, the room reads that
+      the enemies receive reinforcements and 19 Ginseng Plantlets come in a ring around the Ginseng; from the
+      second wave on, 13 Giant Mandras come with them. A wave is skipped while the farm already holds
+      100 monsters. A team that kills him before that minute is up meets none of them
 - [ ] Killing the Ginseng wins: its loot and thirty piles of gold scatter around it, every member
       still inside gets a Raid Box of Ginseng (4685) and 1200 reputation
 
@@ -8312,8 +8317,9 @@ first. Dropping `MaxHp` of Ibrahim (1028) makes the end quick.
 - [ ] In the pass, Keru (87,213) and Garton (169,85) and the levers at 23,134, 87,209 and 202,209
       open the way on to 172,30 and the way back to the hideout
 - [ ] The first member through brings the team into Ibrahim's room (2593) at 63,29; the way back
-      never opens. Ibrahim waits at 63,59 with Shoran, Shay and two Hunters, and every 30 s two each of
-      Elite Samurai, Assassins, Hunters and Bombers join him until he falls
+      never opens. Ibrahim waits at 63,59 with Shoran, Shay and two Hunters, and every 30 s the room reads
+      that the enemies receive reinforcements and two each of Elite Samurai, Assassins, Hunters and Bombers
+      join him until he falls
 - [ ] Killing Ibrahim wins: three Raid Seals of Hardcore Ibrahim (13264), materials and thirty piles
       of about 19 500 gold scatter around the spot he fell on, every member still inside gets
       Ibrahim's Bag (1877) and 2400 reputation
