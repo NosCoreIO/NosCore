@@ -166,7 +166,7 @@ public sealed class FishingService(IFishingCatalog catalog, INpcCombatCatalog sk
         }
 
         var amount = (short)(random.RollsPercent(Total(character, line, BCardEffect.ExtraFishChance)) ? 2 : 1);
-        if (await itemDelivery.DeliverAsync(character, itemGeneration.Create(fish.ItemVNum, amount), ItemOverflow.Refuse) == DeliveryResult.Refused)
+        if (!await itemDelivery.OfferAsync(character, itemGeneration.Create(fish.ItemVNum, amount)))
         {
             return;
         }
@@ -176,7 +176,7 @@ public sealed class FishingService(IFishingCatalog catalog, INpcCombatCatalog sk
         await questService.OnFishCaughtAsync(character, fish.ItemVNum, size);
         foreach (var extra in catalog.ExtrasOf(line.Ground.FishingGroundId).Where(extra => random.Next(0, CertainChance) < extra.Chance))
         {
-            await itemDelivery.DeliverAsync(character, itemGeneration.Create(extra.ItemVNum, 1), ItemOverflow.Refuse);
+            await itemDelivery.GiveAsync(character, itemGeneration.Create(extra.ItemVNum, 1));
         }
 
         if (SpecialistLevel(character) < line.Ground.LevelMaximum)

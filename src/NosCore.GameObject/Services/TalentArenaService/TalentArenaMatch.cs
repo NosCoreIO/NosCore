@@ -593,7 +593,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
             sessionRegistry.GetClientSessionsByMapInstance(mapInstanceId).Where(s => s.HasPlayerEntity);
 
         private Task RewardAsync(PlayerComponentBundle player, short vnum, short amount) =>
-            itemDelivery.DeliverAsync(player, itemGenerationService.Create(vnum, amount), ItemOverflow.Refuse,
+            itemDelivery.GiveAsync(player, itemGenerationService.Create(vnum, amount),
                 player.GenerateSayi(SayColorType.Green, Game18NConstString.RewardFromArenaTalents, 2, vnum.ToString(), amount));
     }
 }

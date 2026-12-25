@@ -106,10 +106,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             World.UseReal<ITimeSpaceClearRewardService, TimeSpaceClearRewardService>();
             World.Inject(new Lazy<ITimeSpaceRewardService>(World.Create<TimeSpaceRewardService>));
             var delivery = World.Freeze<Mock<IItemDeliveryService>>();
-            delivery.Setup(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>(),
-                    It.IsAny<ItemOverflow>(), null))
-                .Callback((PlayerComponentBundle _, IItemInstance item, ItemOverflow _, IPacket? _) => _delivered.Add(item.ItemVNum))
-                .ReturnsAsync(DeliveryResult.Inventory);
+            delivery.Setup(d => d.HasRoomForAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IReadOnlyCollection<IItemInstance>>())).ReturnsAsync(true);
+            delivery.Setup(d => d.GiveAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>()))
+                .Callback((PlayerComponentBundle _, IItemInstance item) => _delivered.Add(item.ItemVNum))
+                .Returns(Task.CompletedTask);
         }
 
         [TestMethod]
@@ -271,20 +271,6 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         // The full bag is not refused: the parcel arrives instead.
         [TestMethod]
-        public async Task AFullBagStillShowsTheChestAndSendsTheItemsOn()
-        {
-            await new Spec("A player whose bag is full still opens the chest, sees what was won, and gets the items by parcel")
-                .Given(TheBagIsFull)
-                .AndAsync(TheTimeSpaceWasWon)
-                .WhenAsync(ThePlayerOpensTheChest)
-                .Then(TheChestShouldOpen)
-                .And(ThePlayerShouldReceiveTheBonusSpecialAndDrawnItems)
-                .And(TheChestShouldShowWhatWasWon)
-                .And(NoRewardShouldBeRefused)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task AFullParcelBoxStillTakesTheSpecialItem()
         {
             await new Spec("When the bag and the parcel box are both full, the special item, given only once, is still posted and the chest shows it alone")
@@ -437,20 +423,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 It.IsAny<int>(), It.IsAny<bool>()), Times.Never);
         }
 
-        // The delivery service sends what does not fit to the parcel box and says it did not fit.
-        private void TheBagIsFull() =>
-            World.Freeze<Mock<IItemDeliveryService>>()
-                .Setup(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>(),
-                    It.IsAny<ItemOverflow>(), null))
-                .Callback((PlayerComponentBundle _, IItemInstance item, ItemOverflow _, IPacket? _) => _delivered.Add(item.ItemVNum))
-                .ReturnsAsync(DeliveryResult.ParcelBox);
-
         private void TheBagAndTheParcelBoxAreFull() =>
             World.Freeze<Mock<IItemDeliveryService>>()
-                .Setup(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>(),
-                    It.IsAny<ItemOverflow>(), null))
-                .ReturnsAsync((PlayerComponentBundle _, IItemInstance _, ItemOverflow overflow, IPacket? _) =>
-                    overflow == ItemOverflow.AlwaysParcel ? DeliveryResult.ParcelBox : DeliveryResult.Refused);
+                .Setup(d => d.HasRoomForAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IReadOnlyCollection<IItemInstance>>()))
+                .ReturnsAsync(false);
 
         private void TheChestShouldShowOnlyTheSpecialItem()
         {
@@ -459,9 +435,6 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.AreEqual(Special, repay.SpecialRewards.Single().ItemId);
             Assert.IsNull(repay.DrawnReward.ItemId);
         }
-
-        private void NoRewardShouldBeRefused() =>
-            Assert.IsFalse(_session.LastPackets.OfType<NosCore.Packets.ServerPackets.UI.InfoiPacket>().Any());
 
         private void ThePlayerHolds_Gold(long gold)
         {

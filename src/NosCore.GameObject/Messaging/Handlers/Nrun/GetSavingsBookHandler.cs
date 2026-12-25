@@ -44,7 +44,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
-            await itemDelivery.DeliverAsync(character, itemProvider.Create(savingsBook.VNum, 1), ItemOverflow.Refuse);
+            await itemDelivery.OfferAsync(character, itemProvider.Create(savingsBook.VNum, 1));
         }
     }
 }

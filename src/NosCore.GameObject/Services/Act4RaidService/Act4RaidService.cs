@@ -5,7 +5,6 @@
 //
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using NosCore.Algorithm.GlacernonWarService;
@@ -13,7 +12,6 @@ using NosCore.Core.Configuration;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
-using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
@@ -39,7 +37,6 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
-using NosCore.Shared.I18N;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -61,7 +58,6 @@ namespace NosCore.GameObject.Services.Act4RaidService
         IRandomProvider random,
         IMapSpotCatalog mapSpots,
         Wolverine.IMessageBus messageBus,
-        ILogger<Act4RaidService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
         IPenaltyService penaltyService, IItemDeliveryService itemDelivery, IGlacernonWarService war,
         IDao<Act4RaidWinDto, Guid> winDao, ISaveService saveService, IOptions<WorldConfiguration> worldConfiguration) : IAct4RaidService, ISingletonService
     {
@@ -298,12 +294,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
                 await character.GainReputationAsync(penaltyService, Reputation);
                 foreach (var gift in definition.GiftItems)
                 {
-                    if (await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, random.Roll(gift), 0, gift.Design),
-                            ItemOverflow.Parcel) == DeliveryResult.Refused)
-                    {
-                        logger.LogWarning(logLanguage[LogLanguageKey.RAID_REWARD_NO_ROOM], (int)definition.Id, gift.VNum,
-                            character.CharacterId);
-                    }
+                    await itemDelivery.GiveAsync(character, itemProvider.Create(gift.VNum, gift.Amount, random.Roll(gift), 0, gift.Design));
                 }
             }));
         }

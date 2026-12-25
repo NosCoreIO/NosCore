@@ -652,17 +652,16 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
             var id = session.Character.CharacterId;
             foreach (var (vNum, amount) in new[] { (SheepFarm.GiftBox, giftBoxes), (SheepFarm.Coin, coins) })
             {
-                _delivery.Verify(d => d.DeliverAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
-                    It.Is<IItemInstance>(i => i.ItemVNum == vNum && i.Amount == amount), It.IsAny<ItemOverflow>(),
-                    It.IsAny<IPacket>()), Times.Once);
+                _delivery.Verify(d => d.GiveAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
+                    It.Is<IItemInstance>(i => i.ItemVNum == vNum && i.Amount == amount), It.IsAny<IPacket>()), Times.Once);
             }
         }
 
         private void _ShouldBeGivenNothing(ClientSession session)
         {
             var id = session.Character.CharacterId;
-            _delivery.Verify(d => d.DeliverAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
-                It.IsAny<IItemInstance>(), It.IsAny<ItemOverflow>(), It.IsAny<IPacket>()), Times.Never);
+            _delivery.Verify(d => d.GiveAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
+                It.IsAny<IItemInstance>(), It.IsAny<IPacket>()), Times.Never);
         }
 
         private Task TheRaidEndsAsync()

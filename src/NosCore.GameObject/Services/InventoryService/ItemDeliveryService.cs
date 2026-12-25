@@ -16,6 +16,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MailService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Chats;
 
 namespace NosCore.GameObject.Services.InventoryService
 {
@@ -23,44 +24,53 @@ namespace NosCore.GameObject.Services.InventoryService
         IOptions<WorldConfiguration> worldConfiguration)
         : IItemDeliveryService
     {
-        public Task<DeliveryResult> DeliverAsync(PlayerComponentBundle player, IItemInstance item) =>
-            DeliverAsync(player, item, ItemOverflow.Parcel);
+        public Task GiveAsync(PlayerComponentBundle player, IItemInstance item) => GiveAsync(player, item, Received(player, item));
 
-        public async Task<DeliveryResult> DeliverAsync(PlayerComponentBundle player, IItemInstance item,
-            ItemOverflow overflow, IPacket? received = null)
+        public async Task GiveAsync(PlayerComponentBundle player, IItemInstance item, IPacket line)
         {
             var amount = item.Amount;
-            received ??= player.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem, 2, item.ItemVNum.ToString(), amount);
-            // The last save of a leaving character may already be written, so what it gets now only reaches it by parcel.
-            var leaving = player.IsDisconnecting;
-            var slots = leaving ? null : inventoryService.AddItemToPocket(player, InventoryItemInstance.Create(item, player.CharacterId));
-            if (slots is { Count: > 0 })
+            if (await PutInBagAsync(player, item, line))
             {
-                await player.SendPacketsAsync(slots.Select(s => s.GeneratePocketChange(s.Type.ToPocketType(), s.Slot)));
-                await player.SendPacketAsync(received);
-                return DeliveryResult.Inventory;
+                return;
             }
 
-            if (overflow == ItemOverflow.Refuse && !leaving)
+            try
             {
-                await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
-                return DeliveryResult.Refused;
+                await player.SendPacketAsync(line);
             }
-
-            // A full parcel box refuses a player who can still make room, not one who is gone.
-            if (!leaving && overflow != ItemOverflow.AlwaysParcel && !await HasParcelRoomForAsync(player, 1))
+            finally
             {
-                return DeliveryResult.Refused;
+                await parcelPost.SendAsync(player, item, amount);
             }
-
-            if (overflow == ItemOverflow.AnnouncedParcel && !leaving)
-            {
-                await player.SendPacketAsync(received);
-            }
-
-            await parcelPost.SendAsync(player, item, amount);
-            return DeliveryResult.ParcelBox;
         }
+
+        public async Task<bool> OfferAsync(PlayerComponentBundle player, IItemInstance item, IPacket? line = null)
+        {
+            if (await PutInBagAsync(player, item, line ?? Received(player, item)))
+            {
+                return true;
+            }
+
+            await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
+            return false;
+        }
+
+        private async Task<bool> PutInBagAsync(PlayerComponentBundle player, IItemInstance item, IPacket line)
+        {
+            // The last save of a leaving character may already be written, so nothing put in the bag would be stored.
+            if (player.IsDisconnecting
+                || inventoryService.AddItemToPocket(player, InventoryItemInstance.Create(item, player.CharacterId)) is not { Count: > 0 } slots)
+            {
+                return false;
+            }
+
+            await player.SendPacketsAsync(slots.Select(s => s.GeneratePocketChange(s.Type.ToPocketType(), s.Slot)));
+            await player.SendPacketAsync(line);
+            return true;
+        }
+
+        private static SayiPacket Received(PlayerComponentBundle player, IItemInstance item) =>
+            player.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem, 2, item.ItemVNum.ToString(), item.Amount);
 
         public async Task<bool> HasRoomForAsync(PlayerComponentBundle player, IReadOnlyCollection<IItemInstance> items)
         {
@@ -79,12 +89,7 @@ namespace NosCore.GameObject.Services.InventoryService
             }
 
             var parcels = items.Count - fitting.Count;
-            return parcels == 0 || await HasParcelRoomForAsync(player, parcels);
-        }
-
-        private async Task<bool> HasParcelRoomForAsync(PlayerComponentBundle player, int parcels)
-        {
-            if (await parcelPost.CountAsync(player.CharacterId) + parcels <= worldConfiguration.Value.ParcelBoxSize)
+            if (parcels == 0 || await parcelPost.CountAsync(player.CharacterId) + parcels <= worldConfiguration.Value.ParcelBoxSize)
             {
                 return true;
             }

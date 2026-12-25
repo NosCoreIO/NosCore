@@ -256,7 +256,6 @@
   "DIGESTION_SESSION_TICK_FAILED": "Digestion tick failed for session {SessionId}",
   "REVIVE_TIMEOUT_FAILED": "Sending {CharacterId} back to the save point after an unanswered revive failed",
   "INSTANT_COMBAT_RETURN_FAILED": "Taking {CharacterId} out of the Instant Combat they fell in failed",
-  "RAID_REWARD_NO_ROOM": "{Raid} could not give item {VNum} to {CharacterId}: no room",
   "WALK_DROPPED_SPEED": "walk dropped: server speed {ServerSpeed} < packet speed {PacketSpeed} for character {VisualId} from ({FromX},{FromY}) to ({ToX},{ToY})",
   "WALK_DROPPED_NO_SPEED": "walk dropped: packet speed {PacketSpeed} cannot move character {VisualId} to ({ToX},{ToY})",
   "WALK_DROPPED_DISTANCE": "walk dropped: distance {Distance} > speed/2 ({HalfSpeed}) for character {VisualId} from ({FromX},{FromY}) to ({ToX},{ToY}) packetSpeed={PacketSpeed}",

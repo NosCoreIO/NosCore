@@ -342,7 +342,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
         }
 
         private Task PayAsync(PlayerComponentBundle player, short vNum, short amount) =>
-            itemDelivery.DeliverAsync(player, itemGenerationService.Create(vNum, amount), ItemOverflow.AnnouncedParcel,
+            itemDelivery.GiveAsync(player, itemGenerationService.Create(vNum, amount),
                 player.GenerateSayi(SayColorType.Yellow, Game18NConstString.ReceivedThisItem, ItemAndAmount, vNum, amount));
 
         private static BSInfoPacket Waiting(BsInfoMode mode, short seconds) => new()

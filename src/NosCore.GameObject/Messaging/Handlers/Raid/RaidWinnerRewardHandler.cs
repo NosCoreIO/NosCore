@@ -7,9 +7,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
-using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.Buff;
-using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
@@ -22,7 +20,6 @@ using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
-using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Messaging.Handlers.Raid
 {
@@ -30,9 +27,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Raid
     // A helper gets neither box. What the bag cannot hold is sent as a parcel.
     [UsedImplicitly]
     public sealed class RaidWinnerRewardHandler(IPenaltyService penaltyService, IHeldEffectService heldEffects,
-        IRandomProvider random,
-        IItemDeliveryService itemDelivery, IItemGenerationService itemProvider, ILogger<RaidWinnerRewardHandler> logger,
-        ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        IRandomProvider random, IItemDeliveryService itemDelivery, IItemGenerationService itemProvider)
     {
         [UsedImplicitly]
         public async Task Handle(RaidMemberWonEvent evt)
@@ -61,7 +56,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Raid
 
             foreach (var special in raid.Definition?.SpecialItems ?? [])
             {
-                await DeliverAsync(character, raid, special,
+                await GiveAsync(character, special,
                     character.GenerateSayi(SayColorType.Yellow, Game18NConstString.ReceivedItem, 2, special.VNum));
             }
         }
@@ -70,18 +65,11 @@ namespace NosCore.GameObject.Messaging.Handlers.Raid
         {
             foreach (var gift in raid.Definition?.GiftItems ?? [])
             {
-                await DeliverAsync(character, raid, gift, character.GenerateSayi(SayColorType.Red, Game18NConstString.RaidBoxReceived));
+                await GiveAsync(character, gift, character.GenerateSayi(SayColorType.Red, Game18NConstString.RaidBoxReceived));
             }
         }
 
-        private async Task DeliverAsync(PlayerComponentBundle character, ScriptedInstance raid, InstanceGift gift, SayiPacket line)
-        {
-            if (await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, random.Roll(gift), 0, gift.Design),
-                    ItemOverflow.Parcel, line) == DeliveryResult.Refused)
-            {
-                logger.LogWarning(logLanguage[LogLanguageKey.RAID_REWARD_NO_ROOM],
-                    raid.ScriptedInstanceId, gift.VNum, character.CharacterId);
-            }
-        }
+        private Task GiveAsync(PlayerComponentBundle character, InstanceGift gift, SayiPacket line) =>
+            itemDelivery.GiveAsync(character, itemProvider.Create(gift.VNum, gift.Amount, random.Roll(gift), 0, gift.Design), line);
     }
 }

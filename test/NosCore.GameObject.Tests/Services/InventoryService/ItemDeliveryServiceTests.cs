@@ -95,9 +95,8 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         {
             _session.Character.IsDisconnecting = true;
 
-            var landed = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5), ItemOverflow.Refuse);
+            await _delivery.GiveAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
 
-            Assert.AreEqual(DeliveryResult.ParcelBox, landed);
             Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
             var parcel = await ParcelAsync();
             Assert.AreEqual(((short)1012, (short)5), (parcel.ItemVNum, parcel.Amount));
@@ -105,25 +104,48 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         [TestMethod]
-        public async Task AFullParcelBoxStillTakesWhatALeavingPlayerIsGiven()
+        public async Task ALeavingPlayerIsOfferedNothing()
         {
-            await ParcelBoxHoldsAsync(World.WorldConfiguration.Value.ParcelBoxSize);
             _session.Character.IsDisconnecting = true;
-            var item = World.GenerateItemProvider().Create(1012, 5);
 
-            Assert.IsTrue(await _delivery.HasRoomForAsync(_session.Character, [item]));
-            Assert.AreEqual(DeliveryResult.ParcelBox, await _delivery.DeliverAsync(_session.Character, item, ItemOverflow.Refuse));
+            Assert.IsFalse(await _delivery.OfferAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5)));
+
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
+            Assert.AreEqual(0, await KeptAsync(1012));
         }
 
         [TestMethod]
-        public async Task AnItemGivenOnlyOnceIsPostedToAFullParcelBox()
+        public async Task ALeavingPlayerAlwaysHasRoom()
+        {
+            await ParcelBoxHoldsAsync(World.WorldConfiguration.Value.ParcelBoxSize);
+            _session.Character.IsDisconnecting = true;
+
+            Assert.IsTrue(await _delivery.HasRoomForAsync(_session.Character, [World.GenerateItemProvider().Create(1012, 5)]));
+        }
+
+        [TestMethod]
+        public async Task AGivenItemIsPostedToAFullParcelBox()
         {
             await ParcelBoxHoldsAsync(World.WorldConfiguration.Value.ParcelBoxSize);
             FillMain();
-            var item = World.GenerateItemProvider().Create(1012, 5);
 
-            Assert.AreEqual(DeliveryResult.Refused, await _delivery.DeliverAsync(_session.Character, item));
-            Assert.AreEqual(DeliveryResult.ParcelBox, await _delivery.DeliverAsync(_session.Character, item, ItemOverflow.AlwaysParcel));
+            await _delivery.GiveAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
+
+            Assert.AreEqual((short)1012, (await ParcelAsync()).ItemVNum);
+        }
+
+        [TestMethod]
+        public async Task AGivenItemWhoseLineCannotBeSentIsPostedAllTheSame()
+        {
+            FillMain();
+            var sender = new Mock<IPacketSender>();
+            sender.Setup(s => s.SendPacketAsync(It.IsAny<IPacket?>())).ThrowsAsync(new TimeoutException());
+            _session.Character.Sender = sender.Object;
+
+            await Assert.ThrowsExactlyAsync<TimeoutException>(() =>
+                _delivery.GiveAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5)));
+
+            Assert.AreEqual((short)1012, (await ParcelAsync()).ItemVNum);
         }
 
         [TestMethod]
@@ -248,7 +270,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
                 Holds(1, 1);
             }
 
-            await delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1, 1));
+            await delivery.GiveAsync(_session.Character, World.GenerateItemProvider().Create(1, 1));
 
             _mail.Verify(m => m.ShowStoredMailAsync(It.IsAny<long>()), Times.Never);
             var parcel = _post.Held.Single();
@@ -265,7 +287,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
                 Holds(1, 1);
             }
 
-            await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1, 1, 0, 0, 3));
+            await _delivery.GiveAsync(_session.Character, World.GenerateItemProvider().Create(1, 1, 0, 0, 3));
 
             var parcel = await ParcelAsync();
             Assert.AreEqual((short)1, parcel.ItemVNum);
@@ -278,22 +300,21 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             _mail.Setup(m => m.ShowStoredMailAsync(It.IsAny<long>())).ReturnsAsync(false);
             FillMain();
 
-            await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
+            await _delivery.GiveAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
 
             Assert.AreEqual(1, await KeptAsync(1012));
             ErrorWasLogged();
         }
 
         [TestMethod]
-        public async Task ARefusedRewardThatDoesNotFitStaysOutOfTheBagAndTheParcelBox()
+        public async Task AnOfferedItemThatDoesNotFitStaysOutOfTheBagAndTheParcelBox()
         {
             FillMain();
             _session.LastPackets.Clear();
 
-            var landed = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5),
-                ItemOverflow.Refuse);
+            var landed = await _delivery.OfferAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
 
-            Assert.AreEqual(DeliveryResult.Refused, landed);
+            Assert.IsFalse(landed);
             Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
             _mail.Verify(m => m.ShowStoredMailAsync(It.IsAny<long>()), Times.Never);
             Assert.IsFalse(_session.LastPackets.OfType<IvnPacket>().Any());
@@ -302,12 +323,11 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         [TestMethod]
-        public async Task ARefusedRewardThatFitsLandsWithItsLine()
+        public async Task AnOfferedItemThatFitsLandsWithItsLine()
         {
-            var landed = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5),
-                ItemOverflow.Refuse);
+            var landed = await _delivery.OfferAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
 
-            Assert.AreEqual(DeliveryResult.Inventory, landed);
+            Assert.IsTrue(landed);
             Assert.AreEqual(5, _session.Character.Inventory.CountItem(1012));
             Assert.AreEqual((short)1012, _session.LastPackets.OfType<IvnPacket>().Single().IvnSubPackets.NotNull().Single().VNum);
             PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
@@ -319,67 +339,22 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         {
             var line = _session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.RaidBoxReceived);
 
-            await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5),
-                ItemOverflow.Parcel, line);
+            await _delivery.GiveAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5), line);
 
             Assert.AreSame(line, _session.LastPackets.OfType<SayiPacket>().Single());
         }
 
         [TestMethod]
-        public async Task AParcelledRewardThatDoesNotFitReachesTheParcelBoxWithoutALine()
-        {
-            FillMain();
-            _session.LastPackets.Clear();
-
-            var landed = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5),
-                ItemOverflow.Parcel, _session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.RaidBoxReceived));
-
-            Assert.AreEqual(DeliveryResult.ParcelBox, landed);
-            Assert.AreEqual((short)5, (await ParcelAsync()).Amount);
-            Assert.IsFalse(_session.LastPackets.OfType<SayiPacket>().Any());
-        }
-
-        [TestMethod]
-        public async Task AnAnnouncedParcelThatDoesNotFitSaysItsLine()
+        public async Task AGivenItemThatDoesNotFitSaysItsLineAndArrivesAsAParcel()
         {
             FillMain();
             _session.LastPackets.Clear();
             var line = _session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.ReceivedThisItem);
 
-            var landed = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5),
-                ItemOverflow.AnnouncedParcel, line);
+            await _delivery.GiveAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5), line);
 
-            Assert.AreEqual(DeliveryResult.ParcelBox, landed);
             Assert.AreEqual((short)5, (await ParcelAsync()).Amount);
             Assert.AreSame(line, _session.LastPackets.OfType<SayiPacket>().Single());
-        }
-
-        [TestMethod]
-        public async Task ARewardThatFitsNeitherTheBagNorAFullParcelBoxIsRefused()
-        {
-            FillMain();
-            await ParcelBoxHoldsAsync(World.WorldConfiguration.Value.ParcelBoxSize);
-            _session.LastPackets.Clear();
-
-            var result = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
-
-            Assert.AreEqual(DeliveryResult.Refused, result);
-            Assert.AreEqual(0, await KeptAsync(1012));
-            _mail.Verify(m => m.ShowStoredMailAsync(It.IsAny<long>()), Times.Never);
-            PacketAssert.AreEqual(I18NPackets.Infoi(Game18NConstString.NoSpaceForQuestReward),
-                _session.LastPackets.OfType<InfoiPacket>().Single());
-        }
-
-        [TestMethod]
-        public async Task ARewardStillReachesAParcelBoxWithOnePlaceLeft()
-        {
-            FillMain();
-            await ParcelBoxHoldsAsync(World.WorldConfiguration.Value.ParcelBoxSize - 1);
-
-            var result = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
-
-            Assert.AreEqual(DeliveryResult.ParcelBox, result);
-            Assert.AreEqual((short)5, (await ParcelAsync()).Amount);
         }
 
         [TestMethod]
@@ -413,9 +388,8 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             _mail.Setup(m => m.ShowStoredMailAsync(It.IsAny<long>())).ThrowsAsync(new TimeoutException());
             FillMain();
 
-            var result = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
+            await _delivery.GiveAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
 
-            Assert.AreEqual(DeliveryResult.ParcelBox, result);
             Assert.AreEqual((short)5, (await ParcelAsync()).Amount);
         }
 
@@ -437,9 +411,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             FillMain();
             await StoreMailsAsync(World.WorldConfiguration.Value.ParcelBoxSize, withItem: false);
 
-            var result = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
-
-            Assert.AreEqual(DeliveryResult.ParcelBox, result);
+            Assert.IsTrue(await _delivery.HasRoomForAsync(_session.Character, [World.GenerateItemProvider().Create(1012, 5)]));
         }
 
         [TestMethod]
@@ -448,9 +420,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             FillMain();
             await StoreMailsAsync(World.WorldConfiguration.Value.ParcelBoxSize, isSenderCopy: true);
 
-            var result = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
-
-            Assert.AreEqual(DeliveryResult.ParcelBox, result);
+            Assert.IsTrue(await _delivery.HasRoomForAsync(_session.Character, [World.GenerateItemProvider().Create(1012, 5)]));
         }
 
         [TestMethod]

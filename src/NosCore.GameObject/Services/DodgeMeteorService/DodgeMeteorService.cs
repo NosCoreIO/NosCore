@@ -366,7 +366,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
         }
 
         private Task PayAsync(PlayerComponentBundle player) =>
-            itemDelivery.DeliverAsync(player, itemGenerationService.Create(Coin, Reward), ItemOverflow.AnnouncedParcel);
+            itemDelivery.GiveAsync(player, itemGenerationService.Create(Coin, Reward));
 
         private async Task GiveArrivalCardAsync(PlayerComponentBundle player)
         {

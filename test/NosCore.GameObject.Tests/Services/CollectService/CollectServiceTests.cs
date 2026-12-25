@@ -111,9 +111,9 @@ namespace NosCore.GameObject.Tests.Services.CollectService
         }
 
         [TestMethod]
-        public async Task AHarvestThatComesByPostUsesUpTheNeededItemToo()
+        public async Task AHarvestALeavingPlayerCannotKeepCostsNothing()
         {
-            await new Spec("The harvest of a player who is just leaving comes by post, and costs its bottle")
+            await new Spec("A player who is just leaving harvests nothing, and keeps the bottle")
                 .Given(AMapObjectWhoseCollectFlagIs_, true)
                 .And(TheObjectNeeds_, BottleVNum)
                 .And(ThePlayerHas_Bottles, 2)
@@ -121,7 +121,7 @@ namespace NosCore.GameObject.Tests.Services.CollectService
                 .And(SecondsPass_, 5)
                 .And(ThePlayerIsLeaving)
                 .WhenAsync(SendingTheCollectGuri)
-                .Then(ThePlayerShouldHave_Bottles, 1)
+                .Then(ThePlayerShouldHave_Bottles, 2)
                 .ExecuteAsync();
         }
 
