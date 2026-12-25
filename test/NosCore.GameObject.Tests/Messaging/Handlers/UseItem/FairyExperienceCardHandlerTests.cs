@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ExperienceService;
@@ -50,7 +51,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             Assert.AreEqual(CardExperience, fairy.Xp);
             Assert.AreEqual(0, ItemsLeft());
-            Assert.AreEqual(Game18NConstString.ReceivedFairyXpFromItem, _session.LastPackets.OfType<MsgiPacket>().Last().Message);
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.FairyExp, 4, CardExperience),
+                _session.LastPackets.OfType<SayiPacket>().Single());
         }
 
         [TestMethod]

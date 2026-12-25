@@ -4023,7 +4023,8 @@ Re-run the parser first: it marks card 1424 and the last champion level that sti
 
 - [ ] At champion level 60 a Champion XP Card (13886) moves the champion bar by 10,000,000 and says so; below 60 it says the
       champion level is too low and stays in the bag. 13887, 13888 and 13889 need 70, 80 and 90
-- [ ] With a fairy worn a Fairy Experience Card (13593) gives it 1,000 experience, without one it says there is no fairy with you.
+- [ ] With a fairy worn a Fairy Experience Card (13593) gives it 1,000 experience and the chat says
+      "Fairy EXP: +1000" in yellow; without one it says there is no fairy with you.
       A fairy at its highest level keeps the card, as does a Steam Drone Fairy Experience Card (13594) on any other fairy
 
 ### Arena of Talents items
