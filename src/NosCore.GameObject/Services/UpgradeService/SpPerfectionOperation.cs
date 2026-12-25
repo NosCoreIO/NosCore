@@ -37,6 +37,55 @@ public sealed class SpPerfectionOperation(IInventoryService inventoryService,
     IRandomProvider random, IPlayerActionLogService playerActionLog,
     ISpPerfectionService spPerfectionService,
     IItemCatalog itemCatalog)
+    : SpPerfectionOperationBase(inventoryService, random, playerActionLog, spPerfectionService, itemCatalog)
+{
+    public override UpgradePacketType Kind => UpgradePacketType.PerfectSp;
+
+    public override NpcService? Service => NpcService.SpecialistCardPerfection;
+}
+
+// Each of the two divine scrolls makes one attempt certain, on cards of its own perfection levels.
+[UsedImplicitly]
+public sealed class DivineSpPerfectionOperation(IInventoryService inventoryService,
+    IRandomProvider random, IPlayerActionLogService playerActionLog,
+    ISpPerfectionService spPerfectionService,
+    IItemCatalog itemCatalog)
+    : SpPerfectionOperationBase(inventoryService, random, playerActionLog, spPerfectionService, itemCatalog)
+{
+    private const byte LowerFrom = 60;
+    private const byte HigherFrom = 80;
+
+    public override UpgradePacketType Kind => UpgradePacketType.PerfectSpDivine;
+
+    public override NpcService? Service => NpcService.DivineSpecialistCardPerfection;
+
+    protected override MaterialType? Scroll(SpecialistInstance card) => card.SpStoneUpgrade switch
+    {
+        < LowerFrom => null,
+        < HigherFrom => MaterialType.LowerDivinePerfectionScroll,
+        _ => MaterialType.HigherDivinePerfectionScroll,
+    };
+
+    protected override Game18NConstString? Rejection(ClientSession session, SpecialistInstance card)
+    {
+        if (base.Rejection(session, card) is { } rejection)
+        {
+            return rejection;
+        }
+
+        var opener = session.Character.NpcDialog?.OpenedBy?.Material;
+        return Scroll(card) == opener ? null
+            : opener == MaterialType.HigherDivinePerfectionScroll ? Game18NConstString.ImprovesSpecialistPerfectionEightyToNinetyNine
+            : Game18NConstString.ImprovesSpecialistPerfectionSixtyToSeventyNine;
+    }
+
+    protected override UpgradeOutcome DetermineOutcome(double roll, UpgradeContext ctx) => UpgradeOutcome.Success;
+}
+
+public abstract class SpPerfectionOperationBase(IInventoryService inventoryService,
+    IRandomProvider random, IPlayerActionLogService playerActionLog,
+    ISpPerfectionService spPerfectionService,
+    IItemCatalog itemCatalog)
     : SpecialistCardOperation(inventoryService, random, playerActionLog)
 {
     private const int StatFaces = 16;
@@ -44,9 +93,7 @@ public sealed class SpPerfectionOperation(IInventoryService inventoryService,
     // The client reads the first argument as a message text and the second as a number.
     private const byte StatArgumentType = 16;
 
-    public override UpgradePacketType Kind => UpgradePacketType.PerfectSp;
-
-    public override NpcService? Service => NpcService.SpecialistCardPerfection;
+    protected virtual MaterialType? Scroll(SpecialistInstance card) => null;
 
     protected override Game18NConstString SuccessMessage => Game18NConstString.PerfectingSpecialistSuccessful;
 
@@ -74,11 +121,17 @@ public sealed class SpPerfectionOperation(IInventoryService inventoryService,
         }
 
         var perfection = card.SpStoneUpgrade;
+        var materials = new List<MaterialCost> { new(stone, spPerfectionService.GetStoneCost(perfection)) };
+        if (Scroll(card) is { } scroll)
+        {
+            materials.Add(MaterialCost.Of(itemCatalog, scroll, 1));
+        }
+
         return new UpgradeContext(
             Source: source,
             Target: null,
             GoldCost: spPerfectionService.GetGoldCost(perfection),
-            MaterialCosts: new[] { new MaterialCost(stone, spPerfectionService.GetStoneCost(perfection)) },
+            MaterialCosts: materials,
             ExtraData: new PerfectionGain());
     }
 

@@ -3389,13 +3389,36 @@ window uses other ones, so the percentages the window shows are the check.
 - [ ] Press Upgrade: on success "Upgrade to next level successful." appears, the card turns +1,
       one scroll is gone and the gold has not moved
 - [ ] On a failure the card keeps its level and the scroll is still spent
-- [ ] Do the same with the Chicken card (907) and its scroll (5107), and the Pirate card
-      (4099, and the event copy 4100) with its scroll (5519)
+- [ ] Do the same with the Chicken card (907) and its scroll (5107), the Pirate card (4099, and
+      the event copy 4100) with its scroll (5519), and the Jajamaru card (908) with its scroll
+      (13871): that window shows a success and a failure chance only
 - [ ] Drag the Chicken card into the Pyjama window: "This card cannot be upgraded." appears and
       nothing is spent
 - [ ] With the window open but no scroll left, press Upgrade: "Not enough ingredients" appears
 - [ ] With the scroll's window open, an NPC upgrade sent by a modified client does nothing (not
       verifiable from a stock client)
+
+### Divine, Champion Blessing and Blessed Resistance scrolls
+
+Double-click each one away from any NPC. Existing databases need one parser run first.
+
+- [ ] Divine SP Upgrade Scroll I (13873) with a +14 card, its materials and gold: the card window
+      shows 100 % success and 0 % destroyed, Upgrade gives +15 and spends the materials and one
+      scroll. A +15 card says "Can be used to upgrade +14 specialist cards." and spends nothing;
+      13874 to 13878 do the same from +15 to +19
+- [ ] Lower Divine Perfection Scroll (13879) with a card of perfection 60 to 79, the higher one
+      (13880) from 80 to 99: the SP Perfection window opens and the attempt never fails. A card
+      outside those levels is refused with the line naming them
+- [ ] Champion Blessing Scroll (13789 or 13814) with a champion weapon: the Bet window shows the
+      scroll's icon. A failure keeps the rarity and spends the scroll, a success keeps the scroll
+- [ ] The guaranteed one (13802 or 13839) always gives a rarity from 1 to 8, which can be lower
+      than before, and is spent. Ordinary gear is refused in both
+- [ ] Blessed Resistance Scroll (13885) with two pairs of gloves: the window shows a rate of 100 %
+      and Combine gives one pair at the summed level and spends one scroll
+- [ ] Divine Soulstone (13884): double-click it, then click a card below +15 in the bag. It asks
+      first, then the card is +15 with at least job level 51. A card at +15 is refused
+- [ ] Not verifiable yet: new random shell options from 13789 and 13802. They keep the options the
+      item has
 
 ### Equipment upgrade
 

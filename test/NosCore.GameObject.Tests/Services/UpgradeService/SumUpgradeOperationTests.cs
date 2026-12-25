@@ -40,7 +40,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private ClientSession _session;
         private Mock<IRandomProvider> _random;
-        private SumUpgradeOperation _operation;
+        private SumUpgradeOperationBase _operation;
         private InventoryItemInstance _source;
         private InventoryItemInstance _target;
         private IReadOnlyList<IPacket> _result;
@@ -87,6 +87,36 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .And(TargetSlotShouldBeEmpty)
                 .And(SandShouldHaveBeenConsumed_, (short)15)
                 .And(GoldShouldBe_, 94_000L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABlessedScrollMakesTheCombinationCertain()
+        {
+            await new Spec("A roll that would destroy the pair combines it for one blessed scroll")
+                .Given(SourceAtUpgrade_AndTargetAtUpgrade_, (byte)1, (byte)1)
+                .And(EnoughSandIsInInventory)
+                .And(ABlessedScrollIsCarried)
+                .And(CharacterHasGold_, 100_000L)
+                .And(NextRollWillFail)
+                .WhenAsync(SumIsExecuted)
+                .Then(SourceUpgradeShouldBe_, (byte)3)
+                .And(TargetSlotShouldBeEmpty)
+                .And(NoBlessedScrollShouldBeLeft)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheBlessedCombinationNeedsItsScroll()
+        {
+            await new Spec("Without a blessed scroll the pair is left alone")
+                .Given(SourceAtUpgrade_AndTargetAtUpgrade_, (byte)1, (byte)1)
+                .And(EnoughSandIsInInventory)
+                .And(TheBlessedWindowIsUsed)
+                .And(CharacterHasGold_, 100_000L)
+                .WhenAsync(SumIsExecuted)
+                .Then(SourceUpgradeShouldBe_, (byte)1)
+                .And(GoldShouldBe_, 100_000L)
                 .ExecuteAsync();
         }
 
@@ -212,6 +242,20 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             inv[_source.ItemInstanceId] = _source;
             inv[_target.ItemInstanceId] = _target;
         }
+
+        private void TheBlessedWindowIsUsed() => _operation = World.Create<BlessedSumUpgradeOperation>();
+
+        private void ABlessedScrollIsCarried()
+        {
+            TheBlessedWindowIsUsed();
+            _session.Character.Hold(new ItemInstance(new Item
+            {
+                VNum = UpgradeMaterials.VNum(MaterialType.BlessedResistanceScroll), Type = NoscorePocketType.Main,
+            }) { Amount = 1 }, NoscorePocketType.Main, 5);
+        }
+
+        private void NoBlessedScrollShouldBeLeft() => Assert.AreEqual(0,
+            _session.Character.Inventory.CountItem(UpgradeMaterials.VNum(MaterialType.BlessedResistanceScroll)));
 
         private void EnoughSandIsInInventory()
         {

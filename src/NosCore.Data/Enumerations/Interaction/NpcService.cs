@@ -27,6 +27,8 @@ namespace NosCore.Data.Enumerations.Interaction
         GoldScrollEquipmentUpgrade = 55,
         FairyUpgrade = 96,
         FairyEnchantment = 97,
-        ShellUpgrade = 105
+        ShellUpgrade = 105,
+        DivineSpecialistCardPerfection = 107,
+        BlessedResistanceSum = 108
     }
 }

@@ -33,11 +33,33 @@ namespace NosCore.GameObject.Services.UpgradeService;
 [UsedImplicitly]
 public sealed class SumUpgradeOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         IItemCatalog itemCatalog, ISumService sumService)
-    : UpgradeOperation(inventoryService, random, playerActionLog)
+    : SumUpgradeOperationBase(inventoryService, random, playerActionLog, itemCatalog, sumService)
 {
     public override UpgradePacketType Kind => UpgradePacketType.SumResistance;
 
     public override NpcService? Service => NpcService.ResistanceSum;
+}
+
+// The blessed scroll makes the combination certain; the rest costs the same.
+[UsedImplicitly]
+public sealed class BlessedSumUpgradeOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
+        IItemCatalog itemCatalog, ISumService sumService)
+    : SumUpgradeOperationBase(inventoryService, random, playerActionLog, itemCatalog, sumService)
+{
+    public override UpgradePacketType Kind => UpgradePacketType.SumResistanceBlessed;
+
+    public override NpcService? Service => NpcService.BlessedResistanceSum;
+
+    protected override MaterialType? Scroll => MaterialType.BlessedResistanceScroll;
+
+    protected override double GetSuccessRate(UpgradeContext ctx) => 1;
+}
+
+public abstract class SumUpgradeOperationBase(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
+        IItemCatalog itemCatalog, ISumService sumService)
+    : UpgradeOperation(inventoryService, random, playerActionLog)
+{
+    protected virtual MaterialType? Scroll => null;
 
     protected override Game18NConstString SuccessMessage => Game18NConstString.CombinationSuccessful;
 
@@ -81,8 +103,14 @@ public sealed class SumUpgradeOperation(IInventoryService inventoryService, IRan
             Source: source,
             Target: target,
             GoldCost: sumService.GetPrice((byte)level),
-            MaterialCosts: new[] { MaterialCost.Of(itemCatalog, MaterialType.RiverSand, (short)sumService.GetSandCost((byte)level)) },
+            MaterialCosts: MaterialCosts((byte)level),
             ExtraData: level);
+    }
+
+    private MaterialCost[] MaterialCosts(byte level)
+    {
+        var sand = MaterialCost.Of(itemCatalog, MaterialType.RiverSand, (short)sumService.GetSandCost(level));
+        return Scroll is { } scroll ? [sand, MaterialCost.Of(itemCatalog, scroll, 1)] : [sand];
     }
 
     protected override double GetSuccessRate(UpgradeContext ctx) =>

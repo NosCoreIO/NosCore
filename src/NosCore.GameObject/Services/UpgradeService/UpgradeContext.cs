@@ -35,6 +35,9 @@ public sealed record MaterialCost(short VNum, short Amount, bool OnSuccessOnly =
     // Spent even by a failure that spares the other materials.
     public bool IsScroll { get; init; }
 
+    // Kept when the attempt succeeds.
+    public bool OnFailureOnly { get; init; }
+
     // Set when any item of that material will do, such as the event copy of a scroll.
     public MaterialType Material { get; init; }
 

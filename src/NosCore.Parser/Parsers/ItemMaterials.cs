@@ -99,6 +99,13 @@ namespace NosCore.Parser.Parsers
             [13589] = MaterialType.PowerfulShellProtectionScroll,
             [13590] = MaterialType.DivineShellUpgradeScroll,
             [13799] = MaterialType.ShellEngravingPen,
+            [13789] = MaterialType.ChampionBlessingScroll,
+            [13814] = MaterialType.ChampionBlessingScroll,
+            [13802] = MaterialType.GuaranteedChampionBlessingScroll,
+            [13839] = MaterialType.GuaranteedChampionBlessingScroll,
+            [13879] = MaterialType.LowerDivinePerfectionScroll,
+            [13880] = MaterialType.HigherDivinePerfectionScroll,
+            [13885] = MaterialType.BlessedResistanceScroll,
         };
     }
 }

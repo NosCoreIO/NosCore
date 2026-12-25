@@ -16,6 +16,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.UpgradeService;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
@@ -33,7 +34,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private TestWorld World;
         private ClientSession _session;
         private Mock<IRandomProvider> _random;
-        private SpPerfectionOperation _operation;
+        private SpPerfectionOperationBase _operation;
         private SpecialistInstance _card;
         private IReadOnlyList<IPacket> _result = Array.Empty<IPacket>();
 
@@ -187,6 +188,50 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             await PerfectAsync();
 
             Assert.AreEqual(Game18NConstString.MaximumUpgradeReached, Sayi().Message);
+        }
+
+        [TestMethod]
+        [DataRow(MaterialType.LowerDivinePerfectionScroll, (byte)60)]
+        [DataRow(MaterialType.LowerDivinePerfectionScroll, (byte)79)]
+        [DataRow(MaterialType.HigherDivinePerfectionScroll, (byte)80)]
+        [DataRow(MaterialType.HigherDivinePerfectionScroll, (byte)99)]
+        public async Task ADivineScrollMakesThePerfectionCertain(MaterialType scroll, byte perfection)
+        {
+            UseDivineScroll(scroll);
+            PlaceCard(MaterialType.RubyOfCompletion, perfection);
+            AddStones(UpgradeMaterials.VNum(MaterialType.RubyOfCompletion));
+            Roll(0.9999);
+
+            await PerfectAsync();
+
+            Assert.AreEqual((byte)(perfection + 1), _card.SpStoneUpgrade);
+            Assert.AreEqual(0, Count(UpgradeMaterials.VNum(scroll)));
+        }
+
+        [TestMethod]
+        [DataRow(MaterialType.LowerDivinePerfectionScroll, (byte)59, Game18NConstString.ImprovesSpecialistPerfectionSixtyToSeventyNine)]
+        [DataRow(MaterialType.LowerDivinePerfectionScroll, (byte)80, Game18NConstString.ImprovesSpecialistPerfectionSixtyToSeventyNine)]
+        [DataRow(MaterialType.HigherDivinePerfectionScroll, (byte)79, Game18NConstString.ImprovesSpecialistPerfectionEightyToNinetyNine)]
+        public async Task ADivineScrollIsRefusedOutsideItsLevels(MaterialType scroll, byte perfection, Game18NConstString refusal)
+        {
+            UseDivineScroll(scroll);
+            PlaceCard(MaterialType.RubyOfCompletion, perfection);
+            AddStones(UpgradeMaterials.VNum(MaterialType.RubyOfCompletion));
+
+            await PerfectAsync();
+
+            Assert.AreEqual(refusal, Sayi().Message);
+            Assert.AreEqual(perfection, _card.SpStoneUpgrade);
+            Assert.AreEqual(1, Count(UpgradeMaterials.VNum(scroll)));
+        }
+
+        private void UseDivineScroll(MaterialType material)
+        {
+            var scroll = new Item { VNum = UpgradeMaterials.VNum(material), Type = NoscorePocketType.Main, Material = material };
+            _session.Character.Hold(new ItemInstance(scroll) { Amount = 1 }, NoscorePocketType.Main, 0);
+            World.NpcDialogService.OpenRemotely(_session.Character, NpcDialogWindow.ShopMenu, 129, scroll);
+            _operation = new DivineSpPerfectionOperation(World.InventoryService, _random.Object, World.ActionLog.Object,
+                new SpPerfectionService(), UpgradeMaterials.Catalog());
         }
 
         private void PlaceCard(MaterialType stone, byte perfection)

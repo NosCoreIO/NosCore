@@ -51,6 +51,11 @@ namespace NosCore.Tests.Shared
             [MaterialType.SeedOfPower] = 1012,
             [MaterialType.Saver] = 1211,
             [MaterialType.GillionStone] = 1013,
+            [MaterialType.ChampionBlessingScroll] = 13789,
+            [MaterialType.GuaranteedChampionBlessingScroll] = 13802,
+            [MaterialType.LowerDivinePerfectionScroll] = 13879,
+            [MaterialType.HigherDivinePerfectionScroll] = 13880,
+            [MaterialType.BlessedResistanceScroll] = 13885,
         };
 
         public static short VNum(MaterialType material) => VNums[material];

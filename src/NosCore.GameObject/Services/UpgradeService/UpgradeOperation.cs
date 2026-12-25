@@ -260,6 +260,7 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
         List<IPacket> outPackets)
     {
         foreach (var cost in ctx.MaterialCosts.Where(c => (!c.OnSuccessOnly || outcome == UpgradeOutcome.Success)
+                     && (!c.OnFailureOnly || outcome != UpgradeOutcome.Success)
                      && (c.IsScroll || outcome != UpgradeOutcome.MaterialsSpared)))
         {
             outPackets.AddRange(InventoryService.RemoveItemAmount(session.Character, cost.IsMetBy, cost.Amount));
