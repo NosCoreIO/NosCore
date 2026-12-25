@@ -144,6 +144,8 @@ namespace NosCore.GameObject.Services.Act4RaidService
                 return true;
             }
 
+            // The way out stands on the arrival cell and must not take the player before their first step.
+            character.LastPortal = clock.GetCurrentInstant();
             await mapChangeService.ChangeMapInstanceAsync(session, place.Room, script.Definition.StartX, script.Definition.StartY);
             var left = closesAt - clock.GetCurrentInstant();
             await character.SendPacketAsync(new DgPacket

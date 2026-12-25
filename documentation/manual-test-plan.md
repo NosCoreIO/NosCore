@@ -9847,6 +9847,8 @@ A side needs 100 kills to fill its bar. Both characters need a family and level 
       then on "The enemies are getting reinforcements!" comes with six more guards every 90 s
 - [ ] A portal stands on the raid's start cell from the moment the family enters; stepping on it
       and pressing up sends the player back to map 134
+- [ ] Stand still for 20 seconds after answering Yes at the gate: the player stays in the raid, and only leaves by
+      stepping off the portal and back onto it
 - [ ] In Calvina and Berios, the boss room portal lands the player on a different cell from one
       raid to the next, and each wave of guards appears on cells scattered over the room
 - [ ] A player who falls in the raid is asked whether to revive for 1000 contribution points. Yes takes them and

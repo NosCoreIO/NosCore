@@ -20,6 +20,7 @@ using NosCore.GameObject.Services.FactionWarService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MovementService;
 using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
@@ -100,6 +101,20 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             _mapChange.Verify(s => s.ChangeMapInstanceAsync(_session, room, StartX, StartY), Times.Once);
             PacketAssert.AreEqual(new DgPacket { RaidType = Act4RaidType.Morcos, Urgency = 1, Seconds = 2400 },
                 _session.LastPackets.OfType<DgPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task ThePortalOnTheArrivalCellWaitsForThePlayersFirstStep()
+        {
+            var movement = World.Create<GameObject.Services.MovementService.MovementService>();
+            World.Clock.AdvanceSeconds(1);
+
+            await _service.UseGateAsync(_session, confirmed: true);
+            World.Clock.AdvanceSeconds(10);
+            Assert.AreEqual(PortalResult.TooSoon, movement.FindPortal(_session).Result);
+
+            _session.Character.LastMove = World.Clock.GetCurrentInstant();
+            Assert.AreNotEqual(PortalResult.TooSoon, movement.FindPortal(_session).Result);
         }
 
         [TestMethod]
