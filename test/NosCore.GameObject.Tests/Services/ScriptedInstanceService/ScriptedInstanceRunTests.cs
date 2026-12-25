@@ -403,6 +403,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             PacketAssert.AreEqual(new SinfoPacket { Message = "Élimine tous les ennemis !" },
                 session.LastPackets.OfType<SinfoPacket>().Last());
             Assert.AreEqual(3, session.LastPackets.OfType<SinfoPacket>().Count());
+            Assert.AreEqual(2, session.LastPackets.OfType<RsfmPacket>().Count(s => s.Type == RsfmPacketType.RoomMissionStarted));
         }
 
         private void ObjectiveText(string text) =>
@@ -3726,7 +3727,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var clock = session.LastPackets.OfType<EventPacket>().Single(s => s.Type == EventPacketType.RedTimer);
             Assert.AreEqual(EventTimerState.Running, clock.State);
             Assert.AreEqual(400, clock.Parameter);
-            Assert.AreEqual(600, clock.SecondParameter);
+            Assert.AreEqual(400, clock.SecondParameter);
         }
 
         [TestMethod]

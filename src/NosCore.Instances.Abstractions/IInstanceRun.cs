@@ -15,7 +15,7 @@ namespace NosCore.Instances.Abstractions
 
     // Start counts the clocks started in that room, so a clock started again is told apart from the one it
     // replaced even when both end at the same Elapsed.
-    public readonly record struct RoomClock(int Start, TimeSpan End, TimeSpan Length);
+    public readonly record struct RoomClock(int Start, TimeSpan End);
 
     // Runs once, the first time the monster's HP falls below Percent of its maximum.
     public readonly record struct HpThreshold(byte Percent, Action<IInstanceRun> Step);

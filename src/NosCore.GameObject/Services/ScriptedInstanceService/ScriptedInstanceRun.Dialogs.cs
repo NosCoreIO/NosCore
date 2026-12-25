@@ -220,18 +220,19 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         internal void StartMission(int room, Func<ClientSession, Task> showObjective)
         {
-            var missionStarted = new RsfmPacket
-            {
-                TimeSpaceId = _script.Definition.Id, Type = RsfmPacketType.RoomMissionStarted, Width = 0, Height = 0
-            };
             foreach (var session in SessionsIn(room))
             {
-                _pending.Add(async () =>
-                {
-                    await showObjective(session);
-                    await session.SendPacketAsync(missionStarted);
-                });
+                _pending.Add(() => StartMissionAsync(session, showObjective));
             }
+        }
+
+        private async Task StartMissionAsync(ClientSession session, Func<ClientSession, Task> showObjective)
+        {
+            await showObjective(session);
+            await session.SendPacketAsync(new RsfmPacket
+            {
+                TimeSpaceId = _script.Definition.Id, Type = RsfmPacketType.RoomMissionStarted, Width = 0, Height = 0
+            });
         }
 
         internal IEnumerable<ClientSession> SessionsIn(int room) =>

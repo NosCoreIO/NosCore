@@ -679,7 +679,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     {
                         if (!discovered)
                         {
-                            _pending.Add(() => ShowObjectiveAsync(session, objective));
+                            _pending.Add(() => StartMissionAsync(session, s => ShowObjectiveAsync(s, objective)));
                         }
                     }
                     else if (_showingObjective.Contains(session.Character.CharacterId))
