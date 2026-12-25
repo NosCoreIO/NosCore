@@ -27,6 +27,7 @@ public class TimeSpace625 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(380).At(11, 10)))
             .OnKills(4, r => r.Spawn(Monster(380).At(17, 10)));
         room2.OnEnter(r => r
+                .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .StartRoomClock(TimeSpan.FromSeconds(150)))
             .OnCleared(r => r
                 .Unlock(room2ToRoom3, room2ToRoom1)
@@ -39,7 +40,7 @@ public class TimeSpace625 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(380).At(11, 11)))
             .OnKills(4, r => r.Spawn(Monster(380).At(18, 11)))
             .OnKills(5, r => r.Spawn(Monster(380).At(11, 9), Monster(380).At(18, 8)));
-        room3.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(120)))
+        room3.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES).StartRoomClock(TimeSpan.FromSeconds(120)))
             .OnCleared(r => r
                 .Unlock(room3ToRoom4, room3ToRoom2)
                 .AddTime(TimeSpan.FromSeconds(50))
@@ -52,7 +53,7 @@ public class TimeSpace625 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(380).At(14, 19)))
             .OnKills(5, r => r.Spawn(Monster(380).At(15, 20)))
             .OnKills(7, r => r.Spawn(Monster(380).At(9, 15), Monster(380).At(21, 15)));
-        room4.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(90)))
+        room4.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES).StartRoomClock(TimeSpan.FromSeconds(90)))
             .OnCleared(r => r
                 .Unlock(room4Exit)
                 .Unlock(room4ToRoom3)

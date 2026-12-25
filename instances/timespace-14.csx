@@ -79,7 +79,9 @@ public class TimeSpace14 : TimeSpaceScript
             .Unlock(room3ToRoom4)
             .Objective(LanguageKey.TIMESPACE_GOAL_FIND_LEVER_AND_FLEE));
         // The mine is attacked every 30 seconds while someone is in it, nine times.
-        room3.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(600)));
+        room3.OnEnter(r => r
+                .Objective(LanguageKey.TIMESPACE_GOAL_FIND_LEVER_AND_FLEE)
+                .StartRoomClock(TimeSpan.FromSeconds(600)));
         IMonster[] firstAttack =
         [
             Monster(105).At(30, 27), Monster(105).At(32, 19), Monster(108).At(32, 24), Monster(108).At(32, 33)

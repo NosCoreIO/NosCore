@@ -67,6 +67,7 @@ public class TimeSpace23 : TimeSpaceScript
             Monster(118).At(3, 12),
             Monster(115).At(1, 12));
         firstFight.Spawn(Npc(311).At(10, 14), Npc(311).At(8, 11), Npc(311).At(9, 13), Npc(311).At(5, 10), Npc(311).At(2, 11), Npc(311).At(1, 10));
+        firstFight.OnEnter(r => r.Objective());
         firstFight.OnCleared(r => r
             .Unlock(firstFightToSecond, firstFightToCamp)
             .Dialog(6196));
@@ -86,6 +87,7 @@ public class TimeSpace23 : TimeSpaceScript
             Monster(115).At(9, 2),
             Monster(118).At(9, 4));
         secondFight.Spawn(Npc(311).At(19, 13), Npc(311).At(18, 14), Npc(311).At(18, 12), Npc(311).At(13, 9), Npc(311).At(10, 4), Npc(311).At(10, 2), Npc(311).At(9, 7));
+        secondFight.OnEnter(r => r.Objective());
         secondFight.OnCleared(r => r
             .Unlock(secondFightToThird, secondFightToFirst)
             .Dialog(6197));
@@ -102,6 +104,7 @@ public class TimeSpace23 : TimeSpaceScript
             Monster(118).At(3, 10),
             Monster(115).At(1, 13));
         thirdFight.Spawn(Npc(311).At(9, 15), Npc(311).At(8, 11), Npc(311).At(7, 14), Npc(311).At(5, 10), Npc(311).At(2, 14), Npc(311).At(1, 10));
+        thirdFight.OnEnter(r => r.Objective());
         thirdFight.OnCleared(r => r
             .Unlock(thirdFightToSecond, thirdFightToShelter)
             .Dialog(6198));
@@ -125,6 +128,7 @@ public class TimeSpace23 : TimeSpaceScript
             Monster(115).At(3, 12),
             Monster(121).At(2, 10));
         fourthFight.Spawn(Npc(311).At(16, 10), Npc(311).At(16, 8), Npc(311).At(14, 8), Npc(311).At(12, 7), Npc(311).At(8, 8), Npc(311).At(6, 9), Npc(311).At(5, 13), Npc(311).At(3, 10), Npc(311).At(1, 13));
+        fourthFight.OnEnter(r => r.Objective());
         fourthFight.OnCleared(r => r
             .Unlock(fourthFightToShelter, fourthFightToSiege)
             .Dialog(6200));
@@ -256,7 +260,7 @@ public class TimeSpace23 : TimeSpaceScript
                     Monster(115).At(7, 14),
                     Monster(115).At(6, 11),
                     Monster(115).At(3, 8))
-                .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
+                .Objective())
             .OnCleared(r => r
                 .Unlock(way)
                 .Dialog(6207));

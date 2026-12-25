@@ -148,7 +148,7 @@ public class TimeSpace72 : TimeSpaceScript
 
         // The last stand sends a wave every 30 seconds for two and a half minutes, then opens the exit.
         var exit = lastStand.Exit(new(21, 5));
-        lastStand.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(150)))
+        lastStand.OnEnter(r => r.Objective().StartRoomClock(TimeSpan.FromSeconds(150)))
             .Every(TimeSpan.FromSeconds(30), r => r
                 .Spawn(Monster(188).At(20, 30), Monster(188).At(10, 20), Monster(447).At(33, 27))
                 .Say(Game18NConstString.EnemiesReinforcements), times: 1)

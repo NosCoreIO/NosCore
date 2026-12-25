@@ -96,7 +96,7 @@ public class TimeSpace405 : TimeSpaceScript
             birdHoldout.Portal(new(21, 5), yakHoldout, new(20, 38)),
             birdHoldout.Portal(new(22, 37), wildPath, new(21, 5))
         };
-        birdHoldout.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(180)))
+        birdHoldout.OnEnter(r => r.Objective().StartRoomClock(TimeSpan.FromSeconds(180)))
             .Every(thirtySeconds, r => r.Say(Game18NConstString.EnemiesReinforcements), times: 6)
             .Every(thirtySeconds, r => r.Spawn(Monster(182).At(13, 9)), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(179).At(31, 33)), times: 3)
@@ -112,7 +112,7 @@ public class TimeSpace405 : TimeSpaceScript
             yakHoldout.Portal(new(20, 38), birdHoldout, new(21, 5)),
             yakHoldout.Portal(new(4, 20), lizardPassage, new(38, 20))
         };
-        yakHoldout.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(180)))
+        yakHoldout.OnEnter(r => r.Objective().StartRoomClock(TimeSpan.FromSeconds(180)))
             .Every(thirtySeconds, r => r.Say(Game18NConstString.EnemiesReinforcements), times: 5)
             .Every(thirtySeconds, r => r.Spawn(Monster(446).At(6, 26), Monster(447).At(27, 29)), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(447).At(8, 12)), from: TimeSpan.FromSeconds(60), times: 3)
@@ -131,7 +131,7 @@ public class TimeSpace405 : TimeSpaceScript
             lastHoldout.Portal(new(22, 4), lizardPassage, new(21, 38)),
             lastHoldout.Portal(new(4, 23), angelRoom, new(38, 23))
         };
-        lastHoldout.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(180)))
+        lastHoldout.OnEnter(r => r.Objective().StartRoomClock(TimeSpan.FromSeconds(180)))
             .Every(thirtySeconds, r => r.Say(Game18NConstString.EnemiesReinforcements), times: 6)
             .Every(thirtySeconds, r => r.Spawn(Monster(182).At(11, 27), Monster(182).At(27, 12)), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(179).At(15, 13)), times: 5)

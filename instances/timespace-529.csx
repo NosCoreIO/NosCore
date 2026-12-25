@@ -104,7 +104,7 @@ public class TimeSpace529 : TimeSpaceScript
         // Holding out until the clock runs down is the fight: the basilisk's fall does not end it.
         var (_, siegeBack) = eastHall.Connect(new(41, 24), siege, new(4, 14), locked: false, backLocked: true);
         siege.Spawn(Monster(493).At(23, 13))
-            .OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(320)))
+            .OnEnter(r => r.Objective().StartRoomClock(TimeSpan.FromSeconds(320)))
             .Every(HalfMinute, r => Reinforce(r, 476), times: 5)
             .Every(HalfMinute, r => Reinforce(r, 467), from: TimeSpan.FromSeconds(180), times: 4)
             .Every(HalfMinute, r => Reinforce(r, 467, 484), from: TimeSpan.FromSeconds(300), times: 1)
@@ -138,7 +138,7 @@ public class TimeSpace529 : TimeSpaceScript
 
         var exit = lair.Exit(new(14, 4));
         lair.Spawn(Monster(495).At(14, 19))
-            .OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(440)))
+            .OnEnter(r => r.Objective().StartRoomClock(TimeSpan.FromSeconds(440)))
             .Every(OneMinute, r => Reinforce(r, 476), times: 3)
             .Every(OneMinute, r => Reinforce(r, 484), from: TimeSpan.FromSeconds(180), times: 2)
             .Every(OneMinute, r => Reinforce(r, 467), from: TimeSpan.FromSeconds(300), times: 1)

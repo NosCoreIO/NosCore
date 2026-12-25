@@ -50,6 +50,7 @@ public class TimeSpace19 : TimeSpaceScript
                 .Dialog(6102)
                 .Spawn(Monster(140).At(17, 7), Monster(13).At(11, 9).Talk(6102))
                 .StartRoomClock(TimeSpan.FromSeconds(60)))
+            .OnDialogClosed(6102, r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURVIVE_ONE_MINUTE))
             .Every(TimeSpan.FromSeconds(30), r => r
                 .Spawn(
                     Monster(141).At(12, 18),

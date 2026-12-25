@@ -133,7 +133,7 @@ public class TimeSpace71 : TimeSpaceScript
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r.Say(Game18NConstString.QuickMissionComplete));
 
-        northHoldout.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(150)))
+        northHoldout.OnEnter(r => r.Objective().StartRoomClock(TimeSpan.FromSeconds(150)))
             .Every(TimeSpan.FromSeconds(30), r => r
                 .Spawn(Monster(377).Anywhere().Count(8))
                 .Say(Game18NConstString.EnemiesReinforcements), times: 2)
@@ -148,7 +148,7 @@ public class TimeSpace71 : TimeSpaceScript
                 .In(eastCrossing)
                 .Unlock(eastCrossingSouth));
 
-        southHoldout.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(200)))
+        southHoldout.OnEnter(r => r.Objective().StartRoomClock(TimeSpan.FromSeconds(200)))
             .Every(TimeSpan.FromSeconds(30), r => r
                 .Spawn(Monster(377).Anywhere().Count(8))
                 .Say(Game18NConstString.EnemiesReinforcements), times: 4)

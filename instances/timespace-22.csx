@@ -47,7 +47,8 @@ public class TimeSpace22 : TimeSpaceScript
                     Monster(120).At(15, 9),
                     Monster(120).At(13, 17),
                     Monster(114).At(10, 12))
-                .Say(Game18NConstString.NewGoal))
+                .Say(Game18NConstString.NewGoal)
+                .Objective())
             .OnCleared(r => r
                 .Unlock(firstFightToPassage, firstFightToEntrance)
                 .Say(LanguageKey.TIMESPACE_ENEMY_DEFEATED));
@@ -145,7 +146,8 @@ public class TimeSpace22 : TimeSpaceScript
             Monster(120).At(12, 21),
             Monster(120).At(9, 14));
         guardPost.Spawn(Npc(311).At(23, 14), Npc(311).At(20, 13), Npc(311).At(15, 18), Npc(311).At(14, 23), Npc(311).At(15, 19), Npc(311).At(11, 8), Npc(311).At(10, 18), Npc(311).At(7, 15), Npc(311).At(9, 11), Npc(311).At(9, 7), Npc(311).At(9, 6));
-        guardPost.OnCleared(r => r
+        guardPost.OnEnter(r => r.Objective())
+            .OnCleared(r => r
                 .Unlock(guardPostToCompanion)
                 .Dialog(6116))
             .OnDialogClosed(6116, r => r.Say(Game18NConstString.NewGoal));

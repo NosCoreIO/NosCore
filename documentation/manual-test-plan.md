@@ -7364,6 +7364,9 @@ dropping their `MaxHp` makes the run quick.
       bar across the screen with the "WARNING!!!" banner, and under "Current Mission" in the window
 - [ ] In time-space 26, walk into the second room and close its talk: the fight starts with the
       "WARNING!!!" banner and no text, and the window shows no "Current Mission" line
+- [ ] Open time-space 624 with Gate 1 (1184) and accept the first room: the "WARNING!!!" banner shows with
+      "Defeat all the enemies!". The hold-out rooms of time-spaces 68, 71, 72, 74, 405, 406 and 529 show the
+      banner without a text as their clock starts
 - [ ] On Mission Clear the window's mission target and high score lines empty at once, while the
       score shows
 - [ ] Leaving a run by any way out closes the mission window before the open world loads

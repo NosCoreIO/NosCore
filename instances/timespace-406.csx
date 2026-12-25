@@ -142,7 +142,7 @@ public class TimeSpace406 : TimeSpaceScript
             mothHoldout.Portal(new(23, 38), greenLizards, new(21, 4)),
             mothHoldout.Portal(new(4, 18), westGreylander, new(38, 21))
         };
-        mothHoldout.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(120)))
+        mothHoldout.OnEnter(r => r.Objective().StartRoomClock(TimeSpan.FromSeconds(120)))
             .Every(thirtySeconds, r => r.Say(Game18NConstString.EnemiesReinforcements))
             .Every(thirtySeconds, r => r.Spawn(Monster(478).At(12, 24), Monster(478).At(27, 16)), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(193).At(15, 17)), from: TimeSpan.FromSeconds(60))
@@ -163,7 +163,7 @@ public class TimeSpace406 : TimeSpaceScript
             Monster(177).At(11, 28),
             Monster(183).At(9, 14));
 
-        farWestHoldout.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(120)))
+        farWestHoldout.OnEnter(r => r.Objective().StartRoomClock(TimeSpan.FromSeconds(120)))
             .Every(thirtySeconds, r => r.Say(Game18NConstString.EnemiesReinforcements))
             .Every(thirtySeconds, r => r.Spawn(Monster(180).At(12, 16)))
             .Every(thirtySeconds, r => r.Spawn(Monster(180).At(15, 28), Monster(180).At(28, 18)), times: 3)

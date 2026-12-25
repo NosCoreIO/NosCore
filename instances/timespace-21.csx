@@ -76,7 +76,8 @@ public class TimeSpace21 : TimeSpaceScript
                     Monster(4).At(18, 13),
                     Monster(4).At(14, 10),
                     Monster(4).At(10, 13),
-                    Monster(318).At(14, 8)))
+                    Monster(318).At(14, 8))
+                .Objective())
             .OnCleared(r => r.Say(Game18NConstString.NewGoal).Dialog(6113));
     }
 }

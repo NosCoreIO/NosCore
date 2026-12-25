@@ -95,7 +95,8 @@ public class TimeSpace31 : TimeSpaceScript
                     Monster(137).At(13, 10),
                     Monster(137).At(9, 20),
                     Monster(137).At(9, 11),
-                    Monster(137).At(8, 15)))
+                    Monster(137).At(8, 15))
+                .Objective(LanguageKey.TIMESPACE_GOAL_SAVE_KORRKOAREN_AND_KENEL))
             .OnCleared(r => r
                 .Unlock(room7Exit)
                 .Dialog(6144));
