@@ -290,6 +290,17 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         }
 
         [TestMethod]
+        public async Task ASkillGivenAtCreationLeavesTheCpForOthers()
+        {
+            var given = new SkillDto { SkillVNum = 220, SkillType = 1, Class = 1, CastId = 0, CpCost = 80 };
+            _session.Character.Skills[given.SkillVNum] = new CharacterSkill { SkillVNum = given.SkillVNum, Skill = given, IsStarterSkill = true };
+
+            await _service.BuyAsync(_session.Character, Costing(80));
+
+            Assert.IsTrue(_session.Character.Skills.ContainsKey(310));
+        }
+
+        [TestMethod]
         public async Task AClassSkillNeedsTheCpLeft()
         {
             // A job level 20 Swordsman has 80 CP; the known Slash spends 10 of them.

@@ -337,9 +337,9 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         private async Task TheCharacterHasItsSkillsAndQuickSlots()
         {
             var character = (await World.CharacterDao.FirstOrDefaultAsync(s => s.Name == TestCharacterName)).NotNull();
-            var skills = (await World.CharacterSkillDao.Where(s => s.CharacterId == character.CharacterId).ToListAsync()).NotNull()
-                .Select(s => s.SkillVNum).OrderBy(s => s).ToArray();
-            CollectionAssert.AreEqual(new short[] { 200, 201, 209 }, skills);
+            var skills = (await World.CharacterSkillDao.Where(s => s.CharacterId == character.CharacterId).ToListAsync()).NotNull();
+            CollectionAssert.AreEqual(new short[] { 200, 201, 209 }, skills.Select(s => s.SkillVNum).OrderBy(s => s).ToArray());
+            Assert.IsTrue(skills.All(s => s.IsStarterSkill));
             Assert.AreEqual(4, (await World.QuicklistEntryDao.Where(s => s.CharacterId == character.CharacterId).ToListAsync()).NotNull().Count());
         }
 

@@ -131,6 +131,7 @@ compute and will mask a regression.
       Assassin cards in the bag are level 21 and +5, and the story opens with "Set up a NosCamp outpost on
       Mt. Krem!". The worn pieces read "(Limited)". The same for a Swordsman (Katzbalger, Crossbow of Courage, Brave Defender) and a Mage
       (Loon's Wand, Magic Spell Gun, Blue Robe of the Wise)
+- [ ] Skill Info > Skill of that new character shows "Remaining CP" 140, whatever its class
 - [ ] With that character step on a time-space stone for a level below 56: its window shows it as cleared
 
 - [ ] Delete a character and create another in the same slot: the client shows "This character slot can
@@ -3203,7 +3204,7 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 - [ ] Try a course above your level: "You cannot learn that yet", no gold taken
 - [ ] **Relog**: the bought course is still there
 - [ ] Skill Info > Skill shows "Remaining CP": 40 plus two per job level, minus the CP of the
-      class skills you know (training courses cost none)
+      class skills you bought (training courses and the skills given at creation cost none)
 - [ ] Buy a class skill: Remaining CP drops by its cost straight away
 - [ ] Try a class skill that costs more CP than you have left: "You don't have enough CP", no
       gold taken
