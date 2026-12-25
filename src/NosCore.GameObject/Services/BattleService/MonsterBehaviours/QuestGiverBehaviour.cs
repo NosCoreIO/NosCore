@@ -144,7 +144,7 @@ public sealed class QuestGiverBehaviour(
 
     private SuPacket Cast(INonPlayableEntity giver, PlayerComponentBundle player)
     {
-        var basic = combatCatalog.GetSkills(giver.NpcMonster.NpcMonsterVNum).FirstOrDefault(s => s.IsBasicAttack);
+        var basic = combatCatalog.BasicAttackSkill(giver.NpcMonster.NpcMonsterVNum);
         var skill = basic == null ? null : skillCatalog.GetSkill(basic.SkillVNum);
         return new SuPacket
         {

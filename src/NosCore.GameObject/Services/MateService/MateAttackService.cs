@@ -8,20 +8,26 @@ using System;
 using System.Threading.Tasks;
 using NodaTime;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.MonsterBehaviours;
+using NosCore.GameObject.Services.SkillService;
 using NosCore.PathFinder.Interfaces;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.MateService
 {
     public sealed class MateAttackService(IBattleService battleService, IHeuristic distanceCalculator, IClock clock,
-        IMateStrikeService strikes)
+        IMateStrikeService strikes, INpcCombatCatalog catalog, ISkillCatalog skillCatalog)
         : IMateAttackService
     {
         // Keyed like the monster AI's basic attack, so both paths share one cooldown.
         private const short BasicAttackKey = 0;
         private const int MinimumCooldownMs = 200;
+
+        // An NPC a player leads also fights by itself, at half the pace. Its own blow must not hold up the next order.
+        private const short OrderedAttackKey = -1;
 
         public async Task<bool> BasicAttackAsync(INonPlayableEntity attacker, IAliveEntity target)
         {
@@ -33,29 +39,41 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             var now = clock.GetCurrentInstant();
-            if (cooldowns.NextUsableAt.TryGetValue(BasicAttackKey, out var readyAt) && readyAt > now)
+            var isLed = attacker.IsLed() && !attacker.IsSunWolf();
+            var cooldownKey = isLed ? OrderedAttackKey : BasicAttackKey;
+            if (cooldowns.NextUsableAt.TryGetValue(cooldownKey, out var readyAt) && readyAt > now)
             {
                 return false;
             }
 
             var distance = (int)distanceCalculator.GetDistance((attacker.PositionX, attacker.PositionY),
                 (target.PositionX, target.PositionY));
-            if (!SkillReach.IsInReach(SkillReach.TargetedSkill, npcMonster.BasicRange, 0, distance, SkillReach.SizeOf(target)))
+            var skill = isLed && catalog.BasicAttackSkill(npcMonster.NpcMonsterVNum) is { } basic
+                ? skillCatalog.GetSkill(basic.SkillVNum)
+                : null;
+            var range = Math.Max(npcMonster.BasicRange, skill?.Range ?? 0);
+            if (!SkillReach.IsInReach(SkillReach.TargetedSkill, range, 0, distance, SkillReach.SizeOf(target)))
             {
                 return false;
             }
 
-            return await strikes.StrikeAsync(attacker, new MateStrike(target, npcMonster.BasicArea,
-                DamageCalculator.KindOf(npcMonster.AttackClass, CharacterClassType.Adventurer), BasicAttackKey, async () =>
+            var hit = new HitArguments { SkillId = skill?.CastId ?? 0, Skill = skill, BasicAttack = skill == null };
+            return await strikes.StrikeAsync(attacker, new MateStrike(target, skill?.CastTime ?? npcMonster.BasicArea,
+                DamageCalculator.KindOf(skill?.Type ?? npcMonster.AttackClass, CharacterClassType.Adventurer), BasicAttackKey, async () =>
                 {
-                    if (!await battleService.Hit(attacker, target, new HitArguments { BasicAttack = true }))
+                    if (!await battleService.Hit(attacker, target, hit))
                     {
                         return false;
                     }
 
                     // The owner's client counts from its order, so the wind-up is part of the pause.
-                    cooldowns.NextUsableAt[BasicAttackKey] =
+                    cooldowns.NextUsableAt[cooldownKey] =
                         now.Plus(Duration.FromMilliseconds(Math.Max(MinimumCooldownMs, npcMonster.BasicCooldown * 100)));
+                    if (isLed)
+                    {
+                        cooldowns.NextUsableAt[BasicAttackKey] = now.Plus(AttackBehaviour.BasicCooldown(npcMonster));
+                    }
+
                     return true;
                 }));
         }

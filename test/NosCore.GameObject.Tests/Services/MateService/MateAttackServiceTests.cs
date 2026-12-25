@@ -4,12 +4,14 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
@@ -63,6 +65,63 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .And(TheHitShouldBeABasicAttack)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ALedNpcStrikesWithTheSkillItAttacksWith()
+        {
+            await new Spec("An NPC a player leads strikes with its kind's own attack, as when it fights by itself")
+                .Given(ALedNpcWhoseAttackIsASkill)
+                .And(AMonsterAt_, (short)8, (short)5)
+                .WhenAsync(TheNpcAttacks)
+                .Then(TheAttackShouldBe_, true)
+                .And(TheHitShouldBeThatSkill)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALedNpcsOwnBlowDoesNotHoldUpItsLeadersOrder()
+        {
+            await new Spec("An NPC that just struck by itself obeys the next order, then leaves its own blows until the order's pause is over")
+                .Given(ALedNpcWhoseAttackIsASkill)
+                .And(AMonsterAt_, (short)8, (short)5)
+                .And(TheNpcJustStruckByItself)
+                .WhenAsync(TheNpcAttacks)
+                .Then(TheAttackShouldBe_, true)
+                .And(TheNpcStrikesByItselfAgainAfter_Seconds, 2)
+                .WhenAsync(TheNpcAttacks)
+                .Then(TheAttackShouldBe_, false)
+                .ExecuteAsync();
+        }
+
+        private SkillCooldownComponent Cooldowns => _map.EcsWorld.TryGetComponent<SkillCooldownComponent>(_npc.Entity).NotNull();
+
+        private void TheNpcJustStruckByItself() =>
+            Cooldowns.NextUsableAt[0] = World.Clock.GetCurrentInstant().Plus(Duration.FromSeconds(5));
+
+        private void TheNpcStrikesByItselfAgainAfter_Seconds(int seconds) =>
+            Assert.AreEqual(World.Clock.GetCurrentInstant().Plus(Duration.FromSeconds(seconds)), Cooldowns.NextUsableAt[0]);
+
+        private NpcComponentBundle _npc;
+
+        private void ALedNpcWhoseAttackIsASkill()
+        {
+            World.Inject(new List<SkillDto> { new() { SkillVNum = 532, CastId = 1, Range = 3, Type = 2 } });
+            World.Inject(new List<NpcMonsterSkillDto>
+            {
+                new() { NpcMonsterSkillId = 1, NpcMonsterVNum = 503, SkillVNum = 533, Rate = 20 },
+                new() { NpcMonsterSkillId = 2, NpcMonsterVNum = 503, SkillVNum = 532, IsBasicAttack = true },
+            });
+            World.UseReal<INpcCombatCatalog, NpcCombatCatalog>();
+            _npc = _map.SummonNpc(new NpcMonsterDto { NpcMonsterVNum = 503, MaxHp = 10, BasicRange = 1, BasicCooldown = 10 }, 5, 5);
+            _npc.LeaderId = _session.Character.CharacterId;
+        }
+
+        private async Task TheNpcAttacks() =>
+            _attacked = await World.Create<MateAttackService>().BasicAttackAsync(_npc, _monster);
+
+        private void TheHitShouldBeThatSkill() =>
+            _battleService.Verify(s => s.Hit(It.Is<IAliveEntity>(e => e.VisualId == _npc.VisualId), It.IsAny<IAliveEntity>(),
+                It.Is<HitArguments>(a => !a.BasicAttack && a.SkillId == 1 && a.Skill != null && a.Skill.SkillVNum == 532)), Times.Once);
 
         [TestMethod]
         public async Task APetDoesNotAttackWhileATalkStopsTheRoom()

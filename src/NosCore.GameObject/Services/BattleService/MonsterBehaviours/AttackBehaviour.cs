@@ -135,7 +135,7 @@ public sealed class AttackBehaviour(
     {
         var npcMonster = entity.NpcMonster;
         var cooldownMs = Math.Max(ShortestPauseMs, (npcMonster.BasicCooldown + AttackTimeChange(entity)) * (entity.IsSunWolf() ? SunWolfCooldownStepMs : BasicCooldownStepMs));
-        if (BasicAttackSkill(catalog.GetSkills(npcMonster.NpcMonsterVNum)) is { } basic
+        if (catalog.BasicAttackSkill(npcMonster.NpcMonsterVNum) is { } basic
             && skillCatalog.GetSkill(basic.SkillVNum) is { } dto)
         {
             return new ChosenSkill(
@@ -160,19 +160,6 @@ public sealed class AttackBehaviour(
     private int BlowRange(INonPlayableEntity entity) =>
         catalog.CurrentModeBCards(entity).FirstOrDefault(card => card.Effect() == BCardEffect.ModeRange)?.FirstData
         ?? entity.NpcMonster.BasicRange;
-
-    private static NpcMonsterSkillDto? BasicAttackSkill(IReadOnlyList<NpcMonsterSkillDto> skills)
-    {
-        for (var i = 0; i < skills.Count; i++)
-        {
-            if (skills[i].IsBasicAttack)
-            {
-                return skills[i];
-            }
-        }
-
-        return null;
-    }
 
     // The cooldown slot the basic attack is stamped under; no skill has vnum 0.
     private const short BasicAttackKey = 0;
