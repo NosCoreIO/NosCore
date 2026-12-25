@@ -114,6 +114,17 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task AMonsterTenLevelsLowerGivesFullExperienceFromAct6On()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", WorldData.Skytrail, 40, 41, c => c.Level = WorldData.SkytrailPreyLevel + 10);
+
+            var kill = await Steps.KillAsync(alice, WorldData.SkytrailPrey);
+
+            var level = await alice.ExpectSinceAsync<LevPacket>(kill.Cast, null, "the experience");
+            Assert.AreEqual(WorldData.SkytrailPreyXp, level.LevelXp);
+        }
+
+        [TestMethod]
         public async Task TheLastBlowEarnsTheExperienceCutWhenAnotherSideLandedTheFirst()
         {
             await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 20, 51);
