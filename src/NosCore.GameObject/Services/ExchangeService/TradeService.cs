@@ -315,8 +315,8 @@ namespace NosCore.GameObject.Services.ExchangeService
                     if (!item.ItemInstance.CanChangeHands())
                     {
                         await exchangeService.CancelExchangeAsync(clientSession);
-                        logger.LogError(
-                            logLanguage[LogLanguageKey.CANNOT_TRADE_NOT_TRADABLE_ITEM]);
+                        await clientSession.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.SomeItemsCannotBeTraded));
+                        logger.LogWarning(logLanguage[LogLanguageKey.CANNOT_TRADE_NOT_TRADABLE_ITEM]);
                         return;
                     }
 

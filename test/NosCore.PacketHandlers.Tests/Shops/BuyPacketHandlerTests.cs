@@ -30,6 +30,8 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Shop;
+using NosCore.Packets.ServerPackets.Visibility;
+using NosCore.GameObject.Ecs.Extensions;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Tests.Shops
@@ -96,6 +98,33 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 .And(TheShopWindowWasOpenedAtTheNpc)
                 .WhenAsync(BuyingFromTheNpc)
                 .Then(GoldShouldBe_, 900L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALargePurchaseAtLowDignityCostsThePriceShownForOneTimesTheAmount()
+        {
+            await new Spec("A purchase at low dignity costs the price shown for one piece times the amount")
+                .Given(AShopNpcStandsAt_, (short)2, (short)2)
+                .And(TheNpcSellsForTheItemsOwnPriceOf_, 53L)
+                .And(CharacterHasGold_, 10_000L)
+                .And(CharacterHasDignity_, (short)-250)
+                .And(TheShopWindowWasOpenedAtTheNpc)
+                .WhenAsync(Buying_FromTheNpc, (short)100)
+                .Then(GoldShouldBe_, 10_000L - 58 * 100)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PayingWithReputationShowsTheOthersTheNewIcon()
+        {
+            await new Spec("Paying with reputation shows the others the icon of the rank that is left")
+                .Given(AShopNpcStandsAt_, (short)2, (short)2)
+                .And(TheNpcSellsForReputation_, 5_000L)
+                .And(CharacterHasReputation_, 5_050L)
+                .And(TheShopWindowWasOpenedAtTheNpc)
+                .WhenAsync(BuyingFromTheNpc)
+                .Then(TheOthersShouldSeeTheNewIcon)
                 .ExecuteAsync();
         }
 
@@ -246,6 +275,31 @@ namespace NosCore.PacketHandlers.Tests.Shops
             npc.Shop = AShop();
         }
 
+        private ShopItem TheItemForSale() => Session.Character.MapInstance.GetNpcById(ShopNpcId).NotNull().Shop.NotNull().ShopItems[0];
+
+        private void TheNpcSellsForTheItemsOwnPriceOf_(long price)
+        {
+            TheItemForSale().Price = null;
+            TheItemForSale().ItemInstance.Item.Price = price;
+        }
+
+        private void TheNpcSellsForReputation_(long price)
+        {
+            TheItemForSale().Price = null;
+            TheItemForSale().ItemInstance.Item.ReputPrice = price;
+        }
+
+        private void CharacterHasDignity_(short dignity) => Session.Character.Dignity = dignity;
+
+        private void CharacterHasReputation_(long reputation) => Session.Character.Reputation = reputation;
+
+        private void TheOthersShouldSeeTheNewIcon()
+        {
+            var shown = Session.Character.MapInstance.LastPackets.OfType<InPacket>().Single();
+            Assert.AreEqual(Session.Character.VisualId, shown.VisualId);
+            Assert.AreEqual((short)Session.Character.ShownIcon, shown.InCharacterSubPacket.NotNull().ReputIco);
+        }
+
         private async Task APlayerShopStandsAt_(short x, short y)
         {
             Seller = await World.CreateSessionAsync();
@@ -274,12 +328,14 @@ namespace NosCore.PacketHandlers.Tests.Shops
 
         private void TheSellerIsOnAnotherMap() => Seller.Character.MapInstanceId = Guid.NewGuid();
 
-        private Task BuyingFromTheNpc() => Handler.ExecuteAsync(new BuyPacket
+        private Task BuyingFromTheNpc() => Buying_FromTheNpc(1);
+
+        private Task Buying_FromTheNpc(short amount) => Handler.ExecuteAsync(new BuyPacket
         {
             VisualType = VisualType.Npc,
             VisualId = ShopNpcId,
             Slot = 0,
-            Amount = 1
+            Amount = amount
         }, Session);
 
         private Task BuyingFromThePlayer() => Handler.ExecuteAsync(new BuyPacket

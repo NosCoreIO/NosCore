@@ -65,9 +65,15 @@ namespace NosCore.GameObject.Services.BazaarService
 
             var pocket = listing.Inventory == 4 ? NoscorePocketType.Equipment : (NoscorePocketType)listing.Inventory;
             var bazar = session.Character.Inventory.LoadBySlotAndType(listing.Slot, pocket);
-            if ((bazar?.ItemInstance == null) || !bazar.ItemInstance.Item.IsSoldable || bazar.ItemInstance.IsBound() || bazar.ItemInstance.IsActivated() ||
-                (listing.Amount > bazar.ItemInstance.Amount) || minilandService.IsInstalled(session.Character.CharacterId, bazar))
+            if ((bazar?.ItemInstance == null) || (listing.Amount > bazar.ItemInstance.Amount))
             {
+                return;
+            }
+
+            if (!bazar.ItemInstance.Item.IsSoldable || bazar.ItemInstance.IsBound() || bazar.ItemInstance.IsActivated()
+                || minilandService.IsInstalled(session.Character.CharacterId, bazar))
+            {
+                await session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.CantListItem));
                 return;
             }
 

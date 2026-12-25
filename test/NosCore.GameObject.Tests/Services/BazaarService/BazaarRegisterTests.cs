@@ -183,14 +183,14 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         }
 
         [TestMethod]
-        public async Task RegisteringATimedItemWhoseTimeHasStartedShouldBeIgnored()
+        public async Task RegisteringATimedItemWhoseTimeHasStartedIsRefused()
         {
             await new Spec("A timed item whose usage time has started cannot be listed")
                 .Given(CharacterHasGold_, 5000000L)
                 .And(CharacterHasItem_, (short)1012)
                 .And(TheItemsTimeHasStarted)
                 .WhenAsync(AttemptingToRegisterAnItem)
-                .Then(NoPacketShouldBeSent)
+                .Then(ShouldBeToldTheItemCannotBeListed)
                 .And(TheItemShouldStillBeHeld)
                 .ExecuteAsync();
         }
@@ -257,6 +257,11 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         private void ShouldBeToldTheFeeCannotBePaid()
         {
             ShouldReceiveMessage(Game18NConstString.NoGoldToPayFee);
+        }
+
+        private void ShouldBeToldTheItemCannotBeListed()
+        {
+            ShouldReceiveModalMessage(Game18NConstString.CantListItem);
         }
 
         private void CharacterHasGold_(long gold)

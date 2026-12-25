@@ -372,6 +372,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .Then(VictimReputationShouldBe_, 60000L - 10 * 50L)
                 .And(KillerReputationShouldBe_, 10 * 50L)
                 .And(TheVictimShouldBeToldItLost_, 10 * 50)
+                .And(TheVictimsWindowShouldShowReputation_, 60000L - 10 * 50L)
                 .And(TheKillerShouldBeToldItGained_, 10 * 50)
                 .ExecuteAsync();
         }
@@ -549,6 +550,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             var say = _session.LastPackets.OfType<SayiPacket>().Single(packet => packet.Message == Game18NConstString.ReputationReduced);
             Assert.AreEqual(amount, Convert.ToInt32(say.Game18NArguments.Single()));
         }
+
+        private void TheVictimsWindowShouldShowReputation_(long reputation) =>
+            Assert.AreEqual(reputation, _session.LastPackets.OfType<FdPacket>().Last().Reput);
 
         private void TheKillerShouldBeToldItGained_(int amount)
         {
