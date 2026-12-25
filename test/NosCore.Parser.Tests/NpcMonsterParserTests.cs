@@ -158,6 +158,21 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)543, 13_000)]
+        [DataRow((short)727, 2_800)]
+        [DataRow((short)154, 50)]
+        public async Task NpcMonsterParser_AFrostLandMonsterKeepsItsExperienceDespiteItsNegativeColumn(short vnum, int experience)
+        {
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(vnum, "mob", 35, xp: -2_400));
+
+            await new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats)
+                .InsertNpcMonstersAsync(_tempFolder);
+
+            Assert.AreEqual(experience, _savedMonsters.Single().Xp);
+        }
+
+        [TestMethod]
         public async Task NpcMonsterParser_ASlotThatGivesNoneOfItsItemDropsNothing()
         {
             var item = string.Join("\t", new[] { "4030", "300", "0", "2394", "500", "1" }
