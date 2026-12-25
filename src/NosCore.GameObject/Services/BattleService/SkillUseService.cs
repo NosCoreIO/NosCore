@@ -202,13 +202,12 @@ namespace NosCore.GameObject.Services.BattleService
             }
             itemVNum = skill.Skill.ItemVNum;
             var distance = (int)distanceCalculator.GetDistance((character.PositionX, character.PositionY), (target.PositionX, target.PositionY));
-            var targetArea = target is INonPlayableEntity { NpcMonster: { } npcMonster } ? npcMonster.BasicArea : (byte)0;
             // A skill cast on oneself still names whatever the client has selected, however far that stands.
             var onSelf = skill.Skill.TargetType == SkillReach.SelfSkill
                 || (target.VisualType == VisualType.Player && target.VisualId == character.VisualId);
             var (range, targetRange) = skill.Skill.ReachWith(character.UpgradesOf(skill.Skill));
             if (!onSelf && !SkillReach.IsInReach(skill.Skill.TargetType, range,
-                    SkillReach.AreaOf(buffService, character, skill.Skill.Kind, targetRange), distance, targetArea,
+                    SkillReach.AreaOf(buffService, character, skill.Skill.Kind, targetRange), distance, SkillReach.SizeOf(target),
                     SkillReach.RangeBonus(buffService, character)))
             {
                 return false;
@@ -250,15 +249,12 @@ namespace NosCore.GameObject.Services.BattleService
                 .OfType<IAliveEntity>()
                 .Where(t => SkillReach.IsTargetInReach(range,
                     (int)distanceCalculator.GetDistance((character.PositionX, character.PositionY), (t.PositionX, t.PositionY)),
-                    AreaOf(t), rangeBonus))
+                    SkillReach.SizeOf(t), rangeBonus))
                 .Where(t => !splashes || SkillReach.IsInSplash(splashRange,
                     (int)distanceCalculator.GetDistance((target.PositionX, target.PositionY), (t.PositionX, t.PositionY)),
-                    AreaOf(t)))
+                    SkillReach.SizeOf(t)))
                 .ToList();
         }
-
-        private static byte AreaOf(IAliveEntity entity) =>
-            entity is INonPlayableEntity { NpcMonster: { } npcMonster } ? npcMonster.BasicArea : (byte)0;
 
         private IAliveEntity? FindTarget(VisualType visualType, long visualId, ClientSession clientSession) => visualType switch
         {

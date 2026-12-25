@@ -169,11 +169,8 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
     private static bool IsHit(HashSet<(short X, short Y)>? cells, short cx, short cy, IAliveEntity entity, int range)
     {
         return cells != null ? cells.Contains((entity.PositionX, entity.PositionY))
-            : WithinRange(cx, cy, entity.PositionX, entity.PositionY, range + SizeOf(entity));
+            : WithinRange(cx, cy, entity.PositionX, entity.PositionY, range + SkillReach.SizeOf(entity));
     }
-
-    // A large monster is struck that many cells further out.
-    private static int SizeOf(IAliveEntity entity) => entity is MonsterComponentBundle monster ? monster.NpcMonster.CellSize : 0;
 
     // An area is a square with its corners cut off.
     private static bool WithinRange(short cx, short cy, short x, short y, int range)

@@ -90,6 +90,20 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        [DataRow(8, 0, true)]
+        [DataRow(9, 0, false)]
+        [DataRow(10, 2, true)]
+        [DataRow(11, 2, false)]
+        public async Task ALargeMonsterIsHitFromFurtherAway(int x, int size, bool hit)
+        {
+            await new Spec("A pet hits a monster from as many cells further away as the monster's size, however slow the monster's own blow")
+                .Given(AMonsterOfSize_WithASlowBlowAt_, size, (short)x)
+                .WhenAsync(ThePetAttacks)
+                .Then(TheAttackShouldBe_, hit)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AMonsterOnAnotherMapIsRefused()
         {
             await new Spec("A monster on another map is not hit")
@@ -165,6 +179,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
         private void AMonsterAt_(short x, short y) =>
             _monster = _map.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 100 }, x, y, false);
+
+        private void AMonsterOfSize_WithASlowBlowAt_(int size, short x) =>
+            _monster = _map.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 100, CellSize = (byte)size, BasicArea = 90 }, x, 5, false);
 
         private void AMonsterOnAnotherMap() =>
             _monster = World.GetBaseMap(TestWorld.ShopMapId)

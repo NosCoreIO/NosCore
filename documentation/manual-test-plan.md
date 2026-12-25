@@ -1906,6 +1906,9 @@ distance the walk check uses.
       cast is refused, the auto-attack stops, no mana is spent and the skill does not go on
       cooldown
 - [ ] Step back in and cast immediately: it lands, so the refused cast started nothing
+- [ ] Attack a large monster, yourself and with a pet: each cell of its size (the last but one number of its
+      `SETTING` line in `monster.dat`) lets the blow land from one cell further away. A small monster with a slow
+      blow is not hit from further away than any other
 - [ ] Drop below a targeted skill's mana cost and cast it at a monster: "You don't have enough MP
       to cast the spell." appears in the client's language, the auto-attack stops and nothing is
       spent
