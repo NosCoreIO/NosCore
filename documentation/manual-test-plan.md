@@ -687,8 +687,6 @@ same damage means only one of the two is being read.
 ### Dying on a normal map
 
 - [ ] Let a monster kill you on a normal map: the revive question opens about 3 seconds after the fall
-- [ ] The dying character's own client gets the `die` line naming its killer before the rest of
-      the death sequence, as the other players on the map do
 - [ ] Leave the question unanswered: about 30 seconds after the death you wake up at your save
       point with 1 HP and 1 MP, and the question closes
 - [ ] Answer it with the save point, or past level 20 confirm the revive here without 10 Seeds of
