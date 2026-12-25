@@ -26,17 +26,6 @@ public class ChickenKingRaid : BossRaidScript
         Pack(GrumblyChicky, (5, 15), (6, 24), (12, 31), (13, 8), (22, 6), (24, 31), (31, 13), (32, 24))
     ];
 
-    private static readonly ItemPile[] Drops =
-    [
-        new(1092, 1, 1), new(1093, 1, 1), new(2035, 2, 1), new(2036, 2, 1), new(2039, 2, 1), new(2047, 2, 1),
-        new(2048, 1, 1), new(2136, 1, 1), new(2170, 3, 1),
-        .. Array.ConvertAll(
-        [
-            11427, 11233, 11700, 11568, 11339, 11668, 11047, 11851, 11128, 11955, 11038, 11158, 11172, 11939, 11445,
-            11234, 11457, 11335, 11464, 11427, 11392, 11666, 11265, 11967, 11844, 11492, 11922, 11938, 11979, 11505
-        ], gold => new ItemPile(1046, 1, gold))
-    ];
-
     public ChickenKingRaid() : base(5, "raid-chicken-king", ChickenKing)
     {
         Levels(65, 99);
@@ -49,7 +38,7 @@ public class ChickenKingRaid : BossRaidScript
         Reward(4689, 1, randomRare: true);
         Reputation(1950);
         HudValue(25);
-        Loot(10, Drops);
+        Loot(null, 11000, 12000);
 
         var farm = Room(2551, 0, 1);
         var grounds = Room(2552, 0, 0);

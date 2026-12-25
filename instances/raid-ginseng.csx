@@ -40,17 +40,6 @@ public class GinsengRaid : BossRaidScript
         .. Pack(GiantMandra, (16, 37), (22, 20), (23, 42), (25, 33), (26, 26), (29, 34), (30, 44), (31, 26), (33, 19), (34, 31), (37, 41), (38, 22), (45, 35))
     ];
 
-    private static readonly ItemPile[] Drops =
-    [
-        new(1011, 1, 1), new(1092, 1, 1), new(13260, 2, 1), new(2035, 1, 1), new(2036, 2, 1), new(2044, 1, 1),
-        new(2047, 1, 1), new(2048, 2, 1), new(2135, 1, 1), new(2170, 2, 1),
-        .. Array.ConvertAll(
-        [
-            3181, 3440, 3771, 3589, 3737, 3794, 3489, 3984, 3642, 3197, 3240, 3329, 3798, 3606, 3504,
-            3586, 3584, 3162, 3946, 3890, 3547, 3191, 3355, 3701, 3340, 3452, 3646, 3431, 3864, 3761
-        ], gold => new ItemPile(1046, 1, gold))
-    ];
-
     public GinsengRaid() : base(1, "raid-ginseng", Ginseng)
     {
         Levels(40, 59);
@@ -63,7 +52,7 @@ public class GinsengRaid : BossRaidScript
         HelperReward(2320, 1);
         HudValue(25);
         Reputation(1200);
-        Loot(10, Drops);
+        Loot(13260, 3000, 4000);
 
         var field = Room(2521, 0, 1);
         var farm = Room(2522, 0, 0);

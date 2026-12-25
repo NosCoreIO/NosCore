@@ -23,17 +23,6 @@ public class RobberGangRaid : BossRaidScript
     private static readonly Spot PassDoor = new(172, 30);
     private static readonly Spot BossRoomDoor = new(63, 29);
 
-    private static readonly ItemPile[] Drops =
-    [
-        new(13264, 3, 1), new(2048, 1, 1), new(2035, 1, 1), new(2040, 3, 1), new(2127, 2, 1), new(2136, 1, 1), new(2036, 1, 1),
-        new(1092, 1, 1), new(1021, 1, 1), new(2043, 1, 1), new(1013, 1, 1),
-        .. Array.ConvertAll(
-        [
-            19824, 19349, 19022, 19306, 19333, 19723, 19452, 19782, 19428, 19803, 19460, 19938, 19149, 19960, 19581,
-            19937, 19346, 19772, 19015, 19304, 19183, 19970, 19055, 19305, 19549, 19646, 19868, 19816, 19833, 19732
-        ], gold => new ItemPile(1046, 1, gold))
-    ];
-
     public RobberGangRaid() : base(9, "raid-robber-gang", Ibrahim)
     {
         Levels(80, 99);
@@ -45,7 +34,7 @@ public class RobberGangRaid : BossRaidScript
         Reward(1877, 1);
         Reputation(2400);
         HudValue(25);
-        Loot(10, Drops);
+        Loot(13264, 19000, 20000);
 
         var hideout = Room(2591, 0, 2);
         var pass = Room(2592, 0, 1);

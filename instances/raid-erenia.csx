@@ -51,9 +51,7 @@ public class EreniaRaid : BossRaidScript
         Reputation(2700);
         HudValue(25);
         InAct6(raidfPackets: false);
-        Loot(LootSpread,
-            new(13271, 1, 1), new(2135, 2, 1), new(2039, 1, 1), new(2044, 1, 1), new(2043, 2, 1), new(1021, 1, 1),
-            new(2048, 1, 1), new(1092, 1, 1), new(1030, 1, 1), new(2035, 2, 1), new(2136, 1, 1), new(1046, 30, 5000));
+        Loot(13271, 5000, 5000);
 
         var hall = Room(2605, 0, 0);
         hall.ClearedAfter(1, Erenia)

@@ -272,8 +272,17 @@ namespace NosCore.Instances.Tests
 
         public Spot? RandomPlayerCell(int room) => PlayerCell;
 
-        public void ThrowWhereFell(int room, short vNum, int spread, params ItemPile[] piles) =>
-            Calls.Add($"throwWhereFell({room},{vNum},{piles.Sum(p => p.Piles)})");
+        public List<ItemPile> Thrown { get; } = [];
+
+        public void ThrowWhereFell(int room, short vNum, int spread, params ItemPile[] piles)
+        {
+            Thrown.AddRange(piles);
+            Calls.Add($"throwWhereFell({room},{vNum})");
+        }
+
+        public List<(double Seconds, Action<IInstanceRun> Step)> AfterTheWin { get; } = [];
+
+        public void AfterWin(TimeSpan delay, Action<IInstanceRun> step) => AfterTheWin.Add((delay.TotalSeconds, step));
 
         public void StartClock(TimeSpan limit) => Calls.Add($"clock({limit.TotalMinutes}m)");
 
@@ -1028,6 +1037,27 @@ namespace NosCore.Instances.Tests
             Assert.AreEqual(0, run.Summoned.Count);
         }
 
+        private static (List<ItemPile> Items, List<ItemPile> Gold) ThrownAfterTheWin(RecordingRun run, int room, short boss)
+        {
+            CollectionAssert.AreEqual(new[] { 6d, 8d }, run.AfterTheWin.Select(s => s.Seconds).ToList());
+            run.Calls.Clear();
+            run.AfterTheWin[0].Step(run);
+            var items = run.Thrown.ToList();
+            run.AfterTheWin[1].Step(run);
+            CollectionAssert.AreEqual(Enumerable.Repeat($"throwWhereFell({room},{boss})", 2).ToList(), run.Calls);
+            return (items, run.Thrown.Skip(items.Count).ToList());
+        }
+
+        private static void AssertLoot(RecordingRun run, int room, short boss, short ownItem, int leastGold, int mostGold)
+        {
+            var (items, gold) = ThrownAfterTheWin(run, room, boss);
+            Assert.IsInRange(1, 3, items.Count(p => p.VNum == ownItem));
+            Assert.IsInRange(14, 21, items.Count);
+            Assert.IsTrue(items.All(p => p is { Piles: 1, Amount: 1 }));
+            Assert.HasCount(30, gold);
+            Assert.IsTrue(gold.All(p => p.VNum == 1046 && p.Amount >= leastGold && p.Amount <= mostGold));
+        }
+
         [TestMethod]
         public async Task MotherCubyThrowsHerLootWhereSheFellAsTheRaidIsWon()
         {
@@ -1037,7 +1067,8 @@ namespace NosCore.Instances.Tests
             script.OnMonsterKilled(run, 1, 283);
             script.OnMonsterKilled(run, 2, 282);
 
-            CollectionAssert.AreEqual(new[] { "throwWhereFell(2,282,46)", "succeed" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { "succeed" }, run.Calls);
+            AssertLoot(run, 2, 282, 13259, 1000, 2000);
         }
 
         [TestMethod]
@@ -1321,7 +1352,8 @@ namespace NosCore.Instances.Tests
 
             (await LoadAsync("raid-zenas")).OnMonsterKilled(run, 1, 2504);
 
-            CollectionAssert.AreEqual(new[] { "throwWhereFell(1,2504,44)", "succeed" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { "succeed" }, run.Calls);
+            AssertLoot(run, 1, 2504, 13270, 5000, 5000);
         }
 
         [TestMethod]
@@ -1535,7 +1567,8 @@ namespace NosCore.Instances.Tests
             run.Summoned.Single(m => m.VNum == 2514).OnDeath!(run);
             script.OnMonsterKilled(run, 1, 2514);
 
-            CollectionAssert.AreEqual(new[] { "dismiss(1)", "throwWhereFell(1,2514,44)", "succeed" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { "dismiss(1)", "succeed" }, run.Calls);
+            AssertLoot(run, 1, 2514, 13271, 5000, 5000);
         }
 
         [TestMethod]
@@ -1612,7 +1645,8 @@ namespace NosCore.Instances.Tests
 
             script.OnMonsterKilled(run, 2, 284);
 
-            CollectionAssert.AreEqual(new[] { "throwWhereFell(2,284,44)", "succeed" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { "succeed" }, run.Calls);
+            AssertLoot(run, 2, 284, 13260, 3000, 4000);
         }
 
         [TestMethod]
@@ -1745,7 +1779,8 @@ namespace NosCore.Instances.Tests
             script.OnMonsterKilled(run, 1, 245);
             script.OnMonsterKilled(run, 2, 285);
 
-            CollectionAssert.AreEqual(new[] { "throwWhereFell(2,285,51)", "succeed" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { "succeed" }, run.Calls);
+            AssertLoot(run, 2, 285, 13261, 5000, 6000);
         }
 
         [TestMethod]
@@ -1897,7 +1932,8 @@ namespace NosCore.Instances.Tests
             script.OnMonsterKilled(run, 3, 1360);
             script.OnMonsterKilled(run, 3, 1028);
 
-            CollectionAssert.AreEqual(new[] { "throwWhereFell(3,1028,46)", "succeed" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { "succeed" }, run.Calls);
+            AssertLoot(run, 3, 1028, 13264, 19000, 20000);
         }
 
         [TestMethod]
@@ -2034,7 +2070,10 @@ namespace NosCore.Instances.Tests
             script.OnMonsterKilled(run, 2, 2048);
             script.OnMonsterKilled(run, 2, 2034);
 
-            CollectionAssert.AreEqual(new[] { "throwWhereFell(2,2034,40)", "succeed" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { "succeed" }, run.Calls);
+            var (items, gold) = ThrownAfterTheWin(run, 2, 2034);
+            Assert.AreEqual(32, items.Sum(p => p.Piles));
+            CollectionAssert.AreEqual(new[] { new ItemPile(1046, 8, 20000) }, gold);
             Assert.AreEqual(2522, script.Definition.SpecialItems.Single().VNum);
         }
 

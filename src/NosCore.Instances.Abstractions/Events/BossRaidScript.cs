@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Linq;
 using NosCore.Packets.Enumerations;
 
@@ -12,8 +13,20 @@ namespace NosCore.Instances.Abstractions
     // A seal raid, won when its boss falls and lost when its clock runs out.
     public abstract class BossRaidScript : RoomScript
     {
+        private const int LootSpread = 10;
+        private const int GoldPiles = 30;
+        private const short Gold = 1046;
+        private static readonly TimeSpan ItemsFly = TimeSpan.FromSeconds(6);
+        private static readonly TimeSpan GoldFlies = TimeSpan.FromSeconds(8);
+
+        private static readonly short[] CommonLoot =
+        [
+            1011, 1013, 1015, 1016, 1021, 1029, 1030, 1092, 1093, 2035, 2036, 2039, 2040, 2043, 2044, 2047, 2048, 2127, 2135, 2136,
+            2170
+        ];
+
         private readonly short _boss;
-        private (int Spread, ItemPile[] Piles)? _loot;
+        private Func<(ItemPile[] Items, ItemPile[] Gold)>? _loot;
 
         protected BossRaidScript(short id, string title, short boss) : base(InstanceDefinitionBuilder.Named(id, title, title))
         {
@@ -83,8 +96,21 @@ namespace NosCore.Instances.Abstractions
             }
         }
 
-        // Thrown up to spread cells around the cell the boss falls on.
-        protected void Loot(int spread, params ItemPile[] piles) => _loot = (spread, piles);
+        // Thrown around the cell the boss fell on once the raid is won: the items, then the gold.
+        protected void Loot(ItemPile[] items, params ItemPile[] gold) => _loot = () => (items, gold);
+
+        // The raid's own item among common ones, then piles of gold that each hold an amount between the two.
+        protected void Loot(short? ownItem, int leastGold, int mostGold) => _loot = () => (DrawItems(ownItem), DrawGold(leastGold, mostGold));
+
+        private static ItemPile[] DrawItems(short? ownItem)
+        {
+            var own = ownItem is { } vNum ? Enumerable.Repeat(vNum, Random.Shared.Next(1, 4)).ToArray() : [];
+            var common = Random.Shared.GetItems(CommonLoot, Random.Shared.Next(14, 22) - own.Length);
+            return own.Concat(common).Select(item => new ItemPile(item, 1, 1)).ToArray();
+        }
+
+        private static ItemPile[] DrawGold(int least, int most) =>
+            Enumerable.Range(0, GoldPiles).Select(_ => new ItemPile(Gold, 1, Random.Shared.Next(least, most + 1))).ToArray();
 
         private protected override void MonsterKilled(IInstanceRun run, int room, short vNum)
         {
@@ -94,9 +120,10 @@ namespace NosCore.Instances.Abstractions
                 return;
             }
 
-            if (_loot is var (spread, piles))
+            if (_loot?.Invoke() is var (items, gold))
             {
-                run.ThrowWhereFell(room, _boss, spread, piles);
+                run.AfterWin(ItemsFly, won => won.ThrowWhereFell(room, _boss, LootSpread, items));
+                run.AfterWin(GoldFlies, won => won.ThrowWhereFell(room, _boss, LootSpread, gold));
             }
 
             run.Succeed();

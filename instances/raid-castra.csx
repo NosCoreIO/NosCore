@@ -28,18 +28,6 @@ public class CastraRaid : BossRaidScript
         new(15, 116), new(138, 164), new(133, 115), new(126, 115), new(12, 117), new(10, 119)
     ];
 
-    private static readonly ItemPile[] Drops =
-    [
-        new(1011, 1, 1), new(1013, 1, 1), new(1021, 1, 1), new(1093, 1, 1), new(13261, 3, 1), new(2035, 2, 1),
-        new(2036, 1, 1), new(2039, 1, 1), new(2040, 1, 1), new(2044, 2, 1), new(2127, 1, 1), new(2135, 1, 1),
-        new(2136, 3, 1), new(2170, 2, 1),
-        .. Array.ConvertAll(
-        [
-            5766, 5508, 5074, 5675, 5544, 5721, 5216, 5719, 5172, 5832, 5764, 5312, 5499, 5288, 5123,
-            5559, 5446, 5194, 5482, 5658, 5762, 5631, 5647, 5645, 5791, 5730, 5082, 5639, 5867, 5199
-        ], gold => new ItemPile(1046, 1, gold))
-    ];
-
     public CastraRaid() : base(2, "raid-castra", DarkCastra)
     {
         Levels(50, 69);
@@ -53,7 +41,7 @@ public class CastraRaid : BossRaidScript
         HelperReward(2320, 1);
         Reputation(1500);
         HudValue(25);
-        Loot(10, Drops);
+        Loot(13261, 5000, 6000);
 
         var field = Room(2501, 0, 1);
         var hall = Room(2502, 0, 0);

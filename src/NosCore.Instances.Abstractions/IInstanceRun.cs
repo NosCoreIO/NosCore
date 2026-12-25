@@ -69,6 +69,9 @@ namespace NosCore.Instances.Abstractions
         // Runs the step once the script has been going for that long, unless the run has ended.
         void At(TimeSpan elapsed, Action<IInstanceRun> step);
 
+        // Runs the step that long after the run is won, while its players wait to be sent back.
+        void AfterWin(TimeSpan delay, Action<IInstanceRun> step);
+
         void Summon(int room, params MonsterSpawn[] monsters);
 
         // Brings in the monsters the instance's own data lists for that wave, scattered over the room.

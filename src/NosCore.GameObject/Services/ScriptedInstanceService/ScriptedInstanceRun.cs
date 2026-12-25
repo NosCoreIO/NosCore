@@ -91,6 +91,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly List<(MapInstance Room, int NpcId)> _escorts = [];
         private readonly ConcurrentDictionary<(Guid Room, long NpcId), byte> _livingNpcs = new();
         private readonly List<(Duration At, Action<IInstanceRun> Step)> _scheduled = [];
+        private readonly List<(Duration Delay, Action<IInstanceRun> Step)> _afterWin = [];
         private readonly List<(Instant At, Func<Task> Work)> _delayed = [];
         private readonly Queue<Func<Task>> _answers = new();
         private readonly Dictionary<(int Room, short VNum), Spot> _lastFalls = [];
@@ -106,6 +107,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         // A clock broadcast already queued in this trigger reaches a player who has just arrived.
         private bool _clockBroadcastQueued;
+        private Instant _endedAt;
         private Instant? _returnAt;
         private readonly TimeSpan _stepTimeout;
         private readonly RunLife _life;
@@ -834,6 +836,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     await work();
                 }
 
+                while (EndState == EndStateType.Success && _afterWin.FindIndex(s => _endedAt.Plus(s.Delay) <= now) is var next and >= 0)
+                {
+                    var step = _afterWin[next].Step;
+                    _afterWin.RemoveAt(next);
+                    await CallScriptAsync(step);
+                }
+
                 if (_returnAt is { } returnAt && now >= returnAt)
                 {
                     _returnAt = null;
@@ -896,6 +905,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             var index = _scheduled.FindIndex(s => s.At > at);
             _scheduled.Insert(index < 0 ? _scheduled.Count : index, (at, step));
         }
+
+        public void AfterWin(TimeSpan delay, Action<IInstanceRun> step) => _afterWin.Add((Duration.FromTimeSpan(delay), step));
 
         public bool CallFighters(int room) => Ask<CallFightersQuery, bool>(new CallFightersQuery(room));
 
@@ -977,7 +988,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             _scheduled.Clear();
             _delayed.Clear();
             _answers.Clear();
-            _returnAt = _clock.GetCurrentInstant().Plus(state switch
+            _endedAt = _clock.GetCurrentInstant();
+            _returnAt = _endedAt.Plus(state switch
             {
                 EndStateType.Timeout => TimeoutReturnDelay,
                 EndStateType.LivesExhausted => Duration.FromTimeSpan(_host.OutOfLivesReturnDelay),

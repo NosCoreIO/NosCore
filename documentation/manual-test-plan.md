@@ -1629,6 +1629,8 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
 - [ ] Pull the last lever of a raid's first room: its door opens within about a second, not in the same instant.
       Kill the boss: the win banner and the boxes come about two seconds after it falls, and everyone is sent
       out about 30 seconds after the fall
+- [ ] After the win banner, wait: the boss's items fly out about six seconds later, and the gold about two seconds after
+      them, both from where it fell. Win the same raid again: its own item is there again, the others differ
 - [ ] Fill the bag the raid's box goes to and win the raid (or a Glacernon raid): the box arrives as a parcel, and
       can be taken from the postbox once there is room. With the parcel box full as well, it is lost
 

@@ -41,7 +41,7 @@ namespace NosCore.Instances.Tests
 
             public static IMonster Mob(short vNum) => Monster(vNum);
 
-            public void Drops(params ItemPile[] piles) => Loot(10, piles);
+            public void Drops(ItemPile[] items, params ItemPile[] gold) => Loot(items, gold);
 
             public void Gated(IRoom room, IPortal way, params IButton[] levers) => Gate(room, way, levers);
         }
@@ -49,13 +49,19 @@ namespace NosCore.Instances.Tests
         private IInstanceScript Script => _script;
 
         [TestMethod]
-        public void TheBossFallingThrowsItsLootWhereItFellAndWinsTheRaid()
+        public void TheBossFallingWinsTheRaidAndItsLootFollows()
         {
-            new Spec("A grunt's fall does nothing; the boss's throws its loot from where it fell and wins")
+            new Spec("A grunt's fall does nothing; the boss's wins, and its items then its gold are thrown from where it fell")
                 .Given(TheBossDrops_Piles, 3)
                 .When(A_FallsInTheHall, Grunt)
                 .And(A_FallsInTheHall, Boss)
-                .Then(TheCallsShouldBe_, new[] { "throwWhereFell(1,59,3)", "succeed" })
+                .Then(TheCallsShouldBe_, new[] { "succeed" })
+                .When(SixSecondsGoBy)
+                .Then(_PilesOf_AreThrown, 3, 1012)
+                .And(_PilesOf_AreThrown, 0, 1046)
+                .When(TwoMoreSecondsGoBy)
+                .Then(_PilesOf_AreThrown, 8, 1046)
+                .And(TheCallsShouldBe_, new[] { "succeed", "throwWhereFell(1,59)", "throwWhereFell(1,59)" })
                 .Execute();
         }
 
@@ -225,7 +231,13 @@ namespace NosCore.Instances.Tests
         }
 
         private void TheBossDrops_Piles(int piles) =>
-            _script.Drops(Enumerable.Repeat(new ItemPile(1046, 1, 1000), piles).ToArray());
+            _script.Drops(Enumerable.Repeat(new ItemPile(1012, 1, 1), piles).ToArray(), new ItemPile(1046, 8, 20000));
+
+        private void SixSecondsGoBy() => _run.AfterTheWin.Single(s => s.Seconds == 6).Step(_run);
+
+        private void TwoMoreSecondsGoBy() => _run.AfterTheWin.Single(s => s.Seconds == 8).Step(_run);
+
+        private void _PilesOf_AreThrown(int piles, int vNum) => Assert.AreEqual(piles, _run.Thrown.Where(p => p.VNum == vNum).Sum(p => p.Piles));
 
         private void TheHallHoldsABossThatHolds_WithSoundsFor_(short held, short sounding) =>
             _hall.Spawn(Declared.Mob(Boss).At(5, 5).Boss().Holds(held).Sound(sounding, new SkillSounds(1, 2)));
