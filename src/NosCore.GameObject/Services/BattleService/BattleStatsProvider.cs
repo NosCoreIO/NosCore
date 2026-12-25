@@ -366,7 +366,7 @@ public sealed class BattleStatsProvider(
             ChanceDamage = totals.ChanceDamage ?? stats.ChanceDamage,
             AttackPowerChance = totals.AttackPowerChance ?? stats.AttackPowerChance,
             ChanceDamageTaken = totals.ChanceDamageTaken ?? stats.ChanceDamageTaken,
-            LowLevelDamageTaken = totals.LowLevelDamageTaken ?? stats.LowLevelDamageTaken,
+            LowUpgradeAttack = totals.LowUpgradeAttack ?? stats.LowUpgradeAttack,
             RaceAttack = totals.RaceAttack ?? stats.RaceAttack,
             RaceCritical = totals.RaceCritical ?? stats.RaceCritical,
             RaceDamage = totals.RaceDamage == null ? stats.RaceDamage : [.. stats.RaceDamage ?? [], .. totals.RaceDamage],

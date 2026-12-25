@@ -55,14 +55,6 @@ public sealed class DamageTakenPercent(IRandomProvider random) : IDamageStep
     {
         var kind = roll.Profile.Kind;
         var percent = roll.Defender.DamageTakenPercent;
-        foreach (var lowLevel in roll.Defender.LowLevelDamageTaken ?? [])
-        {
-            if ((lowLevel.Kind == null || lowLevel.Kind == kind) && roll.Attacker.Level < roll.Defender.Level + lowLevel.LevelMargin)
-            {
-                percent += lowLevel.Percent;
-            }
-        }
-
         foreach (var effect in roll.Defender.ChanceDamageTaken ?? [])
         {
             if ((effect.Kind == null || effect.Kind == kind) && (effect.Element == null || effect.Element == roll.Element)

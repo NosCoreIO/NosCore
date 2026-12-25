@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Services.BattleService.Model;
 
@@ -98,6 +99,8 @@ public struct AttackProfile
                 break;
         }
 
+        // Packet traces show a weapon weakened past +0 hitting like one without upgrades, never worse.
+        ctx.MainUpgrade = Math.Max(0, ctx.MainUpgrade);
         return ctx;
     }
 }

@@ -86,7 +86,7 @@ public readonly record struct CombatStats(
     bool IsTransformed = false,
     IReadOnlyList<ChanceDamage>? ChanceDamage = null,
     IReadOnlyList<ChanceDamageTaken>? ChanceDamageTaken = null,
-    IReadOnlyList<LowLevelDamageTaken>? LowLevelDamageTaken = null,
+    IReadOnlyList<LowUpgradeAttack>? LowUpgradeAttack = null,
     // Type 24 subtype 1: attack added to hits on one race.
     IReadOnlyList<RaceAttack>? RaceAttack = null,
     // Type 24 subtype 2: critical chance added to hits on one race.
@@ -243,10 +243,10 @@ public enum ChanceDamageScope
 
 // Types 11 and 114: each hit taken of the given kind, or of any kind when Kind is null, and of the
 // given element when Element is set, rolls Chance percent to change its damage by Percent.
-// An attacker below the bearer's level plus LevelMargin deals Percent more (or less) damage.
-public readonly record struct LowLevelDamageTaken(int LevelMargin, int Percent, AttackKind? Kind = null);
-
 public readonly record struct ChanceDamageTaken(int Chance, int Percent, AttackKind? Kind, byte? Element = null);
+
+// Type 12: an attack upgraded no further than the bearer's armour plus UpgradeMargin is Percent stronger or weaker.
+public readonly record struct LowUpgradeAttack(int UpgradeMargin, int Percent, AttackKind? Kind = null);
 
 // The card names the race as Race * 10 + RaceType.
 public readonly record struct RaceAttack(MonsterRace Race, byte RaceType, int Value)

@@ -21,24 +21,25 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | 11 | AttackSurge | Raises the attack by each percentage whose chance rolls. | AttackPowerChance |
 | 12 | SkillAttackPercent | Raises the attack by what the caster's bar paid for. | skill.AttackPercent |
 | 13 | AttackBecomesDamage | The damage starts as the attack. What changes the attack later on only reaches the elemental share. |  |
-| 14 | DefenceTakenOff | Takes the defence off the damage. |  |
-| 15 | Distance | A ranged hit at close range keeps 70%, then the percentage per cell of distance applies. | NoCloseRangePenalty, TargetDistance, DamagePerCellPercent |
-| 16 | FairySurge | Adds the points whose chance rolls to the worn fairy's element, for this hit. | ElementRate, FairyElementChance |
-| 17 | ElementShare | Works out the elemental share from the attack, so the target's defence and level never cut it. | Element, ElementRate, ElementRateSp, FireResistance, WaterResistance, LightResistance, DarkResistance, EnemyFireResistance, EnemyWaterResistance, EnemyLightResistance, EnemyDarkResistance, IsPlayer, IsTransformed, ElementPercent, ElementalAttack, ElementNullified, IsMonster, skill.Element |
-| 18 | CriticalBonus | Adds the critical bonus. The elemental share is not part of it. |  |
-| 19 | LevelDifference | Adds the attacker's level and morale and takes off the target's. | Level, Morale, IgnoresEnemyMorale |
-| 20 | ElementAdded | Adds the elemental share to whatever is left of the damage. |  |
-| 21 | DamageDealtPercent | Adds every percentage that always applies, in one sum: all hits, bosses, monsters, Sealed Vessels, races and targets low on HP. | Race, RaceType, IsMapBoss, RaceDamage, MapBossDamagePercent, IsSealedVesselMonster, SealedVesselDamagePercent, IsMonster, MonsterDamagePercent, DamageDealtPercent, MonsterDamageTakenReducedPercent, HpPercent, LowHpTargetDamage |
-| 22 | DamageDealtChances | Adds the attacker's percentages whose chance rolls, in one sum. | Level, ChanceDamage, IsMonster |
-| 23 | DamageTakenPercent | Adds the target's percentages of damage taken, sure ones and rolled ones, in one sum. | Level, ChanceDamageTaken, LowLevelDamageTaken, DamageTakenPercent |
-| 24 | FinalCriticalPercent | On a critical hit, adds what both sides change in its final damage. | FinalCriticalDamagePercent, FinalCriticalDamageTakenPercent |
-| 25 | WeakestBlow | A landed blow under 5 does 1 to 5 instead. |  |
-| 26 | OnyxDragonCall | Rolls whether an Onyx Dragon strikes again. | OnyxDragonChance |
-| 27 | MonsterLevelProtection | A monster takes the flat amount its level gives off the blows of players, pets and partners, which still do 1 to 5 at least. | Level, IsPlayer, IsMonster, IsMate |
-| 28 | HiddenAttackerPercent | Changes the damage of an attack made from hiding by what the target has against it, down to 1. | HiddenAttackerDamageTakenPercent, skill.FromHiding |
-| 29 | PinpointPercent | Raises a pinpoint attack on a target with pierced armour. | Buffs, skill.BCards |
-| 30 | ComboPercent | Raises a follow-up skill's damage by what the target takes more from combos. | ComboDamageTakenPercent, skill.IsFollowUp |
-| 31 | FlatDamage | Adds the damage nothing scales: ambush, stored damage, hidden targets and the cards the target bears. | Buffs, IsHidden, HiddenTargetDamage, skill.BCards, skill.AmbushDamage, skill.StoredDamage |
+| 14 | LowUpgradeAttacks | Weakens or raises the attack by the target's percentages against weapons of a low upgrade, before its defence. The elemental share keeps the full attack. | DefenceUpgrade, LowUpgradeAttack |
+| 15 | DefenceTakenOff | Takes the defence off the damage. |  |
+| 16 | Distance | A ranged hit at close range keeps 70%, then the percentage per cell of distance applies. | NoCloseRangePenalty, TargetDistance, DamagePerCellPercent |
+| 17 | FairySurge | Adds the points whose chance rolls to the worn fairy's element, for this hit. | ElementRate, FairyElementChance |
+| 18 | ElementShare | Works out the elemental share from the attack, so the target's defence and level never cut it. | Element, ElementRate, ElementRateSp, FireResistance, WaterResistance, LightResistance, DarkResistance, EnemyFireResistance, EnemyWaterResistance, EnemyLightResistance, EnemyDarkResistance, IsPlayer, IsTransformed, ElementPercent, ElementalAttack, ElementNullified, IsMonster, skill.Element |
+| 19 | CriticalBonus | Adds the critical bonus. The elemental share is not part of it. |  |
+| 20 | LevelDifference | Adds the attacker's level and morale and takes off the target's. | Level, Morale, IgnoresEnemyMorale |
+| 21 | ElementAdded | Adds the elemental share to whatever is left of the damage. |  |
+| 22 | DamageDealtPercent | Adds every percentage that always applies, in one sum: all hits, bosses, monsters, Sealed Vessels, races and targets low on HP. | Race, RaceType, IsMapBoss, RaceDamage, MapBossDamagePercent, IsSealedVesselMonster, SealedVesselDamagePercent, IsMonster, MonsterDamagePercent, DamageDealtPercent, MonsterDamageTakenReducedPercent, HpPercent, LowHpTargetDamage |
+| 23 | DamageDealtChances | Adds the attacker's percentages whose chance rolls, in one sum. | Level, ChanceDamage, IsMonster |
+| 24 | DamageTakenPercent | Adds the target's percentages of damage taken, sure ones and rolled ones, in one sum. | ChanceDamageTaken, DamageTakenPercent |
+| 25 | FinalCriticalPercent | On a critical hit, adds what both sides change in its final damage. | FinalCriticalDamagePercent, FinalCriticalDamageTakenPercent |
+| 26 | WeakestBlow | A landed blow under 5 does 1 to 5 instead. |  |
+| 27 | OnyxDragonCall | Rolls whether an Onyx Dragon strikes again. | OnyxDragonChance |
+| 28 | MonsterLevelProtection | A monster takes the flat amount its level gives off the blows of players, pets and partners, which still do 1 to 5 at least. | Level, IsPlayer, IsMonster, IsMate |
+| 29 | HiddenAttackerPercent | Changes the damage of an attack made from hiding by what the target has against it, down to 1. | HiddenAttackerDamageTakenPercent, skill.FromHiding |
+| 30 | PinpointPercent | Raises a pinpoint attack on a target with pierced armour. | Buffs, skill.BCards |
+| 31 | ComboPercent | Raises a follow-up skill's damage by what the target takes more from combos. | ComboDamageTakenPercent, skill.IsFollowUp |
+| 32 | FlatDamage | Adds the damage nothing scales: ambush, stored damage, hidden targets and the cards the target bears. | Buffs, IsHidden, HiddenTargetDamage, skill.BCards, skill.AmbushDamage, skill.StoredDamage |
 
 ## A monster's, NPC's or NosMate's hit
 
@@ -55,23 +56,24 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | 9 | AttackLevelDifference | Adds the attacker's level and morale to its attack and takes off the target's, so the elemental share follows them too. A monster's blow on a pet leaves them out. | Level, Morale, IgnoresEnemyMorale, IsMonster, IsPet |
 | 10 | MonsterUpgradeLead | Whichever side is ahead on upgrades gets the bonus: the monster's attack or the target's defence. | DefenceUpgrade |
 | 11 | AttackBecomesDamage | The damage starts as the attack. What changes the attack later on only reaches the elemental share. |  |
-| 12 | DefenceTakenOff | Takes the defence off the damage. |  |
-| 13 | Distance | A ranged hit at close range keeps 70%, then the percentage per cell of distance applies. | NoCloseRangePenalty, TargetDistance, DamagePerCellPercent |
-| 14 | ElementShare | Works out the elemental share from the attack, so the target's defence and level never cut it. | Element, ElementRate, ElementRateSp, FireResistance, WaterResistance, LightResistance, DarkResistance, EnemyFireResistance, EnemyWaterResistance, EnemyLightResistance, EnemyDarkResistance, IsPlayer, IsTransformed, ElementPercent, ElementalAttack, ElementNullified, IsMonster, skill.Element |
-| 15 | CriticalBonus | Adds the critical bonus. The elemental share is not part of it. |  |
-| 16 | WeakestBlowUnderElement | A blow whose own damage is under 5 does 1 to 5 before its elemental share is added. |  |
-| 17 | ElementAdded | Adds the elemental share to whatever is left of the damage. |  |
-| 18 | DamageDealtPercent | Adds every percentage that always applies, in one sum: all hits, bosses, monsters, Sealed Vessels, races and targets low on HP. | Race, RaceType, IsMapBoss, RaceDamage, MapBossDamagePercent, IsSealedVesselMonster, SealedVesselDamagePercent, IsMonster, MonsterDamagePercent, DamageDealtPercent, MonsterDamageTakenReducedPercent, HpPercent, LowHpTargetDamage |
-| 19 | DamageDealtChances | Adds the attacker's percentages whose chance rolls, in one sum. | Level, ChanceDamage, IsMonster |
-| 20 | DamageTakenPercent | Adds the target's percentages of damage taken, sure ones and rolled ones, in one sum. | Level, ChanceDamageTaken, LowLevelDamageTaken, DamageTakenPercent |
-| 21 | FinalCriticalPercent | On a critical hit, adds what both sides change in its final damage. | FinalCriticalDamagePercent, FinalCriticalDamageTakenPercent |
-| 22 | WeakestBlow | A landed blow under 5 does 1 to 5 instead. |  |
-| 23 | MonsterLevelProtection | A monster takes the flat amount its level gives off the blows of players, pets and partners, which still do 1 to 5 at least. | Level, IsPlayer, IsMonster, IsMate |
-| 24 | MonsterLevelDamage | Against a player, adds the flat amount the monster's level gives, critical or not. | Level, IsPlayer |
-| 25 | HiddenAttackerPercent | Changes the damage of an attack made from hiding by what the target has against it, down to 1. | HiddenAttackerDamageTakenPercent, skill.FromHiding |
-| 26 | PinpointPercent | Raises a pinpoint attack on a target with pierced armour. | Buffs, skill.BCards |
-| 27 | ComboPercent | Raises a follow-up skill's damage by what the target takes more from combos. | ComboDamageTakenPercent, skill.IsFollowUp |
-| 28 | FlatDamage | Adds the damage nothing scales: ambush, stored damage, hidden targets and the cards the target bears. | Buffs, IsHidden, HiddenTargetDamage, skill.BCards, skill.AmbushDamage, skill.StoredDamage |
+| 12 | LowUpgradeAttacks | Weakens or raises the attack by the target's percentages against weapons of a low upgrade, before its defence. The elemental share keeps the full attack. | DefenceUpgrade, LowUpgradeAttack |
+| 13 | DefenceTakenOff | Takes the defence off the damage. |  |
+| 14 | Distance | A ranged hit at close range keeps 70%, then the percentage per cell of distance applies. | NoCloseRangePenalty, TargetDistance, DamagePerCellPercent |
+| 15 | ElementShare | Works out the elemental share from the attack, so the target's defence and level never cut it. | Element, ElementRate, ElementRateSp, FireResistance, WaterResistance, LightResistance, DarkResistance, EnemyFireResistance, EnemyWaterResistance, EnemyLightResistance, EnemyDarkResistance, IsPlayer, IsTransformed, ElementPercent, ElementalAttack, ElementNullified, IsMonster, skill.Element |
+| 16 | CriticalBonus | Adds the critical bonus. The elemental share is not part of it. |  |
+| 17 | WeakestBlowUnderElement | A blow whose own damage is under 5 does 1 to 5 before its elemental share is added. |  |
+| 18 | ElementAdded | Adds the elemental share to whatever is left of the damage. |  |
+| 19 | DamageDealtPercent | Adds every percentage that always applies, in one sum: all hits, bosses, monsters, Sealed Vessels, races and targets low on HP. | Race, RaceType, IsMapBoss, RaceDamage, MapBossDamagePercent, IsSealedVesselMonster, SealedVesselDamagePercent, IsMonster, MonsterDamagePercent, DamageDealtPercent, MonsterDamageTakenReducedPercent, HpPercent, LowHpTargetDamage |
+| 20 | DamageDealtChances | Adds the attacker's percentages whose chance rolls, in one sum. | Level, ChanceDamage, IsMonster |
+| 21 | DamageTakenPercent | Adds the target's percentages of damage taken, sure ones and rolled ones, in one sum. | ChanceDamageTaken, DamageTakenPercent |
+| 22 | FinalCriticalPercent | On a critical hit, adds what both sides change in its final damage. | FinalCriticalDamagePercent, FinalCriticalDamageTakenPercent |
+| 23 | WeakestBlow | A landed blow under 5 does 1 to 5 instead. |  |
+| 24 | MonsterLevelProtection | A monster takes the flat amount its level gives off the blows of players, pets and partners, which still do 1 to 5 at least. | Level, IsPlayer, IsMonster, IsMate |
+| 25 | MonsterLevelDamage | Against a player, adds the flat amount the monster's level gives, critical or not. | Level, IsPlayer |
+| 26 | HiddenAttackerPercent | Changes the damage of an attack made from hiding by what the target has against it, down to 1. | HiddenAttackerDamageTakenPercent, skill.FromHiding |
+| 27 | PinpointPercent | Raises a pinpoint attack on a target with pierced armour. | Buffs, skill.BCards |
+| 28 | ComboPercent | Raises a follow-up skill's damage by what the target takes more from combos. | ComboDamageTakenPercent, skill.IsFollowUp |
+| 29 | FlatDamage | Adds the damage nothing scales: ambush, stored damage, hidden targets and the cards the target bears. | Buffs, IsHidden, HiddenTargetDamage, skill.BCards, skill.AmbushDamage, skill.StoredDamage |
 
 ## Which step a card effect joins
 
@@ -91,7 +93,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | MagicDefence | PvpShells, WeaponAndDefence | SpecialDefenceAllDefenceNullified, SpecialDefenceMagicDefenceNullified, DefenceAllIncreased, DefenceAllDecreased, DefenceMagicalIncreased, DefenceMagicalDecreased, DodgeAndDefencePercentDefenceIncreased, DodgeAndDefencePercentDefenceReduced, CalculatingLevelMagicDefenceIncreased, CalculatingLevelMagicDefenceReduced, MultDefenceAllDefenceIncreased, MultDefenceAllDefenceDecreased, MultDefenceMagicalDefenceIncreased, MultDefenceMagicalDefenceDecreased, ItemDefenceIncreased, AttackAndDefencePerDebuff, HeroSummonAndSyncDefenceWithDimensionalSynchronisation |
 | DefenceDodge | PvpShells, WeaponAndDefence | DodgeAndDefencePercentDodgeIncreased, DodgeAndDefencePercentDodgeDecreased, DodgeAndDefencePercentDodgingMeleeIncreased, DodgeAndDefencePercentDodgingMeleeDecreased, IncreaseDodge, DecreaseDodge, DodgeIncreasedPercent |
 | DistanceDefenceDodge | PvpShells, WeaponAndDefence | DodgeAndDefencePercentDodgeIncreased, DodgeAndDefencePercentDodgeDecreased, DodgeAndDefencePercentDodgingRangedIncreased, DodgeAndDefencePercentDodgingRangedDecreased, IncreaseDodge, DecreaseDodge, DodgeIncreasedPercent |
-| DefenceUpgrade | WeaponUpgradeLead, MonsterUpgradeLead | DefenceDefenceLevelIncreased, DefenceDefenceLevelDecreased |
+| DefenceUpgrade | WeaponUpgradeLead, LowUpgradeAttacks, MonsterUpgradeLead | DefenceDefenceLevelIncreased, DefenceDefenceLevelDecreased |
 | FireResistance | PvpShells, ElementShare | ElementResistanceAllIncreased, ElementResistanceAllDecreased, ElementResistanceFireIncreased, ElementResistanceFireDecreased, ElementResistancePercentageIncreaseAllElementsRes, ElementResistancePercentageDecreaseAllElementsRes, ElementResistancePercentageIncreaseFireRes, ElementResistancePercentageDecreaseFireRes, AllResistancesWhileBuffActive |
 | WaterResistance | PvpShells, ElementShare | ElementResistanceAllIncreased, ElementResistanceAllDecreased, ElementResistanceWaterIncreased, ElementResistanceWaterDecreased, ElementResistancePercentageIncreaseAllElementsRes, ElementResistancePercentageDecreaseAllElementsRes, ElementResistancePercentageIncreaseWaterRes, ElementResistancePercentageDecreaseWaterRes, AllResistancesWhileBuffActive |
 | LightResistance | PvpShells, ElementShare | ElementResistanceAllIncreased, ElementResistanceAllDecreased, ElementResistanceLightIncreased, ElementResistanceLightDecreased, ElementResistancePercentageIncreaseAllElementsRes, ElementResistancePercentageDecreaseAllElementsRes, ElementResistancePercentageIncreaseLightRes, ElementResistancePercentageDecreaseLightRes, AllResistancesWhileBuffActive |
@@ -107,7 +109,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | PvpDodgePercent | PvpShells | PvpDodgeIncreased, PvpDodgeReduced |
 | ChanceDamage | PvpShells, DamageDealtChances | CriticalDamageIncreasingPropability, CriticalDamageReducingPropability, IncreaseDamageDecreasingPropability, IncreaseDamageVsHigherLevelMonster, DecreaseDamageVsHigherLevelMonster, FireAttackDamageIncreasedChance, FireAttackDamageReducedChance, AllElementalDamageIncreasedChance, AllElementalDamageReducedChance, FireDamageIncreasedChance, FireDamageReducedChance, WaterDamageIncreasedChance, WaterDamageReducedChance, LightDamageIncreasedChance, LightDamageReducedChance, ShadowDamageIncreasedChance, ShadowDamageReducedChance, LionLoaDamageChance, EagleLoaDamageChance, SnakeLoaDamageChance, BearLoaDamageChance |
 | ChanceDamageTaken | DamageTakenPercent | DamageTakenChanceAllIncreased, DamageTakenChanceAllDecreased, DamageTakenChanceMeleeIncreased, DamageTakenChanceMeleeDecreased, DamageTakenChanceRangedIncreased, DamageTakenChanceRangedDecreased, DamageTakenChanceMagicalIncreased, DamageTakenChanceMagicalDecreased, DamageMeleeIncreased, DamageMeleeDecreased, DamageRangedIncreased, DamageRangedDecreased, DamageMagicalIncreased, DamageMagicalDecreased, FireDamageTakenIncreasedChance, FireDamageTakenReducedChance, WaterDamageTakenIncreasedChance, WaterDamageTakenReducedChance, LightDamageTakenIncreasedChance, LightDamageTakenReducedChance, ShadowDamageTakenIncreasedChance, ShadowDamageTakenReducedChance |
-| LowLevelDamageTaken | DamageTakenPercent | AbsorptionAllAttackIncreased, AbsorptionAllAttackDecreased, AbsorptionMeleeAttackIncreased, AbsorptionMeleeAttacklDecreased, AbsorptionRangedAttackIncreased, AbsorptionRangedAttackDecreased, AbsorptionMagicalAttackIncreased, AbsorptionMagicalAttacksDecreased |
+| LowUpgradeAttack | LowUpgradeAttacks | AbsorptionAllAttackIncreased, AbsorptionAllAttackDecreased, AbsorptionMeleeAttackIncreased, AbsorptionMeleeAttacklDecreased, AbsorptionRangedAttackIncreased, AbsorptionRangedAttackDecreased, AbsorptionMagicalAttackIncreased, AbsorptionMagicalAttacksDecreased |
 | RaceAttack | AttackBonuses | SpecialisationBuffResistanceIncreaseDamageAgainst, SpecialisationBuffResistanceReduceDamageAgainst |
 | RaceCritical | CriticalRoll | SpecialisationBuffResistanceIncreaseCriticalAgainst, SpecialisationBuffResistanceReduceCriticalAgainst |
 | RaceDamage | DamageDealtPercent | HugeSnowmanHighLevelDragonDamageIncreased, LeonaPassiveSkillIncreaseDamageAgainst, IncreaseDamageToLowLevelPlant, DecreaseDamageToLowLevelPlant, IncreaseDamageToLowLevelAnimal, DecreaseDamageToLowLevelAnimal, IncreaseDamageToLowLevelMonster, DecreaseDamageToLowLevelMonster, IncreaseDamageToKovolt, DecreaseDamageToKovolt, IncreaseDamageToCatsie, DecreaseDamageToCatsie, IncreaseDamageToLowLevelSpirit, DecreaseDamageToLowLevelSpirit, IncreaseDamageToAngel, DecreaseDamageToAngel, IncreaseDamageToDemon, DecreaseDamageToDemon, IncreaseDamageToLowLevelUndead, DecreaseDamageToLowLevelUndead |

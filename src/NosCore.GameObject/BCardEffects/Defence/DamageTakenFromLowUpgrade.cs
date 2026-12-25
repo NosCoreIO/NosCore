@@ -9,12 +9,12 @@ using NosCore.GameObject.Services.BattleService.Model;
 
 namespace NosCore.GameObject.BCardEffects.Defence;
 
-// FirstData is the level margin, SecondData the percentage: an attacker below the bearer's level
-// plus the margin deals that much more or less.
+// FirstData is the margin, SecondData the percentage: an attack whose weapon is upgraded no further than
+// the bearer's armour plus the margin is that much stronger or weaker.
 [HandlesBCard(BCardEffect.AbsorptionAllAttackIncreased)]
 [HandlesBCard(BCardEffect.AbsorptionAllAttackDecreased, Reduces = true)]
-public sealed class DamageTakenFromLowerLevel : IBCardStatEffect
+public sealed class DamageTakenFromLowUpgrade : IBCardStatEffect
 {
     public static void Apply(in BCardStatContext context) =>
-        (context.Totals.LowLevelDamageTaken ??= []).Add(new LowLevelDamageTaken(context.Card.FirstData, context.Second));
+        (context.Totals.LowUpgradeAttack ??= []).Add(new LowUpgradeAttack(context.Card.FirstData, context.Second));
 }

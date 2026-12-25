@@ -365,8 +365,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 Card(BCardEffect.AbsorptionMeleeAttacklDecreased, 2, 10));
 
             CollectionAssert.AreEqual(
-                new[] { new LowLevelDamageTaken(4, -30, AttackKind.Magical), new LowLevelDamageTaken(2, -10, AttackKind.Melee) },
-                stats.LowLevelDamageTaken?.ToArray());
+                new[] { new LowUpgradeAttack(4, -30, AttackKind.Magical), new LowUpgradeAttack(2, -10, AttackKind.Melee) },
+                stats.LowUpgradeAttack?.ToArray());
         }
     }
 }
