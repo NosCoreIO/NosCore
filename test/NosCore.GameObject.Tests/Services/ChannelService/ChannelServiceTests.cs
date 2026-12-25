@@ -293,6 +293,54 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         }
 
         [TestMethod]
+        public async Task ARewardBeingPaidIsSavedBeforeThePlayerMoves()
+        {
+            await new Spec("A player who changes channel while a reward is paid out is saved only once they have it")
+                .Given(TargetChannelExists)
+                .And(ARewardIsBeingPaid)
+                .WhenAsync(MovingToChannelWhileTheRewardIsPaid)
+                .Then(MzPacketShouldBeSent)
+                .And(TheRewardShouldHaveBeenPaidBeforeTheSave)
+                .And(NoMoreCanBeOwed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoStaysAfterAFailedMoveCanStillBeRewarded()
+        {
+            await new Spec("A player whose change of channel fell through is still paid their next reward")
+                .Given(TargetChannelExists)
+                .And(TheSaveFails)
+                .WhenAsync(MovingToChannel)
+                .Then(MoreCanBeOwed)
+                .ExecuteAsync();
+        }
+
+        private readonly TaskCompletionSource _reward = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private bool? _paidWhenSaved;
+
+        private void ARewardIsBeingPaid()
+        {
+            Session.Departure.WaitFor(_reward.Task);
+            SaveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>()))
+                .Callback(() => _paidWhenSaved = _reward.Task.IsCompleted).ReturnsAsync(true);
+        }
+
+        private async Task MovingToChannelWhileTheRewardIsPaid()
+        {
+            var moving = MovingToChannel();
+            await Task.Delay(50);
+            _reward.SetResult();
+            await moving;
+        }
+
+        private void TheRewardShouldHaveBeenPaidBeforeTheSave() => Assert.AreEqual(true, _paidWhenSaved);
+
+        private void NoMoreCanBeOwed() => Assert.IsFalse(Session.Departure.WaitFor(Task.CompletedTask));
+
+        private void MoreCanBeOwed() => Assert.IsTrue(Session.Departure.WaitFor(Task.CompletedTask));
+
+        [TestMethod]
         public async Task GlacernonStaysHereWhenThePlayerCannotBeSaved()
         {
             await new Spec("Glacernon stays here when the player cannot be saved")
