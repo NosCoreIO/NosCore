@@ -34,7 +34,6 @@ public class TimeSpace46 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(villageOut, villageBack)
                 .AddTime(TimeSpan.FromSeconds(100))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
         village.OnKills(2, r => r.Spawn(Monster(200).At(11, 7), Monster(79).At(21, 19)))
             .OnKills(3, r => r.Spawn(Monster(200).At(18, 9)))
@@ -56,7 +55,6 @@ public class TimeSpace46 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(eastPathOut, eastPathBack)
                 .AddTime(TimeSpan.FromSeconds(200))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (squareOut, northPathBack) = square.Connect(new(29, 14), northPath, new(1, 14));
@@ -69,7 +67,7 @@ public class TimeSpace46 : TimeSpaceScript
                     Monster(91).At(12, 13))
                 .Objective(LanguageKey.TIMESPACE_GOAL_UNEXPECTED_ATTACK))
             .OnCleared(r => r
-                .OpenDoor(squareOut, squareBack)
+                .Unlock(squareOut, squareBack)
                 .Dialog(6235));
         square.OnKills(2, r => r.Spawn(Monster(88).At(12, 15), Monster(91).At(20, 15)))
             .OnKills(4, r => r.Spawn(Monster(232).At(7, 15), Monster(92).At(11, 8)))
@@ -94,7 +92,6 @@ public class TimeSpace46 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(northPathOut, northPathBack)
                 .AddTime(TimeSpan.FromSeconds(200))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (clearingOut, lairBack) = clearing.Connect(new(15, 0), lair, new(15, 28));
@@ -112,7 +109,7 @@ public class TimeSpace46 : TimeSpaceScript
             .OnKills(10, r => r.Spawn(Monster(200).At(20, 9), Monster(200).At(23, 13)));
         clearing.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(clearingOut, clearingBack)
+                .Unlock(clearingOut, clearingBack)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var lairExit = lair.Exit(new(15, 0));
@@ -127,7 +124,7 @@ public class TimeSpace46 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_UNEXPECTED_ATTACK))
             .OnCleared(r => r
                 .Unlock(lairExit)
-                .OpenDoor(lairBack)
+                .Unlock(lairBack)
                 .Dialog(6237));
         lair.OnKills(5, r => r.Spawn(
                 Monster(80).At(9, 16),

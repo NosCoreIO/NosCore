@@ -68,7 +68,6 @@ public class TimeSpace630 : TimeSpaceScript
         northRoom.Spawn(Monster(147).At(10, 14))
             .OnCleared(r => r
             .Unlock(northRoomToCrossroads)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete));
         northRoom.OnKills(1, r => r.Spawn(Monster(147).At(16, 11)))
             .OnKills(2, r => r.Spawn(Monster(150).At(7, 5), Monster(147).At(12, 11)))
@@ -79,7 +78,6 @@ public class TimeSpace630 : TimeSpaceScript
             .OnCleared(r => r
             .Unlock(eastCorridorToEastCrossing)
             .Unlock(eastCorridorToCrossroads)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete));
         eastCorridor.OnKills(1, r => r.Spawn(Monster(153).At(13, 15), Monster(149).At(17, 12)));
 
@@ -91,7 +89,6 @@ public class TimeSpace630 : TimeSpaceScript
             Monster(153).At(7, 15))
             .OnCleared(r => r
             .Unlock(southRoomToCrossroads)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete));
 
         holdout.OnEnter(r => r
@@ -137,7 +134,6 @@ public class TimeSpace630 : TimeSpaceScript
                 .Dismiss(150)
                 .Dismiss(153)
                 .Unlock(holdoutToEastCrossing)
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Say(Game18NConstString.NewGoal)
                 .StopRoomClock()));
@@ -146,13 +142,11 @@ public class TimeSpace630 : TimeSpaceScript
         southPassage.Spawn(Monster(147).At(8, 12), Monster(147).At(7, 11))
             .OnCleared(r => r
             .Unlock(southPassageToLowerCrossing)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete));
         southPassage.OnKills(2, r => r.Spawn(Monster(147).At(14, 12)));
 
         leverRoom.OnCleared(r => r
             .Unlock(leverRoomToLowerCrossing)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete));
         lever.OnUse(r => r
             .Say(Game18NConstString.NewGoal)
@@ -186,7 +180,6 @@ public class TimeSpace630 : TimeSpaceScript
             Monster(149).At(7, 7));
         westSculpture.OnUse(r => r
             .Unlock(westRoomToLowerCrossing)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.NewGoal));
     }
 }

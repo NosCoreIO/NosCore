@@ -74,7 +74,7 @@ public class TimeSpace76 : TimeSpaceScript
             .OnKills(2, r => r.Spawn(Monster(480).At(3, 9), Monster(481).At(6, 7), Monster(480).At(11, 7)));
         firstBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(firstBattleDoors)
+                .Unlock(firstBattleDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         southBend.Connect(new(9, 17), southHall, new(8, 0), locked: false);
@@ -104,7 +104,7 @@ public class TimeSpace76 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(470).At(11, 6)));
         secondBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(secondBattleDoors)
+                .Unlock(secondBattleDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         lowerPath.Connect(new(17, 8), crossroads, new(0, 8), locked: false);
@@ -124,7 +124,7 @@ public class TimeSpace76 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(470).At(9, 7)));
         southBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(southBattleDoor)
+                .Unlock(southBattleDoor)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         eastHall.Connect(new(8, 0), eastCrossroads, new(9, 17), locked: false);
@@ -142,7 +142,7 @@ public class TimeSpace76 : TimeSpaceScript
         farBattle.Spawn(Monster(480).At(1, 10));
         farBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(farBattleDoor)
+                .Unlock(farBattleDoor)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var thirdBattleDoors = new[]
@@ -156,7 +156,7 @@ public class TimeSpace76 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(480).At(12, 13)));
         thirdBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(thirdBattleDoors)
+                .Unlock(thirdBattleDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         northCrossroads.Connect(new(9, 0), northHall, new(9, 17), locked: false);
@@ -169,7 +169,7 @@ public class TimeSpace76 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(470).At(3, 7)));
         eastBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(eastBattleDoor)
+                .Unlock(eastBattleDoor)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         northHall.Connect(new(0, 8), northBend, new(17, 8), locked: false);
@@ -192,7 +192,7 @@ public class TimeSpace76 : TimeSpaceScript
         fourthBattle.OnKills(1, r => r.Spawn(Monster(480).At(9, 9), Monster(480).At(13, 6), Monster(481).At(17, 9)));
         fourthBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(fourthBattleDoors)
+                .Unlock(fourthBattleDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         upperHall.Connect(new(8, 0), upperCrossroads, new(9, 17), locked: false);
@@ -206,7 +206,7 @@ public class TimeSpace76 : TimeSpaceScript
         westBattle.OnKills(2, r => r.Spawn(Monster(472).At(10, 8), Monster(484).At(15, 7)));
         westBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(westBattleDoor)
+                .Unlock(westBattleDoor)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // The Koarens hold the last room with the party; its way back never opens. The talk calls the first fight,

@@ -73,7 +73,7 @@ public class TimeSpace44 : TimeSpaceScript
             .OnKills(10, r => r.Spawn(Monster(71).At(24, 14)));
         firstBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(firstBattleEast, firstBattleWest)
+                .Unlock(firstBattleEast, firstBattleWest)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .AddTime(TimeSpan.FromSeconds(180)));
 
@@ -112,7 +112,7 @@ public class TimeSpace44 : TimeSpaceScript
             .OnKills(12, r => r.Spawn(Monster(71).At(22, 15)));
         secondBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(secondBattleNorth, secondBattleSouth)
+                .Unlock(secondBattleNorth, secondBattleSouth)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .AddTime(TimeSpan.FromSeconds(200)));
 
@@ -144,7 +144,7 @@ public class TimeSpace44 : TimeSpaceScript
             .OnKills(2, r => r.Spawn(Monster(154).At(16, 24)));
         thirdBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(thirdBattleEast, thirdBattleWest)
+                .Unlock(thirdBattleEast, thirdBattleWest)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .AddTime(TimeSpan.FromSeconds(150)));
 
@@ -168,7 +168,7 @@ public class TimeSpace44 : TimeSpaceScript
                 .Spawn(Monster(154).Anywhere().Count(5))
                 .Say(Game18NConstString.EnemiesReinforcements))
             .OnClockOut(r => r
-                .OpenDoor(firstHoldoutNorth, firstHoldoutSouth)
+                .Unlock(firstHoldoutNorth, firstHoldoutSouth)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss()
                 .AddTime(TimeSpan.FromSeconds(180)));
@@ -191,7 +191,7 @@ public class TimeSpace44 : TimeSpaceScript
                 .Spawn(Monster(154).Anywhere().Count(6))
                 .Say(Game18NConstString.EnemiesReinforcements))
             .OnClockOut(r => r
-                .OpenDoor(secondHoldoutEast, secondHoldoutWest)
+                .Unlock(secondHoldoutEast, secondHoldoutWest)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss()
                 .AddTime(TimeSpan.FromSeconds(300)));
@@ -212,7 +212,7 @@ public class TimeSpace44 : TimeSpaceScript
                     Monster(154).At(14, 15))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(lastBattleSouth, lastBattleWest)
+                .Unlock(lastBattleSouth, lastBattleWest)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .AddTime(TimeSpan.FromSeconds(180)));
 
@@ -241,7 +241,7 @@ public class TimeSpace44 : TimeSpaceScript
                 .Spawn(Monster(155).Anywhere().Count(2))
                 .Say(Game18NConstString.EnemiesReinforcements))
             .OnClockOut(r => r
-                .OpenDoor(exit)
+                .Unlock(exit)
                 .Dialog(6174)
                 .Dismiss());
     }

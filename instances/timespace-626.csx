@@ -58,7 +58,7 @@ public class TimeSpace626 : TimeSpaceScript
                 .After(TimeSpan.FromSeconds(180), r => r.Spawn(room2Wave3)))
             .OnClockOut(r => r
                 .Dismiss(381)
-                .OpenDoor(room2ToRoom3, room2ToRoom1)
+                .Unlock(room2ToRoom3, room2ToRoom1)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Say(Game18NConstString.NewGoal));
 
@@ -71,7 +71,6 @@ public class TimeSpace626 : TimeSpaceScript
         room3.OnCleared(r => r
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Say(Game18NConstString.NewGoal)
-                .Say(Game18NConstString.QuestComplete)
                 .Succeed());
     }
 }

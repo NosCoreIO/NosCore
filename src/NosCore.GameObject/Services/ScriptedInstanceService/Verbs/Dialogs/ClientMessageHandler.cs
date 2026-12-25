@@ -18,7 +18,7 @@ public sealed class ClientMessageHandler : IScriptVerbHandler<ClientMessageVerb>
     {
         var packet = verb.Value is { } value
             ? I18NPackets.Msgi(MessageType.Default, verb.Message, 4, value)
-            : I18NPackets.Msgi(MessageType.Default, verb.Message);
+            : ScriptedInstanceRun.Line(verb.Message);
         if (verb.Room is not { } roomId)
         {
             run.Queue(() => run.BroadcastAsync(packet));

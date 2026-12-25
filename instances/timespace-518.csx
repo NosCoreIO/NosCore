@@ -52,7 +52,7 @@ public class TimeSpace518 : TimeSpaceScript
             Monster(58).At(7, 13));
         mimicRoom.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_PORTAL_OPENS_ONCE_ALL_DEFEATED))
             .OnCleared(r => r
-                .OpenDoor(mimicRoomEast, mimicRoomSouth, mimicRoomWest)
+                .Unlock(mimicRoomEast, mimicRoomSouth, mimicRoomWest)
                 .Say(LanguageKey.TIMESPACE_EXIT_IS_OPEN));
 
         northPassage.Connect(new(28, 15), emptyPassage, new(1, 15), locked: false);
@@ -78,7 +78,7 @@ public class TimeSpace518 : TimeSpaceScript
         northCorner.Spawn(Item(1042).At(20, 6));
         northCorner.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_PORTAL_OPENS_ONCE_ALL_DEFEATED))
             .OnCleared(r => r
-                .OpenDoor(northCornerSouth, northCornerWest)
+                .Unlock(northCornerSouth, northCornerWest)
                 .Say(LanguageKey.TIMESPACE_EXIT_IS_OPEN));
 
         eastPassage.Connect(new(14, 28), eastWing, new(14, 1), locked: false);
@@ -99,7 +99,7 @@ public class TimeSpace518 : TimeSpaceScript
                 .StartRoomClock(TimeSpan.FromSeconds(120)))
             .OnCleared(r =>
             {
-                r.OpenDoor(bonusRoomNorth, bonusRoomSouth);
+                r.Unlock(bonusRoomNorth, bonusRoomSouth);
                 if (r.IsClockRunning)
                 {
                     r.AddTime(TimeSpan.FromMinutes(3)).Say(LanguageKey.TIMESPACE_BONUS_THREE_MINUTES);
@@ -140,7 +140,7 @@ public class TimeSpace518 : TimeSpaceScript
             Monster(5).At(11, 14));
         demonRoom.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_DEMONS_TO_OPEN_EXIT))
             .OnCleared(r => r
-                .OpenDoor(demonRoomDoors)
+                .Unlock(demonRoomDoors)
                 .Say(LanguageKey.TIMESPACE_EXITS_ALL_AROUND_OPEN));
 
         westWing.Portal(new(28, 15), demonRoom, new(1, 15), locked: false);
@@ -188,7 +188,7 @@ public class TimeSpace518 : TimeSpaceScript
             Monster(140).At(9, 12));
         huntRoom.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(huntRoomNorth)
+                .Unlock(huntRoomNorth)
                 .AddTime(TimeSpan.FromSeconds(120))
                 .Say(Game18NConstString.QuickMissionComplete));
 
@@ -206,7 +206,7 @@ public class TimeSpace518 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_DARK_TRAP_ONE_MINUTE)
                 .StartRoomClock(TimeSpan.FromSeconds(60)))
             .OnClockOut(r => r
-                .OpenDoor(trapNorth, trapEast, trapWest)
+                .Unlock(trapNorth, trapEast, trapWest)
                 .Say(LanguageKey.TIMESPACE_PORTAL_HAS_OPENED));
 
         impRoom.Portal(new(14, 1), demonRoom, new(14, 28), locked: false);
@@ -220,7 +220,7 @@ public class TimeSpace518 : TimeSpaceScript
             Monster(141).At(10, 17));
         leverRoom.OnEnter(r => r.Say(LanguageKey.TIMESPACE_SEE_LEVER_IN_CENTRE));
         leverRoom.Lever(new(15, 16))
-            .OnUse(r => r.OpenDoor(leverRoomNorth, leverRoomEast));
+            .OnUse(r => r.Unlock(leverRoomNorth, leverRoomEast));
     }
 }
 

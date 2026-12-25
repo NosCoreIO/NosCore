@@ -723,6 +723,67 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.AreEqual(lines[0].PortalId, lines[1].PortalId);
         }
 
+        private static IInstanceScript TwoDoorsOfTheFirstRoomOpenOnAKillIn(int room, Spot there) => new Script
+        {
+            Enter = r =>
+            {
+                r.SetMonsterLocker(room, 1);
+                r.SpawnPortal(1, new Spot(3, 3), 2, there);
+                r.SpawnExit(1, new Spot(9, 9));
+            },
+            Cleared = (r, _) =>
+            {
+                r.UnlockPortal(1, 2);
+                r.UnlockExit(1);
+            }
+        };
+
+        private static List<MsgiPacket> DoorLines(MapInstance room) => room.LastPackets.OfType<MsgiPacket>()
+            .Where(packet => packet.Message == Game18NConstString.ADoorHasOpened).ToList();
+
+        [TestMethod]
+        public async Task EachDoorOfATimeSpaceIsAnnouncedInItsOwnRoomAsItOpensAsync()
+        {
+            await PlayerInFirstRoomAsync();
+            var run = Run(TwoDoorsOfTheFirstRoomOpenOnAKillIn(1, new Spot(1, 1)));
+            await run.StartAsync();
+
+            await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
+
+            Assert.HasCount(2, DoorLines(_first));
+            Assert.HasCount(0, DoorLines(_second));
+        }
+
+        [TestMethod]
+        public async Task DoorsOpenedInAnEmptyRoomAreAnnouncedOnceToTheNextPlayerInAsync()
+        {
+            var run = Run(TwoDoorsOfTheFirstRoomOpenOnAKillIn(2, new Spot(1, 1)));
+            await run.StartAsync();
+            await run.MonsterKilledAsync(_second.MapInstanceId, Grunt);
+            await TheClearDelayPassesAsync(run);
+            Assert.HasCount(0, DoorLines(_first));
+
+            var session = await PlayerInFirstRoomAsync();
+            await run.EnteredAsync(session, _first.MapInstanceId);
+            Assert.HasCount(1, DoorLines(_first));
+
+            await run.EnteredAsync(session, _first.MapInstanceId);
+            Assert.HasCount(1, DoorLines(_first));
+        }
+
+        [TestMethod]
+        public async Task AClearedStageIsShownAsANotificationAsync()
+        {
+            await PlayerInFirstRoomAsync();
+            var run = Run(new Script { Enter = r => r.Message(1, Game18NConstString.QuickMissionComplete) });
+
+            await run.StartAsync();
+
+            Assert.AreEqual(MessageType.Notification,
+                _first.LastPackets.OfType<MsgiPacket>().Single(m => m.Message == Game18NConstString.QuickMissionComplete).Type);
+        }
+
         [TestMethod]
         public async Task UnlockingAnOpenPortalSendsNothingAsync()
         {

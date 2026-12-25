@@ -76,7 +76,7 @@ public class TimeSpace56 : TimeSpaceScript
             .OnKills(6, r => r.Spawn(Monster(325).At(45, 44)))
             .OnKills(7, r => r.Spawn(Monster(122).At(30, 46)))
             .OnCleared(r => r
-                .OpenDoor(cellBlockToFirstPatrol, cellBlockToSecondPatrol)
+                .Unlock(cellBlockToFirstPatrol, cellBlockToSecondPatrol)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Dialog(6283));
 
@@ -121,7 +121,7 @@ public class TimeSpace56 : TimeSpaceScript
                         Monster(150).At(39, 50), Monster(150).At(27, 12),
                         Monster(153).At(24, 21), Monster(153).At(55, 55))))
             .OnClockOut(r => r
-                .OpenDoor(siegeToThirdPatrol, siegeToFourthPatrol)
+                .Unlock(siegeToThirdPatrol, siegeToFourthPatrol)
                 .Dialog(6284));
 
         Patrol(fourthPatrol, Monster(236).At(23, 19), Monster(236).At(16, 3));
@@ -133,12 +133,12 @@ public class TimeSpace56 : TimeSpaceScript
                 Monster(147).At(9, 13),
                 Monster(316).At(12, 13)))
             .OnCleared(r => r
-                .OpenDoor(ambushToFourthPatrol, ambushToFirstRaid)
+                .Unlock(ambushToFourthPatrol, ambushToFirstRaid)
                 .Dialog(6286));
 
         Raid(firstRaid, Monster(150).At(33, 46), Monster(153).At(26, 49));
         firstRaid.OnCleared(r => r
-            .OpenDoor(firstRaidToAmbush, firstRaidToInfirmary)
+            .Unlock(firstRaidToAmbush, firstRaidToInfirmary)
             .AddTime(TimeSpan.FromSeconds(100))
             .Say(Game18NConstString.QuickMissionComplete));
 
@@ -154,7 +154,7 @@ public class TimeSpace56 : TimeSpaceScript
             .OnKills(11, r => r.Spawn(Monster(147).At(44, 54)))
             .OnKills(12, r => r.Spawn(Monster(147).At(40, 50)))
             .OnCleared(r => r
-                .OpenDoor(secondRaidToInfirmary, secondRaidToFifthPatrol)
+                .Unlock(secondRaidToInfirmary, secondRaidToFifthPatrol)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         Patrol(fifthPatrol, Monster(236).At(24, 24), Monster(236).At(13, 18));

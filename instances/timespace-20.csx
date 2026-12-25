@@ -60,7 +60,7 @@ public class TimeSpace20 : TimeSpaceScript
             .OnKills(2, r => r.Spawn(Monster(141).At(12, 18)));
         room5.OnEnter(r => r
                 .Say(LanguageKey.TIMESPACE_SECOND_PLACE_TO_VISIT)
-                .OpenDoor(room5ToRoom11));
+                .Unlock(room5ToRoom11));
 
         room7.OnEnter(r => r.Say(LanguageKey.TIMESPACE_TOP_DOOR_OPENED));
 
@@ -76,7 +76,7 @@ public class TimeSpace20 : TimeSpaceScript
             .Say(Game18NConstString.NewGoal));
         room8.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(room8ToRoom7)
+                .Unlock(room8ToRoom7)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Dialog(6105));
 
@@ -101,7 +101,7 @@ public class TimeSpace20 : TimeSpaceScript
             .Say(Game18NConstString.ObjectHasBeenMoved)
             .Say(Game18NConstString.NewGoal));
         room11.OnCleared(r => r
-                .OpenDoor(room11ToRoom5)
+                .Unlock(room11ToRoom5)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Dialog(6106)
                 .Unlock(room9ToRoom12));
@@ -119,7 +119,7 @@ public class TimeSpace20 : TimeSpaceScript
             .Say(Game18NConstString.NewGoal)
             .Unlock(room10ToRoom13));
         room12.OnCleared(r => r
-                .OpenDoor(room12ToRoom9)
+                .Unlock(room12ToRoom9)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Dialog(6107));
 
@@ -137,7 +137,7 @@ public class TimeSpace20 : TimeSpaceScript
             .Say(Game18NConstString.NewGoal)
             .Unlock(room2ToRoom14));
         room13.OnCleared(r => r
-                .OpenDoor(room13ToRoom10)
+                .Unlock(room13ToRoom10)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Dialog(6109));
 
@@ -158,7 +158,7 @@ public class TimeSpace20 : TimeSpaceScript
             Npc(320).At(12, 16).Escort(),
             Npc(320).At(12, 12).Escort());
         room14.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_ENEMIES))
-            .OnCleared(r => r.OpenDoor(room14Exit).Dialog(6110));
+            .OnCleared(r => r.Unlock(room14Exit).Dialog(6110));
     }
 }
 

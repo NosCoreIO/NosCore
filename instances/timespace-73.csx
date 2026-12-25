@@ -64,7 +64,7 @@ public class TimeSpace73 : TimeSpaceScript
                 Monster(177).At(17, 19))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
-                .OpenDoor(recturusNorth, recturusSouth)
+                .Unlock(recturusNorth, recturusSouth)
                 .Dialog(7140));
 
         westBend.Connect(new(38, 24), westTurn, new(4, 18), locked: false);
@@ -96,7 +96,7 @@ public class TimeSpace73 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(177).At(21, 32), Monster(483).At(27, 27)))
             .OnKills(6, r => r.Spawn(Monster(177).At(11, 22), Monster(483).At(16, 26), Monster(177).At(30, 22)))
             .OnCleared(r => r
-                .OpenDoor(ambushNorth, ambushSouth)
+                .Unlock(ambushNorth, ambushSouth)
                 .Dialog(7142));
 
         crossroads.Connect(new(39, 21), eastHall, new(4, 21), locked: false);
@@ -142,7 +142,7 @@ public class TimeSpace73 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(192).At(21, 29), Monster(192).At(29, 12)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(eastBattleDoor)
+                .Unlock(eastBattleDoor)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         westPassage.Connect(new(21, 4), westHall, new(23, 38), locked: false);
@@ -170,7 +170,7 @@ public class TimeSpace73 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(469).At(26, 24)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(farBattleDoor)
+                .Unlock(farBattleDoor)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (southBattleEast, lastBattleWest) = southBattle.Connect(new(38, 23), lastBattle, new(4, 21));
@@ -182,7 +182,7 @@ public class TimeSpace73 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(193).At(15, 10)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(southBattleEast)
+                .Unlock(southBattleEast)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (_, southWestBattleDoor) = southHall.Connect(new(4, 21), southWestBattle, new(38, 21), locked: false, backLocked: true);
@@ -198,7 +198,7 @@ public class TimeSpace73 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(193).At(22, 15), Monster(469).At(28, 26)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(southWestBattleDoor)
+                .Unlock(southWestBattleDoor)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var exit = lastBattle.Exit(new(38, 21));
@@ -213,7 +213,7 @@ public class TimeSpace73 : TimeSpaceScript
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(exit)
-                .OpenDoor(lastBattleWest)
+                .Unlock(lastBattleWest)
                 .Say(Game18NConstString.QuickMissionComplete));
     }
 }

@@ -75,7 +75,6 @@ public class TimeSpace27 : TimeSpaceScript
         den.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_MONSTERS))
             .OnCleared(r => r
                 .Unlock(denToHunt, denToStand)
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(Game18NConstString.QuickMissionComplete));
 
         var (standToLair, _) = stand.Connect(new(5, 20), lair, new(28, 15), backLocked: false);
@@ -102,7 +101,6 @@ public class TimeSpace27 : TimeSpaceScript
             .OnClockOut(r => r
                 .Dismiss(22, 56, 59, 67, 137, 198)
                 .Unlock(standToDen, standToLair)
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(Game18NConstString.QuickMissionComplete));
 
         lair.Exit(new(14, 28), locked: false);

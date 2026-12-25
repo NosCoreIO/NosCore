@@ -99,7 +99,6 @@ public class TimeSpace30 : TimeSpaceScript
                 .Unlock(room6ToRoom5)
                 .Unlock(room6Exit)
                 .AddTime(TimeSpan.FromSeconds(120))
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(Game18NConstString.QuickMissionComplete));
 
         room7.Spawn(
@@ -159,7 +158,6 @@ public class TimeSpace30 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(room11ToRoom10)
                 .AddTime(TimeSpan.FromSeconds(200))
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(Game18NConstString.QuickMissionComplete));
 
         room12.Spawn(
@@ -184,7 +182,6 @@ public class TimeSpace30 : TimeSpaceScript
             .Unlock(room14ToRoom13)
             .AddTime(TimeSpan.FromSeconds(200))
             .SayToRoom(Game18NConstString.DoorOpenedSomewhere)
-            .SayToRoom(Game18NConstString.ADoorHasOpened)
             .SayToRoom(Game18NConstString.FindKey)
             .SayToRoom(Game18NConstString.NewGoal)
             .Unlock(room5ToRoom15));

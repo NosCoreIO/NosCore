@@ -244,7 +244,7 @@ public class TimeSpace57 : TimeSpaceScript
                 Monster(242).At(12, 11), Monster(242).At(11, 22))
             .OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(150)))
             .OnCleared(r => r
-                .OpenDoor(room5ToRoom4)
+                .Unlock(room5ToRoom4)
                 .AddTime(TimeSpan.FromSeconds(200))
                 .Say(LanguageKey.TIMESPACE_EVERY_MONSTER_ELIMINATED)
                 .StopRoomClock());
@@ -254,13 +254,13 @@ public class TimeSpace57 : TimeSpaceScript
         Guards(room8, Monster(237).At(14, 16), Monster(237).At(13, 21), Monster(234).At(10, 9), Monster(234).At(9, 19))
             .Spawn(Item(1042).At(24, 5), Item(1042).At(22, 14))
             .OnCleared(r => r
-                .OpenDoor(room8ToRoom7)
+                .Unlock(room8ToRoom7)
                 .Say(LanguageKey.TIMESPACE_EVERY_MONSTER_ELIMINATED));
 
         Trap(room9, 15, Monster(242).At(12, 22), Monster(242).At(12, 19), Monster(242).At(12, 17),
                 Monster(242).At(12, 11), Monster(242).At(11, 23))
             .OnCleared(r => r
-                .OpenDoor(room9ToRoom6)
+                .Unlock(room9ToRoom6)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         Rocks(room11, Monster(207).At(13, 21), Monster(207).At(14, 13), Monster(207).At(14, 8), Monster(207).At(13, 13));
@@ -268,7 +268,7 @@ public class TimeSpace57 : TimeSpaceScript
         Guards(room13, Monster(237).At(14, 16), Monster(237).At(13, 21), Monster(234).At(11, 6), Monster(234).At(8, 18))
             .OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(100)))
             .OnCleared(r => r
-                .OpenDoor(room13ToRoom3)
+                .Unlock(room13ToRoom3)
                 .AddTime(TimeSpan.FromSeconds(120))
                 .Say(LanguageKey.TIMESPACE_ALL_MONSTERS_DEFEATED)
                 .StopRoomClock());
@@ -280,14 +280,14 @@ public class TimeSpace57 : TimeSpaceScript
         Guards(room18, Monster(234).At(19, 21), Monster(237).At(14, 16), Monster(237).At(13, 21), Monster(234).At(10, 9))
             .Spawn(Item(1042).At(22, 15), Item(1042).At(22, 12))
             .OnCleared(r => r
-                .OpenDoor(room18ToRoom15, room18ToRoom19)
+                .Unlock(room18ToRoom15, room18ToRoom19)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Say(Game18NConstString.QuickMissionComplete));
 
         Trap(room19, 15, Monster(242).At(15, 22), Monster(242).At(12, 22), Monster(242).At(12, 19),
                 Monster(242).At(12, 17), Monster(242).At(12, 11))
             .OnCleared(r => r
-                .OpenDoor(room19ToRoom18, room19ToRoom11)
+                .Unlock(room19ToRoom18, room19ToRoom11)
                 .Say(LanguageKey.TIMESPACE_EVERY_MONSTER_ELIMINATED));
 
         Patrol(room20, Monster(245).At(27, 15), Monster(236).At(12, 7));
@@ -299,7 +299,7 @@ public class TimeSpace57 : TimeSpaceScript
         Trap(room25, 18, Monster(242).At(12, 22), Monster(242).At(12, 19), Monster(242).At(12, 17),
                 Monster(242).At(12, 11), Monster(242).At(11, 22))
             .OnCleared(r => r
-                .OpenDoor(room25ToRoom26)
+                .Unlock(room25ToRoom26)
                 .Say(LanguageKey.TIMESPACE_EVERY_MONSTER_ELIMINATED));
 
         room27.Spawn(Npc(307).At(18, 14), Npc(249).At(16, 15), Npc(247).At(16, 11), Npc(249).At(15, 17), Npc(247).At(13, 10))
@@ -311,24 +311,24 @@ public class TimeSpace57 : TimeSpaceScript
         Guards(room31, Monster(237).At(14, 16), Monster(237).At(13, 21), Monster(234).At(10, 9), Monster(234).At(9, 19))
             .Spawn(Item(1042).At(5, 16), Item(1042).At(5, 13), Item(1042).At(5, 11))
             .OnCleared(r => r
-                .OpenDoor(room31ToRoom30)
+                .Unlock(room31ToRoom30)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room33.OnEnter(r => r
-            .OpenDoor(room33ToRoom32)
+            .Unlock(room33ToRoom32)
             .Say(LanguageKey.TIMESPACE_DOOR_IS_OPEN));
 
         Trap(room35, 15, Monster(242).At(13, 22), Monster(242).At(11, 19), Monster(242).At(12, 17),
                 Monster(242).At(12, 11), Monster(242).At(11, 22))
             .OnCleared(r => r
-                .OpenDoor(room35ToRoom34)
+                .Unlock(room35ToRoom34)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         Guards(room37, Monster(237).At(14, 16), Monster(237).At(13, 22), Monster(234).At(12, 7), Monster(234).At(9, 19))
             .Spawn(Item(1042).At(7, 14), Item(1042).At(7, 11))
             .OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(100)))
             .OnCleared(r => r
-                .OpenDoor(room37ToRoom36)
+                .Unlock(room37ToRoom36)
                 .AddTime(TimeSpan.FromSeconds(150))
                 .Say(Game18NConstString.QuickMissionComplete)
                 .StopRoomClock());
@@ -342,7 +342,7 @@ public class TimeSpace57 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(225).At(20, 13)))
             .OnKills(6, r => r.Spawn(Monster(225).At(10, 14)))
             .OnCleared(r => r
-                .OpenDoor(room40ToRoom41, room40ToRoom39)
+                .Unlock(room40ToRoom41, room40ToRoom39)
                 .AddTime(TimeSpan.FromSeconds(200))
                 .Say(LanguageKey.TIMESPACE_EVERY_MONSTER_ELIMINATED)
                 .StopRoomClock());
@@ -355,9 +355,9 @@ public class TimeSpace57 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(225).At(20, 13)))
             .OnKills(6, r => r.Spawn(Monster(225).At(16, 14)))
             .OnCleared(r => r
-                .OpenDoor(room44ToRoom43)
+                .Unlock(room44ToRoom43)
                 .Say(LanguageKey.TIMESPACE_EVERY_MONSTER_ELIMINATED)
-                .OpenDoor(room43ToRoom45)
+                .Unlock(room43ToRoom45)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         Skeletons(room45, Monster(236).At(9, 5), Monster(236).At(24, 23), Monster(236).At(8, 23), Monster(236).At(5, 5));

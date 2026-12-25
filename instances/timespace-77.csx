@@ -48,7 +48,7 @@ public class TimeSpace77 : TimeSpaceScript
                 .Spawn(Monster(477).At(20, 23), Monster(485).At(12, 20))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(firstFightDoors)
+                .Unlock(firstFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
         firstFight.OnKills(2, r => r.Spawn(Monster(485).At(20, 18), Monster(485).At(28, 19), Monster(485).At(31, 22)))
             .OnKills(4, r => r.Spawn(Monster(485).At(14, 14), Monster(485).At(20, 8), Monster(485).At(25, 14)));
@@ -67,7 +67,7 @@ public class TimeSpace77 : TimeSpaceScript
                     Monster(485).At(12, 17))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(secondFightDoors)
+                .Unlock(secondFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
         secondFight.OnKills(3, r => r.Spawn(Monster(486).At(18, 11), Monster(485).At(27, 16)))
             .OnKills(4, r => r.Spawn(Monster(485).At(29, 18)))
@@ -100,7 +100,7 @@ public class TimeSpace77 : TimeSpaceScript
                     Monster(485).At(11, 17))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(thirdFightDoors)
+                .Unlock(thirdFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
         thirdFight.OnKills(3, r => r.Spawn(Monster(485).At(28, 15), Monster(485).At(31, 18)))
             .OnKills(4, r => r.Spawn(Monster(485).At(12, 26)))
@@ -123,7 +123,7 @@ public class TimeSpace77 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
                 .Unlock(lastRoomDoor)
-                .OpenDoor(exit)
+                .Unlock(exit)
                 .Dialog(7164));
         lastRoom.OnKills(3, r => r.Spawn(Monster(485).At(53, 42), Monster(485).At(57, 48)))
             .OnKills(5, r => r.Spawn(Monster(486).At(49, 35), Monster(485).At(59, 43)))

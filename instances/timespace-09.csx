@@ -53,7 +53,7 @@ public class TimeSpace9 : TimeSpaceScript
                 .Spawn(Monster(105).At(6, 8), Monster(105).At(3, 10))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(picketToHall)
+                .Unlock(picketToHall)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (_, junctionToHall) = hall.Connect(new(17, 9), junction, new(0, 9), locked: false, backLocked: true);
@@ -66,7 +66,7 @@ public class TimeSpace9 : TimeSpaceScript
                 .Spawn(Monster(105).At(5, 10), Monster(105).At(2, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(junctionToEastHall, junctionToHall)
+                .Unlock(junctionToEastHall, junctionToHall)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (_, eastLeverToEastHall) = eastHall.Connect(new(17, 9), eastLever, new(0, 9), locked: false, backLocked: true);
@@ -84,7 +84,6 @@ public class TimeSpace9 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(eastLeverToEastHall)
                 .AddTime(TimeSpan.FromSeconds(200))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Say(LanguageKey.TIMESPACE_DEAD_END_TURN_BACK));
 
@@ -104,7 +103,6 @@ public class TimeSpace9 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(crossroadsToLowerShaft, crossroadsToSouthHall)
                 .AddTime(TimeSpan.FromSeconds(150))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
         crossroads.OnKills(2, r => r.Spawn(Monster(108).At(8, 10)));
 
@@ -114,7 +112,7 @@ public class TimeSpace9 : TimeSpaceScript
                 .Spawn(Monster(105).At(10, 5), Monster(105).At(7, 5))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(southHallToCrossroads, southHallToSouthLever)
+                .Unlock(southHallToCrossroads, southHallToSouthLever)
                 .Say(Game18NConstString.QuickMissionComplete));
         southHall.OnKills(2, r => r.Spawn(Monster(105).At(8, 10)))
             .OnKills(3, r => r.Spawn(Monster(105).At(10, 16)));
@@ -129,7 +127,6 @@ public class TimeSpace9 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(southLeverToSouthHall)
                 .AddTime(TimeSpan.FromSeconds(150))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
         southLever.OnKills(1, r => r.Spawn(Monster(108).At(10, 8)));
 
@@ -147,7 +144,6 @@ public class TimeSpace9 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(galleryLeverToFarGallery)
                 .AddTime(TimeSpan.FromSeconds(150))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6182)
                 .Unlock(crossroadsToWestHall));
 
@@ -162,7 +158,7 @@ public class TimeSpace9 : TimeSpaceScript
                 .Spawn(Monster(105).At(13, 9), Monster(108).At(8, 7))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(westJunctionToNorthLever)
+                .Unlock(westJunctionToNorthLever)
                 .Say(Game18NConstString.QuickMissionComplete));
         westJunction.OnKills(2, r => r.Spawn(Monster(105).At(10, 5)));
 
@@ -175,7 +171,7 @@ public class TimeSpace9 : TimeSpaceScript
                 .Spawn(Monster(105).At(7, 12), Monster(105).At(7, 10))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(northLeverToWestJunction)
+                .Unlock(northLeverToWestJunction)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (westGalleryToDescent, _) = westGallery.Connect(new(8, 17), descent, new(8, 0), backLocked: false);
@@ -192,7 +188,7 @@ public class TimeSpace9 : TimeSpaceScript
                 .Spawn(Monster(105).At(10, 9), Monster(105).At(8, 8))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(westLeverToWestGallery)
+                .Unlock(westLeverToWestGallery)
                 .Say(Game18NConstString.QuickMissionComplete));
         westLever.OnKills(1, r => r.Spawn(Monster(105).At(13, 9)));
 

@@ -42,7 +42,6 @@ public class TimeSpace19 : TimeSpaceScript
                 .Dismiss(4, 12, 99, 140)
                 .Unlock(firstToSecond)
                 .AddTime(TimeSpan.FromSeconds(70))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_MONSTERS_GONE_EXIT_OPENED));
 
         var (secondToThird, _) = secondStand.Connect(new(28, 15), thirdStand, new(1, 15));
@@ -63,7 +62,6 @@ public class TimeSpace19 : TimeSpaceScript
                 .Dismiss(13, 66, 140, 141)
                 .Unlock(secondToThird)
                 .AddTime(TimeSpan.FromSeconds(120))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_MONSTERS_GONE_EXIT_OPENED));
 
         var (thirdToKnight, _) = thirdStand.Connect(new(28, 15), knight, new(1, 15), backLocked: false);
@@ -88,7 +86,6 @@ public class TimeSpace19 : TimeSpaceScript
                 .Dismiss(66, 100, 140, 141)
                 .Unlock(thirdToKnight)
                 .AddTime(TimeSpan.FromSeconds(10))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_MONSTERS_GONE_EXIT_OPENED));
 
         knight.Exit(new(28, 15), locked: false);

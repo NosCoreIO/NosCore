@@ -53,7 +53,6 @@ public class TimeSpace10 : TimeSpaceScript
         hub.OnCleared(r => r
             .Unlock(hubToEast, hubToWest, hubToLower)
             .AddTime(TimeSpan.FromSeconds(100))
-            .Say(Game18NConstString.ADoorHasOpened)
             .Dialog(6053));
 
         var (_, eastSculptureToPassage) = eastPassage.Connect(new(28, 15), eastSculpture, new(1, 14), locked: false, backLocked: true);
@@ -62,7 +61,6 @@ public class TimeSpace10 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(eastSculptureToPassage)
                 .AddTime(TimeSpan.FromSeconds(100))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
         eastSculpture.Sculpture(new(20, 15), 1055, 1056)
             .OnUse(r => r
@@ -82,7 +80,7 @@ public class TimeSpace10 : TimeSpaceScript
         var (westLeverToSculpture, westSculptureToLever) = westLever.Connect(new(1, 14), westSculpture, new(28, 15));
         westLever.Lever(new(15, 15))
             .OnUse(r => r
-                .OpenDoor(westLeverToSculpture)
+                .Unlock(westLeverToSculpture)
                 .Say(Game18NConstString.NewGoal));
         westLever.Spawn(Monster(18).At(21, 9));
         westLever.OnKills(1, r => r.Spawn(Monster(131).At(8, 12)));
@@ -91,7 +89,6 @@ public class TimeSpace10 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(westSculptureToLever)
                 .AddTime(TimeSpan.FromSeconds(150))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
         westSculpture.Sculpture(new(10, 15), 1055, 1056)
             .OnUse(r => r
@@ -115,7 +112,7 @@ public class TimeSpace10 : TimeSpaceScript
         var (lowerEastLeverToSculpture, lowerEastSculptureToLever) = lowerEastLever.Connect(new(28, 15), lowerEastSculpture, new(1, 14));
         lowerEastLever.LeverOnOneOf([new(18, 11), new(11, 24), new(10, 13)])
             .OnUse(r => r
-                .OpenDoor(lowerEastLeverToSculpture)
+                .Unlock(lowerEastLeverToSculpture)
                 .Say(Game18NConstString.NewGoal));
         lowerEastLever.Spawn(
             Monster(129).At(17, 8),
@@ -127,7 +124,6 @@ public class TimeSpace10 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(lowerEastSculptureToLever)
                 .AddTime(TimeSpan.FromSeconds(120))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
         lowerEastSculpture.Sculpture(new(20, 15), 1055, 1056)
             .OnUse(r => r
@@ -165,9 +161,11 @@ public class TimeSpace10 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(lowerWestSculptureToWest)
                 .AddTime(TimeSpan.FromSeconds(120))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete)
-                .Unlock(lowerHubToBottom));
+                .Unlock(lowerHubToBottom)
+                .In(lowerHub)
+                .Announce(Game18NConstString.QuickMissionComplete)
+                .Announce(Game18NConstString.NewGoal));
         lowerWestSculpture.Sculpture(new(10, 15), 1055, 1056)
             .OnUse(r => r
                 .Say(Game18NConstString.ObjectHasBeenMoved)
@@ -189,7 +187,7 @@ public class TimeSpace10 : TimeSpaceScript
 
         buttonRoom.OnEnter(r => r.Say(LanguageKey.TIMESPACE_STRANGE_BUTTON))
             .OnCleared(r => r
-                .OpenDoor(buttonRoomToHub)
+                .Unlock(buttonRoomToHub)
                 .Say(Game18NConstString.QuickMissionComplete));
         buttonRoom.Lever(new(15, 15), 1051, 1052)
             .OnUse(r => r
@@ -205,7 +203,7 @@ public class TimeSpace10 : TimeSpaceScript
         var (lastSculptureToWay, wayToLastSculpture) = lastSculpture.Connect(new(1, 15), way, new(28, 15));
         lastSculpture.OnEnter(r => r.Say(LanguageKey.TIMESPACE_SEALED_SCULPTURE_AND_EXIT))
             .OnCleared(r => r
-                .OpenDoor(lastSculptureToHub, lastSculptureToWay)
+                .Unlock(lastSculptureToHub, lastSculptureToWay)
                 .Say(Game18NConstString.QuickMissionComplete));
         lastSculpture.Sculpture(new(15, 15), 1055, 1056)
             .OnUse(r => r
@@ -231,7 +229,7 @@ public class TimeSpace10 : TimeSpaceScript
                 .Objective())
             .OnCleared(r => r
                 .Unlock(exit)
-                .OpenDoor(wayToLastSculpture)
+                .Unlock(wayToLastSculpture)
                 .Dialog(6061));
     }
 }

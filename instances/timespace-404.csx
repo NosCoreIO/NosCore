@@ -44,7 +44,7 @@ public class TimeSpace404 : TimeSpaceScript
         sentinels.Spawn(Monster(477).At(7, 4), Monster(477).At(6, 18));
         sentinels.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_MONSTER_ATTACK))
             .OnKills(2, r => r.Spawn(Monster(477).At(11, 11)))
-            .OnCleared(r => r.OpenDoor(sentinelsDoors).Say(Game18NConstString.QuickMissionComplete));
+            .OnCleared(r => r.Unlock(sentinelsDoors).Say(Game18NConstString.QuickMissionComplete));
 
         sentinelPassage.Portal(new(12, 1), sentinelHall, new(12, 23), locked: false);
         sentinelPassage.Portal(new(12, 23), sentinels, new(12, 1), locked: false);
@@ -60,7 +60,7 @@ public class TimeSpace404 : TimeSpaceScript
         sentinelHall.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_MONSTER_ATTACK))
             .OnKills(2, r => r.Spawn(Monster(477).At(8, 19)))
             .OnKills(3, r => r.Spawn(Monster(478).At(11, 7)))
-            .OnCleared(r => r.OpenDoor(sentinelHallDoors).Say(Game18NConstString.QuickMissionComplete));
+            .OnCleared(r => r.Unlock(sentinelHallDoors).Say(Game18NConstString.QuickMissionComplete));
 
         moles.Portal(new(23, 11), whitneyFight, new(1, 12), locked: false);
         moles.Portal(new(1, 11), sentinelHall, new(23, 12), locked: false);
@@ -83,7 +83,7 @@ public class TimeSpace404 : TimeSpaceScript
             .OnKills(1, r => r.Spawn(Monster(253).At(5, 17), Monster(253).At(12, 4)))
             .OnCleared(r => r
                 .Dismiss()
-                .OpenDoor(whitneyFightDoors)
+                .Unlock(whitneyFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         eastPassage.Connect(new(12, 1), blockedPath, new(12, 23), locked: false);
@@ -95,7 +95,7 @@ public class TimeSpace404 : TimeSpaceScript
         // Whitney waits where the way down is blocked, then follows the party to the end.
         var (blockedPathWest, _) = blockedPath.Connect(new(1, 12), raccoonPassage, new(23, 11), backLocked: false);
         blockedPath.Spawn(Npc(503).At(10, 14).Escort());
-        blockedPath.OnEnter(r => r.OpenDoor(blockedPathWest).Dialog(7322));
+        blockedPath.OnEnter(r => r.Unlock(blockedPathWest).Dialog(7322));
 
         var (_, leverHallEast) = raccoonPassage.Connect(new(1, 11), leverHall, new(23, 12), locked: false, backLocked: true);
         raccoonPassage.Spawn(Monster(183).At(20, 13), Monster(183).At(16, 9), Monster(183).At(6, 16), Monster(183).At(5, 5));
@@ -108,14 +108,14 @@ public class TimeSpace404 : TimeSpaceScript
         var (leverHallSouth, southPitNorth) = leverHall.Connect(new(12, 23), southPit, new(12, 1));
         leverHall.Lever(new(20, 13))
             .OnUse(r => r
-                .OpenDoor(leverHallEast, leverHallSouth)
+                .Unlock(leverHallEast, leverHallSouth)
                 .Spawn(Monster(480).At(18, 4), Monster(480).At(10, 17), Monster(480).At(6, 4)));
 
         southPit.Spawn(Monster(485).At(17, 11), Monster(485).At(7, 17));
         southPit.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnKills(2, r => r.Spawn(Monster(478).At(8, 7), Monster(478).At(14, 20)))
             .OnCleared(r => r
-                .OpenDoor(southPitNorth, leverHallNorth)
+                .Unlock(southPitNorth, leverHallNorth)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (leechesNorth, _) = leeches.Connect(new(12, 1), lizards, new(12, 23), backLocked: false);
@@ -124,12 +124,12 @@ public class TimeSpace404 : TimeSpaceScript
         leeches.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnKills(2, r => r.Spawn(Monster(476).At(6, 7)))
             .OnKills(3, r => r.Spawn(Monster(476).At(16, 18), Monster(476).At(18, 4)))
-            .OnCleared(r => r.OpenDoor(leechesWest).Say(Game18NConstString.QuickMissionComplete));
+            .OnCleared(r => r.Unlock(leechesWest).Say(Game18NConstString.QuickMissionComplete));
 
         westPassage.Connect(new(1, 11), westLever, new(23, 11), locked: false);
 
         westLever.Lever(new(14, 9))
-            .OnUse(r => r.OpenDoor(leechesNorth));
+            .OnUse(r => r.Unlock(leechesNorth));
 
         lizards.Connect(new(12, 1), lizardHall, new(12, 23), locked: false);
         lizards.Spawn(Monster(179).At(19, 6), Monster(179).At(13, 18), Monster(179).At(10, 20), Monster(179).At(5, 4));
@@ -140,7 +140,7 @@ public class TimeSpace404 : TimeSpaceScript
         lizardHall.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnKills(2, r => r.Spawn(Monster(179).At(14, 12)))
             .OnKills(3, r => r.Spawn(Monster(179).At(15, 5), Monster(179).At(17, 18)))
-            .OnCleared(r => r.OpenDoor(lizardHallNorth).Say(Game18NConstString.QuickMissionComplete));
+            .OnCleared(r => r.Unlock(lizardHallNorth).Say(Game18NConstString.QuickMissionComplete));
 
         // A dead end whose clearing opens the way west, two rooms back.
         northPit.Spawn(Monster(485).At(8, 17), Monster(485).At(7, 5));
@@ -148,7 +148,7 @@ public class TimeSpace404 : TimeSpaceScript
             .OnKills(2, r => r.Spawn(Monster(485).At(16, 9)))
             .OnKills(3, r => r.Spawn(Monster(485).At(12, 1), Monster(485).At(14, 20)))
             .OnCleared(r => r
-                .OpenDoor(northPitSouth, lizardHallWest)
+                .Unlock(northPitSouth, lizardHallWest)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         raccoonCrossing.Portal(new(1, 11), raccoonHall, new(23, 12), locked: false);
@@ -165,7 +165,7 @@ public class TimeSpace404 : TimeSpaceScript
         raccoonHall.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnKills(2, r => r.Spawn(Monster(182).At(18, 20)))
             .OnKills(3, r => r.Spawn(Monster(472).At(10, 19), Monster(182).At(18, 8)))
-            .OnCleared(r => r.OpenDoor(raccoonHallDoors).Say(Game18NConstString.QuickMissionComplete));
+            .OnCleared(r => r.Unlock(raccoonHallDoors).Say(Game18NConstString.QuickMissionComplete));
 
         sentinelCorner.Portal(new(12, 1), raccoonHall, new(12, 23), locked: false);
         sentinelCorner.Portal(new(1, 12), angelRoom, new(23, 11), locked: false);
@@ -184,7 +184,7 @@ public class TimeSpace404 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_THE_BOSS))
             .OnCleared(r => r
                 .Dismiss()
-                .OpenDoor(angelRoomDoors)
+                .Unlock(angelRoomDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         exitRoom.Portal(new(23, 11), angelRoom, new(1, 11), locked: false);

@@ -80,7 +80,7 @@ public class TimeSpace68 : TimeSpaceScript
             .Every(TimeSpan.FromSeconds(30), r => r.Spawn(Monster(476).At(24, 16)),
                 from: TimeSpan.FromSeconds(120), times: 3)
             .OnClockOut(r => r
-                .OpenDoor(firstHoldoutDoor)
+                .Unlock(firstHoldoutDoor)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss()
                 .Say(Game18NConstString.NewGoal));
@@ -96,7 +96,7 @@ public class TimeSpace68 : TimeSpaceScript
             .OnKills(2, r => r.Spawn(Monster(484).At(19, 14), Monster(476).At(32, 15)));
         firstLever.Lever(new(27, 16))
             .OnUse(r => r
-                .OpenDoor(firstLeverDoor)
+                .Unlock(firstLeverDoor)
                 .Say(Game18NConstString.NewGoal));
 
         northWay.Connect(new(29, 35), bend, new(15, 4), locked: false);
@@ -128,7 +128,7 @@ public class TimeSpace68 : TimeSpaceScript
             .OnKills(7, r => r.Spawn(Monster(484).At(15, 17).Level(68)));
         firstBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(firstBattleDoor)
+                .Unlock(firstBattleDoor)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         climb.Connect(new(35, 16), gallery, new(4, 14), locked: false);
@@ -175,7 +175,7 @@ public class TimeSpace68 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(467).At(21, 14)));
         secondBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(secondBattleWest, secondBattleEast)
+                .Unlock(secondBattleWest, secondBattleEast)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // Cleared by its captain's fall, whatever else still stands.
@@ -189,7 +189,7 @@ public class TimeSpace68 : TimeSpaceScript
         thirdBattle.ClearedAfter(1, 467);
         thirdBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(thirdBattleWest, thirdBattleEast)
+                .Unlock(thirdBattleWest, thirdBattleEast)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
@@ -210,14 +210,14 @@ public class TimeSpace68 : TimeSpaceScript
             Monster(476).At(23, 18),
             Monster(476).At(15, 14));
         sideRoom.OnKills(1, r => r.Spawn(Monster(177).At(32, 11)));
-        sideRoom.OnEnter(r => r.OpenDoor(sideRoomWest));
+        sideRoom.OnEnter(r => r.Unlock(sideRoomWest));
 
         secondHoldout.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(270)))
             .Every(TimeSpan.FromSeconds(30), r => r
                 .Spawn(Monster(177).Anywhere().Count(2))
                 .Say(Game18NConstString.EnemiesReinforcements), times: 9)
             .OnClockOut(r => r
-                .OpenDoor(secondHoldoutDoor)
+                .Unlock(secondHoldoutDoor)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss()
                 .Say(Game18NConstString.NewGoal));
@@ -231,7 +231,7 @@ public class TimeSpace68 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(467).At(16, 21)));
         fourthBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(fourthBattleNorth, fourthBattleSouth)
+                .Unlock(fourthBattleNorth, fourthBattleSouth)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         eastBend.Connect(new(41, 25), eastHall, new(4, 15), locked: false);
@@ -250,7 +250,7 @@ public class TimeSpace68 : TimeSpaceScript
             Monster(177).At(32, 18),
             Monster(177).At(23, 27),
             Monster(476).At(19, 19));
-        descent.OnEnter(r => r.OpenDoor(descentSouth));
+        descent.OnEnter(r => r.Unlock(descentSouth));
 
         var (_, fifthBattleEast) = landing.Connect(new(4, 14), fifthBattle, new(42, 14), locked: false, backLocked: true);
         landing.Spawn(
@@ -258,14 +258,14 @@ public class TimeSpace68 : TimeSpaceScript
             Monster(467).At(27, 8),
             Monster(177).At(22, 13));
         landing.OnKills(2, r => r.Spawn(Monster(177).At(11, 14), Monster(177).At(14, 19)));
-        landing.OnEnter(r => r.OpenDoor(landingEast));
+        landing.OnEnter(r => r.Unlock(landingEast));
 
         fifthBattle.Spawn(Monster(484).At(30, 10), Monster(476).At(12, 10));
         fifthBattle.OnKills(1, r => r.Spawn(Monster(177).At(19, 17), Monster(177).At(30, 17)))
             .OnKills(3, r => r.Spawn(Monster(467).At(23, 13)));
         fifthBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(fifthBattleWest, fifthBattleEast)
+                .Unlock(fifthBattleWest, fifthBattleEast)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // Its way back never opens.
@@ -275,7 +275,7 @@ public class TimeSpace68 : TimeSpaceScript
             Monster(177).At(12, 24));
         secondLever.Lever(new(14, 37))
             .OnUse(r => r
-                .OpenDoor(secondLeverSouth)
+                .Unlock(secondLeverSouth)
                 .Say(Game18NConstString.NewGoal));
 
         lowerTurn.Connect(new(4, 29), lowerBend, new(41, 25), locked: false);
@@ -303,7 +303,7 @@ public class TimeSpace68 : TimeSpaceScript
         thirdLever.OnKills(2, r => r.Spawn(Monster(469).At(13, 25)));
         thirdLever.Lever(new(15, 27))
             .OnUse(r => r
-                .OpenDoor(thirdLeverSouth)
+                .Unlock(thirdLeverSouth)
                 .Say(Game18NConstString.NewGoal));
 
         lastBend.Connect(new(41, 25), lastBattle, new(4, 15), locked: false);
@@ -315,7 +315,7 @@ public class TimeSpace68 : TimeSpaceScript
             Monster(177).At(10, 16));
         lastBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(lastBattleSouth)
+                .Unlock(lastBattleSouth)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         office.Exit(new(15, 42), locked: false);

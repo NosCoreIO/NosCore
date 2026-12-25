@@ -40,7 +40,7 @@ public class TimeSpace0 : TimeSpaceScript
                 .Spawn(Monster(333).At(12, 13))
                 .Objective(LanguageKey.TIMESPACE_GOAL_UNDER_ATTACK))
             .OnCleared(r => r
-                .OpenDoor(ambushToLever)
+                .Unlock(ambushToLever)
                 .Dialog(8007));
 
         var (leverToTimed, _) = leverRoom.Connect(new(14, 1), timedRoom, new(14, 28));
@@ -48,7 +48,7 @@ public class TimeSpace0 : TimeSpaceScript
             .OnUse(r => r.Spawn(Monster(333).At(20, 15), Monster(333).At(8, 15)).Objective());
         leverRoom.OnEnter(r => r.Dialog(8008))
             .OnCleared(r => r
-                .OpenDoor(leverToTimed)
+                .Unlock(leverToTimed)
                 .Dialog(8009));
 
         var (timedToGuard, _) = timedRoom.Connect(new(14, 1), guardRoom, new(14, 28));
@@ -61,7 +61,6 @@ public class TimeSpace0 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(timedToGuard)
                 .AddTime(TimeSpan.FromSeconds(30))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .StopRoomClock());
         timedRoom.OnKills(1, r => r.Spawn(Monster(24).At(16, 17)));
@@ -73,14 +72,14 @@ public class TimeSpace0 : TimeSpaceScript
                 .Spawn(Monster(25).At(15, 12), Monster(24).At(11, 14))
                 .Objective(LanguageKey.TIMESPACE_GOAL_PROTECT_GUARD_KILL_ALL))
             .OnCleared(r => r
-                .OpenDoor(guardToWay)
+                .Unlock(guardToWay)
                 .Say(LanguageKey.TIMESPACE_NOSVILLE_GUARD_SAFE));
 
         var exit = way.Exit(new(14, 1));
         way.OnEnter(r => r.Dialog(8011))
             .OnDialogClosed(8011, r => r.Spawn(Monster(24).At(19, 12), Monster(333).At(15, 17)).Objective())
             .OnCleared(r => r
-                .OpenDoor(exit)
+                .Unlock(exit)
                 .Dialog(8012));
     }
 }

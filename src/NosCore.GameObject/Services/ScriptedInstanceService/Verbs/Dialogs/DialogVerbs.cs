@@ -19,6 +19,9 @@ public sealed record ShowCountdownVerb(int Room, TimeSpan Length);
 // A line the client holds, to the whole run or to one room; Value fills a line that takes one number.
 public sealed record ClientMessageVerb(int? Room, Game18NConstString Message, long? Value = null);
 
+// A client line for a room, kept for the next player to come in when nobody is there.
+public sealed record AnnounceVerb(int Room, Game18NConstString Message);
+
 // A line the client has no text for, in each player's own language, to the whole run or to one room.
 public sealed record TextMessageVerb(int? Room, LanguageKey Message, object[] Arguments);
 

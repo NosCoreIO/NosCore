@@ -39,8 +39,7 @@ public class TimeSpace668 : TimeSpaceScript
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_HUNT_ALL_MONSTERS))
             .OnKills(3, r => r.Spawn(Monster(2037).At(12, 27), Monster(2038).At(13, 7)))
             .OnCleared(r => r
-                .OpenDoor(huntOut)
-                .Say(Game18NConstString.QuickMissionComplete)
+                .Unlock(huntOut)
                 .Dialog(9560));
 
         var (siegeOut, _) = siege.Connect(new(20, 1), firstPass, new(16, 38), backLocked: false);
@@ -53,8 +52,7 @@ public class TimeSpace668 : TimeSpaceScript
             .OnKills(2, r => r.Spawn(
                 Monster(2037).At(18, 23), Monster(2037).At(16, 23), Monster(2038).At(10, 15), Monster(2038).At(17, 13)))
             .OnCleared(r => r
-                .OpenDoor(siegeOut)
-                .Say(Game18NConstString.QuickMissionComplete)
+                .Unlock(siegeOut)
                 .Dialog(9562));
 
         firstPass.Connect(new(16, 3), secondPass, new(16, 38), locked: false);
@@ -76,8 +74,7 @@ public class TimeSpace668 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(
                 Monster(2038).At(6, 5), Monster(2038).At(10, 15), Monster(2039).At(26, 16), Monster(2039).At(10, 17)))
             .OnCleared(r => r
-                .OpenDoor(firstAttackOut)
-                .Say(Game18NConstString.QuickMissionComplete)
+                .Unlock(firstAttackOut)
                 .Dialog(9563));
 
         var (secondAttackOut, _) = secondAttack.Connect(new(20, 1), thirdPass, new(16, 38), backLocked: false);
@@ -89,7 +86,7 @@ public class TimeSpace668 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(
                 Monster(2037).At(18, 14), Monster(2038).At(10, 24), Monster(2039).At(6, 26), Monster(2039).At(16, 21)))
             .OnCleared(r => r
-                .OpenDoor(secondAttackOut)
+                .Unlock(secondAttackOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         thirdPass.Connect(new(16, 3), heroes, new(12, 30), locked: false, backLocked: true);
@@ -106,8 +103,7 @@ public class TimeSpace668 : TimeSpaceScript
                 .Objective()
                 .Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
-                .OpenDoor(heroesOut)
-                .Say(Game18NConstString.QuickMissionComplete)
+                .Unlock(heroesOut)
                 .Dialog(9565));
 
         var (lastFightOut, _) = lastFight.Connect(new(20, 1), antechamber, new(12, 30), backLocked: false);
@@ -118,8 +114,7 @@ public class TimeSpace668 : TimeSpaceScript
                 Monster(2036).At(12, 21), Monster(2036).At(20, 26))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(lastFightOut)
-                .Say(Game18NConstString.QuickMissionComplete)
+                .Unlock(lastFightOut)
                 .Dialog(9566));
 
         antechamber.Connect(new(1, 13), lair, new(28, 21), locked: false, backLocked: true);
@@ -148,7 +143,7 @@ public class TimeSpace668 : TimeSpaceScript
                 .Dismiss()
                 .Dialog(9568)
                 .Say(Game18NConstString.NewGoal))
-            .OnDialogClosed(9568, r => r.Succeed());
+            .OnDialogClosed(9568, r => r.Say(Game18NConstString.NewGoal).Succeed());
     }
 }
 

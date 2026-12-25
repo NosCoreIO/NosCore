@@ -64,7 +64,7 @@ public class TimeSpace520 : TimeSpaceScript
             Monster(137).At(12, 22),
             Monster(59).At(10, 17),
             Monster(59).At(6, 18));
-        room3.Lever(new(14, 15)).OnUse(r => r.OpenDoor(room3ToRoom4).Say(Game18NConstString.NewGoal));
+        room3.Lever(new(14, 15)).OnUse(r => r.Unlock(room3ToRoom4).Say(Game18NConstString.NewGoal));
 
         room4.Spawn(
             Monster(59).At(17, 19),
@@ -78,15 +78,17 @@ public class TimeSpace520 : TimeSpaceScript
             Monster(67).At(8, 13));
         var northSculpture = room4.Sculpture(new(15, 15), 1048, 1049).OnUse(r =>
         {
-            r.Unlock(room4ToRoom3)
-                .Say(Game18NConstString.ObjectHasBeenMoved)
-                .Say(Game18NConstString.ADoorHasOpened)
+            r.Say(Game18NConstString.ObjectHasBeenMoved)
+                .Unlock(room4ToRoom3)
                 .Say(Game18NConstString.NewGoal);
 
             // The way north also needs the survival room behind the east lever to have run out.
             if (r.IsOpen(room6ToRoom5))
             {
-                r.Unlock(room10ToRoom11);
+                r.Unlock(room10ToRoom11)
+                    .In(room10)
+                    .Announce(Game18NConstString.QuickMissionComplete)
+                    .Announce(Game18NConstString.NewGoal);
             }
         });
 
@@ -99,7 +101,7 @@ public class TimeSpace520 : TimeSpaceScript
             Monster(137).At(11, 9),
             Monster(59).At(9, 17),
             Monster(137).At(7, 12));
-        room5.Lever(new(16, 16)).OnUse(r => r.OpenDoor(room5ToRoom6).Say(Game18NConstString.NewGoal));
+        room5.Lever(new(16, 16)).OnUse(r => r.Unlock(room5ToRoom6).Say(Game18NConstString.NewGoal));
 
         room6.Spawn(
             Monster(23).At(17, 16),
@@ -116,12 +118,15 @@ public class TimeSpace520 : TimeSpaceScript
             .OnClockOut(r =>
             {
                 r.Dismiss(23, 59, 67, 138)
-                    .OpenDoor(room6ToRoom5)
+                    .Unlock(room6ToRoom5)
                     .Say(Game18NConstString.QuickMissionComplete)
                     .Say(Game18NConstString.NewGoal);
                 if (r.WasUsed(northSculpture))
                 {
-                    r.Unlock(room10ToRoom11);
+                    r.Unlock(room10ToRoom11)
+                        .In(room10)
+                        .Announce(Game18NConstString.QuickMissionComplete)
+                        .Announce(Game18NConstString.NewGoal);
                 }
             });
 
@@ -144,7 +149,7 @@ public class TimeSpace520 : TimeSpaceScript
             Monster(138).At(12, 17),
             Monster(83).At(10, 14).Level(41, maxHp: 4836));
         room8.OnCleared(r => r
-                .OpenDoor(room8ToRoom7)
+                .Unlock(room8ToRoom7)
                 .AddTime(TimeSpan.FromSeconds(200))
                 .Say(Game18NConstString.QuickMissionComplete));
 
@@ -160,9 +165,8 @@ public class TimeSpace520 : TimeSpaceScript
             Monster(142).At(12, 14),
             Monster(142).At(12, 9));
         room9.Sculpture(new(15, 15), 1048, 1049).OnUse(r => r
-            .Unlock(room9ToRoom7)
             .Say(Game18NConstString.ObjectHasBeenMoved)
-            .Say(Game18NConstString.ADoorHasOpened)
+            .Unlock(room9ToRoom7)
             .Say(Game18NConstString.NewGoal));
 
         room12.Spawn(
@@ -172,7 +176,7 @@ public class TimeSpace520 : TimeSpaceScript
             Monster(23).At(13, 13));
 
         room13.OnCleared(r => r
-                .OpenDoor(room13ToRoom12)
+                .Unlock(room13ToRoom12)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room14.Spawn(
@@ -186,7 +190,7 @@ public class TimeSpace520 : TimeSpaceScript
             Monster(62).At(13, 12));
         room14.ClearedAfter(1, 62);
         room14.OnCleared(r => r
-                .OpenDoor(room14ToRoom13)
+                .Unlock(room14ToRoom13)
                 .AddTime(TimeSpan.FromSeconds(300))
                 .Say(Game18NConstString.QuickMissionComplete)
                 .In(room13)
@@ -220,11 +224,13 @@ public class TimeSpace520 : TimeSpaceScript
             Monster(67).At(10, 16),
             Monster(67).At(6, 11));
         room17.Sculpture(new(15, 15), 1048, 1049).OnUse(r => r
-            .Unlock(room17ToRoom16)
             .Say(Game18NConstString.ObjectHasBeenMoved)
-            .Say(Game18NConstString.ADoorHasOpened)
+            .Unlock(room17ToRoom16)
             .Say(Game18NConstString.NewGoal)
-            .Unlock(room11ToRoom18));
+            .Unlock(room11ToRoom18)
+            .In(room11)
+            .Announce(Game18NConstString.QuickMissionComplete)
+            .Announce(Game18NConstString.NewGoal));
 
         room18.Spawn(
             Monster(61).At(21, 14),
@@ -234,7 +240,10 @@ public class TimeSpace520 : TimeSpaceScript
             Monster(61).At(6, 13),
             Monster(74).At(14, 9));
         room18.ClearedAfter(1, 74);
-        room18.OnCleared(r => r.Say(Game18NConstString.QuickMissionComplete).Succeed());
+        room18.OnCleared(r => r
+                .Say(Game18NConstString.QuickMissionComplete)
+                .Say(Game18NConstString.NewGoal)
+                .Succeed());
     }
 }
 

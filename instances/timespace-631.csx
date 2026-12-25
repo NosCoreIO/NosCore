@@ -79,7 +79,6 @@ public class TimeSpace631 : TimeSpaceScript
             .OnCleared(r => r
             .Unlock(southRoomToCrossroads)
             .Unlock(southRoomToSouthCrossing)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete));
         southRoom.OnKills(3, r => r.Spawn(Monster(153).At(7, 12), Monster(150).At(14, 15)))
             .OnKills(5, r => r.Spawn(Monster(150).At(6, 10), Monster(153).At(11, 15)));
@@ -102,11 +101,9 @@ public class TimeSpace631 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(149).At(20, 10)));
         eastLever.OnUse(r => r
             .Unlock(leverRoomToSouthCrossing)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.NewGoal));
         northLever.OnUse(r => r
             .Unlock(leverRoomToWestCrossing)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.NewGoal));
 
         westRoom.Spawn(
@@ -116,7 +113,6 @@ public class TimeSpace631 : TimeSpaceScript
             Monster(147).At(10, 11))
             .OnCleared(r => r
             .Unlock(westRoomToWestCrossing)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete));
         westRoom.OnKills(2, r => r.Spawn(Monster(150).At(22, 11)))
             .OnKills(4, r => r.Spawn(
@@ -168,7 +164,6 @@ public class TimeSpace631 : TimeSpaceScript
                 .Dismiss(153)
                 .Unlock(holdoutToWestCrossing)
                 .Unlock(holdoutToNorthCrossing)
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Say(Game18NConstString.NewGoal)
                 .StopRoomClock()));
@@ -181,7 +176,6 @@ public class TimeSpace631 : TimeSpaceScript
             .OnCleared(r => r
             .Unlock(northEastRoomToNorthCrossing)
             .Unlock(northEastRoomToCrossroads)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete));
         northEastRoom.OnKills(2, r => r.Spawn(Monster(147).At(9, 18)));
 

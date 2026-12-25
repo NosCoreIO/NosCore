@@ -88,7 +88,7 @@ public class TimeSpace60 : TimeSpaceScript
             .Say(Game18NConstString.FindKey)
             .Say(Game18NConstString.NewGoal));
         room2.OnCleared(r => r
-            .OpenDoor(room2ToRoom3)
+            .Unlock(room2ToRoom3)
             .Say(Game18NConstString.QuickMissionComplete));
 
         room3.Spawn(Npc(326).At(2, 10).Escort(), Npc(329).At(3, 10).Escort(), Npc(335).At(2, 9).Escort())
@@ -139,7 +139,7 @@ public class TimeSpace60 : TimeSpaceScript
                 r.Say(Game18NConstString.ObjectHasBeenMoved).Say(Game18NConstString.NewGoal);
                 if (Array.TrueForAll(objects, r.WasUsed))
                 {
-                    r.OpenDoor(room7ToRoom12)
+                    r.Unlock(room7ToRoom12)
                         .Say(LanguageKey.TIMESPACE_DISCIPLINE_ROOM_DONE)
                         .Say(Game18NConstString.NewGoal);
                 }
@@ -158,7 +158,7 @@ public class TimeSpace60 : TimeSpaceScript
                 .Spawn(Monster(237).Anywhere().Count(4), Monster(243).Anywhere().Count(3), Monster(245).Anywhere().Count(2))
                 .Say(Game18NConstString.EnemiesReinforcements), times: 10)
             .OnClockOut(r => r
-                .OpenDoor(room12ToRoom13)
+                .Unlock(room12ToRoom13)
                 .Say(LanguageKey.TIMESPACE_PATIENCE_ROOM_DONE)
                 .Say(Game18NConstString.NewGoal));
 
@@ -177,7 +177,7 @@ public class TimeSpace60 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(218).At(25, 25)))
             .OnKills(6, r => r.Spawn(Monster(218).At(36, 23)))
             .OnCleared(r => r
-                .OpenDoor(room13ToRoom14)
+                .Unlock(room13ToRoom14)
                 .Say(LanguageKey.TIMESPACE_WARRIOR_ROOM_DONE));
 
         room14.Spawn(Item(1042).At(5, 15))
@@ -193,7 +193,7 @@ public class TimeSpace60 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(262).At(6, 5), Monster(262).At(6, 13), Monster(262).At(9, 4), Monster(262).At(9, 10),
                 Monster(262).At(9, 14), Monster(262).At(11, 8), Monster(262).At(11, 15), Monster(262).At(12, 11)))
             .OnCleared(r => r
-                .OpenDoor(room14ToRoom15)
+                .Unlock(room14ToRoom15)
                 .Say(LanguageKey.TIMESPACE_SORROW_ROOM_DONE)
                 .StopRoomClock());
 

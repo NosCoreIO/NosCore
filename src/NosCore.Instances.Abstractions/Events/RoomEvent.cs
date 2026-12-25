@@ -45,7 +45,8 @@ namespace NosCore.Instances.Abstractions
             return (TSelf)this;
         }
 
-        // Unlocks them and tells everyone in the run that a door has opened.
+        // Unlocks them and tells everyone in the run that a door has opened. Not for a time-space, whose doors
+        // are announced by the run itself.
         public TSelf OpenDoor(params IPortal[] portals) => Unlock(portals).Say(Game18NConstString.ADoorHasOpened);
 
         public TSelf OpenDoor(IExit exit) => Unlock(exit).Say(Game18NConstString.ADoorHasOpened);
@@ -218,6 +219,13 @@ namespace NosCore.Instances.Abstractions
         public RoomEvent SayToRoom(Game18NConstString message)
         {
             Run.Message(_room.Key, message);
+            return this;
+        }
+
+        // Like SayToRoom, but waits for the next player to come in when nobody is in the room.
+        public RoomEvent Announce(Game18NConstString message)
+        {
+            Run.Announce(_room.Key, message);
             return this;
         }
 

@@ -39,7 +39,7 @@ public class DracoRaid : BossRaidScript
         var cave = Room(214, 0, 1);
         var lair = Room(220, 0, 0);
         var (way, _) = cave.Connect(new Spot(16, 1), lair, new Spot(21, 41));
-        cave.Lever(new Spot(16, 19)).OnUse(pulled => pulled.OpenDoor(way));
+        cave.Lever(new Spot(16, 19)).OnUse(pulled => pulled.Unlock(way).Say(Game18NConstString.ADoorHasOpened));
 
         lair.ClearedAfter(1, LordDraco)
             .Spawn(Monster(LordDraco).At(22, 13).Boss().Holds(Leap, NeverSeen)

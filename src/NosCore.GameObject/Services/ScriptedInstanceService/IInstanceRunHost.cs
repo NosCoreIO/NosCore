@@ -90,6 +90,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // Whether a pulled lever can be pulled again, which closes the doors it opened.
         bool LeversTurnBack => false;
 
+        // Whether a room is told of each of its doors as it opens, or once as a player next comes in when nobody was there.
+        bool AnnouncesDoors => false;
+
         // The lives shown in the mission window. Null for a host with no window.
         int? MissionLives => null;
 

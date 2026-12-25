@@ -77,6 +77,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly HashSet<(int Room, int Dialog)> _closedDialogs = [];
         private readonly Dictionary<int, int> _roomDialogs = [];
         private readonly HashSet<int> _heldClears = [];
+
+        // What was announced in a room while nobody was there; each list is touched on its room's executor alone.
+        private readonly ConcurrentDictionary<MapInstance, List<Game18NConstString>> _heldLines = new();
         private readonly HashSet<int> _clearsAwaited = [];
         private readonly Dictionary<(ObjectiveKind Kind, short VNum), int> _objectiveProgress = [];
 
@@ -679,6 +682,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 if (arriving && room is { } reached)
                 {
                     var reachedRoom = _rooms[reached];
+                    _pending.Add(() => OnRoom(reachedRoom, () => AnnounceHeldLinesAsync(reachedRoom)));
                     _pending.Add(() => OnRoom(reachedRoom, () => session.SendPacketsAsync(BossBars(reachedRoom))));
                     _pending.Add(() => _host.ArrivedAsync(this, session, reached));
                 }

@@ -41,7 +41,6 @@ public class TimeSpace26 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(battlefieldToPassage)
                 .AddTime(TimeSpan.FromSeconds(240))
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .Dialog(6126));
         battlefield.OnKills(1, r => r.Spawn(Monster(148).At(30, 36).Level(38)))
             .OnKills(3, r => r.Spawn(
@@ -126,7 +125,6 @@ public class TimeSpace26 : TimeSpaceScript
             .OnClockOut(r => r
                 .Dismiss(145, 146, 148)
                 .Unlock(way)
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .Dialog(6128));
     }
 

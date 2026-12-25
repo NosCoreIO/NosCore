@@ -147,7 +147,6 @@ namespace NosCore.Instances.Tests
                 $"summon({hall},121,121)",
                 $"summon({hall},121,121)",
                 $"unlock({hall}->{lastStand})",
-                "message(ADoorHasOpened)",
                 "message(QuickMissionComplete)"
             }, CallsSince(before + 3));
         }
@@ -244,7 +243,6 @@ namespace NosCore.Instances.Tests
             {
                 "message(TIMESPACE_SECOND_PLACE_TO_VISIT)",
                 $"unlock({secondPlace}->{crystalBall})",
-                "message(ADoorHasOpened)"
             }, CallsSince(before));
         }
 
@@ -427,9 +425,9 @@ namespace NosCore.Instances.Tests
 
             CollectionAssert.AreEqual(new[]
             {
-                $"unlock({firstLever}->{secondLever})", "message(ADoorHasOpened)", "message(NewGoal)", "addClock(80s)",
+                $"unlock({firstLever}->{secondLever})", "message(NewGoal)", "addClock(80s)",
                 $"lock({firstLever}->{secondLever})", "message(DoorIsLocked)", "message(NewGoal)",
-                $"unlock({firstLever}->{secondLever})", "message(ADoorHasOpened)", "message(NewGoal)"
+                $"unlock({firstLever}->{secondLever})", "message(NewGoal)"
             }, CallsSince(before));
         }
 
@@ -523,7 +521,7 @@ namespace NosCore.Instances.Tests
 
             CollectionAssert.AreEqual(new[]
             {
-                $"unlockExit({way})", "message(ADoorHasOpened)", $"dialog({way},6118)", "message(NewGoal)"
+                $"unlockExit({way})", $"dialog({way},6118)", "message(NewGoal)"
             }, CallsSince(before));
         }
 
@@ -540,7 +538,7 @@ namespace NosCore.Instances.Tests
 
             CollectionAssert.AreEqual(new[]
             {
-                $"unlock({leverRoom}->{thirdNest})", "message(ADoorHasOpened)", $"dialog({leverRoom},6044)"
+                $"unlock({leverRoom}->{thirdNest})", $"dialog({leverRoom},6044)"
             }, CallsSince(before));
         }
 
@@ -864,7 +862,6 @@ namespace NosCore.Instances.Tests
                 $"dismiss({treekun})",
                 $"unlock({treekun}->{Room(4642, 5, 1)})",
                 $"unlock({treekun}->{Room(4642, 5, 3)})",
-                "message(ADoorHasOpened)",
                 $"dialog({treekun},7122)",
                 "message(NewGoal)"
             }, CallsSince(before));
@@ -917,7 +914,6 @@ namespace NosCore.Instances.Tests
                 $"summon({den},484)",
                 $"unlock({den}->{Room(4631, 8, 6)})",
                 $"unlock({den}->{Room(4636, 8, 8)})",
-                "message(ADoorHasOpened)",
                 $"dialog({den},7125)"
             }, CallsSince(before));
         }
@@ -1036,7 +1032,6 @@ namespace NosCore.Instances.Tests
             {
                 $"unlock({keyRoom}->{Room(4643, 5, 4)})",
                 "message(DoorOpenedSomewhere)",
-                "message(ADoorHasOpened)",
                 "message(FindKey)",
                 $"unlock({westHall}->{Room(4642, 4, 3)})"
             }, CallsSince(before));
@@ -1074,7 +1069,6 @@ namespace NosCore.Instances.Tests
                 $"summon({lastBattle},192)",
                 $"unlockExit({lastBattle})",
                 $"unlock({lastBattle}->{Room(4659, 3, 10)})",
-                "message(ADoorHasOpened)",
                 "message(QuickMissionComplete)"
             }, CallsSince(before));
         }
@@ -1100,11 +1094,10 @@ namespace NosCore.Instances.Tests
             CollectionAssert.AreEqual(new[]
             {
                 $"unlock({holdout}->{northHall})",
-                "message(ADoorHasOpened)",
                 "message(QuickMissionComplete)",
                 $"dismiss({holdout})",
                 "message(NewGoal)"
-            }, calls.Where(c => !c.StartsWith("stopRoomClock", StringComparison.Ordinal)).TakeLast(5).ToList());
+            }, calls.Where(c => !c.StartsWith("stopRoomClock", StringComparison.Ordinal)).TakeLast(4).ToList());
         }
 
         [TestMethod]
@@ -1123,7 +1116,6 @@ namespace NosCore.Instances.Tests
             {
                 $"unlock({battle}->{west})",
                 $"unlock({battle}->{east})",
-                "message(ADoorHasOpened)",
                 "message(QuickMissionComplete)",
                 $"dismiss({battle})"
             }, CallsSince(before));
@@ -1314,10 +1306,9 @@ namespace NosCore.Instances.Tests
             CollectionAssert.AreEqual(new[]
             {
                 $"unlock({holdout}->{bend})",
-                "message(ADoorHasOpened)",
                 "message(QuickMissionComplete)",
                 $"dismiss({holdout})"
-            }, calls.Where(c => !c.StartsWith("stopRoomClock", StringComparison.Ordinal)).TakeLast(4).ToList());
+            }, calls.Where(c => !c.StartsWith("stopRoomClock", StringComparison.Ordinal)).TakeLast(3).ToList());
         }
 
         [TestMethod]
@@ -1341,7 +1332,6 @@ namespace NosCore.Instances.Tests
                 $"objective({leverRoom},TIMESPACE_GOAL_KILL_ALL_ENEMIES)",
                 $"unlock({leverRoom}->{leverHall})",
                 $"unlock({lastHall}->{lastRoom})",
-                "message(ADoorHasOpened)",
                 "message(QuickMissionComplete)"
             }, CallsSince(before));
         }
@@ -1367,7 +1357,6 @@ namespace NosCore.Instances.Tests
                 $"objective({lastRoom},TIMESPACE_GOAL_KILL_ALL_OPPONENTS)",
                 $"unlock({lastRoom}->{crossing})",
                 $"unlockExit({lastRoom})",
-                "message(ADoorHasOpened)",
                 $"dialog({lastRoom},7157)",
                 $"dialog({lastRoom},7158)",
                 "succeed"
@@ -1457,7 +1446,6 @@ namespace NosCore.Instances.Tests
                 $"objective({lastRoom},TIMESPACE_GOAL_KILL_ALL_OPPONENTS)",
                 $"unlock({lastRoom}->{thirdFight})",
                 $"unlockExit({lastRoom})",
-                "message(ADoorHasOpened)",
                 $"dialog({lastRoom},7164)"
             }, CallsSince(before));
         }
@@ -1483,7 +1471,6 @@ namespace NosCore.Instances.Tests
                 $"objective({battle},TIMESPACE_GOAL_KILL_ALL_OPPONENTS)",
                 $"unlock({battle}->{crossing})",
                 $"unlock({battle}->{secondFight})",
-                "message(ADoorHasOpened)",
                 $"dialog({battle},7168)"
             }, CallsSince(before));
         }
@@ -1547,7 +1534,6 @@ namespace NosCore.Instances.Tests
             {
                 $"unlock({cells}->{entrance})",
                 $"unlock({cells}->{corridor})",
-                "message(ADoorHasOpened)",
                 "addClock(120s)",
                 $"dialog({cells},6297)"
             }, CallsSince(before));
@@ -1568,7 +1554,6 @@ namespace NosCore.Instances.Tests
             CollectionAssert.AreEqual(new[] { "addClock(100s)", "addClock(100s)", "addClock(90s)", "addClock(90s)",
                 "addClock(80s)", "addClock(80s)", "addClock(70s)" },
                 _run.Calls.Where(c => c.StartsWith("addClock(", StringComparison.Ordinal)).ToList());
-            Assert.AreEqual(7, _run.Calls.Count(c => c == "message(ADoorHasOpened)"));
             CollectionAssert.Contains(_run.Calls, $"exit({Room(4807, 9, 6)},open)");
         }
 
@@ -1587,7 +1572,6 @@ namespace NosCore.Instances.Tests
             {
                 $"unlock({guards}->{ahead})",
                 $"unlock({guards}->{behind})",
-                "message(ADoorHasOpened)",
                 "addClock(180s)",
                 $"dialog({guards},6239)"
             }, CallsSince(before));
@@ -1625,7 +1609,6 @@ namespace NosCore.Instances.Tests
             {
                 $"unlock({rescue}->{behind})",
                 $"unlock({rescue}->{ahead})",
-                "message(ADoorHasOpened)",
                 "addClock(300s)",
                 $"dialog({rescue},6255)"
             }, CallsSince(before));
@@ -1775,7 +1758,6 @@ namespace NosCore.Instances.Tests
                 $"dismiss({travellerRoom})",
                 $"unlock({travellerRoom}->{westHall})",
                 $"unlock({travellerRoom}->{exitRoom})",
-                "message(ADoorHasOpened)",
                 $"dialog({travellerRoom},9480)"
             }, CallsSince(before));
         }
@@ -1898,7 +1880,6 @@ namespace NosCore.Instances.Tests
                 "message(DoorOpenedSomewhere)",
                 $"unlock({keyRoom}->{north})",
                 $"unlock({keyRoom}->{south})",
-                "message(ADoorHasOpened)",
                 "addClock(120s)"
             }, CallsSince(before));
         }
@@ -2059,7 +2040,6 @@ namespace NosCore.Instances.Tests
             {
                 $"unlock({battle}->{hall})",
                 $"unlock({battle}->{west})",
-                "message(ADoorHasOpened)",
                 "addClock(120s)",
                 "message(QuickMissionComplete)"
             }, calls.Where(c => !c.StartsWith("summon(", StringComparison.Ordinal)).ToList());
@@ -2348,7 +2328,6 @@ namespace NosCore.Instances.Tests
                 "message(DoorOpenedSomewhere)",
                 $"unlock({keys}->{Room(4802, 1, 7)})",
                 $"unlock({keys}->{Room(4803, 2, 8)})",
-                "message(ADoorHasOpened)",
                 "message(FindKey)",
                 "message(NewGoal)"
             }, CallsSince(before));
@@ -2436,7 +2415,6 @@ namespace NosCore.Instances.Tests
                 "message(DoorOpenedSomewhere)",
                 $"unlock({keys}->{west})",
                 $"unlock({keys}->{south})",
-                "message(ADoorHasOpened)",
                 "message(FindKey)",
                 "message(NewGoal)"
             }, CallsSince(before));
@@ -2560,7 +2538,6 @@ namespace NosCore.Instances.Tests
                 $"summon({cellBlock},122)",
                 $"unlock({cellBlock}->{Room(4805, 2, 3)})",
                 $"unlock({cellBlock}->{Room(4811, 3, 4)})",
-                "message(ADoorHasOpened)",
                 "addClock(100s)",
                 $"dialog({cellBlock},6283)"
             }, CallsSince(before));
@@ -2778,6 +2755,51 @@ namespace NosCore.Instances.Tests
             CollectionAssert.Contains(_run.Calls, $"dismiss({sealChamber})");
             CollectionAssert.Contains(_run.Calls, $"dialog({sealChamber},9615)");
             Assert.AreEqual("succeed", CallsSince(before)[^1]);
+        }
+
+        [TestMethod]
+        public async Task TheIceSealCampsAnnounceTheirGoalOnceTheirTalkIsClosed()
+        {
+            await LoadAsync("timespace-670");
+            foreach (var (room, talk) in new[] { (Room(4680, 4, 6), 9612), (Room(4682, 4, 8), 9613), (Room(4683, 2, 8), 9614) })
+            {
+                var before = _run.Calls.Count;
+                _script.OnRoomEntered(_run, room);
+                CollectionAssert.AreEqual(new[] { $"dialog({room},{talk})" }, CallsSince(before));
+
+                _script.OnDialogClosed(_run, room, talk);
+                Assert.AreEqual("message(NewGoal)", _run.Calls[^1]);
+            }
+        }
+
+        [TestMethod]
+        public async Task TimeSpace521IsWonOnlyOnceItsLastTalkIsClosed()
+        {
+            await LoadAsync("timespace-521");
+            var lastFight = _script.Definition.Rooms[^1].Key;
+            var before = _run.Calls.Count;
+
+            _script.OnRoomCleared(_run, lastFight);
+            var onClear = CallsSince(before);
+            _script.OnDialogClosed(_run, lastFight, 6331);
+
+            CollectionAssert.AreEqual(
+                new[] { "message(QuickMissionComplete)", "message(NewGoal)", $"dialog({lastFight},6331)" }, onClear);
+            Assert.AreEqual("succeed", _run.Calls[^1]);
+        }
+
+        [TestMethod]
+        public async Task TimeSpace520AnnouncesTheNextGoalInTheRoomWhoseWayOpened()
+        {
+            await LoadAsync("timespace-520");
+            var crossroads = Room(4102, 3, 7);
+            var before = _run.Calls.Count;
+
+            _script.OnButtonUsed(_run, _run.Buttons[^1].Room, _run.Buttons[^1].Button);
+
+            CollectionAssert.AreEqual(
+                new[] { $"announce({crossroads},QuickMissionComplete)", $"announce({crossroads},NewGoal)" },
+                CallsSince(before).TakeLast(2).ToList());
         }
 
         [TestMethod]

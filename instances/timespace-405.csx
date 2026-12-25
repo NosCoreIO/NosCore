@@ -43,7 +43,7 @@ public class TimeSpace405 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(182).At(13, 12)), from: TimeSpan.FromSeconds(60))
             .Every(thirtySeconds, r => r.Spawn(Monster(184).At(17, 13), Monster(182).At(31, 30)), from: TimeSpan.FromSeconds(120))
             .OnClockOut(r => r
-                .OpenDoor(stumpHoldoutDoors)
+                .Unlock(stumpHoldoutDoors)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
@@ -61,7 +61,7 @@ public class TimeSpace405 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(446).At(26, 28)), from: TimeSpan.FromSeconds(60), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(446).At(7, 13)), from: TimeSpan.FromSeconds(120))
             .OnClockOut(r => r
-                .OpenDoor(lizardHoldoutDoors)
+                .Unlock(lizardHoldoutDoors)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
@@ -78,7 +78,7 @@ public class TimeSpace405 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_THE_BOSS))
             .OnCleared(r => r
                 .Dismiss()
-                .OpenDoor(kupeiFightDoors)
+                .Unlock(kupeiFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // Then asks for help and follows the party to the end.
@@ -102,7 +102,7 @@ public class TimeSpace405 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(182).At(12, 31), Monster(179).At(30, 7)), from: TimeSpan.FromSeconds(60))
             .Every(thirtySeconds, r => r.Spawn(Monster(179).At(12, 19), Monster(182).At(30, 21)), from: TimeSpan.FromSeconds(120))
             .OnClockOut(r => r
-                .OpenDoor(birdHoldoutDoors)
+                .Unlock(birdHoldoutDoors)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
@@ -116,7 +116,7 @@ public class TimeSpace405 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(446).At(6, 26), Monster(447).At(27, 29)), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(447).At(8, 12)), from: TimeSpan.FromSeconds(60), times: 3)
             .OnClockOut(r => r
-                .OpenDoor(yakHoldoutDoors)
+                .Unlock(yakHoldoutDoors)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
@@ -137,7 +137,7 @@ public class TimeSpace405 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(179).At(23, 28)), from: TimeSpan.FromSeconds(60), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(446).At(7, 16), Monster(447).At(30, 28)), from: TimeSpan.FromSeconds(120))
             .OnClockOut(r => r
-                .OpenDoor(lastHoldoutDoors)
+                .Unlock(lastHoldoutDoors)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
@@ -154,7 +154,7 @@ public class TimeSpace405 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_THE_BOSS))
             .OnCleared(r => r
                 .Dismiss()
-                .OpenDoor(angelRoomDoors)
+                .Unlock(angelRoomDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         exitRoom.Portal(new(22, 37), angelRoom, new(22, 4), locked: false);

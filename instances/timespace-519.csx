@@ -91,7 +91,7 @@ public class TimeSpace519 : TimeSpaceScript
             Monster(139).At(9, 14));
         room7.ClearedAfter(1, 139);
         room7.OnCleared(r => r
-                .OpenDoor(room7ToRoom6)
+                .Unlock(room7ToRoom6)
                 .AddTime(TimeSpan.FromSeconds(120))
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Unlock(room3ToRoom13));
@@ -109,7 +109,7 @@ public class TimeSpace519 : TimeSpaceScript
             Monster(138).At(9, 17));
         room8.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(100)))
             .OnCleared(r => r
-                .OpenDoor(room8ToRoom9, room8ToRoom6)
+                .Unlock(room8ToRoom9, room8ToRoom6)
                 .AddTime(TimeSpan.FromSeconds(60))
                 .Say(Game18NConstString.QuickMissionComplete)
                 .StopRoomClock());
@@ -133,10 +133,13 @@ public class TimeSpace519 : TimeSpaceScript
             Monster(144).At(9, 12));
         var lastRoomLever = room10.Lever(new(4, 23)).OnUse(r =>
         {
-            r.OpenDoor(room10ToRoom9).Say(Game18NConstString.NewGoal);
+            r.Unlock(room10ToRoom9).Say(Game18NConstString.NewGoal);
             if (r.WasCleared(room11) && r.WasCleared(room13))
             {
                 r.Unlock(room12ToRoom14);
+                r.In(room12)
+                    .Announce(Game18NConstString.QuickMissionComplete)
+                    .Announce(Game18NConstString.NewGoal);
             }
         });
 
@@ -150,7 +153,7 @@ public class TimeSpace519 : TimeSpaceScript
             Monster(144).At(20, 14));
         room11.ClearedAfter(1, 144);
         room11.OnCleared(r => r
-                .OpenDoor(room11ToRoom9)
+                .Unlock(room11ToRoom9)
                 .AddTime(TimeSpan.FromSeconds(60))
                 .Say(Game18NConstString.QuickMissionComplete));
 
@@ -165,7 +168,7 @@ public class TimeSpace519 : TimeSpaceScript
             Monster(60).At(9, 13),
             Monster(60).At(9, 11));
         room13.OnCleared(r => r
-                .OpenDoor(room13ToRoom3)
+                .Unlock(room13ToRoom3)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // The last room opens once both side rooms are cleared and the lever is pulled, in any order.
@@ -186,10 +189,9 @@ public class TimeSpace519 : TimeSpaceScript
             Monster(73).At(16, 10));
         room14.ClearedAfter(1, 73);
         room14.OnCleared(r => r
-                .OpenDoor(room14ToRoom12)
+                .Unlock(room14ToRoom12)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Say(Game18NConstString.NewGoal)
-                .Say(Game18NConstString.QuestComplete)
                 .Succeed());
     }
 }

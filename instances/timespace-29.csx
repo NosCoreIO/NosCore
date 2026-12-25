@@ -90,7 +90,6 @@ public class TimeSpace29 : TimeSpaceScript
                 .Dismiss(116, 119, 145, 151)
                 .Unlock(room3ToRoom4)
                 .AddTime(TimeSpan.FromSeconds(180))
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .Dialog(6132));
 
         room4.Spawn(
@@ -124,7 +123,6 @@ public class TimeSpace29 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(room4ToRoom5)
                 .AddTime(TimeSpan.FromSeconds(240))
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .Dialog(6134));
         room4.OnKills(3, r => r.Spawn(Monster(116).At(36, 52), Monster(116).At(37, 16), Monster(116).At(37, 22)))
             .OnKills(6, r => r.Spawn(Monster(122).At(43, 31), Monster(122).At(43, 45), Monster(119).At(47, 43)))

@@ -56,7 +56,7 @@ public class TimeSpace45 : TimeSpaceScript
                     .Spawn(monsters)
                     .Say(Game18NConstString.NewGoal))
                 .OnCleared(r => r
-                    .OpenDoor(on, back)
+                    .Unlock(on, back)
                     .Dialog(talk)
                     .Say(Game18NConstString.NewGoal));
             if (larger)

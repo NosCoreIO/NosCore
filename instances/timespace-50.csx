@@ -38,7 +38,7 @@ public class TimeSpace50 : TimeSpaceScript
             .Every(TimeSpan.FromSeconds(30), r => Reinforce(r, 218, 1), from: TimeSpan.FromSeconds(480), times: 3)
             .Every(TimeSpan.FromSeconds(30), r => Reinforce(r, 202, 3), from: TimeSpan.FromSeconds(540), times: 3)
             .OnClockOut(r => r
-                .OpenDoor(firstHuntBack, firstHuntOut)
+                .Unlock(firstHuntBack, firstHuntOut)
                 .Say(LanguageKey.TIMESPACE_MONSTER_HUNTING_GROUND)
                 .Dismiss()
                 .Say(LanguageKey.TIMESPACE_MONSTERS_DISAPPEAR)
@@ -52,8 +52,8 @@ public class TimeSpace50 : TimeSpaceScript
             .Every(TimeSpan.FromSeconds(30), r => Reinforce(r, 217, 4), times: 15)
             .Every(TimeSpan.FromSeconds(30), r => Reinforce(r, 214, 2), from: TimeSpan.FromSeconds(360), times: 7)
             .OnClockOut(r => r
-                .OpenDoor(exit)
-                .OpenDoor(spiderHuntBack)
+                .Unlock(exit)
+                .Unlock(spiderHuntBack)
                 .Dismiss()
                 .Say(LanguageKey.TIMESPACE_SPIDER_KING_VANISHED));
     }

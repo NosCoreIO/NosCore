@@ -42,7 +42,6 @@ public class TimeSpace25 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(room2ToRoom3)
                 .AddTime(TimeSpan.FromSeconds(60))
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(Game18NConstString.QuickMissionComplete));
 
         room3.Spawn(Monster(118).At(15, 18), Monster(118).At(15, 13));
@@ -53,7 +52,6 @@ public class TimeSpace25 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(room3ToRoom4)
                 .AddTime(TimeSpan.FromSeconds(80))
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(Game18NConstString.QuickMissionComplete));
 
         room4.Spawn(Monster(118).At(12, 16), Monster(118).At(11, 18));
@@ -67,7 +65,6 @@ public class TimeSpace25 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(room4ToRoom5)
                 .AddTime(TimeSpan.FromSeconds(80))
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(Game18NConstString.QuickMissionComplete));
 
         room5.Spawn(
@@ -81,7 +78,6 @@ public class TimeSpace25 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(room5ToRoom6)
                 .AddTime(TimeSpan.FromSeconds(200))
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(Game18NConstString.QuickMissionComplete));
 
         room6.OnEnter(r => r.Dialog(6123))
@@ -96,7 +92,6 @@ public class TimeSpace25 : TimeSpaceScript
             .OnClockOut(r => r
                 .Dismiss(115, 118, 316)
                 .Unlock(room6Exit)
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(Game18NConstString.QuickMissionComplete));
     }
 }

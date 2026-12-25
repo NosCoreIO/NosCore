@@ -43,7 +43,7 @@ public class TimeSpace406 : TimeSpaceScript
 
         eastLever.Spawn(Monster(183).At(32, 18), Monster(183).At(28, 24), Monster(183).At(16, 15), Monster(183).At(15, 23));
         eastLever.Lever(new(32, 23))
-            .OnUse(r => r.OpenDoor(southHubWest));
+            .OnUse(r => r.Unlock(southHubWest));
 
         westHall.Spawn(
             Monster(181).At(26, 27),
@@ -54,7 +54,7 @@ public class TimeSpace406 : TimeSpaceScript
             Monster(180).At(8, 17));
         westHall.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(westHallEast, southHubNorth)
+                .Unlock(westHallEast, southHubNorth)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // Justin fights the party for his revenge until he falls; his spearmen go with him.
@@ -77,7 +77,7 @@ public class TimeSpace406 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_THE_BOSS))
             .OnCleared(r => r
                 .Dismiss()
-                .OpenDoor(justinFightDoors)
+                .Unlock(justinFightDoors)
                 .Dialog(7331));
 
         // The ways north and west open once the holdouts at the far east and the far west are over.
@@ -109,7 +109,7 @@ public class TimeSpace406 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(177).At(13, 22), Monster(181).At(15, 32), Monster(181).At(29, 26)), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(180).At(16, 13), Monster(180).At(29, 14)), from: TimeSpan.FromSeconds(60))
             .OnClockOut(r => r
-                .OpenDoor(eastHoldoutDoors)
+                .Unlock(eastHoldoutDoors)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
@@ -128,7 +128,7 @@ public class TimeSpace406 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(183).At(15, 16), Monster(183).At(27, 27)), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(181).At(20, 23), Monster(181).At(28, 17)), from: TimeSpan.FromSeconds(60))
             .OnClockOut(r => r
-                .OpenDoor(farEastHoldoutWest, centreHubWest)
+                .Unlock(farEastHoldoutWest, centreHubWest)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
@@ -147,7 +147,7 @@ public class TimeSpace406 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(478).At(12, 24), Monster(478).At(27, 16)), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(193).At(15, 17)), from: TimeSpan.FromSeconds(60))
             .OnClockOut(r => r
-                .OpenDoor(mothHoldoutDoors)
+                .Unlock(mothHoldoutDoors)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
@@ -169,7 +169,7 @@ public class TimeSpace406 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(180).At(15, 28), Monster(180).At(28, 18)), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(478).At(31, 27)), from: TimeSpan.FromSeconds(60))
             .OnClockOut(r => r
-                .OpenDoor(farWestHoldoutEast, centreHubNorth)
+                .Unlock(farWestHoldoutEast, centreHubNorth)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
@@ -180,11 +180,11 @@ public class TimeSpace406 : TimeSpaceScript
         northHub.Connect(new(4, 18), northLever, new(38, 21), locked: false);
 
         northLever.Lever(new(35, 8))
-            .OnUse(r => r.OpenDoor(northHubEast));
+            .OnUse(r => r.Unlock(northHubEast));
 
         // Arcke finds Echekaruel; the talk opens the way north.
         echekaruelMeeting.OnEnter(r => r
-            .OpenDoor(echekaruelMeetingWest, northHubNorth)
+            .Unlock(echekaruelMeetingWest, northHubNorth)
             .Dialog(7332));
 
         // Echekaruel leaves Angel Reedwhanel to hold the way; Whitney follows the party from here, Justin stays.
@@ -208,7 +208,7 @@ public class TimeSpace406 : TimeSpaceScript
             .OnKills(2, r => r.Spawn(Monster(181).At(21, 25), Monster(181).At(28, 9)))
             .OnCleared(r => r
                 .Dismiss()
-                .OpenDoor(angelRoomDoors)
+                .Unlock(angelRoomDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         exitRoom.Portal(new(22, 38), angelRoom, new(22, 4), locked: false);

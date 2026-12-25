@@ -65,7 +65,7 @@ public class TimeSpace521 : TimeSpaceScript
             Monster(67).At(10, 13));
         room4.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(100)))
             .OnCleared(r => r
-                .OpenDoor(room4ToRoom5)
+                .Unlock(room4ToRoom5)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .StopRoomClock());
 
@@ -86,7 +86,7 @@ public class TimeSpace521 : TimeSpaceScript
             Monster(60).At(13, 10),
             Monster(60).At(10, 17));
         room6.OnCleared(r => r
-                .OpenDoor(room6ToRoom5)
+                .Unlock(room6ToRoom5)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room7.Spawn(
@@ -104,7 +104,7 @@ public class TimeSpace521 : TimeSpaceScript
             Monster(141).At(13, 14),
             Monster(141).At(10, 11),
             Monster(141).At(11, 17));
-        room8.Lever(new(23, 15)).OnUse(r => r.OpenDoor(room8ToRoom9).Say(Game18NConstString.NewGoal));
+        room8.Lever(new(23, 15)).OnUse(r => r.Unlock(room8ToRoom9).Say(Game18NConstString.NewGoal));
 
         room9.Spawn(
             Monster(62).At(20, 19),
@@ -112,7 +112,7 @@ public class TimeSpace521 : TimeSpaceScript
             Monster(62).At(14, 17));
         room9.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(100)))
             .OnCleared(r => r
-                .OpenDoor(room9ToRoom10)
+                .Unlock(room9ToRoom10)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .StopRoomClock());
 
@@ -134,7 +134,7 @@ public class TimeSpace521 : TimeSpaceScript
             Monster(22).At(14, 12),
             Monster(138).At(6, 15));
         room11.OnCleared(r => r
-                .OpenDoor(room11ToRoom10)
+                .Unlock(room11ToRoom10)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         room13.Spawn(
@@ -145,7 +145,7 @@ public class TimeSpace521 : TimeSpaceScript
             Monster(85).At(12, 19).Level(42, maxHp: 2835),
             Monster(73).At(4, 14));
         room13.OnCleared(r => r
-                .OpenDoor(room13ToRoom14)
+                .Unlock(room13ToRoom14)
                 .AddTime(TimeSpan.FromSeconds(600))
                 .Say(Game18NConstString.QuickMissionComplete));
 
@@ -161,7 +161,9 @@ public class TimeSpace521 : TimeSpaceScript
         room14.OnCleared(r => r
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Say(Game18NConstString.NewGoal)
-                .Dialog(6331)
+                .Dialog(6331))
+            .OnDialogClosed(6331, r => r
+                .Say(Game18NConstString.NewGoal)
                 .Succeed());
     }
 }

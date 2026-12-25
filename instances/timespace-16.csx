@@ -36,7 +36,7 @@ public class TimeSpace16 : TimeSpaceScript
         var (firstToSecond, _) = firstLever.Connect(new(1, 15), secondLever, new(28, 15));
         firstLever.Switch(new(5, 15), 1051, 1052)
             .OnSwitchedOn(r => r
-                .OpenDoor(firstToSecond)
+                .Unlock(firstToSecond)
                 .Say(Game18NConstString.NewGoal))
             .OnFirstSwitchedOn(r => r.AddTime(TimeSpan.FromSeconds(80)))
             .OnSwitchedOff(r => r
@@ -55,7 +55,7 @@ public class TimeSpace16 : TimeSpaceScript
         var (secondToThird, _) = secondLever.Connect(new(14, 28), thirdLever, new(14, 1));
         secondLever.Switch(new(5, 15), 1051, 1052)
             .OnSwitchedOn(r => r
-                .OpenDoor(secondToThird)
+                .Unlock(secondToThird)
                 .Say(Game18NConstString.NewGoal))
             .OnFirstSwitchedOn(r => r.AddTime(TimeSpan.FromSeconds(80)))
             .OnSwitchedOff(r => r
@@ -75,7 +75,7 @@ public class TimeSpace16 : TimeSpaceScript
         var (thirdToSide, sideToThird) = thirdLever.Connect(new(1, 15), sideRoom, new(28, 15));
         thirdLever.Switch(new(15, 17), 1051, 1052)
             .OnSwitchedOn(r => r
-                .OpenDoor(thirdToFourth, thirdToSide)
+                .Unlock(thirdToFourth, thirdToSide)
                 .Say(Game18NConstString.NewGoal))
             .OnFirstSwitchedOn(r => r.AddTime(TimeSpan.FromSeconds(80)))
             .OnSwitchedOff(r => r
@@ -98,13 +98,12 @@ public class TimeSpace16 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(sideToThird)
                 .AddTime(TimeSpan.FromSeconds(80))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (fourthToFifth, _) = fourthLever.Connect(new(14, 28), fifthLever, new(14, 1));
         fourthLever.Switch(new(22, 15), 1051, 1052)
             .OnSwitchedOn(r => r
-                .OpenDoor(fourthToFifth)
+                .Unlock(fourthToFifth)
                 .Say(Game18NConstString.NewGoal))
             .OnFirstSwitchedOn(r => r.AddTime(TimeSpan.FromSeconds(100)))
             .OnSwitchedOff(r => r
@@ -124,7 +123,7 @@ public class TimeSpace16 : TimeSpaceScript
         var (fifthToDeadEnd, deadEndToFifth) = fifthLever.Connect(new(14, 28), deadEnd, new(14, 1));
         fifthLever.Switch(new(15, 15), 1051, 1052)
             .OnSwitchedOn(r => r
-                .OpenDoor(fifthToDeadEnd, fifthToSeal)
+                .Unlock(fifthToDeadEnd, fifthToSeal)
                 .Say(LanguageKey.TIMESPACE_USE_LEVER_TO_ESCAPE)
                 .Say(Game18NConstString.NewGoal))
             .OnFirstSwitchedOn(r => r.AddTime(TimeSpan.FromSeconds(80)))
@@ -152,7 +151,6 @@ public class TimeSpace16 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(deadEndToFifth)
                 .AddTime(TimeSpan.FromSeconds(100))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_NO_EXIT_IN_THIS_ROOM));
 
         var exit = sealRoom.Exit(new(28, 15));
@@ -197,7 +195,7 @@ public class TimeSpace16 : TimeSpaceScript
         sealRoom.OnEnter(r => r.Dialog(6081).Say(LanguageKey.TIMESPACE_SEAL_ROOM))
             .OnClockOut(r => r
                 .Dismiss(18, 57, 58, 131, 136, 271)
-                .OpenDoor(exit)
+                .Unlock(exit)
                 .Say(Game18NConstString.NewGoal)
                 .Say(LanguageKey.TIMESPACE_DARK_GARGS_GONE_EXIT_OPENS));
     }

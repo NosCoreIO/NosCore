@@ -57,7 +57,6 @@ public class TimeSpace38 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(firstHallOut)
                 .AddTime(TimeSpan.FromSeconds(80))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
         firstHall.OnKills(1, r => r.Spawn(Monster(150).At(11, 13)))
             .OnKills(2, r => r.Spawn(Monster(152).At(14, 11)))
@@ -75,7 +74,6 @@ public class TimeSpace38 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(secondHallOut)
                 .AddTime(TimeSpan.FromSeconds(80))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
         secondHall.OnKills(2, r => r.Spawn(Monster(147).At(7, 17), Monster(147).At(8, 12)))
             .OnKills(4, r => r.Spawn(Monster(150).At(6, 15)))
@@ -92,7 +90,6 @@ public class TimeSpace38 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(thirdHallOut)
                 .AddTime(TimeSpan.FromSeconds(80))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
         thirdHall.OnKills(1, r => r.Spawn(Monster(150).At(11, 13)))
             .OnKills(2, r => r.Spawn(Monster(152).At(14, 11)))
@@ -110,7 +107,6 @@ public class TimeSpace38 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(storeroomOut)
                 .AddTime(TimeSpan.FromSeconds(80))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
         storeroom.OnKills(1, r => r.Spawn(Monster(150).At(11, 13)))
             .OnKills(2, r => r.Spawn(Monster(152).At(14, 11)))
@@ -127,7 +123,7 @@ public class TimeSpace38 : TimeSpaceScript
                     Monster(152).At(11, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(lastHallOut)
+                .Unlock(lastHallOut)
                 .Say(Game18NConstString.QuickMissionComplete));
         lastHall.OnKills(2, r => r.Spawn(Monster(147).At(7, 17), Monster(147).At(8, 12)))
             .OnKills(4, r => r.Spawn(Monster(150).At(6, 15)))

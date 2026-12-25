@@ -270,6 +270,9 @@ namespace NosCore.Instances.Abstractions
         // Lines shown only to the players standing in one room, as a room's own events are.
         void Message(int room, Game18NConstString message);
 
+        // To the players in a room, or to the next one to come in when nobody is there.
+        void Announce(int room, Game18NConstString message);
+
         void Message(int room, LanguageKey message, params object[] arguments);
 
         // The room's line in the mission panel, shown to whoever is in it until the room is cleared.

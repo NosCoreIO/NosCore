@@ -46,7 +46,7 @@ public class TimeSpace407 : TimeSpaceScript
         firstGate.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_THE_ENEMY))
             .OnKills(3, r => r.Spawn(Monster(520).At(16, 28), Monster(477).At(24, 11), Monster(520).At(33, 27), Monster(477).At(40, 21)))
             .OnKills(5, r => r.Spawn(Monster(520).At(19, 16), Monster(477).At(21, 24), Monster(520).At(25, 17), Monster(477).At(33, 17)))
-            .OnCleared(r => r.OpenDoor(firstGateDoors).Say(Game18NConstString.QuickMissionComplete));
+            .OnCleared(r => r.Unlock(firstGateDoors).Say(Game18NConstString.QuickMissionComplete));
 
         followers.Portal(new(26, 7), secondGate, new(26, 34), locked: false);
         followers.Portal(new(26, 34), firstGate, new(26, 7), locked: false);
@@ -71,7 +71,7 @@ public class TimeSpace407 : TimeSpaceScript
                 Monster(485).At(26, 11),
                 Monster(520).At(30, 25),
                 Monster(520).At(37, 18)))
-            .OnCleared(r => r.OpenDoor(secondGateDoors).Say(Game18NConstString.QuickMissionComplete));
+            .OnCleared(r => r.Unlock(secondGateDoors).Say(Game18NConstString.QuickMissionComplete));
 
         var thirdGateDoors = new[]
         {
@@ -95,7 +95,7 @@ public class TimeSpace407 : TimeSpaceScript
                 Monster(486).At(31, 15),
                 Monster(486).At(33, 20)))
             .OnKills(6, r => r.Spawn(Monster(520).At(13, 16)))
-            .OnCleared(r => r.OpenDoor(thirdGateDoors).Say(Game18NConstString.QuickMissionComplete));
+            .OnCleared(r => r.Unlock(thirdGateDoors).Say(Game18NConstString.QuickMissionComplete));
 
         var fourthGateDoors = new[]
         {
@@ -118,7 +118,7 @@ public class TimeSpace407 : TimeSpaceScript
                 Monster(520).At(36, 13)))
             .OnKills(4, r => r.Spawn(Monster(520).At(21, 12)))
             .OnKills(5, r => r.Spawn(Monster(520).At(20, 27), Monster(486).At(26, 8), Monster(486).At(37, 8), Monster(486).At(41, 14)))
-            .OnCleared(r => r.OpenDoor(fourthGateDoors).Say(Game18NConstString.QuickMissionComplete));
+            .OnCleared(r => r.Unlock(fourthGateDoors).Say(Game18NConstString.QuickMissionComplete));
 
         // The three angels each hold a room; their followers leave once they fall.
         var jabinielRoomDoors = new[]
@@ -149,7 +149,7 @@ public class TimeSpace407 : TimeSpaceScript
             .OnKills(7, r => r.Spawn(Monster(520).At(17, 14), Monster(520).At(32, 12), Monster(485).At(35, 20)))
             .OnCleared(r => r
                 .Dismiss()
-                .OpenDoor(jabinielRoomDoors)
+                .Unlock(jabinielRoomDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var israelRoomDoors = new[]
@@ -176,7 +176,7 @@ public class TimeSpace407 : TimeSpaceScript
                 Monster(486).At(39, 21)))
             .OnCleared(r => r
                 .Dismiss()
-                .OpenDoor(israelRoomDoors)
+                .Unlock(israelRoomDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var reedwhanelRoomDoors = new[]
@@ -195,7 +195,7 @@ public class TimeSpace407 : TimeSpaceScript
         reedwhanelRoom.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ANGEL_REEDWHANEL))
             .OnCleared(r => r
                 .Dismiss()
-                .OpenDoor(reedwhanelRoomDoors)
+                .Unlock(reedwhanelRoomDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         meeting.Portal(new(43, 16), echekaruelRoom, new(6, 18), locked: false);
@@ -223,7 +223,7 @@ public class TimeSpace407 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(519).At(38, 11)))
             .OnCleared(r => r
                 .Dismiss()
-                .OpenDoor(echekaruelRoomDoors)
+                .Unlock(echekaruelRoomDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         exitRoom.Portal(new(6, 18), echekaruelRoom, new(48, 18), locked: false);

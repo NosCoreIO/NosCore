@@ -97,20 +97,20 @@ public class TimeSpace54 : TimeSpaceScript
         Ambush(room2, 6270, Monster(119).At(21, 19), Monster(119).At(19, 12), Monster(116).At(17, 14),
                 Monster(119).At(16, 7), Monster(116).At(14, 9), Monster(315).At(14, 12))
             .OnCleared(r => r
-                .OpenDoor(room2ToRoom1, room2ToRoom3)
+                .Unlock(room2ToRoom1, room2ToRoom3)
                 .Say(LanguageKey.TIMESPACE_KENEL_WITHDREW));
 
         Ambush(room4, 6271, Monster(119).At(21, 19), Monster(119).At(19, 12), Monster(116).At(17, 14),
                 Monster(119).At(16, 7), Monster(116).At(14, 9), Monster(315).At(14, 12))
             .OnCleared(r => r
-                .OpenDoor(room4ToRoom3, room4ToRoom6)
+                .Unlock(room4ToRoom3, room4ToRoom6)
                 .AddTime(TimeSpan.FromSeconds(200))
                 .Say(LanguageKey.TIMESPACE_KENEL_DISAPPEARED));
 
         Ambush(room9, 6272, Monster(119).At(21, 19), Monster(119).At(19, 12), Monster(116).At(17, 14),
                 Monster(119).At(16, 7), Monster(116).At(14, 9), Monster(315).At(14, 12))
             .OnCleared(r => r
-                .OpenDoor(room9ToRoom13, room9ToRoom8, room9ToRoom12, room9ToRoom10)
+                .Unlock(room9ToRoom13, room9ToRoom8, room9ToRoom12, room9ToRoom10)
                 .AddTime(TimeSpan.FromSeconds(200))
                 .Say(LanguageKey.TIMESPACE_KENEL_DISAPPEARED));
 
@@ -136,8 +136,8 @@ public class TimeSpace54 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(122).At(17, 17)))
             .OnKills(7, r => r.Spawn(Monster(122).At(12, 7)))
             .OnCleared(r => r
-                .OpenDoor(room17Exit)
-                .OpenDoor(room17ToRoom16)
+                .Unlock(room17Exit)
+                .Unlock(room17ToRoom16)
                 .Dialog(6275));
     }
 }

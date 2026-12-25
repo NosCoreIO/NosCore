@@ -75,7 +75,6 @@ public class TimeSpace80 : TimeSpaceScript
             .OnCleared(r => r
             .Unlock(sandRoomToEntrance)
             .Unlock(sandRoomToPassage)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete));
         sandRoom.OnKills(5, r => r.Spawn(
                 Monster(1204).At(9, 13),
@@ -98,7 +97,6 @@ public class TimeSpace80 : TimeSpaceScript
             .Spawn(Npc(2007).At(20, 20), Npc(2007).At(17, 15), Npc(2007).At(12, 17))
             .OnCleared(r => r
             .Unlock(smogRoomToSpiritHall)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Unlock(smogRoomToPassage)
             .Dialog(9472));
         smogRoom.OnKills(2, r => r.Spawn(Monster(1205).At(9, 12), Monster(1205).At(20, 6)))
@@ -114,7 +112,6 @@ public class TimeSpace80 : TimeSpaceScript
             .OnCleared(r => r
             .Unlock(spiritHallToSpiritRoom)
             .Unlock(spiritHallToSmogRoom)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Dialog(9474));
 
         spiritRoom.Spawn(
@@ -153,7 +150,6 @@ public class TimeSpace80 : TimeSpaceScript
                 Monster(1184).At(19, 23)))
             .OnCleared(r => r
             .Unlock(templeToLastCorridor)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Unlock(templeToWestHall)
             .Dialog(9478));
         temple.OnKills(4, r => r.Spawn(Monster(1184).At(25, 13), Monster(1184).At(28, 6), Monster(1184).At(24, 26)))
@@ -179,7 +175,6 @@ public class TimeSpace80 : TimeSpaceScript
             .Dismiss()
             .Unlock(travellerRoomToWestHall)
             .Unlock(travellerRoomToExitRoom)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Dialog(9480));
         travellerRoom.OnKills(2, r => r.Spawn(
                 Monster(1184).At(10, 11),
@@ -199,7 +194,6 @@ public class TimeSpace80 : TimeSpaceScript
                 Monster(1184).At(13, 7)))
             .OnCleared(r => r
             .Unlock(exitRoomToTravellerRoom)
-            .Say(Game18NConstString.ADoorHasOpened)
             .Unlock(exitRoomExit)
             .Dialog(9482));
         exitRoom.OnKills(6, r => r.Spawn(

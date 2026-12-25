@@ -86,7 +86,7 @@ public class TimeSpace11 : TimeSpaceScript
                 .After(TimeSpan.FromSeconds(270), r => r.Spawn(room3Wave)))
             .OnClockOut(r => r
                 .Dismiss(18, 105, 106, 108)
-                .OpenDoor(room3ToRoom4, room3ToRoom2)
+                .Unlock(room3ToRoom4, room3ToRoom2)
                 .Dialog(6064));
 
         room4.Spawn(Npc(320).At(8, 13), Npc(320).At(8, 10));
@@ -97,7 +97,7 @@ public class TimeSpace11 : TimeSpaceScript
                     Monster(109).At(20, 12),
                     Monster(109).At(20, 9))
                 .Objective())
-            .OnCleared(r => r.OpenDoor(room4Exit).Dialog(6066));
+            .OnCleared(r => r.Unlock(room4Exit).Dialog(6066));
     }
 }
 

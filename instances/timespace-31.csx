@@ -38,7 +38,6 @@ public class TimeSpace31 : TimeSpaceScript
         room2.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
                 .Unlock(room2ToRoom3)
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .Dialog(6139));
 
         room3.OnEnter(r => r.Dialog(6140))
@@ -47,7 +46,6 @@ public class TimeSpace31 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(room3ToRoom4)
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(Game18NConstString.QuickMissionComplete));
 
         room4.OnEnter(r => r.Dialog(6141))
@@ -56,7 +54,6 @@ public class TimeSpace31 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(room4ToRoom5)
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(Game18NConstString.QuickMissionComplete));
 
         room5.Spawn(
@@ -70,7 +67,6 @@ public class TimeSpace31 : TimeSpaceScript
         room5.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_MONSTERS_ATTACK))
             .OnCleared(r => r
                 .Unlock(room5ToRoom6)
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(Game18NConstString.QuickMissionComplete));
 
         room6.Spawn(
@@ -86,7 +82,6 @@ public class TimeSpace31 : TimeSpaceScript
         room6.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
                 .Unlock(room6ToRoom7)
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .Dialog(6142));
 
         room7.Spawn(Npc(307).At(14, 15), Npc(315).At(7, 11));
@@ -103,7 +98,6 @@ public class TimeSpace31 : TimeSpaceScript
                     Monster(137).At(8, 15)))
             .OnCleared(r => r
                 .Unlock(room7Exit)
-                .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .Dialog(6144));
         room7.OnKills(3, r => r.Spawn(Monster(144).At(19, 8)))
             .OnKills(4, r => r.Spawn(Monster(144).At(21, 12)))

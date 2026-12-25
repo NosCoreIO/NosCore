@@ -32,7 +32,7 @@ public class TimeSpace628 : TimeSpaceScript
         firstFight.OnKills(2, r => r.Spawn(Monster(151).At(10, 13), Monster(145).At(15, 17)));
         firstFight.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(firstFightBack, firstFightOut)
+                .Unlock(firstFightBack, firstFightOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (crossingEast, _) = crossing.Connect(new(23, 12), corridor, new(1, 12), backLocked: false);
@@ -46,7 +46,7 @@ public class TimeSpace628 : TimeSpaceScript
         secondFight.OnKills(1, r => r.Spawn(Monster(149).At(16, 11)));
         secondFight.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(secondFightOut, secondFightBack)
+                .Unlock(secondFightOut, secondFightBack)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         leverRoom.ClearedAfter(1, 153);
@@ -60,7 +60,7 @@ public class TimeSpace628 : TimeSpaceScript
                 Monster(146).At(14, 8)));
         leverRoom.OnCleared(r => r
             .Dismiss()
-            .OpenDoor(leverRoomBack, junctionWest)
+            .Unlock(leverRoomBack, junctionWest)
             .Say(Game18NConstString.QuickMissionComplete));
 
         siege.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(200)))
@@ -68,7 +68,7 @@ public class TimeSpace628 : TimeSpaceScript
                 .Say(Game18NConstString.EnemiesReinforcements)
                 .Spawn(Monster(145).Anywhere().Count(3), Monster(151).Anywhere()))
             .OnClockOut(r => r
-                .OpenDoor(siegeOut, crossingEast)
+                .Unlock(siegeOut, crossingEast)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (_, guardRoomBack) = corridor.Connect(new(12, 1), guardRoom, new(12, 23), locked: false, backLocked: true);
@@ -84,7 +84,7 @@ public class TimeSpace628 : TimeSpaceScript
             .OnKills(6, r => r.Spawn(Monster(152).At(10, 14), Monster(152).At(14, 14)))
             .OnKills(7, r => r.Spawn(Monster(152).At(18, 13)));
         guardRoom.Lever(new(10, 10))
-            .OnUse(r => r.OpenDoor(guardRoomBack, guardRoomOut));
+            .OnUse(r => r.Unlock(guardRoomBack, guardRoomOut));
 
         var (thirdFightOut, hideoutBack) = thirdFight.Connect(new(23, 12), hideout, new(1, 11));
         thirdFight.Spawn(Monster(146).At(18, 17), Monster(146).At(11, 12));
@@ -94,7 +94,7 @@ public class TimeSpace628 : TimeSpaceScript
                 Monster(149).At(17, 11)));
         thirdFight.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(thirdFightOut, thirdFightBack)
+                .Unlock(thirdFightOut, thirdFightBack)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var hideoutExit = hideout.Exit(new(23, 11));
@@ -111,7 +111,7 @@ public class TimeSpace628 : TimeSpaceScript
         hideout.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(hideoutExit)
-                .OpenDoor(hideoutBack)
+                .Unlock(hideoutBack)
                 .Say(Game18NConstString.QuickMissionComplete));
     }
 }

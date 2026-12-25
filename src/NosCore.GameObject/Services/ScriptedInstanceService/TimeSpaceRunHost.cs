@@ -84,6 +84,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public bool LeversTurnBack => true;
 
+        public bool AnnouncesDoors => true;
+
         public bool AsksToStart => true;
 
         public bool ShowsScore => true;

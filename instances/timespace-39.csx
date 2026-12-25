@@ -197,7 +197,7 @@ public class TimeSpace39 : TimeSpaceScript
             .OnEnter(r => r.Dialog(6216))
             .OnCleared(r => r
                 .Dismiss()
-                .OpenDoor(room4To5, room4To3)
+                .Unlock(room4To5, room4To3)
                 .Dialog(6217));
 
         room6.OnEnter(r => r.Dialog(6218));
@@ -215,7 +215,7 @@ public class TimeSpace39 : TimeSpaceScript
             .Spawn(Item(1042).At(13, 4), Item(1001).At(11, 4))
             .OnEnter(r => r.Say(LanguageKey.TIMESPACE_NOT_THIS_WAY));
         room13.Lever(new(11, 16)).OnUse(r => r
-            .OpenDoor(room13To12)
+            .Unlock(room13To12)
             .Say(LanguageKey.TIMESPACE_NOT_THIS_WAY));
 
         room14.Spawn(Monster(87).At(14, 16), Monster(253).At(12, 7))
@@ -236,14 +236,14 @@ public class TimeSpace39 : TimeSpaceScript
             .Spawn(Item(1042).At(5, 11))
             .OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(60)))
             .OnClockOut(r => r
-                .OpenDoor(room18To17)
+                .Unlock(room18To17)
                 .Say(LanguageKey.TIMESPACE_TRAPPED_FOREVER)
                 .Say(LanguageKey.TIMESPACE_THE_DOOR_OPENED));
 
         room20.OnEnter(r => r.Say(LanguageKey.TIMESPACE_TRY_YOUR_LUCK_THREE_SEALED_KEYS));
         room20.KeyAt(new(13, 9), 1057).OnUse(r => r
             .Say(Game18NConstString.DoorOpenedSomewhere)
-            .OpenDoor(room20To8, room20To19)
+            .Unlock(room20To8, room20To19)
             .AddTime(TimeSpan.FromSeconds(120)));
 
         room21.Spawn(Monster(253).At(15, 21), Monster(253).At(8, 15))
@@ -263,7 +263,7 @@ public class TimeSpace39 : TimeSpaceScript
             .OnKills(6, r => r.Spawn(Monster(253).At(13, 8)))
             .OnCleared(r => r
                 .StopRoomClock()
-                .OpenDoor(room24To23)
+                .Unlock(room24To23)
                 .Say(LanguageKey.TIMESPACE_GOAL_IS_IT_A_DEAD_END)
                 .AddTime(TimeSpan.FromSeconds(160))
                 .Say(LanguageKey.TIMESPACE_SUCCEEDED_EXTRA_SECONDS, 160));
@@ -287,7 +287,7 @@ public class TimeSpace39 : TimeSpaceScript
         // between that opened anything.
         room30.Spawn(Npc(329).At(13, 10))
             .OnEnter(r => r
-                .OpenDoor(room30To31, room30To29)
+                .Unlock(room30To31, room30To29)
                 .Unlock(room16To32)
                 .Dialog(6219));
 
@@ -302,7 +302,7 @@ public class TimeSpace39 : TimeSpaceScript
             .OnKills(2, r => r.Spawn(Monster(253).At(10, 8), Monster(253).At(13, 13)))
             .OnKills(4, r => r.Spawn(Monster(253).At(15, 8), Monster(253).At(18, 14)))
             .OnKills(5, r => r.Spawn(Monster(253).At(20, 9)));
-        room35.Lever(new(13, 10)).OnUse(r => r.OpenDoor(room35To36));
+        room35.Lever(new(13, 10)).OnUse(r => r.Unlock(room35To36));
 
         room36.Spawn(Monster(253).At(7, 8), Monster(253).At(6, 13))
             .Spawn(Item(1042).At(15, 18), Item(1042).At(12, 17))
@@ -311,7 +311,7 @@ public class TimeSpace39 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(253).At(8, 13)))
             .OnKills(4, r => r.Spawn(Monster(253).At(18, 14)))
             .OnKills(5, r => r.Spawn(Monster(253).At(20, 9)));
-        room36.Lever(new(13, 11)).OnUse(r => r.OpenDoor(room36To37));
+        room36.Lever(new(13, 11)).OnUse(r => r.Unlock(room36To37));
 
         // The trace only shows the way to the last room already open on the way back; this lever is the
         // last thing used before it.
@@ -321,14 +321,7 @@ public class TimeSpace39 : TimeSpaceScript
             .StartClock(TimeSpan.FromSeconds(600))
             .Unlock(room38To39));
 
-        room38.OnEnter(r =>
-        {
-            r.Say(LanguageKey.TIMESPACE_BACK_HERE_SOON);
-            if (r.IsOpen(room38To39))
-            {
-                r.Say(Game18NConstString.ADoorHasOpened);
-            }
-        });
+        room38.OnEnter(r => r.Say(LanguageKey.TIMESPACE_BACK_HERE_SOON));
 
         room39.Spawn(Monster(253).At(16, 16), Monster(253).At(10, 12))
             .Spawn(Item(1042).At(12, 5))

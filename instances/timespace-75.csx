@@ -56,7 +56,7 @@ public class TimeSpace75 : TimeSpaceScript
                     Monster(477).At(44, 28))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(firstFightDoors)
+                .Unlock(firstFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
         firstFight.OnKills(2, r => r.Spawn(Monster(477).At(48, 45), Monster(477).At(42, 54)))
             .OnKills(4, r => r.Spawn(Monster(485).At(46, 34), Monster(485).At(44, 36)));
@@ -72,7 +72,7 @@ public class TimeSpace75 : TimeSpaceScript
                 .Spawn(Monster(477).At(53, 51), Monster(477).At(51, 48))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(secondFightDoors)
+                .Unlock(secondFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
         secondFight.OnKills(2, r => r.Spawn(Monster(477).At(44, 31), Monster(477).At(51, 44), Monster(477).At(54, 51)))
             .OnKills(4, r => r.Spawn(Monster(485).At(45, 51), Monster(485).At(53, 42), Monster(485).At(51, 44)));
@@ -93,7 +93,7 @@ public class TimeSpace75 : TimeSpaceScript
                     Monster(477).At(50, 46))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(thirdFightDoors)
+                .Unlock(thirdFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var fourthFightDoors = new[]
@@ -113,7 +113,7 @@ public class TimeSpace75 : TimeSpaceScript
                     Monster(477).At(56, 46))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(fourthFightDoors)
+                .Unlock(fourthFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // The last two fights ask to defeat the opponents, and talk again instead of calling the mission complete.
@@ -131,7 +131,7 @@ public class TimeSpace75 : TimeSpaceScript
                     Monster(477).At(45, 50))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
-                .OpenDoor(fifthFightDoors)
+                .Unlock(fifthFightDoors)
                 .Dialog(7154));
         fifthFight.OnKills(2, r => r.Spawn(Monster(477).At(56, 49)))
             .OnKills(4, r => r.Spawn(Monster(485).At(48, 34), Monster(485).At(53, 43)))
@@ -152,7 +152,7 @@ public class TimeSpace75 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
                 .Unlock(lastRoomDoor)
-                .OpenDoor(exit)
+                .Unlock(exit)
                 .Dialog(7157));
         lastRoom.OnKills(3, r => r.Spawn(Monster(485).At(13, 12), Monster(485).At(18, 11)))
             .OnKills(5, r => r.Spawn(Monster(485).At(30, 12), Monster(485).At(37, 13)))

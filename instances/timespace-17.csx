@@ -39,7 +39,6 @@ public class TimeSpace17 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(trainingToCrossroads)
                 .AddTime(TimeSpan.FromSeconds(120))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6084)
                 .Unlock(crossroadsToYard));
 
@@ -61,7 +60,6 @@ public class TimeSpace17 : TimeSpaceScript
             .OnCleared(r => r
                 .Unlock(firstDuelToYard)
                 .AddTime(TimeSpan.FromSeconds(130))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6086)
                 .Unlock(yardToGauntlet));
 
@@ -81,7 +79,7 @@ public class TimeSpace17 : TimeSpaceScript
                 .Spawn(Monster(318).At(12, 16).FallsAt(30))
                 .Objective(LanguageKey.TIMESPACE_GOAL_FIGHT_TOM_AGAIN))
             .OnCleared(r => r
-                .OpenDoor(way)
+                .Unlock(way)
                 .Dialog(6088));
     }
 }

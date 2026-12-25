@@ -68,7 +68,7 @@ public class TimeSpace23 : TimeSpaceScript
             Monster(115).At(1, 12));
         firstFight.Spawn(Npc(311).At(10, 14), Npc(311).At(8, 11), Npc(311).At(9, 13), Npc(311).At(5, 10), Npc(311).At(2, 11), Npc(311).At(1, 10));
         firstFight.OnCleared(r => r
-            .OpenDoor(firstFightToSecond, firstFightToCamp)
+            .Unlock(firstFightToSecond, firstFightToCamp)
             .Dialog(6196));
 
         var (secondFightToThird, thirdFightToSecond) = secondFight.Connect(new(23, 12), thirdFight, new(1, 12));
@@ -87,7 +87,7 @@ public class TimeSpace23 : TimeSpaceScript
             Monster(118).At(9, 4));
         secondFight.Spawn(Npc(311).At(19, 13), Npc(311).At(18, 14), Npc(311).At(18, 12), Npc(311).At(13, 9), Npc(311).At(10, 4), Npc(311).At(10, 2), Npc(311).At(9, 7));
         secondFight.OnCleared(r => r
-            .OpenDoor(secondFightToThird, secondFightToFirst)
+            .Unlock(secondFightToThird, secondFightToFirst)
             .Dialog(6197));
 
         var (thirdFightToShelter, _) = thirdFight.Connect(new(12, 23), shelter, new(12, 1), backLocked: false);
@@ -103,7 +103,7 @@ public class TimeSpace23 : TimeSpaceScript
             Monster(115).At(1, 13));
         thirdFight.Spawn(Npc(311).At(9, 15), Npc(311).At(8, 11), Npc(311).At(7, 14), Npc(311).At(5, 10), Npc(311).At(2, 14), Npc(311).At(1, 10));
         thirdFight.OnCleared(r => r
-            .OpenDoor(thirdFightToSecond, thirdFightToShelter)
+            .Unlock(thirdFightToSecond, thirdFightToShelter)
             .Dialog(6198));
 
         var (_, fourthFightToShelter) = shelter.Connect(new(23, 12), fourthFight, new(1, 12), locked: false, backLocked: true);
@@ -126,7 +126,7 @@ public class TimeSpace23 : TimeSpaceScript
             Monster(121).At(2, 10));
         fourthFight.Spawn(Npc(311).At(16, 10), Npc(311).At(16, 8), Npc(311).At(14, 8), Npc(311).At(12, 7), Npc(311).At(8, 8), Npc(311).At(6, 9), Npc(311).At(5, 13), Npc(311).At(3, 10), Npc(311).At(1, 13));
         fourthFight.OnCleared(r => r
-            .OpenDoor(fourthFightToShelter, fourthFightToSiege)
+            .Unlock(fourthFightToShelter, fourthFightToSiege)
             .Dialog(6200));
 
         var (siegeToRetreat, _) = siege.Connect(new(12, 23), retreat, new(12, 1), backLocked: false);
@@ -140,7 +140,7 @@ public class TimeSpace23 : TimeSpaceScript
                 .After(TimeSpan.FromSeconds(30), r => r.Spawn(SiegeWave())))
             .OnClockOut(r => r
                 .Dismiss(115, 116, 118, 313)
-                .OpenDoor(siegeToRetreat, siegeToFourthFight)
+                .Unlock(siegeToRetreat, siegeToFourthFight)
                 .Dialog(6202));
 
         var (_, firstGuardToRetreat) = retreat.Connect(new(23, 12), firstGuard, new(1, 12), locked: false, backLocked: true);
@@ -161,7 +161,7 @@ public class TimeSpace23 : TimeSpaceScript
                     Monster(115).At(6, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(firstGuardToSecond, firstGuardToRetreat)
+                .Unlock(firstGuardToSecond, firstGuardToRetreat)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (secondGuardToThird, thirdGuardToSecond) = secondGuard.Connect(new(23, 12), thirdGuard, new(1, 12));
@@ -178,7 +178,7 @@ public class TimeSpace23 : TimeSpaceScript
                     Monster(115).At(6, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(secondGuardToFirst, secondGuardToThird)
+                .Unlock(secondGuardToFirst, secondGuardToThird)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (thirdGuardToHall, _) = thirdGuard.Connect(new(23, 12), sculptureHall, new(0, 9), backLocked: false);
@@ -195,14 +195,14 @@ public class TimeSpace23 : TimeSpaceScript
                     Monster(115).At(6, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(thirdGuardToSecond, thirdGuardToHall)
+                .Unlock(thirdGuardToSecond, thirdGuardToHall)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         sculptureHall.Connect(new(8, 0), mine14, new(8, 17), locked: false, backLocked: true);
         var (hallToLastStand, _) = sculptureHall.Connect(new(8, 17), lastStand, new(8, 0));
         sculptureHall.OnEnter(r => r.Dialog(6205))
             .OnCleared(r => r
-                .OpenDoor(hallToLastStand)
+                .Unlock(hallToLastStand)
                 .Say(Game18NConstString.QuickMissionComplete));
         sculptureHall.Sculpture(new(10, 16), 1048, 1049)
             .OnUse(r => r
@@ -258,7 +258,7 @@ public class TimeSpace23 : TimeSpaceScript
                     Monster(115).At(3, 8))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(way)
+                .Unlock(way)
                 .Dialog(6207));
         lastStand.OnKills(2, r => r.Spawn(Monster(115).At(7, 3)))
             .OnKills(3, r => r.Spawn(Monster(115).At(8, 2)))

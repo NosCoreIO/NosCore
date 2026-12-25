@@ -49,7 +49,7 @@ public class TimeSpace8 : TimeSpaceScript
             .OnKills(2, r => r.Spawn(Monster(130).At(24, 15)))
             .OnCleared(r => r
                 .Dismiss(ImpGuards)
-                .OpenDoor(firstToSecond, firstToPassage)
+                .Unlock(firstToSecond, firstToPassage)
                 .Dialog(6039));
 
         var (secondToThird, _) = secondNest.Connect(new(28, 14), thirdNest, new(1, 15));
@@ -68,7 +68,6 @@ public class TimeSpace8 : TimeSpaceScript
                 .Dismiss(ImpGuards)
                 .Unlock(secondToThird)
                 .AddTime(TimeSpan.FromSeconds(100))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6041));
 
         var (thirdToLever, leverToThird) = thirdNest.Connect(new(28, 15), leverRoom, new(1, 15));
@@ -86,12 +85,11 @@ public class TimeSpace8 : TimeSpaceScript
                 .Dismiss(ImpGuards)
                 .Unlock(thirdToLever)
                 .AddTime(TimeSpan.FromSeconds(100))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6043));
 
         leverRoom.Lever(new(15, 14)).OnUse(r => r.Unlock(thirdToGuard));
         leverRoom.OnEnter(r => r
-            .OpenDoor(leverToThird)
+            .Unlock(leverToThird)
             .Dialog(6044));
 
         var (guardToFourth, _) = guardRoom.Connect(new(28, 15), fourthNest, new(1, 15));
@@ -108,7 +106,6 @@ public class TimeSpace8 : TimeSpaceScript
                 .Unlock(guardToFourth)
                 .Escort(320)
                 .AddTime(TimeSpan.FromSeconds(100))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6045));
 
         var (fourthToHallway, _) = fourthNest.Connect(new(28, 15), hallway, new(1, 15));
@@ -125,7 +122,6 @@ public class TimeSpace8 : TimeSpaceScript
                 .Dismiss(ImpGuards)
                 .Unlock(fourthToHallway)
                 .AddTime(TimeSpan.FromSeconds(100))
-                .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6049));
 
         hallway.Connect(new(28, 14), way, new(1, 15), locked: false, backLocked: true);
@@ -136,7 +132,7 @@ public class TimeSpace8 : TimeSpaceScript
         way.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_IMPS_ATTACK))
             .OnCleared(r => r
                 .Dismiss(ImpGuards)
-                .OpenDoor(exit)
+                .Unlock(exit)
                 .Dialog(6051));
     }
 }

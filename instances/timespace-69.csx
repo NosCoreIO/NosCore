@@ -49,7 +49,7 @@ public class TimeSpace69 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(173).At(21, 17), Monster(173).At(22, 27)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(firstBattleNorth)
+                .Unlock(firstBattleNorth)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (secondBattleNorth, _) = secondBattle.Connect(new(21, 5), secondHall, new(22, 37), backLocked: false);
@@ -62,7 +62,7 @@ public class TimeSpace69 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(186).At(14, 13), Monster(186).At(21, 23)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(secondBattleNorth)
+                .Unlock(secondBattleNorth)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         secondHall.Connect(new(21, 5), thirdBattle, new(22, 37), locked: false);
@@ -86,7 +86,7 @@ public class TimeSpace69 : TimeSpaceScript
             .OnKills(6, r => r.Spawn(Monster(188).At(14, 22)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(thirdBattleNorth)
+                .Unlock(thirdBattleNorth)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (fourthBattleNorth, firstYaksSouth) = fourthBattle.Connect(new(21, 5), firstYaks, new(22, 37));
@@ -100,7 +100,7 @@ public class TimeSpace69 : TimeSpaceScript
             .OnKills(6, r => r.Spawn(Monster(192).At(24, 32), Monster(192).At(26, 25)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .OpenDoor(fourthBattleNorth)
+                .Unlock(fourthBattleNorth)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // The yaks' room talks first; the fight starts as the talk is closed and ends as the warrior yak
@@ -119,7 +119,7 @@ public class TimeSpace69 : TimeSpaceScript
                 .Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
                 .Dismiss()
-                .OpenDoor(firstYaksNorth, firstYaksSouth)
+                .Unlock(firstYaksNorth, firstYaksSouth)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // Ends as the mage yak falls, the warrior still standing walking off.
@@ -134,7 +134,7 @@ public class TimeSpace69 : TimeSpaceScript
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Dismiss()
-                .OpenDoor(secondYaksNorth, secondYaksSouth)
+                .Unlock(secondYaksNorth, secondYaksSouth)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // Treekun comes with the third wave; its fall ends the fight and sends its yaks away.
@@ -148,7 +148,7 @@ public class TimeSpace69 : TimeSpaceScript
             .OnDialogClosed(7121, r => r.Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
                 .Dismiss()
-                .OpenDoor(treekunNorth, treekunSouth)
+                .Unlock(treekunNorth, treekunSouth)
                 .Dialog(7122)
                 .Say(Game18NConstString.NewGoal));
 
