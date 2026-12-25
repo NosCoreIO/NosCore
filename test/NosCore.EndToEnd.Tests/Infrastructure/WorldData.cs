@@ -466,12 +466,16 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short MysticalGlacierStone = 4504;
 
         public static readonly short[] MartialArtistStarterItems =
-            [884, 885, 886, 887, 4503, MysticalGlacierStone, 4756, 4757, 4999, 4833, 4834, 4870, 4989, 4995, 4996, 4997, 4998];
+            [884, 885, 886, 887, 4503, MysticalGlacierStone, 4833, 4834, 4870, 4989, 4995, 4996, 4997, 4998];
+        public const short MartialArtistFist = 4756;
+        public const short MartialArtistUniform = 4757;
+        public const short MartialArtistToken = 4999;
         public const short MartialArtistStarterPotion = 9042;
         public const short MartialArtistPunch = 1525;
         public const short MartialArtistKick = 1529;
         public static readonly short[] MartialArtistSkills =
             [1525, 1526, 1527, 1528, 1529, 1530, 1531, 1532, 1533, 1534, 1535, 1536, 1537, 1538, 1539, 1565];
+        public static readonly short[] MartialArtistCourses = [22, 26, 30, 38, 42, 46, 50, 54, 58, 60];
         public const byte GlacerusLevel = 80;
         public const short GlacerusRaidId = 17;
         public const short RaidMissionId = 9100;
@@ -1194,6 +1198,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 context.Add(new Item { VNum = vnum, Name = "item" + vnum, Type = NoscorePocketType.Equipment, ItemType = ItemType.Armor });
             }
 
+            context.Add(Worn(MartialArtistFist, EquipmentType.MainWeapon, ItemType.Weapon));
+            context.Add(Worn(MartialArtistToken, EquipmentType.SecondaryWeapon, ItemType.Weapon));
+            context.Add(Worn(MartialArtistUniform, EquipmentType.Armor, ItemType.Armor));
             context.Add(new Item { VNum = MartialArtistStarterPotion, Name = "item" + MartialArtistStarterPotion, Type = NoscorePocketType.Main, ItemType = ItemType.Potion });
             foreach (var vnum in MartialArtistSkills)
             {
@@ -1201,6 +1208,15 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 {
                     SkillVNum = vnum, Name = "skill" + vnum, Class = (byte)CharacterClassType.MartialArtist, SkillType = 1,
                     CastId = (short)(vnum == MartialArtistPunch ? 0 : vnum == MartialArtistKick ? 1 : vnum - 1520), CpCost = 5,
+                    Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+                });
+            }
+
+            foreach (var vnum in MartialArtistCourses)
+            {
+                context.Add(new Skill
+                {
+                    SkillVNum = vnum, Name = "skill" + vnum, CastId = vnum, CpCost = 5,
                     Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
                 });
             }

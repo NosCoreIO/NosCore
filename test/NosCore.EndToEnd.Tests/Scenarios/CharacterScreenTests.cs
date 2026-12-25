@@ -167,7 +167,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task AMartialArtistStartsWithItsGearAndItsPunch()
+        public async Task AMartialArtistStartsInItsGearWithItsPunchAndItsCourses()
         {
             var player = await Harness.AddPlayerAsync("Alice", configure: c => c.Level = 80);
             await using var client = Harness.Client(player);
@@ -185,10 +185,17 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.AreEqual(new SkillPointService().GetSkillPoints(CharacterClassType.MartialArtist, level.JobLevel), level.SkillCp,
                 "the skills it starts with cost no skill points");
             await using var context = Harness.Database.CreateContext();
-            var carried = await context.Set<InventoryItemInstance>().AsNoTracking()
-                .Where(i => i.Character.Name == name).Select(i => i.ItemInstance.ItemVNum).ToListAsync();
-            CollectionAssert.AreEquivalent(WorldData.MartialArtistStarterItems.Append(WorldData.MartialArtistStarterPotion).ToList(), carried,
-                "the starter equipment in the bag");
+            var items = await context.Set<InventoryItemInstance>().AsNoTracking().Where(i => i.Character.Name == name)
+                .Select(i => new { i.Type, i.ItemInstance.ItemVNum, i.ItemInstance.Rare, i.ItemInstance.Upgrade }).ToListAsync();
+            CollectionAssert.AreEquivalent(WorldData.MartialArtistStarterItems.Append(WorldData.MartialArtistStarterPotion).ToList(),
+                items.Where(i => i.Type != NoscorePocketType.Wear).Select(i => i.ItemVNum).ToList(), "the starter equipment in the bag");
+            CollectionAssert.AreEquivalent(
+                new[] { WorldData.MartialArtistFist, WorldData.MartialArtistToken, WorldData.MartialArtistUniform },
+                items.Where(i => i is { Type: NoscorePocketType.Wear, Rare: 5, Upgrade: 7 }).Select(i => i.ItemVNum).ToList(),
+                "the weapons and the uniform worn at rare 5 and +7");
+            var skills = await context.Set<CharacterSkill>().AsNoTracking()
+                .Where(s => s.Character.Name == name).Select(s => s.SkillVNum).ToListAsync();
+            CollectionAssert.IsSubsetOf(WorldData.MartialArtistCourses, skills, "the best course of each kind");
         }
 
         [TestMethod]

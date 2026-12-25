@@ -737,6 +737,21 @@ BasicEquipments:
   MartialArtist:
     # The game's Martial Artist Starter Pack, in its untradable versions.
     Create56:
+    - VNum: 4756
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+    - VNum: 4999
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+    - VNum: 4757
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
     - VNum: 884
       Amount: 1
       NoscorePocketType: 0
@@ -753,15 +768,6 @@ BasicEquipments:
       Amount: 1
       NoscorePocketType: 0
     - VNum: 4504
-      Amount: 1
-      NoscorePocketType: 0
-    - VNum: 4756
-      Amount: 1
-      NoscorePocketType: 0
-    - VNum: 4757
-      Amount: 1
-      NoscorePocketType: 0
-    - VNum: 4999
       Amount: 1
       NoscorePocketType: 0
     - VNum: 4833
@@ -997,3 +1003,13 @@ BasicSkills:
     - 1538
     - 1539
     - 1565
+    - 22
+    - 26
+    - 30
+    - 38
+    - 42
+    - 46
+    - 50
+    - 54
+    - 58
+    - 60
