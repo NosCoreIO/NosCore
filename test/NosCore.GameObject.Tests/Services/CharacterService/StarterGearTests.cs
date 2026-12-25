@@ -10,6 +10,8 @@ using Moq;
 using NosCore.Core.Configuration;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Interaction;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
@@ -34,6 +36,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         private const short Fairy = 2;
         private const short Seed = 1012;
         private const short Costume = 924;
+        private const short SpecialistCard = 912;
 
         private readonly List<IItemInstanceDto> _savedItems = new();
         private readonly List<InventoryItemInstanceDto> _savedSlots = new();
@@ -108,6 +111,55 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             await CreateAsync(CharacterClassType.Swordsman);
 
             CollectionAssert.AreEqual(new[] { Costume }, _savedItems.Select(s => s.ItemVNum).ToArray());
+        }
+
+        [TestMethod]
+        public async Task AStarterSpecialistCardComesAtTheLevelThePackGives()
+        {
+            _configuration.Value.BasicEquipments[nameof(CharacterClassType.Swordsman)][StarterOrigin.Create56] =
+            [
+                new BasicEquipment { VNum = SpecialistCard, Amount = 1, Upgrade = 5, SpLevel = 21, NoscorePocketType = NoscorePocketType.Equipment }
+            ];
+
+            await CreateAsync(CharacterClassType.Swordsman);
+
+            var card = _savedItems.OfType<SpecialistInstanceDto>().Single();
+            Assert.AreEqual((byte)21, card.SpLevel);
+            Assert.AreEqual((byte)5, card.Upgrade);
+        }
+
+        [TestMethod]
+        public async Task AClassWithALaterStoryStartsAtItsPlaceWithItsReputationAndTheEarlierTimeSpacesCleared()
+        {
+            _configuration.Value.StartingStories = new Dictionary<string, StartingStory>
+            {
+                [nameof(CharacterClassType.Swordsman)] = new()
+                {
+                    Chapter = 12,
+                    Place = new StartingPlace { MapId = 20, MapX = 12, MapY = 94 },
+                    Reputation = 10000,
+                    ClearsTimeSpacesBelowLevel = true
+                }
+            };
+            World.Inject(new List<ScriptedInstanceDto>
+            {
+                new() { ScriptedInstanceId = 1, TimeSpaceId = 45, LevelMinimum = 55, Type = ScriptedInstanceType.TimeSpace },
+                new() { ScriptedInstanceId = 2, TimeSpaceId = 46, LevelMinimum = 56, Type = ScriptedInstanceType.TimeSpace },
+                new() { ScriptedInstanceId = 3, LevelMinimum = 20, Type = ScriptedInstanceType.Raid }
+            });
+            var cleared = new List<CompletedTimeSpaceDto>();
+            var completedTimeSpaces = DaoMock.Create<CompletedTimeSpaceDto, Guid>();
+            completedTimeSpaces.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<CompletedTimeSpaceDto>>()))
+                .Callback<IEnumerable<CompletedTimeSpaceDto>>(rows => cleared.AddRange(rows))
+                .ReturnsAsync(true);
+            World.Inject(completedTimeSpaces.Object);
+
+            await CreateAsync(CharacterClassType.Swordsman);
+
+            var character = (await World.CharacterDao.FirstOrDefaultAsync(c => c.Name == "Starter")).NotNull();
+            Assert.AreEqual((20, 12, 94), (character.MapId, character.MapX, character.MapY));
+            Assert.AreEqual(10000, character.Reput);
+            CollectionAssert.AreEqual(new short[] { 45 }, cleared.Select(c => c.TimeSpaceId).ToArray());
         }
 
         [TestMethod]
