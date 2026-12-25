@@ -105,7 +105,8 @@ public sealed class NoticeBehaviour(
         {
             if (!session.HasPlayerEntity) continue;
             var player = session.Character;
-            if (targets.IsHiddenFrom(entity, player) || Hostility.AreOnTheSameSide(entity, player)) continue;
+            // Nothing that happens on the map is sent to a player before they have arrived.
+            if (player.IsChangingMapInstance || targets.IsHiddenFrom(entity, player) || Hostility.AreOnTheSameSide(entity, player)) continue;
             if (Closer(player, out var d) && player.IsAlive && !IgnoredUntilAttacked(map, player, d))
             {
                 bestDistance = d;
