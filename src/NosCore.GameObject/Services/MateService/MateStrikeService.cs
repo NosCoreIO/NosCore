@@ -70,7 +70,7 @@ namespace NosCore.GameObject.Services.MateService
                     }
                     finally
                     {
-                        if (map.EcsWorld.IsAlive(attacker.Entity))
+                        if (map.EcsWorld.IsAlive(attacker.Entity) && ReferenceEquals(attacker.MapInstance, map))
                         {
                             attacker.CastingUntil = Instant.MinValue;
                         }

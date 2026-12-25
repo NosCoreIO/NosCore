@@ -124,6 +124,17 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         }
 
         [TestMethod]
+        public async Task ATeamMateWindingUpABlowCanStrikeOnTheNewMap()
+        {
+            var winding = _pet.Entity.NotNull();
+            winding.CastingUntil = Instant.MaxValue;
+
+            await ChangeMapAsync();
+
+            Assert.AreEqual(Instant.MinValue, _pet.Entity.NotNull().CastingUntil);
+        }
+
+        [TestMethod]
         public async Task ATeamMateForgetsWhatItWasFightingOnTheOldMap()
         {
             _pet.Entity.NotNull().Update(new GameObject.Ecs.ComponentChange<AggroComponent>((ref AggroComponent aggro) =>
