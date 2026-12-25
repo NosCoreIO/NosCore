@@ -2591,6 +2591,8 @@ screen is expected to change; these checks are for a regression.
 - [ ] Stand a second character next to a monster and cast an area skill at the monster: the
       monster takes damage, the bystander takes none
 - [ ] A monster's area skill still hits every character standing in it
+- [ ] On the Peak of Mt. Krem (map 22) fight a Brutal Lion Wolf beside the Broken Shinebone Statue (85,44): the statue
+      stays and can still be talked to after the wolf's area attack
 
 ### Ground-targeted skills
 
