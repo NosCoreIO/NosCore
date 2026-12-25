@@ -375,6 +375,15 @@ namespace NosCore.GameObject.Ecs.Extensions
 
         // A shadow card (27/5) draws afterimages behind its bearer; its first value is how many, and
         // a count of 0 takes them off.
+        public static GuriPacket GenerateSound(this IAliveEntity aliveEntity, uint sound) => new()
+        {
+            Type = GuriPacketType.AfterSumming,
+            Argument = (uint)aliveEntity.VisualType,
+            EntityId = aliveEntity.VisualId,
+            Value = sound,
+            SecondValue = 0,
+        };
+
         public static GuriPacket? GenerateShadow(this IAliveEntity aliveEntity, BuffInstance buff, bool shown) =>
             buff.BCards.FirstOrDefault(b => b.Effect() == BCardEffect.SpecialEffectsShadowAppears) is { } shadow
                 ? new GuriPacket

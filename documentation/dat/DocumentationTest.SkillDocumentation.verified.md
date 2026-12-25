@@ -1,4 +1,4 @@
-# Skill.dat
+﻿# Skill.dat
 
 ```text
 	COST	{CpCost}	{Price}	{secondCost}
@@ -25,7 +25,7 @@ Columns 5 to 34 continue the CELL area pattern for the few skills whose area doe
 
 | Column | Status | Name | Type | Description |
 |---:|---|---|---|---|
-| 2 | Parsed | UpgradeSkill | Int16 | On an upgrade (TYPE[2] = 2), the skill it upgrades; on a passive, its tier |
+| 2 | Parsed | UpgradeSkill | Int16 | On an upgrade (TYPE[2] = 2), the skill it upgrades; on a passive, the points of a Strength, Speed or Intelligence course and the tier of any other |
 | 3 | Parsed | UpgradeType | Int16 | On a specialist skill, the card's morph; on an upgrade, its slot; on a passive, the amount it adds |
 | 4 | NonParsed | secondAmount |  | On a passive, the second amount (tomes that raise two stats). On 20 active skills, 1 that goes with DATA[9], DATA[15] and DATA[16]; the client never reads it. |
 | 5 | Parsed | MinimumLevelIsChampionLevel | Boolean | 999 when the level requirement is a champion level |

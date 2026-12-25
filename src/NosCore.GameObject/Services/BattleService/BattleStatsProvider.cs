@@ -8,15 +8,7 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
-using NosCore.Algorithm.CloseDefenceService;
-using NosCore.Algorithm.DamageService;
-using NosCore.Algorithm.DistanceDefenceService;
-using NosCore.Algorithm.DistanceDodgeService;
-using NosCore.Algorithm.HitDodgeService;
-using NosCore.Algorithm.HitRateService;
-using NosCore.Algorithm.MagicDefenceService;
-using NosCore.Algorithm.SecondaryDamageService;
-using NosCore.Algorithm.SecondaryHitRateService;
+using NosCore.Algorithm.AttributeService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Map;
@@ -31,6 +23,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FamilyService;
+using NosCore.GameObject.Services.SkillService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -40,15 +33,7 @@ namespace NosCore.GameObject.Services.BattleService;
 public sealed class BattleStatsProvider(
     IBuffService buffService,
     ILastingEffectService lastingEffects,
-    IDamageService damageService,
-    ISecondaryDamageService secondaryDamageService,
-    IHitRateService hitRateService,
-    ISecondaryHitRateService secondaryHitRateService,
-    ICloseDefenceService closeDefenceService,
-    IDistanceDefenceService distanceDefenceService,
-    IMagicDefenceService magicDefenceService,
-    IHitDodgeService hitDodgeService,
-    IDistanceDodgeService distanceDodgeService) : IBattleStatsProvider
+    IAttributeService attributeService) : IBattleStatsProvider
 {
     public CombatStats GetStats(IAliveEntity entity)
     {
@@ -194,18 +179,8 @@ public sealed class BattleStatsProvider(
         var cls = character.Class;
         var combat = ReadCombat(character);
 
-        // The main weapon's slot carries the class table; for an archer that is the bow.
-        var baseMinHit = (int)damageService.GetMinDamage(cls, level);
-        var baseMinDistance = (int)secondaryDamageService.GetSecondaryMinDamage(cls, level);
-        var baseMaxHit = (int)damageService.GetMaxDamage(cls, level);
-        var baseMaxDistance = (int)secondaryDamageService.GetSecondaryMaxDamage(cls, level);
-        var baseHitRate = (int)hitRateService.GetHitRate(cls, level);
-        var baseDistanceRate = (int)secondaryHitRateService.GetSecondaryHitRate(cls, level);
-        var baseDefence = (int)closeDefenceService.GetCloseDefence(cls, level);
-        var baseDistanceDefence = (int)distanceDefenceService.GetDistanceDefence(cls, level);
-        var baseMagicDefence = (int)magicDefenceService.GetMagicDefence(cls, level);
-        var baseDodge = (int)hitDodgeService.GetHitDodge(cls, level);
-        var baseDistanceDodge = (int)distanceDodgeService.GetDistanceDodge(cls, level);
+        // The main weapon's slot carries the class's attack; for an archer that is the bow.
+        var trained = attributeService.GetStats(cls, attributeService.GetAttributes(cls, level) + character.TrainedAttributes());
 
         return new CombatStats(
             Level: level,
@@ -214,26 +189,26 @@ public sealed class BattleStatsProvider(
             IsTransformed: character.UseSp,
             Faction: character.Faction,
             Morale: level, // morale is Level + MoraleUp buffs; buffs added later
-            MinHit: Math.Max(baseMinHit, combat.MinHit),
-            MaxHit: Math.Max(baseMaxHit, combat.MaxHit),
-            HitRate: combat.HitRate > 0 ? combat.HitRate : baseHitRate,
+            MinHit: Math.Max(trained.Attack, combat.MinHit),
+            MaxHit: Math.Max(trained.Attack, combat.MaxHit),
+            HitRate: combat.HitRate > 0 ? combat.HitRate : trained.HitRate,
             CriticalChance: combat.CriticalChance,
             CriticalRate: combat.CriticalRate,
             MeleeUpgrade: 0,
-            MinDistance: Math.Max(baseMinDistance, combat.MinDistance),
-            MaxDistance: Math.Max(baseMaxDistance, combat.MaxDistance),
-            DistanceRate: combat.DistanceRate > 0 ? combat.DistanceRate : baseDistanceRate,
+            MinDistance: Math.Max(trained.SecondaryAttack, combat.MinDistance),
+            MaxDistance: Math.Max(trained.SecondaryAttack, combat.MaxDistance),
+            DistanceRate: combat.DistanceRate > 0 ? combat.DistanceRate : trained.SecondaryHitRate,
             DistanceCriticalChance: combat.DistanceCriticalChance,
             DistanceCriticalRate: combat.DistanceCriticalRate,
             RangedUpgrade: 0,
             Element: (byte)combat.Element,
             ElementRate: combat.ElementRate,
             ElementRateSp: 0,
-            Defence: combat.Defence > 0 ? combat.Defence : baseDefence,
-            DistanceDefence: combat.DistanceDefence > 0 ? combat.DistanceDefence : baseDistanceDefence,
-            MagicDefence: combat.MagicDefence > 0 ? combat.MagicDefence : baseMagicDefence,
-            DefenceDodge: combat.DefenceRate > 0 ? combat.DefenceRate : baseDodge,
-            DistanceDefenceDodge: combat.DistanceDefenceRate > 0 ? combat.DistanceDefenceRate : baseDistanceDodge,
+            Defence: combat.Defence > 0 ? combat.Defence : trained.CloseDefence,
+            DistanceDefence: combat.DistanceDefence > 0 ? combat.DistanceDefence : trained.DistanceDefence,
+            MagicDefence: combat.MagicDefence > 0 ? combat.MagicDefence : trained.MagicDefence,
+            DefenceDodge: combat.DefenceRate > 0 ? combat.DefenceRate : trained.CloseDodge,
+            DistanceDefenceDodge: combat.DistanceDefenceRate > 0 ? combat.DistanceDefenceRate : trained.DistanceDodge,
             DefenceUpgrade: 0,
             FireResistance: combat.FireResistance,
             WaterResistance: combat.WaterResistance,

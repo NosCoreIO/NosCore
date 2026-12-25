@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Given(TheCastIs_, SkillCastRefusal.MissingItem)
                 .WhenAsync(CastingOnTheAlly)
                 .Then(TheMissingItemMessageShouldNameTheBandage)
-                .And(ACancelShouldBeSent)
+                .And(TheCastShouldBeCancelledByItsSkill)
                 .And(TheBattleServiceShouldBeAsked_Times, 0)
                 .And(NothingShouldBeSpent)
                 .ExecuteAsync();
@@ -84,7 +84,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Given(TheCastIs_, SkillCastRefusal.NoAmmo)
                 .WhenAsync(CastingOnTheAlly)
                 .Then(TheNoAmmoMessageShouldBeSent)
-                .And(ACancelShouldBeSent)
+                .And(TheCastShouldBeCancelledByItsSkill)
                 .And(TheBattleServiceShouldBeAsked_Times, 0)
                 .ExecuteAsync();
         }
@@ -117,7 +117,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Given(TheCastIs_, SkillCastRefusal.MissingItem)
                 .WhenAsync(CastingAtACell)
                 .Then(TheMissingItemMessageShouldNameTheBandage)
-                .And(ACancelShouldBeSent)
+                .And(TheCastShouldBeCancelledByItsSkill)
                 .And(TheAreaShouldNotBeHit)
                 .And(NothingShouldBeSpent)
                 .ExecuteAsync();
@@ -130,7 +130,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Given(TheCastIs_, SkillCastRefusal.NoAmmo)
                 .WhenAsync(CastingAtACell)
                 .Then(TheNoAmmoMessageShouldBeSent)
-                .And(ACancelShouldBeSent)
+                .And(TheCastShouldBeCancelledByItsSkill)
                 .And(TheAreaShouldNotBeHit)
                 .ExecuteAsync();
         }
@@ -202,12 +202,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NoAmmo },
                 _session.LastPackets.OfType<MsgiPacket>().Single());
 
-        private void ACancelShouldBeSent() => ACancelOf_ShouldBeSent(CancelPacketType.CancelAutoAttack);
+        private void TheCastShouldBeCancelledByItsSkill() => ACancelOf_ShouldBeSent(_skill.Skill.SkillVNum);
 
-        private void TheCastShouldBeCancelled() => ACancelOf_ShouldBeSent(CancelPacketType.CancelCast);
+        private void TheCastShouldBeCancelled() => ACancelOf_ShouldBeSent(CastId);
 
-        private void ACancelOf_ShouldBeSent(CancelPacketType type) =>
-            PacketAssert.AreEqual(new CancelPacket { Type = type, TargetId = CastId },
+        private void ACancelOf_ShouldBeSent(long target) =>
+            PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelCast, TargetId = target },
                 _session.LastPackets.OfType<CancelPacket>().Single());
 
         private void TheBattleServiceShouldBeAsked_Times(int times) =>

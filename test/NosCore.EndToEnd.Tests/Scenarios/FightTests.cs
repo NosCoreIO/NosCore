@@ -323,14 +323,14 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.SendAsync(Cast(WorldData.SlowSkillCastId, WorldData.SturdyMonster));
 
             var cancel = await alice.ExpectSinceAsync<CancelPacket>(refused, description: "the refusal");
-            PacketAssert.AreEqual(AutoAttackStopped(WorldData.SlowSkillCastId), cancel);
+            PacketAssert.AreEqual(CastCancelled(WorldData.SlowSkill), cancel);
             PacketAssert.AreEqual(new SayiPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = alice.CharacterId,
                 Type = SayColorType.Yellow,
                 Message = Game18NConstString.NotEnoughMpForSpell,
-            }, alice.Since(refused).TakeWhile(p => !ReferenceEquals(p, cancel)).OfType<SayiPacket>().Single());
+            }, await alice.ExpectSinceAsync<SayiPacket>(refused, description: "the reason"));
             Assert.IsTrue(await bob.NoneSinceAsync(watched, HitBy(alice, WorldData.SturdyMonster), TimeSpan.FromSeconds(1)), "no hit");
         }
 
@@ -368,7 +368,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var message = await alice.ExpectSinceAsync<SayiPacket>(refused, p => p.Message == Game18NConstString.MissingItemForSkill, "the missing item");
             Assert.AreEqual((byte)2, message.ArgumentType);
             Assert.AreEqual<object>((long)WorldData.Bandage, message.Game18NArguments[0], "naming the bandage");
-            PacketAssert.AreEqual(AutoAttackStopped(WorldData.BandageSkillCastId), await alice.ExpectSinceAsync<CancelPacket>(refused, description: "the refusal"));
+            PacketAssert.AreEqual(CastCancelled(WorldData.BandageSkill), await alice.ExpectSinceAsync<CancelPacket>(refused, description: "the refusal"));
             Assert.IsTrue(await bob.NoneSinceAsync(watched, HitBy(alice, WorldData.SturdyMonster), TimeSpan.FromSeconds(1)), "no hit");
         }
 

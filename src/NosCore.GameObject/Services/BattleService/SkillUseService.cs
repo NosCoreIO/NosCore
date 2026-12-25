@@ -63,6 +63,8 @@ namespace NosCore.GameObject.Services.BattleService
         // Has the client put the name of the item whose vnum follows into the line.
         private const byte ItemNameArgument = 2;
 
+        private const uint NotEnoughMpSound = 1323;
+
         public async Task UseAsync(ClientSession clientSession, UseSkillPacket packet)
         {
             if (clientSession.Character.IsVehicled)
@@ -115,10 +117,10 @@ namespace NosCore.GameObject.Services.BattleService
                 return;
             }
 
-            if (!TryConsumeSkill(clientSession, packet.CastId, target, out var consumed, out var refusal, out var itemVNum))
+            if (!TryConsumeSkill(clientSession, packet.CastId, target, out var consumed, out var refusal))
             {
                 (character.PositionX, character.PositionY) = (previousX, previousY);
-                await RefuseAsync(clientSession, packet.CastId, refusal, itemVNum);
+                await RefuseAsync(clientSession, packet.CastId, refusal, learned);
                 return;
             }
 
@@ -189,18 +191,16 @@ namespace NosCore.GameObject.Services.BattleService
         // so the packet path stays permissive and SkillResolver produces a single
         // consistent "unknown skill" response.
         private bool TryConsumeSkill(ClientSession session, long castId, IAliveEntity target, out Func<Task>? commit,
-            out SkillCastRefusal refusal, out short itemVNum)
+            out SkillCastRefusal refusal)
         {
             commit = null;
             refusal = SkillCastRefusal.None;
-            itemVNum = 0;
             var character = session.Character;
             var skill = skillCastService.FindLearned(character, castId);
             if (skill?.Skill == null)
             {
                 return true;
             }
-            itemVNum = skill.Skill.ItemVNum;
             var distance = (int)distanceCalculator.GetDistance((character.PositionX, character.PositionY), (target.PositionX, target.PositionY));
             // A skill cast on oneself still names whatever the client has selected, however far that stands.
             var onSelf = skill.Skill.TargetType == SkillReach.SelfSkill
@@ -315,7 +315,7 @@ namespace NosCore.GameObject.Services.BattleService
             var refusal = skillCastService.Check(character, skill, out var mpCost);
             if (refusal != SkillCastRefusal.None)
             {
-                await RefuseAsync(clientSession, packet.CastId, refusal, skill.Skill.ItemVNum);
+                await RefuseAsync(clientSession, packet.CastId, refusal, learned);
                 return;
             }
 
@@ -326,21 +326,24 @@ namespace NosCore.GameObject.Services.BattleService
             }
         }
 
-        // A refusal the client has no line for only ends the cast.
-        private static async Task RefuseAsync(ClientSession session, long castId, SkillCastRefusal refusal, short itemVNum)
+        // A refusal with a line of its own ends the cast by the skill's vnum, a silent one by its cast id.
+        private static async Task RefuseAsync(ClientSession session, long castId, SkillCastRefusal refusal, SkillDto? skill)
         {
             var character = session.Character;
             switch (refusal)
             {
-                case SkillCastRefusal.NotEnoughMp:
+                case SkillCastRefusal.NotEnoughMp when skill != null:
+                    await CancelAsync(session, skill.SkillVNum, CancelPacketType.CancelCast);
                     await NotEnoughMpAsync(character);
-                    break;
-                case SkillCastRefusal.MissingItem:
-                    await MissingItemAsync(character, itemVNum);
-                    break;
-                case SkillCastRefusal.NoAmmo:
+                    return;
+                case SkillCastRefusal.MissingItem when skill != null:
+                    await CancelAsync(session, skill.SkillVNum, CancelPacketType.CancelCast);
+                    await MissingItemAsync(character, skill.ItemVNum);
+                    return;
+                case SkillCastRefusal.NoAmmo when skill != null:
                     await NoAmmoAsync(character);
-                    break;
+                    await CancelAsync(session, skill.SkillVNum, CancelPacketType.CancelCast);
+                    return;
             }
 
             await CancelAsync(session, castId, refusal == SkillCastRefusal.OnCooldown
@@ -348,9 +351,10 @@ namespace NosCore.GameObject.Services.BattleService
                 : CancelPacketType.CancelAutoAttack);
         }
 
-        private static Task NotEnoughMpAsync(PlayerComponentBundle character)
+        private static async Task NotEnoughMpAsync(PlayerComponentBundle character)
         {
-            return character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughMpForSpell));
+            await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughMpForSpell));
+            await character.SendPacketAsync(character.GenerateSound(NotEnoughMpSound));
         }
 
         private static Task MissingItemAsync(PlayerComponentBundle character, short itemVNum)

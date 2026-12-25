@@ -120,7 +120,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Given(TheCharacterKnowsAGroundSkillOfRange_MpCost_Cooldown_, (byte)5, (short)80, (short)50)
                 .And(TheCharacterHas_Mp, 50)
                 .WhenAsync(CastingAt_, (short)4)
-                .Then(TheAutoAttackShouldBeStopped)
+                .Then(TheCastShouldBeCancelledByItsSkill)
                 .And(TheNotEnoughMpMessageShouldBeSent)
                 .And(TheAreaShouldNotBeHit)
                 .ExecuteAsync();
@@ -166,7 +166,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             _skill = new CharacterSkill
             {
-                Skill = new SkillDto { SkillVNum = 1, CastId = 3, Range = range, MpCost = mpCost, Cooldown = cooldown, HitType = 4, SkillType = 1 },
+                Skill = new SkillDto { SkillVNum = 260, CastId = 3, Range = range, MpCost = mpCost, Cooldown = cooldown, HitType = 4, SkillType = 1 },
             };
             _session.Character.Skills = new ConcurrentDictionary<short, CharacterSkill> { [1] = _skill };
         }
@@ -200,6 +200,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void TheCastShouldBeCancelled() =>
             PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelCast, TargetId = 3 },
+                _session.LastPackets.OfType<CancelPacket>().Single());
+
+        private void TheCastShouldBeCancelledByItsSkill() =>
+            PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelCast, TargetId = 260 },
                 _session.LastPackets.OfType<CancelPacket>().Single());
 
         private void TheAutoAttackShouldBeStopped() =>

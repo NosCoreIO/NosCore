@@ -61,14 +61,7 @@ public static class MonsterBundleExtensions
     // The sound a script gave one of the monster's skills, for the start of its cast or for its blow.
     public static GuriPacket? SkillSound(this MonsterComponentBundle monster, short skillVNum, bool atBlow) =>
         monster.SkillSounds?.GetValueOrDefault(skillVNum) is { } sounds && (atBlow ? sounds.AtBlow : sounds.AtCast) is { } sound
-            ? new GuriPacket
-            {
-                Type = GuriPacketType.AfterSumming,
-                Argument = (uint)monster.VisualType,
-                EntityId = monster.VisualId,
-                Value = (uint)sound,
-                SecondValue = 0
-            }
+            ? monster.GenerateSound((uint)sound)
             : null;
 
     // Shown dying by its own hand. Nobody killed it, so nobody is rewarded for it.
