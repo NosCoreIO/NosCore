@@ -29,19 +29,6 @@ public class MotherCubyRaid : BossRaidScript
     private static readonly IMonster[] LaterWave =
         [.. JellyWave, .. Pack(103, (19, 25), (20, 29), (22, 22), (23, 33), (26, 20), (27, 33), (30, 22), (31, 27), (31, 31))];
 
-    private static readonly int[] GoldPiles =
-    [
-        1663, 1966, 1976, 1943, 1215, 1207, 1421, 1922, 1344, 1025, 1324, 1356, 1913, 1233, 1229,
-        1305, 1469, 1219, 1162, 1400, 1542, 1166, 1631, 1394, 1488, 1381, 1524, 1760, 1635, 1964
-    ];
-
-    private static readonly ItemPile[] Drops =
-    [
-        new(1011, 2, 1), new(1029, 1, 1), new(13259, 2, 1), new(2035, 1, 1), new(2039, 1, 1), new(2040, 1, 1),
-        new(2043, 1, 1), new(2044, 2, 1), new(2047, 2, 1), new(2135, 2, 1), new(2170, 1, 1),
-        .. Array.ConvertAll(GoldPiles, gold => new ItemPile(1046, 1, gold))
-    ];
-
     public MotherCubyRaid() : base(0, "raid-mother-cuby", MotherCuby)
     {
         Levels(30, 49);
@@ -55,7 +42,7 @@ public class MotherCubyRaid : BossRaidScript
         HelperReward(2320, 1);
         Reputation(900);
         HudValue(25);
-        Loot(10, Drops);
+        Loot(13259, 1000, 2000);
 
         var field = Room(2511, 0, 1);
         var square = Room(2512, 0, 0);

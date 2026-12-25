@@ -140,6 +140,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             {
                 if (vNum == Boss)
                 {
+                    run.AfterWin(TimeSpan.FromSeconds(6), CountAStep);
                     run.Succeed();
                 }
             }
@@ -147,6 +148,10 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             public override void OnButtonUsed(IInstanceRun run, int room, int button) => LeverAnswers++;
 
             public int LeverAnswers { get; private set; }
+
+            public int StepsAfterTheWin { get; private set; }
+
+            public void CountAStep(IInstanceRun run) => StepsAfterTheWin++;
 
             public override void OnTimeout(IInstanceRun run) => run.Fail();
         }
@@ -1692,6 +1697,31 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task AStepAfterTheWinIsCountedFromTheWin()
+        {
+            await new Spec("What a script asks for six seconds after the win comes six seconds after the banner, not after the fall")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(TheBossDiesAsync)
+                .AndAsync(_SecondsPassAsync, 5)
+                .Then(TheStepAfterTheWinRan_Times, 0)
+                .AndAsync(ASecondPassesAsync)
+                .And(TheStepAfterTheWinRan_Times, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALostRaidTakesNoStepAfterTheWin()
+        {
+            await new Spec("A raid lost on its lives runs nothing that was asked for after a win")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .And(TheScriptAsksForAStepAfterTheWin)
+                .WhenAsync(TheTeamRunsOutOfLivesAsync)
+                .AndAsync(_SecondsPassAsync, 7)
+                .Then(TheStepAfterTheWinRan_Times, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AWinHeldBackIsNotLostWithTheLastLives()
         {
             await new Spec("Once the boss has fallen the raid is won, even if the team runs out of lives before the banner")
@@ -2238,6 +2268,10 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             await ASecondPassesAsync();
             await ASecondPassesAsync();
         }
+
+        private void TheScriptAsksForAStepAfterTheWin() => Run.AfterWin(TimeSpan.FromSeconds(6), _raid.CountAStep);
+
+        private void TheStepAfterTheWinRan_Times(int times) => Assert.AreEqual(times, _raid.StepsAfterTheWin);
 
         private void TheLeverWasAnswered_Times(int times) => Assert.AreEqual(times, _raid.LeverAnswers);
 

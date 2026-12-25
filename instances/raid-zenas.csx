@@ -34,9 +34,7 @@ public class ZenasRaid : BossRaidScript
         Reputation(2700);
         HudValue(20);
         InAct6();
-        Loot(LootSpread,
-            new(13270, 1, 1), new(2036, 2, 1), new(2035, 1, 1), new(1029, 2, 1), new(2170, 1, 1), new(2044, 1, 1),
-            new(1092, 2, 1), new(1013, 1, 1), new(2048, 2, 1), new(2127, 1, 1), new(1046, 30, 5000));
+        Loot(13270, 5000, 5000);
 
         var hall = Room(2602, 0, 0);
         hall.Spawn(Monster(Zenas).At(160, 128).Boss())

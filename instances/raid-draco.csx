@@ -33,8 +33,8 @@ public class DracoRaid : BossRaidScript
         Special(2522, 1);
         Reputation(2250);
         HudValue(25);
-        Loot(10, new(13268, 1, 1), new(1021, 3, 1), new(1022, 2, 1), new(1009, 5, 3), new(1010, 5, 1),
-            new(1012, 5, 3), new(1013, 5, 3), new(2511, 3, 1), new(2348, 3, 1), new(1046, 8, 20000));
+        Loot([new(13268, 1, 1), new(1021, 3, 1), new(1022, 2, 1), new(1009, 5, 3), new(1010, 5, 1),
+            new(1012, 5, 3), new(1013, 5, 3), new(2511, 3, 1), new(2348, 3, 1)], new ItemPile(1046, 8, 20000));
 
         var cave = Room(214, 0, 1);
         var lair = Room(220, 0, 0);
