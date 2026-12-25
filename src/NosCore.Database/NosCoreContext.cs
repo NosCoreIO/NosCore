@@ -126,6 +126,8 @@ namespace NosCore.Database
 
         public virtual DbSet<SpecialistGaugeTier>? SpecialistGaugeTier { get; set; }
 
+        public virtual DbSet<TrainedSpecialist>? TrainedSpecialist { get; set; }
+
         public virtual DbSet<CostumeMorph>? CostumeMorph { get; set; }
         public virtual DbSet<ItemTargetMonster>? ItemTargetMonster { get; set; }
 
@@ -853,6 +855,12 @@ namespace NosCore.Database
                 .HasOne(e => e.Card)
                 .WithMany()
                 .HasForeignKey(e => e.CardId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<TrainedSpecialist>()
+                .HasOne(e => e.Item)
+                .WithMany()
+                .HasForeignKey(e => e.ItemVNum)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<CostumeMorph>()

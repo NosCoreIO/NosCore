@@ -66,6 +66,7 @@ namespace NosCore.Parser.Tests
         [DataRow(2020, 902, 904, 906)]
         [DataRow(2095, 909, 911, 913)]
         [DataRow(2134, 910, 912, 914)]
+        [DataRow(5998, 4494, 4495, 4496)]
         public async Task QuestPrizeParser_StoresEachClassesCardOfASpecialistQuestLine(int questId, int swordsman, int archer, int mage)
         {
             var world = await TestWorld.CreateAsync();

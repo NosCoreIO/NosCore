@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225085921_SpecialistSoulstones";
+    public override string LastMigrationId => "20261225143056_TrainedSpecialist";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4654,6 +4654,34 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.ToTable("Title");
             });
 
+        modelBuilder.Entity("NosCore.Database.Entities.TrainedSpecialist", b =>
+            {
+                b.Property<short>("ItemVNum")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("SlDamage")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("SlDefence")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("SlElement")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("SlHp")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("SpLevel")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("Upgrade")
+                    .HasColumnType("smallint");
+
+                b.HasKey("ItemVNum");
+
+                b.ToTable("TrainedSpecialist");
+            });
+
         modelBuilder.Entity("NosCore.Database.Entities.UpgradeCost", b =>
             {
                 b.Property<short>("UpgradeCostId")
@@ -6207,6 +6235,17 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Character");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.TrainedSpecialist", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.Item", "Item")
+                    .WithMany()
+                    .HasForeignKey("ItemVNum")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Item");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.UpgradeCostMaterial", b =>

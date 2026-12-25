@@ -162,7 +162,7 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
                 .WhenAsync(Exchanging_, NrunRunnerType.ExchangeForGrenigasRaidSeal)
                 .Then(TheCharacterShouldHave__, LeftHalf, 1)
                 .And(TheCharacterShouldHave__, Seal, 0)
-                .And(RawMaterialsMissingShouldBeSent)
+                .And(NotEnoughIngredientsShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -215,7 +215,7 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
                 .WhenAsync(Exchanging_, NrunRunnerType.GetQuestReturnBorrowedPowder)
                 .Then(TheCharacterShouldHave__, GlacierStone, 0)
                 .And(TheCharacterShouldHave__, IcyScroll, 0)
-                .And(RawMaterialsMissingShouldBeSent)
+                .And(NotEnoughIngredientsShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -265,7 +265,7 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
                 .WhenAsync(Exchanging_, NrunRunnerType.ExchangeForHalloweenCostumeScroll)
                 .Then(TheCharacterShouldHave__, YellowPumpkinSweet, 9)
                 .And(TheCharacterShouldHave__, HalloweenCostumeScroll, 0)
-                .And(RawMaterialsMissingShouldBeSent)
+                .And(NotEnoughIngredientsShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -288,7 +288,7 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
                 .WhenAsync(Exchanging_, NrunRunnerType.ExchangeForHappyNewYearGoldenBox_x10)
                 .Then(TheCharacterShouldHave__, HappyWord, 9)
                 .And(TheCharacterShouldHave__, HappyNewYearGoldenBox, 0)
-                .And(RawMaterialsMissingShouldBeSent)
+                .And(NotEnoughIngredientsShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -412,7 +412,7 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
         private void TheCharacterShouldHave__(short vnum, int amount) =>
             Assert.AreEqual(amount, _session.Character.Inventory.CountItem(vnum));
 
-        private void RawMaterialsMissingShouldBeSent() =>
-            Assert.AreEqual(Game18NConstString.RawMaterialsMissing, _session.LastPackets.OfType<MsgiPacket>().First().Message);
+        private void NotEnoughIngredientsShouldBeSent() =>
+            Assert.AreEqual(Game18NConstString.NotEnoughIngredients, _session.LastPackets.OfType<MsgiPacket>().First().Message);
     }
 }

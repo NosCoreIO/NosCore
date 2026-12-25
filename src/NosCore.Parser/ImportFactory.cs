@@ -33,7 +33,7 @@ namespace NosCore.Parser
             (LogLanguageKey.PARSE_ITEMS, [typeof(ItemParser), typeof(EquipmentSetParser), typeof(MinigameParser), typeof(BoxContentParser), typeof(MountScrollParser),
                 typeof(RefinerParser), typeof(NpcExchangeParser), typeof(UpgradeCostParser), typeof(SpeedBoostParser),
                 typeof(PartnerSpecialistNameParser), typeof(PetTrainerBeadParser), typeof(MountMapSpeedParser), typeof(HairStyleDyeParser),
-                typeof(ServicePriceParser), typeof(FishingParser)]),
+                typeof(ServicePriceParser), typeof(FishingParser), typeof(TrainedSpecialistParser)]),
             (LogLanguageKey.PARSE_SKILLS, [typeof(SkillParser)]),
             (LogLanguageKey.PARSE_CARDS, [typeof(CardParser), typeof(SpecialistGaugeParser)]),
             (LogLanguageKey.PARSE_NPCMONSTERS, [typeof(NpcMonsterParser), typeof(ChatterLineParser), typeof(ItemSummonParser),

@@ -10,8 +10,7 @@ namespace NosCore.Parser.Parsers
 {
     // Specialist cards lent for a single time-space, by the time-space they transform in. Item.dat
     // tells them from the permanent cards only by name; a packet trace shows the lent card refused
-    // outside the time-space and the transformation ended on leaving it. Nothing hands these cards out
-    // yet: no capture shows which step of the quest line lends them.
+    // outside the time-space and the transformation ended on leaving it. UnlistedQuestPrizes hands them out.
     public static class TimeSpaceSpecialists
     {
         private const short DestroyGlacerusIceSeal = 670;

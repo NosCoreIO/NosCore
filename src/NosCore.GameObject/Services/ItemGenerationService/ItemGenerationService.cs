@@ -25,7 +25,7 @@ namespace NosCore.GameObject.Services.ItemGenerationService
         IItemCatalog itemCatalog,
         ILoggerFactory loggerFactory,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-        IRarityPointService rarityPoints, IRandomProvider random) : IItemGenerationService
+        IRarityPointService rarityPoints, IRandomProvider random, List<TrainedSpecialistDto> trainedSpecialists) : IItemGenerationService
     {
         public IItemInstance Convert(IItemInstanceDto k)
         {
@@ -78,12 +78,17 @@ namespace NosCore.GameObject.Services.ItemGenerationService
                     switch (itemToCreate.ItemType)
                     {
                         case ItemType.Specialist:
+                            var trained = trainedSpecialists.Find(s => s.ItemVNum == itemToCreateVNum);
                             return new SpecialistInstance(itemToCreate)
                             {
-                                SpLevel = 1,
+                                SpLevel = trained?.SpLevel ?? 1,
                                 Amount = amount,
                                 Design = design,
-                                Upgrade = upgrade
+                                Upgrade = Math.Max(upgrade, trained?.Upgrade ?? 0),
+                                SlDamage = trained?.SlDamage ?? 0,
+                                SlDefence = trained?.SlDefence ?? 0,
+                                SlElement = trained?.SlElement ?? 0,
+                                SlHp = trained?.SlHp ?? 0
                             };
                         case ItemType.Box:
                             return new BoxInstance(itemToCreate)

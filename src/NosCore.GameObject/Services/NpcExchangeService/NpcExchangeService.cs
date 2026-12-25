@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Services.NpcExchangeService
 
             if (!cost.All(Holds))
             {
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RawMaterialsMissing));
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughIngredients));
                 return;
             }
 

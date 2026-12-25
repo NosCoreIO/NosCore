@@ -5746,7 +5746,7 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
 
 - [ ] Priestess Serizad, Restoring the Seal, Restore Seal: both halves are gone, the Raid Seal of
       Grenigas is in the Main pocket and "You have received: 1x Raid Seal of Grenigas" shows
-- [ ] Choose Restore Seal again without the halves: "Raw materials missing." and nothing changes
+- [ ] Choose Restore Seal again without the halves: "You don't have enough ingredients." and nothing changes
 - [ ] Great Magician Kan, Exchange Draco's Claws, Exchange for Gladiator SP/...: a swordsman gets
       the Gladiator card for 50 claws; an archer gets the Fire Cannoneer card, a mage the Volcano
       card, and a martial artist nothing
@@ -5767,13 +5767,13 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
       Pumpkin Sweets (Event)
 - [ ] Eric, the two 30-sweet buttons: 30 Yellow or 30 Black Pumpkin Sweets give one Raid Seal of
       Jack O'Lantern
-- [ ] Eric with 9 Yellow Pumpkin Sweets: "Raw materials missing." and the sweets stay
+- [ ] Eric with 9 Yellow Pumpkin Sweets: "You don't have enough ingredients." and the sweets stay
 - [ ] Mimi Mentor (dialog 3), Exchange 'New Year': Here are the letters for HAPPY! takes one Happy
       (Event) and gives one Happy New Year Golden Box; the (10x) H.A.P.P.Y! button takes ten and
       gives ten boxes
 - [ ] Mimi Mentor, I've collected the letters for 'New Year'! takes one NewYear (Event) and gives one
       Happy New Year Box; the (10x) N.E.W. Y.E.A.R! button takes ten and gives ten boxes
-- [ ] Mimi Mentor with 9 Happy (Event), the (10x) button: "Raw materials missing." and the words stay
+- [ ] Mimi Mentor with 9 Happy (Event), the (10x) button: "You don't have enough ingredients." and the words stay
 - [ ] Mimi Mentor, I have the Gift Bags and Lucky Charms!: 5 Stolen Gift Bags (Event) and 5 Stolen
       Lucky Charms (Event) become one New Year's Gift Box (Event)
 - [ ] Eric, Exchange Bags of Sweets, Yes, I want to swap it for the Raid Seal of Jack O'Lantern: one
@@ -7196,10 +7196,13 @@ Supply on map 243) finds the spot.
 
 ### Glacerus' Ice Seal time-space and the lent specialist card
 
-The Battle Monk, Scout and Tide Lord cards lent for this time-space (4494-4496) are not handed out
-by any quest yet. Give a level 80+ swordsman `$CreateItem 5513` (the stone) and
-`$CreateItem 4494 10`, and stand on Chaos Environment (map 186).
+Quest 5998 lends the player the Battle Monk, Scout or Tide Lord card (4494-4496) of their class for
+this time-space, together with its stone (5513). Use a level 80+ swordsman on that quest holding
+Elisia's Hair Accessory, and stand by the Frozen Soulstone on Chaos Environment (map 186).
 
+- [ ] Giving the accessory to the Frozen Soulstone and claiming the reward puts the stone and one
+      card in the bag: Battle Monk for a swordsman, Scout for an archer, Tide Lord for a mage. The
+      card is level 80 and +10
 - [ ] Wearing the lent card and pressing the transform key outside the time-space says the character
       cannot transform here, with no transformation bar
 - [ ] Double-clicking the stone 5513 on map 186 enters the first room; the clock waits until the
@@ -7212,11 +7215,10 @@ by any quest yet. Give a level 80+ swordsman `$CreateItem 5513` (the stone) and
       the ice storm talk wins the run; the stone is gone and quest 5999 is done
 - [ ] Back on map 186 the transformation ends by itself; the card stays worn and transforming
       again is refused
-- [ ] With the card worn, Return Borrowed Power at the Frozen Soulstone says materials are
-      missing; with it taken off, it takes the card and gives the Mystical Glacier Stone (4504)
+- [ ] With the card worn, Return Borrowed Power at the Frozen Soulstone says there are
+      not enough ingredients; with it taken off, it takes the card and gives the Mystical Glacier Stone (4504)
       and the Scroll of Icy Coldness (5518)
-- [ ] Not verifiable yet: the quest line handing the card over (no capture covers quests 5996 to
-      5998, so it is not coded), and whether the card transforms in other time-spaces
+- [ ] Not verifiable yet: whether the card transforms in other time-spaces
 
 ### Intermediary seal time-space (81)
 

@@ -205,6 +205,7 @@ namespace NosCore.Tests.Shared
             Fixture.Inject(new List<SkillSummonDto>());
             Fixture.Inject(new List<SpecialistGaugeDto>());
             Fixture.Inject(new List<SpecialistGaugeTierDto>());
+            Fixture.Inject(new List<TrainedSpecialistDto>());
             Fixture.UseReal<GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService, GameObject.Services.SpecialistGaugeService.SpecialistGaugeService>();
             Fixture.Inject(new List<CostumeMorphDto>());
             Fixture.Inject(new List<ItemTargetMonsterDto>());
@@ -572,7 +573,7 @@ namespace NosCore.Tests.Shared
 
         public ItemGenerationService CreateItemGenerator(IItemCatalog catalog) =>
             new(catalog, NullLoggerFactory.Instance, LogLanguageLocalizer, new Algorithm.RarityPointService.RarityPointService(),
-                new GameObject.Services.BattleService.RandomProvider());
+                new GameObject.Services.BattleService.RandomProvider(), []);
 
         public NpcDialogService NpcDialogService => Create<NpcDialogService>();
 
