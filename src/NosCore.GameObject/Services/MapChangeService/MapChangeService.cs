@@ -188,11 +188,10 @@ namespace NosCore.GameObject.Services.MapChangeService
                 }
 
                 // On entering the game the player is not on a map yet, so there is nothing to leave.
-                var wasOnMap = session.Channel?.Id != null && currentMapInstance.Sessions.Remove(session.Channel);
+                var wasOnMap = session.Channel?.Id != null && currentMapInstance.RemoveSession(session.Channel);
                 if (wasOnMap)
                 {
                     await session.SendPacketAsync(currentMapInstance.GenerateCMap(false));
-                    currentMapInstance.LastUnregister = clock.GetCurrentInstant();
                     await currentMapInstance.SendPacketAsync(character.GenerateOut(), new EveryoneBut(session.ConnectedChannel.Id));
                 }
 
@@ -229,11 +228,6 @@ namespace NosCore.GameObject.Services.MapChangeService
                 if (wasOnMap)
                 {
                     await session.SendPacketAsync(new MapOutPacket());
-                }
-
-                if (currentMapInstance.Sessions.Count == 0)
-                {
-                    currentMapInstance.IsSleeping = true;
                 }
 
                 var abandonedRun = scriptedInstanceService.GetRun(currentMapInstance.MapInstanceId);

@@ -36,7 +36,7 @@ public class MapDisconnectHandler : ISessionDisconnectHandler
             {
                 if (session.Channel != null)
                 {
-                    map.Sessions.Remove(session.Channel);
+                    map.RemoveSession(session.Channel);
                 }
 
                 await map.SendPacketAsync(character.GenerateOut());
