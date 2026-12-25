@@ -8984,6 +8984,8 @@ A level 70+ character on chapter 17 of the main story (`script 17`).
 - [ ] Quest 3250 (bring item 1257 to NPC 456): talking without the item says the items to deliver
       are insufficient and opens the NPC's dialog; with it the item leaves the bag, the chat says
       "Talked to" the NPC and the quest completes without a dialog
+- [ ] Quest 6117 (bring item 2452 to Kerzena, NPC 2581): one click on her takes the item and hands out
+      quest 6118, which asks to talk to her too; 6118 stays open and only a second click ends it
 - [ ] With a full bag, claiming 3249's reward from the quest window still pays item 1257: it
       arrives as a parcel ("A new parcel has arrived") and the window lists it
 - [ ] After step 1110 the quest NPC button points at NPC 300 in NosVille (level 70); its "Get

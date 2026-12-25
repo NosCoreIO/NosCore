@@ -120,9 +120,10 @@ namespace NosCore.GameObject.Services.NpcDialogService
         // A talk that hands in quest items or meets a quest's objectives answers with the quest instead of the dialog.
         private async Task<bool> TalkMovedAQuestAsync(PlayerComponentBundle character, INonPlayableEntity entity)
         {
-            var open = character.Quests.Values.Where(q => q.ObjectivesCompletedOn == null).ToList();
+            var talk = new NpcTalkedEvent(character, entity);
+            var open = talk.OpenQuests;
             var progressBefore = open.Sum(q => q.ObjectiveProgress.Values.Sum());
-            await gameEvents.RaiseAsync(new NpcTalkedEvent(character, entity));
+            await gameEvents.RaiseAsync(talk);
             return open.Any(q => q.ObjectivesCompletedOn != null) || open.Sum(q => q.ObjectiveProgress.Values.Sum()) != progressBefore;
         }
     }

@@ -26,7 +26,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
                 return;
             }
 
-            foreach (var quest in evt.Character.Quests.Values.Where(q => q.ObjectivesCompletedOn is null && q.CompletedOn is null).ToList())
+            foreach (var quest in evt.OpenQuests.Where(q => q.ObjectivesCompletedOn is null && q.CompletedOn is null))
             {
                 var handler = questTypeHandlers.FirstOrDefault(h => h.QuestType == quest.Quest.QuestType);
                 if (handler != null && await handler.OnNpcTalkedAsync(evt.Character, npc, quest))
