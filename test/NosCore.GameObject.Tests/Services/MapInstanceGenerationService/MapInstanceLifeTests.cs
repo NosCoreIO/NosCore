@@ -26,6 +26,7 @@ using NosCore.GameObject.Ecs.Systems;
 using NosCore.GameObject.Ecs.Ticks;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.SpeedCalculationService;
 using NosCore.Packets.Enumerations;
@@ -432,6 +433,36 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
 
             Assert.IsTrue(map.Executor.IsClosed);
             Assert.IsFalse(map.EcsWorld.IsAlive(item));
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task AVisitorOnTheWayOutIsLetFinishBeforeTheOwnersMapGoes(bool startsLeavingDuringTheKick)
+        {
+            var mapChange = new Mock<IMapChangeService>();
+            var owner = await World.CreateSessionAsync();
+            var visitor = await World.CreateSessionAsync();
+            var map = new MapInstance(World.GetBaseMap(1).Map, Guid.NewGuid(), false, MapInstanceType.NormalInstance,
+                NullLogger<MapInstance>.Instance, TestLocalizers.Log, World.Clock, mapChange.Object,
+                World.SessionGroupFactory, World.SessionRegistry);
+            await World.MapInstanceGeneratorService.AddMapInstanceAsync(map);
+            World.SessionRegistry.UpdateCharacter(visitor.ConnectedChannel.Id, visitor.Character.CharacterId, map.MapInstanceId);
+            visitor.Character.IsDisconnecting = !startsLeavingDuringTheKick;
+            mapChange.Setup(m => m.ChangeMapAsync(visitor, It.IsAny<short?>(), It.IsAny<short?>(), It.IsAny<short?>()))
+                .Callback(() => visitor.Character.IsDisconnecting = true).Returns(Task.CompletedTask);
+
+            var removal = World.MapInstanceGeneratorService.RemoveMapAsync(map.MapInstanceId, owner);
+            await Task.Delay(100);
+
+            Assert.IsFalse(removal.IsCompleted, "the removal waits for the visitor");
+            Assert.IsFalse(map.Executor.IsClosed);
+
+            visitor.Character.IsDisconnecting = false;
+            await visitor.OnDisconnectedAsync();
+            await removal;
+
+            Assert.IsTrue(map.Executor.IsClosed);
         }
 
         [TestMethod]
