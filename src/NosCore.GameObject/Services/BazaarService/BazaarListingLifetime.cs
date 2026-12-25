@@ -12,12 +12,12 @@ namespace NosCore.GameObject.Services.BazaarService
 {
     public static class BazaarListingLifetime
     {
-        public static short? Hours(this BazaarListingDuration duration) => duration switch
+        public static byte? Days(this BazaarListingDuration duration) => duration switch
         {
-            BazaarListingDuration.OneDay => 24,
-            BazaarListingDuration.SevenDays => 168,
-            BazaarListingDuration.FifteenDays => 360,
-            BazaarListingDuration.ThirtyDays => 720,
+            BazaarListingDuration.OneDay => 1,
+            BazaarListingDuration.SevenDays => 7,
+            BazaarListingDuration.FifteenDays => 15,
+            BazaarListingDuration.ThirtyDays => 30,
             _ => null
         };
 

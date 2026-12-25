@@ -437,18 +437,18 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task AListingWorthMoreThanAMillionIsRefused()
+        public async Task WithoutAMedalAPieceForMoreThanTwoMillionIsRefused()
         {
             var seller = await SellerAsync(100000, 5);
             await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             var asked = alice.Mark();
 
-            await alice.SendAsync(Register(5, 200001));
+            await alice.SendAsync(Register(5, 2_000_001));
 
-            var notice = await alice.ExpectSinceAsync(asked, Refused(Game18NConstString.NotExceedMaxPrice), "the price-too-high notice");
+            var notice = await alice.ExpectSinceAsync(asked, Refused(Game18NConstString.UseMedalToEnterHigherPrice), "the price-too-high notice");
             Assert.AreEqual(4, notice.ArgumentType);
-            Assert.AreEqual(1000000L, Convert.ToInt64(notice.Game18NArguments[0], CultureInfo.InvariantCulture), "the highest price allowed");
+            Assert.AreEqual(2_000_000L, Convert.ToInt64(notice.Game18NArguments[0], CultureInfo.InvariantCulture), "the highest price a piece may have");
             Assert.IsTrue(await alice.NoneSinceAsync<IPacket>(asked, MovesGoodsOrGold, TimeSpan.FromSeconds(1)));
             Assert.AreEqual(0, (await StoredListingsAsync(seller.CharacterId)).Length);
         }

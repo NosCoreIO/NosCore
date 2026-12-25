@@ -76,7 +76,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 .Given(CharacterHasGold_, 500000L)
                 .And(CharacterHasItem_, (short)1012)
                 .WhenAsync(AttemptingToRegisterAtExcessivePrice)
-                .Then(ShouldReceivePriceLimitMessage)
+                .Then(ShouldBeToldAMedalLiftsThePriceOfAPiece)
                 .ExecuteAsync();
         }
 
@@ -91,6 +91,46 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 .Then(InventoryShouldBeEmpty)
                 .And(ShouldReceiveSuccessMessage)
                 .And(TheSlotShouldShow_Items, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(BazaarListingDuration.OneDay, 500L)]
+        [DataRow(BazaarListingDuration.SevenDays, 3_500L)]
+        [DataRow(BazaarListingDuration.FifteenDays, 7_500L)]
+        [DataRow(BazaarListingDuration.ThirtyDays, 15_000L)]
+        public async Task AMedalHolderPaysForTheDaysListed(BazaarListingDuration duration, long fee)
+        {
+            await new Spec("A medal holder pays for the days listed")
+                .Given(CharacterHasGold_, 100_000L)
+                .And(CharacterHasBazaarMedal)
+                .And(CharacterHasItem_, (short)1012)
+                .WhenAsync(RegisteringAnItemWorthAMillionFor_, duration)
+                .Then(ShouldReceiveSuccessMessage)
+                .And(_GoldShouldBeLeft, 100_000L - fee)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WithoutAMedalAPieceMaySellForTwoMillion()
+        {
+            await new Spec("Without a medal a piece may sell for two million")
+                .Given(CharacterHasGold_, 100_000L)
+                .And(CharacterHasItem_, (short)1012)
+                .WhenAsync(RegisteringAnItemWorthTwoMillion)
+                .Then(ShouldReceiveSuccessMessage)
+                .And(_GoldShouldBeLeft, 90_000L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WithoutAMedalAListingStopsAtTwoHundredMillion()
+        {
+            await new Spec("Without a medal a listing stops at two hundred million")
+                .Given(CharacterHasGold_, 500_000L)
+                .And(CharacterHasManyItems)
+                .WhenAsync(AttemptingToRegisterAStackOverTheTotalLimit)
+                .Then(ShouldReceivePriceLimitMessage)
                 .ExecuteAsync();
         }
 
@@ -236,7 +276,12 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
 
         private async Task AttemptingToRegisterAtExcessivePrice()
         {
-            await Trade.ListAsync(Session, CreateCRegPacket(price: 100000001));
+            await Trade.ListAsync(Session, CreateCRegPacket(price: 2_000_001));
+        }
+
+        private void ShouldBeToldAMedalLiftsThePriceOfAPiece()
+        {
+            ShouldReceiveModalMessage(Game18NConstString.UseMedalToEnterHigherPrice, 1, 4);
         }
 
         private void ShouldReceivePriceLimitMessage()
@@ -258,6 +303,26 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         private void ShouldReceiveSuccessMessage()
         {
             ShouldReceiveMessage(Game18NConstString.ItemAddedToBazar, MessageType.Default);
+        }
+
+        private async Task RegisteringAnItemWorthAMillionFor_(BazaarListingDuration duration)
+        {
+            await Trade.ListAsync(Session, CreateCRegPacket(price: 1_000_000, durability: duration));
+        }
+
+        private async Task RegisteringAnItemWorthTwoMillion()
+        {
+            await Trade.ListAsync(Session, CreateCRegPacket(price: 2_000_000));
+        }
+
+        private async Task AttemptingToRegisterAStackOverTheTotalLimit()
+        {
+            await Trade.ListAsync(Session, CreateCRegPacket(amount: 101, price: 2_000_000));
+        }
+
+        private void _GoldShouldBeLeft(long gold)
+        {
+            Assert.AreEqual(gold, Session.Character.Gold);
         }
 
         private async Task AttemptingToRegisterAboveMaxGold()
