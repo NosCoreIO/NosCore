@@ -3712,6 +3712,47 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task APlayerWhoEntersARoomOnAClockSeesTheTimeLeftAsync()
+        {
+            var session = await PlayerInFirstRoomAsync();
+            var run = Run(new Script { Enter = r => r.StartRoomClock(1, TimeSpan.FromSeconds(60)) });
+            await run.StartAsync();
+            World.Clock.AdvanceSeconds(20);
+            session.LastPackets.Clear();
+
+            await run.EnteredAsync(session, _first.MapInstanceId);
+
+            var clock = session.LastPackets.OfType<EventPacket>().Single(s => s.Type == EventPacketType.RedTimer);
+            Assert.AreEqual(EventTimerState.Running, clock.State);
+            Assert.AreEqual(400, clock.Parameter);
+            Assert.AreEqual(600, clock.SecondParameter);
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoEntersARoomWhoseClockStoppedSeesNeitherClockNorGoalAsync()
+        {
+            var session = await PlayerInFirstRoomAsync();
+            ObjectiveText("You are trapped!");
+            var run = Run(new Script
+            {
+                Enter = r =>
+                {
+                    r.StartRoomClock(1, TimeSpan.FromSeconds(60));
+                    r.Objective(1, LanguageKey.TIMESPACE_GOAL_DARK_TRAP_ONE_MINUTE);
+                }
+            });
+            await run.StartAsync();
+            run.StopRoomClock(1);
+            await run.TickAsync();
+            session.LastPackets.Clear();
+
+            await run.EnteredAsync(session, _first.MapInstanceId);
+
+            Assert.IsFalse(session.LastPackets.OfType<EventPacket>().Any(s => s.Type == EventPacketType.RedTimer));
+            Assert.IsFalse(session.LastPackets.OfType<SinfoPacket>().Any(s => s.Message != string.Empty));
+        }
+
+        [TestMethod]
         public async Task ADialogOpensForThePlayersInTheRoomAsync()
         {
             var run = Run(new Script { Enter = r => r.Dialog(1, 6111) });

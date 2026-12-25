@@ -149,7 +149,7 @@ namespace NosCore.Instances.Tests
 
         public void StartRoomClock(int room, TimeSpan length)
         {
-            _roomClocks[room] = new RoomClock(++_roomClockStarts, Elapsed + length);
+            _roomClocks[room] = new RoomClock(++_roomClockStarts, Elapsed + length, length);
             Calls.Add($"roomClock({room},{length.TotalSeconds}s)");
         }
 
