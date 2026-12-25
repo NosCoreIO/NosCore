@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224223605_GlacernonSealRole";
+    public override string LastMigrationId => "20261224234436_GlacernonWarState";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
             .HasAnnotation("ProductVersion", "11.0.0")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "act4war_mode", new[] { "gathering", "guardian", "raid_open" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "arena_type", new[] { "none", "individual", "family" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "attack_type", new[] { "melee", "ranged", "magical" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "authority_type", new[] { "user", "moderator", "game_master", "administrator", "root", "closed", "banned", "unconfirmed" });
@@ -173,6 +174,31 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.ToTable("Act");
             });
 
+        modelBuilder.Entity("NosCore.Database.Entities.Act4RaidWin", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<byte>("Faction")
+                    .HasColumnType("smallint");
+
+                b.Property<long>("FamilyId")
+                    .HasColumnType("bigint");
+
+                b.Property<Guid>("RaidOpeningId")
+                    .HasColumnType("uuid");
+
+                b.Property<byte>("ServerId")
+                    .HasColumnType("smallint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RaidOpeningId", "FamilyId")
+                    .IsUnique();
+
+                b.ToTable("Act4RaidWin");
+            });
+
         modelBuilder.Entity("NosCore.Database.Entities.ActPart", b =>
             {
                 b.Property<byte>("ActPartId")
@@ -278,6 +304,40 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.HasIndex("SkillVNum");
 
                 b.ToTable("BCard");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.BaseCamp", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Instant>("BuiltAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<byte>("Faction")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("MapId")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("MapX")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("MapY")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("MonsterVNum")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("ServerId")
+                    .HasColumnType("smallint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ServerId", "Faction")
+                    .IsUnique();
+
+                b.ToTable("BaseCamp");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.BazaarItem", b =>
@@ -991,6 +1051,37 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ItemVNum");
 
                 b.ToTable("EquipmentSetPiece");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.FactionWarSide", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<byte>("Faction")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("Mode")
+                    .HasColumnType("smallint");
+
+                b.Property<int>("Progress")
+                    .HasColumnType("integer");
+
+                b.Property<byte?>("Raid")
+                    .HasColumnType("smallint");
+
+                b.Property<Guid?>("RaidOpeningId")
+                    .HasColumnType("uuid");
+
+                b.Property<byte>("ServerId")
+                    .HasColumnType("smallint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ServerId", "Faction")
+                    .IsUnique();
+
+                b.ToTable("FactionWarSide");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.Family", b =>

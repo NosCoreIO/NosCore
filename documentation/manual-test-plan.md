@@ -9677,9 +9677,9 @@ The head of a family with a second, offline member of another faction.
 ## Act 4 faction war
 
 Two characters, an angel and a demon (faction eggs 1624/1625), with `$Teleport` into Glacernon,
-for example map 134. The war is per channel and starts at 0% on every server start.
+for example map 134. The war is stored every second, so a stopped or killed Act 4 server takes it up again.
 
-- [ ] Entering any Glacernon map sends `fc` with both bars at 0% and the minutes left until
+- [ ] On a new database, entering any Glacernon map sends `fc` with both bars at 0% and the minutes left until
       the monthly reset
 - [ ] In Glacernon each player sees the other with the angel or demon emblem; on a normal map
       neither shows one
@@ -9748,6 +9748,17 @@ Demon Base Flag (1447), both in Glacernon.
       removing the previous one?"; Yes removes the old camp and builds the new one
 - [ ] Before the camp has stood 30 minutes the scroll says "There is no base camp present.";
       afterwards it shows the five-second bar, uses up one scroll and puts the angel beside the camp
+
+### Glacernon over a restart
+
+Kill the Act 4 world server, start it again and log back in after each of these.
+
+- [ ] A few kills on each side: both bars show what they showed before
+- [ ] A base camp standing: it stands on the same cell with full HP, and its scroll works 30 minutes
+      after the flag was used, not after the restart. A camp torn down before stays gone
+- [ ] Lord Mukraju out: he is back in the same camp for a full five minutes, and killing him opens the raid
+- [ ] A raid open: the same raid is open for a full hour. A family that was inside enters again;
+      one that had already won reads "The portal has closed." and keeps its points
 
 ### Sealed Vessel
 

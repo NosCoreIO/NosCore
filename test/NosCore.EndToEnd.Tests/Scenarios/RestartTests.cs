@@ -15,24 +15,28 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Algorithm.ExperienceService;
 using NosCore.Data.CommandPackets;
+using NosCore.Data.Enumerations;
+using NosCore.Database;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Bazaar;
+using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Npcs;
+using NosCore.Packets.ClientPackets.Parcel;
+using NosCore.Packets.ClientPackets.Quest;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Auction;
 using NosCore.Packets.ServerPackets.Bazaar;
 using NosCore.Packets.ServerPackets.Families;
+using NosCore.Packets.ServerPackets.Login;
 using NosCore.Packets.ServerPackets.Npcs;
-using NosCore.Packets.ServerPackets.Player;
-using NosCore.Packets.ServerPackets.Visibility;
-using NosCore.Packets.ServerPackets.UI;
-using NosCore.Packets.ClientPackets.Parcel;
-using NosCore.Packets.ClientPackets.Quest;
-using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Parcel;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Quest;
 using NosCore.Packets.ServerPackets.Relations;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
@@ -45,7 +49,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static readonly TimeSpan ComingBack = TimeSpan.FromSeconds(40);
         private static int _players;
 
-        private static async Task<(TestDatabase Database, ServerStack Stack)> StartStackAsync()
+        private static async Task<(TestDatabase Database, ServerStack Stack)> StartStackAsync(Func<NosCoreContext, Task>? prepare = null)
         {
             _ = Harness.Stack;
             var database = await TestDatabase.TryCreateAsync() ?? throw new InvalidOperationException("PostgreSQL stopped answering.");
@@ -54,6 +58,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await using (var context = database.CreateContext())
                 {
                     await WorldData.SeedAsync(context);
+                    if (prepare != null)
+                    {
+                        await prepare(context);
+                    }
                 }
 
                 return (database, await ServerStack.StartAsync(database));
@@ -110,7 +118,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
         // A character that was online on a server that went down, in the world again once the
         // servers have let go of the session it had.
-        private static async Task<TestClient> ComeBackAsync(ServerStack stack, Player player, int channel)
+        private static Task<TestClient> ComeBackAsync(ServerStack stack, Player player, int channel) =>
+            ComeBackAsync(stack, player, channel, client => client.EnterWorldAsync(player.Slot));
+
+        private static async Task<TestClient> ComeBackAsync(ServerStack stack, Player player, int channel, Func<TestClient, Task> enter)
         {
             var waited = Stopwatch.StartNew();
             while (true)
@@ -118,7 +129,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 var client = Client(stack, player, channel);
                 try
                 {
-                    await client.EnterWorldAsync(player.Slot);
+                    await enter(client);
                     return client;
                 }
                 catch (Exception refused) when (refused is InvalidOperationException or TimeoutException or SocketException
@@ -152,6 +163,73 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var reply = await ListedAsync(database, stack, 2);
             CollectionAssert.AreEqual(before.Channels.ToList(), reply.Channels.ToList(), "each channel keeps its number: " + reply);
             Assert.IsFalse(await alice.ClosedWithinAsync(TimeSpan.FromSeconds(5)), "the player is still in the world");
+        }
+
+        [TestMethod]
+        public async Task TheAct4WarGoesOnWhereItWasWhenItsServerIsKilled()
+        {
+            var (database, stack) = await StartStackAsync(async context =>
+            {
+                context.Add(new FactionWarSide { Id = Guid.NewGuid(), Faction = FactionType.Angel, Progress = 4200 });
+                await context.SaveChangesAsync();
+            });
+            await using var _ = database;
+            await using var __ = stack;
+            Player player;
+            await using (var context = database.CreateContext())
+            {
+                player = await WorldData.AddPlayerAsync(context, "Alice", WorldData.AngelCitadel, 43, 20, c =>
+                {
+                    c.Faction = FactionType.Angel;
+                    c.Level = 60;
+                });
+                await WorldData.GiveAsync(context, player.CharacterId, WorldData.AngelBaseFlag, 1, 0, NoscorePocketType.Main);
+            }
+
+            await using (var alice = Client(stack, player))
+            {
+                await IntoGlacernonAsync(alice, player);
+                await alice.ExpectSinceAsync<FcPacket>(0, p => p.Angel?.Percentage == 42, "the war as it was stored");
+                var used = alice.Mark();
+                await alice.SendAsync(new UseItemPacket
+                {
+                    VisualType = VisualType.Player, VisualId = alice.CharacterId, Type = PocketType.Main, Slot = 0, Mode = 1
+                });
+                await alice.ExpectSinceAsync<InPacket>(used, p => p.VNum == WorldData.AngelCampVNum.ToString(), "the angels' camp");
+                await Steps.KillAsync(alice, WorldData.CitadelCritter);
+                await stack.AdvanceAct4ClockAsync(TimeSpan.FromSeconds(2));
+                await StoredProgressAsync(database, 4205);
+            }
+
+            await stack.RestartAct4Async();
+
+            await using var back = await ComeBackAsync(stack, player, 0, client => IntoGlacernonAsync(client, player));
+            await back.ExpectSinceAsync<FcPacket>(0, p => p.Angel?.Percentage == 42, "the war as it was");
+            var camp = await back.ExpectSinceAsync<InPacket>(0, p => p.VNum == WorldData.AngelCampVNum.ToString(), "the angels' camp again");
+            Assert.AreEqual((43, 20), ((int)camp.PositionX, (int)camp.PositionY));
+        }
+
+        private static async Task IntoGlacernonAsync(TestClient client, Player player)
+        {
+            await client.StartGameAsync(player.Slot);
+            await client.FollowAsync(await client.ExpectAsync<MzPacket>());
+        }
+
+        private static async Task StoredProgressAsync(TestDatabase database, int progress)
+        {
+            var waited = Stopwatch.StartNew();
+            while (true)
+            {
+                await using var context = database.CreateContext();
+                var stored = await context.Set<FactionWarSide>().Where(s => s.Faction == FactionType.Angel).Select(s => s.Progress).SingleAsync();
+                if (stored == progress)
+                {
+                    return;
+                }
+
+                Assert.IsTrue(waited.Elapsed < TimeSpan.FromSeconds(10), $"the kill is stored; the angels stand at {stored}");
+                await Task.Delay(200);
+            }
         }
 
         [TestMethod]

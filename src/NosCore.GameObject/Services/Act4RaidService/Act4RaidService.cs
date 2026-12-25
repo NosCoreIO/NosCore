@@ -4,9 +4,15 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using NodaTime;
 using NosCore.Algorithm.GlacernonWarService;
+using NosCore.Core.Configuration;
+using NosCore.Dao;
+using NosCore.Dao.Interfaces;
+using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Map;
@@ -24,6 +30,7 @@ using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MapSpotService;
 using NosCore.GameObject.Services.RaidService;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.ClientPackets.Event;
@@ -55,7 +62,8 @@ namespace NosCore.GameObject.Services.Act4RaidService
         IMapSpotCatalog mapSpots,
         Wolverine.IMessageBus messageBus,
         ILogger<Act4RaidService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-        IPenaltyService penaltyService, IItemDeliveryService itemDelivery, IGlacernonWarService war) : IAct4RaidService, ISingletonService
+        IPenaltyService penaltyService, IItemDeliveryService itemDelivery, IGlacernonWarService war,
+        IDao<Act4RaidWinDto, Guid> winDao, ISaveService saveService, IOptions<WorldConfiguration> worldConfiguration) : IAct4RaidService, ISingletonService
     {
         public const int Reputation = 10000;
         private const int GateReach = 2;
@@ -67,6 +75,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
         private readonly ConcurrentDictionary<(long FamilyId, FactionType Faction), ScriptedInstanceRun> _runs = new();
         private readonly ConcurrentDictionary<Act4RaidType, IInstanceScript> _scripts = new();
         private readonly SemaphoreSlim _runLock = new(1, 1);
+        private readonly ConcurrentQueue<(RaidHost Host, List<ClientSession> Winners)> _unstoredWins = new();
 
         public static string Script(Act4RaidType raid) => $"act4-{raid.ToString().ToLowerInvariant()}";
 
@@ -79,7 +88,8 @@ namespace NosCore.GameObject.Services.Act4RaidService
                 || Math.Abs(character.PositionX - gate.MapX) > GateReach
                 || Math.Abs(character.PositionY - gate.MapY) > GateReach
                 || factionWarService.OpenRaid(character.Faction) is not { } raid
-                || factionWarService.RaidClosesAt(character.Faction) is not { } closesAt)
+                || factionWarService.RaidClosesAt(character.Faction) is not { } closesAt
+                || factionWarService.RaidOpening(character.Faction) is not { } opening)
             {
                 return false;
             }
@@ -121,7 +131,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
             }
 
             var openedAt = closesAt - FactionWarService.FactionWarService.RaidTime;
-            if (await GetOrCreateRunAsync(family.FamilyId, character.Faction, raid, script, openedAt) is not { } place)
+            if (await GetOrCreateRunAsync(family.FamilyId, character.Faction, raid, script, opening, openedAt) is not { } place)
             {
                 await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PortalHasClosed));
                 return true;
@@ -167,13 +177,13 @@ namespace NosCore.GameObject.Services.Act4RaidService
         // unless the family has already beaten this opening's boss. The run is held open for the player coming in,
         // who pays before they are inside.
         private async Task<(Guid Room, IDisposable Held)?> GetOrCreateRunAsync(long familyId, FactionType faction, Act4RaidType raid,
-            IInstanceScript script, Instant openedAt)
+            IInstanceScript script, Guid opening, Instant openedAt)
         {
             await _runLock.WaitAsync();
             try
             {
                 if (_runs.TryGetValue((familyId, faction), out var existing) && existing.Host is RaidHost host
-                    && host.OpenedAt == openedAt)
+                    && host.Opening == opening)
                 {
                     if (existing.EndState == EndStateType.Success)
                     {
@@ -188,8 +198,13 @@ namespace NosCore.GameObject.Services.Act4RaidService
                     }
                 }
 
+                if (await winDao.FirstOrDefaultAsync(w => w.RaidOpeningId == opening && w.FamilyId == familyId) != null)
+                {
+                    return null;
+                }
+
                 var run = await scriptedInstanceService.InstantiateAsync(script, MapInstanceType.Act4Instance,
-                    new RaidHost(this, clock, familyId, raid, openedAt, script.Definition));
+                    new RaidHost(this, clock, familyId, faction, raid, opening, openedAt, script.Definition));
                 if (run?.TryHoldOpen() is not { } heldNew)
                 {
                     return null;
@@ -197,6 +212,74 @@ namespace NosCore.GameObject.Services.Act4RaidService
 
                 _runs[(familyId, faction)] = run;
                 return (run.Rooms.Values.First(), heldNew);
+            }
+            finally
+            {
+                _runLock.Release();
+            }
+        }
+
+        private async Task WonAsync(RaidHost host, ScriptedInstanceRun run, ScriptedInstanceDefinition definition)
+        {
+            var winners = run.Players().ToList();
+            await RewardAsync(host, run, definition);
+            _unstoredWins.Enqueue((host, winners));
+        }
+
+        // The win is stored in the same save as the first winner's reward, so a server that stops in between keeps
+        // both or neither.
+        public async Task StoreWinsAsync()
+        {
+            while (_unstoredWins.TryDequeue(out var win))
+            {
+                var stored = false;
+                try
+                {
+                    foreach (var winner in win.Winners)
+                    {
+                        stored |= await saveService.SaveIfLiveAsync(winner, async () => stored || await StoreWinAsync(win.Host));
+                    }
+
+                    stored = stored || await StoreWinAsync(win.Host);
+                }
+                finally
+                {
+                    if (!stored)
+                    {
+                        _unstoredWins.Enqueue(win);
+                    }
+                }
+
+                if (!stored)
+                {
+                    return;
+                }
+
+                await ForgetEarlierWinsAsync(win.Host);
+            }
+        }
+
+        private async Task<bool> StoreWinAsync(RaidHost host) => await winDao.TryInsertOrUpdateAsync(new Act4RaidWinDto
+        {
+            Id = host.WinId,
+            ServerId = worldConfiguration.Value.ServerId,
+            Faction = host.Faction,
+            RaidOpeningId = host.Opening,
+            FamilyId = host.FamilyId,
+        }) != null;
+
+        private async Task ForgetEarlierWinsAsync(RaidHost host)
+        {
+            var serverId = worldConfiguration.Value.ServerId;
+            await _runLock.WaitAsync();
+            try
+            {
+                var earlier = await winDao.Where(w => w.ServerId == serverId && w.Faction == host.Faction && w.RaidOpeningId != host.Opening)
+                    .Select(w => w.Id).ToListAsync();
+                if (earlier.Count > 0)
+                {
+                    await winDao.TryDeleteAsync(earlier).OrThrowAsync();
+                }
             }
             finally
             {
@@ -298,7 +381,8 @@ namespace NosCore.GameObject.Services.Act4RaidService
             await mapChangeService.BringBackAsync(session, player.MapId, player.MapX, player.MapY);
         }
 
-        private sealed class RaidHost(Act4RaidService service, IClock clock, long familyId, Act4RaidType raid, Instant openedAt,
+        private sealed class RaidHost(Act4RaidService service, IClock clock, long familyId, FactionType faction, Act4RaidType raid,
+            Guid opening, Instant openedAt,
             ScriptedInstanceDefinition definition) : IInstanceRunHost
         {
             public Instant OpenedAt { get; } = openedAt;
@@ -307,7 +391,13 @@ namespace NosCore.GameObject.Services.Act4RaidService
 
             public long FamilyId { get; } = familyId;
 
+            public FactionType Faction { get; } = faction;
+
             public Act4RaidType Raid { get; } = raid;
+
+            public Guid Opening { get; } = opening;
+
+            public Guid WinId { get; } = Guid.NewGuid();
 
             public bool LostSomeone { get; private set; }
 
@@ -321,7 +411,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
             public TimeSpan AlreadyElapsed => (clock.GetCurrentInstant() - OpenedAt).ToTimeSpan();
 
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) =>
-                state == EndStateType.Success ? service.RewardAsync(this, run, definition) : Task.CompletedTask;
+                state == EndStateType.Success ? service.WonAsync(this, run, definition) : Task.CompletedTask;
 
             public Task ReturnAsync(ClientSession session) => service.ReturnAsync(session);
 

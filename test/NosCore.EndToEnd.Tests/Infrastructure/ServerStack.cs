@@ -222,6 +222,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         public async Task StartChannelAgainAsync(int channel) => _channels[channel] = await StartAgainAsync(_channels[channel]);
 
+        public async Task RestartAct4Async() => _act4 = await StartAgainAsync(Running(_act4));
+
         public async Task RestartLoginAsync() => _login = await StartAgainAsync(Running(_login));
 
         private static ServerProcess Running(ServerProcess? server) =>

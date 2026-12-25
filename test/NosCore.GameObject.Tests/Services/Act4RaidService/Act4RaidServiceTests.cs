@@ -73,6 +73,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             _factionWar.Setup(s => s.OpenRaid(FactionType.Angel)).Returns(Act4RaidType.Morcos);
             _factionWar.Setup(s => s.RaidClosesAt(FactionType.Angel))
                 .Returns(World.Clock.GetCurrentInstant() + Duration.FromMinutes(40));
+            _factionWar.Setup(s => s.RaidOpening(FactionType.Angel)).Returns(Guid.NewGuid());
 
             _script = new Mock<IInstanceScript>();
             _script.SetupGet(s => s.Definition).Returns(new ScriptedInstanceDefinition
@@ -199,6 +200,48 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         }
 
         [TestMethod]
+        public async Task AFamilyThatHasWonStaysOutAfterARestart()
+        {
+            await _service.UseGateAsync(_session, confirmed: true);
+            await TheFamilyWinsAsync(_runs.Single());
+            _session.Character.Act4Points = 500;
+            _service = World.Create<GameObject.Services.Act4RaidService.Act4RaidService>();
+
+            Assert.IsTrue(await _service.UseGateAsync(_session, confirmed: true));
+
+            Assert.AreEqual(1, _runs.Count);
+            Assert.AreEqual(500, _session.Character.Act4Points);
+            Assert.AreEqual(Game18NConstString.PortalHasClosed, _session.LastPackets.OfType<MsgiPacket>().Last().Message);
+        }
+
+        [TestMethod]
+        public async Task AFamilyThatHasNotWonGoesBackInAfterARestart()
+        {
+            await _service.UseGateAsync(_session, confirmed: true);
+            _session.Character.Act4Points = 500;
+            _service = World.Create<GameObject.Services.Act4RaidService.Act4RaidService>();
+
+            await _service.UseGateAsync(_session, confirmed: true);
+
+            Assert.AreEqual(2, _runs.Count);
+        }
+
+        [TestMethod]
+        public async Task AFamilyThatHasWonMayEnterTheNextOpening()
+        {
+            await _service.UseGateAsync(_session, confirmed: true);
+            await TheFamilyWinsAsync(_runs.Single());
+            _session.Character.Act4Points = 500;
+            _factionWar.Setup(s => s.RaidOpening(FactionType.Angel)).Returns(Guid.NewGuid());
+
+            await _service.UseGateAsync(_session, confirmed: true);
+            await TheFamilyWinsAsync(_runs.Last());
+
+            Assert.AreEqual(2, _runs.Count);
+            Assert.AreEqual(1, (await World.Act4RaidWinDao.LoadAllAsync()).Count(), "the win of the earlier opening is forgotten");
+        }
+
+        [TestMethod]
         public async Task AnotherFamilyGetsItsOwnRun()
         {
             var other = await World.CreateSessionAsync();
@@ -296,6 +339,12 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             Assert.IsFalse(await _service.UseGateAsync(_session, confirmed: true));
 
             NoOneEntered();
+        }
+
+        private async Task TheFamilyWinsAsync(ScriptedInstanceRun run)
+        {
+            await run.Host.EndedAsync(run, EndStateType.Success);
+            await _service.StoreWinsAsync();
         }
 
         private void NoOneEntered() => _mapChange.Verify(s => s.ChangeMapInstanceAsync(It.IsAny<ClientSession>(),

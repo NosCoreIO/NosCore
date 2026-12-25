@@ -18,12 +18,9 @@ namespace NosCore.GameObject.Messaging.Handlers.Act4
         [UsedImplicitly]
         public Task Handle(EntityDiedEvent evt)
         {
-            if (evt.Victim is MonsterComponentBundle { MapInstance.IsAct4: true } monster)
-            {
-                baseCampService.CampFell(monster);
-            }
-
-            return Task.CompletedTask;
+            return evt.Victim is MonsterComponentBundle { MapInstance.IsAct4: true } monster
+                ? baseCampService.CampFellAsync(monster)
+                : Task.CompletedTask;
         }
     }
 }
