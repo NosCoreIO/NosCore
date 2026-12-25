@@ -140,15 +140,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        [DataRow(true, true, 1000)]
-        [DataRow(true, false, 480)]
-        [DataRow(false, true, 480)]
-        public void AMonstersBlowOnAPetMeetsNoDefenceAndNoLevelDifference(bool isMonster, bool isPet, int expected)
+        [DataRow(true, 80, 1250)]
+        [DataRow(true, 40, 850)]
+        [DataRow(false, 80, 850)]
+        public void AMonstersBlowOnAMateMeetsItsDefenceAndAddsTheMonstersLevel(bool isMonster, int level, int expected)
         {
-            var attacker = Neutral() with { MinHit = 1000, MaxHit = 1000, IsMonster = isMonster };
-            var target = Target() with { Defence = 500, Level = 30, Morale = 30, IsPet = isPet };
+            var attacker = Neutral() with { MinHit = 1000, MaxHit = 1000, Level = (byte)level, Morale = level, IsMonster = isMonster };
+            var target = Target() with { Defence = 150, Level = (byte)level, Morale = level, IsMate = true };
 
             Assert.AreEqual(expected, Hit(attacker, target, MeleeSkill));
+        }
+
+        [TestMethod]
+        public void WhatTheTargetTakesLessAlsoCutsTheFlatAmountOfTheMonstersLevel()
+        {
+            var attacker = Neutral() with { MinHit = 1000, MaxHit = 1000, Level = 80, Morale = 80, IsMonster = true };
+            var target = Target() with { Level = 80, Morale = 80, IsPlayer = true, DamageTakenPercent = -20 };
+
+            Assert.AreEqual(1120, Hit(attacker, target, MeleeSkill));
         }
 
         [TestMethod]

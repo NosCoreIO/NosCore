@@ -3014,8 +3014,11 @@ values from its race, level and equipment levels, then adds the flat modifiers o
       of the usual damage, from its "40% chance that damage is reduced by 80%" passive. Any
       monster whose BASIC row carries an effect behaves the same way
 - [ ] Let a monster hit your Inferno pet (2105) many times: a bit under half of its blows do a fifth of the others,
-      from its "45% chance that damage is reduced by 80%". The others do the monster's full attack: neither the pet's
-      defence nor its level takes anything off
+      from its "45% chance that damage is reduced by 80%"
+- [ ] Take a level 70 pet with 200 defence or more among monsters of level 35 to 40: they barely scratch it, as the
+      pet's defence and level come off every blow
+- [ ] Let a monster of level 70 or more hit a pet or a partner: every blow does 5 x the monster's level more than
+      its attack less the defence, and a chance to take less damage cuts the whole blow, that part included
 - [ ] Kill a Spider Egg (1921): a Strong Magmaros (1918) appears within a few cells of where it died. A Soft Pii Pod
       (45) summons two Soft Piis (36) the same way. Monsters with a "chance of summoning upon
       death" card, such as the Lava Pit (2014), summon only that often
