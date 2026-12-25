@@ -12,6 +12,8 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Messaging.Handlers.Battle;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapChangeService;
@@ -168,6 +170,22 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WhenAsync(ThePlayerPressesTheButtonAgain)
                 .Then(ThePullBarShouldBeSent)
                 .And(ThePlayerShouldNotBeTold_, Game18NConstString.ThisObjectIsAlreadyInUse)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(0, 1)]
+        [DataRow(10, 0)]
+        public async Task OnlyABlowThatDoesDamageBreaksTheBar(int damage, int pulls)
+        {
+            await new Spec("A pull goes on under a blow that missed and breaks under one that hurts")
+                .GivenAsync(ARunWithA_Button, false)
+                .AndAsync(ThePlayerPressesTheButton)
+                .AndAsync(ABlowDoes_Damage, damage)
+                .And(TwoSecondsPass)
+                .WhenAsync(ThePlayerFinishesTheBar)
+                .AndAsync(TheRunTicks)
+                .Then(TheScriptShouldHaveSeen_Pulls, pulls)
                 .ExecuteAsync();
         }
 
@@ -387,6 +405,9 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         private void TheBarIsBroken() => _session.Character.CancelDelay();
+
+        private Task ABlowDoes_Damage(int damage) => World.Create<DelayInterruptionHandler>().Handle(
+            new EntityDamagedEvent(_session.Character, _session.Character, damage, false, 100 - damage, 100));
 
         private void TwoSecondsPass() => World.Clock.Advance(Duration.FromMilliseconds(MapButtonService.PullDelay));
 

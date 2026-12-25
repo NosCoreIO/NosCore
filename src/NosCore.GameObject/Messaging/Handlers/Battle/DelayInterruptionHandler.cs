@@ -18,7 +18,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
         [UsedImplicitly]
         public Task Handle(EntityDamagedEvent evt)
         {
-            if (evt.Target is PlayerComponentBundle target)
+            if (evt is { Damage: > 0, Target: PlayerComponentBundle target })
             {
                 target.CancelDelay();
             }

@@ -7487,6 +7487,8 @@ dropping their `MaxHp` makes the run quick.
       and both doors open
 - [ ] Time-space 5, the last two rooms: kill the boss while another monster still stands. The others leave
       and the room is cleared
+- [ ] Time-space 6, the lever room at (2,10): pull the lever while a monster swings at you. A blow that misses leaves
+      the bar running and the lever turns; one that does damage breaks the bar.
 - [ ] Time-space 16, first lever room: close the opening talk. The monsters appear on the server's next one-second
       tick, so anywhere from at once to a second later. Pull the lever: it turns and says so at once, and the door
       opens on the next tick.
