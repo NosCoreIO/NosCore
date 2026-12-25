@@ -38,10 +38,14 @@ public sealed class ChasePathService(IPathfindingService pathfindingService, ICl
     private static readonly Duration UnreachableRetry = Duration.FromSeconds(2);
     private const double MillisecondsPerCellAtSpeedOne = 3000;
 
-    // A walker that stood still is not owed the time it stood: it may only catch up this much.
-    public static readonly Duration CatchUpLimit = Duration.FromSeconds(1);
+    private static readonly Duration CatchUpLimit = Duration.FromSeconds(1);
 
     public static Duration PerCell(byte speed) => Duration.FromMilliseconds(MillisecondsPerCellAtSpeedOne / speed);
+
+    // A walker that stood still is not owed the time it stood: it may only catch up a second, or the
+    // one cell that takes a slower walker longer.
+    public static Instant WalkingSince(Instant lastStepAt, Instant now, Duration pace) =>
+        Instant.Max(lastStepAt, now - Duration.Max(CatchUpLimit, pace));
 
     public async Task<bool> StepTowardAsync(INonPlayableEntity entity, short goalX, short goalY, int cellsToLeave, byte speed)
     {
@@ -73,7 +77,7 @@ public sealed class ChasePathService(IPathfindingService pathfindingService, ICl
                 .ToList();
             NosCoreMetrics.PathSearchDuration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             NosCoreMetrics.PathSearches.Add(1, new KeyValuePair<string, object?>("found", path.Count > 0));
-            var paceFrom = cache is { Unreachable: false } ? cache.LastStepAt : now - CatchUpLimit;
+            var paceFrom = cache is { Unreachable: false } ? cache.LastStepAt : Instant.MinValue;
             cache = path.Count == 0
                 ? new CachedPath(goalX, goalY, path, now, true)
                 : new CachedPath(goalX, goalY, path, paceFrom, false);
@@ -81,7 +85,7 @@ public sealed class ChasePathService(IPathfindingService pathfindingService, ICl
         }
 
         var pace = PerCell(speed);
-        var from = Instant.Max(cache.LastStepAt, now - CatchUpLimit);
+        var from = WalkingSince(cache.LastStepAt, now, pace);
         var cellsLeft = cache.Path.Count - cellsToLeave;
         if (cellsLeft <= 0) return false;
 
