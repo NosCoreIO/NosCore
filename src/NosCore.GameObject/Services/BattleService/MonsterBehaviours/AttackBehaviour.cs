@@ -150,7 +150,9 @@ public sealed class AttackBehaviour(
             SkillVnum: BasicAttackKey,
             CastId: 0,
             SkillRange: Math.Max(1, BlowRange(entity)),
-            CooldownMs: cooldownMs);
+            CooldownMs: cooldownMs,
+            CastTimeMs: CastTimes.Milliseconds(entity, npcMonster.BasicArea,
+                DamageCalculator.KindOf(npcMonster.AttackClass, CharacterClassType.Adventurer), buffService));
     }
 
     // A mode can set the range of the plain blow: an enraged Wiggler closes in on its target.

@@ -329,6 +329,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                           && readyAt <= World.Clock.GetCurrentInstant());
 
         private void ATenSecondCooldownShouldLast_Seconds(int seconds) =>
-            Assert.AreEqual(Duration.FromSeconds(seconds), World.Create<SkillCastService>().Cooldown(Session.Character, Dto.Cooldown, Dto.Type));
+            Assert.AreEqual(Duration.FromSeconds(seconds), World.Create<SkillCastService>().Cooldown(Session.Character, Dto.Cooldown, Dto.Type, Dto.CastId));
     }
 }

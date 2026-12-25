@@ -24,19 +24,7 @@ namespace NosCore.GameObject.Services.MateService
 
             var bar = petSkillBarService.Skills(pet);
             var slot = bar.Select(s => s.SkillVNum).ToList().IndexOf(skillVNum);
-            if (slot < 0
-                || !await skillCast.CastAsync(owner, pet, bar[slot], target))
-            {
-                return false;
-            }
-
-            // The map tells the owner when the slot is ready again, as it does for a player's own skills.
-            if (pet.Entity is { } entity && entity.NextUsableAt.TryGetValue(skillVNum, out var readyAt))
-            {
-                entity.PendingResets[slot] = readyAt;
-            }
-
-            return true;
+            return slot >= 0 && await skillCast.CastAsync(owner, pet, bar[slot], slot, target);
         }
     }
 }

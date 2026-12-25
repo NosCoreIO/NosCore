@@ -378,6 +378,9 @@ namespace NosCore.GameObject.Services.MapChangeService
                 state = state with { MapInstance = to };
                 ref var mateState = ref world.Get<MateStateComponent>(mateEntity);
                 mateState = mateState with { OwnerHandle = owner };
+                // The blow it was winding up stays on the map it left.
+                ref var cooldowns = ref world.Get<SkillCooldownComponent>(mateEntity);
+                cooldowns = cooldowns with { CastingUntil = Instant.MinValue };
                 return world.Get<EntityLocationComponent>(mateEntity).Location;
             });
 

@@ -5,6 +5,7 @@
 //
 
 using System.Collections.Generic;
+using NodaTime;
 using NosCore.GameObject.Ecs.Interfaces;
 
 using NosCore.Data.StaticEntities;
@@ -26,6 +27,9 @@ public record HitArguments()
     public SpPartnerRank PartnerSkillRank { get; set; }
 
     public IReadOnlyList<IAliveEntity>? ListedTargets { get; set; }
+
+    // What the caller found the caster's cards leave of the cooldown, when it keeps the cooldown itself.
+    public Duration? Cooldown { get; set; }
 
     // Where a dash puts its caster down once it goes off.
     public (short X, short Y)? LandingCell { get; set; }

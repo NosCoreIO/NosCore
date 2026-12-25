@@ -125,6 +125,44 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ABlowWithACastTimeIsWoundUpWithoutHoldingTheOwnerUp()
+        {
+            var blow = new TaskCompletionSource<bool>();
+            await new Spec("A pet winding up its blow answers its owner at once, takes no second order and counts its cooldown from the order")
+                .Given(ThePetsBlowHasACastTime)
+                .And(TheBlowLandsWith_, blow)
+                .And(AMonsterAt_, (short)6, (short)5)
+                .WhenAsync(ThePetAttacks)
+                .Then(TheAttackShouldBe_, true)
+                .WhenAsync(ThePetAttacks)
+                .Then(TheAttackShouldBe_, false)
+                .WhenAsync(TheBlowLands, blow)
+                .And(_SecondsPass, 1)
+                .AndAsync(ThePetAttacks)
+                .Then(TheAttackShouldBe_, true)
+                .AndAsync(ThePetShouldSoonHaveHit_Times, 2)
+                .ExecuteAsync();
+        }
+
+        private void ThePetsBlowHasACastTime() => _pet.NpcMonster.BasicArea = 2;
+
+        private void TheBlowLandsWith_(TaskCompletionSource<bool> blow) =>
+            _battleService.Setup(s => s.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()))
+                .Returns(blow.Task);
+
+        private async Task TheBlowLands(TaskCompletionSource<bool> blow)
+        {
+            blow.SetResult(true);
+            await Eventually.TrueAsync(() => _pet.CastingUntil == Instant.MinValue);
+        }
+
+        private async Task ThePetShouldSoonHaveHit_Times(int times)
+        {
+            await Eventually.TrueAsync(() => _battleService.Invocations.Count == times);
+            ThePetShouldHaveHit_Times(times);
+        }
+
         private void AMonsterAt_(short x, short y) =>
             _monster = _map.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 100 }, x, y, false);
 

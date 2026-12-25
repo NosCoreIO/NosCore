@@ -45,19 +45,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [DataRow(BCardEffect.JumpBackPushMagicalDurationIncreased, AttackKind.Ranged, 1000)]
         public async Task ACardSlowsItsOwnKindOfAttack(BCardEffect effect, AttackKind kind, int expected)
         {
-            Assert.AreEqual(expected, await CastOf(10, kind, (effect, 10)));
+            Assert.AreEqual(expected, await CastOf(11, kind, (effect, 10)));
         }
 
         [TestMethod]
         public async Task APercentageSlowsEveryKind()
         {
-            Assert.AreEqual(1200, await CastOf(10, AttackKind.Magical, (BCardEffect.CastingEffectDurationIncreased, 20)));
+            Assert.AreEqual(1200, await CastOf(11, AttackKind.Magical, (BCardEffect.CastingEffectDurationIncreased, 20)));
         }
 
         [TestMethod]
-        public async Task AnInstantSkillStaysInstant()
+        [DataRow(0)]
+        [DataRow(1)]
+        public async Task AnInstantSkillStaysInstant(int castTime)
         {
-            Assert.AreEqual(0, await CastOf(0, AttackKind.Melee, (BCardEffect.JumpBackPushMeleeDurationIncreased, 100)));
+            Assert.AreEqual(0, await CastOf(castTime, AttackKind.Melee, (BCardEffect.JumpBackPushMeleeDurationIncreased, 100)));
         }
     }
 }

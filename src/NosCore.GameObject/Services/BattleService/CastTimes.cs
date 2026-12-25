@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Linq;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs;
@@ -14,11 +15,10 @@ namespace NosCore.GameObject.Services.BattleService;
 
 public static class CastTimes
 {
-    // A cast time counts tenths of a second. A monster's counts fifths, as its cooldowns do, and its blow lands
-    // one of them early: packet traces put a monster's cast time of 10 at 1.8 s, 15 at 2.8 s and 30 at 5.8 s.
-    private static int Milliseconds(IAliveEntity caster, int castTime) => castTime <= 0 ? 0
-        : caster is MonsterComponentBundle ? (castTime - 1) * 200
-        : castTime * 100;
+    // A player's cast time counts tenths of a second, that of a monster, an NPC or a NosMate fifths, and the blow
+    // always lands one of them early: in the packet traces a player's cast time of 10 takes 0.9 s and a monster's 1.8 s.
+    private static int Milliseconds(IAliveEntity caster, int castTime) =>
+        Math.Max(0, castTime - 1) * (caster is PlayerComponentBundle ? 100 : 200);
 
     private const int HundredthMilliseconds = 10;
 

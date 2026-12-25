@@ -64,18 +64,8 @@ namespace NosCore.GameObject.Services.MateService
 
             var skills = Skills(owner, partner);
             var index = skills.ToList().FindIndex(s => s?.CastId == slot);
-            if (index < 0 || skills[index] is not { } skill
-                || !await skillCast.CastAsync(owner, partner, skill, target, card.PartnerSkillRank(index)))
-            {
-                return false;
-            }
-
-            if (partner.Entity is { } entity && entity.NextUsableAt.TryGetValue(skill.SkillVNum, out var readyAt))
-            {
-                entity.PendingResets[index] = readyAt;
-            }
-
-            return true;
+            return index >= 0 && skills[index] is { } skill
+                && await skillCast.CastAsync(owner, partner, skill, index, target, card.PartnerSkillRank(index));
         }
 
         public async Task ToggleAsync(PlayerComponentBundle owner)

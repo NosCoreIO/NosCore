@@ -466,7 +466,7 @@
 | 2 | Parsed | DamageMinimum | Int16 | Min attack damage |
 | 3 | Parsed | BasicRange | Byte | Basic attack range in cells |
 | 4 | Parsed | BasicHitChance | Byte | How readily it strikes again: 5 as soon as its cooldown ends, lower values often a second or more later |
-| 5 | Parsed | BasicArea | Byte | Basic attack area-of-effect radius |
+| 5 | Parsed | BasicArea | Byte | Basic attack cast time in fifths of a second, plus one |
 | 6 | Parsed | BasicCooldown | Int16 | Basic attack cooldown, deciseconds |
 | 7 | Parsed | DashSpeed | Byte | Dash visual speed |
 | 8 | NonParsed | unknown4 |  | 0 except on 13 bosses (1, 2, 3 or 5); the client never reads it. |

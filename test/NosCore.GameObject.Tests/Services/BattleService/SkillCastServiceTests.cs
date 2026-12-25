@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public void WithoutBonusesTheCooldownIsTheSkillsOwn()
         {
-            Assert.AreEqual(Duration.FromSeconds(10), _service.Cooldown(_session.Character, 100, 0));
+            Assert.AreEqual(Duration.FromSeconds(10), _service.Cooldown(_session.Character, 100, 0, 3));
         }
 
         [TestMethod]
@@ -52,7 +52,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _buffs.ApplyPermanentAsync(_session.Character, new CardDto { CardId = 1 },
                 [new BCardDto { Type = BCardType.CardType.Morale, SubType = 42, FirstData = 20, CardId = 1 }]);
 
-            Assert.AreEqual(Duration.FromSeconds(8), _service.Cooldown(_session.Character, 100, 0));
+            Assert.AreEqual(Duration.FromSeconds(8), _service.Cooldown(_session.Character, 100, 0, 3));
+        }
+
+        [TestMethod]
+        [DataRow(3L, 1200)]
+        [DataRow(0L, 1500)]
+        public void CooldownCardsLeaveTheBasicAttackAlone(long castId, int milliseconds)
+        {
+            WearBCards(new BCardDto { Type = BCardType.CardType.Morale, SubType = 42, FirstData = 20 });
+
+            Assert.AreEqual(Duration.FromMilliseconds(milliseconds), _service.Cooldown(_session.Character, 15, 0, castId));
+        }
+
+        [TestMethod]
+        public void AShortenedCooldownIsRoundedUpToATenth()
+        {
+            WearBCards(new BCardDto { Type = BCardType.CardType.Morale, SubType = 42, FirstData = 15 });
+
+            Assert.AreEqual(Duration.FromMilliseconds(700), _service.Cooldown(_session.Character, 8, 0, 3));
         }
 
         [TestMethod]
@@ -60,7 +78,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             WearBCards(new BCardDto { Type = BCardType.CardType.Morale, SubType = 41, FirstData = 50 });
 
-            Assert.AreEqual(Duration.FromSeconds(15), _service.Cooldown(_session.Character, 100, 0));
+            Assert.AreEqual(Duration.FromSeconds(15), _service.Cooldown(_session.Character, 100, 0, 3));
         }
 
         [TestMethod]
@@ -68,8 +86,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             WearBCards(new BCardDto { Type = BCardType.CardType.AbsorbedSpirit, SubType = 31, FirstData = 40 });
 
-            Assert.AreEqual(Duration.FromSeconds(14), _service.Cooldown(_session.Character, 100, 2));
-            Assert.AreEqual(Duration.FromSeconds(10), _service.Cooldown(_session.Character, 100, 0));
+            Assert.AreEqual(Duration.FromSeconds(14), _service.Cooldown(_session.Character, 100, 2, 3));
+            Assert.AreEqual(Duration.FromSeconds(10), _service.Cooldown(_session.Character, 100, 0, 3));
         }
 
         [TestMethod]

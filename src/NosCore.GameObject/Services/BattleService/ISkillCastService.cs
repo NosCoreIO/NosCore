@@ -21,7 +21,8 @@ public interface ISkillCastService
 
     // Starts the cooldown and takes the mana, the reagent and the HP the caster's buffs cost per
     // cast, showing the caster the bars it leaves.
-    Task SpendAsync(PlayerComponentBundle character, CharacterSkill skill, int mpCost);
+    // The cooldown is the one the cast showed; without it, what the character's cards leave now.
+    Task SpendAsync(PlayerComponentBundle character, CharacterSkill skill, int mpCost, Duration? cooldown = null);
 
     // A skill's cooldown once the caster's buffs and gear have lengthened or shortened it.
     Duration CooldownOf(PlayerComponentBundle character, CharacterSkill skill);
@@ -32,5 +33,5 @@ public interface ISkillCastService
     // Whether a skill with a cast time is still winding up.
     bool IsCasting(PlayerComponentBundle character);
 
-    Duration Cooldown(PlayerComponentBundle character, short cooldown, byte skillType);
+    Duration Cooldown(PlayerComponentBundle character, short cooldown, byte skillType, long castId);
 }

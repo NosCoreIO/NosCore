@@ -1128,7 +1128,8 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 
 ### Damage, speed and recovery shares — BCard types 19/2, 34/5, 35/5, 71/22, 81/3 and 108/51
 
-- [ ] Under Glue (19/22, -50%) the character walks at half speed, and the speed returns when it ends
+- [ ] Under Glue (19/22, -50%) the character walks at half speed, and the speed returns when it ends. A speed card
+      held with it, such as Wind Walker, still adds its whole bonus
 - [ ] Under Head Shot (71/22, -80%) a Huge Recovery Potion heals a fifth of its usual 1500 HP
 - [ ] With Attack Magic +9 (108/51) the attack range grows by a quarter of the character's magic defence, so a
       plain hit grows by about that much (more on a critical)
@@ -1489,6 +1490,7 @@ Two players in the arena, each with a pet and a partner out.
 
 ### Speed and stuns of pets and partners
 
+- [ ] A pet walks 2 faster than its monster.dat speed, whatever its owner's speed: the last value of its `cond` shows it
 - [ ] After a parser run, order a pet and a partner in a skin (Skin for Bob, 1103) to walk the same distance: the partner, who is as fast
       as the pet without it, arrives first
 - [ ] Transform a partner in a card with a speed bonus (4807): it keeps up better, and is back to its own pace once
@@ -1916,17 +1918,21 @@ distance the walk check uses.
 
 ### Cast time
 
-A skill's cast time (Skill.dat, tenths of a second) is waited out on the server, after a
-`ct` that shows the wind-up.
+A skill's cast time (Skill.dat) is waited out on the server, after a `ct` that shows the wind-up. It counts
+tenths of a second for a player and fifths for everyone else, and the blow lands one of them early.
 
-- [ ] Cast Slingshot (203, 1 s) at a monster: a cast bar and charging effect appear over the
-      character, and the damage lands about a second later, not at once
+- [ ] Cast Slingshot (203, cast time 10) at a monster: a cast bar and charging effect appear over the
+      character, and the damage lands 0.9 seconds later, not at once
 - [ ] A second character next to you sees the same wind-up
 - [ ] Kill the target with another character during the wind-up: the cast still plays and hits nobody, not even
       monsters beside the target, the MP is spent and the skill goes on cooldown
 - [ ] A monster with a cast-time skill stops chasing while it winds up, then resumes
 - [ ] A monster's cast time counts fifths of a second, less one: Lord Draco's breath (1223, cast time
       10) lands 1.8 seconds after its `ct`, a fireball's blast (1231, cast time 15) 2.8 seconds after
+- [ ] A pet's or partner's skill winds up the same way as a monster's: one with cast time 6 lands a second after its
+      `ct`, and its slot starts cooling down then. You can walk and attack meanwhile
+- [ ] A plain blow of a monster, pet or partner whose basic attack has a cast time (monster.dat ZSKILL, sixth column)
+      lands after it: 0.2 seconds after the `ct` for a 2, 0.6 for a 4, at once for a 0 or 1
 - [ ] A monster's cooldowns start as its blow lands, not as the cast begins: Lord Draco's next move
       comes two seconds after a breath lands
 - [ ] A monster's basic attack skill reaches as far as its basic range when that is the longer: the
@@ -2259,6 +2265,7 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 - [ ] Wear weapon skin 4350 (10% chance to reset the attack skill used) and cast skill 203 a few
       times: on some casts its slot is ready again at once instead of showing the 10 s timer
 - [ ] Cooldown decrease cards adding up past 80% still leave a fifth of the cooldown
+- [ ] With a cooldown decrease card the skill's icon is ready at the shortened time, and the basic attack keeps its pace
 - [ ] Under Combat Readiness (card 670, "Skill can be used 3 times without cooldown") the next
       three casts of any skill are ready again at once, and the card ends with the third; the
       skill that grants it keeps its own cooldown

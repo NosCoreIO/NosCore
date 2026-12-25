@@ -759,7 +759,18 @@ namespace NosCore.GameObject.Services.BattleService
                 : arguments.BasicAttack ? skillResolver.ResolveBasic(origin)
                 : skillResolver.Resolve(origin, arguments.SkillId);
             return resolved == null ? null
-                : resolved with { TargetRange = SkillReach.AreaOf(buffService, origin, resolved.Kind, resolved.TargetRange) };
+                : resolved with
+                {
+                    TargetRange = SkillReach.AreaOf(buffService, origin, resolved.Kind, resolved.TargetRange),
+                    Cooldown = CooldownOf(origin, resolved, arguments)
+                };
+        }
+
+        private short CooldownOf(IAliveEntity origin, SkillInfo skill, HitArguments arguments)
+        {
+            var cooldown = arguments.Cooldown
+                ?? (origin is PlayerComponentBundle player ? skillCastService.Cooldown(player, skill.Cooldown, skill.Type, skill.CastId) : null);
+            return cooldown is { } left ? (short)(left.TotalMilliseconds / 100) : skill.Cooldown;
         }
 
         private const short NoCastShown = -1;
@@ -818,7 +829,11 @@ namespace NosCore.GameObject.Services.BattleService
                 winding.WindUpInterrupted = false;
             }
 
-            await castDelayService.WaitAsync(castTime);
+            if (castTime > Duration.Zero)
+            {
+                await castDelayService.WaitAsync(castTime);
+            }
+
             if (caster is { } wound)
             {
                 var interrupted = wound.WindUpInterrupted;
@@ -828,6 +843,11 @@ namespace NosCore.GameObject.Services.BattleService
                 {
                     return WindUp.Interrupted;
                 }
+            }
+
+            if (origin is not PlayerComponentBundle && map?.EcsWorld.IsAlive(origin.Entity) == false)
+            {
+                return WindUp.Refused;
             }
 
             if (!ReferenceEquals(origin.MapInstance, map) || IsStunned(origin) || !Hostility.CanCast(origin))
@@ -951,12 +971,11 @@ namespace NosCore.GameObject.Services.BattleService
         {
             if (origin is not PlayerComponentBundle character) return;
 
-            var cooldown = skillCastService.Cooldown(character, skill.Cooldown, skill.Type);
             await character.SendPacketAsync(new SkillResetPacket
             {
                 CastId = StartCooldownMark,
                 Unknown1 = (short)skill.CastId,
-                Unknown2 = (short)(cooldown.TotalMilliseconds / 100)
+                Unknown2 = skill.Cooldown
             });
         }
 
@@ -964,8 +983,7 @@ namespace NosCore.GameObject.Services.BattleService
         {
             if (origin is not PlayerComponentBundle character) return;
 
-            var readyAt = clock.GetCurrentInstant().Plus(skillCastService.Cooldown(character, skill.Cooldown, skill.Type));
-            character.PendingResets[skill.CastId] = readyAt;
+            character.PendingResets[skill.CastId] = clock.GetCurrentInstant().Plus(Duration.FromMilliseconds(skill.Cooldown * 100));
         }
 
         // Type 82 subtypes 51 and 52, "cannot attack for %s sec.", last as long as their card.

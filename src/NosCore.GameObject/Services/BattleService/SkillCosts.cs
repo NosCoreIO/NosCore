@@ -19,6 +19,7 @@ public static class SkillCosts
 {
     private const int MaximumCooldownDecrease = 80;
 
+    // Clients are told a cooldown in tenths of a second, rounded up.
     public static int Cooldown(IAliveEntity caster, IReadOnlyList<BCardDto> held, int milliseconds, AttackKind kind)
     {
         var percent = Percent(caster, held, BCardEffect.MoraleSkillCooldownIncreased, BCardEffect.MoraleSkillCooldownDecreased);
@@ -27,7 +28,8 @@ public static class SkillCosts
             percent += Percent(caster, held, BCardEffect.AbsorbedSpiritMagicCooldownIncreased, BCardEffect.AbsorbedSpiritMagicCooldownDecreased);
         }
 
-        return (int)((long)milliseconds * (100 + Math.Max(-MaximumCooldownDecrease, percent)) / 100);
+        var tenths = Math.Ceiling(milliseconds * (100 + Math.Max(-MaximumCooldownDecrease, percent)) / 10000d);
+        return (int)tenths * 100;
     }
 
     public static int Mp(IAliveEntity caster, IReadOnlyList<BCardDto> held, int cost) =>

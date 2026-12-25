@@ -29,6 +29,8 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
         IItemCatalog itemCatalog, List<MountMapSpeedDto> mountMapSpeeds, INpcCombatCatalog npcCombatCatalog,
         IEquipmentSetCatalog equipmentSets) : ISpeedCalculationService
     {
+        // In the traces every pet and partner walks this much faster than its monster.dat speed, whoever its owner.
+        private const int MateSpeedBonus = 2;
 
         private readonly Dictionary<(short Mount, short Map), byte> _mapSpeeds =
             mountMapSpeeds.ToDictionary(s => (s.ItemVNum, s.MapId), s => s.Speed);
@@ -73,7 +75,7 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
                 }
             }
 
-            return (byte)Math.Clamp((baseSpeed + totals.Bonus) * Math.Max(0, 100 + totals.Percent) / 100, 0, maxSpeed);
+            return (byte)Math.Clamp(baseSpeed * Math.Max(0, 100 + totals.Percent) / 100 + totals.Bonus, 0, maxSpeed);
         }
 
         private static void Add(SpeedTotals totals, IEnumerable<BCardDto> bCards, byte level)
@@ -90,7 +92,7 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
         {
             var modeCards = npcCombatCatalog.CurrentModeBCards(nonPlayableEntity);
             var baseSpeed = nonPlayableEntity.NpcMonster.Speed
-                + (nonPlayableEntity is MateComponentBundle { Mate: var mate } ? mate.SpecialistSpeed + SkinSpeed(mate) : 0);
+                + (nonPlayableEntity is MateComponentBundle { Mate: var mate } ? MateSpeedBonus + mate.SpecialistSpeed + SkinSpeed(mate) : 0);
             return CalculateSpeed(nonPlayableEntity, baseSpeed, speedService.MaxSpeedOnFoot, modeCards);
         }
 

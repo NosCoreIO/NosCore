@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
@@ -47,6 +48,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         private PetSkillService _service;
         private Mate _pet;
         private MonsterComponentBundle _monster;
+        private Instant _orderedAt;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -210,6 +212,50 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ASkillWithACastTimeCoolsDownFromItsBlow()
+        {
+            await new Spec("A pet skill with a cast time costs its mana and starts its cooldown when it lands")
+                .Given(ThePetSkillHasACastTime)
+                .WhenAsync(ThePetIsOrderedToUse_, PetSkill)
+                .ThenAsync(ThePetShouldSoonHaveWoundUp)
+                .And(ThePetShouldHave_Mp, StartingMp - 4)
+                .And(ThePetSkillShouldBeReadyIn_Seconds, 45)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASkillThatLandsInAnotherFormHandsNoSlotBack()
+        {
+            await new Spec("A mate that changes form while winding up no longer has the slot, so none is reported ready")
+                .Given(TheMateChangesFormBeforeTheBlow)
+                .WhenAsync(ThePetIsOrderedToUse_, PetSkill)
+                .Then(NoSlotIsWaiting)
+                .ExecuteAsync();
+        }
+
+        private void TheMateChangesFormBeforeTheBlow() =>
+            _battleService.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()))
+                .Callback(() => _pet.SpecialistMorph = 100)
+                .ReturnsAsync(true);
+
+        private void NoSlotIsWaiting() => Assert.IsEmpty(_pet.Entity.NotNull().PendingResets);
+
+        private void ThePetSkillHasACastTime()
+        {
+            World.Create<List<SkillDto>>().Single(s => s.SkillVNum == PetSkill).CastTime = 6;
+            _battleService.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()))
+                .Callback(() => World.Clock.Advance(Duration.FromSeconds(10)))
+                .ReturnsAsync(true);
+        }
+
+        private Task ThePetShouldSoonHaveWoundUp() =>
+            Eventually.TrueAsync(() => _pet.Entity.NotNull() is var pet
+                && pet.CastingUntil == Instant.MinValue && pet.NextUsableAt.ContainsKey(PetSkill));
+
+        private void ThePetSkillShouldBeReadyIn_Seconds(int seconds) =>
+            Assert.AreEqual(_orderedAt.Plus(Duration.FromSeconds(seconds)), _pet.Entity.NotNull().NextUsableAt[PetSkill]);
+
         private void TheMonsterStandsAt_(short x) => _monster.PositionX = x;
 
         private void ThePetIsNotInTheTeam() => _pet.IsTeamMember = false;
@@ -219,8 +265,11 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .ReturnsAsync(false)
                 .ReturnsAsync(true);
 
-        private Task ThePetIsOrderedToUse_(short skillVNum) =>
-            _service.CastAsync(_session.Character, _pet.MateTransportId, skillVNum, _monster);
+        private Task ThePetIsOrderedToUse_(short skillVNum)
+        {
+            _orderedAt = World.Clock.GetCurrentInstant();
+            return _service.CastAsync(_session.Character, _pet.MateTransportId, skillVNum, _monster);
+        }
 
         private Task ThePetIsOrderedToUseItsSkillAroundItself() =>
             _service.CastAsync(_session.Character, _pet.MateTransportId, SkillAroundThePet, _pet.Entity.NotNull());

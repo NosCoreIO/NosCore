@@ -55,6 +55,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _target = _map.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 2, MaxHp = 1000 }, 12, 10, false);
             _neighbour = _map.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 2, MaxHp = 1000 }, 13, 10, false);
 
+            World.UseReal<ISkillCastService, SkillCastService>();
             World.Freeze<Mock<ISkillResolver>>()
                 .Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), It.IsAny<long>()))
                 .Returns(() => _skill);

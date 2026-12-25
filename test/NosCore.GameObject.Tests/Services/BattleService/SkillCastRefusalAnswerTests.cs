@@ -8,6 +8,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Ecs;
@@ -217,9 +218,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _battleService.Verify(b => b.HitArea(It.IsAny<IAliveEntity>(), It.IsAny<short>(), It.IsAny<short>(), It.IsAny<HitArguments>()), Times.Never);
 
         private void TheCastShouldBeSpent() =>
-            _skillCast.Verify(s => s.SpendAsync(It.IsAny<PlayerComponentBundle>(), _skill, MpCost), Times.Once);
+            _skillCast.Verify(s => s.SpendAsync(It.IsAny<PlayerComponentBundle>(), _skill, MpCost, It.IsAny<Duration?>()), Times.Once);
 
         private void NothingShouldBeSpent() =>
-            _skillCast.Verify(s => s.SpendAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<CharacterSkill>(), It.IsAny<int>()), Times.Never);
+            _skillCast.Verify(s => s.SpendAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<CharacterSkill>(), It.IsAny<int>(), It.IsAny<Duration?>()), Times.Never);
     }
 }
