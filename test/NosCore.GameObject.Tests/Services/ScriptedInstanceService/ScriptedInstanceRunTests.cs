@@ -1682,6 +1682,52 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task APlayersLastBlowDoesNotKeepTheRunFromMovingThemAsync()
+        {
+            var session = await PlayerInFirstRoomAsync();
+            var run = Run(new Script(TwoRooms));
+            await run.StartAsync();
+            var blowIsHandled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var moving = run.RunHostAsync(async () =>
+            {
+                await blowIsHandled.Task;
+                using (await session.PacketLock.AcquireAsync())
+                {
+                }
+            });
+
+            using (await session.PacketLock.AcquireAsync())
+            {
+                await _first.Executor.RunHandlerAsync(() =>
+                {
+                    blowIsHandled.SetResult();
+                    return run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+                }).WaitAsync(TimeSpan.FromSeconds(5));
+            }
+
+            await moving.WaitAsync(TimeSpan.FromSeconds(5));
+            await run.TickAsync();
+            Assert.AreEqual(1, run.MonstersKilled);
+        }
+
+        [TestMethod]
+        public async Task APacketNobodyWaitsForGetsTheAnswerToItsStartAsync()
+        {
+            var session = await PlayerInFirstRoomAsync();
+            var run = Run(new Script(TwoRooms));
+            await run.StartAsync();
+            var confirmed = false;
+
+            using (await session.PacketLock.AcquireAsync())
+            {
+                await _first.Executor.RunHandlerAsync(async () => confirmed = await run.ConfirmStartAsync(session))
+                    .WaitAsync(TimeSpan.FromSeconds(5));
+            }
+
+            Assert.IsTrue(confirmed);
+        }
+
+        [TestMethod]
         public async Task OnlyTheFirstRoomAsksWhetherToStartAsync()
         {
             var session = await PlayerInRoomAsync(_second);

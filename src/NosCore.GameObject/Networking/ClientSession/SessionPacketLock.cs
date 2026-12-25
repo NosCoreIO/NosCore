@@ -6,6 +6,7 @@
 
 using NosCore.Core.Concurrency;
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -20,6 +21,9 @@ namespace NosCore.GameObject.Networking.ClientSession
         public static readonly TimeSpan DisconnectTimeout = TimeSpan.FromSeconds(10);
 
         private readonly AsyncLock _lock = new();
+        private readonly Lock _wantedLock = new();
+        private int _waiting;
+        private TaskCompletionSource? _wanted;
 
         // Not async on purpose: the hold has to be recorded in the caller's flow, which an
         // async method's own changes to an AsyncLocal never reach.
@@ -57,8 +61,44 @@ namespace NosCore.GameObject.Networking.ClientSession
             }
         }
 
+        // Completes once other work waits for a session whose packet the current flow is handling; null when it
+        // handles none.
+        public static Task? WantedByOthers()
+        {
+            List<Task>? wanted = null;
+            for (var hold = HeldLocks.Value; hold != null; hold = hold.Parent)
+            {
+                if (!hold.Released)
+                {
+                    (wanted ??= []).Add(hold.Owner.WantedAsync());
+                }
+            }
+
+            return wanted == null ? null : Task.WhenAny(wanted);
+        }
+
+        private Task WantedAsync()
+        {
+            lock (_wantedLock)
+            {
+                if (_waiting > 0)
+                {
+                    return Task.CompletedTask;
+                }
+
+                _wanted ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                return _wanted.Task;
+            }
+        }
+
         private async ValueTask<Scope> WaitAsync(Hold hold, CancellationToken ct)
         {
+            lock (_wantedLock)
+            {
+                _waiting++;
+                _wanted?.TrySetResult();
+            }
+
             try
             {
                 return new Scope(await _lock.AcquireAsync(ct), hold);
@@ -67,6 +107,14 @@ namespace NosCore.GameObject.Networking.ClientSession
             {
                 hold.Released = true;
                 throw;
+            }
+            finally
+            {
+                lock (_wantedLock)
+                {
+                    _waiting--;
+                    _wanted = null;
+                }
             }
         }
 
