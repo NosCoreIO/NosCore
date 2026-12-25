@@ -120,7 +120,9 @@ public sealed class KillExperienceService(
     {
         var bonus = experienceBonusService.GetBonus(player);
         var rate = player.MapInstance?.XpRate ?? 1;
-        var levelGapPenalty = levelPenaltyService.GetExperiencePenalty(player.Level, mob.Level);
+        var levelGapPenalty = player.MapInstance is { IsAct6OrLater: true }
+            ? levelPenaltyService.GetLateActExperiencePenalty(player.Level, mob.Level)
+            : levelPenaltyService.GetExperiencePenalty(player.Level, mob.Level);
         var killXp = mob.Xp * share * levelGapPenalty * rate;
         if (!landedFirst)
         {

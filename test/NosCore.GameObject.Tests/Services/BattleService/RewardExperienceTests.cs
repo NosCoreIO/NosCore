@@ -308,6 +308,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(false, (byte)40, 100L)]
+        [DataRow(true, (byte)40, 1000L)]
+        [DataRow(true, (byte)42, 700L)]
+        [DataRow(true, (byte)45, 100L)]
+        public async Task TheLevelGapStartsLaterFromActSixOn(bool act6OrLater, byte level, long expected)
+        {
+            _session.Character.Level = level;
+            _session.Character.MapInstance.IsAct6OrLater = act6OrLater;
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual(expected, _awarded[_session.Character.CharacterId].Item1);
+        }
+
+        [TestMethod]
         public async Task TheJobExperienceLosesTheSameShareToTheLevelGap()
         {
             _session.Character.Level = 40;
