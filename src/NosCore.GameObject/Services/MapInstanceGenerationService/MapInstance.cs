@@ -162,6 +162,11 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                         _isSleepingRequest = false;
                     }
                 }
+
+                if (!value)
+                {
+                    _life.KeepPace();
+                }
             }
         }
 

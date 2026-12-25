@@ -24,10 +24,14 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         private readonly Lock _lifeLock = new();
         private CancellationTokenSource? _lifeCts;
         private Task? _lifeLoop;
+        private PeriodicTimer? _timer;
         private bool _reportedAwake;
 
         // The traces show the monsters of a map acting on one shared step, most often 270 to 350 ms long.
         public static readonly TimeSpan TickLength = TimeSpan.FromMilliseconds(300);
+
+        // An empty map only takes away what has expired, and every player's Miniland is one, so it steps rarely.
+        public static readonly TimeSpan SleepingTickLength = TimeSpan.FromSeconds(3);
 
         // One awaited loop per map replaces per-entity timers: entity AI
         // steps run sequentially inside the tick, so a slow tick delays the next one
@@ -42,7 +46,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                     _lifeCts = new CancellationTokenSource();
                     var token = _lifeCts.Token;
                     // Armed here rather than in the loop, so the map is ticking once this returns.
-                    var timer = new PeriodicTimer(TickLength, map.Time);
+                    var timer = _timer = new PeriodicTimer(TickLength, map.Time);
 
                     // The loop must not inherit the work that started it, such as a handler on the
                     // entry map, or its ticks would count as that map's work.
@@ -56,9 +60,21 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             return Task.CompletedTask;
         }
 
+        // Called when the map wakes as well as after each step, so whoever arrives does not wait out a long one.
+        public void KeepPace()
+        {
+            lock (_lifeLock)
+            {
+                var length = map.IsSleeping ? SleepingTickLength : TickLength;
+                if (_timer is { } timer && timer.Period != length)
+                {
+                    timer.Period = length;
+                }
+            }
+        }
+
         private async Task RunLifeLoopAsync(PeriodicTimer timer, CancellationToken token)
         {
-            using var _ = timer;
             try
             {
                 while (await timer.WaitForNextTickAsync(token))
@@ -76,10 +92,20 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                         NosCoreMetrics.RecordFailure(FailureBoundary.MapTick);
                         logger.LogError(e, logLanguage[LogLanguageKey.MAP_LIFE_TICK_FAILED], map.Map.MapId);
                     }
+
+                    KeepPace();
                 }
             }
             catch (OperationCanceledException)
             {
+            }
+            finally
+            {
+                lock (_lifeLock)
+                {
+                    timer.Dispose();
+                    _timer = null;
+                }
             }
         }
 
