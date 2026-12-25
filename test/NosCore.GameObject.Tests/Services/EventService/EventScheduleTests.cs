@@ -138,6 +138,75 @@ namespace NosCore.GameObject.Tests.Services.EventService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AnEventDueWhileAnotherStartsIsNotSkipped()
+        {
+            await new Spec("An Icebreaker due half a second after the Instant Combat starts its countdown is not skipped by it")
+                .GivenAsync(TheInstantCombatIsDueInTenSecondsAndTheIcebreakerHalfASecondLater)
+                .WhenAsync(SecondsPass_, 14)
+                .ThenAsync(_ShouldHaveStartedOnce, EventType.InstantCombat)
+                .AndAsync(_ShouldHaveStartedOnce, EventType.IceBreaker)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnEventPassedByALateWakeUpStillStarts()
+        {
+            await new Spec("Two events whose countdowns were both passed when the schedule wakes up start then, once each")
+                .GivenAsync(TheInstantCombatIsDueInTenSecondsAndTheSheepFarmThreeSecondsLater)
+                .WhenAsync(TheScheduleWakesUpAfter_Seconds, 20)
+                .AndAsync(SecondsPass_, 5)
+                .ThenAsync(_ShouldHaveStartedOnce, EventType.InstantCombat)
+                .AndAsync(_ShouldHaveStartedOnce, EventType.SheepFarm)
+                .ExecuteAsync();
+        }
+
+        private Task TheInstantCombatIsDueInTenSecondsAndTheIcebreakerHalfASecondLater() =>
+            ScheduleAsync(now => [SlotAt(EventType.InstantCombat, now.PlusSeconds(10)), SlotAt(EventType.IceBreaker, now.PlusMilliseconds(10_500))]);
+
+        private Task TheInstantCombatIsDueInTenSecondsAndTheSheepFarmThreeSecondsLater() =>
+            ScheduleAsync(now => [SlotAt(EventType.InstantCombat, now.PlusSeconds(10)), SlotAt(EventType.SheepFarm, now.PlusSeconds(13))]);
+
+        private static ScheduledEventConfiguration SlotAt(EventType type, LocalDateTime at) =>
+            new() { Type = type, At = [TimeSpan.FromTicks(at.TimeOfDay.TickOfDay)] };
+
+        private async Task ScheduleAsync(Func<LocalDateTime, List<ScheduledEventConfiguration>> events)
+        {
+            _world = await TestWorld.CreateAsync();
+            _world.WorldConfiguration.Value.Act4Channel = false;
+            var now = _world.Clock.GetCurrentInstant().InZone(DateTimeZoneProviders.Tzdb.GetSystemDefault()).LocalDateTime;
+            _world.WorldConfiguration.Value.Events = events(now);
+            _events = _world.Freeze<Mock<IEventService>>();
+            _events.Setup(s => s.TryStart(It.IsAny<EventType>(), true)).Returns(true);
+            var armed = _world.Clock.ArmedTimers;
+            await _world.Create<EventSchedule>().StartAsync(CancellationToken.None);
+            await _world.Clock.WhenArmedAsync(armed);
+        }
+
+        private async Task SecondsPass_(int seconds)
+        {
+            for (var i = 0; i < seconds; i++)
+            {
+                await TheScheduleWakesUpAfter_Seconds(1);
+            }
+        }
+
+        private async Task TheScheduleWakesUpAfter_Seconds(int seconds)
+        {
+            _world.Clock.AdvanceSeconds(seconds);
+            await Task.Delay(20);
+        }
+
+        private async Task _ShouldHaveStartedOnce(EventType type)
+        {
+            for (var i = 0; i < 300 && !_events.Invocations.Any(c => c.Method.Name == nameof(IEventService.TryStart) && Equals(c.Arguments[0], type)); i++)
+            {
+                await Task.Delay(10);
+            }
+
+            _events.Verify(s => s.TryStart(type, true), Times.Once);
+        }
+
         private TestWorld _world;
         private Mock<IEventService> _events;
         private Instant? _freeSince;
