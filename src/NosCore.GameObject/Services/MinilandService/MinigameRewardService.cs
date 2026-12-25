@@ -21,6 +21,9 @@ namespace NosCore.GameObject.Services.MinilandService
         /// <summary>The reward box a score earns, or null when it stays in the lowest band.</summary>
         byte? GetLevel(MinigameType type, long score);
 
+        /// <summary>Every reward a box of the level can hold.</summary>
+        IReadOnlyCollection<MinigameRewardDto> GetRewards(short minigameVNum, byte level);
+
         MinigameRewardDto? DrawReward(short minigameVNum, byte level);
 
         short GetDurabilityCost(short minigameVNum, byte level);
@@ -49,6 +52,8 @@ namespace NosCore.GameObject.Services.MinilandService
         }
 
         public short GetDurabilityCost(short minigameVNum, byte level) => _durabilityCosts.GetValueOrDefault((minigameVNum, level));
+
+        public IReadOnlyCollection<MinigameRewardDto> GetRewards(short minigameVNum, byte level) => _rewards[(minigameVNum, level)].ToList();
 
         public MinigameRewardDto? DrawReward(short minigameVNum, byte level)
         {

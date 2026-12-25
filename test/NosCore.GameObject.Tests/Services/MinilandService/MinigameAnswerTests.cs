@@ -694,6 +694,35 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         }
 
         [TestMethod]
+        public async Task ABatchWithRoomForOnlySomeOfItsKindsIsRefusedBeforeItIsDrawn()
+        {
+            PlaceMinigame(_session.Character.CharacterId, 1000, 3002);
+            ObjectHasLevel1Boxes_(1);
+            TheEtcPocketIsFullOf_(TenKinds[0]);
+            TheParcelBoxHolds_(0);
+
+            for (var attempt = 0; attempt < 50; attempt++)
+            {
+                await OpeningGiftBatch();
+            }
+
+            Level1BoxesShouldBe_(1);
+        }
+
+        [TestMethod]
+        public async Task AFullBagSaysNothingWhenNoRewardIsOwed()
+        {
+            await new Spec("A full bag says nothing when no reward is owed")
+                .Given(MinigameObjectExistsAndPlaced)
+                .And(MinilandHasPoints_, 2000L)
+                .And(TheMainPocketIsFull)
+                .And(TheParcelBoxHolds_, 0)
+                .WhenAsync(SelectingGift_, 1)
+                .Then(NoSpaceShouldNotBeSaid)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         [DataRow(254, false)]
         [DataRow(255, true)]
         public async Task AStackOfBoxesThatTakesNoMoreShowsInTheEarnings(int boxes, bool isFull)
@@ -864,6 +893,17 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             }
         }
 
+        private void TheEtcPocketIsFullOf_(short vnum)
+        {
+            World.WorldConfiguration.Value.EtcAdditionalSlots = 0;
+            for (short slot = 0; slot < World.WorldConfiguration.Value.BackpackSize; slot++)
+            {
+                World.InventoryService.AddItemToPocket(_session.Character,
+                    InventoryItemInstance.Create(_itemProvider.Create(vnum, 1), _session.Character.CharacterId),
+                    NoscorePocketType.Etc, slot);
+            }
+        }
+
         private void TheParcelBoxHolds_(int parcels) => World.WorldConfiguration.Value.ParcelBoxSize = (byte)parcels;
 
         private Task TheBagIsEmptiedAndGift_IsSelectedAsync(int tier)
@@ -874,6 +914,8 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
 
         private void NoSpaceShouldBeSaid() =>
             Assert.AreEqual(Game18NConstString.NoSpaceForQuestReward, _session.LastPackets.OfType<InfoiPacket>().Single().Message);
+
+        private void NoSpaceShouldNotBeSaid() => Assert.IsFalse(_session.LastPackets.OfType<InfoiPacket>().Any());
 
         private void Level1BoxesShouldBe_(int amount) => Assert.AreEqual(amount, _mapObject.Level1BoxAmount);
 
