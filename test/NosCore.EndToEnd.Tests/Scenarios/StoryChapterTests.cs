@@ -113,6 +113,23 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsFalse(back.Since<IvnPacket>(again).Any(Seeds), "the run was paid twice");
         }
 
+        [TestMethod]
+        public async Task TheStoryMovesOnForAPlayerWhoLeftBeforeReportingTheQuestItWaitsFor()
+        {
+            var player = await Harness.AddPlayerAsync("Hunter", WorldData.Meadow, 30, 71, c => c.CurrentScriptId = WorldData.HuntStep);
+            await Harness.GiveQuestAsync(player, WorldData.PrizeQuest);
+            await using (var client = await Harness.EnterAsync(player))
+            {
+                await Steps.KillAsync(client, WorldData.Prey);
+                await client.ExpectAsync<MsgiPacket>(p => p.Message == Game18NConstString.QuestComplete, "the quest done");
+            }
+
+            await using var back = await Harness.ComeBackAsync(player);
+
+            PacketAssert.AreEqual(new ScriptPacket { ScriptId = WorldData.HuntChapter, ScriptStepId = WorldData.ChapterStep },
+                await back.ExpectSinceAsync<ScriptPacket>(0));
+        }
+
         private static bool Seeds(IvnPacket packet) =>
             packet.Type == PocketType.Etc && packet.IvnSubPackets?.Any(s => s is { VNum: WorldData.Seed }) == true;
 

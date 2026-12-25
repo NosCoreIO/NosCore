@@ -66,13 +66,13 @@ env:
     RaidTeamPlayTests.AfterAWonRaidTheMembersAreFreeToPartyAndTheLeaderCanOpenAnotherTeam 26
     RaidTests.ATeamThatBeatsTheBossIsRewardedAndAdvancesItsFamilyMission 26
     RestartTests.AQuestPrizeWonWithAFullBagIsStoredWhileTheMasterIsDown 24
-    BushiKingDefenceTests.TwoPlayersLandOnASideEachAndStrikeTheOthersSoldiers 23
+    BushiKingDefenceTests.TwoPlayersOneOfWhomReconnectedLandOnASideEachAndStrikeTheOthersSoldiers 23
     Act4Tests.TheShipTakesAPassengerToGlacernonForTheFare 20
     InstantCombatTests.ASignedUpPlayerFightsTheWavesGetsThePrizeInTheBagAndIsSentBackWhenTimeRunsOut 18
-    DodgeMeteorTests.TwoPlayersAreTakenToTheMapWhereMeteorsFallAndBurst 17
+    DodgeMeteorTests.TwoPlayersOneOfWhomReconnectedAreTakenToTheMapWhereMeteorsFallAndBurst 17
     RaidPlaythroughTests.EreniaCanBePlayedToTheBoss 17
     MaintenanceTests.AScheduledMaintenanceWarnsThePlayersAndThenDisconnectsThem 16
-    SheepFarmTests.APlayerWhoSaysYesIsTakenToTheFarmAndCatchesASheepThere 16
+    SheepFarmTests.APlayerWhoSaysYesAndReconnectsIsTakenToTheFarmAndCatchesASheepThere 16
     TimeSpacePlaythroughTests.TimeSpace48CanBePlayedToMissionClear 16
     FightTests.AMonsterThatIsHitHitsBackAndTakesHp 15
     TimeSpacePlaythroughTests.TimeSpace81CanBePlayedToMissionClear 15
@@ -84,11 +84,13 @@ env:
     Act4Tests.AWhisperFromGlacernonNamesTheAct4Channel 11
     Act4Tests.AWhisperReachesAPlayerWhoHasJustMovedToGlacernon 11
     TimeSpacePlaythroughTests.TimeSpace37CanBePlayedToMissionClear 11
+    TimeSpaceRunTests.ARewardBeingPaidGoesWithAPlayerWhoChangesChannel 11
     TimeSpaceRunTests.ClearingEveryRoomScoresTheRun 11
     Act4Tests.TheCaptainAboardLetsAPassengerOffTheShip 10
     Act4Tests.NothingCanBeCapturedInGlacernon 9
     Act4Tests.TheShipmasterTurnsAwaySomeoneShortOfTheFare 9
     FamilyManagementTests.ManyFamiliesChangedAtOnceAreAllShownRightAway 9
+    MinilandTests.AVisitorWhoLeavesWhileTheOwnerDoesIsSavedWhole 9
     FightTests.ATauntTurnsAMonsterFromWhoeverItWasFightingOntoTheCaster 9
     MinilandTests.WhatStandsInAMinilandIsStillThereWhenItsOwnerComesBack 9
     NpcShopTests.ThePriceShownToSomeoneOfIllReputeIsThePriceCharged 9

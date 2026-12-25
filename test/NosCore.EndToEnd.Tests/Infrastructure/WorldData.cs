@@ -39,6 +39,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
     public static class WorldData
     {
         public const short EtcSlots = 84;
+        private const short ParcelBoxSize = 20;
         public const string Password = "test";
         public const short Town = 1;
         public const short Meadow = 2;
@@ -730,6 +731,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static readonly Guid RunStep = new("9150a91c-0000-4000-8000-000000009310");
         public const short Run = 77;
         public const short RunSeeds = 3;
+
+        // A chapter on its own that waits for the prize hunt and then has one step more.
+        public const byte HuntChapter = 94;
+        public static readonly Guid HuntStep = new("9150a91c-0000-4000-8000-000000009405");
 
         public static async Task SeedAsync(NosCoreContext context)
         {
@@ -2040,6 +2045,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new Script { Id = Guid.NewGuid(), ScriptId = NextChapter, ScriptStepId = ChapterStep, StepType = "talk" });
             context.Add(new Script { Id = RunStep, ScriptId = RunChapter, ScriptStepId = ChapterStep, StepType = "run", Argument1 = Run });
             context.Add(new ScriptRunReward { Id = Guid.NewGuid(), ScriptId = RunStep, ItemVNum = Seed, Amount = RunSeeds });
+            context.Add(new Script { Id = HuntStep, ScriptId = HuntChapter, ScriptStepId = ChapterOpeningStep, StepType = "q_complete", Argument1 = PrizeQuest });
+            context.Add(new Script { Id = Guid.NewGuid(), ScriptId = HuntChapter, ScriptStepId = ChapterStep, StepType = "talk" });
             context.Add(new ScriptOffer
             {
                 ScriptId = FirstChapter, NpcVNum = StorytellerVNum, RequiredScriptId = FirstChapter - 1, LevelMinimum = 1,
@@ -2204,6 +2211,22 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 Id = Guid.NewGuid(), CharacterId = characterId, ItemInstanceId = item.Id, Slot = slot, Type = pocket
             });
+            await context.SaveChangesAsync();
+        }
+
+        public static async Task FillParcelBoxAsync(NosCoreContext context, long characterId)
+        {
+            for (short number = 0; number < ParcelBoxSize; number++)
+            {
+                var item = new ItemInstance { Id = Guid.NewGuid(), ItemVNum = Pebble, Amount = 1 };
+                context.Add(item);
+                context.Add(new Mail
+                {
+                    ReceiverId = characterId, ItemInstanceId = item.Id, BoxNumber = number, Title = "NOSMALL", Message = "parcel",
+                    Date = NodaTime.SystemClock.Instance.GetCurrentInstant()
+                });
+            }
+
             await context.SaveChangesAsync();
         }
 

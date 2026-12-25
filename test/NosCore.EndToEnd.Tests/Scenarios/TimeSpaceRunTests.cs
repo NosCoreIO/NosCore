@@ -8,7 +8,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.ClientPackets.Groups;
@@ -18,7 +20,9 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.Groups;
+using NosCore.Packets.ServerPackets.Login;
 using NosCore.Packets.ServerPackets.MiniMap;
+using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Packets.ServerPackets.Portals;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.TimeSpaces;
@@ -27,12 +31,14 @@ using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using NosCore.Packets.ServerPackets.Inventory;
+using ChangeChannelPacket = NosCore.Data.CommandPackets.ChangeChannelPacket;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
     [TestClass]
     public class TimeSpaceRunTests
     {
+        private const short SampleTimeSpace = 1;
         private const short WayOutX = 30;
         private const short WayOutY = 33;
         private const short LairX = 20;
@@ -247,22 +253,94 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsTrue(await ace.NoneSinceAsync<ScoreFailedPacket>(entering, null, TimeSpan.FromSeconds(1)), "the run did not fail");
         }
 
+        private const string PaidScript = "timespace-03";
+        private const short EntryItem = 1012;
+
+        private static async Task<Player> AddPlayerWithTheEntryItemAsync()
+        {
+            var player = await Harness.AddPlayerAsync("Shy", PlayedTimeSpaces.Hall, PlayedTimeSpaces.StoneX(PaidScript),
+                PlayedTimeSpaces.StoneY + 1, c => c.Level = 20);
+            await Harness.GiveAsync(player, EntryItem, 1, 0);
+            return player;
+        }
+
+        private static async Task PayTheWayInAsync(TestClient client)
+        {
+            var entering = client.Mark();
+            await client.SendAsync(new TreqPacket { X = PlayedTimeSpaces.StoneX(PaidScript), Y = PlayedTimeSpaces.StoneY, StartPress = true });
+            await client.ExpectSinceAsync<AtPacket>(entering, p => p.CharacterId == client.CharacterId && p.MapId != PlayedTimeSpaces.Hall,
+                "the character in the first room");
+            await client.ExpectSinceAsync<IvnPacket>(entering, p => p.Type == PocketType.Etc
+                && p.IvnSubPackets?.Any(item => item.Slot == 0 && item.VNum is 0 or -1) == true, "the entry item taken on the way in");
+        }
+
+        [TestMethod]
+        public async Task LosingTheConnectionAtTheStartingPointSendsTheEntryItemsBackAsAParcel()
+        {
+            var player = await AddPlayerWithTheEntryItemAsync();
+            await using (var shy = await Harness.EnterAsync(player))
+            {
+                await PayTheWayInAsync(shy);
+            }
+
+            await using var back = await Harness.ComeBackAsync(player);
+
+            await back.ExpectSinceAsync<ParcelPacket>(0, p => p.ParcelAttachment is { AttachmentVNum: EntryItem, AttachmentAmount: 1 },
+                "the entry item in the parcel box");
+        }
+
+        // The record holds the payout up between the score and the experience, which is when the player asks to move.
+        [TestMethod]
+        public async Task ARewardBeingPaidGoesWithAPlayerWhoChangesChannel()
+        {
+            var player = await Harness.AddPlayerAsync("Mover", WorldData.Meadow, WorldData.SampleTimeSpaceX,
+                WorldData.SampleTimeSpaceY + 1, authority: AuthorityType.GameMaster);
+            await RecordAsync(player);
+            await using var mover = await Harness.EnterAsync(player);
+            var entering = mover.Mark();
+            await mover.SendAsync(new TreqPacket { X = WorldData.SampleTimeSpaceX, Y = WorldData.SampleTimeSpaceY, StartPress = true });
+            var arrived = await mover.ExpectSinceAsync<AtPacket>(entering, p => p.CharacterId == mover.CharacterId,
+                "the character in the first room");
+            await StartTheClockAsync(mover, arrived, entering);
+            var boss = await mover.ExpectSinceAsync<InPacket>(entering,
+                p => p.VisualType == VisualType.Monster && p.VNum == LairMonster.ToString(), "the lair's monster");
+            await Steps.WalkToAsync(mover, LairX, LairY, (short)(boss.PositionX - 1), boss.PositionY);
+            var won = mover.Mark();
+            int scored;
+            await using (await Harness.HoldAsync(context => context.Set<TimeSpaceRecord>().ExecuteUpdateAsync(r => r.SetProperty(x => x.Score, 1))))
+            {
+                await Steps.KillAsync(mover, boss.VisualId);
+                await mover.ExpectSinceAsync<ScorePacket>(won, description: "the run's score");
+                scored = mover.Mark();
+                await mover.SendAsync(new ChangeChannelPacket { ChannelNumber = 2 });
+                Assert.IsTrue(await mover.NoneSinceAsync<MzPacket>(scored, null, TimeSpan.FromSeconds(1)), "the move waits for the reward");
+            }
+
+            var handover = await mover.ExpectSinceAsync<MzPacket>(scored, null, "the other channel's address");
+            var paid = mover.Since<LevPacket>(scored).Last();
+            var moved = await mover.FollowAsync(handover);
+
+            var kept = moved.OfType<LevPacket>().First();
+            Assert.AreEqual((paid.Level, paid.LevelXp, paid.JobLevel, paid.JobLevelXp), (kept.Level, kept.LevelXp, kept.JobLevel, kept.JobLevelXp));
+        }
+
+        // A record that any clear of the sample time-space breaks.
+        private static async Task RecordAsync(Player holder)
+        {
+            await using var context = Harness.Database.CreateContext();
+            await context.Set<TimeSpaceRecord>().Where(r => r.TimeSpaceId == SampleTimeSpace).ExecuteDeleteAsync();
+            context.Add(new TimeSpaceRecord
+            {
+                Id = Guid.NewGuid(), TimeSpaceId = SampleTimeSpace, CharacterId = holder.CharacterId, Score = 1
+            });
+            await context.SaveChangesAsync();
+        }
+
         [TestMethod]
         public async Task LeavingAtTheStartingPointGivesTheEntryItemsBack()
         {
-            const string script = "timespace-03";
-            const short seed = 1012;
-            var stoneX = PlayedTimeSpaces.StoneX(script);
-            var player = await Harness.AddPlayerAsync("Shy", PlayedTimeSpaces.Hall, stoneX, PlayedTimeSpaces.StoneY + 1, c => c.Level = 20);
-            await Harness.GiveAsync(player, seed, 1, 0);
-            await using var shy = Harness.Client(player);
-            await shy.EnterWorldAsync(player.Slot);
-            var entering = shy.Mark();
-            await shy.SendAsync(new TreqPacket { X = stoneX, Y = PlayedTimeSpaces.StoneY, StartPress = true });
-            await shy.ExpectSinceAsync<AtPacket>(entering, p => p.CharacterId == shy.CharacterId && p.MapId != PlayedTimeSpaces.Hall,
-                "the character in the first room");
-            await shy.ExpectSinceAsync<IvnPacket>(entering, p => p.Type == PocketType.Etc
-                && p.IvnSubPackets?.Any(item => item.Slot == 0 && item.VNum is 0 or -1) == true, "the entry item taken on the way in");
+            await using var shy = await Harness.EnterAsync(await AddPlayerWithTheEntryItemAsync());
+            await PayTheWayInAsync(shy);
             var leaving = shy.Mark();
 
             await shy.SendAsync(new EscapePacket());
@@ -270,7 +348,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await shy.ExpectSinceAsync<AtPacket>(leaving, p => p.CharacterId == shy.CharacterId && p.MapId == PlayedTimeSpaces.Hall,
                 "the character back at the stone");
             await shy.ExpectSinceAsync<IvnPacket>(leaving, p => p.Type == PocketType.Etc
-                && p.IvnSubPackets?.Any(item => item.VNum == seed && item.RareAmount == 1) == true,
+                && p.IvnSubPackets?.Any(item => item.VNum == EntryItem && item.RareAmount == 1) == true,
                 "the entry item given back");
         }
     }
