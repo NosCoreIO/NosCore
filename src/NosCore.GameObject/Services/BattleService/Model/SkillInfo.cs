@@ -51,7 +51,7 @@ public sealed record SkillInfo(
     bool FromHiding = false,
     // A follow-up blow, such as the second basic attack of 78/31, deals this share of a normal one.
     int DamagePercent = 100,
-    // Added to the attack by what the caster's bar paid for or stands at.
+    // Added to the attack by a combo and by what the caster's bar paid for or stands at.
     int AttackPercent = 0,
     // Share of the target's defence the caster's fuel lets this attack through.
     int DefenceIgnoredPercent = 0,
@@ -60,7 +60,9 @@ public sealed record SkillInfo(
     // Another skill opens this one: it is cast in a combo only.
     bool IsFollowUp = false,
     // The caster stays in the attack animation.
-    bool HoldsPose = false)
+    bool HoldsPose = false,
+    // The skill as its first blow, when a combo has changed this one.
+    SkillInfo? FirstOfStreak = null)
 {
     private const byte ChargeType = 4;
     public const byte DashType = 5;

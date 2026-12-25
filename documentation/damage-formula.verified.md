@@ -20,7 +20,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | 10 | AttackBonuses | Adds the weapon, a flat 15, the skill's own attack and the attack against the target's race. | RaceAttack, SkillAttack, Race, RaceType |
 | 11 | AttackPercent | Raises or lowers the whole attack by the attacker's percentages for its kind, in one sum. | AttackPercent |
 | 12 | AttackSurge | Raises the attack by each percentage whose chance rolls. | AttackPowerChance |
-| 13 | SkillAttackPercent | Raises the attack by what the caster's bar paid for. | skill.AttackPercent |
+| 13 | SkillAttackPercent | Raises the attack by its place in the combo and by what the caster's bar paid for. | skill.AttackPercent |
 | 14 | AttackBecomesDamage | The damage starts as the attack. What changes the attack later on only reaches the elemental share. |  |
 | 15 | LowUpgradeAttacks | Weakens or raises the attack by the target's percentages against weapons of a low upgrade, before its defence. The elemental share keeps the full attack. | DefenceUpgrade, LowUpgradeAttack |
 | 16 | DefenceTakenOff | Takes the defence off the damage. |  |

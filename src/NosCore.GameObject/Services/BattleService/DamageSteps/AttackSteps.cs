@@ -96,7 +96,7 @@ public sealed class AttackSurge(IRandomProvider random) : IDamageStep
         roll.Attack += (int)((long)roll.Attack * random.RollPercent(roll.Attacker.AttackPowerChance, 0, int.MaxValue) / 100);
 }
 
-[Description("Raises the attack by what the caster's bar paid for.")]
+[Description("Raises the attack by its place in the combo and by what the caster's bar paid for.")]
 public sealed class SkillAttackPercent : IDamageStep
 {
     public void Apply(DamageRoll roll) => roll.Attack = roll.Attack * (100 + roll.Skill.AttackPercent) / 100;

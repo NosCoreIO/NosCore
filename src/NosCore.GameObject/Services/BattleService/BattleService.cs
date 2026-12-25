@@ -124,9 +124,9 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
-            if (origin is PlayerComponentBundle player && skillComboService.Advance(player, skill.SkillVnum) is { } combo)
+            if (origin is PlayerComponentBundle player)
             {
-                skill = skill with { AttackAnimation = combo.Animation, Effect = combo.Effect };
+                skill = skillComboService.Advance(player, skill) ?? skill;
             }
 
             // A capture deals no damage: CaptureService sends its own animation and outcome, and a
@@ -644,6 +644,12 @@ namespace NosCore.GameObject.Services.BattleService
             if (explosion != null && outcome.Status == HitStatus.Landed)
             {
                 await explosions.ExplodeAsync(explosion);
+            }
+
+            if (isPrimary && outcome.Status == HitStatus.Missed && origin is PlayerComponentBundle striker)
+            {
+                skillComboService.Break(striker);
+                skill = skill.FirstOfStreak ?? skill;
             }
 
             StoredDamage.Store(origin, skill, outcome.Damage);
