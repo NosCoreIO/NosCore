@@ -45,7 +45,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Learn(Temperance, 15, Cause(533));
             Learn(BasicAttack, 0);
             World.Freeze<Mock<ISkillCastService>>()
-                .Setup(s => s.Cooldown(It.IsAny<PlayerComponentBundle>(), It.IsAny<short>(), It.IsAny<byte>()))
+                .Setup(s => s.Cooldown(It.IsAny<PlayerComponentBundle>(), It.IsAny<short>(), It.IsAny<byte>(), It.IsAny<long>()))
                 .Returns(Duration.FromSeconds(20));
             _session.LastPackets.Clear();
         }

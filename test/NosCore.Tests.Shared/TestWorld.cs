@@ -259,6 +259,7 @@ namespace NosCore.Tests.Shared
                     .ToList());
             Fixture.UseReal<GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbCatalog, GameObject.Services.ScriptedInstanceService.Verbs.ScriptVerbCatalog>();
             Fixture.UseReal<GameObject.Services.BattleService.MonsterBehaviours.IMonsterTargetResolver, GameObject.Services.BattleService.MonsterBehaviours.MonsterTargetResolver>();
+            Fixture.UseReal<GameObject.Services.MateService.IMateStrikeService, GameObject.Services.MateService.MateStrikeService>();
             Fixture.UseReal<GameObject.Services.BattleService.MonsterBehaviours.IChasePathService, GameObject.Services.BattleService.MonsterBehaviours.ChasePathService>();
             // Every AI behaviour, built when asked for so a service injected later still reaches it.
             Fixture.Register<IEnumerable<GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour>>(() =>

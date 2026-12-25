@@ -11,10 +11,12 @@ using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.PathFinder.Interfaces;
+using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.MateService
 {
-    public sealed class MateAttackService(IBattleService battleService, IHeuristic distanceCalculator, IClock clock)
+    public sealed class MateAttackService(IBattleService battleService, IHeuristic distanceCalculator, IClock clock,
+        IMateStrikeService strikes)
         : IMateAttackService
     {
         // Keyed like the monster AI's basic attack, so both paths share one cooldown.
@@ -44,14 +46,19 @@ namespace NosCore.GameObject.Services.MateService
                 return false;
             }
 
-            if (!await battleService.Hit(attacker, target, new HitArguments { BasicAttack = true }))
-            {
-                return false;
-            }
+            return await strikes.StrikeAsync(attacker, new MateStrike(npcMonster.BasicArea,
+                DamageCalculator.KindOf(npcMonster.AttackClass, CharacterClassType.Adventurer), BasicAttackKey, async () =>
+                {
+                    if (!await battleService.Hit(attacker, target, new HitArguments { BasicAttack = true }))
+                    {
+                        return false;
+                    }
 
-            cooldowns.NextUsableAt[BasicAttackKey] =
-                now.Plus(Duration.FromMilliseconds(Math.Max(MinimumCooldownMs, npcMonster.BasicCooldown * 100)));
-            return true;
+                    // The owner's client counts from its order, so the wind-up is part of the pause.
+                    cooldowns.NextUsableAt[BasicAttackKey] =
+                        now.Plus(Duration.FromMilliseconds(Math.Max(MinimumCooldownMs, npcMonster.BasicCooldown * 100)));
+                    return true;
+                }));
         }
     }
 }

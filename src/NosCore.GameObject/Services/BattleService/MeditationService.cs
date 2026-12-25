@@ -75,7 +75,7 @@ public sealed class MeditationService(INpcCombatCatalog catalog, ISkillCastServi
     private async Task StartCooldownAsync(PlayerComponentBundle player, CharacterSkill skill)
     {
         var now = clock.GetCurrentInstant();
-        var cooldown = skillCastService.Cooldown(player, skill.Skill.Cooldown, skill.Skill.Type);
+        var cooldown = skillCastService.Cooldown(player, skill.Skill.Cooldown, skill.Skill.Type, skill.Skill.CastId);
         skill.LastUse = now;
         skill.CommittedCooldown = cooldown;
         player.PendingResets[skill.Skill.CastId] = now.Plus(cooldown);

@@ -1294,6 +1294,29 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task APlainBlowWithACastTimeCoolsDownFromTheBlow()
+        {
+            var ai = AiWithSkills([], []);
+            var monster = SpawnMonster(4, 1, m =>
+            {
+                m.BasicCooldown = 10;
+                m.BasicArea = 6;
+            });
+            PlacePlayer(4, 2);
+
+            await ai.TickAsync(monster);
+            await Eventually.TrueAsync(() => monster.CastingUntil == Instant.MinValue);
+            World.Clock.Advance(Duration.FromMilliseconds(2900));
+            await ai.TickAsync(monster);
+
+            SwingsAtThePlayer(Times.Once());
+            World.Clock.Advance(Duration.FromMilliseconds(200));
+            await ai.TickAsync(monster);
+            await Eventually.TrueAsync(() => monster.CastingUntil == Instant.MinValue);
+            SwingsAtThePlayer(Times.Exactly(2));
+        }
+
+        [TestMethod]
         public async Task AMonsterNeverCastsAHeldSkillOfItsOwnAccord()
         {
             var ai = AiWithSkill(new SkillDto { SkillVNum = 1224, CastId = 2, Range = 5, Cooldown = 10 });

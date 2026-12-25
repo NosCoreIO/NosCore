@@ -17,6 +17,7 @@ namespace NosCore.GameObject.Services.BattleService.Model;
 public sealed record SkillInfo(
     short SkillVnum,
     long CastId,
+    // Tenths of a second. BattleService puts in what the caster's cards leave of it, which the blow tells the clients.
     short Cooldown,
     short AttackAnimation,
     short CastEffect,
@@ -32,7 +33,7 @@ public sealed record SkillInfo(
     string? CellPattern = null,
     bool CellsAroundTarget = false,
     short CastAnimation = 0,
-    // Tenths of a second the caster winds up before the hit lands.
+    // How long the caster winds up before the hit lands, in the steps CastTimes counts.
     short CastTime = 0,
     bool UsesSecondaryWeapon = false,
     SkillKind Kind = SkillKind.Attack,

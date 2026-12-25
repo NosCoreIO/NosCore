@@ -212,7 +212,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _skillResolver.Setup(r => r.Resolve(caster, 1L)).Returns(new SkillInfo(
                 SkillVnum: 207, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
                 Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 10, TargetRange: 0, TargetType: SkillReach.AllySkill,
-                Element: 0, MpCost: 0, BCards: Cards, CastTime: 1));
+                Element: 0, MpCost: 0, BCards: Cards, CastTime: 2));
         }
 
         private void TheAllyLeavesTheMapDuringTheCast() =>

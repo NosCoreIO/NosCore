@@ -73,7 +73,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [DataRow(10, 1800)]
         [DataRow(15, 2800)]
         [DataRow(45, 8800)]
-        [DataRow(1, 0)]
         public async Task AMonsterWindsUpOneFifthOfASecondLessThanItsCastTimeInFifths(int castTime, int milliseconds)
         {
             Resolves(Skill((short)castTime));
@@ -84,13 +83,38 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task APlayerWindsUpItsCastTimeInTenths()
+        public async Task ASkillOfCastTimeOneLandsAtOnce()
+        {
+            Resolves(Skill(1));
+
+            await _battle.Hit(_monster, _player.Character, new HitArguments { SkillId = CastId });
+
+            Assert.IsEmpty(_waits);
+        }
+
+        [TestMethod]
+        public async Task APlayerWindsUpOneTenthOfASecondLessThanItsCastTimeInTenths()
         {
             Resolves(Skill(10));
 
             await _battle.Hit(_player.Character, _monster, new HitArguments { SkillId = CastId });
 
-            Assert.AreEqual(Duration.FromSeconds(1), _waits.Single());
+            Assert.AreEqual(Duration.FromMilliseconds(900), _waits.Single());
+        }
+
+        [TestMethod]
+        public async Task ABlowShowsWhatTheCastersCardsLeaveOfTheCooldown()
+        {
+            World.Freeze<Mock<ISkillCastService>>()
+                .Setup(s => s.Cooldown(It.IsAny<PlayerComponentBundle>(), 20, It.IsAny<byte>(), CastId))
+                .Returns(Duration.FromMilliseconds(1600));
+            Resolves(Skill(0) with { Cooldown = 20 });
+            Map.LastPackets.Clear();
+
+            await World.Create<GameObject.Services.BattleService.BattleService>()
+                .Hit(_player.Character, _monster, new HitArguments { SkillId = CastId });
+
+            Assert.AreEqual((short)16, Map.LastPackets.OfType<SuPacket>().Single().SkillCooldown);
         }
 
         [TestMethod]

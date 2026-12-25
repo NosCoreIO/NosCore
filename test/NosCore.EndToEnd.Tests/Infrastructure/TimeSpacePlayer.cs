@@ -132,7 +132,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 await using var context = Harness.Database.CreateContext();
                 var tenths = await context.Set<Skill>().AsNoTracking().Where(s => s.SkillVNum == cast.SkillId).Select(s => s.CastTime).SingleAsync();
-                _castTime = TimeSpan.FromMilliseconds(tenths * 100);
+                _castTime = TimeSpan.FromMilliseconds(Math.Max(0, tenths - 1) * 100);
             }
 
             await AdvanceAsync("casting", _castTime.Value);

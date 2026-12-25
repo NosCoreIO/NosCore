@@ -32,6 +32,7 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
     : ISkillCastService
 {
     private const int ReagentsPerCast = 1;
+    private const long BasicAttackCastId = 0;
 
     // The client counts a cooldown from its own press, so the next one arrives a little before it ends here.
     private static readonly Duration EarlyPress = Duration.FromMilliseconds(300);
@@ -87,13 +88,14 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
             : SkillCastRefusal.None;
     }
 
-    public async Task SpendAsync(PlayerComponentBundle character, CharacterSkill skill, int mpCost)
+    public async Task SpendAsync(PlayerComponentBundle character, CharacterSkill skill, int mpCost, Duration? cooldown = null)
     {
         var now = clock.GetCurrentInstant();
         // An early press is made up for in the next cooldown, so it never quickens the attacks.
         skill.LastUse = ReadyAt(character, skill) is { } readyAt && readyAt > now ? readyAt : now;
         character.LastSkillUse = now;
-        skill.CommittedCooldown = skill.Skill is { } cast ? Cooldown(character, cast.Cooldown, cast.Type) : null;
+        skill.CommittedCooldown = cooldown
+            ?? (skill.Skill is { } cast ? Cooldown(character, cast.Cooldown, cast.Type, cast.CastId) : null);
         var forgiven = skill.IsCooldownForgiven;
         skill.IsCooldownForgiven = false;
         if (skill.Skill is { } used
@@ -154,11 +156,13 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
     public bool IsCasting(PlayerComponentBundle character) => character.CastEndsAt > clock.GetCurrentInstant();
 
     public Duration CooldownOf(PlayerComponentBundle character, CharacterSkill skill) =>
-        skill.CommittedCooldown ?? Cooldown(character, skill.Skill.Cooldown, skill.Skill.Type);
+        skill.CommittedCooldown ?? Cooldown(character, skill.Skill.Cooldown, skill.Skill.Type, skill.Skill.CastId);
 
-    public Duration Cooldown(PlayerComponentBundle character, short cooldown, byte skillType) =>
-        Duration.FromMilliseconds(SkillCosts.Cooldown(character, heldEffects.Of(character), cooldown * 100,
-            DamageCalculator.KindOf(skillType, character.Class)));
+    // In the traces no card or gear changes the pace of the basic attack.
+    public Duration Cooldown(PlayerComponentBundle character, short cooldown, byte skillType, long castId) =>
+        Duration.FromMilliseconds(castId == BasicAttackCastId
+            ? cooldown * 100
+            : SkillCosts.Cooldown(character, heldEffects.Of(character), cooldown * 100, DamageCalculator.KindOf(skillType, character.Class)));
 
     // Each cast with a weapon that takes ammunition spends one shot; an empty weapon first opens a box from the bag.
     private async Task ShootAsync(PlayerComponentBundle character, WearableInstance weapon)

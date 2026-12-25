@@ -168,7 +168,7 @@ public sealed class SkillResolver : ISkillResolver
     public SkillInfo? ResolveBasic(IAliveEntity caster) =>
         caster is INonPlayableEntity { NpcMonster: { } mob } ? BasicAttack(mob) : null;
 
-    // A basic attack is no skill: its reach and cooldown are the monster's own, it carries no
+    // A basic attack is no skill: its reach, cast time and cooldown are the monster's own, it carries no
     // cards, and BasicSkill is only the effect its hit plays.
     private static SkillInfo BasicAttack(NpcMonsterDto mob)
     {
@@ -182,11 +182,12 @@ public sealed class SkillResolver : ISkillResolver
             Type: mob.AttackClass,
             HitType: TargetHitType.SingleTargetHit,
             Range: mob.BasicRange,
-            TargetRange: mob.BasicArea,
+            TargetRange: 0,
             TargetType: 1,
             Element: mob.Element,
             MpCost: 0,
-            BCards: System.Array.Empty<BCardDto>());
+            BCards: System.Array.Empty<BCardDto>(),
+            CastTime: mob.BasicArea);
     }
 
     private SkillDto? ResolveNpcSkill(NpcMonsterDto mob, long castId)

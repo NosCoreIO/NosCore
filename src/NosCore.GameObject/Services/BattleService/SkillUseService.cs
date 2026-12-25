@@ -227,7 +227,8 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
-            commit = () => skillCastService.SpendAsync(character, skill, mpCost);
+            var cooldown = skillCastService.Cooldown(character, skill.Skill.Cooldown, skill.Skill.Type, skill.Skill.CastId);
+            commit = () => skillCastService.SpendAsync(character, skill, mpCost, cooldown);
             return true;
         }
 
@@ -322,9 +323,10 @@ namespace NosCore.GameObject.Services.BattleService
                 return;
             }
 
+            var cooldown = skillCastService.Cooldown(character, learned.Cooldown, learned.Type, learned.CastId);
             if (await battleService.HitArea(character, packet.MapX, packet.MapY, new HitArguments { SkillId = packet.CastId }))
             {
-                await skillCastService.SpendAsync(character, skill, mpCost);
+                await skillCastService.SpendAsync(character, skill, mpCost, cooldown);
             }
         }
 

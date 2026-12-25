@@ -110,7 +110,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.AttackClass, "ZSKILL", 0, 2, "Attack class (melee/ranged/magic)")
                 .Field(x => x.BasicRange, "ZSKILL", 0, 3, "Basic attack range in cells")
                 .Field(x => x.BasicHitChance, "ZSKILL", 0, 4, "How readily it strikes again: 5 as soon as its cooldown ends, lower values often a second or more later")
-                .Field(x => x.BasicArea, "ZSKILL", 0, 5, "Basic attack area-of-effect radius")
+                .Field(x => x.BasicArea, "ZSKILL", 0, 5, "Basic attack cast time in fifths of a second, plus one")
                 .Field(x => x.BasicCooldown, "ZSKILL", 0, 6, "Basic attack cooldown, deciseconds")
                 .Field(x => x.DashSpeed, "ZSKILL", 0, 7, "Dash visual speed")
                 .Field(x => x.IconId, "SETTING", 0, 2, "Target-info avatar index (NSip)")

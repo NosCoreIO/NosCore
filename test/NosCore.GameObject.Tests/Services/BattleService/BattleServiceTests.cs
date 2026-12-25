@@ -200,7 +200,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var origin = await PlayerAsync(100);
             var target = Monster(100);
-            SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { CastTime = 10 });
+            SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { CastTime = 11 });
             var cast = new TaskCompletionSource();
             _castDelay.Setup(d => d.WaitAsync(NodaTime.Duration.FromSeconds(1))).Returns(cast.Task);
 
@@ -218,7 +218,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var session = await World.CreateSessionAsync();
             IAliveEntity origin = session.Character;
             var target = Monster(100);
-            SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { CastTime = 10 });
+            SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { CastTime = 11 });
             _castDelay.Setup(d => d.WaitAsync(It.IsAny<NodaTime.Duration>()))
                 .Callback(() => target.MapInstance.EcsWorld.DestroyEntity(target.Entity))
                 .Returns(Task.CompletedTask);
@@ -236,7 +236,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var origin = await PlayerAsync(100);
             var target = Monster(100);
-            SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { CastTime = 10 });
+            SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { CastTime = 11 });
             var cast = new TaskCompletionSource();
             _castDelay.Setup(d => d.WaitAsync(NodaTime.Duration.FromSeconds(1))).Returns(cast.Task);
 
@@ -374,7 +374,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var session = await World.CreateSessionAsync();
             IAliveEntity origin = session.Character;
             var target = Monster(100);
-            SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { CastTime = 10 });
+            SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { CastTime = 11 });
             _castDelay.Setup(d => d.WaitAsync(It.IsAny<NodaTime.Duration>()))
                 .Callback(() => Kill(target))
                 .Returns(Task.CompletedTask);
@@ -409,7 +409,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var origin = await PlayerAsync(100);
             var target = Monster(100);
-            SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { CastTime = 10 });
+            SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { CastTime = 11 });
             var stunned = false;
             _buffs.Setup(b => b.HasEffect(origin, NosCore.Data.Enumerations.Buff.BCardEffect.SpecialAttackNoAttack)).Returns(() => stunned);
             _castDelay.Setup(d => d.WaitAsync(It.IsAny<NodaTime.Duration>()))

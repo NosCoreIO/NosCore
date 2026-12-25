@@ -215,7 +215,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         private void ThePetIsHealedToItsMaximum() => _pet.Refill();
 
         private async Task ThePetUsesItsSkill() =>
-            Assert.IsTrue(await World.Create<MateSkillCastService>().CastAsync(_owner.Character, _pet, Skill, Pet));
+            Assert.IsTrue(await World.Create<MateSkillCastService>().CastAsync(_owner.Character, _pet, Skill, 0, Pet));
 
         private void ThePetsMaximumHpShouldBe_(int maximum) => Assert.AreEqual(maximum, Pet.MaxHp);
 
