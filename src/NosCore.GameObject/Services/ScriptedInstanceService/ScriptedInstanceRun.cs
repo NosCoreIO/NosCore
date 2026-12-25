@@ -88,6 +88,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly ConcurrentDictionary<(Guid Room, long NpcId), byte> _livingNpcs = new();
         private readonly List<(Duration At, Action<IInstanceRun> Step)> _scheduled = [];
         private readonly List<(Instant At, Func<Task> Work)> _delayed = [];
+        private readonly Queue<Func<Task>> _answers = new();
         private readonly Dictionary<(int Room, short VNum), Spot> _lastFalls = [];
         private Instant? _scriptStartedAt;
         private int _chain;
@@ -743,6 +744,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return RunAsync(async () =>
             {
                 var now = _clock.GetCurrentInstant();
+                await GiveAnswersAsync();
                 if (!IsOver && HasBegun)
                 {
                     _pending.Add(() => _host.TickAsync(this));
@@ -830,6 +832,25 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // It is checked on each tick, and dropped once the run is over.
         internal void Later(Duration delay, Func<Task> work) => _delayed.Add((_clock.GetCurrentInstant().Plus(delay), work));
 
+        private Task AnswerAsync(Func<Task> work)
+        {
+            if (!_host.AnswersOnTheTick)
+            {
+                return work();
+            }
+
+            _answers.Enqueue(work);
+            return Task.CompletedTask;
+        }
+
+        private async Task GiveAnswersAsync()
+        {
+            while (!IsOver && _answers.TryDequeue(out var answer))
+            {
+                await answer();
+            }
+        }
+
         // For a host's hooks: packets sent once the delay is over, if the run is still going.
         public void SendLater(TimeSpan delay, Func<Task> send) => Later(Duration.FromTimeSpan(delay), () =>
         {
@@ -911,6 +932,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             _clockPausedAt = null;
             _scheduled.Clear();
             _delayed.Clear();
+            _answers.Clear();
             _returnAt = _clock.GetCurrentInstant().Plus(state switch
             {
                 EndStateType.Timeout => TimeoutReturnDelay,

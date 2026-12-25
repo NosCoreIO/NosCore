@@ -1064,6 +1064,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.StartAsync();
 
             await run.DialogClosedAsync(session.Character.CharacterId);
+            await run.TickAsync();
 
             CollectionAssert.Contains(script.Calls, "closed(1,6024)");
         }
@@ -1110,6 +1111,101 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task AClosedTalkAndAPulledLeverAreAnsweredOnTheNextTickAsync()
+        {
+            var pulls = 0;
+            var session = await PlayerInFirstRoomAsync();
+            var script = new Script
+            {
+                Enter = r =>
+                {
+                    r.PlaceButton(1, 1, new Spot(2, 2), 1055, 1056);
+                    r.Dialog(1, 6024);
+                },
+                Button = _ => pulls++
+            };
+            var run = Run(script);
+            await run.StartAsync();
+
+            await run.UseButtonAsync(_first.MapInstanceId, 1, 1);
+            await run.DialogClosedAsync(session.Character.CharacterId);
+
+            CollectionAssert.DoesNotContain(script.Calls, "closed(1,6024)");
+            Assert.AreEqual(0, pulls);
+
+            await run.TickAsync();
+
+            CollectionAssert.Contains(script.Calls, "closed(1,6024)");
+            Assert.AreEqual(1, pulls);
+        }
+
+        [TestMethod]
+        public async Task ALeverPulledAsTheClockRunsOutIsStillAnsweredAsync()
+        {
+            await PlayerInFirstRoomAsync();
+            var run = Run(new Script
+            {
+                Enter = r =>
+                {
+                    r.StartClock(TimeSpan.FromSeconds(60));
+                    r.PlaceButton(1, 1, new Spot(2, 2), 1055, 1056);
+                },
+                Button = r => r.AddClockTime(TimeSpan.FromSeconds(30))
+            });
+            await run.StartAsync();
+            World.Clock.AdvanceSeconds(59);
+            await run.UseButtonAsync(_first.MapInstanceId, 1, 1);
+
+            World.Clock.AdvanceSeconds(1);
+            await run.TickAsync();
+
+            Assert.IsNull(run.EndState);
+        }
+
+        [TestMethod]
+        public async Task TwoPullsBeforeATickAreAnsweredEachWithItsOwnStateAsync()
+        {
+            await PlayerInFirstRoomAsync();
+            var states = new List<bool>();
+            var run = Run(new Script
+            {
+                Enter = r => r.PlaceButton(1, 1, new Spot(2, 2), 1055, 1056, true),
+                Button = r => states.Add(r.IsButtonOn(1, 1))
+            });
+            await run.StartAsync();
+
+            await run.UseButtonAsync(_first.MapInstanceId, 1, 1);
+            await run.UseButtonAsync(_first.MapInstanceId, 1, 1);
+            await run.TickAsync();
+
+            CollectionAssert.AreEqual(new[] { true, false }, states);
+        }
+
+        [TestMethod]
+        public async Task ATalkClosedAsItsRoomClearsIsAnsweredBeforeTheClearAsync()
+        {
+            var session = await PlayerInFirstRoomAsync();
+            var script = new Script
+            {
+                Enter = r =>
+                {
+                    r.SetMonsterLocker(1, 1);
+                    r.Dialog(1, 6055);
+                }
+            };
+            var run = Run(script);
+            await run.StartAsync();
+            await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            World.Clock.AdvanceSeconds(2);
+
+            await run.DialogClosedAsync(session.Character.CharacterId);
+            await run.TickAsync();
+
+            var order = script.Calls.Where(c => c.StartsWith("closed") || c.StartsWith("cleared")).ToList();
+            CollectionAssert.AreEqual(new[] { "closed(1,6055)", "cleared(1)" }, order);
+        }
+
+        [TestMethod]
         public async Task TimeAddedWhileATalkHoldsTheClockKeepsItHeldAsync()
         {
             await PlayerInFirstRoomAsync();
@@ -1127,11 +1223,12 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             _first.LastPackets.Clear();
 
             await run.UseButtonAsync(_first.MapInstanceId, 1, 1);
+            await run.TickAsync();
 
             var clockPackets = _first.LastPackets
                 .Where(p => p is EventPacket { Type: EventPacketType.TSTimer } or GuriPacket { Type: GuriPacketType.FreezeTimer })
                 .ToList();
-            Assert.IsInstanceOfType<EventPacket>(clockPackets.First());
+            Assert.IsTrue(clockPackets.OfType<EventPacket>().Any());
             Assert.IsInstanceOfType<GuriPacket>(clockPackets.Last());
         }
 
@@ -1262,6 +1359,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
             await TheClearDelayPassesAsync(run);
             await run.DialogClosedAsync(session.Character.CharacterId);
+            await run.TickAsync();
 
             CollectionAssert.AreEqual(new[] { "enter", "killed(1,58)", "closed(1,6055)", "cleared(1)" },
                 script.Calls.Where(c => !c.StartsWith("entered")).ToList());
@@ -1706,9 +1804,11 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             });
             await run.StartAsync();
             await run.DialogClosedAsync(session.Character.CharacterId);
+            await run.TickAsync();
             session.LastPackets.Clear();
 
             await run.UseButtonAsync(_first.MapInstanceId, 1, 1);
+            await run.TickAsync();
 
             Assert.IsNull(_first.EnumerateMonsters().Single().Dialog);
             Assert.IsFalse(session.LastPackets.OfType<NpcReqPacket>().Any());
@@ -1724,8 +1824,11 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.StartAsync();
 
             await run.DialogClosedAsync(first.Character.CharacterId);
+            await run.TickAsync();
             await run.DialogClosedAsync(second.Character.CharacterId);
+            await run.TickAsync();
             await run.DialogClosedAsync(first.Character.CharacterId);
+            await run.TickAsync();
 
             Assert.AreEqual(1, script.Calls.Count(c => c == "closed(1,6024)"));
         }
@@ -3421,6 +3524,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             World.Clock.AdvanceSeconds(166);
 
             await run.UseButtonAsync(_first.MapInstanceId, 1, 1);
+            await run.TickAsync();
 
             var clock = _first.LastPackets.OfType<EventPacket>().Last(s => s.Type == EventPacketType.TSTimer);
             Assert.AreEqual(740, clock.Parameter);

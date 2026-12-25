@@ -129,7 +129,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WhenAsync(ThePlayerFinishesTheBar)
                 .Then(TheButtonShouldBeDrawnAs_, OnVNum)
                 .And(TheRoomShouldBeToldTheLeverWasPulled)
-                .And(TheScriptShouldHaveSeen_Pulls, 1)
+                .WhenAsync(TheRunTicks)
+                .Then(TheScriptShouldHaveSeen_Pulls, 1)
                 .ExecuteAsync();
         }
 
@@ -140,6 +141,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .GivenAsync(ARunWithA_Button, false)
                 .AndAsync(ThePlayerPressesTheButton)
                 .WhenAsync(ThePlayerFinishesTheBar)
+                .AndAsync(TheRunTicks)
                 .Then(TheScriptShouldHaveSeen_Pulls, 0)
                 .ExecuteAsync();
         }
@@ -180,7 +182,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WhenAsync(ThePlayerFinishesTheBar)
                 .Then(ThePlayerShouldBeTold_, Game18NConstString.ThisObjectHasNotBeenUsedYet)
                 .And(TheButtonShouldBeDrawnAs_, OffVNum)
-                .And(TheScriptShouldHaveSeen_Pulls, 0)
+                .WhenAsync(TheRunTicks)
+                .Then(TheScriptShouldHaveSeen_Pulls, 0)
                 .ExecuteAsync();
         }
 
@@ -389,11 +392,14 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private Task ThePlayerFinishesTheBar() => _service.UseAsync(_session.Character, Button);
 
+        private Task TheRunTicks() => _run.TickAsync();
+
         private async Task TheButtonIsPulled()
         {
             await ThePlayerPressesTheButton();
             TwoSecondsPass();
             await ThePlayerFinishesTheBar();
+            await TheRunTicks();
         }
 
         private void TheButtonShouldBeDrawnAs_(short vNum)

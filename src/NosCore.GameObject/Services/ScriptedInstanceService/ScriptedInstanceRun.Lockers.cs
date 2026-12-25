@@ -127,6 +127,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             return RunAsync(async () =>
             {
+                // A script reads the lever's state, so the pull before this one is answered first.
+                await GiveAnswersAsync();
                 var room = RoomOf(mapInstanceId);
                 if (room == null || IsOver
                     || (_clockEndsAt is { } endsAt && _clockPausedAt == null && _clock.GetCurrentInstant() >= endsAt)
@@ -168,7 +170,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 }));
                 if (turnedBack)
                 {
-                    TurnDoorsOf(used, room.Value);
+                    await AnswerAsync(() =>
+                    {
+                        TurnDoorsOf(used, room.Value);
+                        return Task.CompletedTask;
+                    });
                     return;
                 }
 
@@ -181,9 +187,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     }
                 }
 
-                PulledLever = used.TurnsBack ? used : null;
-                await CallScriptAsync(run => _script.OnButtonUsed(run, room.Value, button));
-                PulledLever = null;
+                await AnswerAsync(async () =>
+                {
+                    PulledLever = used.TurnsBack ? used : null;
+                    await CallScriptAsync(run => _script.OnButtonUsed(run, room.Value, button));
+                    PulledLever = null;
+                });
             });
         }
 

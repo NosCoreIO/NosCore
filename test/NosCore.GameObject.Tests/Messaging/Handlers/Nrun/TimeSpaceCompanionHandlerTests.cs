@@ -178,6 +178,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             await TalkOpenAsync();
 
             await AnswerAsync(Companion);
+            await _run.TickAsync();
 
             CollectionAssert.AreEqual(new[] { $"closed(1,{CompanionTalk})" }, _script.Calls);
         }

@@ -76,6 +76,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         public async Task TheFirstEndOfTalkClosesTheTimeSpaceTalk()
         {
             await World.Create<FinishedTsDialogHandler>().HandleAsync(_session, null, Close(NrunRunnerType.FinishedTSDialog));
+            await _run.TickAsync();
 
             CollectionAssert.AreEqual(new[] { $"closed(1,{Talk})" }, _script.Calls);
         }
@@ -84,6 +85,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         public async Task TheSecondEndOfTalkClosesTheTimeSpaceTalk()
         {
             await World.Create<FinishedTsDialog2Handler>().HandleAsync(_session, null, Close(NrunRunnerType.FinishedTSDialog2));
+            await _run.TickAsync();
 
             CollectionAssert.AreEqual(new[] { $"closed(1,{Talk})" }, _script.Calls);
         }
@@ -93,6 +95,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             await World.Create<FinishedTsHandler>().HandleAsync(_session, null, Close(NrunRunnerType.FinishedTs));
             await World.Create<FinishedTs2Handler>().HandleAsync(_session, null, Close(NrunRunnerType.FinishedTS2));
+            await _run.TickAsync();
 
             CollectionAssert.AreEqual(new[] { $"closed(1,{Talk})" }, _script.Calls);
         }
