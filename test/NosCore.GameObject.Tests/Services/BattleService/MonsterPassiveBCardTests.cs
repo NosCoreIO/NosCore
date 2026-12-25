@@ -39,10 +39,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 Card(BCardEffect.AttackPowerMagicalAttacksIncreased, 50, 0, slot: 0),
                 Card(BCardEffect.IncreaseMagicAttack, 10, 0, slot: 0));
 
-            Assert.AreEqual((100 + 50) * 110 / 100, stats.MinMagic);
-            Assert.AreEqual((200 + 50) * 110 / 100, stats.MaxMagic);
+            Assert.AreEqual(100 + 50, stats.MinMagic);
+            Assert.AreEqual(200 + 50, stats.MaxMagic);
             Assert.AreEqual(100, stats.MinHit);
             Assert.AreEqual(200, stats.MaxHit);
+            Assert.AreEqual(new AttackByKind(0, 0, 10), stats.AttackPercent);
         }
 
         [TestMethod]
@@ -53,7 +54,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 Card(BCardEffect.IncreaseMeleeAttack, 10, 0, slot: 0));
 
             Assert.AreEqual(100, stats.MinMagic);
-            Assert.AreEqual((100 + 50) * 110 / 100, stats.MinHit);
+            Assert.AreEqual(100 + 50, stats.MinHit);
+            Assert.AreEqual(new AttackByKind(10, 0, 0), stats.AttackPercent);
         }
 
         [TestMethod]

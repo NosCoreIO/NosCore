@@ -293,6 +293,9 @@ public sealed class BattleStatsProvider(
             MaxDistance = Attack(totals, stats.MaxDistance, secondary),
             MinMagic = Attack(totals, stats.MinMagic ?? stats.MinHit, AttackKind.Magical),
             MaxMagic = Attack(totals, stats.MaxMagic ?? stats.MaxHit, AttackKind.Magical),
+            AttackPercent = new AttackByKind(stats.AttackPercent.Melee + totals.DamageAll + totals.DamageMelee,
+                stats.AttackPercent.Ranged + totals.DamageAll + totals.DamageRanged,
+                stats.AttackPercent.Magical + totals.DamageAll + totals.DamageMagical),
             EnemyFireResistance = stats.EnemyFireResistance + totals.FoeAll + totals.FoeFire,
             EnemyWaterResistance = stats.EnemyWaterResistance + totals.FoeAll + totals.FoeWater,
             EnemyLightResistance = stats.EnemyLightResistance + totals.FoeAll + totals.FoeLight,
@@ -403,14 +406,13 @@ public sealed class BattleStatsProvider(
 
     private static int Attack(CardStatTotals totals, int attack, AttackKind kind)
     {
-        var (flat, percent, factor) = kind switch
+        var (flat, factor) = kind switch
         {
-            AttackKind.Ranged => (totals.AttackRanged, totals.DamageRanged, totals.FactorAttackRanged),
-            AttackKind.Magical => (totals.AttackMagical, totals.DamageMagical, totals.FactorAttackMagical),
-            _ => (totals.AttackMelee, totals.DamageMelee, totals.FactorAttackMelee),
+            AttackKind.Ranged => (totals.AttackRanged, totals.FactorAttackRanged),
+            AttackKind.Magical => (totals.AttackMagical, totals.FactorAttackMagical),
+            _ => (totals.AttackMelee, totals.FactorAttackMelee),
         };
-        return ByFactor((int)((attack + totals.AttackAll + flat) * (1 + (totals.DamageAll + percent) / 100.0)),
-            totals.FactorAttackAll + factor);
+        return ByFactor(attack + totals.AttackAll + flat, totals.FactorAttackAll + factor);
     }
 
     private static int HitRate(CardStatTotals totals, int hitRate, AttackKind kind) => ByPercent(hitRate + FlatHitRate(totals, kind),
@@ -464,7 +466,7 @@ public sealed class BattleStatsProvider(
         var (main, secondary) = WeaponKindsOf(stats);
         return stats with
         {
-            SkillAttack = new SkillAttack(totals.AttackAll + totals.AttackMelee, totals.AttackAll + totals.AttackRanged,
+            SkillAttack = new AttackByKind(totals.AttackAll + totals.AttackMelee, totals.AttackAll + totals.AttackRanged,
                 totals.AttackAll + totals.AttackMagical),
             HitRate = stats.HitRate + FlatHitRate(totals, main),
             DistanceRate = stats.DistanceRate + FlatHitRate(totals, secondary),

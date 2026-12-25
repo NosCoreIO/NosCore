@@ -1054,6 +1054,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(0, 0, 215)]
+        [DataRow(120, 0, 335)]
+        [DataRow(120, 10, 535)]
+        public void AnAttackPercentCoversTheUpgradedWeaponAndTheSkillsOwnAttack(int skillAttack, int upgrade, int wholeAttack)
+        {
+            var skill = MeleeSkill with { BCards = [ElementLine(BCardEffect.AttackPowerAllAttacksIncreased, skillAttack)] };
+            var attacker = Player(CharacterClassType.Swordsman, 10, attack: 200) with { WeaponMinHit = 100, WeaponMaxHit = 100, MeleeUpgrade = upgrade };
+
+            Assert.AreEqual(Hit(attacker, Chicken(), skill) + wholeAttack * 40 / 100,
+                Hit(attacker with { AttackPercent = new AttackByKind(40, 0, 0) }, Chicken(), skill));
+        }
+
+        [TestMethod]
+        public void AnAttackPercentRaisesAMonstersAttackOfItsKind()
+        {
+            var monster = StatsBuilder.Default() with { IsMonster = true, MinHit = 200, MaxHit = 200, HitRate = 999 };
+
+            Assert.AreEqual(Hit(monster, Chicken(), MeleeSkill) + 80,
+                Hit(monster with { AttackPercent = new AttackByKind(40, 90, 90) }, Chicken(), MeleeSkill));
+        }
+
+        [TestMethod]
         public void TheDefendersMoraleBonusLowersTheDamage()
         {
             var attacker = Player(CharacterClassType.Swordsman, 10, attack: 26);

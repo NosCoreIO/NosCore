@@ -53,8 +53,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             var with = World.Create<BattleStatsProvider>().GetStats(_pet);
 
-            Assert.IsTrue(without.MaxHit > 0 && without.Defence > 0);
-            Assert.AreEqual(without.MaxHit * 110 / 100, with.MaxHit);
+            Assert.IsTrue(without.Defence > 0);
+            Assert.AreEqual(without.DamageDealtPercent + 10, with.DamageDealtPercent);
             Assert.AreEqual(without.Defence * 110 / 100, with.Defence);
         }
 
@@ -69,7 +69,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             var with = World.Create<BattleStatsProvider>().GetStats(_pet);
 
-            Assert.AreEqual(without.MaxHit, with.MaxHit);
+            Assert.AreEqual(without.DamageDealtPercent, with.DamageDealtPercent);
         }
 
         private static BCardDto Card(BCardEffect effect, int value) =>

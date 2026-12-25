@@ -1255,7 +1255,7 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 ### Specialist wings
 
 - [ ] Transformed with a +1 or better card, use Dragon Bone Wings (13821): the wings' effect icon (card 4433) shows
-      beside the portrait, both attacks in the Character Info window grow by 15% and you walk 2 faster
+      beside the portrait, your hits grow by 15 % (the attack in the Character Info window stays) and you walk 2 faster
 - [ ] Runic Wings (13770-13780) give Runic Blessing (card 4335) again every 30 seconds
 - [ ] Party Firework Wings (13664) add 1 to each of the card's four point groups
 - [ ] Leaving the transformation takes the icon and the bonuses away
@@ -2026,6 +2026,8 @@ tenths of a second for a player and fifths for everyone else, and the blow lands
 - [ ] A mage under Mage's Blessing (card 1007, "magic attacks are increased by 35%") hits a
       defenceless monster harder with the basic attack than without it; Swordsman's and Archer's
       Blessing (1006, 1008) do the same for melee and ranged attacks only
+- [ ] The same blessing raises a skill with its own attack, and a hit with a +10 weapon, by 35 % of the whole
+      attack: the weapon's upgrade and the skill's own attack count too
 
 - [ ] Hit an Eggy (383, "the damage causes HP to decrease by 25%") with any attack: each hit
       takes a quarter of its HP bar and the fourth one kills it, however strong the attacker is
@@ -2132,8 +2134,8 @@ A card's 2ST effects start only once its Delay (TIME c2, tenths of a second) has
 
 ### Costume attack and defence bonuses
 
-- [ ] Wear Flower Hairpin ("All attacks +5%"): the attack range in the character window rises by
-      5 %, rounded down (109-117 becomes 114-122)
+- [ ] Wear Flower Hairpin ("All attacks +5%"): every hit, critical or not, does 5 % more; the attack range in the
+      character window stays the same
 - [ ] Wear Denim Clothing ("All defence stats +5%"): every defence rises by 5 %
 
 ### Debuffs that weaken your hits

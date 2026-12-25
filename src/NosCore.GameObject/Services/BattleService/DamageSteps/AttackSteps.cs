@@ -83,6 +83,12 @@ public sealed class MonsterAttackRoll(IRandomProvider random) : IDamageStep
     }
 }
 
+[Description("Raises or lowers the whole attack by the attacker's percentages for its kind, in one sum.")]
+public sealed class AttackPercent : IDamageStep
+{
+    public void Apply(DamageRoll roll) => roll.Attack = (int)((long)roll.Attack * (100 + roll.Attacker.AttackPercent.Of(roll.Profile.Kind)) / 100);
+}
+
 [Description("Raises the attack by each percentage whose chance rolls.")]
 public sealed class AttackSurge(IRandomProvider random) : IDamageStep
 {

@@ -367,15 +367,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             await TheSpecialistTransforms();
             var stats = BattleStats.Provider(World.Create<IBuffService>(), World.Create<EquipmentStatsService>());
-            var before = stats.GetStats(Player).MaxHit;
             await Hold(Player, PowerOfTheSunCard, BCardEffect.BossMonstersSkillSunchaserAttackWhenSunWolfHealthy, 10, 10);
             var wolf = Wolf;
             wolf.MaxHp = 1000;
             wolf.Hp = wolfHpPercent * 10;
 
-            var after = stats.GetStats(Player).MaxHit;
-
-            Assert.AreEqual(stronger ? before * 110 / 100 : before, after);
+            Assert.AreEqual(stronger ? 10 : 0, stats.GetStats(Player).AttackPercent.Melee);
         }
 
         private Task TheSpecialistTransforms() => _service.CallAsync(Player);

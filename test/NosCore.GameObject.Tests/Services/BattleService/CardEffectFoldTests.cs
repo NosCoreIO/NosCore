@@ -80,19 +80,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        [DataRow(BCardEffect.IncreaseAllAttack, nameof(CombatStats.MinHit), 110)]
-        [DataRow(BCardEffect.IncreaseAllAttack, nameof(CombatStats.MaxMagic), 220)]
-        [DataRow(BCardEffect.DecreaseAllAttack, nameof(CombatStats.MinDistance), 90)]
-        [DataRow(BCardEffect.ItemAttackIncreased, nameof(CombatStats.MinMagic), 110)]
-        [DataRow(BCardEffect.IncreaseMeleeAttack, nameof(CombatStats.MinHit), 110)]
-        [DataRow(BCardEffect.DecreaseMeleeAttack, nameof(CombatStats.MinHit), 90)]
-        [DataRow(BCardEffect.IncreaseRangedAttack, nameof(CombatStats.MinDistance), 110)]
-        [DataRow(BCardEffect.DecreaseRangedAttack, nameof(CombatStats.MinDistance), 90)]
-        [DataRow(BCardEffect.IncreaseMagicAttack, nameof(CombatStats.MinMagic), 110)]
-        [DataRow(BCardEffect.DecreaseMagicAttack, nameof(CombatStats.MinMagic), 90)]
-        public void PercentageAttackCardsScaleTheirOwnRange(BCardEffect effect, string property, int expected)
+        [DataRow(BCardEffect.IncreaseAllAttack, 10, 10, 10)]
+        [DataRow(BCardEffect.DecreaseAllAttack, -10, -10, -10)]
+        [DataRow(BCardEffect.IncreaseMeleeAttack, 10, 0, 0)]
+        [DataRow(BCardEffect.DecreaseMeleeAttack, -10, 0, 0)]
+        [DataRow(BCardEffect.IncreaseRangedAttack, 0, 10, 0)]
+        [DataRow(BCardEffect.DecreaseRangedAttack, 0, -10, 0)]
+        [DataRow(BCardEffect.IncreaseMagicAttack, 0, 0, 10)]
+        [DataRow(BCardEffect.DecreaseMagicAttack, 0, 0, -10)]
+        public void PercentageAttackCardsAddToTheirOwnKind(BCardEffect effect, int melee, int ranged, int magical)
         {
-            Assert.AreEqual(expected, Read(StatsWith(Card(effect)), property));
+            Assert.AreEqual(new AttackByKind(melee, ranged, magical), StatsWith(Card(effect)).AttackPercent);
+        }
+
+        [TestMethod]
+        public void AnAllAttacksPercentOfTheWholeHitLeavesTheAttackAlone()
+        {
+            var stats = StatsWith(Card(BCardEffect.ItemAttackIncreased));
+
+            Assert.AreEqual(100, stats.MinHit);
+            Assert.AreEqual(default, stats.AttackPercent);
+            Assert.AreEqual(10, stats.DamageDealtPercent);
         }
 
         [TestMethod]

@@ -185,19 +185,21 @@ public static class PlayerSheetExtensions
             CharacterClassType.Mage => (AttackType.Magical, AttackType.Ranged),
             _ => (AttackType.Melee, AttackType.Ranged),
         };
+        int Shown(int attack, bool secondary) => Math.Max(0,
+            attack * (100 + stats.AttackPercent.Of(DamageCalculator.WeaponKind(player.Class, secondary))) / 100);
         return new ScPacket
         {
             Type = mainType,
             MainWeaponUpgrade = (byte)stats.MeleeUpgrade,
-            MinHit = Math.Max(0, stats.MinHit),
-            MaxHit = Math.Max(0, stats.MaxHit),
+            MinHit = Shown(stats.MinHit, false),
+            MaxHit = Shown(stats.MaxHit, false),
             HitRate = stats.HitRate,
             CriticalHitRate = (short)stats.CriticalChance,
             CriticalHitMultiplier = stats.CriticalRate,
             Type2 = secondaryType,
             SecondaryWeaponUpgrade = (short)stats.RangedUpgrade,
-            SecondaryMinHit = (short)Math.Max(0, stats.MinDistance),
-            SecondaryMaxHit = (short)Math.Max(0, stats.MaxDistance),
+            SecondaryMinHit = (short)Shown(stats.MinDistance, true),
+            SecondaryMaxHit = (short)Shown(stats.MaxDistance, true),
             SecondaryHitRate = (short)stats.DistanceRate,
             SecondaryCriticalHitRate = (short)stats.DistanceCriticalChance,
             SecondaryCriticalHitMultiplier = (short)stats.DistanceCriticalRate,
