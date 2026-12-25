@@ -67,8 +67,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await using var carol = await Harness.EnterAsync(player);
 
+            // The sweep of every minute ends it too, so it has to be over by the time she is in.
+            await carol.HandledAsync();
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.MagicItemExpired },
-                await carol.ExpectSinceAsync<MsgiPacket>(0, p => p.Message == Game18NConstString.MagicItemExpired, "the bonus over"));
+                carol.Received.OfType<MsgiPacket>().Single(p => p.Message == Game18NConstString.MagicItemExpired));
         }
 
         [TestMethod]

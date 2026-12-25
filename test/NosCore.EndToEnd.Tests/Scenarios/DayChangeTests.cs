@@ -31,7 +31,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     {
         private const int OwnClock = 1;
         private const int Midnight = 0;
-        private const int Noon = 12;
+        // Early enough to stay within one day, late enough for a day counted in UTC to end at another hour in the zone CI runs in.
+        private const int Afternoon = 14;
         private const int FamilyDayStart = 5;
         private const int SpentSpPoints = 100;
         private const int FullSpPoints = 10_000;
@@ -51,11 +52,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task ADailyQuestStaysDoneUntilMidnightAndThenOpensAgainWithTheSpecialistPoints()
         {
-            var noon = await Harness.AdvanceToAsync(OwnClock, Noon);
+            var afternoon = await Harness.AdvanceToAsync(OwnClock, Afternoon);
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 30, 71, c =>
             {
                 c.SpPoint = SpentSpPoints;
-                c.SpPointsRefilledAt = noon;
+                c.SpPointsRefilledAt = afternoon;
             }, AuthorityType.GameMaster);
             await Harness.GiveQuestAsync(player, WorldData.FishermanDailyQuest);
             await using (var hunting = await Harness.EnterAsync(player, OwnClock))
@@ -91,7 +92,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AnAccountCommendsAgainOnlyOnceTheDayIsOver()
         {
-            await Harness.AdvanceToAsync(OwnClock, Noon);
+            await Harness.AdvanceToAsync(OwnClock, Afternoon);
             var player = await Harness.AddPlayerAsync("Alice", configure: c => c.Level = 31);
             await using var bob = await Harness.EnterAsync("Bob", channel: OwnClock);
             var commend = new ComplPacket { CharacterId = bob.CharacterId };
@@ -116,7 +117,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AFinishedFamilyMissionStartsAgainForEveryMemberAtFive()
         {
-            var noon = await Harness.AdvanceToAsync(OwnClock, Noon);
+            var afternoon = await Harness.AdvanceToAsync(OwnClock, Afternoon);
             var head = await Harness.AddPlayerAsync("Alice");
             var member = await Harness.AddPlayerAsync("Bob");
             var late = await Harness.AddPlayerAsync("Carol");
@@ -126,7 +127,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 context.Add(new FamilyQuestProgress
                 {
                     FamilyId = family.FamilyId, QuestId = WorldData.RaidMissionId, Progress = 10, TotalCompletions = 1,
-                    ProgressedAt = noon, CompletedAt = noon
+                    ProgressedAt = afternoon, CompletedAt = afternoon
                 });
                 await context.SaveChangesAsync();
             }
@@ -153,11 +154,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task TheLandOfLifeStaysShutAfterItsTwoHoursUntilMidnight()
         {
-            var noon = await Harness.AdvanceToAsync(OwnClock, Noon);
+            var afternoon = await Harness.AdvanceToAsync(OwnClock, Afternoon);
             var player = await Harness.AddPlayerAsync("Alice", WorldData.LandOfLife, 30, 30, c =>
             {
                 c.LandOfLifeMinutes = LandOfLifeMinutesPerDay - 1;
-                c.LandOfLifeResetAt = noon;
+                c.LandOfLifeResetAt = afternoon;
             });
             await Harness.AddFamilyAsync(player);
             await using (var inside = await Harness.EnterAsync(player, OwnClock))
