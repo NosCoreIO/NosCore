@@ -8,6 +8,7 @@ using NosCore.GameObject.Mapping;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.Enumerations;
@@ -45,6 +46,15 @@ namespace NosCore.GameObject.Services.ItemGenerationService
             _byEffect.TryGetValue(effect, out var items) ? items : [];
 
         public short GetMaterialVNum(MaterialType material) => _materials.GetValueOrDefault(material);
+
+        // The looks of a class's cards are numbered in the order the cards came out; an event copy shares its card's look.
+        public int GetSpecialistNumber(ItemDto card) => BitOperations.IsPow2(card.Class)
+            ? _items.Values
+                .Where(i => i.EquipmentSlot == EquipmentType.Sp && i.Class == card.Class && i.Morph <= card.Morph)
+                .Select(i => i.Morph)
+                .Distinct()
+                .Count()
+            : 0;
 
         public ItemDto? GetPartnerStarterGear(EquipmentType slot, AttackType attackType) =>
             _items.Values

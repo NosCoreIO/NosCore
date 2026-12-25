@@ -7,12 +7,15 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.UpgradeService;
 using NosCore.Packets.ClientPackets.Inventory;
@@ -24,12 +27,12 @@ using NosCore.Tests.Shared;
 namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 {
     [TestClass]
-    public class DivineSoulstoneHandlerTests
+    public class SoulstoneHandlerTests
     {
         private TestWorld World;
         private const short CardSlot = 2;
         private ClientSession _session;
-        private DivineSoulstoneHandler _handler;
+        private SoulstoneHandler _handler;
         private InventoryItemInstance _stone;
         private SpecialistInstance _card;
 
@@ -38,7 +41,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            _handler = World.Create<DivineSoulstoneHandler>();
         }
 
         [TestMethod]
@@ -79,9 +81,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             PlaceCard();
             _card.Upgrade = 15;
 
-            await UseAsync(mode: 1, PocketType.Equipment, CardSlot);
-
-            ShouldBeRefusedWith(Game18NConstString.UsableOnSpecialistUpgradeFourteenOrLess);
+            await ShouldBeRefusedWithAsync(Game18NConstString.UsableOnSpecialistUpgradeFourteenOrLess);
         }
 
         [TestMethod]
@@ -91,9 +91,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             PlaceCard();
             _card.Rare = SpUpgradeOperationBase.DestroyedSoulRare;
 
-            await UseAsync(mode: 1, PocketType.Equipment, CardSlot);
-
-            ShouldBeRefusedWith(Game18NConstString.UsableOnSpecialistUpgradeFourteenOrLess);
+            await ShouldBeRefusedWithAsync(Game18NConstString.UsableOnSpecialistUpgradeFourteenOrLess);
         }
 
         [TestMethod]
@@ -104,28 +102,75 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _card.Item.LevelJobMinimum = 50;
             _session.Character.JobLevel = 49;
 
+            await ShouldBeRefusedWithAsync(Game18NConstString.JobLevelTooLowForSpecialistCard);
+        }
+
+        [TestMethod]
+        [DataRow(0, 1)]
+        [DataRow(0, 9)]
+        [DataRow(4, 1)]
+        [DataRow(4, 4)]
+        [DataRow(8, 5)]
+        [DataRow(8, 8)]
+        public async Task AClassSoulstoneRaisesItsCardsToNine(int lastCard, int number)
+        {
+            PlaceStone(ItemEffectType.SpecialistSoulstone, lastCard);
+            PlaceCard(number);
+
             await UseAsync(mode: 1, PocketType.Equipment, CardSlot);
 
-            ShouldBeRefusedWith(Game18NConstString.JobLevelTooLowForSpecialistCard);
+            Assert.AreEqual(9, _card.Upgrade);
+            Assert.AreEqual(41, _card.SpLevel);
+            Assert.AreEqual(0, StonesLeft());
+            Assert.AreEqual(Game18NConstString.TheSpecialistCardSUpgradeLevel, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
         }
 
-        private void ShouldBeRefusedWith(Game18NConstString message)
+        [TestMethod]
+        [DataRow(4, 5)]
+        [DataRow(8, 4)]
+        [DataRow(8, 9)]
+        public async Task AClassSoulstoneRefusesTheOtherCards(int lastCard, int number)
         {
+            PlaceStone(ItemEffectType.SpecialistSoulstone, lastCard);
+            PlaceCard(number);
+
+            await ShouldBeRefusedWithAsync(Game18NConstString.CantUpgradeSpecialist);
+        }
+
+        [TestMethod]
+        public async Task AClassSoulstoneAsksWithItsOwnQuestion()
+        {
+            PlaceStone(ItemEffectType.SpecialistSoulstone);
+            PlaceCard();
+
+            await UseAsync(mode: 0, PocketType.Equipment, CardSlot);
+
+            Assert.AreEqual(Game18NConstString.ThisItemIncreasesTheSpecialistCard, _session.LastPackets.OfType<QnaiPacket>().Single().Question);
+        }
+
+        private async Task ShouldBeRefusedWithAsync(Game18NConstString message)
+        {
+            var before = (_card.Upgrade, _card.SpLevel);
+
+            await UseAsync(mode: 1, PocketType.Equipment, CardSlot);
+
             Assert.AreEqual(message, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
             Assert.AreEqual(1, StonesLeft());
-            Assert.AreNotEqual(51, _card.SpLevel);
+            Assert.AreEqual(before, (_card.Upgrade, _card.SpLevel));
         }
 
-        private void PlaceStone()
+        private void PlaceStone(ItemEffectType effect = ItemEffectType.DivineSoulstone, int lastCard = 0)
         {
             _stone = _session.Character.Hold(new ItemInstance(new Item
             {
-                VNum = 13884, Type = NoscorePocketType.Main, Effect = ItemEffectType.DivineSoulstone,
+                VNum = 13884, Type = NoscorePocketType.Main, Effect = effect, EffectValue = lastCard,
             }) { Amount = 1 }, NoscorePocketType.Main, 0);
         }
 
-        private void PlaceCard()
+        private void PlaceCard(int number = 1)
         {
+            World.Freeze<Mock<IItemCatalog>>().Setup(c => c.GetSpecialistNumber(It.IsAny<ItemDto>())).Returns(number);
+            _handler = World.Create<SoulstoneHandler>();
             _card = new SpecialistInstance(new Item
             {
                 VNum = 902, Type = NoscorePocketType.Equipment, ItemType = ItemType.Specialist,
