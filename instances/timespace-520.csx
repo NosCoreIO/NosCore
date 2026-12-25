@@ -12,6 +12,8 @@ public class TimeSpace520 : TimeSpaceScript
         MonsterLevel(144, 42);
         Start(11, 11);
         Lives(1);
+        GoldPerKill(126);
+        Reputation(90);
         Objective(ObjectiveKind.KillMonster, 74, 1);
         Objective(ObjectiveKind.UseObject, 1048, 3);
 

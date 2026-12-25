@@ -7,6 +7,7 @@ public class TimeSpace668 : TimeSpaceScript
         Solo();
         Lives(3);
         Clock(TimeSpan.FromMinutes(20));
+        GoldPerKill(238);
         Reputation(2100);
         Objective(ObjectiveKind.KillMonster, 2035, 1);
         Objective(ObjectiveKind.Conversation, [9561, 9564, 9567, 9568], 4);

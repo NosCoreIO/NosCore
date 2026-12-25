@@ -8,6 +8,7 @@ public class TimeSpace628 : TimeSpaceScript
         Lives(3);
         ProtectNpc();
         Clock(TimeSpan.FromSeconds(500));
+        Reputation(440);
 
         var entrance = Room(4414, 0, 8);
         var passage = Room(4409, 1, 8);

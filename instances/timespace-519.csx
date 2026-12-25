@@ -9,6 +9,8 @@ public class TimeSpace519 : TimeSpaceScript
         MonsterLevel(143, 38);
         Start(11, 11);
         Lives(1);
+        GoldPerKill(91);
+        Reputation(70);
         Objective(ObjectiveKind.KillMonster, 73, 1);
 
         var room1 = Room(4100, 3, 11);

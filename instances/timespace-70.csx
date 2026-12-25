@@ -184,8 +184,7 @@ public class TimeSpace70 : TimeSpaceScript
         // Its way back never opens; the exit opens as it is cleared, and the run is won once the talk the
         // exit opens is closed.
         var exit = lastBattle.Exit(new(14, 4));
-        exit.OnReached(r => r.Say(Game18NConstString.PleaseWait))
-            .WinsAfterDialog(7127);
+        exit.WinsAfterDialog(7127);
         lastBattle.Spawn(
                 Monster(476).At(21, 16),
                 Monster(476).At(19, 22))

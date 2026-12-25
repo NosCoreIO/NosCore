@@ -5,6 +5,7 @@
 //
 
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Packets.Enumerations;
 
 namespace NosCore.Instances.Abstractions
 {
@@ -37,6 +38,7 @@ namespace NosCore.Instances.Abstractions
         // Reaching the way out is how a time-space is won, at once or once the exit's talk is closed.
         private protected override void ExitReached(IInstanceRun run, int room)
         {
+            run.Message(Game18NConstString.PleaseWait);
             if (RoomOf(room)?.ExitReached(run) ?? true)
             {
                 run.Succeed();

@@ -1358,6 +1358,7 @@ namespace NosCore.Instances.Tests
                 $"unlock({lastRoom}->{crossing})",
                 $"unlockExit({lastRoom})",
                 $"dialog({lastRoom},7157)",
+                "message(PleaseWait)",
                 $"dialog({lastRoom},7158)",
                 "succeed"
             }, CallsSince(before));
@@ -2770,6 +2771,23 @@ namespace NosCore.Instances.Tests
                 _script.OnDialogClosed(_run, room, talk);
                 Assert.AreEqual("message(NewGoal)", _run.Calls[^1]);
             }
+        }
+
+        [TestMethod]
+        [DataRow("timespace-519", 91, 70)]
+        [DataRow("timespace-520", 126, 90)]
+        [DataRow("timespace-521", 126, 90)]
+        [DataRow("timespace-624", 78, 900)]
+        [DataRow("timespace-625", 78, 900)]
+        [DataRow("timespace-626", 78, 900)]
+        [DataRow("timespace-628", 0, 440)]
+        [DataRow("timespace-668", 238, 2100)]
+        public async Task ASideTimeSpacePaysGoldForEachKillAndItsReputation(string name, int goldPerKill, int reputation)
+        {
+            await LoadAsync(name);
+
+            Assert.AreEqual(goldPerKill * 3L, _script.Definition.GoldFor(3));
+            Assert.AreEqual(reputation, _script.Definition.Reputation);
         }
 
         [TestMethod]

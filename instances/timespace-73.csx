@@ -202,7 +202,6 @@ public class TimeSpace73 : TimeSpaceScript
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var exit = lastBattle.Exit(new(38, 21));
-        exit.OnReached(r => r.Say(Game18NConstString.PleaseWait));
         lastBattle.Spawn(
                 Monster(192).At(29, 29),
                 Monster(192).At(30, 19),

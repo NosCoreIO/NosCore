@@ -5,6 +5,8 @@ public class TimeSpace625 : TimeSpaceScript
         Levels(30, 99);
         Start(11, 11);
         Lives(3);
+        GoldPerKill(78);
+        Reputation(900);
 
         var room1 = Room(4201, 4, 11);
         var room2 = Room(4206, 4, 10);

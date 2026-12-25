@@ -875,7 +875,7 @@ namespace NosCore.Instances.Tests
             _second.Exit(new Spot(28, 15)).OnReached(r => r.Say(Game18NConstString.TimeSpaceCompleted));
 
         private void TheSecondRoomHasAnExitThatWaitsForTalk_(int dialog) =>
-            _second.Exit(new Spot(21, 5), locked: false).OnReached(r => r.Say(Game18NConstString.PleaseWait)).WinsAfterDialog(dialog);
+            _second.Exit(new Spot(21, 5), locked: false).WinsAfterDialog(dialog);
 
         private void Dialog_IsClosedInTheSecondRoom(int dialog) => Script.OnDialogClosed(_run, 2, dialog);
 

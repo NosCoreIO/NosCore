@@ -159,7 +159,6 @@ public class TimeSpace405 : TimeSpaceScript
 
         exitRoom.Portal(new(22, 37), angelRoom, new(22, 4), locked: false);
         exitRoom.Exit(new(21, 5), locked: false)
-            .OnReached(r => r.Say(Game18NConstString.PleaseWait))
             .WinsAfterDialog(7329);
     }
 }

@@ -228,7 +228,6 @@ public class TimeSpace407 : TimeSpaceScript
 
         exitRoom.Portal(new(6, 18), echekaruelRoom, new(48, 18), locked: false);
         exitRoom.Exit(new(48, 18), locked: false)
-            .OnReached(r => r.Say(Game18NConstString.PleaseWait))
             .WinsAfterDialog(7338);
     }
 }
