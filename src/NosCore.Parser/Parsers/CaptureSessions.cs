@@ -140,12 +140,20 @@ namespace NosCore.Parser.Parsers
                 .GroupBy(s => s.Key, s => s.Kept)
                 .Where(g => g.Distinct().Count() == 1)
                 .ToDictionary(g => g.Key, g => g.First());
+            var dialogsByNpc = dialogSightings
+                .SelectMany(d => d.Value.Where(ids.ContainsKey).Select(s => (Kept: ids[s], d.Key.Dialog)))
+                .ToLookup(s => s.Kept, s => s.Dialog);
             // Only the dialog open right now counts: the capture was stitched together by hand in places,
             // and a talk can name an NPC other than the one whose dialog was opened before it.
             (long Npc, long Dialog)? opened = null;
 
+            // The id can be the one another session gave to a different NPC, which the opened dialog tells.
+            bool TalksAsAnother(VisualType type, long id, long merged) =>
+                type == VisualType.Npc && opened is { } open && open.Npc == id && dialogsByNpc.Contains(merged)
+                && !dialogsByNpc[merged].Contains(open.Dialog) && npcsByDialog.ContainsKey((map, open.Dialog));
+
             long Resolve(VisualType type, long id) =>
-                currentIds.TryGetValue((type, map, id), out var merged) ? merged
+                currentIds.TryGetValue((type, map, id), out var merged) && !TalksAsAnother(type, id, merged) ? merged
                 : type != VisualType.Npc ? id
                 : opened is not { } open || open.Npc != id ? UnknownNpc
                 : npcsByDialog.TryGetValue((map, open.Dialog), out var talked) ? talked
