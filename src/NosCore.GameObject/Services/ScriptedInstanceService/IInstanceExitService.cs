@@ -13,5 +13,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
     {
         // Takes a player out of the scripted instance they stand in, the way its own exit would.
         Task LeaveAsync(ClientSession session);
+
+        // Gives back what a time-space took on entering, as long as it has not started.
+        Task ReturnEntryItemsAsync(ClientSession session);
     }
 }

@@ -18,6 +18,7 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.TimeSpace;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -328,6 +329,30 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .AndAsync(ThePlayerConfirmsTheStart)
                 .WhenAsync(ThePlayerLeaves)
                 .Then(ThePlayerShouldCarry_Seeds, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALostConnectionAtTheStartingPointGivesTheEntryItemsBack()
+        {
+            await new Spec("A connection lost before the start question is answered sends the Seeds of Power back by parcel")
+                .GivenAsync(ATimeSpaceWithRooms)
+                .AndAsync(TheRunHasStarted)
+                .WhenAsync(ThePlayerLosesTheConnectionAsync)
+                .ThenAsync(_SeedsShouldComeByParcelAsync, (short)2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALostConnectionAfterTheStartKeepsTheEntryItems()
+        {
+            await new Spec("A connection lost once the start was confirmed gives nothing back")
+                .GivenAsync(ATimeSpaceWithRooms)
+                .AndAsync(TheRunHasStarted)
+                .AndAsync(ThePlayerConfirmsTheStart)
+                .WhenAsync(ThePlayerLosesTheConnectionAsync)
+                .ThenAsync(NothingShouldComeByParcelAsync)
+                .And(ThePlayerShouldCarry_Seeds, 0)
                 .ExecuteAsync();
         }
 
@@ -646,6 +671,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.AreEqual((SeedOfPower, amount), (item.ItemVNum, item.Amount));
         }
 
+        private async Task NothingShouldComeByParcelAsync() => Assert.IsFalse((await World.MailDao.LoadAllAsync()).Any());
+
         private async Task ThePlayerConfirmsTheStart() => Assert.IsTrue(await _run.ConfirmStartAsync(_session));
 
         private void TheRunIsOnADoubledClock() => _run.ClockScale = 2;
@@ -812,6 +839,12 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             _session.LastPackets.Clear();
             await World.Create<InstanceExitService>().LeaveAsync(_session);
+        }
+
+        private Task ThePlayerLosesTheConnectionAsync()
+        {
+            _session.Character.IsDisconnecting = true;
+            return new TimeSpaceEntryDisconnectHandler(World.Create<InstanceExitService>()).HandleDisconnectAsync(_session);
         }
 
         private void ThePlayerShouldBeTold_RevivesAreLeft(int lives)
