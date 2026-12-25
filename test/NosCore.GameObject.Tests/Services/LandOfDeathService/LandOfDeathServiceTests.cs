@@ -39,6 +39,7 @@ namespace NosCore.GameObject.Tests.Services.LandOfDeathService
         private TestWorld World;
         private LandOfDeath _service;
         private ClientSession _session;
+        private DlgiPacket? _question;
         private bool _canEnter;
         private Mock<IScriptedInstanceService> _instances;
         private Mock<IMapChangeService> _mapChange;
@@ -136,7 +137,7 @@ namespace NosCore.GameObject.Tests.Services.LandOfDeathService
         public async Task AFallenPlayerIsAskedToReviveInPlace()
         {
             await new Spec("A fallen player is asked whether to use a Saver to revive in place")
-                .WhenAsync(AskingToReviveAsync)
+                .When(AskingToRevive)
                 .Then(TheyShouldBeAskedToReviveInPlace)
                 .ExecuteAsync();
         }
@@ -172,7 +173,7 @@ namespace NosCore.GameObject.Tests.Services.LandOfDeathService
 
         private async Task EnteringAsync() => await _service.EnterAsync(_session);
 
-        private Task AskingToReviveAsync() => _service.AskReviveAsync(_session.Character);
+        private void AskingToRevive() => _question = _service.RevivalQuestion();
 
         private Task ReturningToTheEntranceAsync() => _service.ReturnToEntranceAsync(_session);
 
@@ -189,7 +190,7 @@ namespace NosCore.GameObject.Tests.Services.LandOfDeathService
 
         private void TheyShouldBeAskedToReviveInPlace()
         {
-            var question = _session.LastPackets.OfType<DlgiPacket>().Single();
+            var question = _question.NotNull();
             Assert.AreEqual(Game18NConstString.AskWantToUse, question.Question);
             Assert.AreEqual(RevivalType.InPlace, ((RevivalPacket?)question.YesPacket).NotNull().Type);
             Assert.AreEqual(RevivalType.AtSavePoint, ((RevivalPacket?)question.NoPacket).NotNull().Type);

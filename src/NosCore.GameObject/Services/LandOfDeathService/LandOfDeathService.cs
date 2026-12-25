@@ -128,18 +128,14 @@ namespace NosCore.GameObject.Services.LandOfDeathService
             await mapChangeService.ChangeMapInstanceAsync(session, land, script.Definition.StartX, script.Definition.StartY);
         }
 
-        public async Task AskReviveAsync(PlayerComponentBundle player)
+        public DlgiPacket RevivalQuestion() => new()
         {
-            await player.SendPacketAsync(player.GenerateStat());
-            await player.SendPacketAsync(new DlgiPacket
-            {
-                YesPacket = new RevivalPacket { Type = RevivalType.InPlace },
-                NoPacket = new RevivalPacket { Type = RevivalType.AtSavePoint },
-                Question = Game18NConstString.AskWantToUse,
-                ArgumentType = 2,
-                Game18NArguments = new Game18NArguments(2) { itemCatalog.GetMaterialVNum(MaterialType.Saver), 1 },
-            });
-        }
+            YesPacket = new RevivalPacket { Type = RevivalType.InPlace },
+            NoPacket = new RevivalPacket { Type = RevivalType.AtSavePoint },
+            Question = Game18NConstString.AskWantToUse,
+            ArgumentType = 2,
+            Game18NArguments = new Game18NArguments(2) { itemCatalog.GetMaterialVNum(MaterialType.Saver), 1 },
+        };
 
         public async Task ReturnToEntranceAsync(ClientSession session)
         {

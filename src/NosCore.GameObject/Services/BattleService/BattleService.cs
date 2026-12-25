@@ -671,7 +671,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             if (outcome.Killed)
             {
-                if (target.MapInstance != null && (target.VisualType == VisualType.Player || outcome.FellEarly))
+                if (target.MapInstance != null && outcome.FellEarly)
                 {
                     await target.MapInstance.SendPacketAsync(new DiePacket
                     {

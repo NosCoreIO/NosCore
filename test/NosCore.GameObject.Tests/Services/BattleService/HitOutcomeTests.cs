@@ -74,7 +74,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task APlayerKilledByAHitDiesInFrontOfTheMapNamingItsKiller()
+        public async Task APlayerKilledByAHitDiesWithoutADiePacket()
         {
             IAliveEntity killer = World.SpawnMonster(100);
             var victim = await PlayerAsync();
@@ -84,13 +84,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsTrue(await _service.Hit(killer, victim, new HitArguments { SkillId = 1 }));
 
-            PacketAssert.AreEqual(new DiePacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = victim.VisualId,
-                TargetVisualType = VisualType.Monster,
-                TargetId = killer.VisualId,
-            }, map.LastPackets.OfType<DiePacket>().Single());
+            Assert.IsFalse(map.LastPackets.OfType<DiePacket>().Any());
             _gameEvents.Verify(e => e.RaiseAsync(It.Is<EntityDiedEvent>(d => d.Victim == victim && d.Killer == killer)), Times.Once);
         }
 

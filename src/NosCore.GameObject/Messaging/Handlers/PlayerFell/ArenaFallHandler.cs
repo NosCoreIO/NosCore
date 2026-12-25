@@ -25,13 +25,12 @@ namespace NosCore.GameObject.Messaging.Handlers.PlayerFell
         public async Task Handle(PlayerFellEvent evt)
         {
             await evt.Player.SendPacketAsync(evt.Player.GenerateStat());
-            await evt.Player.SendPacketAsync(new DlgiPacket
+            playerRevivalService.AskHowToRevive(evt.Player, new DlgiPacket
             {
                 YesPacket = new RevivalPacket { Type = RevivalType.InArena },
                 NoPacket = new RevivalPacket { Type = RevivalType.AtSavePoint },
                 Question = Game18NConstString.AskRevive,
             });
-            playerRevivalService.ReviveAtSavePointUnlessAnswered(evt.Player);
         }
     }
 }

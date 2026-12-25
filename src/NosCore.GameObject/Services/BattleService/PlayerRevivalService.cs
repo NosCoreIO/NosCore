@@ -16,6 +16,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Networking;
@@ -73,6 +74,9 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
     ILogger<PlayerRevivalService> logger,
     ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IPlayerRevivalService
 {
+    public static readonly TimeSpan QuestionDelay = TimeSpan.FromMilliseconds(2900);
+
+    // Counted from the fall.
     public static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(30);
     public static readonly TimeSpan InstantCombatNoticeDelay = TimeSpan.FromMilliseconds(2300);
     public static readonly TimeSpan InstantCombatReturnDelay = TimeSpan.FromMilliseconds(300);
@@ -236,7 +240,7 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
         await BroadcastReviveAsync(session, x, y, inPlace: false);
     }
 
-    public void ReviveAtSavePointUnlessAnswered(PlayerComponentBundle player)
+    public void AskHowToRevive(PlayerComponentBundle player, DlgiPacket question)
     {
         var mapInstanceId = player.MapInstance?.MapInstanceId;
         var askedAt = clock.GetCurrentInstant();
@@ -245,10 +249,17 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
         {
             try
             {
-                await Task.Delay(AnswerTimeout, time);
-                if (player.HasLeft || sessionRegistry.GetSessionByCharacterId(player.CharacterId) is not { } session
-                    || player.MapInstance?.MapInstanceId != mapInstanceId
-                    || !await player.OnMapAsync(() => Task.FromResult(player.TryTimeOut(askedAt))))
+                await Task.Delay(QuestionDelay, time);
+                if (SessionStillOn(player, mapInstanceId) is not { } session
+                    || !await player.OnMapAsync(() => Task.FromResult(player.AwaitsAnswerTo(askedAt))))
+                {
+                    return;
+                }
+
+                await session.SendPacketAsync(question);
+                await Task.Delay(AnswerTimeout - QuestionDelay, time);
+                session = SessionStillOn(player, mapInstanceId);
+                if (session == null || !await player.OnMapAsync(() => Task.FromResult(player.TryTimeOut(askedAt))))
                 {
                     return;
                 }
