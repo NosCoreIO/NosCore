@@ -92,7 +92,7 @@ namespace NosCore.GameObject.Services.BattleService
 
                 if (StrikesAroundItsPlayer(supportSkill) && IsKindDisabled(origin, supportSkill))
                 {
-                    await RefuseDisabledKindAsync(origin, arguments.SkillId);
+                    await RefuseDisabledKindAsync(origin, supportSkill);
                     return false;
                 }
 
@@ -120,7 +120,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             if (IsKindDisabled(origin, skill))
             {
-                await RefuseDisabledKindAsync(origin, arguments.SkillId);
+                await RefuseDisabledKindAsync(origin, skill);
                 return false;
             }
 
@@ -155,7 +155,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             if (windUp != WindUp.Ready)
             {
-                await RefuseCastAsync(origin, arguments.SkillId, windUp,
+                await RefuseCastAsync(origin, arguments.SkillId, skill, windUp,
                     castMap.EcsWorld.IsAlive(target.Entity) ? AttackRefusal(origin, target) : CancelPacketType.CancelAutoAttack);
                 return false;
             }
@@ -299,7 +299,7 @@ namespace NosCore.GameObject.Services.BattleService
             var skill = Hostility.CanCast(origin) && !IsStunned(origin) && mapInstance != null ? Resolve(origin, arguments) : null;
             if (skill != null && IsKindDisabled(origin, skill))
             {
-                await RefuseDisabledKindAsync(origin, arguments.SkillId);
+                await RefuseDisabledKindAsync(origin, skill);
                 return false;
             }
 
@@ -313,7 +313,7 @@ namespace NosCore.GameObject.Services.BattleService
             var windUp = await CastAsync(origin, null, skill);
             if (windUp != WindUp.Ready)
             {
-                await RefuseCastAsync(origin, arguments.SkillId, windUp, CancelPacketType.CancelAutoAttack);
+                await RefuseCastAsync(origin, arguments.SkillId, skill, windUp, CancelPacketType.CancelAutoAttack);
                 return false;
             }
 
@@ -453,7 +453,7 @@ namespace NosCore.GameObject.Services.BattleService
             var windUp = await CastAsync(origin, null, skill);
             if (windUp != WindUp.Ready || !CanReceive())
             {
-                await RefuseCastAsync(origin, castId, windUp, CancelPacketType.CancelAutoAttack);
+                await RefuseCastAsync(origin, castId, skill, windUp, CancelPacketType.CancelAutoAttack);
                 return false;
             }
 
@@ -874,12 +874,13 @@ namespace NosCore.GameObject.Services.BattleService
             return WindUp.Ready;
         }
 
-        private static async Task RefuseCastAsync(IAliveEntity origin, long castId, WindUp windUp, CancelPacketType refusal)
+        private static async Task RefuseCastAsync(IAliveEntity origin, long castId, SkillInfo skill, WindUp windUp, CancelPacketType refusal)
         {
             if (windUp == WindUp.Interrupted && origin is PlayerComponentBundle player)
             {
                 await player.SendPacketAsync(player.GenerateSayi(SayColorType.Red, Game18NConstString.SkillInterrupted));
-                refusal = CancelPacketType.CancelCast;
+                await CancelAsync(origin, skill.SkillVnum, CancelPacketType.CancelCast);
+                return;
             }
 
             await CancelAsync(origin, castId, refusal);
@@ -1035,9 +1036,9 @@ namespace NosCore.GameObject.Services.BattleService
             return true;
         }
 
-        private static async Task RefuseDisabledKindAsync(IAliveEntity origin, long castId)
+        private static async Task RefuseDisabledKindAsync(IAliveEntity origin, SkillInfo skill)
         {
-            await CancelAsync(origin, castId, CancelPacketType.CancelCast);
+            await CancelAsync(origin, skill.SkillVnum, CancelPacketType.CancelCast);
             if (origin is PlayerComponentBundle character)
             {
                 await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CannotSkillHere));

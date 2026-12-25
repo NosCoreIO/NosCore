@@ -8,13 +8,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Algorithm.CloseDefenceService;
-using NosCore.Algorithm.DistanceDefenceService;
-using NosCore.Algorithm.DistanceDodgeService;
-using NosCore.Algorithm.HitDodgeService;
-using NosCore.Algorithm.HitRateService;
-using NosCore.Algorithm.MagicDefenceService;
-using NosCore.Algorithm.SecondaryHitRateService;
+using NosCore.Algorithm.AttributeService;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
@@ -57,13 +51,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             var stats = _provider.GetStats(_session.Character);
 
-            Assert.AreEqual(new HitRateService().GetHitRate(cls, level), stats.HitRate);
-            Assert.AreEqual(new SecondaryHitRateService().GetSecondaryHitRate(cls, level), stats.DistanceRate);
-            Assert.AreEqual(new CloseDefenceService().GetCloseDefence(cls, level), stats.Defence);
-            Assert.AreEqual(new DistanceDefenceService().GetDistanceDefence(cls, level), stats.DistanceDefence);
-            Assert.AreEqual(new MagicDefenceService().GetMagicDefence(cls, level), stats.MagicDefence);
-            Assert.AreEqual(new HitDodgeService().GetHitDodge(cls, level), stats.DefenceDodge);
-            Assert.AreEqual(new DistanceDodgeService().GetDistanceDodge(cls, level), stats.DistanceDefenceDodge);
+            var attributes = new AttributeService();
+            var expected = attributes.GetStats(cls, attributes.GetAttributes(cls, level));
+            Assert.AreEqual(expected, new AttributeStats(stats.MinHit, stats.MinDistance, stats.HitRate, stats.DistanceRate,
+                stats.Defence, stats.DistanceDefence, stats.MagicDefence, stats.DefenceDodge, stats.DistanceDefenceDodge));
         }
     }
 }

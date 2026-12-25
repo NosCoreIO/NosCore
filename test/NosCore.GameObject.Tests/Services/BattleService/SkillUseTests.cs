@@ -233,13 +233,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task UsingKnownSkillWithInsufficientMpSendsCancelAndSkipsBattleService()
         {
-            await new Spec("A skill whose MpCost exceeds the character's Mp sends the not-enough-MP line, then a cancel, and does not call Hit")
+            await new Spec("A skill whose MpCost exceeds the character's Mp sends a cancel, the not-enough-MP line and its sound, and does not call Hit")
                 .Given(CharacterIsOnMap)
                 .And(TargetIsOnSameMap)
                 .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)100, (short)1)
                 .And(CharacterHasMp_, 20)
                 .WhenAsync(UsingSkillOnExistingPlayer)
-                .Then(TheNotEnoughMpLineShouldComeBeforeTheCancel)
+                .Then(TheCancelTheNotEnoughMpLineAndItsSoundShouldBeSent)
                 .And(BattleServiceShouldNotBeCalled)
                 .ExecuteAsync();
         }
@@ -259,20 +259,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
-        private void TheNotEnoughMpLineShouldComeBeforeTheCancel()
+        private void TheCancelTheNotEnoughMpLineAndItsSoundShouldBeSent()
         {
-            var sent = Session.LastPackets.ToList();
-            var sayi = sent.OfType<SayiPacket>().Single();
+            var sent = Session.LastPackets.Where(p => p is CancelPacket or SayiPacket or GuriPacket).ToList();
+            Assert.AreEqual(3, sent.Count);
+            PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelCast, TargetId = Session.Character.Skills.Values.Single().Skill.SkillVNum },
+                sent[0] as CancelPacket);
             PacketAssert.AreEqual(new SayiPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = Session.Character.VisualId,
                 Type = SayColorType.Yellow,
                 Message = Game18NConstString.NotEnoughMpForSpell,
-            }, sayi);
-            PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelAutoAttack, TargetId = 1 },
-                sent.OfType<CancelPacket>().Single());
-            Assert.IsTrue(sent.IndexOf(sayi) < sent.FindIndex(p => p is CancelPacket));
+            }, sent[1] as SayiPacket);
+            PacketAssert.AreEqual(Session.Character.GenerateSound(1323), sent[2] as GuriPacket);
         }
 
         private void NoLineShouldBeSent() =>

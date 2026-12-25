@@ -32,6 +32,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
     public class CastInterruptionTests
     {
         private const long CastId = 4;
+        private const short SkillVNum = 260;
         private const byte Melee = 0;
         private const byte Magic = 2;
 
@@ -80,7 +81,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .WhenAsync(TheCasterCasts)
                 .Then(TheCastShouldBeRefused)
                 .And(TheInterruptedLineShouldBeSent)
-                .And(TheCastShouldBeCancelled)
+                .And(TheCastShouldBeCancelledByItsSkill)
                 .ExecuteAsync();
         }
 
@@ -144,7 +145,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Returns(EquipmentStats.None with { UninterruptedCasting = true });
 
         private static SkillInfo Skill(byte type, short castTime) => new(
-            SkillVnum: 1, CastId: (short)CastId, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+            SkillVnum: SkillVNum, CastId: (short)CastId, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
             Type: type, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0, TargetType: 0,
             Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>()) { CastTime = castTime };
 
@@ -180,8 +181,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             PacketAssert.AreEqual(_caster.Character.GenerateSayi(SayColorType.Red, Game18NConstString.SkillInterrupted),
                 _caster.LastPackets.OfType<SayiPacket>().Single());
 
-        private void TheCastShouldBeCancelled() =>
-            PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelCast, TargetId = CastId },
+        private void TheCastShouldBeCancelledByItsSkill() =>
+            PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelCast, TargetId = SkillVNum },
                 _caster.LastPackets.OfType<CancelPacket>().Single());
     }
 }

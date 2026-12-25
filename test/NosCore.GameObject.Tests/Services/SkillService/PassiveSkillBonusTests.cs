@@ -21,6 +21,7 @@ using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Tests.Services.BattleService;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.SkillService
@@ -85,6 +86,62 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             Assert.AreEqual(before.Defence + 3, after.Defence);
             Assert.AreEqual(before.DistanceDefence + 3, after.DistanceDefence);
             Assert.AreEqual(before.MagicDefence + 3, after.MagicDefence);
+        }
+
+        [TestMethod]
+        [DataRow((byte)18, 3, 2)]
+        [DataRow((byte)19, 3, 1)]
+        [DataRow((byte)28, 12, 6)]
+        public void AStrengthCourseRaisesMeleeAttackAndDefence(byte level, int points, int defence)
+        {
+            var (before, after) = StatsWithCourse(level, kind: 0, points);
+
+            Assert.AreEqual(before with
+            {
+                MinHit = before.MinHit + points,
+                MaxHit = before.MaxHit + points,
+                Defence = before.Defence + defence,
+            }, after);
+        }
+
+        [TestMethod]
+        public void ASpeedCourseRaisesHitRateDodgeAndRangedAttackAndDefence()
+        {
+            var (before, after) = StatsWithCourse(18, kind: 1, points: 12);
+
+            Assert.AreEqual(before with
+            {
+                HitRate = before.HitRate + 12,
+                MinDistance = before.MinDistance + 12,
+                MaxDistance = before.MaxDistance + 12,
+                DistanceRate = before.DistanceRate + 24,
+                DistanceDefence = before.DistanceDefence + 6,
+                DefenceDodge = before.DefenceDodge + 12,
+                DistanceDefenceDodge = before.DistanceDefenceDodge + 12,
+            }, after);
+        }
+
+        [TestMethod]
+        public void AnIntelligenceCourseRaisesMagicAttackAndDefenceOfAMage()
+        {
+            _session.Character.Class = CharacterClassType.Mage;
+            var (before, after) = StatsWithCourse(18, kind: 2, points: 4);
+
+            Assert.AreEqual(before with
+            {
+                MinHit = before.MinHit + 4,
+                MaxHit = before.MaxHit + 4,
+                MagicDefence = before.MagicDefence + 2,
+            }, after);
+        }
+
+        private (CombatStats Before, CombatStats After) StatsWithCourse(byte level, short kind, int points)
+        {
+            _session.Character.Level = level;
+            var provider = BattleStats.Provider(_buffs.Object, _equipment.Object, _passives);
+            var before = provider.GetStats(_session.Character);
+            Know(new SkillDto { SkillVNum = 20, SkillType = 0, CastId = kind, UpgradeSkill = (short)points });
+            return (before, provider.GetStats(_session.Character));
         }
 
         [TestMethod]

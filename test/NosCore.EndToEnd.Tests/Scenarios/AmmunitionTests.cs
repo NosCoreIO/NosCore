@@ -71,7 +71,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NoAmmo },
                 await alice.ExpectSinceAsync<MsgiPacket>(shot, null, "the empty bow"));
-            PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelAutoAttack, TargetId = 0 },
+            PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelCast, TargetId = WorldData.ArcherShot },
                 await alice.ExpectSinceAsync<CancelPacket>(shot, null, "the shot called off"));
             Assert.IsTrue(await alice.NoneSinceAsync(shot, HitBy(alice), TimeSpan.FromSeconds(1)), "the bow shot anyway");
         }

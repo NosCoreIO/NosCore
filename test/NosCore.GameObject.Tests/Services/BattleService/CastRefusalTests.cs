@@ -31,6 +31,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
     public class CastRefusalTests
     {
         private const long CastId = 4;
+        private const short SkillVNum = 260;
 
         private TestWorld World;
         private ClientSession _caster;
@@ -111,7 +112,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .And(TheCasterCannotUse_, BCardEffect.SpecialAttackMagicDisabled)
                 .WhenAsync(TheCasterCasts)
                 .Then(TheCastShouldBeRefused)
-                .And(TheCancelShouldBe_, CancelPacketType.CancelCast)
+                .And(TheCastShouldBeCancelledByItsSkill)
                 .And(TheCannotUseSkillHereLineShouldBeSent)
                 .ExecuteAsync();
         }
@@ -124,7 +125,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .And(TheCasterCannotUse_, BCardEffect.SpecialAttackMagicDisabled)
                 .WhenAsync(TheCasterCasts)
                 .Then(TheCastShouldBeRefused)
-                .And(TheCancelShouldBe_, CancelPacketType.CancelCast)
+                .And(TheCastShouldBeCancelledByItsSkill)
                 .And(TheCannotUseSkillHereLineShouldBeSent)
                 .ExecuteAsync();
         }
@@ -252,7 +253,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         private static SkillInfo Skill(short castTime) => new(
-            SkillVnum: 1, CastId: (short)CastId, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+            SkillVnum: SkillVNum, CastId: (short)CastId, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
             Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0, TargetType: 0,
             Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>()) { CastTime = castTime };
 
@@ -321,8 +322,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void NoCancelShouldBeSent() => Assert.IsFalse(_caster.LastPackets.OfType<CancelPacket>().Any());
 
-        private void TheCancelShouldBe_(CancelPacketType type) =>
-            PacketAssert.AreEqual(new CancelPacket { Type = type, TargetId = CastId },
+        private void TheCancelShouldBe_(CancelPacketType type) => ACancelOf_ShouldBeSent(type, CastId);
+
+        private void TheCastShouldBeCancelledByItsSkill() => ACancelOf_ShouldBeSent(CancelPacketType.CancelCast, SkillVNum);
+
+        private void ACancelOf_ShouldBeSent(CancelPacketType type, long target) =>
+            PacketAssert.AreEqual(new CancelPacket { Type = type, TargetId = target },
                 _caster.LastPackets.OfType<CancelPacket>().Single());
     }
 }

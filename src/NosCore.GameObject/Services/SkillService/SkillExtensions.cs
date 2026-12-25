@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NosCore.Algorithm.AttributeService;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.Shared.Enumerations;
@@ -18,6 +19,16 @@ namespace NosCore.GameObject.Services.SkillService
         // Training courses, PvP boosts, tomes: never cast, and not tied to a class. Their CastId
         // is the passive's kind, so it overlaps the cast ids of real skills.
         public static bool IsPassive(this SkillDto skill) => skill.SkillType == 0;
+
+        // The courses of kinds 0 to 2 raise strength, agility and intelligence. A passive has no skill to
+        // upgrade, so its UpgradeSkill holds the points it gives.
+        public static CharacterAttributes TrainedAttributes(this PlayerComponentBundle character)
+        {
+            return new CharacterAttributes(Points(0), Points(1), Points(2));
+
+            int Points(short kind) => character.Skills.Values
+                .Where(s => s.Skill.IsPassive() && s.Skill.CastId == kind).Max(s => (int?)s.Skill.UpgradeSkill) ?? 0;
+        }
 
         // Strengthens the skill named in UpgradeSkill, which has to be known first.
         public static bool IsUpgrade(this SkillDto skill) => skill.SkillType == 2;

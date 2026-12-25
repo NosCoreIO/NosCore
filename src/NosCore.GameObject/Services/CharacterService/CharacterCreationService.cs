@@ -228,7 +228,7 @@ namespace NosCore.GameObject.Services.CharacterService
                 {
                     var @class = packet.Class;
                     var level = levelRequirementService.GetCreationLevel(@class, _worldConfiguration.AllClassAvailableOnCreate);
-                    var jobLevel = (byte)(@class == CharacterClassType.Adventurer ? 1 : 50);
+                    var jobLevel = levelRequirementService.GetCreationJobLevel(@class, _worldConfiguration.AllClassAvailableOnCreate);
                     var story = _worldConfiguration.StartingStories.GetValueOrDefault(@class.ToString());
                     var start = story?.Place is { } place
                         ? (place.MapId, X: (short)random.Next(place.MinX, place.MaxX + 1),

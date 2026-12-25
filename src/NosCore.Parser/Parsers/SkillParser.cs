@@ -201,7 +201,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.Range, "TARGET", 0, 4, "Cast range")
                 .Field(x => x.TargetRange, "TARGET", 0, 5, "Radius of the area it hits")
                 .Field(x => x.Kind, "TARGET", 0, 6, s => (SkillKind)Convert.ToByte(s), "0 attack, 1 debuff without damage, 2 support, 3 emote; the client never reads it")
-                .Field(x => x.UpgradeSkill, "DATA", 0, 2, "On an upgrade (TYPE[2] = 2), the skill it upgrades; on a passive, its tier")
+                .Field(x => x.UpgradeSkill, "DATA", 0, 2, "On an upgrade (TYPE[2] = 2), the skill it upgrades; on a passive, the points of a Strength, Speed or Intelligence course and the tier of any other")
                 .Field(x => x.UpgradeType, "DATA", 0, 3, "On a specialist skill, the card's morph; on an upgrade, its slot; on a passive, the amount it adds")
                 .Doc("DATA", 4, "secondAmount", "On a passive, the second amount (tomes that raise two stats). On 20 active skills, 1 that goes with DATA[9], DATA[15] and DATA[16]; the client never reads it.")
                 .Field(x => x.MinimumLevelIsChampionLevel, "DATA", 0, 5, s => s == ChampionLevelMarker, "999 when the level requirement is a champion level")

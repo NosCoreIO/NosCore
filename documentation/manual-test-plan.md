@@ -1940,8 +1940,8 @@ distance the walk check uses.
       `SETTING` line in `monster.dat`) lets the blow land from one cell further away. A small monster with a slow
       blow is not hit from further away than any other
 - [ ] Drop below a targeted skill's mana cost and cast it at a monster: "You don't have enough MP
-      to cast the spell." appears in the client's language, the auto-attack stops and nothing is
-      spent
+      to cast the spell." appears in the client's language with its sound, nothing is spent
+      and the character can move and cast at once
 - [ ] A skill centred on yourself (a buff, an area around you) still casts with nothing
       in reach
 - [ ] Select a monster far away and cast an area skill centred on yourself: the cast is
@@ -1984,10 +1984,11 @@ tenths of a second for a player and fifths for everyone else, and the blow lands
 
 ### Refused casts
 
-A refused cast is cancelled with its cast id. A skill on cooldown, a card forbidding its attack
-kind, a dead target, a stunned caster or an attack aimed at yourself only ends the cast; an attack on an NPC also stops the
-auto-attack. Refusals no packet trace shows yet (not enough MP, out of reach, a missing item,
-an unknown skill, a ground cast) still stop the auto-attack.
+A refused cast is cancelled with its cast id, or with the skill's number when the chat says why (not enough MP,
+a missing item, no ammunition, an interrupted cast, a card forbidding its attack kind). A skill on cooldown,
+a dead target, a stunned caster or an attack aimed at yourself only ends the cast; an attack on an NPC also stops
+the auto-attack. Refusals no packet trace shows yet (out of reach, an unknown skill, a ground cast) still stop
+the auto-attack.
 
 - [ ] Cast a skill, then cast it again before its slot is ready: nothing is hit, the client
       does not freeze in a casting pose, you can walk and cast another skill at once, and the
@@ -3212,6 +3213,10 @@ item already bound in the bag, with the delete time of both set a minute ahead i
       gold taken
 - [ ] Buy Life Extension (+150 HP) with the Character Info window (`p`) open: the maximum HP
       rises by 150 straight away; Mental Training does the same for MP
+- [ ] With the Character Info window open, finish the tutorial step that teaches the beginner courses: melee
+      attack, hit rate, ranged attack and dodge rise by 3 and each defence by 1 or 2. Buying the next Strength
+      course raises melee attack by 9 more, Speed the hit rate, ranged attack and dodge, and Intelligence the
+      attack of a Mage. Half of the points, with those of the level, go to the defence of the same kind
 - [ ] Efficient Attack and Self-defence raise the attack and defence lines in Character Info
 - [ ] **Relog** with those courses known: the maxima and lines keep their bonus
 - [ ] Log out at full HP and MP with Life Extension and Mental Training known,
