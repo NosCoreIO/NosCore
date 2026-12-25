@@ -171,6 +171,20 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         }
 
         [TestMethod]
+        public async Task APlayerWhoLogsBackInBeforeTheSignUpClosesIsStillTakenIn()
+        {
+            await new Spec("A player who signed up, lost the connection and is back before the sign-up closes goes in with the others")
+                .GivenAsync(TheSignUpOpensAsync)
+                .AndAsync(_SignsUpAsync, _hunter)
+                .AndAsync(_SignsUpAsync, _other)
+                .AndAsync(TheHunterLogsBackInAsync)
+                .WhenAsync(TheSignUpClosesAsync)
+                .Then(TheHunterShouldBeOnTheNewConnectionInTheFarm)
+                .And(_ShouldBeAHunter, _other)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task EveryoneWhoSignedUpGoesInAsASheep()
         {
             await new Spec("The players who signed up lose their buffs, take the raid's look and are moved to the farm with an empty ranking")
@@ -460,9 +474,14 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
                 .ExecuteAsync();
         }
 
-        private async Task<ClientSession> PlayerAtAsync(short x, short y)
+        private async Task TheHunterLogsBackInAsync() => _hunter = At(await World.LogBackInAsync(_hunter), 10, 10);
+
+        private void TheHunterShouldBeOnTheNewConnectionInTheFarm() => _ShouldBeAHunter(_hunter);
+
+        private async Task<ClientSession> PlayerAtAsync(short x, short y) => At(await World.CreateSessionAsync(), x, y);
+
+        private ClientSession At(ClientSession session, short x, short y)
         {
-            var session = await World.CreateSessionAsync();
             session.Character.MapInstance = _map;
             session.Character.PositionX = x;
             session.Character.PositionY = y;

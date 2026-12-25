@@ -179,10 +179,10 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         private const int StartClock = -48000;
 
         private IInstanceScript? _script;
-        private ActivityLobby<ClientSession, Lineup>? _lobby;
+        private ActivityLobby<long, Lineup>? _lobby;
 
-        private ActivityLobby<ClientSession, Lineup> Lobby => LazyInitializer.EnsureInitialized(ref _lobby,
-            () => new ActivityLobby<ClientSession, Lineup>(new Activity(this), time));
+        private ActivityLobby<long, Lineup> Lobby => LazyInitializer.EnsureInitialized(ref _lobby,
+            () => new ActivityLobby<long, Lineup>(new Activity(this), time));
 
         public bool IsRunning => Lobby.IsRunning;
 
@@ -227,7 +227,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         {
             if (!session.HasPlayerEntity || session.Character.MapInstance?.Kind.IsOpenWorld != true
                 || !session.Character.IsAlive || await session.RefusesRaidTeamAsync()
-                || !Lobby.TrySignUp(session.Character.CharacterId, session))
+                || !Lobby.TrySignUp(session.Character.CharacterId, session.Character.CharacterId))
             {
                 return;
             }
@@ -267,7 +267,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                 ? (run, host)
                 : null;
 
-        private sealed class Activity(BushiKingDefenceService service) : ILobbyActivity<ClientSession, Lineup>
+        private sealed class Activity(BushiKingDefenceService service) : ILobbyActivity<long, Lineup>
         {
             public TimeSpan SignUpTime => BushiKingDefenceService.SignUpTime;
 
@@ -277,7 +277,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
 
             public Task<bool> OpenAsync(DateTimeOffset closesAt) => service.InviteAsync();
 
-            public Task<IReadOnlyList<Lineup>> MatchAsync(IReadOnlyCollection<ClientSession> entrants) =>
+            public Task<IReadOnlyList<Lineup>> MatchAsync(IReadOnlyCollection<long> entrants) =>
                 service.MatchAsync(entrants);
 
             public Task<bool> LaunchAsync(Lineup match) => service.LaunchAsync(match);
@@ -315,7 +315,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
             return true;
         }
 
-        private async Task<IReadOnlyList<Lineup>> MatchAsync(IReadOnlyCollection<ClientSession> entrants)
+        private async Task<IReadOnlyList<Lineup>> MatchAsync(IReadOnlyCollection<long> entrants)
         {
             foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity).ToList())
             {
@@ -323,11 +323,11 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
             }
 
             // Read again: someone may have cancelled while the others were told.
-            var joining = Lobby.Entrants
+            var joining = sessionRegistry.GetSessionsOf(Lobby.Entrants)
                 .Where(CanJoin)
                 .ToList();
             var enough = joining.Count >= MinimumPlayers;
-            foreach (var session in entrants.Where(s => s.HasPlayerEntity && !(enough && joining.Contains(s))))
+            foreach (var session in sessionRegistry.GetSessionsOf(entrants).Where(s => s.HasPlayerEntity && !(enough && joining.Contains(s))))
             {
                 if (!enough)
                 {

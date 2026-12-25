@@ -8714,6 +8714,8 @@ them on a specialist card. The map (2009) and the sheep (monster 9) come from a 
       defeated.", and both lines of the ranking change for everyone
 - [ ] A member of a raid team who answers yes reads "You cannot register while you are in a raid team." and is
       not taken in; the same holds for the Bushi King Defence and the Dodge Meteor
+- [ ] Answer yes, close the client and log back in before the 29 seconds are over: the character is taken to the
+      raid with the others; the same holds for the Bushi King Defence and the Dodge Meteor
 - [ ] The fallen character reads that it revives in 20 seconds, cannot be struck again meanwhile, and
       20 seconds later stands on another cell with full HP, still a sheep, under Odin's Blessing
 - [ ] Four minutes after the catching opened "1 minute until the game ends." shows in the middle of the screen

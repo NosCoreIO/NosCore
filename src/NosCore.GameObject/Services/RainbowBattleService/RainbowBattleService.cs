@@ -220,9 +220,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             }
 
             // Read again: someone may have cancelled while the others were told.
-            var registered = Lobby.Entrants
-                .Select(sessionRegistry.GetSessionByCharacterId)
-                .OfType<ClientSession>()
+            var registered = sessionRegistry.GetSessionsOf(Lobby.Entrants)
                 .Where(s => s.HasPlayerEntity)
                 .ToList();
             foreach (var session in registered)
