@@ -18,6 +18,7 @@ public sealed class PetDefence : IDamageStep
         if (roll.IsMonsterOnPet)
         {
             roll.Profile.MonsterDefence = 0;
+            roll.Profile.MonsterArmour = 0;
         }
     }
 }

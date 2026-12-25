@@ -57,7 +57,13 @@ public static class PartnerGearExtensions
 
         if (Worn(ownerInventory, pocket, EquipmentType.Armor) is { } armour)
         {
-            stats = stats with { ArmourUpgrade = armour.Upgrade };
+            stats = stats with
+            {
+                ArmourUpgrade = armour.Upgrade,
+                ArmourCloseDefence = Sum(armour.CloseDefence, armour.Item?.CloseDefence),
+                ArmourDistanceDefence = Sum(armour.DistanceDefence, armour.Item?.DistanceDefence),
+                ArmourMagicDefence = Sum(armour.MagicDefence, armour.Item?.MagicDefence),
+            };
         }
 
         var card = partner.SpecialistMorph != null

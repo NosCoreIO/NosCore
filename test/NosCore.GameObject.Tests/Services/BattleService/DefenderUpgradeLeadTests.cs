@@ -16,15 +16,13 @@ using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
 {
-    // When the defender's armour upgrade is ahead of the attacker's weapon, the defence grows by
+    // When the defender's armour upgrade is ahead of the attacker's weapon, the armour's share of the defence grows by
     // the same upgrade table the attacker gets when it is ahead: 10%, 15%, 22% for a lead of 1, 2, 3.
-    // Measured hits put the lead closer to 7%, 11%, 16%, but those were taken against NosCore and
-    // cannot tell the two apart; these tests pin the current values until hits against the game
-    // itself settle it.
     [TestClass]
     public class DefenderUpgradeLeadTests
     {
-        private const int DefenderDefence = 100;
+        private const int DefenderDefence = 140;
+        private const int ArmourDefence = 100;
 
         private static readonly SkillInfo Melee = new(
             SkillVnum: 1, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
@@ -52,8 +50,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 MinHit = 162, MaxHit = 162, WeaponMinHit = 100, WeaponMaxHit = 100,
             };
 
-            Assert.AreEqual(106, Hit(player, Monster(0)));
-            Assert.AreEqual(106 - extraDefence, Hit(player, Monster(lead)));
+            Assert.AreEqual(66, Hit(player, Monster(0)));
+            Assert.AreEqual(66 - extraDefence, Hit(player, Monster(lead)));
         }
 
         [TestMethod]
@@ -77,13 +75,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private static CombatStats Monster(int defenceUpgrade) => new()
         {
-            Level = 1, Morale = 1, Defence = DefenderDefence, DefenceUpgrade = defenceUpgrade,
+            Level = 1, Morale = 1, Defence = DefenderDefence, ArmourDefence = ArmourDefence, DefenceUpgrade = defenceUpgrade,
         };
 
         private static CombatStats Player(int defenceUpgrade) => new()
         {
             IsPlayer = true, Class = CharacterClassType.Swordsman, Level = 10, Morale = 10,
-            Defence = DefenderDefence, DefenceUpgrade = defenceUpgrade,
+            Defence = DefenderDefence, ArmourDefence = ArmourDefence, DefenceUpgrade = defenceUpgrade,
         };
 
         private int Hit(CombatStats attacker, CombatStats defender) =>

@@ -81,6 +81,10 @@ public readonly record struct CombatStats(
     int WeaponMaxHit = 0,
     int WeaponMinDistance = 0,
     int WeaponMaxDistance = 0,
+    // The armour's own share of the defences above: an upgrade scales only this part.
+    int ArmourDefence = 0,
+    int ArmourDistanceDefence = 0,
+    int ArmourMagicDefence = 0,
     bool IsPlayer = false,
     // Set on players only: wearing the specialist, whose skills carry its own element.
     bool IsTransformed = false,

@@ -508,6 +508,13 @@ same damage means only one of the two is being read.
 - [ ] Hit Mother Cuby (282) with a +8 weapon and then with the same weapon at +9: the +8 one loses 60 % of its
       attack before her defence, the +9 one loses nothing. Your level does not matter
 - [ ] With an elemental skill and a fairy, the elemental share is the same with both weapons
+
+### Armour upgraded further than the weapon
+
+- [ ] Hit a monster with +10 armour (a level 70 one, 1500) with a +0 weapon and with the same weapon at +10:
+      the +0 one loses twice the defence of the monster's armour, not twice its whole defence
+- [ ] Let a monster with a low weapon upgrade hit you in +0 and in +10 armour: only the armour's own defence
+      counts more, the rest of the defence in your character window does not
 - [ ] With a +0 weapon, a card that lowers your attack level does not change your hits; with a +5 one it does
 
 ### Pets and partners hitting monsters

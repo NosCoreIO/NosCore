@@ -9,6 +9,8 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
 using NosCore.Algorithm.AttributeService;
+using NosCore.Algorithm.MateStatService;
+using NosCore.Algorithm.PartnerStatService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Map;
@@ -33,7 +35,8 @@ namespace NosCore.GameObject.Services.BattleService;
 public sealed class BattleStatsProvider(
     IBuffService buffService,
     ILastingEffectService lastingEffects,
-    IAttributeService attributeService) : IBattleStatsProvider
+    IAttributeService attributeService,
+    IPartnerStatService partnerStatService) : IBattleStatsProvider
 {
     public CombatStats GetStats(IAliveEntity entity)
     {
@@ -81,6 +84,9 @@ public sealed class BattleStatsProvider(
             DefenceDodge = stats.DefenceDodge + gear.DefenceDodge,
             DistanceDefenceDodge = stats.DistanceDefenceDodge + gear.DistanceDefenceDodge,
             DefenceUpgrade = stats.DefenceUpgrade + gear.ArmourUpgrade,
+            ArmourDefence = stats.ArmourDefence + gear.ArmourCloseDefence,
+            ArmourDistanceDefence = stats.ArmourDistanceDefence + gear.ArmourDistanceDefence,
+            ArmourMagicDefence = stats.ArmourMagicDefence + gear.ArmourMagicDefence,
             Element = stats.Element != 0 ? stats.Element : (byte)gear.Element,
             ElementRate = stats.ElementRate + gear.ElementRate,
             ElementRateSp = stats.ElementRateSp + gear.SpecialistElementRate,
@@ -108,7 +114,7 @@ public sealed class BattleStatsProvider(
         _ => default,
     };
 
-    private static CombatStats FromMonster(NpcMonsterDto mob, byte level) => new(
+    private CombatStats FromMonster(NpcMonsterDto mob, byte level) => WithOwnArmour(new(
         Level: level,
         Class: CharacterClassType.Adventurer, // monsters use skill.Type directly; class is unused for mobs
         Morale: level,
@@ -141,11 +147,21 @@ public sealed class BattleStatsProvider(
         RaceType: mob.RaceType,
         IsMapBoss: mob.MonsterType == MonsterType.Boss,
         IsMonster: true,
-        OwnAttackKind: (AttackKind)mob.AttackClass);
+        OwnAttackKind: (AttackKind)mob.AttackClass), mob.Race, mob.Level, default);
 
-    private static CombatStats FromMate(MateService.Mate mate, byte level)
+    // A creature's own armour is what its defence holds above that of its race and level without any. A partner has
+    // none of its own: it wears items.
+    private CombatStats WithOwnArmour(CombatStats stats, byte race, byte level, MateGrowth growth) => stats with
     {
-        var stats = FromMonster(mate.NpcMonster, level) with
+        ArmourDefence = Math.Max(0, stats.Defence - partnerStatService.GetCloseDefence(race, level, growth)),
+        ArmourDistanceDefence = Math.Max(0, stats.DistanceDefence - partnerStatService.GetDistanceDefence(race, level, growth)),
+        ArmourMagicDefence = Math.Max(0, stats.MagicDefence - partnerStatService.GetMagicDefence(race, level, growth)),
+    };
+
+    private CombatStats FromMate(MateService.Mate mate, byte level)
+    {
+        var kind = mate.NpcMonster;
+        var stats = WithOwnArmour(FromMonster(kind, level) with
         {
             IsMonster = false,
             IsMate = true,
@@ -165,7 +181,7 @@ public sealed class BattleStatsProvider(
             MagicDefence = mate.MagicDefence,
             DefenceDodge = mate.Dodge,
             DistanceDefenceDodge = mate.Dodge,
-        };
+        }, kind.Race, mate.Level, new MateGrowth((short)kind.PetInfoVal1, (short)kind.PetInfoVal2, (short)kind.PetInfoVal3));
 
         // A pet's upgrades are the attack and defence levels it trained up to.
         return mate.MateType == MateType.Pet
@@ -290,6 +306,9 @@ public sealed class BattleStatsProvider(
             Defence = totals.DefenceNullified || totals.MeleeDefenceNullified ? 0 : ByPercent(ByFactor(stats.Defence + totals.DefenceAll + totals.DefenceMelee, totals.FactorDefenceAll + totals.FactorDefenceMelee), totals.DefencePercent + totals.DefenceMeleePercent),
             DistanceDefence = totals.DefenceNullified || totals.RangedDefenceNullified ? 0 : ByPercent(ByFactor(stats.DistanceDefence + totals.DefenceAll + totals.DefenceRanged, totals.FactorDefenceAll + totals.FactorDefenceRanged), totals.DefencePercent + totals.DefenceRangedPercent),
             MagicDefence = totals.DefenceNullified || totals.MagicDefenceNullified ? 0 : ByPercent(ByFactor(stats.MagicDefence + totals.DefenceAll + totals.DefenceMagical, totals.FactorDefenceAll + totals.FactorDefenceMagical), totals.DefencePercent + totals.DefenceMagicPercent),
+            ArmourDefence = totals.DefenceNullified || totals.MeleeDefenceNullified ? 0 : stats.ArmourDefence,
+            ArmourDistanceDefence = totals.DefenceNullified || totals.RangedDefenceNullified ? 0 : stats.ArmourDistanceDefence,
+            ArmourMagicDefence = totals.DefenceNullified || totals.MagicDefenceNullified ? 0 : stats.ArmourMagicDefence,
             DefenceDodge = ByPercent(stats.DefenceDodge + totals.Dodge + totals.DodgeMelee, totals.DodgePercent),
             DistanceDefenceDodge = ByPercent(stats.DistanceDefenceDodge + totals.Dodge + totals.DodgeRanged, totals.DodgePercent),
             // "All" adds to each of the four rather than living in a fifth field: the

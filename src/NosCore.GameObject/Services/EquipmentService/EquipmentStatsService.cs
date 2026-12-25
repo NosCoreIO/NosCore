@@ -99,11 +99,17 @@ public sealed class EquipmentStatsService(
         var armour = Worn(worn, EquipmentType.Armor);
         if (armour != null)
         {
+            var close = Sum(armour.CloseDefence, armour.Item?.CloseDefence);
+            var distance = Sum(armour.DistanceDefence, armour.Item?.DistanceDefence);
+            var magic = Sum(armour.MagicDefence, armour.Item?.MagicDefence);
             stats = stats with
             {
-                CloseDefence = stats.CloseDefence + Sum(armour.CloseDefence, armour.Item?.CloseDefence),
-                DistanceDefence = stats.DistanceDefence + Sum(armour.DistanceDefence, armour.Item?.DistanceDefence),
-                MagicDefence = stats.MagicDefence + Sum(armour.MagicDefence, armour.Item?.MagicDefence),
+                CloseDefence = stats.CloseDefence + close,
+                DistanceDefence = stats.DistanceDefence + distance,
+                MagicDefence = stats.MagicDefence + magic,
+                ArmourCloseDefence = close,
+                ArmourDistanceDefence = distance,
+                ArmourMagicDefence = magic,
                 DefenceDodge = stats.DefenceDodge + Sum(armour.DefenceDodge, armour.Item?.DefenceDodge),
                 DistanceDefenceDodge = stats.DistanceDefenceDodge
                     + Sum(armour.DistanceDefenceDodge, armour.Item?.DistanceDefenceDodge),

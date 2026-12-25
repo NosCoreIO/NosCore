@@ -101,6 +101,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
             Assert.AreEqual((before.MinHit + 40, before.MaxHit + 60), (after.MinHit, after.MaxHit));
             Assert.AreEqual((before.MinDistance + 40, before.Defence + 30, before.MagicDefence + 15),
                 (after.MinDistance, after.Defence, after.MagicDefence));
+            Assert.AreEqual((before.ArmourDefence + 30, before.ArmourDistanceDefence + 25, before.ArmourMagicDefence + 15),
+                (after.ArmourDefence, after.ArmourDistanceDefence, after.ArmourMagicDefence));
         }
 
         [TestMethod]

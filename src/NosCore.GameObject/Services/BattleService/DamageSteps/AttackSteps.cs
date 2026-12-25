@@ -33,7 +33,7 @@ public sealed class PlayerAttackRoll(IRandomProvider random) : IDamageStep
     }
 }
 
-[Description("Whichever side is ahead on upgrades gets the bonus: the attacker's weapon or the target's armour.")]
+[Description("Whichever side is ahead on upgrades gets the bonus: the attacker's weapon or the target's armour, not the rest of its defence.")]
 public sealed class WeaponUpgradeLead(IUpgradeBonusService upgradeBonus) : IDamageStep
 {
     public void Apply(DamageRoll roll)
@@ -41,7 +41,7 @@ public sealed class WeaponUpgradeLead(IUpgradeBonusService upgradeBonus) : IDama
         var lead = roll.Profile.MainUpgrade - roll.Defender.DefenceUpgrade;
         if (lead < 0)
         {
-            roll.Profile.MonsterDefence += (int)(roll.Profile.MonsterDefence * upgradeBonus.GetUpgradeBonus(-lead));
+            roll.Profile.MonsterDefence += (int)(roll.Profile.MonsterArmour * upgradeBonus.GetUpgradeBonus(-lead));
         }
         else if (lead > 0)
         {
@@ -126,7 +126,7 @@ public sealed class LowUpgradeAttacks : IDamageStep
     }
 }
 
-[Description("Whichever side is ahead on upgrades gets the bonus: the monster's attack or the target's defence.")]
+[Description("Whichever side is ahead on upgrades gets the bonus: the monster's attack or the target's armour, not the rest of its defence.")]
 public sealed class MonsterUpgradeLead(IUpgradeBonusService upgradeBonus) : IDamageStep
 {
     public void Apply(DamageRoll roll)
@@ -134,7 +134,7 @@ public sealed class MonsterUpgradeLead(IUpgradeBonusService upgradeBonus) : IDam
         var lead = roll.Profile.MainUpgrade - roll.Defender.DefenceUpgrade;
         if (lead < 0)
         {
-            roll.Profile.MonsterDefence += (int)(roll.Profile.MonsterDefence * upgradeBonus.GetUpgradeBonus(-lead));
+            roll.Profile.MonsterDefence += (int)(roll.Profile.MonsterArmour * upgradeBonus.GetUpgradeBonus(-lead));
         }
         else if (lead > 0)
         {

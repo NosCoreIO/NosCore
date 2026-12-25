@@ -52,6 +52,10 @@ public readonly record struct EquipmentStats(
     IReadOnlyList<BCardDto> BCards,
     // Kept apart from ElementRate the way CombatStats keeps it, so it can be shown on its own.
     int SpecialistElementRate = 0,
+    // The body armour's own share of the defences above, the only part its upgrade raises.
+    int ArmourCloseDefence = 0,
+    int ArmourDistanceDefence = 0,
+    int ArmourMagicDefence = 0,
     // The worn fairy's element is the one a character attacks with.
     ElementType Element = ElementType.Neutral,
     // Effects on "the equipped fairy's element" have nothing to act on without one.
