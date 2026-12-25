@@ -20,7 +20,7 @@ using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Services.MateService
 {
-    public sealed record MateStrike(int CastTime, AttackKind Kind, short SkillVNum, Func<Task<bool>> Strike);
+    public sealed record MateStrike(IAliveEntity Target, int CastTime, AttackKind Kind, short SkillVNum, Func<Task<bool>> Strike);
 
     public interface IMateStrikeService
     {
@@ -59,14 +59,12 @@ namespace NosCore.GameObject.Services.MateService
             {
                 await map.Executor.RunHandlerAsync(async () =>
                 {
-                    if (!map.EcsWorld.IsAlive(attacker.Entity))
-                    {
-                        return;
-                    }
-
                     try
                     {
-                        await strike.Strike();
+                        if (map.EcsWorld.IsAlive(attacker.Entity) && map.EcsWorld.IsAlive(strike.Target.Entity))
+                        {
+                            await strike.Strike();
+                        }
                     }
                     finally
                     {

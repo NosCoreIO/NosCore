@@ -1319,6 +1319,23 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ABlowIsNotStruckAtSomeoneWhoLeftBeforeItsWindUpBegan()
+        {
+            var ai = AiWithSkills([], []);
+            var monster = SpawnMonster(4, 1, m => m.BasicArea = 6);
+            PlacePlayer(4, 2);
+
+            await _map.Executor.RunAsync(async () =>
+            {
+                await ai.TickAsync(monster);
+                _map.EcsWorld.DestroyEntity(_session.Character.Entity);
+            });
+
+            await Eventually.TrueAsync(() => monster.CastingUntil == Instant.MinValue);
+            _battle.Verify(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()), Times.Never);
+        }
+
+        [TestMethod]
         public async Task AMonsterNeverCastsAHeldSkillOfItsOwnAccord()
         {
             var ai = AiWithSkill(new SkillDto { SkillVNum = 1224, CastId = 2, Range = 5, Cooldown = 10 });
@@ -1389,7 +1406,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 It.Is<HitArguments>(a => a.Skill != null && a.Skill.SkillVNum == skillVnum)), times);
 
         [TestMethod]
-        public async Task ADelayedCastDoesNotRunInsideTheTickThatStartedIt()
+        public async Task ADelayedCastRunsAsWorkOfTheMapOnceTheTickThatStartedItIsOver()
         {
             var catalog = new Mock<INpcCombatCatalog>();
             catalog.Setup(c => c.GetSkills(1)).Returns(new List<NpcMonsterSkillDto>
@@ -1401,24 +1418,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var monster = SpawnMonster(4, 1);
             PlacePlayer(4, 3);
             var map = monster.MapInstance.NotNull();
-            var hitInsideTheTick = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var tickOver = false;
+            var hit = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             _battle.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.Is<HitArguments>(a => a.SkillId == 3)))
                 .Returns(() =>
                 {
-                    hitInsideTheTick.TrySetResult(map.Executor.IsCurrent);
+                    hit.TrySetResult(tickOver && map.Executor.IsCurrent && MapExecutor.CanStepAway);
                     return Task.FromResult(true);
                 });
 
             await map.Executor.RunAsync(async () =>
             {
                 await ai.TickAsync(monster);
-                // The tick is still running when the hit comes due.
-                Assert.IsFalse(await hitInsideTheTick.Task.WaitAsync(TimeSpan.FromSeconds(5)), "the hit runs as its own map work");
+                await Task.Delay(100);
+                tickOver = true;
             });
+
+            Assert.IsTrue(await hit.Task.WaitAsync(TimeSpan.FromSeconds(5)), "the hit waits for the tick, holds the map and can give it back");
         }
 
         [TestMethod]
-        public async Task ADelayedCastEndsThroughTheCastersMapWork()
+        public async Task ADelayedCastWaitsForTheCastersMap()
         {
             var catalog = new Mock<INpcCombatCatalog>();
             catalog.Setup(c => c.GetSkills(1)).Returns(new List<NpcMonsterSkillDto>
@@ -1430,13 +1450,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var monster = SpawnMonster(4, 1);
             PlacePlayer(4, 3);
             var map = monster.MapInstance.NotNull();
-            var hitDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            _battle.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.Is<HitArguments>(a => a.SkillId == 3)))
-                .Returns(() =>
-                {
-                    hitDone.TrySetResult();
-                    return Task.FromResult(true);
-                });
             var mapHeld = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var releaseMap = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var holding = map.Executor.RunAsync(async () =>
@@ -1449,8 +1462,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             try
             {
                 Assert.IsTrue(await ai.TickAsync(monster));
-                await hitDone.Task.WaitAsync(TimeSpan.FromSeconds(5));
                 await Task.Delay(100);
+                CastsSkill(50, Times.Never());
                 Assert.AreNotEqual(Instant.MinValue, monster.CastingUntil, "the wind-up waits for the caster's map");
             }
             finally
@@ -1458,12 +1471,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 releaseMap.TrySetResult();
                 await holding;
             }
-            for (var i = 0; i < 100 && monster.CastingUntil != Instant.MinValue; i++)
-            {
-                await Task.Delay(50);
-            }
 
-            Assert.AreEqual(Instant.MinValue, monster.CastingUntil);
+            await Eventually.TrueAsync(() => monster.CastingUntil == Instant.MinValue);
+            CastsSkill(50, Times.Once());
         }
 
         // The shared fixture map declares 8 rows but ships 6, which the pathfinder walks off.

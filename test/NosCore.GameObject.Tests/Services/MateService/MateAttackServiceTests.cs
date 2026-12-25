@@ -159,6 +159,26 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ABlowIsNotStruckAtAMonsterGoneBeforeItsWindUpBegan()
+        {
+            await new Spec("A pet ordered to strike a monster that is gone by its wind-up strikes nothing and is free again")
+                .Given(ThePetsBlowHasACastTime)
+                .And(AMonsterAt_, (short)6, (short)5)
+                .WhenAsync(ThePetAttacksAMonsterThatGoesAtOnce)
+                .ThenAsync(ThePetIsSoonFreeAgain)
+                .And(ThePetShouldHaveHit_Times, 0)
+                .ExecuteAsync();
+        }
+
+        private Task ThePetAttacksAMonsterThatGoesAtOnce() => _map.Executor.RunAsync(async () =>
+        {
+            await ThePetAttacks();
+            _map.EcsWorld.DestroyEntity(_monster.Entity);
+        });
+
+        private Task ThePetIsSoonFreeAgain() => Eventually.TrueAsync(() => _pet.CastingUntil == Instant.MinValue);
+
         private void ThePetsBlowHasACastTime() => _pet.NpcMonster.BasicArea = 2;
 
         private void TheBlowLandsWith_(TaskCompletionSource<bool> blow) =>
