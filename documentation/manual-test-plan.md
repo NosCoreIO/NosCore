@@ -8698,7 +8698,7 @@ countdown starts at :55). Use two characters on a base map.
 - [ ] Characters of level 45 and 85 land in different rooms, each fighting its own bracket's
       monsters
 - [ ] With only one or two characters in a room, 9 seconds after they arrive they are all sent back to where they
-      signed up and then told "There aren't enough players to play the game."; no wave comes. With three the fight goes on. The other
+      signed up and then told "There are not enough players to play together."; no wave comes. With three the fight goes on. The other
       checks here need three characters (that two are too few was never seen, only that one is and three are not)
 - [ ] About 10 and 3 seconds before the first wave "A horde of monsters is slowly approaching..."
       shows, and the first wave comes with "Woah! Monsters have appeared!" about 24 seconds after
