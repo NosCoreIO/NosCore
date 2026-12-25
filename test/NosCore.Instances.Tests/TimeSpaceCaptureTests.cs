@@ -140,6 +140,22 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        [DataRow(477)]
+        [DataRow(515)]
+        public async Task TheFirstKillOfKupeisFightBringsAnotherGuardian(int fallen)
+        {
+            await LoadAsync("timespace-405");
+            var fight = Room(4642, 5, 10);
+            _script.OnRoomEntered(_run, fight);
+            _script.OnDialogClosed(_run, fight, 7325);
+            var before = _run.Calls.Count;
+
+            KillInRoom(fight, (short)fallen);
+
+            CollectionAssert.Contains(CallsSince(before), $"summon({fight},477)");
+        }
+
+        [TestMethod]
         public async Task TheKovoltHeroSculptureCallsMonstersAndTheDoorOpensOnceTheyFall()
         {
             await LoadAsync("timespace-23");

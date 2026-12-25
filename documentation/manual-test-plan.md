@@ -7214,6 +7214,7 @@ on the mission map.
 - [ ] 405 (4,11), (5,11), (5,7), (5,6) and (4,7) hold their doors for three minutes with a
       wave and the EnemiesReinforcements line every 30 seconds, then open them and take the
       leftover monsters away; the first two say "Les monstres deviennent féroces."
+- [ ] 405 (5,10): the first of Kupei Karustier and his Weak^Guardian (477) to fall brings another Weak^Guardian
 - [ ] 405 (5,9): Kupei (515) follows the player after the talk 7326
 - [ ] 406 (6,4) and (8,5) say "Attaque des monstres" and hold for two minutes; the end of (8,5)
       opens (5,5)'s west door and the end of (2,5) its north door

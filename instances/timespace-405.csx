@@ -72,6 +72,7 @@ public class TimeSpace405 : TimeSpaceScript
             kupeiFight.Portal(new(22, 37), lizardHoldout, new(22, 4))
         };
         kupeiFight.ClearedAfter(1, 515);
+        kupeiFight.OnKills(1, r => r.Spawn(Monster(477).At(31, 35)));
         kupeiFight.OnEnter(r => r.Dialog(7325))
             .OnDialogClosed(7325, r => r
                 .Spawn(Monster(477).At(14, 15), Monster(515).At(21, 23))
