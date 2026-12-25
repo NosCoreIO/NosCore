@@ -313,7 +313,7 @@ namespace NosCore.GameObject.Services.RaidService
                 packets.Add(TeamState(raid, InTeam, 0));
             }
 
-            packets.Add(TeamWindow(raid, teamBroadcast.Members(team).Select(s => s.Character), _falls));
+            packets.Add(teamBroadcast.TeamWindow(team));
             packets.Add(TeamState(raid, Inside, 0));
             packets.Add(HudShownState(raid));
             packets.AddRange(teamBroadcast.MemberStats(team));
