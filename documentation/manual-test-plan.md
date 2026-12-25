@@ -4316,6 +4316,8 @@ nearby.
 - [ ] Confirm it: the client's own "This village is the designated place of revival." appears,
       and after logging out the `Respawn` row for that map's group holds the NPC's map and cell
 - [ ] Die and choose to revive in the village: you come back at that NPC
+- [ ] Set it at Titus Trip in Western Krem and die there ten times: you always wake up on open ground beside him and
+      can walk off, never inside the house behind him
 - [ ] Do the same at Captain Enrico in Dragonveil (2700), then die on Eastern Skytrail (2701) and in the Land of Life:
       you come back at the captain, while a death in Act 1 still leads to your Act 1 place
 - [ ] Die and close the client without answering, then log in again: you stand at your place of
