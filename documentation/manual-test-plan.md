@@ -6911,6 +6911,9 @@ windows"); the table shows the stored arguments:
       published. (Possible again from 5 AM)" and leaves both the member list line and the table
       unchanged; after 5 AM the member can write again, even if the last one is an hour old
 - [ ] `%Today Hello family` shows "Hello family" in the member list and the history, with a space
+- [ ] Win an Instant Combat, or a raid that is one of the day's missions, as a family member: the chat says in yellow that
+      you received 200 action points and your contribution in the member list grows by 200. A second win that day gives
+      nothing, a first win of another mission does, also when the family has finished that mission already
 - [ ] Completing a family mission writes type 15 with its name's quest number, and the history tab says
       "Family mission [<name>] completed"
 - [ ] A member going from champion level 9 to 10 by a kill writes type 14 with `<name>`, `10`, and the

@@ -60,6 +60,12 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
             {
                 await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
             }
+
+            foreach (var contribution in data.Contributions.Where(s => s.CharacterId == character.CharacterId))
+            {
+                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.RecivedActionPoints, 4, (long)contribution.Experience));
+            }
+
             await familyManagementService.SendMemberListAsync(session);
             await factionService.FollowFamilyAsync(character, data.CharacterIds.Contains(character.CharacterId));
 

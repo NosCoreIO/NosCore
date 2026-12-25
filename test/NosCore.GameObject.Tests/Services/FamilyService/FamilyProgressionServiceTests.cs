@@ -365,6 +365,54 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public async Task EachMemberEarnsTheirOwnContributionOnceADay()
+        {
+            await MemberJoinsAsync(OtherMemberId);
+            var gain = (await _service.AdvanceMembersQuestsAsync(_familyId, [MemberId, OtherMemberId, MemberId],
+                FamilyQuestObjective.InstantCombat, null, Earned())).NotNull();
+
+            CollectionAssert.AreEqual(new[] { new MissionContribution(MemberId, 200), new MissionContribution(OtherMemberId, 200) },
+                gain.Contributions.ToArray());
+            CollectionAssert.AreEqual(gain.Contributions.ToArray(), ((FamilyChangedData)_published.Single()).Contributions);
+            Assert.AreEqual(200, await ContributionOfAsync(MemberId));
+
+            World.Clock.AdvanceDays(1);
+            await WinAsync(MemberId);
+
+            Assert.AreEqual(400, await ContributionOfAsync(MemberId));
+        }
+
+        [TestMethod]
+        public async Task AMemberStillEarnsTheirShareOnceTheFamilyHasFinishedTheMission()
+        {
+            await MemberJoinsAsync(ThirdMemberId);
+            await _service.AdvanceMembersQuestsAsync(_familyId, [MemberId, OtherMemberId], FamilyQuestObjective.InstantCombat, null, Earned());
+
+            var gain = (await WinAsync(ThirdMemberId)).NotNull();
+
+            CollectionAssert.AreEqual(new[] { new MissionContribution(ThirdMemberId, 200) }, gain.Contributions.ToArray());
+            Assert.AreEqual(0, gain.CompletedQuestIds.Count);
+            Assert.AreEqual(2, Quest(InstantCombats).NotNull().Progress);
+        }
+
+        [TestMethod]
+        public async Task AMissionThatIsNotCountedPerMemberEarnsThemNothing()
+        {
+            var gain = (await _service.AdvanceQuestsAsync(_familyId, MemberId, FamilyQuestObjective.Raid, 1, MotherCuby, Earned())).NotNull();
+
+            Assert.AreEqual(0, gain.Contributions.Count);
+            Assert.AreEqual(0, await ContributionOfAsync(MemberId));
+        }
+
+        private Task MemberJoinsAsync(long characterId) => _familyCharacterDao.TryInsertOrUpdateAsync(new FamilyCharacterDto
+        {
+            FamilyId = _familyId, CharacterId = characterId, Authority = FamilyAuthority.Member, DailyMessage = string.Empty
+        }).OrThrowAsync();
+
+        private async Task<long> ContributionOfAsync(long characterId) =>
+            (await _familyCharacterDao.FirstOrDefaultAsync(s => s.CharacterId == characterId)).NotNull().Experience;
+
+        [TestMethod]
         public async Task AnUnfinishedDailyMissionCarriesOnTheNextDay()
         {
             await WinAsync(MemberId);

@@ -20,6 +20,7 @@ using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.ChannelCommunicationService.Handlers;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -123,6 +124,19 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             Assert.AreEqual(Game18NConstString.FamilyHeadGiveTitle, _member.LastPackets.OfType<InfoiPacket>().Single().Message);
             Assert.AreEqual(0, _joiner.LastPackets.OfType<InfoiPacket>().Count());
             Assert.AreEqual(0, _bystander.LastPackets.OfType<InfoiPacket>().Count());
+        }
+
+        [TestMethod]
+        public async Task OnlyTheMemberWhoTookPartHearsOfTheirActionPoints()
+        {
+            _joiner.Character.Family = _family;
+
+            await _handler.Handle(new FamilyChangedData { FamilyId = 42, Contributions = { new MissionContribution(_member.Character.CharacterId, 200) } });
+
+            var told = _member.LastPackets.OfType<SayiPacket>().Single();
+            Assert.AreEqual(Game18NConstString.RecivedActionPoints, told.Message);
+            Assert.AreEqual(200L, told.Game18NArguments[0]);
+            Assert.AreEqual(0, _joiner.LastPackets.OfType<SayiPacket>().Count());
         }
 
         [TestMethod]
