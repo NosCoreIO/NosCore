@@ -7498,17 +7498,17 @@ dropping their `MaxHp` makes the run quick.
 - [ ] At the same moment the banner at the top reads "[1 Level ] Time-Space Stone complete",
       with the stone's minimum level and no raw placeholder
 - [ ] Press Draw Item within two minutes: the items appear in the window and in the bag, and you stay in the room
-- [ ] Two minutes after Mission Clear you are back beside the stone on the open world, and the clock is gone. Win
+- [ ] Two minutes after Mission Clear you are back on the cell you entered from, and the clock is gone. Win
       again without pressing Draw Item: the reward window shows its items as you are sent back, and they are in the bag
-- [ ] Lose the last life: no question comes, you stand up with 1 HP after 30 seconds, and go back to the stone two
-      minutes after the score
+- [ ] Lose the last life: no question comes, you stand up with 1 HP after 30 seconds, and go back to
+      where you entered from two minutes after the score
 - [ ] In a party of two, fall with a life left and let the other win, or let the clock run out: 30 seconds after the
       score the fallen player stands up with 1 HP
 - [ ] Lose with monsters still in the room: they stop moving and attacking at the score, so the player who stands
       up is left alone, and they can still be killed
 - [ ] Let the clock run out instead: the score says "Failed because time ran out.", the chat
       says "Dignity reduced: -N" where N is your level up to 50, and you stay in the room for two minutes before being sent
-      back to the stone
+      back to where you entered from
 - [ ] Fail the same time-space a second time: the chat says "Mission failed 2 times and can
       be attempted in Loser Mode.", and its stone window now offers Loser Mode. Clear it once and
       the offer is gone. Log out and back in after two failures instead: the offer is gone too
@@ -7557,10 +7557,10 @@ dropping their `MaxHp` makes the run quick.
       opens on the next tick.
 - [ ] Time-space 16, any lever room: kill the strongest monster first. The others leave a moment later, but the
       door stays shut until the lever is pulled
-- [ ] Inside a run, the client's exit button (`rxit`) sends you back beside the stone, and a
+- [ ] Inside a run, the client's exit button (`rxit`) sends you back to the cell you entered from, and a
       run you were alone in is gone (entering again starts a new one)
-- [ ] An `escape` sent inside a run does the same as `rxit`: the player is back beside the
-      stone, and other players standing there see them reappear. Inside a raid it leaves the
+- [ ] An `escape` sent inside a run does the same as `rxit`: the player is back where
+      they entered from, and other players standing there see them reappear. Inside a raid it leaves the
       raid team as `rxit` does; outside an instance it does nothing
 - [ ] Not verifiable yet: the button that sends `escape`. It belongs to the time-space room
       map, which this client does not draw yet, so drive it from a second, headless player
@@ -8062,16 +8062,22 @@ character so they kill you.
       ground until you answer, however long you wait
 - [ ] Either button stands you up where you fell, with half your HP and MP, still inside the run
 - [ ] The second death ends the run: the score window says "Failed because all vitality was
-      consumed." and you are sent back beside the stone
+      consumed." and you are sent back to where you entered from
 - [ ] With `.WithLives(1)`, the first death ends the run the same way
 - [ ] In `timespace-17` (Becoming a Warrior), die once: the run ends at the first death, with no
       revive question
 - [ ] Let the clock run out instead: the score window says "Failed because time ran out."
-- [ ] Not verifiable yet: giving up a started run. The client has no button that sends `escape`
-      inside a time-space (see above), so drive it from a headless player: they lose their level in
-      dignity, at most 50 (never below -1000), the client says dignity was reduced, the party loses a life, and a
-      party with no life left fails the run. Leaving before the run starts or after it ends
-      costs nothing
+- [ ] At level 20 or above with Seeds of Power in the bag, start the mission, press the exit button and answer Yes:
+      the chat says "You have used 5x Seed of Power." and "Dignity reduced: -20", and you are back on the cell you
+      entered from with your party, pet and partner. At level 19 or lower no seed is taken
+- [ ] The same with fewer than 5 seeds: "You don't have enough Seeds of Power." in the middle of the screen, a window
+      saying "I need 5 Seeds of Power.", and you are still inside with your dignity unchanged
+- [ ] Give up a run in a party with one life left: the others read a failed score and are sent home two minutes later;
+      with lives left they play on with one fewer
+- [ ] Stand on another map, accept a friend's `$Accompany` invitation into their time-space and leave it: you are back
+      on that other map, on the cell you stood on, not at the time-space's stone
+- [ ] Close the client in the middle of a started time-space and log back in: you are on the cell you entered from
+      with your health, pet and partner as they were
 - [ ] Enter a time-space that takes Seeds of Power and press the exit button in the first room
       before answering the start question: the exit question says you can cancel without Seeds of
       Power at the starting point, and after Yes the seeds are back in the bag and dignity is unchanged.
@@ -8367,6 +8373,10 @@ confirms "Do you want to create the raid map?".
 - [ ] With a new seal, A opens a team with B to E and starts. B presses the exit button inside
       the raid: B is back on the map they started from and out of the team, the others see
       "B has left the team." in the middle of the screen, and the raid goes on for them
+- [ ] During a raid the party panel on the left lists only your own pet and partner; the other members are in the
+      raid window on the right
+- [ ] The leader opens the raid by walking into the gate and leaves it: they are back on the gate itself. A member
+      taken along comes back to where they stood
 - [ ] C disconnects inside the raid: the others see that C left; when the last member
       disconnects, logging back in finds no raid room left
 - [ ] D, not invited, cannot get into the team by any button while the raid runs
