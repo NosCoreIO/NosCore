@@ -28,6 +28,7 @@ public sealed class CardStatTotals
     public int? CritInflictedOverride, CritReceivedOverride, DamageCap;
     public int PvpAttack, PvpDefence, PvpDodge, AngelDamage, DemonDamage;
     public int DamageDealt, DamageTaken, ComboDamageTaken, AttackByMagicDefence;
+    public int PhysicalTakenAll, PhysicalTakenMelee, PhysicalTakenRanged, PhysicalTakenMagical;
     public int FoeAll, FoeFire, FoeWater, FoeLight, FoeDark;
     public int ResistAll, ResistFire, ResistWater, ResistLight, ResistDark;
     public int ElementAll, ElementFire, ElementWater, ElementLight, ElementDark;

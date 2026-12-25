@@ -57,6 +57,16 @@ public sealed class CriticalBonus : IDamageStep
     }
 }
 
+[Description("Changes the physical part of the hit by the target's percentage of damage taken. The critical bonus, the levels and the elemental share are not part of it.")]
+public sealed class PhysicalDamageTaken : IDamageStep
+{
+    public void Apply(DamageRoll roll)
+    {
+        var physical = Math.Max(0, roll.Damage) / (1 + (roll.CriticalBonus ?? 0));
+        roll.Damage += (int)(physical * Math.Max(-100, roll.Defender.PhysicalDamageTakenPercent.Of(roll.Profile.Kind)) / 100);
+    }
+}
+
 [Description("Adds the attacker's level and morale and takes off the target's.")]
 public sealed class LevelDifference : IDamageStep
 {

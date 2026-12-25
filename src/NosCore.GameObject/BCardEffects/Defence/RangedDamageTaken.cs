@@ -13,6 +13,5 @@ namespace NosCore.GameObject.BCardEffects.Defence;
 [HandlesBCard(BCardEffect.DamageRangedDecreased, Reduces = true)]
 public sealed class RangedDamageTaken : IBCardStatEffect
 {
-    public static void Apply(in BCardStatContext context) =>
-        (context.Totals.ChanceDamageTaken ??= []).Add(new ChanceDamageTaken(100, context.Value, AttackKind.Ranged));
+    public static void Apply(in BCardStatContext context) => context.Totals.PhysicalTakenRanged += context.Value;
 }

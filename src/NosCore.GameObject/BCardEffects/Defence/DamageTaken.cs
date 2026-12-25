@@ -12,5 +12,5 @@ namespace NosCore.GameObject.BCardEffects.Defence;
 [HandlesBCard(BCardEffect.DamageDamageDecreased, Reduces = true)]
 public sealed class DamageTaken : IBCardStatEffect
 {
-    public static void Apply(in BCardStatContext context) => context.Totals.DamageTaken += context.Value;
+    public static void Apply(in BCardStatContext context) => context.Totals.PhysicalTakenAll += context.Value;
 }

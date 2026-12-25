@@ -1204,9 +1204,11 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 ### Damage taken — BCard type 15 subtypes 1 to 4
 
 - [ ] As a Red Magician, cast Mana Transfusion (card 370, 15/12, 20%): your own hits stay the same, and a
-      monster's hits on you lose 20% on top of the share your MP pays
-- [ ] A target under Storm Blast (card 854, 15/11, 10%) takes 10% more damage and hits as hard as before
-- [ ] Trial Robe (15/22, 8%) cuts melee hits on its wearer by 8%; ranged and magic hits are unchanged
+      monster's hits on you lose the share your MP pays plus 20% of the attack less the defence only: the elemental
+      share and the flat amount of the monster's level stay whole, so against monsters of level 70 and more it is a little
+- [ ] A target under Storm Blast (card 854, 15/11, 10%) takes 10% more of the attack less its defence, and hits as hard as
+      before; a critical hit gains the same amount as a normal one
+- [ ] Trial Robe (15/22, 8%) cuts the attack less the defence of melee hits on its wearer by 8%; ranged and magic hits are unchanged
 - [ ] A weapon shell with "Increased Damage" still raises the wielder's attack by its percentage
 
 ### Recovery per hit, HP cost of MP, effects ending on damage and low-level attackers — BCard types 12/1, 15/5, 22/52 and 55/11

@@ -161,6 +161,34 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(-20, 1200)]
+        [DataRow(20, 1600)]
+        public void ADamageTakenCardLeavesTheMonstersLevelAndTheElementAlone(int percent, int expected)
+        {
+            var attacker = Neutral() with { MinHit = 1000, MaxHit = 1000, Level = 80, Morale = 80, IsMonster = true };
+            var target = Target() with
+            {
+                Level = 80, Morale = 80, IsPlayer = true, PhysicalDamageTakenPercent = new AttackByKind(percent, percent, percent),
+            };
+
+            Assert.AreEqual(expected, Hit(attacker, target, MeleeSkill));
+        }
+
+        [TestMethod]
+        public void ADamageTakenCardAddsTheSameToACriticalHitAsToANormalOne()
+        {
+            var attacker = Player(CharacterClassType.Swordsman) with { CriticalRate = 100 };
+            var injured = Target() with { PhysicalDamageTakenPercent = new AttackByKind(20, 0, 0) };
+            var critical = attacker with { CriticalChanceOverride = 100 };
+
+            var added = Hit(attacker, injured, MeleeSkill) - Hit(attacker, Target(), MeleeSkill);
+
+            Assert.IsTrue(added > 0);
+            Assert.AreEqual(added, Hit(critical, injured, MeleeSkill) - Hit(critical, Target(), MeleeSkill));
+            Assert.AreEqual(Hit(attacker, Target(), RangedSkill), Hit(attacker, injured, RangedSkill));
+        }
+
+        [TestMethod]
         public void AMonsterLevelWithTheArmourGetsNoUpgradeBonus()
         {
             var monster = Neutral() with { MinHit = 100, MaxHit = 100, MeleeUpgrade = 3 };

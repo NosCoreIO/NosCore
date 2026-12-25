@@ -13,6 +13,5 @@ namespace NosCore.GameObject.BCardEffects.Defence;
 [HandlesBCard(BCardEffect.DamageMeleeDecreased, Reduces = true)]
 public sealed class MeleeDamageTaken : IBCardStatEffect
 {
-    public static void Apply(in BCardStatContext context) =>
-        (context.Totals.ChanceDamageTaken ??= []).Add(new ChanceDamageTaken(100, context.Value, AttackKind.Melee));
+    public static void Apply(in BCardStatContext context) => context.Totals.PhysicalTakenMelee += context.Value;
 }
