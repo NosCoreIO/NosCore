@@ -13,6 +13,7 @@ namespace NosCore.Data.Enumerations.Bazaar
         Magical = 3,
         Part = 4,
         Teacher = 5,
-        Sell = 6
+        Sell = 6,
+        Fish = 7
     }
 }

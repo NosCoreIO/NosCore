@@ -5278,6 +5278,10 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
       behave as under "NPC teleporters"
 - [ ] Open the Cuarry Bank window at the Representative, walk away and deposit: no gold moves; open it
       with the savings book anywhere and deposit: the deposit goes through
+- [ ] In the NosBazaar, search by each sub-category with a matching item on sale: costume weapons and wings,
+      costumes for one gender, mini pets, fairy beads (under Fairy), partner card holders by attack type, titles
+      and fish are all found. A champion level band lists champion gear only, a normal one never does; the
+      level of a shell and the stars of a pet in its bead narrow the list
 - [ ] Open the NosBazaar at its NPC, walk away and search, list or buy: nothing happens; with a medal,
       the NosBazaar skill opens a working NosBazaar away from any NPC
 - [ ] Sit down and open the NosBazaar with a medal: the character stands up

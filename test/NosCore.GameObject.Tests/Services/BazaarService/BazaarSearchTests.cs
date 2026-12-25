@@ -112,7 +112,8 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         [DataRow((byte)0, new short[] { Sword, HeroicBow, AnyClassStick })]
         [DataRow((byte)3, new short[] { Sword })]
         [DataRow((byte)11, new short[] { HeroicBow })]
-        [DataRow((byte)9, new short[] { HeroicBow })]
+        [DataRow((byte)9, new short[0])]
+        [DataRow((byte)20, new short[] { HeroicBow })]
         public void WeaponLevelFilterUsesTenLevelBandsAndHeroic(byte level, short[] expected)
         {
             CollectionAssert.AreEquivalent(expected, Search(BazaarListType.Weapon, level: level));

@@ -85,6 +85,8 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         [DataRow(BazaarEquipmentType.Boots, EquipmentType.Boots)]
         [DataRow(BazaarEquipmentType.CostumeSuit, EquipmentType.CostumeSuit)]
         [DataRow(BazaarEquipmentType.CostumeHat, EquipmentType.CostumeHat)]
+        [DataRow(BazaarEquipmentType.WeaponSkin, EquipmentType.WeaponSkin)]
+        [DataRow(BazaarEquipmentType.WingSkin, EquipmentType.WingSkin)]
         public void EachFashionSlotFilterKeepsItsSlot(BazaarEquipmentType filter, EquipmentType slot)
         {
             var fashion = Equipment(ItemType.Fashion);
@@ -97,12 +99,63 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         }
 
         [TestMethod]
+        public void ChampionGearIsListedByChampionLevelOnly()
+        {
+            var champion = Equipment(ItemType.Weapon);
+            champion.IsHeroic = true;
+            champion.LevelMinimum = 25;
+            var plain = Equipment(ItemType.Weapon);
+            plain.LevelMinimum = 25;
+
+            Assert.IsTrue(Matches(Filter(BazaarListType.Weapon, level: 14), champion));
+            Assert.IsFalse(Matches(Filter(BazaarListType.Weapon, level: 13), champion));
+            Assert.IsFalse(Matches(Filter(BazaarListType.Weapon, level: 3), champion));
+            Assert.IsTrue(Matches(Filter(BazaarListType.Weapon, level: 3), plain));
+            Assert.IsFalse(Matches(Filter(BazaarListType.Weapon, level: 14), plain));
+        }
+
+        [TestMethod]
+        [DataRow(EquipmentType.CostumeSuit, GenderType.Female, BazaarEquipmentType.FemaleCostumeSuit)]
+        [DataRow(EquipmentType.CostumeHat, GenderType.Female, BazaarEquipmentType.FemaleCostumeHat)]
+        [DataRow(EquipmentType.CostumeSuit, GenderType.Male, BazaarEquipmentType.MaleCostumeSuit)]
+        [DataRow(EquipmentType.CostumeHat, GenderType.Male, BazaarEquipmentType.MaleCostumeHat)]
+        public void ACostumeForOneGenderIsListedUnderItsOwnFilter(EquipmentType slot, GenderType gender, BazaarEquipmentType filter)
+        {
+            var costume = Equipment(ItemType.Fashion);
+            costume.EquipmentSlot = slot;
+            costume.Sex = (byte)(1 << (byte)gender);
+            var unisex = Equipment(ItemType.Fashion);
+            unisex.EquipmentSlot = slot;
+
+            foreach (var gendered in new[]
+            {
+                BazaarEquipmentType.FemaleCostumeSuit, BazaarEquipmentType.FemaleCostumeHat,
+                BazaarEquipmentType.MaleCostumeSuit, BazaarEquipmentType.MaleCostumeHat
+            })
+            {
+                Assert.AreEqual(gendered == filter, Matches(Filter(BazaarListType.Equipment, (byte)gendered), costume));
+                Assert.IsFalse(Matches(Filter(BazaarListType.Equipment, (byte)gendered), unisex));
+            }
+        }
+
+        [TestMethod]
+        public void AFairyBeadIsListedWithTheFairies()
+        {
+            var bead = Equipment(ItemType.Box, 5);
+            bead.Flag9 = true;
+
+            Assert.IsTrue(Matches(Filter(BazaarListType.Jewelery), bead));
+            Assert.IsTrue(Matches(Filter(BazaarListType.Jewelery, (byte)BazaarJeweleryType.Fairy), bead));
+            Assert.IsFalse(Matches(Filter(BazaarListType.Jewelery, (byte)BazaarJeweleryType.Ring), bead));
+        }
+
+        [TestMethod]
         public void AnUnknownFashionSlotFilterKeepsNothing()
         {
             var hat = Equipment(ItemType.Fashion);
             hat.EquipmentSlot = EquipmentType.Hat;
 
-            Assert.IsFalse(Matches(Filter(BazaarListType.Equipment, 9), hat));
+            Assert.IsFalse(Matches(Filter(BazaarListType.Equipment, 13), hat));
             Assert.IsTrue(Matches(Filter(BazaarListType.Equipment), hat));
         }
 
@@ -112,6 +165,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         [DataRow(BazaarJeweleryType.Bracelet, EquipmentType.Bracelet)]
         [DataRow(BazaarJeweleryType.Fairy, EquipmentType.Fairy)]
         [DataRow(BazaarJeweleryType.Amulet, EquipmentType.Amulet)]
+        [DataRow(BazaarJeweleryType.MiniPet, EquipmentType.MiniPet)]
         public void EachJewelerySlotFilterKeepsItsSlot(BazaarJeweleryType filter, EquipmentType slot)
         {
             var jewel = Equipment(ItemType.Jewelery);
@@ -178,6 +232,46 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         }
 
         [TestMethod]
+        [DataRow(AttackType.Melee, BazaarPartnerType.MeleeCard)]
+        [DataRow(AttackType.Ranged, BazaarPartnerType.RangedCard)]
+        [DataRow(AttackType.Magical, BazaarPartnerType.MagicalCard)]
+        public void APartnerCardHolderIsListedByTheAttackOfItsCard(AttackType attackType, BazaarPartnerType filter)
+        {
+            var holder = Equipment(ItemType.Box, 6);
+            Catalog[52] = new Item { VNum = 52, Type = NoscorePocketType.Equipment, ItemType = ItemType.Specialist, AttackType = attackType };
+            var full = new BoxInstanceDto { ItemVNum = 1, HoldingVNum = 52 };
+            var empty = new BoxInstanceDto { ItemVNum = 1 };
+
+            Assert.IsTrue(Matches(Filter(BazaarListType.Npc), holder, full));
+            foreach (var partner in System.Enum.GetValues<BazaarPartnerType>())
+            {
+                Assert.AreEqual(partner == filter, Matches(Filter(BazaarListType.Npc, (byte)partner), holder, full));
+                Assert.AreEqual(partner == BazaarPartnerType.EmptyCardHolder,
+                    Matches(Filter(BazaarListType.Npc, (byte)partner), holder, empty));
+            }
+        }
+
+        [TestMethod]
+        public void APetBeadMatchesTheStarsOfItsPet()
+        {
+            var bead = Equipment(ItemType.Box);
+            var pet = new BoxInstanceDto { ItemVNum = 1, HoldingVNum = 300, HoldingStarRating = 3 };
+
+            Assert.IsTrue(Matches(Filter(BazaarListType.Pet, upgrade: 4), bead, pet));
+            Assert.IsFalse(Matches(Filter(BazaarListType.Pet, upgrade: 3), bead, pet));
+        }
+
+        [TestMethod]
+        public void AShellMatchesItsLevel()
+        {
+            var shell = Equipment(ItemType.Shell);
+            var instance = new ItemInstanceDto { ItemVNum = 1, Upgrade = 85 };
+
+            Assert.IsTrue(Matches(Filter(BazaarListType.Shell, level: 9), shell, instance));
+            Assert.IsFalse(Matches(Filter(BazaarListType.Shell, level: 8), shell, instance));
+        }
+
+        [TestMethod]
         public void AShellMatchesItsSubTypeAndRare()
         {
             var shell = Equipment(ItemType.Shell, 1);
@@ -196,6 +290,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         [DataRow(BazaarMainType.Special, ItemType.Special)]
         [DataRow(BazaarMainType.Potion, ItemType.Potion)]
         [DataRow(BazaarMainType.Event, ItemType.Event)]
+        [DataRow(BazaarMainType.Title, ItemType.Title)]
         public void EachMainFilterKeepsItsItemType(BazaarMainType filter, ItemType type)
         {
             var item = new Item { VNum = 1, Type = NoscorePocketType.Main, ItemType = type };
@@ -213,6 +308,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         [DataRow(BazaarUsableType.Part, ItemType.Part)]
         [DataRow(BazaarUsableType.Teacher, ItemType.Teacher)]
         [DataRow(BazaarUsableType.Sell, ItemType.Sell)]
+        [DataRow(BazaarUsableType.Fish, ItemType.Fish)]
         public void EachUsableFilterKeepsItsItemType(BazaarUsableType filter, ItemType type)
         {
             var item = new Item { VNum = 1, Type = NoscorePocketType.Etc, ItemType = type };
