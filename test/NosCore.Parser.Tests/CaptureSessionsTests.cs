@@ -92,6 +92,29 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public void AnIdAnotherSessionGaveToADifferentNpcGoesToTheOneWithTheDialogItOpened()
+        {
+            var stock = Captured.SkillShop(4321, 1, 260);
+            var talk = Captured.Talk(NrunRunnerType.Teleport, 0, 4321);
+
+            Merge(Captured.Arrival(30), Captured.Npc(400, 4321, 48, 38, dialog: 77), Captured.Npc(401, 4322, 10, 10, dialog: 78),
+                Captured.Arrival(30), DialogOpened(4321, 78), stock, talk);
+
+            Assert.AreEqual(4322, stock.VisualId);
+            Assert.AreEqual(4322, talk.VisualId);
+        }
+
+        [TestMethod]
+        public void AnNpcOpeningADialogNoOtherNpcOfItsMapHasStaysItself()
+        {
+            var talk = Captured.Talk(NrunRunnerType.Teleport, 0, 1903);
+
+            Merge(Captured.Arrival(30), Captured.Npc(400, 1903, 48, 38, dialog: 77), DialogOpened(1903, 99), talk);
+
+            Assert.AreEqual(1903, talk.VisualId);
+        }
+
+        [TestMethod]
         public void ADialogOpenedOnAnotherNpcNamesNoNpc()
         {
             var talk = Captured.Talk(NrunRunnerType.Teleport, 0, 4321);
