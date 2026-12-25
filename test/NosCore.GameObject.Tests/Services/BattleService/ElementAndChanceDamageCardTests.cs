@@ -89,12 +89,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 Card(BCardEffect.AllElementalDamageReducedChance, 20, 15),
                 Card(BCardEffect.FireAttackDamageIncreasedChance, 5, 10));
 
-            CollectionAssert.AreEqual(new[]
-            {
-                new ChanceDamage(10, 30, ChanceDamageScope.ElementalHit, 2),
-                new ChanceDamage(20, -15, ChanceDamageScope.ElementalHit, 0),
-                new ChanceDamage(5, 10, ChanceDamageScope.ElementalHit, 1),
-            }, stats.ChanceDamage?.ToArray());
+            CollectionAssert.AreEqual(new[] { new ChanceDamage(5, 10, ChanceDamageScope.ElementalHit, 1) }, stats.ChanceDamage?.ToArray());
+            CollectionAssert.AreEqual(new[] { new ElementalDamageTaken(10, 30, 2), new ElementalDamageTaken(20, -15) },
+                stats.ElementalDamageTaken?.ToArray());
         }
 
         [TestMethod]
@@ -204,6 +201,36 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(Hit(dark, Monster, element: 4) / 2, Hit(dark, shielded, element: 4));
             Assert.AreEqual(Hit(fire, Monster, element: 1), Hit(fire, shielded, element: 1));
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.AllElementalDamageReducedChance, 50)]
+        [DataRow(BCardEffect.FireDamageReducedChance, 50)]
+        [DataRow(BCardEffect.AllElementalDamageIncreasedChance, 150)]
+        [DataRow(BCardEffect.WaterDamageReducedChance, 100)]
+        public void AnElementalShieldChangesOnlyTheElementalShareOfAHitOnItsBearer(BCardEffect effect, int keptPercent)
+        {
+            var fire = Attacker with { Element = 1, ElementRate = 50 };
+            var bearer = Monster with { ElementalDamageTaken = StatsWith(0, Card(effect, 100, 50)).ElementalDamageTaken };
+            var physical = Hit(Attacker, Monster);
+            var elemental = Hit(fire, Monster, element: 1) - physical;
+
+            Assert.IsGreaterThan(0, elemental);
+            Assert.AreEqual(physical + elemental * keptPercent / 100, Hit(fire, bearer, element: 1));
+            Assert.AreEqual(physical, Hit(Attacker, bearer));
+        }
+
+        [TestMethod]
+        public void AnElementalShieldWeakensAPlayersHitButNotItsBearersOwn()
+        {
+            var fire = Attacker with { IsPlayer = true, Element = 1, ElementRate = 50 };
+            var shield = StatsWith(0, Card(BCardEffect.AllElementalDamageReducedChance, 100, 50)).ElementalDamageTaken;
+            var physical = Hit(fire with { Element = 0 }, Monster);
+            var elemental = Hit(fire, Monster, element: 1) - physical;
+
+            Assert.IsGreaterThan(0, elemental);
+            Assert.AreEqual(physical + elemental / 2, Hit(fire, Monster with { ElementalDamageTaken = shield }, element: 1));
+            Assert.AreEqual(physical + elemental, Hit(fire with { ElementalDamageTaken = shield }, Monster, element: 1));
         }
 
         [TestMethod]

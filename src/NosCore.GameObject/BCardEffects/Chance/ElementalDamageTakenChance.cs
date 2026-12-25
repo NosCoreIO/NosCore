@@ -11,8 +11,8 @@ namespace NosCore.GameObject.BCardEffects.Chance;
 
 [HandlesBCard(BCardEffect.AllElementalDamageIncreasedChance)]
 [HandlesBCard(BCardEffect.AllElementalDamageReducedChance, Reduces = true)]
-public sealed class AllElementsDamageChance : IBCardStatEffect
+public sealed class ElementalDamageTakenChance : IBCardStatEffect
 {
     public static void Apply(in BCardStatContext context) =>
-        (context.Totals.ChanceDamage ??= []).Add(new ChanceDamage(context.Card.FirstData, context.Second, ChanceDamageScope.ElementalHit, 0));
+        (context.Totals.ElementalDamageTaken ??= []).Add(new ElementalDamageTaken(context.Card.FirstData, context.Second, null));
 }

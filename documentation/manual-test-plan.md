@@ -1917,6 +1917,13 @@ cast Meteor Storm (1331) on a cell among them.
 - [ ] An "all elements" effect applies to each of fire, water, light and dark rather than
       being ignored
 
+### Elemental damage taken — BCard type 98
+
+- [ ] Under Elemental Shield +9 (card 1789) the elemental hits you take lose 60% of their elemental part; the
+      part your armour works on stays, and so do your own hits on others
+- [ ] Under Curse of the Pharaoh (S) (card 2587) the elemental part of the hits you take grows by 15%
+- [ ] An armour rune with "elemental damage taken is reduced" does the same as the shield by its percent
+
 ### Multiplied attack and defence — BCard types 34 and 35
 
 These state a factor, not a percentage, so the change is meant to be obvious rather than
