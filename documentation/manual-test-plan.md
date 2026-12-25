@@ -126,6 +126,12 @@ compute and will mask a regression.
       Token, the four 30% fairies, the amulet, the glacier stone and the Shining gloves and boots,
       the Main bag 99 Huge Recovery Potions, and the skill window lists the class skills with
       Standard Punch and Side Kick on the basic attack slots
+- [ ] Create an Archer (Lv. 56) and enter the game: the character stands in Western Krem wearing the Bow of
+      Courage, the Scrammer and the Sentinel Look, all rare 5 and +7, the reputation is 10 000, the Ranger and
+      Assassin cards in the bag are level 21 and +5, and the story opens with "Set up a NosCamp outpost on
+      Mt. Krem!". The worn pieces read "(Limited)". The same for a Swordsman (Katzbalger, Crossbow of Courage, Brave Defender) and a Mage
+      (Loon's Wand, Magic Spell Gun, Blue Robe of the Wise)
+- [ ] With that character step on a time-space stone for a level below 56: its window shows it as cleared
 
 - [ ] Delete a character and create another in the same slot: the client shows "This character slot can
       be used again once 7 days have elapsed since the character was deleted (168 hour(s) remaining)" and

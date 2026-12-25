@@ -108,6 +108,26 @@ namespace NosCore.Core.Configuration
         public byte Chapter { get; set; }
 
         public List<short> Quests { get; set; } = [];
+
+        // Null leaves the character at the default place of Act 1.
+        public StartingPlace? Place { get; set; }
+
+        public long Reputation { get; set; }
+
+        public bool ClearsTimeSpacesBelowLevel { get; set; }
+    }
+
+    public class StartingPlace
+    {
+        public short MapId { get; set; }
+
+        public short MinX { get; set; }
+
+        public short MaxX { get; set; }
+
+        public short MinY { get; set; }
+
+        public short MaxY { get; set; }
     }
 
     public class BasicEquipment
@@ -121,5 +141,10 @@ namespace NosCore.Core.Configuration
         public sbyte Rare { get; set; }
 
         public byte Upgrade { get; set; }
+
+        // Specialist cards only; 0 leaves the card at its first level.
+        public byte SpLevel { get; set; }
+
+        public bool IsLimited { get; set; }
     }
 }

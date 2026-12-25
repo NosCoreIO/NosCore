@@ -94,9 +94,41 @@ Events:
 - Type: Act4Ship
   Every: 00:30:00
   Offset: 00:00:00
-# The classes whose story starts at a later chapter, and the side quests they start with. The others start at
-# the first chapter, the beginner tutorial. A martial artist starts with the Act 4 story and "Mastering Martial Arts".
+# The classes whose story starts at a later chapter, and what comes with it: side quests, the place, the reputation
+# and whether the time-spaces below the starting level count as cleared. The others start at the first chapter, the
+# beginner tutorial. The three classes created at level 56 start with Act 2 in Western Krem, a martial artist with
+# the Act 4 story and "Mastering Martial Arts".
 StartingStories:
+  Swordsman:
+    Chapter: 12
+    Place:
+      MapId: 20
+      MinX: 7
+      MaxX: 13
+      MinY: 89
+      MaxY: 94
+    Reputation: 10000
+    ClearsTimeSpacesBelowLevel: true
+  Archer:
+    Chapter: 12
+    Place:
+      MapId: 20
+      MinX: 7
+      MaxX: 13
+      MinY: 89
+      MaxY: 94
+    Reputation: 10000
+    ClearsTimeSpacesBelowLevel: true
+  Mage:
+    Chapter: 12
+    Place:
+      MapId: 20
+      MinX: 7
+      MaxX: 13
+      MinY: 89
+      MaxY: 94
+    Reputation: 10000
+    ClearsTimeSpacesBelowLevel: true
   MartialArtist:
     Chapter: 22
     Quests:
@@ -138,14 +170,34 @@ BasicEquipments:
       Amount: 10
       NoscorePocketType: 2
     Create56:
+    - VNum: 139
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+    - VNum: 77
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+    - VNum: 297
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
     - VNum: 901
       Amount: 1
       NoscorePocketType: 0
       Upgrade: 5
+      SpLevel: 21
     - VNum: 902
       Amount: 1
       NoscorePocketType: 0
       Upgrade: 5
+      SpLevel: 21
     - VNum: 884
       Amount: 1
       NoscorePocketType: 0
@@ -185,6 +237,7 @@ BasicEquipments:
     - VNum: 2082
       Amount: 100
       NoscorePocketType: 2
+      IsLimited: true
     Create80: []
   Archer:
     CreateAndUpgrade:
@@ -201,14 +254,34 @@ BasicEquipments:
       Amount: 10
       NoscorePocketType: 2
     Create56:
+    - VNum: 42
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+    - VNum: 289
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+    - VNum: 295
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
     - VNum: 903
       Amount: 1
       NoscorePocketType: 0
       Upgrade: 5
+      SpLevel: 21
     - VNum: 904
       Amount: 1
       NoscorePocketType: 0
       Upgrade: 5
+      SpLevel: 21
     - VNum: 884
       Amount: 1
       NoscorePocketType: 0
@@ -248,6 +321,7 @@ BasicEquipments:
     - VNum: 2083
       Amount: 100
       NoscorePocketType: 2
+      IsLimited: true
     Create80: []
   Mage:
     CreateAndUpgrade:
@@ -261,14 +335,34 @@ BasicEquipments:
       Amount: 1
       NoscorePocketType: 8
     Create56:
+    - VNum: 152
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+    - VNum: 88
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+    - VNum: 271
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
     - VNum: 905
       Amount: 1
       NoscorePocketType: 0
       Upgrade: 5
+      SpLevel: 21
     - VNum: 906
       Amount: 1
       NoscorePocketType: 0
       Upgrade: 5
+      SpLevel: 21
     - VNum: 884
       Amount: 1
       NoscorePocketType: 0

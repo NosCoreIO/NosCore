@@ -47,7 +47,9 @@ namespace NosCore.GameObject.Services.CharacterService
             IOptions<WorldConfiguration> worldConfiguration, IDao<CharacterSkillDto, Guid> characterSkillDao,
             IInventoryService inventoryService, ILoggerFactory loggerFactory, IDaoTransactionScope daoTransactionScope,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRespawnService respawnService, IClock clock,
-            ICharacterListService characterList, ILevelRequirementService levelRequirementService)
+            ICharacterListService characterList, ILevelRequirementService levelRequirementService,
+            IDao<CompletedTimeSpaceDto, Guid> completedTimeSpaceDao, List<ScriptedInstanceDto> scriptedInstances,
+            IRandomProvider random)
         : ICharacterCreationService
     {
         private readonly ILogger<CharacterCreationService> logger = loggerFactory.CreateLogger<CharacterCreationService>();
@@ -87,7 +89,15 @@ namespace NosCore.GameObject.Services.CharacterService
             new() { Id = Guid.NewGuid(), CharacterId = characterId, Slot = 8, Type = 1, IconType = 1, IconVNum = 16 },
         ];
 
-        private async Task<bool> StoreAsync(CharacterDto character, InventoryService.Inventory inventory, List<short> skills)
+        private List<short> TimeSpacesBelow(byte level) => scriptedInstances
+            .Where(s => s.Type == ScriptedInstanceType.TimeSpace && s.LevelMinimum < level)
+            .Select(s => s.TimeSpaceId)
+            .OfType<short>()
+            .Distinct()
+            .ToList();
+
+        private async Task<bool> StoreAsync(CharacterDto character, InventoryService.Inventory inventory, List<short> skills,
+            List<short> clearedTimeSpaces)
         {
             try
             {
@@ -108,7 +118,9 @@ namespace NosCore.GameObject.Services.CharacterService
                         new CharacterSkillDto { CharacterId = characterId, SkillVNum = skill, Id = Guid.NewGuid() }).ToArray())
                     && await quicklistEntryDao.TryInsertOrUpdateAsync(StarterQuicklist(characterId))
                     && await itemInstanceDao.TryInsertOrUpdateAsync(inventory.Values.Select(s => s.ItemInstance).ToArray())
-                    && await inventoryItemInstanceDao.TryInsertOrUpdateAsync(inventory.Values.ToArray());
+                    && await inventoryItemInstanceDao.TryInsertOrUpdateAsync(inventory.Values.ToArray())
+                    && await completedTimeSpaceDao.TryInsertOrUpdateAsync(clearedTimeSpaces.Select(id =>
+                        new CompletedTimeSpaceDto { Id = Guid.NewGuid(), CharacterId = characterId, TimeSpaceId = id }).ToArray());
                 if (!written)
                 {
                     return false;
@@ -217,7 +229,11 @@ namespace NosCore.GameObject.Services.CharacterService
                     var @class = packet.Class;
                     var level = levelRequirementService.GetCreationLevel(@class, _worldConfiguration.AllClassAvailableOnCreate);
                     var jobLevel = (byte)(@class == CharacterClassType.Adventurer ? 1 : 50);
-                    var start = respawnService.GetDefaultLocation(RespawnType.DefaultAct1);
+                    var story = _worldConfiguration.StartingStories.GetValueOrDefault(@class.ToString());
+                    var start = story?.Place is { } place
+                        ? (place.MapId, X: (short)random.Next(place.MinX, place.MaxX + 1),
+                            Y: (short)random.Next(place.MinY, place.MaxY + 1))
+                        : respawnService.GetDefaultLocation(RespawnType.DefaultAct1);
                     var chara = new CharacterDto
                     {
                         Class = @class,
@@ -233,6 +249,7 @@ namespace NosCore.GameObject.Services.CharacterService
                         Mp = (int)mpService.GetMp(@class, level),
                         MaxMateCount = 10,
                         MaxPartnerCount = MateSlotExtensions.BasePartnerSlots,
+                        Reput = story?.Reputation ?? 0,
                         SpPoint = 10000,
                         MasterArenaResetAt = clock.GetCurrentInstant(),
                         SpPointsRefilledAt = clock.GetCurrentInstant(),
@@ -257,6 +274,12 @@ namespace NosCore.GameObject.Services.CharacterService
                         foreach (var itemToAdd in ResolvePack(_worldConfiguration.BasicEquipments, @class, origin, new List<BasicEquipment>()))
                         {
                             var item = itemBuilderService.Create(itemToAdd.VNum, itemToAdd.Amount, itemToAdd.Rare, itemToAdd.Upgrade);
+                            item.IsLimited = itemToAdd.IsLimited;
+                            if (itemToAdd.SpLevel > 0 && item is SpecialistInstance card)
+                            {
+                                card.SpLevel = itemToAdd.SpLevel;
+                            }
+
                             if (inventoryService.AddItemToPocket(new InventoryHolder(inventory, []), InventoryItemInstance.Create(item, 0), itemToAdd.NoscorePocketType) is not { Count: > 0 })
                             {
                                 throw new InvalidOperationException($"Starter item {itemToAdd.VNum} does not fit in {itemToAdd.NoscorePocketType}.");
@@ -275,7 +298,8 @@ namespace NosCore.GameObject.Services.CharacterService
                     var skillsToAdd = new List<short> { 200, 201, 209 };
                     skillsToAdd.AddRange(ResolvePack(_worldConfiguration.BasicSkills, @class, origin, new List<short>()));
 
-                    if (!await StoreAsync(chara, inventory, skillsToAdd))
+                    if (!await StoreAsync(chara, inventory, skillsToAdd,
+                            story?.ClearsTimeSpacesBelowLevel == true ? TimeSpacesBelow(level) : []))
                     {
                         // Another channel may have taken the name between the check and the write.
                         if (await IsNameTakenAsync(characterName))
