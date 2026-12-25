@@ -24,6 +24,8 @@ public sealed class PulseTotals(IAliveEntity bearer, int goodBuffs, int debuffs,
 
     public bool SpeedChanged;
 
+    public bool DrawsAttention;
+
     // Shares of the MP left, taken one after the other.
     public List<int>? MpLosses;
 
