@@ -99,6 +99,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // Whether the players leave the first room only once one of them confirms the start.
         bool AsksToStart => false;
 
+        // The HP of a monster the script brings in, with that many players inside as the start was confirmed.
+        int MonsterHp(int hp, int players) => hp;
+
         // Whether the client draws the run's rooms as a map that fills in as they are discovered.
         bool DrawsRoomMap => false;
 

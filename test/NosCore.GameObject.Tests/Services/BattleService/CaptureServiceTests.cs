@@ -480,7 +480,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AMonsterRecordedJustUnderHalfHealthIsCaught()
         {
-            _monster.NpcMonster.MaxHp = 765;
+            _monster.MaxHp = 765;
             _monster.Hp = 373;
 
             await Catching();
@@ -492,7 +492,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AMonsterRecordedAboveHalfHealthIsRefused()
         {
-            _monster.NpcMonster.MaxHp = 513;
+            _monster.MaxHp = 513;
             _monster.Hp = 294;
 
             await Catching();

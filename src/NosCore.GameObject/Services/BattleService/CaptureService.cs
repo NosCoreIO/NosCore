@@ -122,7 +122,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return true;
             }
 
-            var maxHp = monster.NpcMonster.MaxHp;
+            var maxHp = monster.MaxHp;
             if (maxHp <= 0 || monster.Hp * 100L > maxHp * (long)CaptureHpThresholdPercent)
             {
                 await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CaptureTooMuchLife));
@@ -219,12 +219,12 @@ namespace NosCore.GameObject.Services.BattleService
             PositionX = -1,
             PositionY = -1,
             TargetIsAlive = true,
-            HpPercentage = BarPercentages.StruckHp(monster.Hp, monster.NpcMonster.MaxHp, true),
+            HpPercentage = BarPercentages.StruckHp(monster.Hp, monster.MaxHp, true),
             Damage = 0,
             HitMode = SuPacketHitMode.NoDamageSuccess,
             SkillTypeMinusOne = 0,
             TargetCurrentHp = monster.Hp,
-            TargetMaxHp = monster.NpcMonster.MaxHp
+            TargetMaxHp = monster.MaxHp
         };
 
         private static CancelPacket Cancel(long castOrSkill) =>

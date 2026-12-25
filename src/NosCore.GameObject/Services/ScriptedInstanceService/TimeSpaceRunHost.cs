@@ -88,6 +88,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public bool AsksToStart => true;
 
+        // Every player after the first gives the monsters half their HP again.
+        public int MonsterHp(int hp, int players) => hp + (players - 1) * hp / 2;
+
         public bool ShowsScore => true;
 
         public TimeSpan ReturnDelay => TimeSpan.FromSeconds(120);

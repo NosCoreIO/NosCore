@@ -100,6 +100,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private bool _hasExit;
         private bool _killedAll;
         private bool _protectedNpcFell;
+        private int? _starters;
         private Instant? _clockEndsAt;
         private Instant? _clockPausedAt;
 
