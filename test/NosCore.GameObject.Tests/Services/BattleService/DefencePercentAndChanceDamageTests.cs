@@ -190,14 +190,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public void AResistancePercentAddsToTheResistance()
+        public void ResistancePercentagesAddUpApartFromTheResistance()
         {
             var stats = StatsWith(
                 Card(BCardEffect.ElementResistancePercentageIncreaseFireRes, 15),
                 Card(BCardEffect.ElementResistancePercentageDecreaseAllElementsRes, 5));
 
-            Assert.AreEqual(10, stats.FireResistance);
-            Assert.AreEqual(-5, stats.WaterResistance);
+            Assert.AreEqual(10, stats.FireResistancePercent);
+            Assert.AreEqual(-5, stats.WaterResistancePercent);
+            Assert.AreEqual(0, stats.FireResistance);
         }
 
         [TestMethod]

@@ -1914,6 +1914,9 @@ cast Meteor Storm (1331) on a cell among them.
 - [ ] A buff that raises your resistance to an element reduces the elemental damage you
       take from it
 - [ ] A buff that lowers the enemy's resistance raises the elemental damage you deal
+- [ ] A card that changes resistances by a percentage scales what the target has: under Plague Carrier
+      (2573, 20 % less) a monster with 100 fire resistance counts as 80, one with 30 as 24, and one with none
+      takes the same damage as before
 - [ ] An "all elements" effect applies to each of fire, water, light and dark rather than
       being ignored
 

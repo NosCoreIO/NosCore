@@ -12,12 +12,8 @@ namespace NosCore.GameObject.BCardEffects.Element;
 // with type 7, which is the attacker's elemental attack: these are read
 // in the elemental damage step as a percentage taken off the incoming elemental
 // damage.
-// Type 94 states the same resistances with a percent sign; a resistance is already a
-// percentage taken off the elemental damage, so the points add up with type 13.
 [HandlesBCard(BCardEffect.ElementResistanceAllIncreased)]
 [HandlesBCard(BCardEffect.ElementResistanceAllDecreased, Reduces = true)]
-[HandlesBCard(BCardEffect.ElementResistancePercentageIncreaseAllElementsRes)]
-[HandlesBCard(BCardEffect.ElementResistancePercentageDecreaseAllElementsRes, Reduces = true)]
 public sealed class AllResistance : IBCardStatEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.ResistAll += context.Value;

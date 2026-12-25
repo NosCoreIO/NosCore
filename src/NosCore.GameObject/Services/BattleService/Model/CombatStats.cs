@@ -59,6 +59,11 @@ public readonly record struct CombatStats(
     int EnemyWaterResistance = 0,
     int EnemyLightResistance = 0,
     int EnemyDarkResistance = 0,
+    // Type 94: percentages of the resistance left once the attacker's reduction is counted.
+    int FireResistancePercent = 0,
+    int WaterResistancePercent = 0,
+    int LightResistancePercent = 0,
+    int DarkResistancePercent = 0,
     // Type 16: overrides of the ordinary dodge roll, both as a percentage.
     int GuaranteedHitChance = 0,
     int GuaranteedDodgeChance = 0,
