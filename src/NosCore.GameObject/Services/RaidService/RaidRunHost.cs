@@ -176,7 +176,7 @@ namespace NosCore.GameObject.Services.RaidService
         {
             if (team.RaidRun is not { EndState: not null } run || !await raidTeams.ReleaseAsync(session, team))
             {
-                await SendHomeAsync(session);
+                await mapChangeService.BringHomeAsync(session);
                 return;
             }
 
@@ -185,7 +185,7 @@ namespace NosCore.GameObject.Services.RaidService
                 TeamState(raid, Leader, NoLeader),
                 new EventPacket { Type = EventPacketType.ClearTimeSpaceUI }
             ]);
-            await SendHomeAsync(session);
+            await mapChangeService.BringHomeAsync(session);
             if (team.Count > 0 && !run.Players().Any(s => s.HasPlayerEntity && team.IsMember(s.Character.CharacterId)))
             {
                 await raidTeams.DissolveAsync(team, null);
@@ -194,12 +194,6 @@ namespace NosCore.GameObject.Services.RaidService
 
         public Task MoveAsync(ClientSession session, MapInstance room, short x, short y) =>
             mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
-
-        private async Task SendHomeAsync(ClientSession session)
-        {
-            var player = session.Character;
-            await mapChangeService.BringBackAsync(session, player.MapId, player.MapX, player.MapY);
-        }
 
         // Each member is brought back where they fell twice; a third fall takes them out of the team. A fall the
         // team has no life left for loses the raid.

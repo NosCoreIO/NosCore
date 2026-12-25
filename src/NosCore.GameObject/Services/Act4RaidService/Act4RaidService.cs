@@ -364,14 +364,13 @@ namespace NosCore.GameObject.Services.Act4RaidService
 
         private async Task ReturnAsync(ClientSession session)
         {
-            var player = session.Character;
             if (mapSpots.Find(MapSpotType.Act4RaidReturn) is { } spot)
             {
                 await mapChangeService.BringBackAsync(session, spot.MapId, spot.MapX, spot.MapY);
                 return;
             }
 
-            await mapChangeService.BringBackAsync(session, player.MapId, player.MapX, player.MapY);
+            await mapChangeService.BringHomeAsync(session);
         }
 
         private sealed class RaidHost(Act4RaidService service, IClock clock, long familyId, FactionType faction, Act4RaidType raid,

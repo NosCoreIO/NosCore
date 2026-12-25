@@ -46,6 +46,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private const short LairMonster = 60;
 
         private const byte LevelThatLosesDignity = 11;
+        private const int GiveUpDignity = 20;
 
         private static async Task<(TestClient Client, AtPacket Arrived, int Entering)> EnterSampleAsync(string name, byte level = 1)
         {
@@ -68,8 +69,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }
         }
 
+        private static Func<AtPacket, bool> BackWhereTheyEnteredFrom(TestClient client) =>
+            p => p.CharacterId == client.CharacterId && p.MapId == WorldData.Meadow
+                && p.PositionX == WorldData.SampleTimeSpaceX && p.PositionY == WorldData.SampleTimeSpaceY + 1;
+
         [TestMethod]
-        public async Task LeavingBeforeTheClockStartsReturnsToTheStoneAtNoCost()
+        public async Task LeavingBeforeTheClockStartsReturnsToTheCellEnteredFromAtNoCost()
         {
             var (client, _, _) = await EnterSampleAsync("Shy", LevelThatLosesDignity);
             await using var shy = client;
@@ -77,14 +82,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await shy.SendAsync(new EscapePacket());
 
-            await shy.ExpectSinceAsync<AtPacket>(leaving, p => p.CharacterId == shy.CharacterId && p.MapId == WorldData.Meadow,
-                "the character back on the meadow");
+            await shy.ExpectSinceAsync<AtPacket>(leaving, BackWhereTheyEnteredFrom(shy), "the character back where they entered from");
             Assert.IsTrue(await shy.NoneSinceAsync<SayiPacket>(leaving, p => p.Message == Game18NConstString.DignityReduced,
                 TimeSpan.FromSeconds(1)), "leaving before the start costs no dignity");
         }
 
         [TestMethod]
-        public async Task LeavingThroughTheExitBeforeTheClockStartsReturnsToTheStoneAtNoCost()
+        public async Task LeavingThroughTheExitBeforeTheClockStartsReturnsToTheCellEnteredFromAtNoCost()
         {
             var (client, _, _) = await EnterSampleAsync("Shy", LevelThatLosesDignity);
             await using var shy = client;
@@ -92,8 +96,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await shy.SendAsync(new RxitPacket { State = RxitPacketType.LeaveInstance });
 
-            await shy.ExpectSinceAsync<AtPacket>(leaving, p => p.CharacterId == shy.CharacterId && p.MapId == WorldData.Meadow,
-                "the character back on the meadow");
+            await shy.ExpectSinceAsync<AtPacket>(leaving, BackWhereTheyEnteredFrom(shy), "the character back where they entered from");
             Assert.IsTrue(await shy.NoneSinceAsync<SayiPacket>(leaving, p => p.Message == Game18NConstString.DignityReduced,
                 TimeSpan.FromSeconds(1)), "leaving before the start costs no dignity");
         }
@@ -108,12 +111,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await quitter.SendAsync(new RxitPacket { State = RxitPacketType.LeaveInstance });
 
-            await quitter.ExpectSinceAsync<AtPacket>(leaving, p => p.CharacterId == quitter.CharacterId && p.MapId == WorldData.Meadow,
-                "the character back on the meadow");
+            await quitter.ExpectSinceAsync<AtPacket>(leaving, BackWhereTheyEnteredFrom(quitter), "the character back where they entered from");
             PacketAssert.AreEqual(new SayiPacket
             {
                 VisualType = VisualType.Player, VisualId = quitter.CharacterId, Type = SayColorType.Red,
-                Message = Game18NConstString.DignityReduced, ArgumentType = 4, Game18NArguments = { -LevelThatLosesDignity }
+                Message = Game18NConstString.DignityReduced, ArgumentType = 4, Game18NArguments = { -GiveUpDignity }
             }, await quitter.ExpectSinceAsync<SayiPacket>(leaving, p => p.Message == Game18NConstString.DignityReduced));
             Assert.IsTrue(await quitter.NoneSinceAsync<ScorePacket>(entering, null, TimeSpan.Zero), "a run given up is not scored");
         }

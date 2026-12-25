@@ -7,24 +7,20 @@
 using NosCore.GameObject.Messaging;
 using System;
 using System.Threading.Tasks;
-using NosCore.Algorithm.DignityService;
-using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.RaidService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
-using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
     public sealed class InstanceExitService(IScriptedInstanceService scriptedInstanceService, IRaidTeamService raidTeams,
-            IDignityService dignityService, IEquipmentStatsService equipmentStatsService,
-            IItemDeliveryService itemDeliveryService, IItemGenerationService itemGenerationService,
-            IGameEventDispatcher gameEvents)
+            ITimeSpaceGiveUpService giveUp, IItemDeliveryService itemDeliveryService,
+            IItemGenerationService itemGenerationService)
         : IInstanceExitService, ISingletonService
     {
         public async Task LeaveAsync(ClientSession session)
@@ -43,22 +39,39 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             if (run.Host is TimeSpaceRunHost host && run.IsUnderWay && run.EndState == null)
             {
-                var gaveUp = false;
-                await run.RunHostAsync(() =>
-                {
-                    gaveUp = true;
-                    host.LoseLife(run);
-                    return Task.CompletedTask;
-                });
-                // A give-up that used the last life fails the run, which charges the dignity itself.
-                if (gaveUp && run.EndState == null)
-                {
-                    await session.Character.LoseDignityAsync(dignityService, gameEvents, session.Character.DignityPenalty(dignityService, equipmentStatsService));
-                }
+                await GiveUpAsync(session, host, run);
+                return;
             }
 
             await ReturnEntryItemsAsync(session);
             await run.Host.ReturnAsync(session);
+        }
+
+        // The waiting time and the dignity come once the player is back outside.
+        private async Task GiveUpAsync(ClientSession session, TimeSpaceRunHost host, ScriptedInstanceRun run)
+        {
+            var (refused, gaveUp) = (false, false);
+            await run.RunHostAsync(async () =>
+            {
+                if (!await giveUp.TakeSeedsAsync(session))
+                {
+                    refused = true;
+                    return;
+                }
+
+                gaveUp = true;
+                host.GiveUp(run, session.Character);
+            });
+            if (refused)
+            {
+                return;
+            }
+
+            await host.ReturnAsync(session);
+            if (gaveUp)
+            {
+                await giveUp.PenalizeAsync(session);
+            }
         }
 
         // The client's exit question promises the entry items back to whoever leaves at the starting point.

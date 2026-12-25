@@ -480,6 +480,12 @@ namespace NosCore.GameObject.Ecs.Extensions
         {
             aliveEntity.PositionX = x;
             aliveEntity.PositionY = y;
+            if (aliveEntity is PlayerComponentBundle player && player.MapInstance.Kind.IsOpenWorld)
+            {
+                player.MapX = x;
+                player.MapY = y;
+            }
+
             return aliveEntity.MapInstance?.SendPacketAsync(aliveEntity.GenerateTp()) ?? Task.CompletedTask;
         }
 

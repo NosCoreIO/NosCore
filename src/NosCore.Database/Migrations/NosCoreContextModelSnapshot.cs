@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225171514_InstantCombatDropChance";
+    public override string LastMigrationId => "20261225211136_TimeSpaceGiveUpPrice";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -72,7 +72,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "region_type", new[] { "en", "de", "fr", "it", "pl", "es", "ru", "cs", "tr" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "respawn_type", new[] { "default_act1", "return_act1", "default_act5", "return_act5", "default_act6", "default_act62", "default_oasis", "act4angel", "act4demon", "default_act8" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "scripted_instance_type", new[] { "time_space", "raid", "raid_act4" });
-        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "service_price_type", new[] { "family_creation", "act4ship", "individual_arena_entry", "family_arena_entry", "arena_revival", "revival", "mate_revival" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "service_price_type", new[] { "family_creation", "act4ship", "individual_arena_entry", "family_arena_entry", "arena_revival", "revival", "mate_revival", "time_space_give_up" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "skill_kind", new[] { "attack", "debuff", "support", "emote" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "skill_trigger", new[] { "none", "hunting_falcon_attack", "meditation", "cast_line", "reel_in" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "sp_partner_rank", new[] { "not_identified_yet", "f", "e", "d", "c", "b", "a", "s" });

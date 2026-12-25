@@ -67,14 +67,17 @@ namespace NosCore.GameObject.Services.GroupService
         // The place a member holds is the same wherever it is told: who joined first comes first.
         public IEnumerable<PlayerComponentBundle> MembersInJoiningOrder => Values.OrderBy(s => s.Item1).Select(s => s.Item2);
 
+        // A raid team has its own window, so its members are not on the party panel.
+        private IEnumerable<PlayerComponentBundle> PanelMembers => Raid == null ? MembersInJoiningOrder : [];
+
         public PinitPacket GeneratePinit()
         {
             var i = 0;
 
             return new PinitPacket
             {
-                GroupSize = Count == 1 ? 0 : Count,
-                PinitSubPackets = MembersInJoiningOrder.Select(s => s.GenerateSubPinit(Count == 1 ? i : ++i)).ToList() as List<PinitSubPacket?>
+                GroupSize = Count == 1 ? 0 : PanelMembers.Count(),
+                PinitSubPackets = PanelMembers.Select(s => s.GenerateSubPinit(Count == 1 ? i : ++i)).ToList() as List<PinitSubPacket?>
             };
         }
 
@@ -82,7 +85,7 @@ namespace NosCore.GameObject.Services.GroupService
         {
             var i = 0;
 
-            return MembersInJoiningOrder.Select(member => new PstPacket
+            return PanelMembers.Select(member => new PstPacket
             {
                 Type = member.VisualType,
                 VisualId = member.VisualId,

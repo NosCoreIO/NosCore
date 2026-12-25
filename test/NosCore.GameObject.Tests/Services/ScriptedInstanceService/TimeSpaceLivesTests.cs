@@ -11,7 +11,10 @@ using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.ServerPackets.Player;
 using NodaTime;
+using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Messaging;
@@ -67,6 +70,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         private const short SeedOfPower = 1012;
+        private const short EnteredFromX = 3;
+        private const short EnteredFromY = 4;
 
         private sealed class RoomScript : InstanceScript
         {
@@ -88,8 +93,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
+            (_session.Character.MapX, _session.Character.MapY) = (EnteredFromX, EnteredFromY);
             _instances = World.Freeze<Mock<IScriptedInstanceService>>();
             World.UseReal<IItemDeliveryService, ItemDeliveryService>();
+            World.UseReal<ITimeSpaceGiveUpService, TimeSpaceGiveUpService>();
             _mapChange = new Mock<IMapChangeService>();
             _bus = new Mock<IGameEventDispatcher>();
             World.Inject(new Lazy<IMapChangeService>(_mapChange.Object));
@@ -222,28 +229,72 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         [TestMethod]
         public async Task LeavingAStartedRunCostsDignityAndALife()
         {
-            await new Spec("Giving up a started time-space costs the player's level in dignity and one of the party's lives")
+            await new Spec("Giving up a started time-space costs 20 dignity and one of the party's lives")
                 .GivenAsync(ATimeSpaceWith_Lives, (byte)2)
                 .And(ThePlayerIsLevel_, (byte)12)
                 .AndAsync(TheRunHasStarted)
                 .WhenAsync(ThePlayerLeaves)
-                .Then(ThePlayerShouldHave_Dignity, (short)-12)
-                .And(ThePlayerShouldBeToldTheDignityChangedBy_, -12)
+                .Then(ThePlayerShouldHave_Dignity, (short)-20)
+                .And(ThePlayerShouldBeToldTheDignityChangedBy_, -20)
                 .And(TheRunShouldStillBeGoing)
-                .And(ThePlayerShouldBeSentBack)
+                .And(ThePlayerShouldBeBackWhereTheyEnteredFrom)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task GivingUpTakesSeedsFromLevelTwentyOn()
+        {
+            await new Spec("Giving up a started time-space takes 5 Seeds of Power from level 20 on")
+                .GivenAsync(ATimeSpaceWith_Lives, (byte)2)
+                .And(ThePlayerIsLevel_, (byte)20)
+                .And(ThePlayerCarries_Seeds, (short)7)
+                .AndAsync(TheRunHasStarted)
+                .WhenAsync(ThePlayerLeaves)
+                .Then(ThePlayerShouldCarry_Seeds, 2)
+                .And(ThePlayerShouldBeToldTheSeedsWereUsed)
+                .And(ThePlayerShouldBeBackWhereTheyEnteredFrom)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task GivingUpIsFreeOfSeedsBelowLevelTwenty()
+        {
+            await new Spec("Giving up a started time-space takes no Seeds of Power up to level 19")
+                .GivenAsync(ATimeSpaceWith_Lives, (byte)2)
+                .And(ThePlayerIsLevel_, (byte)19)
+                .And(ThePlayerCarries_Seeds, (short)7)
+                .AndAsync(TheRunHasStarted)
+                .WhenAsync(ThePlayerLeaves)
+                .Then(ThePlayerShouldCarry_Seeds, 7)
+                .And(ThePlayerShouldHave_Dignity, (short)-20)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task GivingUpWithoutTheSeedsIsRefused()
+        {
+            await new Spec("A player short of Seeds of Power cannot give up a started time-space")
+                .GivenAsync(ATimeSpaceWith_Lives, (byte)2)
+                .And(ThePlayerIsLevel_, (byte)20)
+                .And(ThePlayerCarries_Seeds, (short)4)
+                .AndAsync(TheRunHasStarted)
+                .WhenAsync(ThePlayerLeaves)
+                .Then(ThePlayerShouldBeToldSeedsAreMissing)
+                .And(ThePlayerShouldCarry_Seeds, 4)
+                .And(ThePlayerShouldHave_Dignity, (short)0)
+                .And(ThePlayerShouldNotBeSentBack)
                 .ExecuteAsync();
         }
 
         [TestMethod]
         public async Task LeavingWithNoLifeLeftFailsTheRun()
         {
-            await new Spec("Giving up a started time-space with no life left fails it, and the failure alone charges the dignity")
+            await new Spec("Giving up a started time-space with no life left ends it without counting as the quitter's failure")
                 .GivenAsync(ATimeSpaceWith_Lives, (byte)0)
                 .AndAsync(TheRunHasStarted)
                 .WhenAsync(ThePlayerLeaves)
-                .Then(TheRunShouldHaveRunOutOfLives)
-                .And(EachPlayerShouldHave_FailedAttempt, 1)
-                .And(ThePlayerShouldHave_Dignity, (short)0)
+                .Then(TheRunShouldHaveBeenGivenUp)
+                .And(EachPlayerShouldHave_FailedAttempt, 0)
                 .ExecuteAsync();
         }
 
@@ -266,7 +317,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WhenAsync(ThePlayerLeaves)
                 .Then(ThePlayerShouldHave_Dignity, (short)0)
                 .And(TheRunShouldStillBeGoing)
-                .And(ThePlayerShouldBeSentBack)
+                .And(ThePlayerShouldBeBackWhereTheyEnteredFrom)
                 .ExecuteAsync();
         }
 
@@ -280,20 +331,20 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WhenAsync(ThePlayerLeaves)
                 .Then(ThePlayerShouldHave_Dignity, (short)0)
                 .And(TheRunShouldStillBeGoing)
-                .And(ThePlayerShouldBeSentBack)
+                .And(ThePlayerShouldBeBackWhereTheyEnteredFrom)
                 .ExecuteAsync();
         }
 
         [TestMethod]
         public async Task LeavingAfterAnsweringTheStartQuestionCostsDignity()
         {
-            await new Spec("Leaving a time-space once its start was confirmed costs the player's level in dignity")
+            await new Spec("Leaving a time-space once its start was confirmed costs 20 dignity")
                 .GivenAsync(ATimeSpaceWithRooms)
                 .And(ThePlayerIsLevel_, (byte)12)
                 .AndAsync(TheRunHasStarted)
                 .AndAsync(ThePlayerConfirmsTheStart)
                 .WhenAsync(ThePlayerLeaves)
-                .Then(ThePlayerShouldHave_Dignity, (short)-12)
+                .Then(ThePlayerShouldHave_Dignity, (short)-20)
                 .ExecuteAsync();
         }
 
@@ -374,7 +425,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await new Spec("Giving up never takes dignity below the lowest band's floor")
                 .GivenAsync(ATimeSpaceWith_Lives, (byte)2)
                 .And(ThePlayerHas_Dignity, (short)-995)
-                .And(ThePlayerIsLevel_, (byte)70)
+                .And(ThePlayerIsLevel_, (byte)19)
                 .AndAsync(TheRunHasStarted)
                 .WhenAsync(ThePlayerLeaves)
                 .Then(ThePlayerShouldHave_Dignity, (short)-1000)
@@ -387,7 +438,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await new Spec("Giving up with no dignity left to lose says it is at its minimum")
                 .GivenAsync(ATimeSpaceWith_Lives, (byte)2)
                 .And(ThePlayerHas_Dignity, (short)-1000)
-                .And(ThePlayerIsLevel_, (byte)70)
+                .And(ThePlayerIsLevel_, (byte)19)
                 .AndAsync(TheRunHasStarted)
                 .WhenAsync(ThePlayerLeaves)
                 .Then(ThePlayerShouldHave_Dignity, (short)-1000)
@@ -489,7 +540,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WhenAsync(TenSecondsPass)
                 .Then(ThePlayerShouldNotBeSentBack)
                 .AndAsync(TwoMinutesPass)
-                .Then(ThePlayerShouldBeSentBack)
+                .Then(ThePlayerShouldBeBackWhereTheyEnteredFrom)
                 .ExecuteAsync();
         }
 
@@ -509,7 +560,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .And(ThePlayerShouldNotYetBeAsked)
                 .And(ThePlayerShouldNotBeSentBack)
                 .AndAsync(_SecondsPass, 90)
-                .Then(ThePlayerShouldBeSentBack)
+                .Then(ThePlayerShouldBeBackWhereTheyEnteredFrom)
                 .ExecuteAsync();
         }
 
@@ -653,6 +704,22 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private Task TheRunHasStarted() => _run.StartAsync();
 
         private Task ATimeSpaceWithRooms() => ATimeSpaceRunOf_(new RoomScript());
+
+        private void ThePlayerCarries_Seeds(short amount) =>
+            _session.Character.Hold(new ItemInstance(new Item { VNum = SeedOfPower, Type = NoscorePocketType.Main, Material = MaterialType.SeedOfPower }) { Amount = amount },
+                NoscorePocketType.Main, 0);
+
+        private void ThePlayerShouldBeToldTheSeedsWereUsed()
+        {
+            var say = _session.LastPackets.OfType<SayiPacket>().Single(packet => packet.Message == Game18NConstString.YouHaveUsed);
+            CollectionAssert.AreEqual(new long[] { SeedOfPower, 5 }, say.Game18NArguments.Select(Convert.ToInt64).ToArray());
+        }
+
+        private void ThePlayerShouldBeToldSeedsAreMissing()
+        {
+            Assert.AreEqual(Game18NConstString.NotEnoughSeedOfPower, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+            Assert.AreEqual(Game18NConstString.NeedFivePowerSeed, _session.LastPackets.OfType<InfoiPacket>().Single().Message);
+        }
 
         private void ThePlayerShouldCarry_Seeds(int amount) =>
             Assert.AreEqual(amount, _session.Character.Inventory.CountItem(SeedOfPower));
@@ -859,6 +926,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.IsNull(_run.EndState);
         }
 
+        private void TheRunShouldHaveBeenGivenUp() => Assert.AreEqual(EndStateType.PartyMemberFailed, _run.EndState);
+
         private void TheRunShouldHaveRunOutOfLives()
         {
             Assert.AreEqual(EndStateType.LivesExhausted, _run.EndState);
@@ -885,9 +954,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.AreEqual(change, Convert.ToInt32(say.Game18NArguments.Single()));
         }
 
-        private void ThePlayerShouldBeSentBack()
+        private void ThePlayerShouldBeBackWhereTheyEnteredFrom()
         {
-            _mapChange.Verify(m => m.ChangeMapAsync(_session, It.IsAny<short?>(), It.IsAny<short?>(), It.IsAny<short?>()), Times.Once);
+            var enteredFromMap = _session.Character.MapId;
+            _mapChange.Verify(m => m.ChangeMapAsync(_session, enteredFromMap, EnteredFromX, EnteredFromY), Times.Once);
         }
     }
 }

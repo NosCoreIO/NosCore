@@ -980,6 +980,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         }
 
         // For a host's hooks only, like StoodUp.
+        public void MemberGaveUp() => End(EndStateType.PartyMemberFailed);
+
+        // For a host's hooks only, like StoodUp.
         public void RunOutOfLives() => End(EndStateType.LivesExhausted);
 
         public Task RunOutOfLivesAsync() => RunAsync(() =>
