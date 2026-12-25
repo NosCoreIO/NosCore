@@ -48,6 +48,9 @@ namespace NosCore.GameObject.Services.ItemGenerationService.Item
         // Whether a fairy is still below the highest level of its kind.
         public bool CanGrow => FairyLevel < Item.MaxElementRate;
 
+        // The Steam Drones are the only champion fairies.
+        public bool IsSteamDrone => Item is { EquipmentSlot: EquipmentType.Fairy, IsHeroic: true };
+
         public int FairyLevel => (ElementRate ?? 0) + Item.ElementRate;
 
         // Heroic equipment counts its level past the 95 regular ones.

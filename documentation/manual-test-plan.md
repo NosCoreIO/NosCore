@@ -4027,6 +4027,13 @@ Re-run the parser first: it marks card 1424 and the last champion level that sti
 - [ ] With a fairy worn a Fairy Experience Card (13593) gives it 1,000 experience, without one it says there is no fairy with you.
       A fairy at its highest level keeps the card, as does a Steam Drone Fairy Experience Card (13594) on any other fairy
 
+### Steam Drones
+
+- [ ] A Steam Drone (8672 to 8675) worn on a map of Act 9 or 10 gains fairy experience from monsters within 15 levels and rises
+      from 80% up to 110%; on any other map, the Land of Life included, it gains none
+- [ ] A Steam Drone Fairy Experience Card (13594) gives it 150, a Fairy Experience Card (13593) 1,000
+- [ ] Put in a Fairy Bead (4194) and taken out, it is back at 80%
+
 ### Arena of Talents items
 
 - [ ] On an ordinary map, a Recovery Potion (5935), a Team Arena Snack (2802) and an Attack Potion (5936) say "That cannot
