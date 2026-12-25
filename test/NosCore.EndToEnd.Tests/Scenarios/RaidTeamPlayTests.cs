@@ -45,6 +45,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private const short DenX = 32;
         private const short DenY = 48;
         private const int FullTeam = 15;
+        private const short OtherMember = 828;
+        private const short OtherLeader = 829;
+        private const short OwnMember = 830;
+        private const short OwnLeader = 831;
+        private static readonly TimeSpan BetweenMarks = TimeSpan.FromSeconds(6);
         private static readonly TimeSpan Revival = TimeSpan.FromSeconds(21);
         private static readonly TimeSpan SentBack = TimeSpan.FromSeconds(31);
 
@@ -633,5 +638,33 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await team.DisposeAsync();
             }
         }
+
+        [TestMethod]
+        public async Task ARaidTeamIsMarkedUntilItStartsAndOnlyItsLeaderAfterThat()
+        {
+            await using var team = await TeamAtTheGateAsync("Marked", WorldData.RaidTeamMinimum);
+            await using var bystander = await Harness.EnterAsync(await Harness.AddPlayerAsync("Bystander", WorldData.GlacerusEntrance,
+                WorldData.GlacerusGateX, WorldData.GlacerusGateY, c => c.Level = WorldData.GlacerusLevel));
+            var member = team.Clients[1];
+            var (seenInside, seenOutside) = (member.Mark(), bystander.Mark());
+
+            await Harness.Stack.AdvanceClockAsync(0, BetweenMarks);
+
+            await member.ExpectSinceAsync(seenInside, MarkOver(team.Leader, OwnLeader), "the team's mark over its leader");
+            await member.ExpectSinceAsync(seenInside, MarkOver(member, OwnMember), "the team's mark over a member");
+            await bystander.ExpectSinceAsync(seenOutside, MarkOver(team.Leader, OtherLeader), "another team's mark over its leader");
+            await bystander.ExpectSinceAsync(seenOutside, MarkOver(member, OtherMember), "another team's mark over a member");
+            Assert.IsFalse(bystander.Since<EffectPacket>(seenOutside).Any(p => p.Id is OwnLeader or OwnMember), "the team's own marks stay in the team");
+
+            await StartAsync(team);
+            var inside = member.Mark();
+            await Harness.Stack.AdvanceClockAsync(0, BetweenMarks);
+            await member.ExpectSinceAsync(inside, MarkOver(team.Leader, OwnLeader), "the mark over the leader in the raid");
+            Assert.IsTrue(await member.NoneSinceAsync<EffectPacket>(inside, p => p.Id == OwnMember, TimeSpan.FromSeconds(1)),
+                "no mark over the members in the raid");
+        }
+
+        private static Func<EffectPacket, bool> MarkOver(TestClient raider, short mark) =>
+            p => p.EffectType == VisualType.Player && p.VisualEntityId == raider.CharacterId && p.Id == mark;
     }
 }

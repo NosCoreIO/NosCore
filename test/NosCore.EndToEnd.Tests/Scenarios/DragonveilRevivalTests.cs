@@ -11,6 +11,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
@@ -86,6 +87,45 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.SendAsync(new RevivalPacket { Type = RevivalType.AtSavePoint });
 
             await alice.ExpectSinceAsync<CMapPacket>(died, p => p is { Id: WorldData.Dragonveil, IsEntering: true }, "the captain's map");
+        }
+
+        [TestMethod]
+        public async Task TheFallenStandUpOnOpenGroundWhenWallsSurroundTheirPlaceOfRevival()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Skytrail, 40, 40, authority: AuthorityType.GameMaster);
+            await using (var context = Harness.Database.CreateContext())
+            {
+                context.Add(new Respawn
+                {
+                    CharacterId = player.CharacterId, RespawnMapTypeId = RespawnType.DefaultAct8, MapId = WorldData.WalledMap,
+                    X = WorldData.OpenCellX - 2, Y = WorldData.OpenCellY + 1
+                });
+                await context.SaveChangesAsync();
+            }
+
+            await using var alice = await Harness.EnterAsync(player);
+            var died = alice.Mark();
+            await alice.SendAsync(new KillPacket());
+            await alice.ExpectSinceAsync<DlgiPacket>(died, p => p.NoPacket is RevivalPacket { Type: RevivalType.AtSavePoint },
+                "the question how to revive", TimeSpan.FromSeconds(20));
+
+            await alice.SendAsync(new RevivalPacket { Type = RevivalType.AtSavePoint });
+
+            await OnTheOpenCellAsync(alice, died);
+        }
+
+        [TestMethod]
+        public async Task ACharacterSavedInsideAWallComesBackBesideIt()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", WorldData.WalledMap, WorldData.OpenCellX + 3, WorldData.OpenCellY - 4);
+
+            await OnTheOpenCellAsync(alice, 0);
+        }
+
+        private static async Task OnTheOpenCellAsync(TestClient client, int since)
+        {
+            var at = await client.ExpectSinceAsync<AtPacket>(since, p => p.MapId == WorldData.WalledMap, "the walled map");
+            Assert.AreEqual((WorldData.OpenCellX, WorldData.OpenCellY), (at.PositionX, at.PositionY), "the only cell without a wall");
         }
     }
 }

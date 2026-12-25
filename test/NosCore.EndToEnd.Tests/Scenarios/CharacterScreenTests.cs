@@ -204,6 +204,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var skills = await context.Set<CharacterSkill>().AsNoTracking()
                 .Where(s => s.Character.Name == name).Select(s => s.SkillVNum).ToListAsync();
             CollectionAssert.IsSubsetOf(WorldData.MartialArtistCourses, skills, "the best course of each kind");
+            var stored = await context.Set<Character>().AsNoTracking().SingleAsync(c => c.Name == name);
+            Assert.AreEqual((FactionType.Angel, false), (stored.Faction, stored.QuickGetUp), "on the angels' side, standing up at its own pace");
         }
 
         [TestMethod]

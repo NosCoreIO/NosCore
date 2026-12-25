@@ -9,12 +9,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.CommandPackets;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Login;
 using NosCore.Packets.ServerPackets.Relations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -138,6 +140,25 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.SendAsync(new FdelPacket { CharacterId = bob.CharacterId });
 
             await bob.ExpectSinceAsync<FinitPacket>(his, p => FriendsIn(p).Count == 0, "his list without her");
+        }
+
+        [TestMethod]
+        public async Task FriendsAreToldOfSomeoneWhoNeverArrivesOnTheChannelTheyMovedTo()
+        {
+            var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.Town, 80, 116, authority: AuthorityType.GameMaster);
+            var bobPlayer = await Harness.AddPlayerAsync("Bob", WorldData.Town, 81, 116);
+            await FriendsAsync(alicePlayer, bobPlayer);
+            await using var bob = await EnterAsync(bobPlayer, channel: 1);
+            await using var alice = await EnterAsync(alicePlayer);
+            var moving = bob.Mark();
+            await alice.SendAsync(new ChangeChannelPacket { ChannelNumber = 2 });
+            await alice.ExpectAsync<MzPacket>(null, "the channel to move to");
+
+            await alice.LoseConnectionAsync();
+
+            await bob.ExpectSinceAsync<FinfoPacket>(moving,
+                p => p.FriendList?.Any(f => f?.CharacterId == alice.CharacterId && !f.IsConnected) == true, "her going offline",
+                TimeSpan.FromSeconds(40));
         }
     }
 }

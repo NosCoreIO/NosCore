@@ -40,6 +40,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class RaidTests
     {
+        private const int MissionShare = 200;
         private const short Cuby = 283;
         private const short CubyBoss = 282;
         private const short CubyLever = 1135;
@@ -646,6 +647,17 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
                 Assert.AreEqual(WorldData.RaidTeamMinimum, await MissionProgressAsync(family.FamilyId),
                     "every member counts once towards the family's raid mission");
+                foreach (var raider in team)
+                {
+                    await raider.ExpectSinceAsync<SayiPacket>(0, p => p.Message == Game18NConstString.RecivedActionPoints
+                        && p.Game18NArguments.Cast<object>().Any(a => a.ToString() == MissionShare.ToString()), "the share of the mission's experience");
+                }
+
+                await using var context = Harness.Database.CreateContext();
+                var shares = await context.Set<FamilyCharacter>().AsNoTracking().Where(m => m.FamilyId == family.FamilyId)
+                    .Select(m => m.Experience).ToListAsync();
+                CollectionAssert.AreEqual(Enumerable.Repeat(MissionShare, WorldData.RaidTeamMinimum).ToList(), shares,
+                    "every raider's own count of what they brought the family");
             }
             finally
             {

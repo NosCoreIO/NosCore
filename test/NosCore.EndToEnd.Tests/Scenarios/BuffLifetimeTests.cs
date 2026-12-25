@@ -134,5 +134,24 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.ExpectSinceAsync<BfPacket>(watched, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId
                 && p.Buff is { Duration: > 0 } buff && buff.BuffId == WorldData.AftermathCard, "the card that follows, seen by those around");
         }
+
+        [TestMethod]
+        public async Task ACardThatLengthensAttacksTellsItsBearersClientHowFarTheyReach()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 43, 76);
+            await Harness.TeachAsync(player, WorldData.RangeSkill);
+            await using var alice = await Harness.EnterAsync(player);
+            var cast = alice.Mark();
+
+            await alice.SendAsync(new UseSkillPacket
+            {
+                CastId = WorldData.RangeSkillCastId, TargetVisualType = VisualType.Player, TargetId = alice.CharacterId
+            });
+
+            PacketAssert.AreEqual(new BfdPacket { RangeBonus = WorldData.RangeCardCells, IsActive = true },
+                await alice.ExpectSinceAsync<BfdPacket>(cast, p => p.IsActive, "the longer reach"));
+            PacketAssert.AreEqual(new BfdPacket { RangeBonus = 0, IsActive = false },
+                await alice.ExpectSinceAsync<BfdPacket>(cast, p => !p.IsActive, "the usual reach once the card runs out", TimeSpan.FromSeconds(10)));
+        }
     }
 }

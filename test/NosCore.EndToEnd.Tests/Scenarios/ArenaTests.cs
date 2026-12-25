@@ -9,6 +9,8 @@ using NosCore.Database.Entities;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Data.Enumerations;
+using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.ClientPackets.Groups;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.ClientPackets.Mates;
@@ -35,6 +37,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private const long FamilyFee = 1000;
         private const short Individual = 0;
         private const short Family = 1;
+        private const byte FighterLevel = 60;
 
         // Entering the world counts as arriving through a portal, and the arena master sends nobody who
         // arrived in the last few seconds, so these scenarios move their channel's clock past that.
@@ -241,6 +244,59 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     Mates = [new PtctlSubPacket { VisualId = pet, PositionX = from.X, PositionY = from.Y }]
                 });
             }
+        }
+
+        [TestMethod]
+        public async Task ACardAgainstElementsTakesTheFairysShareOffABlowBetweenPlayers()
+        {
+            await using var erin = await InTheArenaAsync("Erin", configure: c => c.Level = FighterLevel, prepare: async p =>
+            {
+                await Harness.TeachAsync(p, WorldData.FireSkill);
+                await Harness.GiveAsync(p, new WearableInstance
+                {
+                    ItemVNum = WorldData.Blade, Amount = 1, DamageMinimum = 400, DamageMaximum = 400, HitRate = 30000
+                }, NoscorePocketType.Wear, (short)EquipmentType.MainWeapon);
+                await Harness.GiveAsync(p, new WearableInstance
+                {
+                    ItemVNum = WorldData.Fairy, Amount = 1, ElementRate = WorldData.FairyMaxElementRate
+                }, NoscorePocketType.Wear, (short)EquipmentType.Fairy);
+            });
+            await using var frank = await InTheArenaAsync("Frank", configure: c => (c.Level, c.Hp) = (FighterLevel, 99999),
+                prepare: p => Harness.TeachAsync(p, WorldData.ElementWardSkill));
+
+            var bare = await PlainBlowAsync(erin, frank);
+            var warding = frank.Mark();
+            await frank.SendAsync(new UseSkillPacket
+            {
+                CastId = WorldData.ElementWardSkillCastId, TargetVisualType = VisualType.Player, TargetId = frank.CharacterId
+            });
+            await frank.ExpectSinceAsync<BfPacket>(warding, p => p.VisualId == frank.CharacterId && p.Buff?.BuffId == WorldData.ElementWardCard,
+                "the card on Frank");
+            var warded = await PlainBlowAsync(erin, frank);
+
+            Assert.IsTrue(warded < bare * 0.9, $"the fairy's share is gone: {bare} without the card, {warded} with it");
+        }
+
+        // The damage of a fire blow that is neither missed nor critical.
+        private static async Task<int> PlainBlowAsync(TestClient attacker, TestClient target)
+        {
+            for (var tries = 0; tries < 10; tries++)
+            {
+                var cast = attacker.Mark();
+                await attacker.SendAsync(new UseSkillPacket
+                {
+                    CastId = WorldData.FireSkillCastId, TargetVisualType = VisualType.Player, TargetId = target.CharacterId
+                });
+                var blow = await attacker.ExpectSinceAsync<SuPacket>(cast, p => p.VisualId == attacker.CharacterId
+                    && p.TargetVisualType == VisualType.Player && p.TargetId == target.CharacterId, "the blow");
+                await attacker.ExpectSinceAsync<SkillResetPacket>(cast, p => p.CastId == WorldData.FireSkillCastId, "the skill ready again");
+                if (blow.HitMode == SuPacketHitMode.SuccessAttack)
+                {
+                    return (int)blow.Damage;
+                }
+            }
+
+            throw new AssertFailedException("no plain blow in ten tries");
         }
     }
 }

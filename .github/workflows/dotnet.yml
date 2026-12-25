@@ -66,6 +66,7 @@ env:
     RaidTeamPlayTests.AfterAWonRaidTheMembersAreFreeToPartyAndTheLeaderCanOpenAnotherTeam 26
     RaidTests.ATeamThatBeatsTheBossIsRewardedAndAdvancesItsFamilyMission 26
     RestartTests.AQuestPrizeWonWithAFullBagIsStoredWhileTheMasterIsDown 24
+    FriendApartTests.FriendsAreToldOfSomeoneWhoNeverArrivesOnTheChannelTheyMovedTo 24
     BushiKingDefenceTests.TwoPlayersOneOfWhomReconnectedLandOnASideEachAndStrikeTheOthersSoldiers 23
     Act4Tests.TheShipTakesAPassengerToGlacernonForTheFare 20
     InstantCombatTests.ASignedUpPlayerFightsTheWavesGetsThePrizeInTheBagAndIsSentBackWhenTimeRunsOut 18
@@ -81,6 +82,7 @@ env:
     Act4Tests.AGuardianLeavesItsOwnSideAloneAndFightsTheOther 13
     RaidTeamPlayTests.ARaidThatRunsOutOfTimeSendsEveryoneHomeEmptyHanded 13
     RaidTeamPlayTests.ATeamWithNoLivesLeftLosesTheRaidAndGoesHomeEmptyHanded 12
+    CombatTests.TheSecondAndThirdBlowOfAStreakHitHarderAndTheStreakThenStartsOver 11
     Act4Tests.AWhisperFromGlacernonNamesTheAct4Channel 11
     Act4Tests.AWhisperReachesAPlayerWhoHasJustMovedToGlacernon 11
     TimeSpacePlaythroughTests.TimeSpace37CanBePlayedToMissionClear 11

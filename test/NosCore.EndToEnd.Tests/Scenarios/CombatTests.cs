@@ -5,10 +5,14 @@
 //
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.Enumerations;
+using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
@@ -21,6 +25,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class CombatTests
     {
+        // The second channel, so that moving its clock forward leaves the other scenarios alone.
+        private const int OwnClock = 1;
+        private static readonly TimeSpan StreakForgotten = TimeSpan.FromSeconds(4);
+
         private static async Task<SuPacket> HitAsync(TestClient attacker, TestClient watcher, int monster) =>
             (await Steps.HitUntilAsync(attacker, watcher, monster, hit => hit.SkillVnum == 200 && hit.Damage != 0)).Hit;
 
@@ -140,6 +148,57 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.ExpectSinceAsync<LevPacket>(kill.Cast, null, "Bob's experience for the kill");
             Assert.IsTrue(await alice.NoneSinceAsync<LevPacket>(aliceFought, _ => true, TimeSpan.FromSeconds(1)),
                 "Alice earned experience for a kill Bob finished");
+        }
+
+        private static async Task<SuPacket> ComboBlowAsync(TestClient attacker)
+        {
+            var cast = attacker.Mark();
+            await attacker.SendAsync(new UseSkillPacket
+            {
+                CastId = WorldData.ComboSkillCastId, TargetVisualType = VisualType.Monster, TargetId = WorldData.SturdyMonster
+            });
+            var hit = await attacker.ExpectSinceAsync<SuPacket>(cast,
+                p => p.VisualId == attacker.CharacterId && p.SkillVnum == WorldData.ComboSkill && p.TargetId == WorldData.SturdyMonster, "the blow");
+            await attacker.ExpectSinceAsync<SkillResetPacket>(cast, p => p.CastId == WorldData.ComboSkillCastId, "the skill ready again");
+            return hit;
+        }
+
+        [TestMethod]
+        public async Task TheSecondAndThirdBlowOfAStreakHitHarderAndTheStreakThenStartsOver()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 59, 60);
+            await Harness.TeachAsync(player, WorldData.ComboSkill);
+            await Harness.GiveAsync(player, new WearableInstance
+            {
+                ItemVNum = WorldData.Blade, Amount = 1, DamageMinimum = 2000, DamageMaximum = 2000, HitRate = 30000
+            }, NoscorePocketType.Wear, (short)EquipmentType.MainWeapon);
+            await using var alice = await Harness.EnterAsync(player, OwnClock);
+
+            // A miss ends the streak and a critical blow hides what it adds, so she starts over until neither happens.
+            List<SuPacket> blows;
+            var tries = 0;
+            do
+            {
+                Assert.IsTrue(tries++ < 10, "no streak of plain blows in ten tries");
+                await Harness.Stack.AdvanceClockAsync(OwnClock, StreakForgotten);
+                blows = [];
+                while (blows.Count < 4)
+                {
+                    blows.Add(await ComboBlowAsync(alice));
+                }
+            }
+            while (blows.Any(b => b.HitMode != SuPacketHitMode.SuccessAttack));
+
+            CollectionAssert.AreEqual(new long?[]
+            {
+                WorldData.ComboFirstAnimation, WorldData.ComboSecondAnimation, WorldData.ComboThirdAnimation, WorldData.ComboFirstAnimation
+            }, blows.Select(b => b.AttackAnimation).ToArray(), "each blow of the streak has its own animation");
+            var damage = blows.Select(b => (int)b.Damage).ToArray();
+            Assert.IsTrue(damage[0] < damage[1] && damage[1] < damage[2] && damage[3] < damage[1],
+                $"each blow of the streak hits harder and the fourth starts over: {string.Join(", ", damage)}");
+
+            await Harness.Stack.AdvanceClockAsync(OwnClock, StreakForgotten);
+            Assert.AreEqual<long?>(WorldData.ComboFirstAnimation, (await ComboBlowAsync(alice)).AttackAnimation, "a pause ends the streak");
         }
     }
 }
