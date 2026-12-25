@@ -1174,6 +1174,17 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task ComingBackWithTheAwaitedQuestDoneButItsRewardUnclaimedMovesTheStoryOn()
+        {
+            await new Spec("Entering the world on the q_complete step of a quest whose reward still waits sends the next step")
+                .Given(CharacterIsOnTheQCompleteStepOfAGoToQuest)
+                .And(Quest_WaitsForItsClaim, (short)1)
+                .WhenAsync(ResumingTheStory)
+                .Then(TheNextStepShouldBeSent_OfScript_, (short)900, (byte)17)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ComingBackBeforeTheAwaitedQuestIsDoneRepeatsTheStep()
         {
             await new Spec("Entering the world on the q_complete step of an open quest sends that step again")
@@ -1188,6 +1199,9 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             var quest = Session.Character.Quests.Values.Single(q => q.QuestId == questId);
             quest.ObjectivesCompletedOn = quest.CompletedOn = World.Clock.GetCurrentInstant();
         }
+
+        private void Quest_WaitsForItsClaim(short questId) =>
+            Session.Character.Quests.Values.Single(q => q.QuestId == questId).ObjectivesCompletedOn = World.Clock.GetCurrentInstant();
 
         private Task ResumingTheStory() => Story.ResumeAsync(Session.Character);
 
