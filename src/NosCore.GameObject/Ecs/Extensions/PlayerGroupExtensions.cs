@@ -15,6 +15,7 @@ public static class PlayerGroupExtensions
     public static void JoinGroup(this PlayerComponentBundle characterEntity, Group group)
     {
         characterEntity.Group = group;
+        characterEntity.GroupRequestCharacterIds.Clear();
         group.JoinGroup(characterEntity);
     }
 
