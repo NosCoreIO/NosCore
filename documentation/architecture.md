@@ -108,6 +108,13 @@ the address the mall checks, and restores the maintenance state it last had. Pla
 game throughout. A channel that stops answering is dropped from the list after 15 seconds and its
 accounts are free to log in elsewhere.
 
+News between channels, such as a friend logging in, a dismissal from a family or a new parcel, is sent
+once and only to the channels the master knows at that moment. What a player holds from it is therefore
+also read again: 6 seconds after the last account was claimed again, the master sends `CatchUpData` to
+every channel, and `CatchUpService` shows each player their family, friends, blacklist and new mail as
+they are now, and sends off anyone banned meanwhile. A new kind of news that would leave a player with
+old data when it is lost gets its part there.
+
 ## Entities
 
 Players, monsters, NPCs and mates are [Arch](https://github.com/genaray/Arch) entities.
