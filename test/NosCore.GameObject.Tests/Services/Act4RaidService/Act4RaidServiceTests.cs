@@ -27,6 +27,7 @@ using NosCore.Instances.Abstractions;
 using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Event;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -141,6 +142,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             await _service.UseGateAsync(_session, confirmed: true);
 
             Assert.AreEqual(120, _session.Character.Act4Points);
+            Assert.AreEqual(120, _session.LastPackets.OfType<ScrPacket>().Single().CombatPointsLeft, "the record box");
         }
 
         [TestMethod]

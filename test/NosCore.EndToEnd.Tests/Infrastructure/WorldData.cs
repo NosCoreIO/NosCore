@@ -500,6 +500,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const byte GlacerusLevel = 80;
         public const short GlacerusRaidId = 17;
         public const short RaidMissionId = 9100;
+        public const short MonthlyExperienceMission = 9000;
 
         // A chain of daily-message achievements, the second carrying the first one's count on, and one
         // more that waits for a higher family level.
@@ -1737,6 +1738,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 MapId = GlacerusEntrance, PositionX = GlacerusGateX, PositionY = GlacerusGateY, Type = ScriptedInstanceType.Raid,
                 Script = "raid-glacerus", LevelMinimum = 80, LevelMaximum = 99
+            });
+            context.Add(new FamilyQuest
+            {
+                QuestId = MonthlyExperienceMission, Kind = FamilyQuestKind.Mission, Objective = FamilyQuestObjective.MonthlyExperienceRanking,
+                Target = 1, Experience = 100
             });
             context.Add(new FamilyQuest
             {

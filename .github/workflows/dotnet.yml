@@ -52,6 +52,8 @@ env:
     RestartTests.APlayerOnAChannelThatCrashedCanEnterAnotherOne 45
     RestartTests.APlayerWhoUsesTheBazaarWhileTheMasterIsDownStaysOnline 45
     RestartTests.EveryServerStopsSoonAfterItIsAskedTo 38
+    FamilyRankingTests.TheFirstFamilyOfTheMonthThatEndedCompletesItsMission 40
+    CharacterRankingTests.TheDaysRankingsReachThePlayersOnlineWhenTheMasterBuildsThem 40
     RestartTests.FriendsElsewhereAreToldWhenAPlayersChannelStops 34
     RestartTests.PlayersCanLogInAfterTheLoginServerRestarts 34
     TimeSpacePlaythroughTests.TimeSpace630CanBePlayedToMissionClear 34

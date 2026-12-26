@@ -47,6 +47,7 @@ public class FactionServiceTests
         Assert.AreEqual(family, _session.Character.Faction);
         Assert.AreEqual(0, _session.Character.Act4Points);
         Assert.AreEqual(family, _session.LastPackets.OfType<FsPacket>().Single().Faction);
+        Assert.AreEqual(0, _session.LastPackets.OfType<ScrPacket>().Single().CombatPointsLeft, "the record box");
         Assert.AreEqual(Game18NConstString.ChangeIntoFamillyPower, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
     }
 

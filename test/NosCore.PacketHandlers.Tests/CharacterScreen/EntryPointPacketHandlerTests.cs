@@ -107,6 +107,18 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
+        [DataRow(false, CharacterCreationMode.Default)]
+        [DataRow(true, CharacterCreationMode.AllClassesAtLevel81)]
+        public async Task TheCreationScreenOffersEveryClassOnlyWhereTheyAreOpen(bool allClasses, CharacterCreationMode mode)
+        {
+            World.WorldConfiguration.Value.AllClassAvailableOnCreate = allClasses;
+
+            await ConnectingWithValidPassword();
+
+            Assert.AreEqual(mode, Session.LastPackets.OfType<ClistStartPacket>().Single().Mode);
+        }
+
+        [TestMethod]
         public async Task ConnectionWithInvalidAccountShouldFail()
         {
             await new Spec("Connection with invalid account should fail")

@@ -7,8 +7,11 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
+using NosCore.Core.Time;
+using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Families;
 using NosCore.Packets.Enumerations;
@@ -65,6 +68,42 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             PacketAssert.AreEqual(new FrankStcSubPacket { Rank = 1, FamilyName = earner.Name, FamilyLevel = 2, Value = 1_500_000_000 },
                 Entry(ranking, earner));
             Assert.IsFalse(ranking.Entries?.Any(e => e?.FamilyName == idle.Name) ?? false);
+        }
+
+        // The master looks once a minute whether the month is over, by the computer's own clock.
+        private static readonly TimeSpan MasterCheck = TimeSpan.FromSeconds(90);
+
+        [TestMethod]
+        public async Task TheFirstFamilyOfTheMonthThatEndedCompletesItsMission()
+        {
+            var lastMonth = ServerCalendar.Local.StartOfMonth(SystemClock.Instance.GetCurrentInstant(), new LocalTime(5, 0)) - Duration.FromDays(1);
+            var head = await Harness.AddPlayerAsync("Alice");
+            var second = await Harness.AddPlayerAsync("Bob");
+            var winner = await Harness.AddFamilyAsync(
+                f => (f.FamilyLevel, f.MonthlyExperience, f.RankingMonthAt) = (5, 1_000_000, lastMonth), head);
+            var runnerUp = await Harness.AddFamilyAsync(
+                f => (f.FamilyLevel, f.MonthlyExperience, f.RankingMonthAt) = (5, 900_000, lastMonth), second);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(second);
+            var (won, lost) = (alice.Mark(), bob.Mark());
+
+            await using (var context = Harness.Database.CreateContext())
+            {
+                await context.Set<Family>().ExecuteUpdateAsync(s => s.SetProperty(f => f.RankingClosedAt, lastMonth));
+            }
+
+            await alice.ExpectSinceAsync<FmiPacket>(won, p => p.Entries?.Any(e => e is
+            {
+                QuestId: WorldData.MonthlyExperienceMission, State: FamilyQuestState.Completed, TotalCompletions: 1
+            }) == true, "the monthly mission completed", MasterCheck);
+            await alice.ExpectSinceAsync<FhisStcPacket>(won, null, "the win in the family's history");
+            Assert.IsFalse(bob.Since<FmiPacket>(lost).Any(), "the second family wins nothing");
+            var ranking = await AskAsync(alice, FamilyRankingType.LastMonthExperience);
+            Assert.AreEqual((1, 1_000_000L), (Entry(ranking, winner).Rank, Entry(ranking, winner).Value));
+            Assert.AreEqual((2, 900_000L), (Entry(ranking, runnerUp).Rank, Entry(ranking, runnerUp).Value));
+            await using var after = Harness.Database.CreateContext();
+            Assert.AreEqual(1, (await after.Set<Family>().AsNoTracking().SingleAsync(f => f.FamilyId == winner.FamilyId)).ExperienceLeadMonths,
+                "the winner starts the new month held back");
         }
 
         [TestMethod]

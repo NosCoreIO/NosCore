@@ -8,10 +8,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using Microsoft.EntityFrameworkCore;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.ServerPackets.Player;
 using NodaTime;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -57,6 +59,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private ClientSession _session;
         private ScriptedInstanceRun _run;
         private Mock<IScriptedInstanceService> _instances;
+        private Mock<ICardCatalog> _cards;
+        private Mock<IBuffService> _buffs;
         private Mock<IMapChangeService> _mapChange;
         private Mock<IGameEventDispatcher> _bus;
         private readonly Mock<ISessionGroup> _roomSessions = new();
@@ -96,6 +100,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             (_session.Character.PositionX, _session.Character.PositionY) = (EnteredFromX, EnteredFromY);
             _instances = World.Freeze<Mock<IScriptedInstanceService>>();
             World.UseReal<IItemDeliveryService, ItemDeliveryService>();
+            _cards = World.Freeze<Mock<ICardCatalog>>();
+            _buffs = World.Freeze<Mock<IBuffService>>();
             World.UseReal<ITimeSpaceGiveUpService, TimeSpaceGiveUpService>();
             _mapChange = new Mock<IMapChangeService>();
             _bus = new Mock<IGameEventDispatcher>();
@@ -238,6 +244,19 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .And(ThePlayerShouldBeToldTheDignityChangedBy_, -20)
                 .And(TheRunShouldStillBeGoing)
                 .And(ThePlayerShouldBeBackWhereTheyEnteredFrom)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task GivingUpPutsTheWaitingTimeOnTheQuitter()
+        {
+            await new Spec("Whoever gives up a started time-space waits before another mission")
+                .GivenAsync(ATimeSpaceWith_Lives, (byte)2)
+                .And(ThePlayerIsLevel_, (byte)12)
+                .And(TheMissionWaitingTimeIsACard)
+                .AndAsync(TheRunHasStarted)
+                .WhenAsync(ThePlayerLeaves)
+                .Then(TheWaitingTimeShouldBeOnThePlayer)
                 .ExecuteAsync();
         }
 
@@ -713,6 +732,19 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             var say = _session.LastPackets.OfType<SayiPacket>().Single(packet => packet.Message == Game18NConstString.YouHaveUsed);
             CollectionAssert.AreEqual(new long[] { SeedOfPower, 5 }, say.Game18NArguments.Select(Convert.ToInt64).ToArray());
+        }
+
+        private static readonly CardDto WaitingTime = new() { CardId = 61, Duration = 10, Trigger = CardTrigger.MissionEnded };
+
+        private void TheMissionWaitingTimeIsACard() =>
+            _cards.Setup(c => c.GetTriggeredCard(CardTrigger.MissionEnded)).Returns(WaitingTime);
+
+        private void TheWaitingTimeShouldBeOnThePlayer()
+        {
+            var characterId = _session.Character.CharacterId;
+            _buffs.Verify(b => b.ApplyAsync(
+                It.Is<IAliveEntity>(e => e.VisualId == characterId), WaitingTime, It.IsAny<IReadOnlyList<BCardDto>>(),
+                It.IsAny<IAliveEntity?>(), It.IsAny<int>()), Times.Once);
         }
 
         private void ThePlayerShouldBeToldSeedsAreMissing()
