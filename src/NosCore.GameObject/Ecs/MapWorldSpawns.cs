@@ -86,7 +86,8 @@ public static class MapWorldSpawns
         short effect,
         short effectDelay,
         Shop? shop,
-        bool respawns = true)
+        bool respawns = true,
+        bool respawnsAnywhere = false)
     {
         var now = world.Now;
         return world.Exclusive(w =>
@@ -113,7 +114,7 @@ public static class MapWorldSpawns
                 new ChasePathComponent(null),
                 new SkillCooldownComponent(new Dictionary<short, Instant>(), Instant.MinValue),
                 new HitListComponent(new Dictionary<Entity, int>()),
-                new RespawnComponent(null, respawns),
+                new RespawnComponent(null, respawns, respawnsAnywhere, now),
                 new EscortComponent(false, 0),
                 new ScriptedNpcComponent(null, false),
                 new HarvestComponent(Instant.MinValue, 0),

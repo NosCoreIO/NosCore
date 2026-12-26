@@ -6,8 +6,12 @@
 
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Mapping;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ShopService;
 using NosCore.Networking;
@@ -37,6 +41,23 @@ public static class NpcBundleExtensions
         npc.HitList.Clear();
         // Last: whoever sees it alive must already find it whole and at its spawn point.
         npc.IsAlive = true;
+    }
+
+    // Shown dying by its own hand: the death event sends its die and stamps its return.
+    public static async Task DieByOwnHandAsync(this NpcComponentBundle npc, IBuffService buffService, IGameEventDispatcher gameEvents)
+    {
+        if (!npc.IsAlive)
+        {
+            return;
+        }
+
+        npc.Update(static (ref HealthComponent health) =>
+        {
+            health.Hp = 0;
+            health.IsAlive = false;
+        });
+        await buffService.ClearAsync(npc);
+        await gameEvents.RaiseAsync(new EntityDiedEvent(npc, npc, new Dictionary<Arch.Core.Entity, int>()));
     }
 
     // Returns the HP actually given back, never past the maximum; a dead NPC gets none.

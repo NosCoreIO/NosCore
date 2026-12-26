@@ -15,6 +15,7 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Parser.Parsers;
 using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -44,6 +45,42 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(1903, shop.VisualId);
             Assert.AreEqual(1903, stock.VisualId);
             Assert.AreEqual(1903, talk.VisualId);
+        }
+
+        [TestMethod]
+        public void AnNpcThatComesBackAnywhereIsOneNpcHoweverFarApartTwoSessionsMetIt()
+        {
+            var again = Captured.Npc(2674, 15683, 25, 181);
+            var death = Captured.NpcDeath(15683);
+
+            Merge(Captured.Arrival(1), Captured.Npc(2674, 17803, 114, 237), Captured.NpcDeath(17803), Captured.Npc(2674, 17803, 213, 235),
+                Captured.NpcDeath(17803), Captured.Npc(2674, 17803, 82, 89), Captured.Arrival(1), again, death);
+
+            Assert.AreEqual((17803L, 17803L), (again.VisualId, death.VisualId));
+        }
+
+        [TestMethod]
+        public void PetsThatReviveFarApartAreNotTakenForNpcsThatComeBackAnywhere()
+        {
+            InPacket Pet(short x, short y)
+            {
+                var pet = Captured.Npc(317, 6864982, x, y);
+                pet.InNonPlayerSubPacket.NotNull().Owner = 1;
+                return pet;
+            }
+
+            Assert.AreEqual(0, RoamingNpcs.Find([Captured.Arrival(1), Pet(10, 10), Captured.NpcDeath(6864982), Pet(60, 60),
+                Captured.NpcDeath(6864982), Pet(120, 10)]).Count);
+        }
+
+        [TestMethod]
+        public void OrdinaryNpcsOfOneKindFarApartStayTwo()
+        {
+            var other = Captured.Npc(2660, 15683, 25, 181);
+
+            Merge(Captured.Arrival(1), Captured.Npc(2660, 17803, 114, 237), Captured.Arrival(1), other);
+
+            Assert.AreEqual(15683, other.VisualId);
         }
 
         [TestMethod]
