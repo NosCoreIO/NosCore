@@ -77,6 +77,27 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task CommendationsOfAnEarlierMonthAreGoneOnEntering()
+        {
+            await using var alice = await Harness.EnterAsync("Alice");
+            var bobPlayer = await Harness.AddPlayerAsync("Bob", x: 81, configure: c =>
+            {
+                c.Compliment = 7;
+                c.MonthlyReputation = 500;
+                c.RankingMonthAt = SystemClock.Instance.GetCurrentInstant() - Duration.FromDays(32);
+            });
+            await using (var bob = await Harness.EnterAsync(bobPlayer))
+            {
+                await alice.SendAsync(new ReqInfoPacket { ReqType = ReqInfoType.PlayerInfo, TargetVNum = bob.CharacterId });
+
+                Assert.AreEqual(0L, (await alice.ExpectAsync<TcInfoPacket>(p => p.Name == bobPlayer.Name, "Bob's card")).Compliments);
+            }
+
+            await using var back = await Harness.ComeBackAsync(bobPlayer);
+            Assert.AreEqual(0L, (await Harness.StoredAsync(bobPlayer.CharacterId)).MonthlyReputation, "last month's reputation is not ranked");
+        }
+
+        [TestMethod]
         public async Task AMonstersCardShowsItsTemplate()
         {
             await using var alice = await Harness.EnterAsync("Alice");

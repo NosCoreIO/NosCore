@@ -272,6 +272,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.ExpectSinceAsync<Msgi2Packet>(bought, p => p.Type == MessageType.Default && p.Message == Game18NConstString.PurchasedItemX
                 && p.ArgumentType == 2 && Equals(p.Game18NArguments[0], (long)WorldData.FamilyWarehouse), "the purchase");
             await alice.ExpectSinceAsync<GoldPacket>(bought, p => p is { Gold: 0, Unknown: 0 }, "the price paid");
+            PacketAssert.AreEqual(new FmpPacket { Entries = [new FmpSubPacket { ItemVNum = WorldData.FamilyWarehouse }] },
+                await alice.ExpectSinceAsync<FmpPacket>(bought, p => p.Entries?.Count > 0, "the warehouse on the Rewards tab"));
             Assert.AreEqual(new FamilyUpgradeService().GetWarehouseSize(1), (await StoredFamilyAsync(family.FamilyId)).WarehouseSize);
         }
     }
