@@ -788,9 +788,11 @@ namespace NosCore.Tests.Shared
             group.JoinGroup(session.Character);
             session.Character.IsChangingMapInstance = false;
             session.Account = account;
+            session.Life.TryFire(SessionTrigger.FinishLoading);
             if (!isLoadingIn)
             {
                 session.Life.TryFire(SessionTrigger.StartGame);
+                session.Life.TryFire(SessionTrigger.Arrive);
             }
         }
 

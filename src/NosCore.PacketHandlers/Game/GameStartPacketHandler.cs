@@ -55,6 +55,8 @@ namespace NosCore.PacketHandlers.Game
                 await mapChangeService.ChangeMapAsync(session);
             }
 
+            await session.ArriveAsync();
+
             foreach (var step in _steps.Where(s => s.Order >= 0))
             {
                 await step.SendAsync(session);

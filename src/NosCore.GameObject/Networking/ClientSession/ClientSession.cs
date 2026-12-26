@@ -73,6 +73,8 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         public SessionLife Life { get; } = new();
 
+        public SessionNews News { get; } = new();
+
         public bool AwaitsCode => Life.State == SessionState.AwaitingCode;
 
         public bool IsOnCharacterScreen => Life.State == SessionState.ChoosingCharacter;
@@ -135,6 +137,14 @@ namespace NosCore.GameObject.Networking.ClientSession
 
             return true;
         }
+
+        public new Task SendPacketAsync(IPacket? packet) => SendPacketsAsync([packet]);
+
+        public new Task SendPacketsAsync(IEnumerable<IPacket?> packets) =>
+            News.TryHold(this, packets) ? Task.CompletedTask : base.SendPacketsAsync(packets);
+
+        // The player's map is on screen: they hear what was sent to them while they loaded, and are in the game.
+        public Task ArriveAsync() => News.ReleaseAsync(this, base.SendPacketsAsync);
 
         public void SetPlayerEntity(Entity entity, MapWorld world)
         {

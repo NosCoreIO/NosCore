@@ -6674,6 +6674,7 @@ Two characters, A and B, on the same channel, then on different channels.
       again, and B has no family left, over the head or in the window, and gets the note, all without logging in
       again
 - [ ] A sends B a note while B's client is still loading into the world: once B is in, the note is in the mail list
+- [ ] A whispers to B while B's client is still loading into the world: the whisper shows in B's chat once B's map is on screen
 
 ---
 

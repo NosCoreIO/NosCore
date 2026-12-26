@@ -215,6 +215,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             {
                 Slot = (byte)slot
             };
+            using var packetLock = await Session.PacketLock.AcquireAsync();
             await SelectPacketHandler.ExecuteAsync(packet, Session);
         }
 

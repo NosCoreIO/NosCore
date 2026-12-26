@@ -149,6 +149,24 @@ namespace NosCore.PacketHandlers.Tests.Game
         }
 
         [TestMethod]
+        public async Task NewsThatArrivedMeanwhileFollowsTheMap()
+        {
+            CharacterIsReadyToStart();
+            var news = new BnPacket { BnNumber = 1, Message = "news" };
+            await Session.SendPacketAsync(news);
+            Session.LastPackets.Clear();
+            var heardBeforeTheMap = true;
+            MapChangeService.Setup(m => m.ChangeMapAsync(Session, null, null, null))
+                .Callback(() => heardBeforeTheMap = Session.LastPackets.Contains(news))
+                .Returns(Task.CompletedTask);
+
+            await ExecutingGameStart();
+
+            Assert.IsFalse(heardBeforeTheMap);
+            Assert.AreEqual(1, Session.LastPackets.Count(p => p == news));
+        }
+
+        [TestMethod]
         public async Task ACharacterWithEverythingToShowReceivesTheWorldEntryPacketsInOrder()
         {
             CharacterIsReadyToStart();

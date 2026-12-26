@@ -16,14 +16,8 @@ namespace NosCore.GameObject.Ecs.Extensions;
 public static class ClientSessionMailExtensions
 {
     // The client adds a line for every mail it gets, so a mail told twice is sent once. True when any was new.
-    // A player still loading in gets the whole box on entering.
     public static async Task<bool> GenerateMailAsync(this ClientSession session, IEnumerable<MailData> mails)
     {
-        if (!session.IsInGame)
-        {
-            return false;
-        }
-
         var listed = session.Character.ListedMailIds;
         var unlisted = mails.Where(mail => listed.TryAdd(mail.MailDto.MailId, true)).ToList();
         foreach (var mail in unlisted)
