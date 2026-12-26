@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230054426_CookingStationRecipes";
+    public override string LastMigrationId => "20270101023729_NpcRespawnsAnywhere";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2730,6 +2730,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<short>("MapY")
                     .HasColumnType("smallint");
+
+                b.Property<bool>("RespawnsAnywhere")
+                    .HasColumnType("boolean");
 
                 b.Property<short>("VNum")
                     .HasColumnType("smallint");

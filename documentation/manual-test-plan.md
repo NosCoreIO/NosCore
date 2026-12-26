@@ -203,6 +203,8 @@ should give the same NPCs.
 - [ ] Where the packet.txt places them, Elias and Eldin in Tart Hapendam, Fisherman Wade, Chef Terry, the
       Raid Token Manager, the Shell Master and the Undercity traders open their shop: what they sell can be
       bought, and their crafting tabs list products that can be made
+- [ ] Where the packet.txt places the Guard in Tart Hapendam, stay beside him: he walks around, leaves after about
+      85 seconds and is back 4 seconds later somewhere else inside the walls
 - [ ] Pet Trainer Lucy's shop opens with nothing for sale, and its cooking tab still lists a recipe
 
 ### Quests after an import

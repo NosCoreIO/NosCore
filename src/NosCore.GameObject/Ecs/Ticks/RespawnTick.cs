@@ -26,6 +26,8 @@ namespace NosCore.GameObject.Ecs.Ticks;
 public sealed class RespawnTick(ILogger<RespawnTick> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
     IRandomProvider random) : IMapTick
 {
+    private const int RoamingTries = 100;
+
     private readonly RespawnSystem _system = new();
     private readonly List<Entity> _due = new();
 
@@ -51,7 +53,14 @@ public sealed class RespawnTick(ILogger<RespawnTick> logger, ILogLanguageLocaliz
                 else if (visualType == VisualType.Npc)
                 {
                     var npc = new NpcComponentBundle(entity, world);
+                    if (npc.RespawnsAnywhere && map.Map.RandomReachableCell(random, npc.FirstX, npc.FirstY, RoamingTries) is { } cell)
+                    {
+                        npc.FirstX = cell.X;
+                        npc.FirstY = cell.Y;
+                    }
+
                     npc.Respawn();
+                    npc.LastWornAt = now;
                     await map.SendPacketsAsync([npc.GenerateCancelTarget(), npc.GenerateIn()]);
                 }
             }
