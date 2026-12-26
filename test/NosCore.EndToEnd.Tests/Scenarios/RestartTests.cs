@@ -305,6 +305,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var bob = Client(stack, member);
             await bob.EnterWorldAsync(member.Slot);
             await bob.ExpectSinceAsync<InPacket>(0, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Prey, "the prey");
+            // Entering the world ends by asking the master for the unread mail, and fails without it.
+            await bob.HandledAsync();
 
             await stack.KillMasterAsync();
             var (_, cast) = await Steps.KillAsync(bob, WorldData.Prey);
