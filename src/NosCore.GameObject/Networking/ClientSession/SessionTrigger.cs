@@ -11,7 +11,9 @@ namespace NosCore.GameObject.Networking.ClientSession
         AskForCode,
         SignIn,
         SelectCharacter,
+        FinishLoading,
         StartGame,
+        Arrive,
         Close,
         HandOver,
     }

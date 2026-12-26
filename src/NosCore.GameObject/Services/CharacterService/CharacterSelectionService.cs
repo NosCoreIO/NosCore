@@ -68,6 +68,7 @@ namespace NosCore.GameObject.Services.CharacterService
             await characterInitializationService.InitializeAsync(character);
 
             await session.SendPacketAsync(new OkPacket());
+            session.Life.TryFire(SessionTrigger.FinishLoading);
         }
     }
 }

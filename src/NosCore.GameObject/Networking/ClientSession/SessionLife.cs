@@ -34,11 +34,20 @@ namespace NosCore.GameObject.Networking.ClientSession
                 .Permit(SessionTrigger.Close, SessionState.Closing);
 
             _machine.Configure(SessionState.ChoosingCharacter)
-                .Permit(SessionTrigger.SelectCharacter, SessionState.EnteringGame)
+                .Permit(SessionTrigger.SelectCharacter, SessionState.LoadingCharacter)
+                .Permit(SessionTrigger.Close, SessionState.Closing);
+
+            _machine.Configure(SessionState.LoadingCharacter)
+                .Permit(SessionTrigger.FinishLoading, SessionState.EnteringGame)
                 .Permit(SessionTrigger.Close, SessionState.Closing);
 
             _machine.Configure(SessionState.EnteringGame)
-                .Permit(SessionTrigger.StartGame, SessionState.InGame)
+                .Permit(SessionTrigger.StartGame, SessionState.Arriving)
+                .Permit(SessionTrigger.Close, SessionState.Closing)
+                .Permit(SessionTrigger.HandOver, SessionState.HandedOver);
+
+            _machine.Configure(SessionState.Arriving)
+                .Permit(SessionTrigger.Arrive, SessionState.InGame)
                 .Permit(SessionTrigger.Close, SessionState.Closing)
                 .Permit(SessionTrigger.HandOver, SessionState.HandedOver);
 

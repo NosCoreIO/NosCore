@@ -19,6 +19,7 @@ using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
+using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -58,6 +59,23 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var heard = await bob.ExpectAsync<SpeakPacket>();
             StringAssert.Contains(heard.Message, "there you are");
+        }
+
+        [TestMethod]
+        public async Task AWhisperToSomeoneStillLoadingWaitsForTheirMap()
+        {
+            var bobPlayer = await Harness.AddPlayerAsync("Bob", WorldData.Meadow, 20, 20);
+            await using var alice = await Harness.EnterAsync("Alice");
+            await using var bob = await Harness.ComeBackLoadingAsync(bobPlayer);
+            var loading = bob.Mark();
+            await alice.SendAsync(new WhisperPacket { Message = $"{bobPlayer.Name} see you at the portal" });
+            Assert.IsTrue(await bob.NoneSinceAsync<SpeakPacket>(loading, null, TimeSpan.FromSeconds(1)), "nothing is heard before the map");
+
+            await bob.FinishLoadingAsync();
+            await bob.ExpectSinceAsync<SpeakPacket>(loading, p => p.Message?.Contains("see you at the portal") == true, "the whisper");
+
+            var heard = bob.Since(loading).ToList();
+            Assert.IsLessThan(heard.FindIndex(p => p is SpeakPacket), heard.FindIndex(p => p is AtPacket), "the whisper follows the map");
         }
 
         [TestMethod]
