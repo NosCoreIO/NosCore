@@ -169,8 +169,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         {
             for (var i = 1; i < 3; i++)
             {
-                Sessions[i].Character.GroupRequestCharacterIds
-                    .TryAdd(Sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
+                Invites.RegisterInvite(Sessions[i].Character, Sessions[0].Character.CharacterId);
 
                 await Invites.AcceptAsync(Sessions[0].Character, Sessions[i].Character);
             }
@@ -178,14 +177,12 @@ namespace NosCore.GameObject.Tests.Services.GroupService
 
         private void Session1HasGroupRequestFromSession0()
         {
-            Sessions[1].Character.GroupRequestCharacterIds
-                .TryAdd(Sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
+            Invites.RegisterInvite(Sessions[1].Character, Sessions[0].Character.CharacterId);
         }
 
         private async Task TwoSessionsAreGroupedAsync()
         {
-            Sessions[1].Character.GroupRequestCharacterIds
-                .TryAdd(Sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
+            Invites.RegisterInvite(Sessions[1].Character, Sessions[0].Character.CharacterId);
 
             await Invites.AcceptAsync(Sessions[0].Character, Sessions[1].Character);
         }
