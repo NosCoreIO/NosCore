@@ -224,7 +224,7 @@ public class TimeSpace58 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(
                 Monster(237).At(x, 17), Monster(237).At(15, 18), Monster(237).At(17, 20), Monster(237).At(19, 21)));
 
-        room2.Spawn(Npc(335).At(13, 16).Escort(), Npc(326).At(12, 12).Escort())
+        room2.Spawn(Npc(335).At(13, 16).Protected().Escort(), Npc(326).At(12, 12).Protected().Escort())
             .OnEnter(r => r
                 .Say(LanguageKey.TIMESPACE_CENIL_ARRIVES)
                 .Dialog(6292));

@@ -58,7 +58,7 @@ public class TimeSpace73 : TimeSpaceScript
 
         // Recturus joins the party here and must be kept alive to the end.
         var (recturusSouth, _) = recturus.Connect(new(22, 38), westBend, new(21, 4), backLocked: false);
-        recturus.Spawn(Npc(464).At(21, 8).Escort());
+        recturus.Spawn(Npc(464).At(21, 8).Protected().Escort());
         recturus.Spawn(
                 Monster(177).At(25, 20),
                 Monster(177).At(17, 19))

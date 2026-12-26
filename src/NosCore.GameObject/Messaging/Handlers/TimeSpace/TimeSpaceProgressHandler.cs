@@ -37,7 +37,7 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
             if (evt.Victim is NpcComponentBundle { MapInstance: { } npcMap } npc)
             {
                 return scriptedInstanceService.GetRun(npcMap.MapInstanceId) is { } npcRun
-                    ? NpcFellAsync(npcRun, npcMap.MapInstanceId, npc.VisualId, npc.VNum, npc.IsEscort || npc.IsProtected, npc.DeathStep)
+                    ? NpcFellAsync(npcRun, npcMap.MapInstanceId, npc.VisualId, npc.VNum, npc.IsProtected, npc.DeathStep)
                     : Task.CompletedTask;
             }
 
@@ -55,7 +55,7 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
                     evt.Killer.ControllingCharacterId(), monster.IsTarget, new Spot(monster.PositionX, monster.PositionY));
         }
 
-        // Every NPC that falls counts as lost. An escort's or a protected NPC's fall fails the run, which takes the
+        // Every NPC that falls counts as lost. A protected NPC's fall fails the run, which takes the
         // place of its death step; any other NPC runs its own.
         private static async Task NpcFellAsync(ScriptedInstanceRun run, Guid mapInstanceId, long npcId, short vNum, bool isProtected,
             Action<IInstanceRun>? deathStep)

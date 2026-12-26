@@ -91,7 +91,7 @@ public class TimeSpace60 : TimeSpaceScript
             .Unlock(room2ToRoom3)
             .Say(Game18NConstString.QuickMissionComplete));
 
-        room3.Spawn(Npc(326).At(2, 10).Escort(), Npc(329).At(3, 10).Escort(), Npc(335).At(2, 9).Escort())
+        room3.Spawn(Npc(326).At(2, 10).Protected().Escort(), Npc(329).At(3, 10).Protected().Escort(), Npc(335).At(2, 9).Protected().Escort())
             .OnEnter(r => r
                 .Say(LanguageKey.TIMESPACE_DISCIPLINE_ROOM)
                 .Dialog(6300)

@@ -53,7 +53,7 @@ public class TimeSpace26 : TimeSpaceScript
         passage.Connect(new(23, 12), hall, new(1, 12), locked: false);
         passage.Spawn(Monster(145).At(11, 5));
         passage.OnKills(1, r => r.Spawn(Monster(145).At(14, 6), Monster(145).At(14, 10)));
-        passage.Spawn(Npc(311).At(21, 12).Ally(), Npc(311).At(15, 13).Ally(), Npc(311).At(17, 8).Ally(), Npc(311).At(16, 15).Ally(), Npc(311).At(18, 10).Ally());
+        passage.Spawn(Npc(311).At(21, 12).Ally(), Npc(311).At(15, 13).Ally(), Npc(311).At(17, 8).Ally().Escort(), Npc(311).At(16, 15).Ally().Escort(), Npc(311).At(18, 10).Ally().Escort());
 
         hall.Connect(new(23, 12), corner, new(1, 12), locked: false);
         hall.Spawn(Monster(148).At(19, 11), Monster(148).At(13, 13));

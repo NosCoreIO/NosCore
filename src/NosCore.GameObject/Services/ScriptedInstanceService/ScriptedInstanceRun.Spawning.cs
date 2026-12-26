@@ -130,8 +130,6 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         internal void MakeEscort(MapInstance room, NpcComponentBundle npc)
         {
             npc.IsEscort = true;
-            npc.IsProtected = false;
-            _livingNpcs.TryRemove((room.MapInstanceId, npc.VisualId), out _);
             AddEscort(room, (int)npc.VisualId);
         }
 
@@ -223,6 +221,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     }
 
                     var (hp, mp, npcMonster, isHostile, isMoving) = (npc.Hp, npc.Mp, npc.NpcMonster, npc.IsHostile, npc.IsMoving);
+                    var (isProtected, deathStep) = (npc.IsProtected, npc.DeathStep);
+                    _livingNpcs.TryRemove((left.MapInstanceId, npcId), out _);
                     left.RemoveNpc(npc);
                     await left.SendPacketAsync(new OutPacket { VisualType = VisualType.Npc, VisualId = npcId });
                     _pending.Add(() => OnRoom(arrival, () =>
@@ -231,16 +231,19 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                         moved.Hp = hp;
                         moved.Mp = mp;
                         moved.IsHostile = isHostile;
+                        moved.IsProtected = isProtected;
+                        moved.DeathStep = deathStep;
                         moved.IsEscort = true;
                         moved.LeaderId = leader.CharacterId;
                         _escorts[index] = (arrival, (int)moved.VisualId);
+                        AddLivingNpc(arrival, moved.VisualId);
                         return arrival.SendPacketAsync(moved.GenerateIn());
                     }));
                 }));
             }
         }
 
-        // An escort or a protected NPC has fallen. The run fails about two seconds later: checked on the
+        // A protected NPC has fallen. The run fails about two seconds later: checked on the
         // one-second tick, a 1.5 s wait fails it between 1.5 and 2.5 s after the fall. Whether the failed-mission
         // line comes first is the script's choice.
         public Task ProtectedNpcFellAsync(Guid mapInstanceId)

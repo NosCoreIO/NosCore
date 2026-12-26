@@ -298,6 +298,19 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task AFollowerNobodyHasToProtectFallingLeavesTheRunGoing()
+        {
+            await new Spec("A follower the mission window does not ask to protect can fall without losing the time-space")
+                .Given(ATimeSpaceWith_LivesAndBobToProtect, (byte)2, false)
+                .AndAsync(ThePlayerEnters)
+                .And(BobOnlyFollows)
+                .AndAsync(BobFalls)
+                .WhenAsync(_SecondsPass, 3)
+                .Then(TheRunShouldStillBeGoing)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheProtectedNpcFallingShowsTheFailedScoreAlone()
         {
             await new Spec("A time-space like 76 fails on the protected NPC's fall with the failed score alone")
@@ -414,6 +427,13 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             PacketAssert.AreEqual(expected, _session.LastPackets.OfType<MinfoPacket>().Last());
 
         private Task TheExitIsReached() => _run.ExitReachedAsync(_room.MapInstanceId);
+
+        private void BobOnlyFollows()
+        {
+            var bob = _room.EnumerateNpcs().Single(n => n.VNum == Bob);
+            bob.IsEscort = true;
+            bob.IsProtected = false;
+        }
 
         private Task BobFalls()
         {

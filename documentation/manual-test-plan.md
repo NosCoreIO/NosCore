@@ -2976,6 +2976,11 @@ Check how often gold falls with a normal build. To check the amounts outside the
 - [ ] A monster that is not hostile ignores you until you hit it, then fights back
 - [ ] In a time-space, a door that was open from the start is a golden ring with a violet light; one that opens
       when the room is cleared turns blue. Time-space 624, opened with a Gate 1 (1184), shows both
+- [ ] In time-space 23 (level 33), close the talk in the second room after the long siege: the captain and his three guards walk
+      over, sparkle and follow you through every room after it, fighting beside you. Only the captain's fall loses
+      the time-space
+- [ ] In time-space 26, three of the soldiers in the third room join you as you pass and follow you to the last fight;
+      one falling there loses nothing
 - [ ] In the third room of time-space 11 (level 21), stand by the way out at the right: the 14 guards leave
       their two rows within seconds, walk about and run at the miners that come near; in NosVille guards
       of the same kind stand still
@@ -7377,7 +7382,8 @@ Danger (`timespace-20`) does it for the five guards (vnum 320) of its last room.
 - [ ] Right-click a monster with the escort selected: it attacks that monster with its own skill
 - [ ] Stand invisible at the door of the guards' room: the monsters fight back, and the guards'
       HP bars go down
-- [ ] Let the monsters kill the escort: the time-space ends with "Failed to protect the NPC"
+- [ ] Let the monsters kill the companion of `timespace-22`: the time-space ends with "Failed to protect the
+      NPC". Let them kill a guard of the last room of `timespace-20`: the time-space goes on
 - [ ] The Defence of NosVille (`timespace-04`): in the second room walk up to the guard (vnum
       320); it joins you and follows you through every room to the exit
 - [ ] Let the monsters kill that guard: the time-space ends with "Failed to protect the NPC"

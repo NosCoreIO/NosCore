@@ -190,13 +190,13 @@ namespace NosCore.Instances.Abstractions
     {
         INpc At(short x, short y);
 
-        // Joins the first player who comes near it and follows them; the run fails if it falls.
+        // Joins the first player who comes near it and follows them.
         INpc Escort();
 
         // Fights the monsters around it beside the players, whatever its kind would do.
         INpc Ally();
 
-        // Stays where it is put, but the run fails if it falls, as with an escort.
+        // The run fails if it falls.
         INpc Protected();
 
         // Spoken over its head as it appears.

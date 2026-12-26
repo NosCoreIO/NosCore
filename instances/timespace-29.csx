@@ -107,7 +107,7 @@ public class TimeSpace29 : TimeSpaceScript
             Npc(310).At(22, 36),
             Npc(310).At(22, 32),
             Npc(310).At(22, 27),
-            Npc(310).At(22, 18));
+            Npc(310).At(22, 18).Escort());
         room4.OnEnter(r => r.Dialog(6133))
             .OnDialogClosed(6133, r => r
                 .Spawn(
@@ -129,8 +129,8 @@ public class TimeSpace29 : TimeSpaceScript
             .OnKills(8, r => r.Spawn(Monster(119).At(48, 36), Monster(119).At(48, 49)));
 
         room5.Spawn(
-            Npc(311).At(24, 45).Ally(),
-            Npc(311).At(24, 39).Ally(),
+            Npc(311).At(24, 45).Ally().Escort(),
+            Npc(311).At(24, 39).Ally().Escort(),
             Npc(311).At(24, 28).Ally(),
             Npc(311).At(24, 23).Ally(),
             Npc(311).At(23, 34).Ally(),

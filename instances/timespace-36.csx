@@ -179,7 +179,7 @@ public class TimeSpace36 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(67).At(19, 9), Monster(67).At(22, 15)));
 
         var exit = lastStand.Exit(new(14, 1));
-        lastStand.Spawn(Npc(122).At(20, 21).Ally(), Npc(122).At(14, 22).Ally(), Npc(329).At(14, 20).Ally(),
+        lastStand.Spawn(Npc(122).At(20, 21).Ally(), Npc(122).At(14, 22).Ally(), Npc(329).At(14, 20).Ally().Protected().Escort(),
             Npc(122).At(8, 21).Ally());
         lastStand.OnEnter(r => r.Dialog(6154))
             .OnDialogClosed(6154, r => r.Spawn(

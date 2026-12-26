@@ -95,7 +95,7 @@ public class TimeSpace59 : TimeSpaceScript
             Monster(122).At(25, 27),
             Monster(122).At(17, 27),
             Monster(315).At(34, 41))
-            .Spawn(Npc(326).At(34, 16).Escort(), Npc(335).At(31, 16).Escort())
+            .Spawn(Npc(326).At(34, 16).Protected().Escort(), Npc(335).At(31, 16).Protected().Escort())
             .OnEnter(r => r.Dialog(6296))
             .OnCleared(r => r
                 .Unlock(room2ToRoom1, room2ToRoom3)
@@ -113,7 +113,7 @@ public class TimeSpace59 : TimeSpaceScript
             .OnKills(10, r => r.Spawn(Monster(122).At(25, 20), Monster(122).At(30, 21)))
             .OnKills(12, r => r.Spawn(Monster(122).At(35, 21), Monster(122).At(40, 21), Monster(122).At(45, 20)));
 
-        room3.Spawn(Npc(315).At(10, 12).Escort());
+        room3.Spawn(Npc(315).At(10, 12).Protected().Escort());
 
         room4.Spawn(
             Monster(240).At(21, 10),
