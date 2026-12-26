@@ -6673,6 +6673,7 @@ Two characters, A and B, on the same channel, then on different channels.
       dismisses B from the family and sends B a note. Within 20 seconds of B's server going on, A sees B online
       again, and B has no family left, over the head or in the window, and gets the note, all without logging in
       again
+- [ ] A sends B a note while B's client is still loading into the world: once B is in, the note is in the mail list
 
 ---
 
