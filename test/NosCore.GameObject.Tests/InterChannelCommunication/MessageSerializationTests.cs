@@ -91,6 +91,13 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        public void EverySpeakerOfAFamilySharesASubject()
+        {
+            Assert.AreEqual(new FamilyChatData { FamilyId = 1, SenderName = "Alice" }.Subject,
+                new FamilyChatData { FamilyId = 1, SenderName = "Bob" }.Subject);
+        }
+
+        [TestMethod]
         public void MessagesFromOlderNodesNamingTheAssemblyAreRead()
         {
             Assert.IsInstanceOfType<DeleteMailData>(Read(typeof(DeleteMailData).AssemblyQualifiedName.NotNull()));

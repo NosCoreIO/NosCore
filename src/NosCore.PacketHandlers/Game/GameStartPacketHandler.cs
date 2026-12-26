@@ -55,18 +55,13 @@ namespace NosCore.PacketHandlers.Game
                 await mapChangeService.ChangeMapAsync(session);
             }
 
-            try
+            foreach (var step in _steps.Where(s => s.Order >= 0))
             {
-                foreach (var step in _steps.Where(s => s.Order >= 0))
-                {
-                    await step.SendAsync(session);
-                }
+                await step.SendAsync(session);
             }
-            finally
-            {
-                // What has changed since the lists sent on entering were read, such as who is online, comes after them.
-                await session.ArriveAsync();
-            }
+
+            // What has changed since the lists sent on entering were read, such as who is online, comes after them.
+            await session.ArriveAsync();
         }
 
         // A character that left the world dead is back on its feet where it would have revived, barely

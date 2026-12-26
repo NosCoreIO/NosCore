@@ -167,17 +167,6 @@ namespace NosCore.PacketHandlers.Tests.Game
         }
 
         [TestMethod]
-        public async Task APlayerIsInTheGameEvenWhenPartOfTheirEntryFails()
-        {
-            CharacterIsReadyToStart();
-            Mails.Setup(s => s.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>())).ThrowsAsync(new InvalidOperationException());
-
-            await Assert.ThrowsAsync<InvalidOperationException>(ExecutingGameStart);
-
-            Assert.IsTrue(Session.IsInGame);
-        }
-
-        [TestMethod]
         public async Task ACharacterWithEverythingToShowReceivesTheWorldEntryPacketsInOrder()
         {
             CharacterIsReadyToStart();
