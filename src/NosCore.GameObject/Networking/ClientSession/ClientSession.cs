@@ -92,7 +92,7 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         public bool IsOnCharacterScreen => Life.State == SessionState.ChoosingCharacter;
 
-        public bool IsInGame => Life.State == SessionState.InGame;
+        public bool IsInGame => Life.State is SessionState.ReceivingLists or SessionState.InGame;
 
         public bool IsClosing => Life.State is SessionState.Closing or SessionState.HandedOver;
 
@@ -156,7 +156,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         public new Task SendPacketsAsync(IEnumerable<IPacket?> packets) =>
             News.TryHold(this, packets) ? Task.CompletedTask : base.SendPacketsAsync(packets);
 
-        // The player's map and lists are on screen: they hear what was sent to them while they loaded, and are in the game.
+        // The player's map and lists are on screen: they hear what was sent to them while they loaded.
         public Task ArriveAsync() => News.ReleaseAsync(this, base.SendPacketsAsync);
 
         public void SetPlayerEntity(Entity entity, MapWorld world)

@@ -792,6 +792,7 @@ namespace NosCore.Tests.Shared
             if (!isLoadingIn)
             {
                 session.Life.TryFire(SessionTrigger.StartGame);
+                session.Life.TryFire(SessionTrigger.ShowMap);
                 session.Life.TryFire(SessionTrigger.Arrive);
             }
         }

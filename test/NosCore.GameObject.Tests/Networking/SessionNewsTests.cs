@@ -35,6 +35,7 @@ namespace NosCore.GameObject.Tests.Networking
             await Session.SendPacketsAsync([News(2), News(3)]);
             Assert.IsEmpty(Heard());
 
+            Session.Life.TryFire(SessionTrigger.ShowMap);
             await Session.ArriveAsync();
             await Session.SendPacketAsync(News(4));
 
@@ -66,6 +67,7 @@ namespace NosCore.GameObject.Tests.Networking
                 await other;
                 CollectionAssert.AreEqual(new[] { 1 }, Heard());
 
+                Session.Life.TryFire(SessionTrigger.ShowMap);
                 await Session.ArriveAsync();
             }
 
@@ -86,6 +88,7 @@ namespace NosCore.GameObject.Tests.Networking
                 }
             });
 
+            Session.Life.TryFire(SessionTrigger.ShowMap);
             await Session.ArriveAsync();
             await sending;
 
@@ -99,6 +102,7 @@ namespace NosCore.GameObject.Tests.Networking
             Session.Life.TryFire(SessionTrigger.StartGame);
             Session.Life.TryFire(SessionTrigger.HandOver);
 
+            Session.Life.TryFire(SessionTrigger.ShowMap);
             await Session.ArriveAsync();
 
             Assert.IsEmpty(Heard());
@@ -113,6 +117,18 @@ namespace NosCore.GameObject.Tests.Networking
             await World.SessionRegistry.BroadcastPacketAsync(News(1));
 
             Assert.IsEmpty(choosing.LastPackets);
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoSeesTheirMapIsInTheGameWhileNewsWaitsForTheLists()
+        {
+            Session.Life.TryFire(SessionTrigger.StartGame);
+            Session.Life.TryFire(SessionTrigger.ShowMap);
+
+            await Session.SendPacketAsync(News(1));
+
+            Assert.IsTrue(Session.IsInGame);
+            Assert.IsEmpty(Heard());
         }
 
         private async Task SendAfterAsync(Task signal, MsgiPacket packet)

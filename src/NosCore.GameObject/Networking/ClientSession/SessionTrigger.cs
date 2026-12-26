@@ -13,6 +13,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         SelectCharacter,
         FinishLoading,
         StartGame,
+        ShowMap,
         Arrive,
         Close,
         HandOver,

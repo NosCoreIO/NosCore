@@ -21,9 +21,12 @@ stateDiagram-v2
 	EnteringGame --> Arriving : StartGame
 	EnteringGame --> Closing : Close
 	EnteringGame --> HandedOver : HandOver
-	Arriving --> InGame : Arrive
+	Arriving --> ReceivingLists : ShowMap
 	Arriving --> Closing : Close
 	Arriving --> HandedOver : HandOver
+	ReceivingLists --> InGame : Arrive
+	ReceivingLists --> Closing : Close
+	ReceivingLists --> HandedOver : HandOver
 	InGame --> Closing : Close
 	InGame --> HandedOver : HandOver
 	Closing --> HandedOver : HandOver

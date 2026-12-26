@@ -427,6 +427,7 @@ namespace NosCore.GameObject.Tests.Networking
         private void ThePlayerIsInTheGame()
         {
             Session.Life.TryFire(SessionTrigger.StartGame);
+            Assert.IsTrue(Session.Life.TryFire(SessionTrigger.ShowMap));
             Assert.IsTrue(Session.Life.TryFire(SessionTrigger.Arrive));
         }
 

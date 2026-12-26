@@ -75,6 +75,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
         private Task ThePlayersMapIsOnScreen()
         {
             Session.Life.TryFire(SessionTrigger.StartGame);
+            Session.Life.TryFire(SessionTrigger.ShowMap);
             return Session.ArriveAsync();
         }
 
