@@ -24,7 +24,7 @@ public static class BuffDisplayExtensions
         await entity.ShowOwnBarsAsync();
         if (entity.MapInstance != null)
         {
-            await ShowHpChangeAsync(entity, entity.MapInstance, hpChange);
+            await entity.ShowHpChangeAsync(hpChange);
             await entity.MapInstance.SendPacketAsync(entity.GenerateStatInfo());
         }
     }
@@ -38,9 +38,9 @@ public static class BuffDisplayExtensions
     };
 
     // The number floats over the target for everyone on the map; MP has no such number.
-    private static Task ShowHpChangeAsync(IAliveEntity target, MapInstance map, int hpChange)
+    public static Task ShowHpChangeAsync(this IAliveEntity target, int hpChange)
     {
-        if (hpChange == 0)
+        if (hpChange == 0 || target.MapInstance is not { } map)
         {
             return Task.CompletedTask;
         }

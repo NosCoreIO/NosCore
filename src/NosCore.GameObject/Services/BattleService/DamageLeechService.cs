@@ -17,6 +17,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.EquipmentService;
+using NosCore.Networking;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -28,6 +29,7 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
     // and 20/12 at 50% of the max. HP.
     private const int MaxGainPercentOfMax = 10;
     private const int MaxLossPercentOfMaxHp = 50;
+    private const int LeechEffect = 18;
 
     public async Task ApplyAsync(IAliveEntity attacker, int damageDealt)
     {
@@ -186,10 +188,24 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
 
         await attacker.ShowOwnBarsAsync();
         await target.ShowOwnBarsAsync();
+        if (target.Hp < hpBefore.Item3)
+        {
+            await ShowLeechAsync(attacker, target, hpBefore.Item3 - target.Hp);
+        }
 
         if (hpBefore.Item4 > 0 && target.Mp == 0)
         {
             await gameEvents.RaiseAsync(new MpDepletedEvent(target));
+        }
+    }
+
+    // The leeched HP floats beside the damage of the blow; the thief only glows over a player.
+    private static async Task ShowLeechAsync(IAliveEntity attacker, IAliveEntity target, int leechedHp)
+    {
+        await target.ShowHpChangeAsync(-leechedHp);
+        if (target is PlayerComponentBundle)
+        {
+            await target.MapInstance.SendPacketAsync(attacker.GenerateEff(LeechEffect));
         }
     }
 

@@ -5,6 +5,7 @@
 //
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -16,6 +17,10 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.EquipmentService;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Player;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
@@ -284,6 +289,38 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(targetBefore, Target.Hp);
             Assert.AreEqual(attackerBefore, Attacker.Hp);
+        }
+
+        [TestMethod]
+        public async Task ALeechShowsItsNumberOverThePlayerAndGlowsOnTheThief()
+        {
+            var map = Target.MapInstance;
+            map.LastPackets.Clear();
+
+            await DrainWith(Card(BCardEffect.DrainAndStealLeechEnemyHp, 100, 30));
+
+            PacketAssert.AreEqual(new DmPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = Target.VisualId,
+                Damages = 30,
+                DamageType = DamagePacketType.Damage
+            }, map.LastPackets.OfType<DmPacket>().Single());
+            PacketAssert.AreEqual(new EffectPacket { EffectType = VisualType.Player, VisualEntityId = Attacker.VisualId, Id = 18 },
+                map.LastPackets.OfType<EffectPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task ALeechOfAMonstersHpShowsOnlyTheNumber()
+        {
+            var map = Attacker.MapInstance;
+            Target = World.SpawnMonster(map: map);
+            map.LastPackets.Clear();
+
+            await DrainWith(Card(BCardEffect.DrainAndStealLeechEnemyHp, 100, 30));
+
+            Assert.AreEqual(30, map.LastPackets.OfType<DmPacket>().Single().Damages);
+            Assert.IsFalse(map.LastPackets.OfType<EffectPacket>().Any());
         }
 
         [TestMethod]

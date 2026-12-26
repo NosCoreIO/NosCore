@@ -1893,6 +1893,8 @@ cast Meteor Storm (1331) on a cell among them.
 - [ ] A leech marked per level takes its amount times your level: Blood Chains (skill 724, 50% chance) takes
       450 HP at level 90
 - [ ] A leech never kills: a target left with less HP than the leech stays at 1 HP
+- [ ] Let a Ginseng Plantlet (290, map 49) hit you: 150 floats over you next to the damage of the blow, and the
+      plantlet glows
 - [ ] An MP leech takes no more MP than the target has, and a "convert the enemy's HP into
       your MP" skill fills your MP bar instead of your HP bar
 - [ ] A monster carrying the leech (monster 3425 has 15% / 2500 HP) takes HP from you
