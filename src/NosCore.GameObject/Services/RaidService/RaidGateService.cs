@@ -7,6 +7,7 @@
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.GroupService;
@@ -150,8 +151,7 @@ namespace NosCore.GameObject.Services.RaidService
             });
 
             // The gate is where the leader comes back out; the members it takes along come back to where they stood.
-            (leader.Character.MapX, leader.Character.MapY) = (raid.PositionX, raid.PositionY);
-
+            var gate = new HomeCell(raid.MapId, raid.PositionX, raid.PositionY);
             var firstRoom = run.Rooms[definition.Rooms[0].Key];
             var entered = 0;
             await members.ForEachPlayerAsync(async (session, player) =>
@@ -163,7 +163,9 @@ namespace NosCore.GameObject.Services.RaidService
                 }
 
                 var start = definition.StartOf(entered++);
-                await mapChangeService.ChangeMapInstanceAsync(session, firstRoom, start.X, start.Y);
+                await (session == leader
+                    ? mapChangeService.EnterInstanceAsync(session, firstRoom, start.X, start.Y, gate)
+                    : mapChangeService.ChangeMapInstanceAsync(session, firstRoom, start.X, start.Y));
                 await raidWins.TellWinsLeftAsync(player, definition);
             });
 

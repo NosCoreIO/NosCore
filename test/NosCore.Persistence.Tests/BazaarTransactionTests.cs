@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Algorithm.BazaarFeeService;
 using NosCore.Data.Enumerations;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BazaarService;
@@ -48,7 +49,6 @@ namespace NosCore.Persistence.Tests
         private ClientSession OtherBuyer;
         private long ListingId;
         private bool PriceChanged;
-        private short _map;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -371,11 +371,10 @@ namespace NosCore.Persistence.Tests
 
         private void _CannotBeSaved(ClientSession session)
         {
-            _map = session.Character.MapId;
-            session.Character.MapId = 9999;
+            session.Character.HeadedTo = new HomeCell(9999, 0, 0);
         }
 
-        private void TheSellerCanBeSavedAgain() => Seller.Character.MapId = _map;
+        private void TheSellerCanBeSavedAgain() => Seller.Character.HeadedTo = null;
 
         private void TheMasterCannotBeReached() => World.Inject<IBazaarHub>(new UnreachableHub());
 

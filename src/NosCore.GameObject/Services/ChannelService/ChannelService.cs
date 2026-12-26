@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 using NosCore.Core;
 using NosCore.Core.Configuration;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.Data.Enumerations.I18N;
@@ -85,12 +86,12 @@ namespace NosCore.GameObject.Services.ChannelService
 
         public Task<bool> MoveToMapAsync(ClientSession clientSession, ChannelInfo server, ItModeType mode,
             short mapId, short mapX, short mapY) =>
-            MoveAsync(clientSession, server, mode, (mapId, mapX, mapY));
+            MoveAsync(clientSession, server, mode, new HomeCell(mapId, mapX, mapY));
 
         // The destination loads the player from the database, so without a stored save the player
         // would arrive as they were before and stays on this channel instead.
         private async Task<bool> MoveAsync(ClientSession clientSession, ChannelInfo server, ItModeType mode,
-            (short MapId, short MapX, short MapY)? destination = null)
+            HomeCell? destination = null)
         {
             if (await HoldPacketsAsync(clientSession) is not { } packets)
             {
@@ -124,7 +125,7 @@ namespace NosCore.GameObject.Services.ChannelService
         }
 
         private async Task<bool> SaveAndHandOverAsync(ClientSession clientSession, ChannelInfo server, ItModeType mode,
-            (short MapId, short MapX, short MapY)? destination)
+            HomeCell? destination)
         {
             // Taken before anything is committed: the destination only meets the player once this
             // channel has let them go.
@@ -135,22 +136,23 @@ namespace NosCore.GameObject.Services.ChannelService
             }
 
             var character = clientSession.Character;
-            var previous = (character.MapId, character.MapX, character.MapY);
             // Written only once the packets are held, so none of the player's sees it before the save.
-            if (destination is { } to)
+            character.HeadedTo = destination;
+            var saved = false;
+            try
             {
-                character.MapId = to.MapId;
-                character.MapX = to.MapX;
-                character.MapY = to.MapY;
+                saved = await saveService.SaveAsync(clientSession);
+            }
+            finally
+            {
+                if (!saved)
+                {
+                    character.HeadedTo = null;
+                }
             }
 
-            if (!await saveService.SaveAsync(clientSession))
+            if (!saved)
             {
-                if (destination is { } written)
-                {
-                    Restore(character, written, previous);
-                }
-
                 await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name);
                 return false;
             }
@@ -175,26 +177,6 @@ namespace NosCore.GameObject.Services.ChannelService
             }
 
             return true;
-        }
-
-        // A field another path has written since holds the newer value, and is kept.
-        private static void Restore(PlayerComponentBundle character, (short MapId, short MapX, short MapY) written,
-            (short MapId, short MapX, short MapY) previous)
-        {
-            if (character.MapId == written.MapId)
-            {
-                character.MapId = previous.MapId;
-            }
-
-            if (character.MapX == written.MapX)
-            {
-                character.MapX = previous.MapX;
-            }
-
-            if (character.MapY == written.MapY)
-            {
-                character.MapY = previous.MapY;
-            }
         }
 
         // Nothing written after the hand-over is saved, so a packet of the player's must not run

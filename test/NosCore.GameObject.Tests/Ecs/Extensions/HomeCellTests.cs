@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -26,7 +26,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _session.Character.MapInstance = World.GetBaseMap(TestWorld.TestMapId);
-            (_session.Character.MapX, _session.Character.MapY) = (1, 1);
+            (_session.Character.PositionX, _session.Character.PositionY) = (1, 1);
         }
 
         [TestMethod]
@@ -49,18 +49,43 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         }
 
         [TestMethod]
-        public async Task APushDuringAMapChangeKeepsTheCellOfArrival()
+        public async Task EnteringAnInstanceKeepsTheCellOfTheLastSlide()
         {
-            await new Spec("A push that lands while the player is changing maps leaves the cell they arrive on alone")
+            await new Spec("A player slid along the open world and then taken into an instance comes back to where the slide left them")
+                .GivenAsync(ThePlayerIsSlidTo_, (short)5, (short)6)
+                .When(ThePlayerIsInATimeSpace)
+                .Then(TheWayHomeShouldLeadTo_, (short)5, (short)6)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATeleportRightOnArrivalMovesTheWayHome()
+        {
+            await new Spec("A party teleport that reaches a player still arriving on an open-world map moves their way home too")
                 .Given(ThePlayerIsChangingMaps)
-                .WhenAsync(ThePlayerIsSlidTo_, (short)5, (short)6)
-                .Then(TheWayHomeShouldLeadTo_, (short)1, (short)1)
+                .WhenAsync(ThePlayerIsTeleportedTo_, (short)5, (short)6)
+                .Then(TheWayHomeShouldLeadTo_, (short)5, (short)6)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APositionWrittenDirectlyMovesTheWayHome()
+        {
+            await new Spec("However a player's position is written on the open world, it is their way home")
+                .When(ThePositionIsWritten__, (short)7, (short)8)
+                .Then(TheWayHomeShouldLeadTo_, (short)7, (short)8)
                 .ExecuteAsync();
         }
 
         private void ThePlayerIsChangingMaps() => _session.Character.IsChangingMapInstance = true;
 
-        private void ThePlayerIsInATimeSpace() => _session.Character.MapInstance = World.CreateTimeSpaceRoom();
+        private void ThePlayerIsInATimeSpace() => Assert.IsTrue(MapChangeService.MovePlayer(
+            _session, _session.Character.MapInstance, World.CreateTimeSpaceRoom(), 2, 2));
+
+        private Task ThePlayerIsTeleportedTo_(short x, short y) => _session.Character.TeleportAsync(x, y);
+
+        private void ThePositionIsWritten__(short x, short y) =>
+            (_session.Character.PositionX, _session.Character.PositionY) = (x, y);
 
         private Task ThePlayerIsSlidTo_(short x, short y) => _session.Character.ForceMoveAsync(x, y, 10);
 

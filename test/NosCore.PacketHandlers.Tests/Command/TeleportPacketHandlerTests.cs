@@ -7,6 +7,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.CommandPackets;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapChangeService;
@@ -99,14 +100,13 @@ namespace NosCore.PacketHandlers.Tests.Command
             TargetSession.Character.MapInstance = World.GetBaseMap(1);
             TargetSession.Character.PositionX = x;
             TargetSession.Character.PositionY = y;
-            TargetSession.Character.MapX = savedX;
-            TargetSession.Character.MapY = savedY;
+            TargetSession.Character.EnteredFrom = new HomeCell(TestWorld.TestMapId, savedX, savedY);
         }
 
         private void CallerIsAtDifferentPosition_(short x, short y)
         {
-            Session.Character.MapX = x;
-            Session.Character.MapY = y;
+            Session.Character.PositionX = x;
+            Session.Character.PositionY = y;
         }
 
         private async Task TeleportingToMapByIdAt_(short x, short y)

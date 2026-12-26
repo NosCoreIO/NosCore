@@ -1663,16 +1663,16 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private void CharacterIsAtTargetLocation()
         {
-            Session.Character.MapId = 0;
-            Session.Character.MapX = 5;
-            Session.Character.MapY = 5;
+            Session.Character.MapInstance = World.GetBaseMap(TestWorld.TestMapId);
+            Session.Character.PositionX = 5;
+            Session.Character.PositionY = 5;
         }
 
         private void CharacterIsNotAtTargetLocation()
         {
-            Session.Character.MapId = 0;
-            Session.Character.MapX = 50;
-            Session.Character.MapY = 50;
+            Session.Character.MapInstance = World.GetBaseMap(TestWorld.TestMapId);
+            Session.Character.PositionX = 50;
+            Session.Character.PositionY = 50;
         }
 
         private async Task ValidatingQuest()

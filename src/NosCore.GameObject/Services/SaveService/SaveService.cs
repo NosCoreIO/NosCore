@@ -129,15 +129,6 @@ namespace NosCore.GameObject.Services.SaveService
             }
 
             account.BankMoney = character.BankGold;
-            // Off a base map the saved position stays the last base-map one, so leaving an
-            // instance or a miniland after a relog still lands there. A player sent to another
-            // channel already holds the destination map and spot.
-            if (character.MapInstance is { Kind.IsOpenWorld: true } map
-                && map.Map.MapId == character.MapId)
-            {
-                character.MapX = character.PositionX;
-                character.MapY = character.PositionY;
-            }
             character.LastOnlineAt = clock.GetCurrentInstant();
             var characterDto = CharacterMapping.Save(character);
             // Leaving while sealed is leaving dead: the player comes back in their side's citadel.

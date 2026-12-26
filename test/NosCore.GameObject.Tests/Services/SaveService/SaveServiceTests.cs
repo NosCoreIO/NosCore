@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Messaging;
 using NosCore.Algorithm.LoyaltyService;
@@ -646,22 +647,18 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         private async Task CharacterIsOnBaseMap()
         {
             Session.Character.MapInstance.MapInstanceType = MapInstanceType.BaseMapInstance;
-            Session.Character.MapId = Session.Character.MapInstance.Map.MapId;
         }
 
         private async Task CharacterIsOnBaseMapAtPosition_(short x, short y)
         {
             Session.Character.MapInstance.MapInstanceType = MapInstanceType.BaseMapInstance;
-            Session.Character.MapId = Session.Character.MapInstance.Map.MapId;
             Session.Character.PositionX = x;
             Session.Character.PositionY = y;
         }
 
         private void CharacterIsHeadingTo_(short mapId, short x, short y)
         {
-            Session.Character.MapId = mapId;
-            Session.Character.MapX = x;
-            Session.Character.MapY = y;
+            Session.Character.HeadedTo = new HomeCell(mapId, x, y);
         }
 
         private void CharacterPositionIs_(short x, short y)
@@ -672,9 +669,9 @@ namespace NosCore.GameObject.Tests.Services.SaveService
 
         private void CharacterIsNowInsideAMinilandAtPosition_(short x, short y)
         {
-            Session.Character.MapInstance.MapInstanceType = MapInstanceType.NormalInstance;
-            Session.Character.PositionX = x;
-            Session.Character.PositionY = y;
+            var miniland = World.GetMap(World.MinilandId);
+            miniland.MapInstanceType = MapInstanceType.NormalInstance;
+            Assert.IsTrue(GameObject.Services.MapChangeService.MapChangeService.MovePlayer(Session, Session.Character.MapInstance, miniland, x, y));
         }
 
         private async Task PersistedMapXYShouldBe_(short expectedX, short expectedY)

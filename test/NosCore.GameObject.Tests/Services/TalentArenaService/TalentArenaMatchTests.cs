@@ -17,6 +17,7 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Event;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Map;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.GroupService;
@@ -645,9 +646,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         {
             await TheMatchIsMadeAsync();
             var stranger = await ASpectatorInTheArenaAsync();
-            stranger.Character.MapId = 1;
-            stranger.Character.MapX = 30;
-            stranger.Character.MapY = 40;
+            stranger.Character.EnteredFrom = new HomeCell(1, 30, 40);
 
             await Host.ReturnAsync(stranger);
 

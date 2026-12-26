@@ -93,7 +93,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            (_session.Character.MapX, _session.Character.MapY) = (EnteredFromX, EnteredFromY);
+            (_session.Character.PositionX, _session.Character.PositionY) = (EnteredFromX, EnteredFromY);
             _instances = World.Freeze<Mock<IScriptedInstanceService>>();
             World.UseReal<IItemDeliveryService, ItemDeliveryService>();
             World.UseReal<ITimeSpaceGiveUpService, TimeSpaceGiveUpService>();

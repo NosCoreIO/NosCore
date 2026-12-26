@@ -6,6 +6,7 @@
 
 using NosCore.Data.Enumerations.Interaction;
 using System;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Lifecycles;
@@ -471,8 +472,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             _session.Character.PositionX = x;
             _session.Character.PositionY = y;
-            _session.Character.MapX = mapX;
-            _session.Character.MapY = mapY;
+            _session.Character.EnteredFrom = new HomeCell(TestWorld.TestMapId, mapX, mapY);
         }
 
         private void TheRevivalShouldTeleportTo_And_(short x, short y)

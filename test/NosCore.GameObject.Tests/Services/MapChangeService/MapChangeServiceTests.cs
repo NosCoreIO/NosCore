@@ -200,9 +200,8 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         [TestMethod]
         public async Task ChangingToBaseMapInstanceUpdatesMapId()
         {
-            await new Spec("Changing to a BaseMap instance overwrites character.MapId with the new map id")
+            await new Spec("Changing to a BaseMap instance makes the new map the character's own")
                 .Given(CharacterIsOnMap)
-                .And(CharacterMapIdIsPinnedTo_, (short)42)
                 .WhenAsync(ChangingToBaseMap1)
                 .Then(CharacterMapIdShouldBe_, (short)1)
                 .ExecuteAsync();
@@ -213,9 +212,9 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         {
             await new Spec("Changing to a non-base instance leaves character.MapId at its previous base-map value")
                 .Given(CharacterIsOnMap)
-                .And(CharacterMapIdIsPinnedTo_, (short)42)
-                .WhenAsync(ChangingToMinilandInstance)
-                .Then(CharacterMapIdShouldBe_, (short)42)
+                .WhenAsync(ChangingToBaseMap1)
+                .AndAsync(ChangingToMinilandInstance)
+                .Then(CharacterMapIdShouldBe_, (short)1)
                 .ExecuteAsync();
         }
 
@@ -312,11 +311,6 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         {
             Assert.AreSame(_digestion, Session.Character.Digestion);
             Assert.IsFalse(Session.Character.Digestion.Snack.IsEmpty);
-        }
-
-        private void CharacterMapIdIsPinnedTo_(short mapId)
-        {
-            Session.Character.MapId = mapId;
         }
 
         [TestMethod]

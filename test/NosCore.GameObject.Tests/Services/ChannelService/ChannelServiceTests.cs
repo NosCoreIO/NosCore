@@ -449,15 +449,15 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         }
 
         [TestMethod]
-        public async Task AMapWrittenDuringAFailedSaveIsNotUndone()
+        public async Task AStepTakenDuringAFailedSaveIsNotUndone()
         {
-            await new Spec("A map written during a failed save is not undone")
+            await new Spec("A step taken during a failed save is not undone")
                 .Given(BothKindsOfChannelRun)
                 .And(ThePlayerStandsInPortAlveus)
-                .And(TheSaveFailsAfterAnotherPathMovesThePlayerToMap_, (short)1)
+                .And(TheSaveFailsAfterAStepToAnotherSpot)
                 .WhenAsync(SailingToTheAngelCitadel)
                 .Then(ThePlayerShouldHaveStayed)
-                .And(TheCharacterShouldStandOnMap_AtTheOldSpot, (short)1)
+                .And(TheCharacterShouldStandOnTheNewSpotInPortAlveus)
                 .ExecuteAsync();
         }
 
@@ -491,8 +491,8 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
         private void ThePlayerStepsToAnotherSpotInPortAlveus()
         {
-            Session.Character.MapX = 60;
-            Session.Character.MapY = 55;
+            Session.Character.PositionX = 60;
+            Session.Character.PositionY = 55;
         }
 
         private async Task ThePacketFinishes()
@@ -502,11 +502,11 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         }
 
         private void TheDestinationShouldNotHaveBeenWrittenDuringTheWait() =>
-            Assert.AreEqual(((short)145, (short)50, (short)42), PlaceDuringTheWait);
+            Assert.AreEqual((TestWorld.ShopMapId, (short)50, (short)42), PlaceDuringTheWait);
 
         private void TheCharacterShouldStandOnTheNewSpotInPortAlveus()
         {
-            Assert.AreEqual((short)145, Session.Character.MapId);
+            Assert.AreEqual(TestWorld.ShopMapId, Session.Character.MapId);
             Assert.AreEqual((short)60, Session.Character.MapX);
             Assert.AreEqual((short)55, Session.Character.MapY);
         }
@@ -523,18 +523,11 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         private void TheAngelCitadelShouldHaveBeenSaved() =>
             Assert.AreEqual(((short)130, (short)12, (short)38), SavedPlace);
 
-        private void TheSaveFailsAfterAnotherPathMovesThePlayerToMap_(short mapId)
+        private void TheSaveFailsAfterAStepToAnotherSpot()
         {
             SaveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>()))
-                .Callback(() => Session.Character.MapId = mapId)
+                .Callback(ThePlayerStepsToAnotherSpotInPortAlveus)
                 .ReturnsAsync(false);
-        }
-
-        private void TheCharacterShouldStandOnMap_AtTheOldSpot(short mapId)
-        {
-            Assert.AreEqual(mapId, Session.Character.MapId);
-            Assert.AreEqual((short)50, Session.Character.MapX);
-            Assert.AreEqual((short)42, Session.Character.MapY);
         }
 
         private readonly TaskCompletionSource PacketDone = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -661,9 +654,8 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
         private void ThePlayerStandsInPortAlveus()
         {
-            Session.Character.MapId = 145;
-            Session.Character.MapX = 50;
-            Session.Character.MapY = 42;
+            Session.Character.PositionX = 50;
+            Session.Character.PositionY = 42;
         }
 
         private void TheSaveFails()
@@ -674,7 +666,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
         private void TheCharacterShouldStillStandInPortAlveus()
         {
-            Assert.AreEqual((short)145, Session.Character.MapId);
+            Assert.AreEqual(TestWorld.ShopMapId, Session.Character.MapId);
             Assert.AreEqual((short)50, Session.Character.MapX);
             Assert.AreEqual((short)42, Session.Character.MapY);
         }

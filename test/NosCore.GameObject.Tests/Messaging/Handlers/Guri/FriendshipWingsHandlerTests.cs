@@ -56,7 +56,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             _otherFriend.Character.MapInstance = World.GetBaseMap(1);
             _session.Character.MapInstance = World.GetBaseMap(1);
             _friend.Character.MapInstance = World.GetBaseMap(1);
-            _friend.Character.MapId = 1;
             _friend.Character.PositionX = 7;
             _friend.Character.PositionY = 9;
             _friendHub = World.Freeze<Mock<IFriendHub>>();

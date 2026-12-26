@@ -60,7 +60,7 @@ namespace NosCore.GameObject.Ecs;
     typeof(ListedTargetsComponent),
     typeof(MinigameSessionComponent),
     typeof(HitListComponent),
-    typeof(BaseMapPositionComponent),
+    typeof(WayHomeComponent),
     typeof(SkillResetComponent),
     typeof(FactionComponent),
     typeof(SkillComboComponent),
@@ -95,6 +95,30 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
     private const int FishLogRows = 100;
     private const byte FishTitleEntryType = 2;
 
+
+    public HomeCell Home
+    {
+        get
+        {
+            WayHomeComponent way = this;
+            if (way.HeadedTo is { } destination)
+            {
+                return destination;
+            }
+
+            if (MapInstance is not { Kind.IsOpenWorld: true } map)
+            {
+                return way.EnteredFrom;
+            }
+
+            PositionComponent position = this;
+            return new HomeCell(map.Map.MapId, position.PositionX, position.PositionY);
+        }
+    }
+
+    public short MapId => Home.MapId;
+    public short MapX => Home.X;
+    public short MapY => Home.Y;
 
     public LifeState Life => IsAlive ? LifeState.Alive : DownState;
 

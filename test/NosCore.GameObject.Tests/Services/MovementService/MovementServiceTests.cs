@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
@@ -598,8 +599,7 @@ namespace NosCore.GameObject.Tests.Services.MovementService
 
         private void MapXYAreAlreadyPersistedAt_(short x, short y)
         {
-            Session.Character.MapX = x;
-            Session.Character.MapY = y;
+            Session.Character.EnteredFrom = new HomeCell(1, x, y);
         }
 
         private void DirectionShouldBe_(byte direction) => Assert.AreEqual(direction, Session.Character.Direction);
@@ -713,9 +713,7 @@ namespace NosCore.GameObject.Tests.Services.MovementService
             var miniland = World.GetMap(World.MinilandId);
             miniland.MapInstanceType = MapInstanceType.NormalInstance;
             Session.Character.MapInstance = miniland;
-            Session.Character.MapId = baseMapId;
-            Session.Character.MapX = baseX;
-            Session.Character.MapY = baseY;
+            Session.Character.EnteredFrom = new HomeCell(baseMapId, baseX, baseY);
             Session.Character.PositionX = 3;
             Session.Character.PositionY = 8;
         }
