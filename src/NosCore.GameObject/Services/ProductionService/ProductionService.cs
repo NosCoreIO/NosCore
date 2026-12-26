@@ -4,12 +4,14 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.DropRarityService;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.HiddenTimeSpaceService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -36,7 +38,7 @@ namespace NosCore.GameObject.Services.ProductionService
 {
     public class ProductionService(IInventoryService inventoryService, IItemGenerationService itemProvider, IHeuristic distanceCalculator,
             List<RecipeDto> recipes, List<RecipeItemDto> recipeItems, IGameEventDispatcher gameEvents, IQuestService questService,
-            IItemCatalog itemCatalog, IHiddenTimeSpaceService hiddenTimeSpaceService)
+            IItemCatalog itemCatalog, IHiddenTimeSpaceService hiddenTimeSpaceService, IRandomProvider random, IDropRarityService dropRarity)
         : IProductionService, ISingletonService
     {
         private const int MaxDistance = 5;
@@ -135,9 +137,10 @@ namespace NosCore.GameObject.Services.ProductionService
                 return;
             }
 
-            if (itemCatalog.GetItem(recipe.ItemVNum) is { Effect: ItemEffectType.HiddenTimeSpaceStone } stone)
+            var result = itemCatalog.GetItem(recipe.ItemVNum);
+            if (result is { Effect: ItemEffectType.HiddenTimeSpaceStone })
             {
-                await hiddenTimeSpaceService.RaiseAsync(session, stone, recipe.Items);
+                await hiddenTimeSpaceService.RaiseAsync(session, result, recipe.Items);
                 return;
             }
 
@@ -151,7 +154,14 @@ namespace NosCore.GameObject.Services.ProductionService
                 return;
             }
 
-            var product = itemProvider.Create(recipe.ItemVNum, recipe.Amount);
+            // Use the reputation shop's weights until the odds for NPC production are known.
+            var rollsRarity = recipe is { MapNpcId: not null, IsExchange: false }
+                && result is { Type: NoscorePocketType.Equipment, ItemType: ItemType.Weapon or ItemType.Armor }
+                && !consumed.Any(c => c.Source.Type == NoscorePocketType.Equipment);
+            var rarity = rollsRarity
+                ? dropRarity.GetReputationShopRarity(random.Next(0, dropRarity.ReputationShopRollRange))
+                : (sbyte)0;
+            var product = itemProvider.Create(recipe.ItemVNum, recipe.Amount, rarity);
             product.IsLimited = consumed.Any(c => c.Source.ItemInstance.IsLimited);
             var produced = inventoryService.ConsumeAndAdd(character, consumed,
                 [InventoryItemInstance.Create(product, character.CharacterId)]);
@@ -178,7 +188,7 @@ namespace NosCore.GameObject.Services.ProductionService
                 RecipeAmount = recipe.Amount,
                 Slot = produced[0].Slot,
                 ItemUpgrade = item.Upgrade,
-                Rare = 0
+                Rare = item.Rare
             });
             packets.Add(new GuriPacket
             {

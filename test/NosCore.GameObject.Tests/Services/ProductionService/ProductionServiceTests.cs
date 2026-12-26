@@ -14,7 +14,6 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.HiddenTimeSpaceService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.QuestService;
@@ -46,6 +45,10 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
         private const short ScrollProduct = 1015;
         private const short Filler = 1258;
         private const short Sword = 1;
+        private const short BronzeSword = 22;
+        private const short Tools = 1039;
+        private const short Weapon = 4913;
+        private const short Armour = 4919;
         private const short Shell = 565;
         private const short AnyShell = 8761;
 
@@ -66,22 +69,30 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
             {
                 VNum = AnyShell, Type = NoscorePocketType.Equipment, ItemType = ItemType.Shell, AnyShellMinimumRarity = 4, AnyShellMaximumRarity = 5
             });
+            World.ItemList.AddRange([
+                new ItemDto { VNum = Weapon, Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon, EquipmentSlot = EquipmentType.SecondaryWeapon },
+                new ItemDto { VNum = Armour, Type = NoscorePocketType.Equipment, ItemType = ItemType.Armor, EquipmentSlot = EquipmentType.Armor },
+                new ItemDto { VNum = BronzeSword, Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon },
+                new ItemDto { VNum = Tools, Type = NoscorePocketType.Main, ItemType = ItemType.Production, Effect = ItemEffectType.OpenProduction }
+            ]);
             _itemProvider = World.GenerateItemProvider();
-            _service = new GameObject.Services.ProductionService.ProductionService(World.InventoryService, _itemProvider, World.DistanceCalculator,
-                new List<RecipeDto>
-                {
-                    new() { RecipeId = 1, ScrollVNum = Scroll, ItemVNum = ScrollProduct, Amount = 1 },
-                    new() { RecipeId = 2, ScrollVNum = Scroll, ItemVNum = 1, Amount = 0 },
-                    new() { RecipeId = 3, MapNpcId = NpcId, ItemVNum = Product, Amount = 2 }
-                },
-                new List<RecipeItemDto>
-                {
-                    new() { RecipeId = 1, ItemVNum = Material, Amount = 3 },
-                    new() { RecipeId = 3, ItemVNum = Material, Amount = 5 }
-                },
-                (_gameEvents = new Mock<IGameEventDispatcher>()).Object,
-                (_quests = new Mock<IQuestService>()).Object,
-                new ItemCatalog(World.ItemList), new Mock<IHiddenTimeSpaceService>().Object);
+            World.Inject(new List<RecipeDto>
+            {
+                new() { RecipeId = 1, ScrollVNum = Scroll, ItemVNum = ScrollProduct, Amount = 1 },
+                new() { RecipeId = 2, ScrollVNum = Scroll, ItemVNum = 1, Amount = 0 },
+                new() { RecipeId = 3, MapNpcId = NpcId, ItemVNum = Product, Amount = 2 },
+                new() { RecipeId = 4, ScrollVNum = Tools, ItemVNum = BronzeSword, Amount = 1 }
+            });
+            World.Inject(new List<RecipeItemDto>
+            {
+                new() { RecipeId = 1, ItemVNum = Material, Amount = 3 },
+                new() { RecipeId = 3, ItemVNum = Material, Amount = 5 },
+                new() { RecipeId = 4, ItemVNum = Tools, Amount = 1 },
+                new() { RecipeId = 4, ItemVNum = Material, Amount = 1 }
+            });
+            _gameEvents = World.Freeze<Mock<IGameEventDispatcher>>();
+            _quests = World.Freeze<Mock<IQuestService>>();
+            _service = World.Create<GameObject.Services.ProductionService.ProductionService>();
         }
 
         [TestMethod]
@@ -114,6 +125,94 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                 .And(TheCharacterShouldHave_ScrollProducts, 1)
                 .And(TheCharacterShouldStillHoldTheScroll)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(Weapon, 99, 1)]
+        [DataRow(Weapon, 30, 4)]
+        [DataRow(Weapon, 50, 3)]
+        [DataRow(Weapon, 15, 5)]
+        [DataRow(Armour, 0, 7)]
+        [DataRow(Shell, 0, 0)]
+        public async Task OnlyWeaponsAndArmourMadeByAnNpcRollARarity(short vnum, int roll, int rarity)
+        {
+            await new Spec("An NPC rolls the rarity of a weapon or armour and reports it in the bag and the production notice")
+                .Given(TheNpcMakes_From_, vnum, Material)
+                .And(TheCharacterHas_Materials, (short)1)
+                .And(TheRarityRollIs_, roll)
+                .WhenAsync(Producing_, vnum)
+                .Then(Item_ShouldHaveRarity_, vnum, rarity)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ReworkingAWeaponSkipsTheOrdinaryProductionRoll()
+        {
+            await new Spec("Reworking an existing weapon skips the roll for ordinary NPC production")
+                .Given(TheNpcMakes_From_, Weapon, Sword)
+                .And(TheCharacterHas_InSlot_OfRarity_, Sword, (short)0, (sbyte)3)
+                .WhenAsync(Producing_, Weapon)
+                .Then(TheProductionRarityShouldNotBeRolled)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ExchangingForAWeaponDoesNotRollARarity()
+        {
+            await new Spec("Exchanging materials for a weapon keeps rarity zero")
+                .Given(TheNpcMakes_From_, Weapon, Material)
+                .And(TheNpcsRecipesAreExchanges)
+                .And(TheCharacterHas_Materials, (short)1)
+                .WhenAsync(Producing_, Weapon)
+                .Then(Item_ShouldHaveRarity_, Weapon, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SwordsmenToolsMakeABronzeSwordOfRarityZero()
+        {
+            await new Spec("A Bronze Sword made with Production Tools for Swordsmen has rarity 0 and upgrade +0")
+                .Given(TheCharacterHasTheTools)
+                .And(TheCharacterHas_Materials, (short)1)
+                .WhenAsync(Producing_, BronzeSword)
+                .Then(Item_ShouldHaveRarity_, BronzeSword, 0)
+                .ExecuteAsync();
+        }
+
+        private void TheNpcMakes_From_(short vnum, short material)
+        {
+            ARecipeTakesOne_(material);
+            var recipe = _session.Character.MapInstance.GetNpcById(NpcId).NotNull().Recipes.NotNull().Single(s => s.ItemVNum == Product);
+            recipe.ItemVNum = vnum;
+            recipe.Amount = 1;
+        }
+
+        private void TheProductionRarityShouldNotBeRolled()
+        {
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(Weapon));
+            World.Random.Verify(r => r.Next(0, 100), Times.Never);
+        }
+
+        private void TheCharacterHasTheTools() =>
+            _session.Character.Hold(_itemProvider.Create(Tools), NoscorePocketType.Main, ScrollSlot);
+
+        private void TheRarityRollIs_(int roll) => World.Random.Setup(r => r.Next(0, 100)).Returns(roll);
+
+        private Task Producing_(short vnum) => _service.ProduceAsync(_session, vnum);
+
+        private void Item_ShouldHaveRarity_(short vnum, int rarity)
+        {
+            var made = _session.Character.Inventory.Values.Single(s => s.ItemInstance.ItemVNum == vnum);
+            Assert.AreEqual(((sbyte)rarity, (byte)0), (made.ItemInstance.Rare, made.ItemInstance.Upgrade));
+            PacketAssert.AreEqual(new IvnPacket
+            {
+                Type = PocketType.Equipment,
+                IvnSubPackets = [new IvnSubPacket { Slot = made.Slot, VNum = vnum, RareAmount = (short)rarity, UpgradeDesign = 0 }]
+            }, _session.LastPackets.OfType<IvnPacket>().Single(p => p.Type == PocketType.Equipment));
+            PacketAssert.AreEqual(new PdtiPacket
+            {
+                Type = PdtiPacketType.Produced, Vnum = vnum, RecipeAmount = 1, Slot = made.Slot, ItemUpgrade = 0, Rare = (short)rarity
+            }, _session.LastPackets.OfType<PdtiPacket>().Single());
         }
 
         [TestMethod]
