@@ -1407,8 +1407,6 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 
 ### The Holy Mage's holy energy — BCard types 77/31, 77/32 and 90/51
 
-The client draws no bar for it; the cards tell where it stands.
-
 - [ ] As a Holy Mage (906), hit a monster with skill 866 (1 energy), 868 (5) and cast 873 (10): at 20, 51 and 81 energy
       you hold card 4022, 4023 and 4024, one at a time
 - [ ] Heal (867) a player with less than 80% of their HP: 10 energy. At 80% or more, or on a NosMate: nothing
@@ -1836,15 +1834,16 @@ As a Voodoo Priest (4583), stand a few cells from a monster, transform and cast 
 
 ### A player's summon in PvP — BCard type 26 subtype 21
 
-In the arena or Act 4, as a Holy Mage (906) with a party member and an enemy player beside you, cast
+In the arena or Act 4, as a Holy Mage (906) with a party member and an enemy player beside you, try
 Holy Totem (872).
 
+- [ ] Try with little Holy Energy, then just short of full. Neither attempt summons a totem or starts the cooldown.
+- [ ] Fill the bar to 100 and cast again. Stand beside the totem without casting. It takes 10 Holy Energy every
+      two seconds, six times, and disappears about 12 to 13 seconds after the cast with 40 energy still left.
 - [ ] You and your party member get Power of the Holy Totem (card 4020); the enemy player does not
 - [ ] Cast it beside monsters: the totem never strikes them and their HP stays full; it only hands out its card
-- [ ] Stand still beside it: Power of the Holy Totem is announced once and its icon stays without blinking until the
-      totem goes, then "You have lost…" comes once
-- [ ] Fill the Holy Energy with a few Holy Lights (868) and Group Healings (873) first: every 2 seconds the totem takes
-      10 of it, and the totem disappears when none is left. After a single Holy Attack (866) it goes at its first beat
+- [ ] Power of the Holy Totem is announced once. Its icon stays without blinking and disappears about two seconds
+      after the totem goes. "You have lost…" comes once.
 - [ ] Not verifiable yet: whether the enemy player can hit the totem (#5489)
 
 In the arena, on an enemy player standing beside you:

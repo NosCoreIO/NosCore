@@ -354,7 +354,7 @@ namespace NosCore.GameObject.Services.BattleService
                     return;
             }
 
-            await CancelAsync(session, castId, refusal == SkillCastRefusal.OnCooldown
+            await CancelAsync(session, castId, refusal is SkillCastRefusal.OnCooldown or SkillCastRefusal.HolyEnergyNotFull
                 ? CancelPacketType.CancelCast
                 : CancelPacketType.CancelAutoAttack);
         }

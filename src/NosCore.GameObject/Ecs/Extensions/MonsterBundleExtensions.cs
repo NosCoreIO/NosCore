@@ -13,6 +13,7 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Shared.Enumerations;
@@ -24,6 +25,8 @@ namespace NosCore.GameObject.Ecs.Extensions;
 public static class MonsterBundleExtensions
 {
     public const short AuraDelayMilliseconds = 5000;
+    internal const short HolyTotem = 2349;
+    private const int HolyTotemEndEffect = 18;
 
     // A monster whose mode is always on, such as a Ginseng (284), is already in its mode look when it appears.
     // One whose mode look is its own look shows nothing different.
@@ -86,6 +89,12 @@ public static class MonsterBundleExtensions
                 health.IsAlive = false;
             });
             await buffService.ClearAsync(monster);
+            var totem = monster.VNum == HolyTotem && monster.IsSummoned();
+            if (totem)
+            {
+                await map.SendPacketAsync(monster.GenerateOut());
+            }
+
             await map.SendPacketAsync(new DiePacket
             {
                 VisualType = monster.VisualType,
@@ -93,6 +102,15 @@ public static class MonsterBundleExtensions
                 TargetVisualType = monster.VisualType,
                 TargetId = monster.VisualId,
             });
+            if (totem)
+            {
+                await map.SendPacketAsync(new CModePacket { VisualType = monster.VisualType, VisualId = monster.VisualId, Morph = -1 });
+                if (monster.NpcMonster.EffectIdOnDeath <= 0)
+                {
+                    await map.SendPacketAsync(monster.GenerateEff(HolyTotemEndEffect));
+                }
+            }
+
             return true;
         });
         if (died)

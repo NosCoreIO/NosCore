@@ -231,6 +231,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task HolyTotemWithoutHolyEnergyCancelsTheCastWithoutSpendingMp()
+        {
+            CharacterIsOnMap();
+            CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_(6, 10, 700);
+            Assert.IsNotNull(_learnedSkill.Skill);
+            _learnedSkill.Skill.SkillVNum = 872;
+            CharacterHasMp_(50);
+
+            await Skills.UseAsync(Session, new UseSkillPacket
+            {
+                CastId = 6, TargetVisualType = VisualType.Player, TargetId = Session.Character.VisualId,
+            });
+
+            PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelCast, TargetId = 6 },
+                Session.LastPackets.OfType<CancelPacket>().Single());
+            BattleServiceShouldNotBeCalled();
+            Assert.AreEqual(50, Session.Character.Mp);
+            Assert.IsNull(_learnedSkill.LastUse);
+        }
+
+        [TestMethod]
         public async Task UsingKnownSkillWithInsufficientMpSendsCancelAndSkipsBattleService()
         {
             await new Spec("A skill whose MpCost exceeds the character's Mp sends a cancel, the not-enough-MP line and its sound, and does not call Hit")
