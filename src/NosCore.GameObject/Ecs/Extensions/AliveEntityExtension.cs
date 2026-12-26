@@ -476,7 +476,8 @@ namespace NosCore.GameObject.Ecs.Extensions
             Y = aliveEntity.PositionY,
         };
 
-        public static Task TeleportAsync(this IAliveEntity aliveEntity, short x, short y)
+        // A player's cell on the open world is also where an instance sends them back to.
+        public static void PlaceAt(this IAliveEntity aliveEntity, short x, short y)
         {
             aliveEntity.PositionX = x;
             aliveEntity.PositionY = y;
@@ -485,7 +486,11 @@ namespace NosCore.GameObject.Ecs.Extensions
                 player.MapX = x;
                 player.MapY = y;
             }
+        }
 
+        public static Task TeleportAsync(this IAliveEntity aliveEntity, short x, short y)
+        {
+            aliveEntity.PlaceAt(x, y);
             return aliveEntity.MapInstance?.SendPacketAsync(aliveEntity.GenerateTp()) ?? Task.CompletedTask;
         }
 
@@ -502,8 +507,7 @@ namespace NosCore.GameObject.Ecs.Extensions
 
         public static Task ForceMoveAsync(this IAliveEntity aliveEntity, short x, short y, byte speed, short? chargeSpeed = null)
         {
-            aliveEntity.PositionX = x;
-            aliveEntity.PositionY = y;
+            aliveEntity.PlaceAt(x, y);
             return aliveEntity.MapInstance?.SendPacketAsync(aliveEntity.GenerateForcedMove(speed, chargeSpeed)) ?? Task.CompletedTask;
         }
 

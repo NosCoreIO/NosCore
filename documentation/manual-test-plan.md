@@ -8084,6 +8084,8 @@ character so they kill you.
       with lives left they play on with one fewer
 - [ ] Stand on another map, accept a friend's `$Accompany` invitation into their time-space and leave it: you are back
       on that other map, on the cell you stood on, not at the time-space's stone
+- [ ] Slide with a charge skill (or let a monster push you) next to a time-space stone and enter without taking a
+      step: leaving puts you back where the slide ended, not where it began
 - [ ] Close the client in the middle of a started time-space and log back in: you are on the cell you entered from
       with your health, pet and partner as they were
 - [ ] Enter a time-space that takes Seeds of Power and press the exit button in the first room

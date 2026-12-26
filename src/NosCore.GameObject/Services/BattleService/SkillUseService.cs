@@ -180,8 +180,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
-            character.PositionX = x;
-            character.PositionY = y;
+            character.PlaceAt(x, y);
             return true;
         }
 

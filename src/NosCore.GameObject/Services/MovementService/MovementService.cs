@@ -140,13 +140,7 @@ public sealed class MovementService(IHeuristic distanceCalculator, ILogger<Movem
         character.Direction = Facing.Towards(x - fromX, y - fromY, character.Direction);
         character.PreviousWalkX = character.PositionX;
         character.PreviousWalkY = character.PositionY;
-        character.PositionX = x;
-        character.PositionY = y;
-        if (character.MapInstance.Kind.IsOpenWorld)
-        {
-            character.MapX = x;
-            character.MapY = y;
-        }
+        character.PlaceAt(x, y);
 
         logger.LogDebug(
             logLanguage[LogLanguageKey.WALK_ACCEPTED],
