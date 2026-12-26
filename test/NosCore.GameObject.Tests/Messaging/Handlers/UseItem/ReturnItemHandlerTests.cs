@@ -25,7 +25,6 @@ using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapEntryService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.Inventory;
@@ -101,6 +100,62 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task SunsetTeleportNeedsTheItemWhenTheBarFinishes()
+        {
+            ASunsetTeleportInTheBag();
+            await UsingItemWithMode_(0);
+            TheBarRuns_Milliseconds(5000);
+            Assert.IsTrue(_session.Character.Inventory.TryConsume(_item, 1));
+
+            await UsingItemWithMode_(1);
+
+            NoMapChange();
+            ItemShouldBeConsumed();
+        }
+
+        [TestMethod]
+        public async Task SunsetTeleportReturnsTheItemWhenTheMapCloses()
+        {
+            ASunsetTeleportInTheBag();
+            _mapChangeService.Setup(m => m.TryChangeMapAsync(_session, TestWorld.ShopMapId, 12, 25)).ReturnsAsync(false);
+            await UsingItemWithMode_(0);
+            TheBarRuns_Milliseconds(5000);
+
+            await UsingItemWithMode_(1);
+
+            ItemShouldBeKept();
+        }
+
+        [TestMethod]
+        public async Task SunsetTeleportReturnsTheItemWhenTheHostLookupFails()
+        {
+            ASunsetTeleportInTheBag();
+            _mapChangeService.Setup(m => m.TryChangeMapAsync(_session, TestWorld.ShopMapId, 12, 25)).ThrowsAsync(new TimeoutException());
+            await UsingItemWithMode_(0);
+            TheBarRuns_Milliseconds(5000);
+
+            await Assert.ThrowsExactlyAsync<TimeoutException>(() => UsingItemWithMode_(1));
+
+            ItemShouldBeKept();
+        }
+
+        [TestMethod]
+        public async Task SunsetTeleportShowsTheCurrentContentsOfTheSlotOnArrival()
+        {
+            ASunsetTeleportInTheBag();
+            _mapChangeService.Setup(m => m.TryChangeMapAsync(_session, TestWorld.ShopMapId, 12, 25))
+                .Callback(() => _session.Character.Hold(new ItemInstance(_item.ItemInstance.Item) { Amount = 3 }, NoscorePocketType.Etc, 42))
+                .ReturnsAsync(true);
+            await UsingItemWithMode_(0);
+            TheBarRuns_Milliseconds(5000);
+
+            await UsingItemWithMode_(1);
+
+            var change = _session.LastPackets.OfType<IvnPacket>().Single().IvnSubPackets.NotNull().Single();
+            Assert.AreEqual((42, (int)SunsetTeleport, 3), ((int)change.Slot, (int)change.VNum, (int)change.RareAmount));
+        }
+
+        [TestMethod]
         public async Task SunsetTeleportCannotFinishEarly()
         {
             await new Spec("Sunset Teleport is kept when the bar has not finished")
@@ -150,6 +205,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void ASunsetTeleportInTheBag()
         {
             World.MapSpots.Add(new() { MapSpotType = MapSpotType.SunsetCliff, MapId = TestWorld.ShopMapId, MapX = 12, MapY = 25, Size = 1 });
+            _mapChangeService.Setup(m => m.TryChangeMapAsync(_session, TestWorld.ShopMapId, 12, 25)).ReturnsAsync(true);
             _handler = World.Create<ReturnItemHandler>();
             var item = new Item
             {
@@ -172,11 +228,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void ThePlayerShouldArriveAtTheCliff()
         {
-            _mapChangeService.Verify(m => m.ChangeMapAsync(_session, TestWorld.ShopMapId, 12, 25, It.IsAny<IPacket>()), Times.Once);
+            _mapChangeService.Verify(m => m.TryChangeMapAsync(_session, TestWorld.ShopMapId, 12, 25), Times.Once);
             PacketAssert.AreEqual(new IvnPacket
             {
                 Type = PocketType.Etc, IvnSubPackets = [new IvnSubPacket { Slot = 42 }]
-            }, _mapChangeService.Invocations.Single().Arguments.OfType<IvnPacket>().Single());
+            }, _session.LastPackets.OfType<IvnPacket>().Single());
         }
 
         [TestMethod]
