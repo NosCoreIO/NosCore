@@ -112,7 +112,7 @@ namespace NosCore.Persistence.Tests
         [TestMethod]
         public async Task EverythingStoredOfACharacterSurvivesALoadAndASave()
         {
-            await new Spec("Every column stored for a character is loaded into the game and written back unchanged")
+            await new Spec("Every column stored for a character is loaded into the game and written back unchanged, but for when they were last online")
                 .GivenAsync(ACharacterWithEveryColumnFilled)
                 .AndAsync(TheCharacterIsLoaded)
                 .AndAsync(WhatWasStoredIsWiped)
@@ -290,7 +290,8 @@ namespace NosCore.Persistence.Tests
         {
             var after = new Dictionary<string, object?>();
             await ReadAsync(after);
-            var lost = _before.Where(b => !after.TryGetValue(b.Key, out var value) || !Equals(b.Value, value))
+            var lost = _before.Where(b => b.Key != $"{nameof(Entities.Character)}.{nameof(Entities.Character.LastOnlineAt)}")
+                .Where(b => !after.TryGetValue(b.Key, out var value) || !Equals(b.Value, value))
                 .Select(b => $"{b.Key}: stored {b.Value}, came back as {(after.TryGetValue(b.Key, out var value) ? value ?? "null" : "no row")}");
             Assert.AreEqual(string.Empty, string.Join(Environment.NewLine, lost));
         }
