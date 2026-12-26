@@ -134,7 +134,7 @@ namespace NosCore.PacketHandlers.Tests.Group
 
         private async Task TwoSessionsAreGroupedAsync()
         {
-            _invites.RegisterInvite(_sessions[1].Character, _sessions[0].Character.CharacterId);
+            _invites.RegisterInvite(_sessions[1].Character, _sessions[0].Character);
 
             await _invites.AcceptAsync(_sessions[0].Character, _sessions[1].Character);
         }
@@ -143,7 +143,7 @@ namespace NosCore.PacketHandlers.Tests.Group
         {
             for (var i = 1; i < 3; i++)
             {
-                _invites.RegisterInvite(_sessions[i].Character, _sessions[0].Character.CharacterId);
+                _invites.RegisterInvite(_sessions[i].Character, _sessions[0].Character);
 
                 await _invites.AcceptAsync(_sessions[0].Character, _sessions[i].Character);
             }
