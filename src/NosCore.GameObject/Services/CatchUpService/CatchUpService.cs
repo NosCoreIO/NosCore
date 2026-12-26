@@ -34,9 +34,8 @@ public sealed class CatchUpService(ISessionRegistry sessionRegistry, IPubSubHub 
         ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     : ICatchUpService
 {
-    // Everyone at once would swamp the master that has just come back, and one after another takes so long on a
-    // full channel that who is online has changed before the last one is told.
-    public const int PlayersAtOnce = 10;
+    // Everyone at once would swamp the master that has just come back, and one after another is slow on a full channel.
+    private const int PlayersAtOnce = 10;
 
     public async Task CatchUpAsync()
     {
@@ -44,8 +43,7 @@ public sealed class CatchUpService(ISessionRegistry sessionRegistry, IPubSubHub 
         {
             foreach (var group in sessionRegistry.GetAllSessions().Select(s => s.Sender).OfType<ClientSession>().Chunk(PlayersAtOnce))
             {
-                var online = await pubSubHub.GetOnlineCharacterIdsAsync();
-                await Task.WhenAll(group.Select(session => CatchUpAsync(session, online)));
+                await Task.WhenAll(group.Select(CatchUpAsync));
             }
         }
         catch (Exception ex) when (IsPassing(ex))
@@ -54,7 +52,7 @@ public sealed class CatchUpService(ISessionRegistry sessionRegistry, IPubSubHub 
         }
     }
 
-    private async Task CatchUpAsync(ClientSession session, IReadOnlySet<long> online)
+    private async Task CatchUpAsync(ClientSession session)
     {
         using var packetLock = await session.PacketLock.AcquireAsync();
         if (!session.HasAccount || session.IsClosing)
@@ -75,6 +73,8 @@ public sealed class CatchUpService(ISessionRegistry sessionRegistry, IPubSubHub 
                 return;
             }
 
+            // Read for each player: the wait for their packets can be long, and marks told meanwhile are newer.
+            var online = await pubSubHub.GetOnlineCharacterIdsAsync();
             await RefreshFamilyAsync(session, online);
             if (!session.IsInGame)
             {

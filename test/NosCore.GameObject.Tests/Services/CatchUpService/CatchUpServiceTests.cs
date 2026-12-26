@@ -46,7 +46,6 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
         private Mock<IFamilyNewsService> FamilyNews;
         private Mock<IMailHub> Mail;
         private CatchUp Service;
-        private List<ClientSession> Crowd;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -180,13 +179,12 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
         }
 
         [TestMethod]
-        public async Task WhoIsOnlineIsReadAgainAlongTheWay()
+        public async Task WhoIsOnlineIsReadForEachPlayer()
         {
-            await new Spec("On a full channel the last players are told who is online by then, not when the first was told")
-                .GivenAsync(MorePlayersThanAreServedAtOnce)
-                .And(TheirFriendLeavesAfterTheFirstGroup)
+            await new Spec("Each player is told who is online by then, not when the first was told")
+                .Given(TheirFriendLeavesAfterTheFirstPlayerIsTold)
                 .WhenAsync(ThePlayersCatchUp)
-                .Then(SomeShouldSeeTheFriendOffline)
+                .Then(TheOtherShouldSeeTheFriendOffline)
                 .ExecuteAsync();
         }
 
@@ -207,19 +205,7 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
             Assert.IsEmpty(First.Character.ListedMailIds);
         }
 
-        private async Task MorePlayersThanAreServedAtOnce()
-        {
-            Crowd = [First, Second];
-            while (Crowd.Count <= CatchUp.PlayersAtOnce)
-            {
-                var session = await World.CreateSessionAsync();
-                ChannelOf(session);
-                session.Character.Family = null;
-                Crowd.Add(session);
-            }
-        }
-
-        private void TheirFriendLeavesAfterTheFirstGroup()
+        private void TheirFriendLeavesAfterTheFirstPlayerIsTold()
         {
             const long friendId = 999;
             World.FriendHub.Setup(h => h.GetFriendsAsync(It.IsAny<long>()))
@@ -229,11 +215,10 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
                 .ReturnsAsync([]);
         }
 
-        private void SomeShouldSeeTheFriendOffline()
+        private void TheOtherShouldSeeTheFriendOffline()
         {
-            var shown = Crowd.Select(s => s.LastPackets.OfType<FinitPacket>().Single().SubPackets?.Single()?.IsOnline).ToList();
-            Assert.AreEqual(CatchUp.PlayersAtOnce, shown.Count(online => online == true));
-            Assert.AreEqual(Crowd.Count - CatchUp.PlayersAtOnce, shown.Count(online => online == false));
+            var shown = new[] { First, Second }.Select(s => s.LastPackets.OfType<FinitPacket>().Single().SubPackets?.Single()?.IsOnline).ToList();
+            CollectionAssert.AreEquivalent(new bool?[] { true, false }, shown);
         }
 
         private void ReadingTheFamilyOf_FailsWith_(ClientSession session, Exception failure)
