@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Core.Time;
 using NodaTime;
 using NosCore.Algorithm.LevelRequirementService;
@@ -96,7 +97,13 @@ public sealed class ComplimentService(IClock clock, ISessionRegistry sessionRegi
             }
         }
 
-        return stored ? new Complimented(target) : ComplimentOutcome.NoTarget;
+        if (!stored)
+        {
+            return ComplimentOutcome.NoTarget;
+        }
+
+        await target.SendPacketAsync(target.GenerateScr());
+        return new Complimented(target);
     }
 
     // The target can stand on another map, which a map's work may not write to.

@@ -25,7 +25,7 @@ namespace NosCore.GameObject.Services.FamilyService
             var families = await familyDao.LoadAllAsync();
             return type switch
             {
-                FamilyRankingType.Experience or FamilyRankingType.DailyExperience =>
+                FamilyRankingType.CurrentExperience or FamilyRankingType.DailyExperience =>
                     Rank(families, s => (s.FamilyLevel, s.FamilyExperience), s => s.FamilyExperience),
                 FamilyRankingType.DailyReputation => await RankByReputationAsync(families),
                 _ => new List<FamilyRankingEntry>()

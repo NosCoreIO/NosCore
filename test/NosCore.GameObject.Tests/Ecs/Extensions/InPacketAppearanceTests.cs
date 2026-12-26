@@ -156,9 +156,9 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         public void TheInfoCardShowsTheSpecialistOnlyWhileTransformed()
         {
             _session.Character.Morph = 3;
-            var untransformed = _session.Character.GenerateReqInfo(World.GameLanguageLocalizer, RegionType.EN);
+            var untransformed = _session.Character.GenerateReqInfo();
             _session.Character.Transform();
-            var transformed = _session.Character.GenerateReqInfo(World.GameLanguageLocalizer, RegionType.EN);
+            var transformed = _session.Character.GenerateReqInfo();
 
             Assert.AreEqual(0L, untransformed.Morph);
             Assert.AreEqual(3L, transformed.Morph);

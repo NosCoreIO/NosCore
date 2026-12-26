@@ -39,7 +39,7 @@ namespace NosCore.GameObject.Ecs.Extensions
         public const short PickUpAuraEffect = 3007;
 
         // The client shows the creature's own name, in its own language, for a mate sent under this name.
-        private const string NoNameGiven = "@";
+        public const string NoNameGiven = "@";
         public const short PickUpAuraDelayMilliseconds = 5000;
 
         private const short SkillCoolingDown = -10;
@@ -510,7 +510,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 ? gameEvents.RaiseAsync(new MovementConditionChangedEvent(entity))
                 : Task.CompletedTask;
 
-        private static string WireName(this Mate mate) => string.IsNullOrEmpty(mate.Name) ? NoNameGiven : mate.Name;
+        public static string WireName(this Mate mate) => string.IsNullOrEmpty(mate.Name) ? NoNameGiven : mate.Name;
 
         private static ScnPacket.ScEquipmentDetails? Gear(this Mate mate, Inventory inventory, EquipmentType slot)
         {

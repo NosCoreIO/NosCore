@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.EntityInfoService;
 using Moq;
 using NosCore.Data.Dto;
@@ -16,6 +17,8 @@ using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Character;
+using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.PacketHandlers.Game;
@@ -37,6 +40,8 @@ namespace NosCore.PacketHandlers.Tests.Game
         private ReqInfoPacketHandler Handler;
         private ClientSession Session;
         private List<NpcMonsterDto> NpcMonsters;
+        private ClientSession Owner;
+        private Mate Mate;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -145,6 +150,29 @@ namespace NosCore.PacketHandlers.Tests.Game
         }
 
         [TestMethod]
+        public async Task AMonstersCardShowsItsOwnLevelAndHealth()
+        {
+            await new Spec("A monster given another level and more health than its kind shows those on its card")
+                .Given(MonsterIsOnMap)
+                .And(TheMonsterIsLevel_With_Hp, (byte)60, 5000)
+                .WhenAsync(RequestingMapInfoForMonster)
+                .Then(TheCardShouldShowLevel_And_Hp, (byte)60, 5000)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(MateType.Pet)]
+        [DataRow(MateType.Partner)]
+        public async Task AMatesCardShowsItsStats(MateType type)
+        {
+            await new Spec("Asking about a pet or a partner replies with its own stats, for its owner and for others")
+                .GivenAsync(APlayerHasA_, type)
+                .WhenAsync(RequestingMapInfoForTheMate)
+                .Then(TheCardShouldShowTheMate)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task MateInfoReqWithoutMateVNumIsMateLookupNoOp()
         {
             // `req_info 6 <mateTransportId>` single-arg form routes to the mate-lookup
@@ -238,7 +266,31 @@ namespace NosCore.PacketHandlers.Tests.Game
                 }));
         }
 
+        private void TheMonsterIsLevel_With_Hp(byte level, int hp)
+        {
+            var monster = Session.Character.MapInstance.FindMonster(m => m.VisualId == 2848).NotNull();
+            monster.Level = level;
+            monster.MaxHp = hp;
+        }
+
+        private async Task APlayerHasA_(MateType type)
+        {
+            Owner = await World.CreateSessionAsync();
+            Mate = type == MateType.Pet ? TestMates.Pet(Owner.Character.CharacterId, level: 20) : TestMates.Partner(Owner.Character.CharacterId, level: 20);
+            Mate.Name = "Rex";
+            Mate.Attack = 3;
+            Owner.Character.Mates[Mate.MateTransportId] = Mate;
+            await Mate.SpawnAsync(Owner.Character, Session.Character.MapInstance, 3, 3, World.Create<PartnerSkillCatalog>());
+        }
+
         // --- Whens ---
+
+        private Task RequestingMapInfoForTheMate() => ExecuteAsync(new ReqInfoPacket
+        {
+            ReqType = ReqInfoType.MateInfo,
+            TargetVNum = (long)VisualType.Npc,
+            MateVNum = (int)Mate.MateTransportId,
+        });
 
         private Task RequestingPlayerInfoForSelf() => ExecuteAsync(new ReqInfoPacket
         {
@@ -326,6 +378,20 @@ namespace NosCore.PacketHandlers.Tests.Game
 
         private void EInfoForVNum25ShouldBeSent() =>
             Assert.IsTrue(Session.LastPackets.Any(p => p is EInfoNpcMonsterPacket pkt && pkt.NpcMonsterVNum == 25 && pkt.Level == 2));
+
+        private void TheCardShouldShowLevel_And_Hp(byte level, int hp)
+        {
+            var card = Session.LastPackets.OfType<EInfoNpcMonsterPacket>().Single();
+            Assert.AreEqual((level, hp), (card.Level, card.MaxHp));
+        }
+
+        private void TheCardShouldShowTheMate()
+        {
+            var card = Session.LastPackets.OfType<EInfoNpcMonsterPacket>().Single();
+            Assert.AreEqual((Mate.VNum, (byte)20, "Rex", (short)Mate.DamageMaximum, Mate.CurrentMaxHp),
+                (card.NpcMonsterVNum, card.Level, card.Name, card.DamageMaximum, card.MaxHp));
+            Assert.AreEqual(Mate.MateType == MateType.Pet ? 3 : 0, card.AttackUpgrade);
+        }
 
         private void NoEInfoNpcMonsterPacketShouldBeSent() =>
             Assert.IsFalse(Session.LastPackets.Any(p => p is EInfoNpcMonsterPacket));

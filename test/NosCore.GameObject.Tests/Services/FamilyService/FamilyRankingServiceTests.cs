@@ -53,7 +53,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .And(AFamily_AtLevel_With_Experience, "Beta", (byte)5, 10)
                 .And(AFamily_AtLevel_With_Experience, "Gamma", (byte)3, 100)
                 .And(AFamily_AtLevel_With_Experience, "Delta", (byte)3, 50)
-                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.Experience)
+                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.CurrentExperience)
                 .Then(TheRankingShouldBe_, new[] { "1|Beta|5|10", "2|Alpha|3|100", "2|Gamma|3|100", "4|Delta|3|50" })
                 .ExecuteAsync();
         }
@@ -87,7 +87,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             await new Spec("Nothing records monthly experience, so that tab comes back empty rather than wrong")
                 .Given(AFamily_AtLevel_With_Experience, "Alpha", (byte)3, 100)
-                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.MonthlyExperience)
+                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.LastMonthExperience)
                 .Then(TheRankingShouldBe_, Array.Empty<string>())
                 .ExecuteAsync();
         }

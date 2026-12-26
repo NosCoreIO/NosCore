@@ -6791,6 +6791,8 @@ The Messenger window (`N`) has three ranking tabs. Each is built once a day at 5
 time, and on the first login after a start, so a value changed in between only shows the next
 day or after a restart of the world server.
 
+- [ ] Stay in the game over 5 AM: within a minute the three tabs show the new lists without a relog
+
 - [ ] Popularity List: characters by compliments, highest first, as rank, level, name and
       count; a hero level shows as `Lv80(+7)`
 - [ ] Rep. Rankings: the same by reputation
@@ -6802,6 +6804,23 @@ day or after a restart of the world server.
       their ranked icon (icons 30, 29 and 28); 3rd, 2nd and 1st draw Ancient, Mysterious and
       Legendary Hero (icons 31, 32 and 33, named in the Character Info tooltip); past 100th keeps
       the highest Elite icon, and a ranked character under 5 000 000 keeps its band's icon
+
+### Record box and information cards
+
+The record box is the grey box under Mana in the character window (`P`). A card opens with a right-click
+on the HP bar of the selected target.
+
+- [ ] The record box shows the character's kills, deaths, popularity, monthly CP and CP left as they stand
+      in the `Character` row, right after login and after a relog
+- [ ] Have another player compliment you: Popularity goes up by one at once
+- [ ] Defeat an enemy player in Glacernon: K, monthly CP and CP left change at once, and the victim's D and points too
+- [ ] Defeat a monster in Glacernon: monthly CP and CP left go up at once, K stays
+- [ ] Another player's card shows the family with the rank, both CP numbers, the Arena of Masters points and,
+      on its own line, the number of entries left
+- [ ] Your own pet's card opens with the same numbers as its page in the character window (`P`), and its
+      name; a partner's card counts the gear it wears
+- [ ] A monster's card shows the level and health of that very monster, also in a time-space that gives it another level
+- [ ] The Family tab lists the family history right after login, without pressing Update
 
 ### Family chat and shout
 

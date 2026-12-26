@@ -12,6 +12,7 @@ using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FactionWarService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Player;
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
@@ -24,7 +25,7 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
             var now = clock.GetCurrentInstant();
             foreach (var session in sessionRegistry.GetSessions())
             {
-                bool cleared;
+                ScrPacket? cleared;
                 using (await session.PacketLock.AcquireAsync())
                 {
                     if (!session.HasPlayerEntity)
@@ -32,11 +33,12 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
                         continue;
                     }
 
-                    cleared = session.Character.ResetAct4IfDue(now);
+                    cleared = session.Character.ResetAct4IfDue(now) ? session.Character.GenerateScr() : null;
                 }
 
-                if (cleared)
+                if (cleared != null)
                 {
+                    await session.SendPacketAsync(cleared);
                     await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ContributionAndBattleStatsReset));
                 }
             }

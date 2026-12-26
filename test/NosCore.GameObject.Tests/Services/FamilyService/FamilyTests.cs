@@ -36,20 +36,6 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         private const long HeadId = 100;
         private const long MemberId = 626114;
 
-        private static IGameLanguageLocalizer Localizer()
-        {
-            var localizer = new Mock<IGameLanguageLocalizer>();
-            localizer.Setup(s => s[It.IsAny<LanguageKey>(), It.IsAny<RegionType>()])
-                .Returns((LanguageKey key, RegionType _) => new LocalizedString(key.ToString(), key switch
-                {
-                    LanguageKey.FAMILY_AUTHORITY_HEAD => "Head",
-                    LanguageKey.FAMILY_AUTHORITY_ASSISTANT => "Assistant",
-                    LanguageKey.FAMILY_AUTHORITY_MANAGER => "Manager",
-                    _ => "Member"
-                }));
-            return localizer.Object;
-        }
-
         private static FamilyDto NemesisDto()
         {
             return new FamilyDto

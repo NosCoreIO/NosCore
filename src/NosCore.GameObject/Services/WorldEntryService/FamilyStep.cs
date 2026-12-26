@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using NosCore.Algorithm.FamilyExperienceService;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FamilyService;
@@ -12,14 +13,15 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.WorldEntryService;
 
-public sealed class FamilyStep(IFamilyExperienceService familyExperienceService) : IWorldEntryStep
+public sealed class FamilyStep(IFamilyExperienceService familyExperienceService, IFamilyLogService familyLogService,
+    IClock clock) : IWorldEntryStep
 {
     public int Order => 1300;
 
     public async Task SendAsync(ClientSession session)
     {
         var character = session.Character;
-        if (character.Family is null
+        if (character.Family is not { } family
             || character.GenerateGInfo(familyExperienceService) is not { } familyInfo)
         {
             return;
@@ -27,6 +29,10 @@ public sealed class FamilyStep(IFamilyExperienceService familyExperienceService)
 
         await session.SendPacketAsync(familyInfo);
         await session.SendPacketAsync(character.GenerateFmi());
-        await session.SendPacketAsync(new FhisStcPacket());
+        if (family.CanGetHistory(character.CharacterId))
+        {
+            await session.SendPacketAsync((await familyLogService.GetHistoryAsync(family.FamilyId))
+                .GenerateGhis(clock.GetCurrentInstant()));
+        }
     }
 }

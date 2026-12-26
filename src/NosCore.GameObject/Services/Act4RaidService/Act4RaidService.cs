@@ -140,6 +140,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
                 return true;
             }
 
+            await character.SendPacketAsync(character.GenerateScr());
             // The way out stands on the arrival cell and must not take the player before their first step.
             character.LastPortal = clock.GetCurrentInstant();
             await mapChangeService.ChangeMapInstanceAsync(session, place.Room, script.Definition.StartX, script.Definition.StartY);
@@ -319,6 +320,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
             run.StoodUp(player.CharacterId);
             if (answer == RevivalType.InPlace && player.TrySpendContribution(war.RaidRevivalCost))
             {
+                await player.SendPacketAsync(player.GenerateScr());
                 await player.ReviveAsync(fully: true);
                 return;
             }

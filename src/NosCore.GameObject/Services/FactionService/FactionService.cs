@@ -22,6 +22,7 @@ public sealed class FactionService(IFactionWarService factionWarService, IPartne
     {
         var previous = character.Faction;
         character.SetFaction(faction);
+        await character.SendPacketAsync(character.GenerateScr());
         await character.SendPacketAsync(character.GenerateFaction());
         if (character.MapInstance is not { } map)
         {
