@@ -2413,6 +2413,25 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        [DataRow((short)4500, (byte)2, 1)]
+        [DataRow((short)4500, (byte)3, 1)]
+        [DataRow((short)4501, (byte)4, 1)]
+        [DataRow((short)4501, (byte)5, 2)]
+        [DataRow((short)4502, (byte)6, 2)]
+        public async Task TheFinalTrialsArenasAreWonByTheirStrongOnesAndTheRestLeave(short map, byte y, int strongOnes)
+        {
+            await LoadAsync("timespace-45");
+            var arena = Room(map, 4, y);
+
+            CollectionAssert.Contains(_run.Calls, $"monsterLocker({arena},{strongOnes},155)");
+
+            var before = _run.Calls.Count;
+            _script.OnRoomCleared(_run, arena);
+
+            CollectionAssert.Contains(CallsSince(before), $"dismiss({arena})");
+        }
+
+        [TestMethod]
         public async Task TheFinalTrialEndsWithTwoTalksOnceTheLastArenasTenStrongOnesFall()
         {
             await LoadAsync("timespace-45");
