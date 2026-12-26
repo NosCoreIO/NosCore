@@ -96,11 +96,9 @@ namespace NosCore.Core.Configuration
 
 #pragma warning restore CA2227 // Collection properties should be read only
 
-        // A Martial Artist starts at level 81 whether or not every class is open.
         public StarterOrigin CreationOrigin(CharacterClassType characterClass) => characterClass switch
         {
             CharacterClassType.Adventurer => StarterOrigin.CreateAndUpgrade,
-            CharacterClassType.MartialArtist => StarterOrigin.Create56,
             _ => AllClassAvailableOnCreate ? StarterOrigin.Create81 : StarterOrigin.Create56,
         };
 
@@ -125,6 +123,8 @@ namespace NosCore.Core.Configuration
         public StartingPlace? Place { get; set; }
 
         public long Reputation { get; set; }
+
+        public int AdditionalSpecialistPoints { get; set; }
 
         public bool ClearsTimeSpacesBelowLevel { get; set; }
     }

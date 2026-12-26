@@ -113,6 +113,7 @@ StartingStories:
     Create81:
       Chapter: 23
       Reputation: 10000
+      AdditionalSpecialistPoints: 50000
       ClearsTimeSpacesBelowLevel: true
   Archer:
     Create56:
@@ -128,6 +129,7 @@ StartingStories:
     Create81:
       Chapter: 23
       Reputation: 10000
+      AdditionalSpecialistPoints: 50000
       ClearsTimeSpacesBelowLevel: true
   Mage:
     Create56:
@@ -143,16 +145,24 @@ StartingStories:
     Create81:
       Chapter: 23
       Reputation: 10000
+      AdditionalSpecialistPoints: 50000
       ClearsTimeSpacesBelowLevel: true
   MartialArtist:
     Create56:
       Chapter: 22
       Quests:
       - 6275
+    Create81:
+      Chapter: 23
+      Reputation: 10000
+      AdditionalSpecialistPoints: 50000
+      ClearsTimeSpacesBelowLevel: true
+      Quests:
+      - 6275
 # StartingStories / BasicEquipments / BasicSkills are keyed first by class name, then by starter origin:
 #   CreateAndUpgrade : Adventurer creation (lvl 1) and Adventurer -> specialist upgrade
 #   Create56         : specialist direct-create on normal server (level 56, martial artist 81)
-#   Create81         : swordsman, archer and mage direct-create when AllClassAvailableOnCreate=true
+#   Create81         : direct-create of any class when AllClassAvailableOnCreate=true
 BasicEquipments:
   Adventurer:
     CreateAndUpgrade:
@@ -361,6 +371,10 @@ BasicEquipments:
     - VNum: 4998
       Amount: 1
       NoscorePocketType: 0
+    - VNum: 2082
+      Amount: 100
+      NoscorePocketType: 2
+      IsLimited: true
   Archer:
     CreateAndUpgrade:
     - VNum: 32
@@ -551,6 +565,10 @@ BasicEquipments:
     - VNum: 4998
       Amount: 1
       NoscorePocketType: 0
+    - VNum: 2083
+      Amount: 100
+      NoscorePocketType: 2
+      IsLimited: true
   Mage:
     CreateAndUpgrade:
     - VNum: 46
@@ -797,6 +815,113 @@ BasicEquipments:
     - VNum: 9042
       Amount: 99
       NoscorePocketType: 1
+    # The sixth champion piece, a level 25 token, is left out: the game has four and nothing says which one is given.
+    Create81:
+    - VNum: 4756
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+    - VNum: 4999
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+    - VNum: 4757
+      Amount: 1
+      NoscorePocketType: 8
+      Rare: 5
+      Upgrade: 7
+    - VNum: 4486
+      Amount: 1
+      NoscorePocketType: 0
+      Upgrade: 5
+      SpLevel: 50
+    - VNum: 4485
+      Amount: 1
+      NoscorePocketType: 0
+      Upgrade: 5
+      SpLevel: 50
+    - VNum: 4456
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4472
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4484
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4735
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 4753
+      Amount: 1
+      NoscorePocketType: 0
+      Rare: 5
+      Upgrade: 7
+      IsLimited: true
+      IsBound: true
+    - VNum: 884
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 885
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 886
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 887
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4503
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4504
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4833
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4834
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4870
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4989
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4995
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4996
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4997
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4998
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 9042
+      Amount: 99
+      NoscorePocketType: 1
 BasicSkills:
   # 200 / 201 / 209 (Adventurer primary / secondary / Pet Catcher) are given to every
   # new character by CharNewPacketHandler and must not live here, otherwise a misedit
@@ -987,6 +1112,33 @@ BasicSkills:
     - 60
   MartialArtist:
     Create56:
+    - 1525
+    - 1526
+    - 1527
+    - 1528
+    - 1529
+    - 1530
+    - 1531
+    - 1532
+    - 1533
+    - 1534
+    - 1535
+    - 1536
+    - 1537
+    - 1538
+    - 1539
+    - 1565
+    - 22
+    - 26
+    - 30
+    - 38
+    - 42
+    - 46
+    - 50
+    - 54
+    - 58
+    - 60
+    Create81:
     - 1525
     - 1526
     - 1527

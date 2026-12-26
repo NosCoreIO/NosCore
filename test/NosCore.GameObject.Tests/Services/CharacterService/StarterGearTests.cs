@@ -213,16 +213,39 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         }
 
         [TestMethod]
-        public async Task AMartialArtistGetsItsOwnPackWithEveryClassOpen()
+        [DataRow(false, Costume)]
+        [DataRow(true, SpecialistCard)]
+        public async Task AMartialArtistGetsTheOpenClassPackOnlyWithEveryClassOpen(bool allClassAvailable, short expected)
         {
             _configuration.Value.BasicEquipments[nameof(CharacterClassType.MartialArtist)] = new()
             {
-                [StarterOrigin.Create56] = [new BasicEquipment { VNum = Costume, Amount = 1, NoscorePocketType = NoscorePocketType.Equipment }]
+                [StarterOrigin.Create56] = [new BasicEquipment { VNum = Costume, Amount = 1, NoscorePocketType = NoscorePocketType.Equipment }],
+                [StarterOrigin.Create81] = [new BasicEquipment { VNum = SpecialistCard, Amount = 1, NoscorePocketType = NoscorePocketType.Equipment }]
             };
 
-            await CreateAsync(CharacterClassType.MartialArtist, allClassAvailable: true);
+            await CreateAsync(CharacterClassType.MartialArtist, allClassAvailable);
 
-            CollectionAssert.AreEqual(new[] { Costume }, _savedItems.Select(s => s.ItemVNum).ToArray());
+            CollectionAssert.AreEqual(new[] { expected }, _savedItems.Select(s => s.ItemVNum).ToArray());
+        }
+
+        [TestMethod]
+        [DataRow(true, 50000)]
+        [DataRow(false, 0)]
+        public async Task AStartWithAdditionalSpecialistPointsHasThem(bool allClassAvailable, int expected)
+        {
+            _configuration.Value.StartingStories = new Dictionary<string, Dictionary<StarterOrigin, StartingStory>>
+            {
+                [nameof(CharacterClassType.Swordsman)] = new()
+                {
+                    [StarterOrigin.Create56] = new() { Chapter = 12 },
+                    [StarterOrigin.Create81] = new() { Chapter = 23, AdditionalSpecialistPoints = 50000 }
+                }
+            };
+
+            await CreateAsync(CharacterClassType.Swordsman, allClassAvailable);
+
+            var character = (await World.CharacterDao.FirstOrDefaultAsync(c => c.Name == "Starter")).NotNull();
+            Assert.AreEqual((10000, expected), (character.SpPoint, character.SpAdditionPoint));
         }
 
         [TestMethod]

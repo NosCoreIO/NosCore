@@ -253,7 +253,7 @@ namespace NosCore.GameObject.Services.CharacterService
                         SpPointsRefilledAt = clock.GetCurrentInstant(),
                         Act4ResetAt = clock.GetCurrentInstant(),
                         RankingMonthAt = clock.GetCurrentInstant(),
-                        SpAdditionPoint = 0,
+                        SpAdditionPoint = story?.AdditionalSpecialistPoints ?? 0,
                         WithheldSkillPoints = skillPointService.GetSkillPoints(@class, jobLevel)
                             - skillPointService.GetSkillPoints(@class, levelRequirementService.GetCreationJobLevel(@class, false)),
                         Name = characterName,
