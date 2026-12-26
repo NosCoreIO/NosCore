@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -21,31 +20,21 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
     public sealed class StartRankingMonthHandler(IClock clock, ISessionRegistry sessionRegistry)
     {
         [UsedImplicitly]
-        public async Task Handle(StartRankingMonthMessage _)
+        public Task Handle(StartRankingMonthMessage _)
         {
             var now = clock.GetCurrentInstant();
-            foreach (var session in sessionRegistry.GetSessions())
+            return sessionRegistry.ForEachPlayerAsync(async session =>
             {
-                ScrPacket? cleared;
-                PlayerComponentBundle character;
-                using (await session.PacketLock.AcquireAsync())
+                var character = session.Character;
+                if (!character.StartRankingMonthIfDue(now))
                 {
-                    if (!session.HasPlayerEntity)
-                    {
-                        continue;
-                    }
-
-                    character = session.Character;
-                    cleared = character.StartRankingMonthIfDue(now) ? character.GenerateScr() : null;
+                    return;
                 }
 
-                if (cleared != null)
-                {
-                    await session.SendPacketAsync(cleared);
-                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PopularityRankingsReset));
-                    await character.MapInstance.SendPacketAsync(new ServerComplPacket { VisualId = character.CharacterId, Compliment = 0 });
-                }
-            }
+                await session.SendPacketAsync(character.GenerateScr());
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PopularityRankingsReset));
+                await character.MapInstance.SendPacketAsync(new ServerComplPacket { VisualId = character.CharacterId, Compliment = 0 });
+            });
         }
     }
 }
