@@ -1464,6 +1464,27 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)2290, (short)10034, 400)]
+        [DataRow((short)2291, (short)10035, 1500)]
+        [DataRow((short)2309, (short)10046, 1000)]
+        public async Task ItemParser_FruitMealsKeepTheirSpecialistPoints(short vnum, short copy, int points)
+        {
+            var data = $"0\t0\t0\t0\t{points}\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0";
+            CreateTestFile(string.Join("\n#========================================================\n",
+                CreateItemData(vnum: vnum, indexType: 2, indexSubType: 1, data: data),
+                CreateItemData(vnum: copy, indexType: 10, indexSubType: 1, data: data)));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(2, _savedItems.Count);
+            foreach (var meal in _savedItems)
+            {
+                Assert.AreEqual((ItemType.Food, (short)0, (short)0, points), (meal.ItemType, meal.Hp, meal.Mp, meal.EffectValue));
+            }
+        }
+
+        [TestMethod]
         public async Task ItemParser_ACookedDishRestoresNothingByItself()
         {
             var content = string.Join("\n#========================================================\n",
@@ -1475,7 +1496,7 @@ namespace NosCore.Parser.Tests
             await parser.ParseAsync(_tempFolder);
 
             var dish = _savedItems.Single(i => i.VNum == 2486);
-            Assert.AreEqual((ItemType.Food, (short)0, (short)0), (dish.ItemType, dish.Hp, dish.Mp));
+            Assert.AreEqual((ItemType.Food, (short)0, (short)0, 0), (dish.ItemType, dish.Hp, dish.Mp, dish.EffectValue));
             var pizza = _savedItems.Single(i => i.VNum == 2020);
             Assert.AreEqual(((short)400, (short)20), (pizza.Hp, pizza.Mp));
         }

@@ -31,7 +31,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var item = evt.InventoryItem.ItemInstance.Item;
             var session = evt.ClientSession;
             var character = session.Character;
-            if ((item.Hp <= 0 && item.Mp <= 0)
+            var sp = item is { Hp: 0, Mp: 0, Effect: ItemEffectType.NoEffect } ? item.EffectValue : 0;
+            if ((item.Hp <= 0 && item.Mp <= 0 && sp <= 0)
                 || cardCatalog.GetItemBCards(item.VNum).Count > 0)
             {
                 return;
@@ -49,9 +50,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 await character.MapInstance.SendPacketAsync(character.GenerateRest());
             }
 
-            await character.MapInstance.SendPacketAsync(character.GenerateEff(DigestionService.EatEffect));
-            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
-
             var hpPerTick = recoveryBonus.Boost(character, item.Hp, item.ItemType) / DigestionSchedule.TickCount;
             var mpPerTick = recoveryBonus.Boost(character, item.Mp, item.ItemType) / DigestionSchedule.TickCount;
             var state = character.Digestion;
@@ -60,12 +58,26 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             await state.Lock.WaitAsync();
             try
             {
-                full = !state.Food.IsEmpty && state.Food.WouldExceed(hpPerTick, mpPerTick, DigestionService.FoodCap);
-                state.Food.Add(hpPerTick, mpPerTick);
+                if (sp > 0)
+                {
+                    full = !state.Food.TryAddSp(sp);
+                }
+                else
+                {
+                    full = state.Food.HasHpOrMp && state.Food.WouldExceed(hpPerTick, mpPerTick, DigestionService.FoodCap);
+                    state.Food.Add(hpPerTick, mpPerTick);
+                }
             }
             finally
             {
                 state.Lock.Release();
+            }
+
+            // A full character keeps the fruit meal. An HP or MP meal is still eaten.
+            if (!full || sp <= 0)
+            {
+                await character.MapInstance.SendPacketAsync(character.GenerateEff(DigestionService.EatEffect));
+                await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             }
 
             if (full)

@@ -20,11 +20,11 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
 
             for (var i = 0; i < 5; i++)
             {
-                Assert.AreEqual((140, 140), schedule.Tick());
+                Assert.AreEqual((140, 140, 0), schedule.Tick());
             }
 
             Assert.IsTrue(schedule.IsEmpty);
-            Assert.AreEqual((0, 0), schedule.Tick());
+            Assert.AreEqual((0, 0, 0), schedule.Tick());
         }
 
         [TestMethod]
@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
             schedule.Add(140, 0);
             schedule.Add(140, 0);
 
-            Assert.AreEqual((280, 0), schedule.Tick());
+            Assert.AreEqual((280, 0, 0), schedule.Tick());
         }
 
         [TestMethod]
@@ -48,10 +48,10 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
 
             for (var i = 0; i < 5; i++)
             {
-                Assert.AreEqual((600, 0), schedule.Tick(600));
+                Assert.AreEqual((600, 0, 0), schedule.Tick(600));
             }
 
-            Assert.AreEqual((0, 0), schedule.Tick(600));
+            Assert.AreEqual((0, 0, 0), schedule.Tick(600));
         }
 
         [TestMethod]
@@ -60,7 +60,7 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
             var schedule = new DigestionSchedule();
             schedule.Add(700, 100);
 
-            Assert.AreEqual((600, 100), schedule.Tick(600));
+            Assert.AreEqual((600, 100, 0), schedule.Tick(600));
         }
 
         [TestMethod]
@@ -72,11 +72,11 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
             schedule.Tick();
             schedule.Add(50, 0);
 
-            Assert.AreEqual((150, 0), schedule.Tick());
-            Assert.AreEqual((150, 0), schedule.Tick());
-            Assert.AreEqual((150, 0), schedule.Tick());
-            Assert.AreEqual((50, 0), schedule.Tick());
-            Assert.AreEqual((50, 0), schedule.Tick());
+            Assert.AreEqual((150, 0, 0), schedule.Tick());
+            Assert.AreEqual((150, 0, 0), schedule.Tick());
+            Assert.AreEqual((150, 0, 0), schedule.Tick());
+            Assert.AreEqual((50, 0, 0), schedule.Tick());
+            Assert.AreEqual((50, 0, 0), schedule.Tick());
             Assert.IsTrue(schedule.IsEmpty);
         }
 
@@ -99,11 +99,31 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
         {
             var schedule = new DigestionSchedule();
             schedule.Add(140, 140);
+            Assert.IsTrue(schedule.TryAddSp(400));
 
             schedule.Clear();
 
             Assert.IsTrue(schedule.IsEmpty);
-            Assert.AreEqual((0, 0), schedule.Tick());
+            Assert.AreEqual((0, 0, 0), schedule.Tick());
+        }
+
+        [TestMethod]
+        public void AnotherTartSpreadsOnlyTheRemainingSpAndKeepsTheLastPoint()
+        {
+            var schedule = new DigestionSchedule();
+            schedule.Add(140, 0);
+            Assert.IsTrue(schedule.TryAddSp(400));
+            Assert.AreEqual((140, 0, 80), schedule.Tick());
+            Assert.IsTrue(schedule.TryAddSp(400));
+            Assert.AreEqual((140, 0, 144), schedule.Tick());
+            Assert.IsTrue(schedule.TryAddSp(400));
+
+            Assert.AreEqual((140, 0, 195), schedule.Tick());
+            Assert.AreEqual((140, 0, 195), schedule.Tick());
+            Assert.AreEqual((140, 0, 195), schedule.Tick());
+            Assert.AreEqual((0, 0, 195), schedule.Tick());
+            Assert.AreEqual((0, 0, 196), schedule.Tick());
+            Assert.IsTrue(schedule.IsEmpty);
         }
 
         [TestMethod]

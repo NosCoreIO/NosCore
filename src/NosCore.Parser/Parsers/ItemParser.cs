@@ -105,7 +105,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.Effect, chunk => ImportEffect(chunk),
                     source: "DATA[varies] per ItemType", description: "ItemEffectType enum")
                 .Field(x => x.EffectValue, chunk => ImportEffectValue(chunk),
-                    source: "DATA[varies] per ItemType", description: "Effect numeric argument")
+                    source: "DATA[varies] per ItemType", description: "Effect numeric argument, including basic specialist points on fruit meals")
                 .Field(x => x.IsHardcoreRaidSeal, chunk => ImportIsHardcoreRaidSeal(chunk),
                     source: "DATA[5] on raid seals", description: "1 on the seals that open a raid's hardcore version")
                 .Field(x => x.HiddenTimeSpaceMapId, chunk => ImportHiddenTimeSpaceMapId(chunk),
@@ -404,6 +404,7 @@ namespace NosCore.Parser.Parsers
             return Convert.ToInt32((row.ItemType, row.Effect) switch
             {
                 (ItemType.Fashion, _) when row.EquipmentType == EquipmentType.Amulet => chunk["INDEX"][0][7],
+                (ItemType.Food, _) when !IsCookedDish(row) && row.Data[2] == "0" && row.Data[4] == "0" => row.Data[6],
                 (ItemType.Special, ItemEffectType.ApplySkinPartner) => row.Data[5],
                 (ItemType.Magical, ItemEffectType.PassiveSkillBook) => row.Data[5],
                 // Minutes the bubble stays up; the item's description gives 30 and its data row has no duration.

@@ -5151,6 +5151,13 @@ Lose some HP first, otherwise there is nothing to watch.
 - [ ] Standing, use a Roasted Herring (`$CreateItem 2017`): the character sits down, the eat
       effect plays, and five green heal numbers of 140 appear two seconds apart
 - [ ] Eat one and stand up after the first green number: the rest of the healing stops
+- [ ] With room on the basic SP bar, sit down and eat a Fruit Tart (2290), Fruit Ice Cream (2309)
+      and Fruit Omelette (2291) one at a time. Wait for five ticks between meals. Basic SP rises
+      by 80, 200 and 300 per tick respectively, two seconds apart. Additional SP stays put.
+      Check the pocket copies (10034, 10035, 10046) as well.
+- [ ] Eat Fruit Omelettes in quick succession until "I'm full." appears. That omelette stays in
+      the bag. The next tick restores 1,200 basic SP if there is room, then another meal goes through.
+- [ ] Stand up after the first tick of a Fruit Tart. No more SP comes from it.
 - [ ] With nothing digesting, eat one Owlbear Steak (`$CreateItem 2472`): no "I'm full.", and its
       ticks heal 600 each
 - [ ] Sitting, eat five in a row: the fifth says "I'm full." and is still used up, and no green
