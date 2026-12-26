@@ -7613,6 +7613,8 @@ dropping their `MaxHp` makes the run quick.
       east side for one of the knights, and so do some of each wave; none of them picks you from that far
 - [ ] Time-space 15, ninth floor: the boss comes on the fourth kill; as it falls the other miners leave
       and both doors open
+- [ ] Time-space 45, any of the first five arenas: kill its Fernon Dryads (one, or two in the last two arenas) while Lanetans
+      still stand. The Lanetans leave and both doors open
 - [ ] Time-space 5, the last two rooms: kill the boss while another monster still stands. The others leave
       and the room is cleared
 - [ ] Time-space 6, the lever room at (2,10): pull the lever while a monster swings at you. A blow that misses leaves
