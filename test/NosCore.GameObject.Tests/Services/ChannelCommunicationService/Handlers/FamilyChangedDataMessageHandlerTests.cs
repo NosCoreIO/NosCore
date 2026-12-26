@@ -13,6 +13,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.Data.WebApi;
 using FamilyQuestKind = NosCore.Packets.Enumerations.FamilyQuestKind;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
@@ -40,6 +41,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
         private ClientSession _joiner;
         private ClientSession _bystander;
         private Mock<IFamilyService> _familyService;
+        private Mock<IPubSubHub> _pubSubHub;
         private FamilyChangedDataMessageChannelCommunicationMessageHandler _handler;
         private readonly NosCore.GameObject.Services.FamilyService.Family _family = new() { FamilyId = 42, Name = "Testers", MaxSize = 50 };
 
@@ -62,9 +64,9 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             var bystanderId = _bystander.Character.CharacterId;
             _familyService.Setup(s => s.GetFamilyAsync(bystanderId)).ReturnsAsync((NosCore.GameObject.Services.FamilyService.Family?)null);
             _familyService.Setup(s => s.GetMemberCharactersAsync(It.IsAny<NosCore.GameObject.Services.FamilyService.Family>())).ReturnsAsync(new List<CharacterDto>());
-            var pubSubHub = new Mock<IPubSubHub>();
-            pubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
-            var management = new FamilyManagementService(_familyService.Object, pubSubHub.Object, new FamilyExperienceService(),
+            _pubSubHub = new Mock<IPubSubHub>();
+            _pubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
+            var management = new FamilyManagementService(_familyService.Object, _pubSubHub.Object, new FamilyExperienceService(),
                 registry.Object,
                 new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object, new FamilyUpgradeService(),
                 World.Create<GameObject.Services.ServicePriceService.ServicePriceCatalog>(), World.Create<IBagTransferService>(), World.Clock);
@@ -114,6 +116,19 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
 
             Assert.AreEqual(42, _joiner.Character.Family?.FamilyId);
             Assert.IsTrue(_joiner.LastPackets.OfType<GmbrPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task EveryoneIsUpdatedWhileTheMasterDoesNotAnswer()
+        {
+            _pubSubHub.Setup(s => s.GetSubscribersAsync()).ThrowsAsync(new MasterUnavailableException("GetSubscribersRequest"));
+
+            await _handler.Handle(new FamilyChangedData { FamilyId = 42, CharacterIds = { _joiner.Character.CharacterId }, JoinedCharacterName = "Bob" });
+
+            Assert.AreEqual(42, _joiner.Character.Family?.FamilyId);
+            Assert.IsTrue(_member.LastPackets.OfType<GmbrPacket>().Any());
+            Assert.IsTrue(_joiner.LastPackets.OfType<GmbrPacket>().Any());
+            _pubSubHub.Verify(s => s.GetSubscribersAsync(), Times.Once);
         }
 
         [TestMethod]

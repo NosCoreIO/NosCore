@@ -30,12 +30,13 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
         public override async Task Handle(FamilyChangedData data)
         {
             var sessions = sessionRegistry.GetSessions(s => s.HasSelectedCharacter).ToList();
+            var online = new Lazy<Task<IReadOnlySet<long>>>(familyManagementService.GetOnlineAsync);
             foreach (var session in sessions)
             {
                 // A member who logs out while their update is under way must not cost the others theirs.
                 try
                 {
-                    await UpdateAsync(session, data);
+                    await UpdateAsync(session, data, online);
                 }
                 catch (InvalidOperationException) when (!session.HasPlayerEntity)
                 {
@@ -43,7 +44,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
             }
         }
 
-        private async Task UpdateAsync(ClientSession session, FamilyChangedData data)
+        private async Task UpdateAsync(ClientSession session, FamilyChangedData data, Lazy<Task<IReadOnlySet<long>>> online)
         {
             var character = session.Character;
             if (character.Family?.FamilyId != data.FamilyId && !data.CharacterIds.Contains(character.CharacterId))
@@ -66,7 +67,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.RecivedActionPoints, 4, (long)contribution.Experience));
             }
 
-            await familyManagementService.SendMemberListAsync(session);
+            await familyManagementService.SendMemberListAsync(session, await online.Value);
             await factionService.FollowFamilyAsync(character, data.CharacterIds.Contains(character.CharacterId));
 
             if (data.JoinedCharacterName != null && character.Family != null)
