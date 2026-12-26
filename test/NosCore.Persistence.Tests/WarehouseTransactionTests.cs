@@ -16,6 +16,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Miniland;
 using NosCore.Database.Mapping;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.InterChannelCommunication.Hubs.WarehouseHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService.Parts;
@@ -197,7 +198,7 @@ namespace NosCore.Persistence.Tests
                 InventoryItemInstance.Create(World.GenerateItemProvider().Create(Vnum, Held), member.Character.CharacterId));
         }
 
-        private void TheCharacterCannotBeSaved() => First.Character.MapId = 9999;
+        private void TheCharacterCannotBeSaved() => First.Character.HeadedTo = new HomeCell(9999, 0, 0);
 
         private WarehouseSlots Warehouse => new(FamilyId, WarehouseType.FamilyWareHouse, 49);
 

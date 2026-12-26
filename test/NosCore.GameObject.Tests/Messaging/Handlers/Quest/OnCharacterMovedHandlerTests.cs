@@ -68,7 +68,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
         {
             await new Spec("Standing on the target's cell of another map does not complete the quest")
                 .Given(TheCharacterHasA_QuestTo_, QuestType.GoTo, (short)20)
-                .And(TheCharacterStandsAt_On_, (short)20, (short)2)
+                .And(TheCharacterStandsAt_On_, (short)20, TestWorld.TestMapId)
                 .WhenAsync(TheCharacterMoves)
                 .Then(TheQuestIsCompleted_Times, 0)
                 .ExecuteAsync();
@@ -135,9 +135,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
 
         private void TheCharacterStandsAt_On_(short xy, short mapId)
         {
-            _session.Character.MapId = mapId;
-            _session.Character.MapX = xy;
-            _session.Character.MapY = xy;
+            _session.Character.MapInstance = World.GetBaseMap(mapId);
+            _session.Character.PositionX = xy;
+            _session.Character.PositionY = xy;
         }
 
         private Task TheCharacterMoves()

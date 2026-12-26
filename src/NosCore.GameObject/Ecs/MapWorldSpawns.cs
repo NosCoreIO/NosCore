@@ -225,7 +225,7 @@ public static class MapWorldSpawns
                 MinigameSessionComponent.Fresh
             );
             w.Add(entity, new HitListComponent(new Dictionary<Entity, int>()));
-            w.Add(entity, new BaseMapPositionComponent(0, 0, 0));
+            w.Add(entity, new WayHomeComponent(new HomeCell(spawn.Character.MapId, spawn.Character.MapX, spawn.Character.MapY), null));
             w.Add(entity, new SkillResetComponent(new Dictionary<long, Instant>()));
             w.Add(entity, new FactionComponent(default));
             w.Add(entity, WalkTrailComponent.Fresh);

@@ -1,3 +1,4 @@
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.Interfaces;
 using System;
@@ -8,6 +9,8 @@ namespace NosCore.GameObject.Services.MapChangeService
     public interface IMapChangeService
     {
         Task ChangeMapInstanceAsync(ClientSession session, Guid mapInstanceId, int? mapX = null, int? mapY = null);
+        // For an instance that sends the player back somewhere other than where they stood on entering.
+        Task EnterInstanceAsync(ClientSession session, Guid mapInstanceId, int mapX, int mapY, HomeCell comesBackTo);
         Task ChangeMapAsync(ClientSession session, short? mapId = null, short? mapX = null, short? mapY = null);
         // The client closes an open message box while it loads a map, so the notice follows the arrival.
         Task ChangeMapAsync(ClientSession session, short mapId, short mapX, short mapY, IPacket arrivalNotice);

@@ -7,6 +7,7 @@
 using NosCore.Dao;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using Moq;
 using NosCore.Data.Enumerations.Map;
@@ -297,7 +298,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var session = await World.CreateSessionAsync();
             var run = (await service.InstantiateAsync(service.GetAt(1, 5, 6).NotNull())).NotNull();
             var room = built.Single(m => m.MapInstanceId == run.Rooms[1]);
-            (session.Character.MapX, session.Character.MapY) = (7, 8);
+            session.Character.EnteredFrom = new HomeCell(1, 7, 8);
             session.Character.MapInstance = room;
             session.Character.PositionX = 10;
             session.Character.PositionY = 10;

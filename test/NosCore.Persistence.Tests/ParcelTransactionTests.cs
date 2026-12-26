@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Dto;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking.ClientSession;
@@ -42,7 +43,6 @@ namespace NosCore.Persistence.Tests
         private ParcelPostService Post;
         private ParcelRegistry Boxes;
         private ParcelClaimOutcome Outcome;
-        private short _map;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -160,11 +160,10 @@ namespace NosCore.Persistence.Tests
 
         private void TheCharacterCannotBeSaved()
         {
-            _map = Player.Character.MapId;
-            Player.Character.MapId = 9999;
+            Player.Character.HeadedTo = new HomeCell(9999, 0, 0);
         }
 
-        private void TheCharacterCanBeSavedAgain() => Player.Character.MapId = _map;
+        private void TheCharacterCanBeSavedAgain() => Player.Character.HeadedTo = null;
 
         private async Task ThePlayerClaimsIt()
         {

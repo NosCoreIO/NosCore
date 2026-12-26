@@ -79,7 +79,13 @@ namespace NosCore.GameObject.Services.MapChangeService
             await session.SendPacketAsync(arrivalNotice);
         }
 
-        public async Task ChangeMapInstanceAsync(ClientSession session, Guid mapInstanceId, int? mapX = null, int? mapY = null)
+        public Task ChangeMapInstanceAsync(ClientSession session, Guid mapInstanceId, int? mapX = null, int? mapY = null) =>
+            ChangeMapInstanceAsync(session, mapInstanceId, mapX, mapY, null);
+
+        public Task EnterInstanceAsync(ClientSession session, Guid mapInstanceId, int mapX, int mapY, HomeCell comesBackTo) =>
+            ChangeMapInstanceAsync(session, mapInstanceId, mapX, mapY, comesBackTo);
+
+        private async Task ChangeMapInstanceAsync(ClientSession session, Guid mapInstanceId, int? mapX, int? mapY, HomeCell? comesBackTo)
         {
             // A packet handler moving its own player gives its map back for the move and carries
             // on on the new map. Other work running on a map, including a handler moving someone
@@ -89,12 +95,12 @@ namespace NosCore.GameObject.Services.MapChangeService
             {
                 if (MapExecutor.CanStepAway && session.PacketLock.IsHeld)
                 {
-                    await MapExecutor.StepAwayAsync(() => ChangeMapInstanceAsync(session, mapInstanceId, mapX, mapY),
+                    await MapExecutor.StepAwayAsync(() => ChangeMapInstanceAsync(session, mapInstanceId, mapX, mapY, comesBackTo),
                         () => session.HasPlayerEntity ? session.Character.MapInstance?.Executor : null);
                     return;
                 }
 
-                RunDetached(() => ChangeMapInstanceAsync(session, mapInstanceId, mapX, mapY));
+                RunDetached(() => ChangeMapInstanceAsync(session, mapInstanceId, mapX, mapY, comesBackTo));
                 return;
             }
 
@@ -109,7 +115,7 @@ namespace NosCore.GameObject.Services.MapChangeService
 
                 try
                 {
-                    await ChangeMapInstanceClaimedAsync(session, mapInstanceId, held == null ? null : destination, mapX, mapY);
+                    await ChangeMapInstanceClaimedAsync(session, mapInstanceId, held == null ? null : destination, mapX, mapY, comesBackTo);
                 }
                 finally
                 {
@@ -138,7 +144,7 @@ namespace NosCore.GameObject.Services.MapChangeService
         }
 
         private async Task ChangeMapInstanceClaimedAsync(ClientSession session, Guid mapInstanceId, MapInstance? newMapInstance,
-            int? mapX, int? mapY)
+            int? mapX, int? mapY, HomeCell? comesBackTo)
         {
             if (!session.HasPlayerEntity)
             {
@@ -177,16 +183,6 @@ namespace NosCore.GameObject.Services.MapChangeService
                 // A warehouse only stays usable on the map where it was opened.
                 character.CloseWarehouses();
 
-                if (newMapInstance.Kind.IsOpenWorld)
-                {
-                    character.MapId = newMapInstance.Map.MapId;
-                    if ((mapX != null) && (mapY != null))
-                    {
-                        character.MapX = (short)mapX;
-                        character.MapY = (short)mapY;
-                    }
-                }
-
                 // On entering the game the player is not on a map yet, so there is nothing to leave.
                 var wasOnMap = session.Channel?.Id != null && currentMapInstance.RemoveSession(session.Channel);
                 if (wasOnMap)
@@ -221,7 +217,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 var moved = false;
                 await MapExecutor.RunExclusiveAsync(leaving, newMapInstance.Executor, () =>
                 {
-                    moved = MovePlayer(session, currentMapInstance, newMapInstance, mapX, mapY, placement);
+                    moved = MovePlayer(session, currentMapInstance, newMapInstance, mapX, mapY, placement, comesBackTo);
                     return Task.CompletedTask;
                 });
                 if (!moved)
@@ -304,9 +300,9 @@ namespace NosCore.GameObject.Services.MapChangeService
         }
 
         // Moves the player's entity, and those of the mates placed beside them, into the other map's world,
-        // with nothing shown or announced.
+        // with nothing shown or announced. Leaving the open world is the one moment the way home is written.
         public static bool MovePlayer(ClientSession session, MapInstance from, MapInstance to, int? mapX, int? mapY,
-            IReadOnlyList<(Mate Mate, short X, short Y)>? mates = null)
+            IReadOnlyList<(Mate Mate, short X, short Y)>? mates = null, HomeCell? comesBackTo = null)
         {
             var moved = false;
             MapWorld.Exclusive(from.EcsWorld, to.EcsWorld, () =>
@@ -327,6 +323,12 @@ namespace NosCore.GameObject.Services.MapChangeService
                 to.EcsWorld.Exclusive(world =>
                 {
                     ref var position = ref world.Get<PositionComponent>(playerEntity);
+                    if (from.Kind.IsOpenWorld && !to.Kind.IsOpenWorld)
+                    {
+                        ref var way = ref world.Get<WayHomeComponent>(playerEntity);
+                        way = way with { EnteredFrom = comesBackTo ?? new HomeCell(from.Map.MapId, position.PositionX, position.PositionY) };
+                    }
+
                     position = position with
                     {
                         MapInstanceId = to.MapInstanceId,

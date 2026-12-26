@@ -23,6 +23,7 @@ using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.TimeSpace;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.GameObject.Services.BattleService;
@@ -1572,7 +1573,6 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             var character = _players[player].Character;
             (character.PositionX, character.PositionY) = ((short)x, (short)y);
-            (character.MapX, character.MapY) = ((short)x, (short)y);
         }
 
         private void Player_WouldComeBackOn_(int player, int x, int y) =>
@@ -3037,15 +3037,13 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             var moves = new Mock<IMapChangeService>();
             moves.Setup(m => m.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()))
-                .Returns(async (ClientSession session, Guid map, int? x, int? y) =>
+                .Returns((ClientSession session, Guid map, int? x, int? y) => World.MapChangeService.ChangeMapInstanceAsync(session, map, x, y));
+            moves.Setup(m => m.EnterInstanceAsync(It.IsAny<ClientSession>(), It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<HomeCell>()))
+                .Returns(async (ClientSession session, Guid map, int x, int y, HomeCell comesBackTo) =>
                 {
-                    if (_players[player].HasPlayerEntity)
-                    {
-                        await Player_DisconnectsAsync(player);
-                        Player_sCharacterIsGone(player);
-                    }
-
-                    await World.MapChangeService.ChangeMapInstanceAsync(session, map, x, y);
+                    await Player_DisconnectsAsync(player);
+                    Player_sCharacterIsGone(player);
+                    await World.MapChangeService.EnterInstanceAsync(session, map, x, y, comesBackTo);
                 });
             World.Inject(moves.Object);
             CreateRaids();
