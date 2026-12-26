@@ -20,7 +20,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
 
         public string Message { get; set; } = string.Empty;
 
-        public string Subject => $"words:{SenderName}";
+        public string Subject => $"family-talk:{FamilyId}";
 
         public Guid Id { get; set; } = Guid.NewGuid();
     }
