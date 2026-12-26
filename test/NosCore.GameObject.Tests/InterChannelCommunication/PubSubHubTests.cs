@@ -104,6 +104,21 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task NewsThatCanBeSlowIsNotKeptInOrder()
+        {
+            await new Spec("News that can be slow is not kept in order")
+                .WhenAsync(AWorldChannelPublishes_, (IMessage)new CatchUpData())
+                .Then(TheChannelShouldReceiveItOutOfOrder)
+                .ExecuteAsync();
+        }
+
+        private void TheChannelShouldReceiveItOutOfOrder() =>
+            Endpoints[OtherChannel].Verify(e => e.SendAsync(It.IsAny<ChannelMessage>(), It.IsAny<DeliveryOptions?>()), Times.Once);
+
+        private Task AWorldChannelPublishes_(IMessage message) =>
+            PubSubHub.Handle(new PublishMessagesRequest(new List<IMessage> { message }), Hub);
+
         private void TheAccountIsHeldBySession_On_(long sessionId, string channel)
         {
             Clients.AccountClaims["account"] = new AccountClaim(channel, sessionId);
@@ -133,12 +148,13 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
 
         private void TheChannelShouldReceiveIt_(string channel)
         {
-            Endpoints[channel].Verify(e => e.SendAsync(It.IsAny<ChannelMessage>(), It.IsAny<DeliveryOptions?>()), Times.Once);
+            Endpoints[channel].Verify(e => e.SendAsync(It.IsAny<OrderedChannelMessage>(), It.IsAny<DeliveryOptions?>()), Times.Once);
         }
 
         private void TheChannelShouldNotReceiveIt_(string channel)
         {
             Endpoints[channel].Verify(e => e.SendAsync(It.IsAny<ChannelMessage>(), It.IsAny<DeliveryOptions?>()), Times.Never);
+            Endpoints[channel].Verify(e => e.SendAsync(It.IsAny<OrderedChannelMessage>(), It.IsAny<DeliveryOptions?>()), Times.Never);
         }
     }
 }

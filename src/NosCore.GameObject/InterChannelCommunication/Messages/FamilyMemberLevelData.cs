@@ -8,7 +8,7 @@ using System;
 
 namespace NosCore.GameObject.InterChannelCommunication.Messages
 {
-    public class FamilyMemberLevelData : IMessage
+    public class FamilyMemberLevelData : IOrderedMessage
     {
         public long FamilyId { get; set; }
 
@@ -17,6 +17,8 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
         public byte Level { get; set; }
 
         public byte HeroLevel { get; set; }
+
+        public string Subject => $"character:{CharacterId}";
 
         public Guid Id { get; set; } = Guid.NewGuid();
     }

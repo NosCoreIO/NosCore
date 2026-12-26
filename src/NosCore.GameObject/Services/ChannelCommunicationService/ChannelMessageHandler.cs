@@ -19,13 +19,17 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService
 {
     public static class ChannelMessageHandler
     {
-        public static Task Handle(ChannelMessage channelMessage, IServiceProvider services)
+        public static Task Handle(ChannelMessage channelMessage, IServiceProvider services) => DispatchAsync(channelMessage.Message, services);
+
+        public static Task Handle(OrderedChannelMessage channelMessage, IServiceProvider services) => DispatchAsync(channelMessage.Message, services);
+
+        private static Task DispatchAsync(IMessage message, IServiceProvider services)
         {
             var handler = services.GetServices<IChannelCommunicationMessageHandler<IMessage>>().FirstOrDefault(h =>
-                h.GetType().BaseType?.GetGenericArguments().SingleOrDefault() == channelMessage.Message.GetType());
+                h.GetType().BaseType?.GetGenericArguments().SingleOrDefault() == message.GetType());
             if (handler != null)
             {
-                return handler.Handle(channelMessage.Message);
+                return handler.Handle(message);
             }
 
             services.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(ChannelMessageHandler))

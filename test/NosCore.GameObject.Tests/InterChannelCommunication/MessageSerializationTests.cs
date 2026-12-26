@@ -9,6 +9,7 @@ using NodaTime;
 using NosCore.Data.Dto;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Messaging;
 using System.Collections.Generic;
@@ -69,6 +70,17 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             var message = (MailData)RoundTrip<IMessage>(new MailData { ItemInstance = new ItemInstanceDto { ItemDeleteTime = Start } });
 
             Assert.AreEqual(Start, message.ItemInstance.NotNull().ItemDeleteTime);
+        }
+
+        [TestMethod]
+        public void OrderedNewsKeepsItsMessageAndSubject()
+        {
+            var news = new FriendConnectionData { CharacterId = 7 };
+
+            var read = RoundTrip(new OrderedChannelMessage(news, news.Subject));
+
+            Assert.AreEqual(7, ((FriendConnectionData)read.Message).CharacterId);
+            Assert.AreEqual("character:7", read.Subject);
         }
 
         [TestMethod]

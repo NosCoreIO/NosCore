@@ -149,21 +149,32 @@ namespace NosCore.PacketHandlers.Tests.Game
         }
 
         [TestMethod]
-        public async Task NewsThatArrivedMeanwhileFollowsTheMap()
+        public async Task NewsThatArrivedMeanwhileFollowsTheMapAndTheListsSentOnEntering()
         {
             CharacterIsReadyToStart();
             var news = new BnPacket { BnNumber = 1, Message = "news" };
             await Session.SendPacketAsync(news);
             Session.LastPackets.Clear();
-            var heardBeforeTheMap = true;
-            MapChangeService.Setup(m => m.ChangeMapAsync(Session, null, null, null))
-                .Callback(() => heardBeforeTheMap = Session.LastPackets.Contains(news))
-                .Returns(Task.CompletedTask);
 
-            await ExecutingGameStart();
+            using (await Session.PacketLock.AcquireAsync())
+            {
+                await ExecutingGameStart();
+            }
 
-            Assert.IsFalse(heardBeforeTheMap);
             Assert.AreEqual(1, Session.LastPackets.Count(p => p == news));
+            Assert.AreSame(news, Session.LastPackets.Last());
+            Assert.IsTrue(Session.LastPackets.Any(p => p is FinitPacket));
+        }
+
+        [TestMethod]
+        public async Task APlayerIsInTheGameEvenWhenPartOfTheirEntryFails()
+        {
+            CharacterIsReadyToStart();
+            Mails.Setup(s => s.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>())).ThrowsAsync(new InvalidOperationException());
+
+            await Assert.ThrowsAsync<InvalidOperationException>(ExecutingGameStart);
+
+            Assert.IsTrue(Session.IsInGame);
         }
 
         [TestMethod]

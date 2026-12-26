@@ -49,18 +49,19 @@ namespace NosCore.GameObject.Services.CharacterService
                 return;
             }
 
+            session.ChosenCharacter = new Data.WebApi.Character
+            {
+                Name = characterDto.Name ?? string.Empty,
+                Id = characterDto.CharacterId,
+                FriendRequestBlocked = characterDto.FriendRequestBlocked,
+                WhisperBlocked = characterDto.WhisperBlocked
+            };
             await pubSubHub.SubscribeAsync(new Subscriber
             {
                 Id = session.SessionId,
                 Name = session.Account.Name,
                 Language = session.Account.Language,
-                ConnectedCharacter = new Data.WebApi.Character
-                {
-                    Name = characterDto.Name ?? string.Empty,
-                    Id = characterDto.CharacterId,
-                    FriendRequestBlocked = characterDto.FriendRequestBlocked,
-                    WhisperBlocked = characterDto.WhisperBlocked
-                }
+                ConnectedCharacter = session.ChosenCharacter
             });
 
             var character = await characterLoadService.LoadAsync(session, characterDto);

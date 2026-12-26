@@ -22,6 +22,7 @@ using NosCore.Database;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Bazaar;
+using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.ClientPackets.Commands;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Npcs;
@@ -600,6 +601,42 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 p => p.SubPackets is [{ IsOnline: true } left] && left.CharacterId == carol.CharacterId, "his list with only Carol, online", ComingBack);
             await bob.ExpectSinceAsync<GidxPacket>(his, p => p.VisualId == bob.CharacterId && p.FamilyId == null, "Bob without a family", ComingBack);
             await bob.ExpectSinceAsync<PostPacket>(his, p => p.Type == PostPacketType.Listed && p.Title == "Sorry", "the note", ComingBack);
+        }
+
+        [TestMethod]
+        [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+        public async Task WhatWasSaidWhileAChannelStalledIsHeardThereInTheOrderItWasSaid()
+        {
+            const int amount = 60;
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var speaker = await AddPlayerAsync(database, "Alice");
+            var listener = await AddPlayerAsync(database, "Bob");
+            await using (var context = database.CreateContext())
+            {
+                await WorldData.AddFamilyAsync(context, "Testers", null, speaker, listener);
+            }
+
+            await using var alice = Client(stack, speaker);
+            await alice.EnterWorldAsync(speaker.Slot);
+            await using var bob = Client(stack, listener, Second);
+            await bob.EnterWorldAsync(listener.Slot);
+            await bob.HandledAsync();
+            var (said, heard) = (alice.Mark(), bob.Mark());
+
+            await stack.FreezeChannelAsync(Second);
+            for (var i = 1; i <= amount; i++)
+            {
+                await alice.SendAsync(new FamilyChatPacket { Message = $"line {i}" });
+            }
+
+            await alice.ExpectSinceAsync<SpeakPacket>(said, p => p.Message == $"line {amount}", "her last line");
+            await stack.ThawChannelAsync(Second);
+
+            await bob.ExpectSinceAsync<SpeakPacket>(heard, _ => bob.Since<SpeakPacket>(heard).Count() == amount, "every line", ComingBack);
+            CollectionAssert.AreEqual(Enumerable.Range(1, amount).Select(i => $"line {i}").ToList(),
+                bob.Since<SpeakPacket>(heard).Select(p => p.Message).ToList());
         }
 
         private static async Task BefriendAsync(NosCoreContext context, Player one, Player other)

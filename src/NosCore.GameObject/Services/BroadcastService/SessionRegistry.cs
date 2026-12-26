@@ -202,6 +202,10 @@ namespace NosCore.GameObject.Services.BroadcastService
                 .FirstOrDefault(s => s != null && Matches(s, s, predicate));
         }
 
+        public ClientSession? GetSessionPlaying(Data.WebApi.Character character) =>
+            AllSessions.Select(s => s.Sender).OfType<ClientSession>().FirstOrDefault(session => Matches(session, session,
+                s => s.PlayedCharacter is { } played && (character.Name != null ? played.Name == character.Name : played.Id == character.Id)));
+
         public IEnumerable<ClientSession> GetSessions(Func<ClientSession, bool>? predicate = null)
         {
             var sessions = AllSessions
@@ -328,15 +332,7 @@ namespace NosCore.GameObject.Services.BroadcastService
                 return new Subscriber
                 {
                     Name = s.AccountName,
-                    ConnectedCharacter = clientSession?.HasSelectedCharacter == true
-                        ? new Data.WebApi.Character
-                        {
-                            Name = clientSession.Character.Name,
-                            Id = clientSession.Character.CharacterId,
-                            FriendRequestBlocked = clientSession.Character.FriendRequestBlocked,
-                            WhisperBlocked = clientSession.Character.WhisperBlocked
-                        }
-                        : null
+                    ConnectedCharacter = clientSession?.PlayedCharacter
                 };
             }).ToList();
         }

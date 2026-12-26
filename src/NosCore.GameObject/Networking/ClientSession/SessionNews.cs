@@ -13,7 +13,7 @@ using NosCore.Packets.Interfaces;
 namespace NosCore.GameObject.Networking.ClientSession
 {
     // What the rest of the server sends to a player who is still loading in waits here, in order, until their map
-    // is on screen. Only the session's own packet handling, which does the loading, is let through.
+    // and lists are on screen. Only the session's own packet handling, which does the loading, is let through.
     public sealed class SessionNews
     {
         private readonly Lock _gate = new();

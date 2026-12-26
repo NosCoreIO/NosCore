@@ -72,6 +72,26 @@ namespace NosCore.GameObject.Tests.Services.BroadcastService
         }
 
         [TestMethod]
+        [DataRow("Chosen", 0L, true)]
+        [DataRow(null, 7L, true)]
+        [DataRow("Other", 7L, false)]
+        [DataRow(null, 8L, false)]
+        public async Task APlayerIsFoundWhileTheirCharacterIsStillBeingRead(string? name, long id, bool found)
+        {
+            var world = await TestWorld.CreateAsync();
+            var session = await world.CreateSessionAsync(isLoadingIn: true);
+            session.ClearPlayerEntity();
+            session.ChosenCharacter = new Data.WebApi.Character { Id = 7, Name = "Chosen" };
+            Registry.Register(new SessionInfo
+            {
+                ChannelId = "loading", SessionId = session.SessionId, Sender = session, AccountName = "account",
+                Disconnect = () => Task.CompletedTask
+            });
+
+            Assert.AreEqual(found, Registry.GetSessionPlaying(new Data.WebApi.Character { Id = id, Name = name }) == session);
+        }
+
+        [TestMethod]
         public async Task GetAllSessionsShouldReturnAllSessions()
         {
             await new Spec("Get all sessions should return all sessions")

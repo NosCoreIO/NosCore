@@ -9,7 +9,7 @@ using System.Collections.Generic;
 
 namespace NosCore.GameObject.InterChannelCommunication.Messages
 {
-    public class FriendConnectionData : IMessage
+    public class FriendConnectionData : IOrderedMessage
     {
         public long CharacterId { get; set; }
 
@@ -18,6 +18,8 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
         public bool IsConnected { get; set; }
 
         public List<long> FriendIds { get; set; } = [];
+
+        public string Subject => $"character:{CharacterId}";
 
         public Guid Id { get; set; } = Guid.NewGuid();
     }

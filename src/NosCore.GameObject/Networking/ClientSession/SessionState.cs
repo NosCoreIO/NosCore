@@ -22,7 +22,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         // The character is ready; the client loads and has not started the game yet.
         EnteringGame,
 
-        // The client has started the game and its map is not on screen yet.
+        // The client has started the game and its map and lists are not all on screen yet.
         Arriving,
 
         InGame,

@@ -20,9 +20,11 @@ using Microsoft.Extensions.Hosting;
 using NodaTime;
 using NodaTime.Serialization.SystemTextJson;
 using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Shared.Configuration;
 using Wolverine;
+using Wolverine.Configuration;
 using Wolverine.Postgresql;
 using Wolverine.Postgresql.Transport;
 using Wolverine.RabbitMQ;
@@ -82,6 +84,8 @@ namespace NosCore.GameObject.Messaging
                 opts.Policies.Add<RecurringMessageLoggingPolicy>();
                 opts.Policies.Add<ResolveHandlerDependenciesPolicy>();
                 opts.Policies.Add<TransientFailureRetryPolicy>();
+                opts.MessagePartitioning.ByMessage<OrderedChannelMessage>(m => m.Subject);
+                opts.MessagePartitioning.ExemptFromPartitionedProcessing<ChannelMessage>();
                 opts.UseSystemTextJsonForSerialization(ConfigureMessageSerialization);
                 ConfigureTransport(opts, messaging, database, node);
             }, ExtensionDiscovery.ManualOnly);
@@ -122,7 +126,7 @@ namespace NosCore.GameObject.Messaging
                 opts.ListenToRabbitQueue(node.QueueName).BufferedInMemory();
                 if (node.HearsNews)
                 {
-                    opts.ListenToRabbitQueue(InterChannelNode.NewsQueueOf(node.QueueName)).BufferedInMemory();
+                    opts.ListenToRabbitQueue(InterChannelNode.NewsQueueOf(node.QueueName)).BufferedInMemory().PartitionProcessingByGroupId(PartitionSlots.Nine);
                 }
 
                 if (node.HearsReports)
@@ -153,7 +157,7 @@ namespace NosCore.GameObject.Messaging
             Listen(node.QueueName).BufferedInMemory().UseForReplies();
             if (node.HearsNews)
             {
-                Listen(InterChannelNode.NewsQueueOf(node.QueueName)).BufferedInMemory();
+                Listen(InterChannelNode.NewsQueueOf(node.QueueName)).BufferedInMemory().PartitionProcessingByGroupId(PartitionSlots.Nine);
             }
 
             if (node.HearsReports)
