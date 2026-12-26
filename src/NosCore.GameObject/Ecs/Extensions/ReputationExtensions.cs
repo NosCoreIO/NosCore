@@ -6,6 +6,7 @@
 
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.Interaction;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Algorithm.ReputationService;
 using NosCore.GameObject.Services.EquipmentService;
@@ -39,7 +40,11 @@ public static class ReputationExtensions
     public static async Task SetReputationAsync(this PlayerComponentBundle player, long reputation)
     {
         var delta = reputation - player.Reputation;
-        player.Reputation = reputation;
+        player.Update((ref ReputationComponent record) => record = record with
+        {
+            Reputation = reputation,
+            MonthlyReputation = record.MonthlyReputation + Math.Max(0, delta),
+        });
         await player.SendPacketAsync(player.GenerateFd());
         if (delta != 0)
         {

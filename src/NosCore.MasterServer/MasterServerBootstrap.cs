@@ -46,6 +46,7 @@ using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Services.AbsenceService;
 using NosCore.GameObject.Services.AuthService;
 using NosCore.GameObject.Services.BazaarService;
+using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.GameObject.Services.FriendService;
 using NosCore.GameObject.Services.MailService;
 using NosCore.Shared.Helpers;
@@ -136,6 +137,7 @@ namespace NosCore.MasterServer
             services.AddHostedService<AbsenceMonitor>();
             services.AddHostedService<BazaarExpiryMonitor>();
             services.AddHostedService<MissedMailMonitor>();
+            services.AddHostedService<CharacterRankingMonitor>();
         }
 
         private static void InitializeContainer(ContainerBuilder containerBuilder)

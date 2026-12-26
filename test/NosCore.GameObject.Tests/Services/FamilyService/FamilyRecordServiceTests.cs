@@ -302,6 +302,14 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public async Task ANewMemberIsStoredWithTheTimeTheyJoined()
+        {
+            await _service.AddMemberAsync(_familyId, HeadId, OutsiderId);
+
+            Assert.AreEqual(World.Clock.GetCurrentInstant(), (await MemberAsync(OutsiderId)).NotNull().JoinedAt);
+        }
+
+        [TestMethod]
         public async Task DismissingFollowsTheStoredRanks()
         {
             Assert.AreEqual(FamilyMemberAddition.Added, await _service.AddMemberAsync(_familyId, HeadId, OutsiderId));

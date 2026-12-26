@@ -7,6 +7,7 @@
 using System;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.Enumerations;
@@ -64,6 +65,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             {
                 c.Level = 42;
                 c.Compliment = 7;
+                c.RankingMonthAt = SystemClock.Instance.GetCurrentInstant();
             });
             await using var bob = Harness.Client(bobPlayer);
             await bob.EnterWorldAsync(bobPlayer.Slot);

@@ -59,7 +59,8 @@ namespace NosCore.GameObject.Services.FamilyService
                 FamilyId = family.FamilyId,
                 CharacterId = id,
                 Authority = id == headId ? FamilyAuthority.Head : FamilyAuthority.Assistant,
-                DailyMessage = string.Empty
+                DailyMessage = string.Empty,
+                JoinedAt = now
             });
             if (!await familyCharacterDao.TryInsertOrUpdateAsync(members))
             {
@@ -135,7 +136,8 @@ namespace NosCore.GameObject.Services.FamilyService
                 FamilyId = familyId,
                 CharacterId = characterId,
                 Authority = FamilyAuthority.Member,
-                DailyMessage = string.Empty
+                DailyMessage = string.Empty,
+                JoinedAt = now
             }) != null
                 ? FamilyMemberAddition.Added
                 : FamilyMemberAddition.NotAdded;

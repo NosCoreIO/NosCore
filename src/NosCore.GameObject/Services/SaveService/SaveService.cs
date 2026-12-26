@@ -5,6 +5,7 @@
 //
 
 using Microsoft.Extensions.Logging;
+using NodaTime;
 using NosCore.Core.Observability;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
@@ -26,7 +27,7 @@ namespace NosCore.GameObject.Services.SaveService
 {
     public class SaveService(IDao<CharacterDto, long> characterDao, IDao<AccountDto, long> accountDao,
             IEnumerable<ICharacterPart> parts, IDaoTransactionScope daoTransactionScope,
-            ILogger<SaveService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+            ILogger<SaveService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IClock clock)
         : ISaveService, ISingletonService
     {
         // Every save holds a database connection of its own. The periodic save and a shutdown store everyone online
@@ -137,6 +138,7 @@ namespace NosCore.GameObject.Services.SaveService
                 character.MapX = character.PositionX;
                 character.MapY = character.PositionY;
             }
+            character.LastOnlineAt = clock.GetCurrentInstant();
             var characterDto = CharacterMapping.Save(character);
             // Leaving while sealed is leaving dead: the player comes back in their side's citadel.
             if (character.IsSealed)

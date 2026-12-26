@@ -159,6 +159,10 @@ namespace NosCore.Database.Entities
 
         public Instant Act4ResetAt { get; set; }
 
+        public long MonthlyReputation { get; set; }
+
+        public Instant RankingMonthAt { get; set; }
+
         public int LandOfLifeMinutes { get; set; }
 
         public Instant LandOfLifeResetAt { get; set; }
@@ -232,6 +236,8 @@ namespace NosCore.Database.Entities
         public CharacterState State { get; set; }
 
         public Instant? DeletedAt { get; set; }
+
+        public Instant? LastOnlineAt { get; set; }
 
         public virtual ICollection<StaticBonus> StaticBonus { get; set; }
         public virtual ICollection<Title> Title { get; set; }

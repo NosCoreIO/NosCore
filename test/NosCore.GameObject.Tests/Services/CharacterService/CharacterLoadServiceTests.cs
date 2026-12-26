@@ -98,10 +98,10 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         [TestMethod]
         public async Task EveryColumnSurvivesALoadAndASave()
         {
-            await new Spec("Every column of a character row comes back unchanged after a load and a save")
+            await new Spec("Every column of a character row comes back unchanged after a load and a save, but for when they were last online")
                 .GivenAsync(ACharacterWithEveryColumnSet)
                 .WhenAsync(LoadingAndSavingIt)
-                .Then(TheStoredRowShouldBeUnchangedExceptFor_, Array.Empty<string>())
+                .Then(TheStoredRowShouldBeUnchangedExceptFor_, new[] { nameof(CharacterDto.LastOnlineAt) })
                 .ExecuteAsync();
         }
 

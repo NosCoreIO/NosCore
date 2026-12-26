@@ -142,7 +142,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             var management = new FamilyManagementService(_familyService, pubSubHub.Object, new FamilyExperienceService(),
                 registry.Object,
                 new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object, new FamilyUpgradeService(),
-                World.Create<GameObject.Services.ServicePriceService.ServicePriceCatalog>(), World.Create<IBagTransferService>());
+                World.Create<GameObject.Services.ServicePriceService.ServicePriceCatalog>(), World.Create<IBagTransferService>(), World.Clock);
             _familyChanged = new FamilyChangedDataMessageChannelCommunicationMessageHandler(registry.Object, _familyService,
                 management, World.Create<BattleStatsProvider>(), World.Create<GameObject.Services.FactionService.FactionService>());
 

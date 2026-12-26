@@ -24,6 +24,7 @@ using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.CharacterService;
+using NodaTime;
 using NosCore.Packets.ClientPackets.Families;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
@@ -37,7 +38,7 @@ namespace NosCore.GameObject.Services.FamilyService
     public class FamilyManagementService(IFamilyService familyService, IPubSubHub pubSubHub,
         IFamilyExperienceService familyExperienceService, ISessionRegistry sessionRegistry,
         IFamilyLogService familyLogService, IFamilyContributionService familyContributionService,
-        IFamilyUpgradeService familyUpgradeService, IServicePriceCatalog prices, IBagTransferService bag) : IFamilyManagementService
+        IFamilyUpgradeService familyUpgradeService, IServicePriceCatalog prices, IBagTransferService bag, IClock clock) : IFamilyManagementService
     {
         private const int MessageMaxLength = 255;
         private const int FoundingMembers = 3;
@@ -226,7 +227,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 session.Character.GenerateGInfo(familyExperienceService),
                 session.Character.GenerateFmi(),
                 family.GenerateGmbr(characters, connected,
-                    id => sessionRegistry.TryGetCharacter(c => c.CharacterId == id, out var player) ? player : null),
+                    id => sessionRegistry.TryGetCharacter(c => c.CharacterId == id, out var player) ? player : null, clock.GetCurrentInstant()),
                 family.GenerateGmsg(),
                 family.GenerateGexp()
             }.OfType<IPacket>());

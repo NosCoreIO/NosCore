@@ -176,6 +176,8 @@ namespace NosCore.Tests.Shared
             RaidWinDao = Dao<RaidWin, RaidWinDto, Guid>();
             EquipmentOptionDao = Dao<EquipmentOption, EquipmentOptionDto, Guid>();
             MailDao = Dao<Mail, MailDto, long>();
+            CharacterRankingDao = Dao<CharacterRanking, CharacterRankingDto, long>();
+            CharacterRankingPlaceDao = Dao<CharacterRankingPlace, CharacterRankingPlaceDto, long>();
             BazaarItemDao = Dao<BazaarItem, BazaarItemDto, long>();
             MallDeliveryDao = Dao<MallDelivery, MallDeliveryDto, Guid>();
             PlayerActionLogDao = Dao<PlayerActionLog, PlayerActionLogDto, long>();
@@ -516,6 +518,8 @@ namespace NosCore.Tests.Shared
         public IDao<RaidWinDto, Guid> RaidWinDao { get; }
         public IDao<EquipmentOptionDto, Guid> EquipmentOptionDao { get; }
         public IDao<MailDto, long> MailDao { get; }
+        public IDao<CharacterRankingDto, long> CharacterRankingDao { get; }
+        public IDao<CharacterRankingPlaceDto, long> CharacterRankingPlaceDao { get; }
         public IDao<BazaarItemDto, long> BazaarItemDao { get; }
 
         public List<ItemDto> ItemList { get; } = new()

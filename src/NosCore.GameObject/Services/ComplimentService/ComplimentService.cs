@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Core.Time;
 using NodaTime;
@@ -83,7 +84,7 @@ public sealed class ComplimentService(IClock clock, ISessionRegistry sessionRegi
         var last = account.LastCompliment;
         var stored = false;
         account.LastCompliment = now;
-        await CountAsync(target, 1);
+        await CountAsync(target, 1, now);
         try
         {
             stored = await saveService.SaveTogetherAsync(character, target);
@@ -93,7 +94,7 @@ public sealed class ComplimentService(IClock clock, ISessionRegistry sessionRegi
             if (!stored)
             {
                 account.LastCompliment = last;
-                await CountAsync(target, -1);
+                await CountAsync(target, -1, now);
             }
         }
 
@@ -107,9 +108,10 @@ public sealed class ComplimentService(IClock clock, ISessionRegistry sessionRegi
     }
 
     // The target can stand on another map, which a map's work may not write to.
-    private static Task CountAsync(PlayerComponentBundle target, short compliments) =>
+    private static Task CountAsync(PlayerComponentBundle target, short compliments, Instant now) =>
         MapExecutor.StepAwayAsync(() =>
         {
+            target.StartRankingMonthIfDue(now);
             target.Update((ref ReputationComponent record) => record.Compliment += compliments);
             return Task.CompletedTask;
         });

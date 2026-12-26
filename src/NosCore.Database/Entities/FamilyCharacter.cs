@@ -6,6 +6,7 @@
 
 using NosCore.Data.Enumerations.Family;
 using NosCore.Database.Entities.Base;
+using NodaTime;
 using System.ComponentModel.DataAnnotations;
 
 namespace NosCore.Database.Entities
@@ -29,6 +30,8 @@ namespace NosCore.Database.Entities
         public long FamilyCharacterId { get; set; }
 
         public long FamilyId { get; set; }
+
+        public Instant? JoinedAt { get; set; }
 
         public FamilyMemberRank Rank { get; set; }
     }

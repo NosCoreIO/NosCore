@@ -11,12 +11,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
 using NosCore.Data.CommandPackets;
+using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -269,19 +271,42 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 "only a moderator can shout");
         }
 
-        // The channel whose clock these scenarios move past 5 AM, when the reputation ranking is rebuilt: a hero
-        // added by a scenario only ranks after that.
+        // The channel whose clock this scenario moves on, so that it reads the ranking stored for it.
         private const int RankedClock = 1;
+
+        // The master builds the rankings once a day by its own clock.
+        private static async Task RankFirstAsync(Player player)
+        {
+            var character = await Harness.StoredAsync(player.CharacterId);
+            await using var context = Harness.Database.CreateContext();
+            context.Add(new CharacterRanking
+            {
+                BuiltAt = SystemClock.Instance.GetCurrentInstant(),
+                Places =
+                {
+                    new CharacterRankingPlace
+                    {
+                        ServerId = character.ServerId, RankingType = CharacterRankingType.Reputation, Place = 1,
+                        CharacterId = character.CharacterId, Name = character.Name, Level = character.Level, Score = 1
+                    }
+                }
+            });
+            await context.SaveChangesAsync();
+        }
 
         [TestMethod]
         public async Task AHerosLineReachesEveryoneButWhoTurnedHeroChatOff()
         {
-            var hero = await Harness.AddPlayerAsync("Hero", x: 80, y: 120, configure: c => c.Reput = long.MaxValue / 2);
+            var hero = await Harness.AddPlayerAsync("Hero", x: 80, y: 120);
             await using var listener = await Harness.EnterAsync("Alice", x: 82, y: 120);
             await using var deaf = await Harness.EnterAsync("Bob", x: 84, y: 120, configure: c => c.HeroChatBlocked = true);
-            await Harness.AdvanceToAsync(RankedClock, 5);
             await using var speaker = Harness.Client(hero, channel: RankedClock);
             await speaker.EnterWorldAsync(hero.Slot);
+            var ranked = speaker.Mark();
+            await RankFirstAsync(hero);
+            await Harness.Stack.AdvanceClockAsync(RankedClock, TimeSpan.FromMinutes(1));
+            await speaker.ExpectSinceAsync<FlinitPacket>(ranked, p => p.SubPackets?.Any(c => c?.CharacterId == hero.CharacterId) == true,
+                "the new reputation ranking");
             var heard = listener.Mark();
             var unheard = deaf.Mark();
 

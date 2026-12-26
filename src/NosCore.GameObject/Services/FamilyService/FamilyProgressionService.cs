@@ -12,6 +12,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
@@ -170,6 +171,11 @@ namespace NosCore.GameObject.Services.FamilyService
                 ? (await familyQuestContributionDao.Where(s => s.FamilyId == familyId && s.CharacterId == id).ToListAsync()).ToDictionary(s => s.QuestId)
                 : [];
             var progress = new Progress(family, await LoadQuestsAsync(familyId), contributions, characterId, earnedAt);
+            if (objective == FamilyQuestObjective.GlacernonEnemy)
+            {
+                family.CountForMonth(earnedAt, 0, amount);
+            }
+
             Gain(progress, Advance(progress, objective, amount, parameter));
             return await SaveAsync(progress, await RewardMemberAsync(progress));
         }
@@ -201,6 +207,7 @@ namespace NosCore.GameObject.Services.FamilyService
             {
                 var level = family.FamilyLevel;
                 family.FamilyExperience += experience;
+                family.CountForMonth(progress.Now, experience, 0);
                 // The curve has no row past the last level, so the family stops there with a full bar.
                 while (familyExperienceService.GetFamilyExperience((byte)(family.FamilyLevel + 1)) != uint.MaxValue
                     && family.FamilyExperience >= familyExperienceService.GetFamilyExperience(family.FamilyLevel))

@@ -31,6 +31,13 @@ namespace NosCore.Core.Time
 
         public Instant StartOfMonth(Instant now) => ToInstant(MonthOf(now).AtMidnight());
 
+        // The last time the clock read that time on the first of a month, now included.
+        public Instant StartOfMonth(Instant now, LocalTime time)
+        {
+            var month = MonthOf(now);
+            return ToInstant((At(now) >= month + time ? month : month.PlusMonths(-1)) + time);
+        }
+
         public Instant StartOfNextMonth(Instant now) => ToInstant(MonthOf(now).PlusMonths(1).AtMidnight());
 
         public Instant ToInstant(LocalDateTime local) => local.InZoneLeniently(zone).ToInstant();

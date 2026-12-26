@@ -4,9 +4,11 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Families;
 using NosCore.Packets.Enumerations;
@@ -38,13 +40,31 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await Harness.AddPlayerAsync("Bob"));
             await using var carol = await Harness.EnterAsync("Carol");
 
-            var ranking = await AskAsync(carol, FamilyRankingType.CurrentExperience);
+            var ranking = await AskAsync(carol, FamilyRankingType.DailyExperience);
 
-            Assert.AreEqual(FamilyRankingTab.Current, ranking.Type);
+            Assert.AreEqual(FamilyRankingTab.More, ranking.Type);
             PacketAssert.AreEqual(new FrankStcSubPacket { Rank = 1, FamilyName = leader.Name, FamilyLevel = 20, Value = 2_000_000_000 },
                 Entry(ranking, leader));
             PacketAssert.AreEqual(new FrankStcSubPacket { Rank = 2, FamilyName = runnerUp.Name, FamilyLevel = 20, Value = 1_900_000_000 },
                 Entry(ranking, runnerUp));
+        }
+
+        [TestMethod]
+        public async Task TheRunningMonthRanksFamiliesByWhatTheyEarnedInIt()
+        {
+            var now = Instant.FromDateTimeOffset(await Harness.Stack.AdvanceClockAsync(1, TimeSpan.Zero));
+            var earner = await Harness.AddFamilyAsync(
+                f => (f.FamilyLevel, f.MonthlyExperience, f.RankingMonthAt) = (2, 1_500_000_000, now), await Harness.AddPlayerAsync("Alice"));
+            var idle = await Harness.AddFamilyAsync(f => (f.FamilyLevel, f.FamilyExperience) = (20, 1_800_000_000),
+                await Harness.AddPlayerAsync("Bob"));
+            await using var carol = await Harness.EnterAsync("Carol");
+
+            var ranking = await AskAsync(carol, FamilyRankingType.CurrentExperience);
+
+            Assert.AreEqual(FamilyRankingTab.Current, ranking.Type);
+            PacketAssert.AreEqual(new FrankStcSubPacket { Rank = 1, FamilyName = earner.Name, FamilyLevel = 2, Value = 1_500_000_000 },
+                Entry(ranking, earner));
+            Assert.IsFalse(ranking.Entries?.Any(e => e?.FamilyName == idle.Name) ?? false);
         }
 
         [TestMethod]
@@ -63,7 +83,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task ARankingNotKeptYetComesBackEmpty()
+        public async Task AMonthWithoutFactionPointsComesBackEmpty()
         {
             await using var carol = await Harness.EnterAsync("Carol");
 

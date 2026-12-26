@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using NosCore.Database.Entities.Base;
 using NosCore.Packets.Enumerations;
 using System.Collections.Generic;
@@ -32,6 +33,16 @@ namespace NosCore.Database.Entities
         public long FamilyId { get; set; }
 
         public byte FamilyLevel { get; set; }
+
+        public int MonthlyExperience { get; set; }
+
+        public int MonthlyPvpPoints { get; set; }
+
+        public int LastMonthExperience { get; set; }
+
+        public int LastMonthPvpPoints { get; set; }
+
+        public Instant RankingMonthAt { get; set; }
 
         public FactionType FamilyFaction { get; set; }
 

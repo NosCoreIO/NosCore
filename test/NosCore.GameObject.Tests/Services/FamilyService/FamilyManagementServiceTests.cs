@@ -9,6 +9,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
+using NosCore.Core.Time;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Data.Enumerations.Group;
@@ -253,6 +255,17 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .WhenAsync(TheSessionAsksForTheMemberList)
                 .Then(TheMemberListShouldMarkOnlyTheSessionAndTheDeputyConnected)
                 .And(TheFamilyWindowShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheMemberListShowsWhenEachMemberJoinedAndHowLongTheyHaveBeenAway()
+        {
+            await new Spec("The member list carries the hour a member joined and the hours since they were online")
+                .Given(TheMemberJoinedInMarchAndLeftTwoDaysAgo)
+                .WhenAsync(TheSessionAsksForTheMemberList)
+                .Then(TheMemberListShouldShowTheMembersDates)
+                .And(AMemberWithoutDatesShouldShowNone)
                 .ExecuteAsync();
         }
 
@@ -921,6 +934,32 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
         private void TheMasterShouldNotBeAskedToChangeAnAuthority() =>
             _familyService.Verify(s => s.ChangeAuthorityAsync(It.IsAny<Family>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<FamilyAuthority>()), Times.Never);
+
+        private void TheMemberJoinedInMarchAndLeftTwoDaysAgo()
+        {
+            _family.Members.Single(s => s.CharacterId == MemberId).JoinedAt =
+                ServerCalendar.Local.ToInstant(new LocalDateTime(2026, 3, 9, 7, 45));
+            _familyService.Setup(s => s.GetMemberCharactersAsync(_family)).ReturnsAsync(new List<CharacterDto>
+            {
+                new() { CharacterId = DeputyId, Name = DeputyName },
+                new() { CharacterId = MemberId, Name = MemberName, LastOnlineAt = World.Clock.GetCurrentInstant() - Duration.FromMinutes(50 * 60 + 59) }
+            });
+        }
+
+        private GmbrSubPacket Listed(long characterId) =>
+            _session.LastPackets.OfType<GmbrPacket>().Single().Members.NotNull().Single(s => s?.CharacterId == characterId).NotNull();
+
+        private void TheMemberListShouldShowTheMembersDates()
+        {
+            Assert.AreEqual(26030907, Listed(MemberId).JoinedAt);
+            Assert.AreEqual(50, Listed(MemberId).HoursOffline);
+        }
+
+        private void AMemberWithoutDatesShouldShowNone()
+        {
+            Assert.AreEqual(0, Listed(DeputyId).JoinedAt);
+            Assert.AreEqual(-1, Listed(DeputyId).HoursOffline);
+        }
 
         private void TheMemberListShouldMarkOnlyTheSessionAndTheDeputyConnected()
         {

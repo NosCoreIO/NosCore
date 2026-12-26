@@ -1,0 +1,74 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using NodaTime;
+using NosCore.Core.Time;
+using NosCore.Data.Dto;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
+
+namespace NosCore.GameObject.Services.CharacterRankingService;
+
+// The popularity, reputation and family rankings count what was earned since 5 AM on the first of the month.
+public static class RankingMonth
+{
+    private static readonly LocalTime Reset = new(5, 0);
+
+    private static Instant StartOf(Instant now) => ServerCalendar.Local.StartOfMonth(now, Reset);
+
+    public static bool CountsThisMonth(this CharacterDto character, Instant now) => character.RankingMonthAt >= StartOf(now);
+
+    // True when a compliment count was taken back to zero.
+    public static bool StartRankingMonthIfDue(this PlayerComponentBundle character, Instant now)
+    {
+        var cleared = false;
+        character.Update((ref ReputationComponent record) =>
+        {
+            if (record.RankingMonthAt >= StartOf(now))
+            {
+                return;
+            }
+
+            cleared = record.Compliment != 0;
+            record = record with { Compliment = 0, MonthlyReputation = 0, RankingMonthAt = now };
+        });
+        return cleared;
+    }
+
+    // A family nobody earned anything for over a whole month has no result for the month before.
+    public static void StartRankingMonthIfDue(this FamilyDto family, Instant now)
+    {
+        var month = StartOf(now);
+        if (family.RankingMonthAt >= month)
+        {
+            return;
+        }
+
+        var earnedLastMonth = family.RankingMonthAt >= StartOf(month - Duration.Epsilon);
+        family.LastMonthExperience = earnedLastMonth ? family.MonthlyExperience : 0;
+        family.LastMonthPvpPoints = earnedLastMonth ? family.MonthlyPvpPoints : 0;
+        family.MonthlyExperience = 0;
+        family.MonthlyPvpPoints = 0;
+        family.RankingMonthAt = now;
+    }
+
+    // Channels report on their own, so what was earned before the turn of the month can arrive after it.
+    public static void CountForMonth(this FamilyDto family, Instant earnedAt, int experience, int pvpPoints)
+    {
+        family.StartRankingMonthIfDue(earnedAt);
+        var month = StartOf(family.RankingMonthAt);
+        if (earnedAt >= month)
+        {
+            family.MonthlyExperience += experience;
+            family.MonthlyPvpPoints += pvpPoints;
+        }
+        else if (earnedAt >= StartOf(month - Duration.Epsilon))
+        {
+            family.LastMonthExperience += experience;
+            family.LastMonthPvpPoints += pvpPoints;
+        }
+    }
+}
