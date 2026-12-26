@@ -59,6 +59,9 @@ public sealed class SpecialistGaugeService(IBuffService buffService, ICardCatalo
             .Where(b => b.Effect() == BCardEffect.TokenSystemRequiresTokens)
             .All(b => b.FirstData <= character.GaugeTokens);
 
+    public bool HasFullHolyEnergy(PlayerComponentBundle character) =>
+        GaugeOf(character) is { Type: SpecialistGaugeType.HolyEnergy } gauge && character.GaugePoints >= gauge.Maximum;
+
     public async Task<SkillInfo> PrepareStrikeAsync(IAliveEntity caster, SkillInfo skill, IAliveEntity? helped = null)
     {
         skill = await SpendTokensAsync(caster, skill);
