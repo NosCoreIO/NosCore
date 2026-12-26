@@ -95,10 +95,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             VisualType = VisualType.Player, VisualId = speaker.CharacterId, SpeakType = SpeakType.Family, EntityName = name, Message = words,
         };
 
-        private static GmbrSubPacket Listed(Player player, long familyId, FamilyAuthority authority, bool online) => new()
+        private static GmbrSubPacket Listed(Player player, FamilyAuthority authority, bool online) => new()
         {
-            CharacterId = player.CharacterId, FamilyId = familyId, Name = player.Name, Level = 1, Class = CharacterClassType.Adventurer,
-            Authority = authority, Rank = FamilyMemberRank.Nothing, IsConnected = online, HeroLevel = 0,
+            CharacterId = player.CharacterId, Name = player.Name, Level = 1, Class = CharacterClassType.Adventurer,
+            Authority = authority, Rank = FamilyMemberRank.Nothing, IsConnected = online, HeroLevel = 0, HoursOffline = -1,
         };
 
         private static async Task<FamilyCharacter[]> StoredMembersAsync(string family)
@@ -545,7 +545,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
-            var family = await Harness.AddFamilyAsync(head, member);
+            await Harness.AddFamilyAsync(head, member);
             await using var alice = Harness.Client(head);
             await alice.EnterWorldAsync(head.Slot);
 
@@ -554,8 +554,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var list = (await alice.ExpectAsync<GmbrPacket>()).Members ?? [];
             PacketAssert.AreEqual(new List<GmbrSubPacket?>
             {
-                Listed(head, family.FamilyId, FamilyAuthority.Head, true),
-                Listed(member, family.FamilyId, FamilyAuthority.Member, false),
+                Listed(head, FamilyAuthority.Head, true),
+                Listed(member, FamilyAuthority.Member, false),
             }, list.OrderBy(m => m?.CharacterId == head.CharacterId ? 0 : 1).ToList());
         }
     }

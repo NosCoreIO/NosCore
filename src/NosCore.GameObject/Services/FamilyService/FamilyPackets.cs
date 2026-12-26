@@ -129,14 +129,14 @@ public static class FamilyPackets
                     return (GmbrSubPacket?)new GmbrSubPacket
                     {
                         CharacterId = member.CharacterId,
-                        FamilyId = family.FamilyId,
                         Name = character.Name,
                         Level = live?.Level ?? character.Level,
                         Class = live?.Class ?? character.Class,
                         Authority = (Packets.Enumerations.FamilyAuthority)member.Authority,
                         Rank = (Packets.Enumerations.FamilyMemberRank)member.Rank,
                         IsConnected = connectedCharacterIds.Contains(member.CharacterId),
-                        HeroLevel = live?.HeroLevel ?? character.HeroLevel
+                        HeroLevel = live?.HeroLevel ?? character.HeroLevel,
+                        HoursOffline = -1
                     };
                 }).ToList()
         };

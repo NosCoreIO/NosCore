@@ -38,7 +38,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await Harness.AddPlayerAsync("Bob"));
             await using var carol = await Harness.EnterAsync("Carol");
 
-            var ranking = await AskAsync(carol, FamilyRankingType.Experience);
+            var ranking = await AskAsync(carol, FamilyRankingType.CurrentExperience);
 
             Assert.AreEqual(FamilyRankingTab.Current, ranking.Type);
             PacketAssert.AreEqual(new FrankStcSubPacket { Rank = 1, FamilyName = leader.Name, FamilyLevel = 20, Value = 2_000_000_000 },
