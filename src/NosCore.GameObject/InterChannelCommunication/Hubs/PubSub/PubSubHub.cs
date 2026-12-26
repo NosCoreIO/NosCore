@@ -88,6 +88,11 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 accounts[subscriber.Id] = subscriber;
             }
 
+            if (isReclaim)
+            {
+                masterClientList.PlayersReturned(clock.GetCurrentInstant());
+            }
+
             return true;
         }
 

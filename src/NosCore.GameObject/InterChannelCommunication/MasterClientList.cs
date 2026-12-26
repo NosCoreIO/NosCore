@@ -10,6 +10,7 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using System.Collections.Concurrent;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.InterChannelCommunication;
@@ -51,6 +52,33 @@ public class MasterClientList
         if (character != null)
         {
             Expected[character.Id] = new ExpectedCharacter(character, until);
+        }
+    }
+
+    private readonly Lock _catchUp = new();
+    private Instant? _catchUpAt;
+
+    // Players are back with this master after it, or their channel, was away. What was announced meanwhile reached
+    // only some channels, so everyone is brought up to date once the others had time to come back too.
+    public void PlayersReturned(Instant now)
+    {
+        lock (_catchUp)
+        {
+            _catchUpAt = now + ChannelHub.ReturnWindow;
+        }
+    }
+
+    public bool TryStartCatchUp(Instant now)
+    {
+        lock (_catchUp)
+        {
+            if (_catchUpAt is not { } due || now < due)
+            {
+                return false;
+            }
+
+            _catchUpAt = null;
+            return true;
         }
     }
 

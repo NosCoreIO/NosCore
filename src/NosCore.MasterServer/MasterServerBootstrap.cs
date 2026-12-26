@@ -136,6 +136,7 @@ namespace NosCore.MasterServer
             services.AddHostedService<MasterServer>();
             services.AddHostedService<ChannelPresenceMonitor>();
             services.AddHostedService<AbsenceMonitor>();
+            services.AddHostedService<CatchUpMonitor>();
             services.AddHostedService<BazaarExpiryMonitor>();
             services.AddHostedService<MissedMailMonitor>();
             services.AddHostedService<CharacterRankingMonitor>();

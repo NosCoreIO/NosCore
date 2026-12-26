@@ -7,6 +7,7 @@
 using NosCore.Data.Enumerations.Family;
 using NosCore.GameObject.Networking.ClientSession;
 using GenderType = NosCore.Packets.Enumerations.GenderType;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.FamilyService
@@ -23,6 +24,11 @@ namespace NosCore.GameObject.Services.FamilyService
         Task<FamilyAuthorityChange> ChangeAuthorityAsync(ClientSession session, long targetId, FamilyAuthority authority);
 
         Task SendMemberListAsync(ClientSession session);
+
+        Task SendMemberListAsync(ClientSession session, IReadOnlySet<long> online);
+
+        // Every character online; while the master does not answer, those playing on this server.
+        Task<IReadOnlySet<long>> GetOnlineAsync();
 
         Task OfferCreationAsync(ClientSession session);
 

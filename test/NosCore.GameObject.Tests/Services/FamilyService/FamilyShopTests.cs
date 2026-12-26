@@ -143,8 +143,9 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 registry.Object,
                 new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object, new FamilyUpgradeService(),
                 World.Create<GameObject.Services.ServicePriceService.ServicePriceCatalog>(), World.Create<IBagTransferService>(), World.Clock);
-            _familyChanged = new FamilyChangedDataMessageChannelCommunicationMessageHandler(registry.Object, _familyService,
-                management, World.Create<BattleStatsProvider>(), World.Create<GameObject.Services.FactionService.FactionService>());
+            _familyChanged = new FamilyChangedDataMessageChannelCommunicationMessageHandler(registry.Object,
+                new FamilyNewsService(registry.Object, _familyService, management, World.Create<BattleStatsProvider>(),
+                    World.Create<GameObject.Services.FactionService.FactionService>()), management);
 
             _head.Character.MapInstance.LoadNpcs(
                 new List<MapNpcDto>

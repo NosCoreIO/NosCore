@@ -17,18 +17,22 @@ using NodaTime;
 using NosCore.Algorithm.ExperienceService;
 using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Interaction;
 using NosCore.Database;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Bazaar;
+using NosCore.Packets.ClientPackets.Commands;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ClientPackets.Parcel;
 using NosCore.Packets.ClientPackets.Quest;
+using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Auction;
 using NosCore.Packets.ServerPackets.Bazaar;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.ServerPackets.Login;
 using NosCore.Packets.ServerPackets.Npcs;
@@ -545,6 +549,109 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var reply = await player.LoginAsync();
 
             Assert.AreEqual(LoginFailType.Maintenance, reply.Refusal?.Type, reply.ToString());
+        }
+
+        [TestMethod]
+        [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+        public async Task PlayersOnAChannelThatStalledCatchUpWithWhatHappenedMeanwhile()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var head = await AddPlayerAsync(database, "Alice");
+            var stalled = await AddPlayerAsync(database, "Bob");
+            var friend = await AddPlayerAsync(database, "Carol");
+            await using (var context = database.CreateContext())
+            {
+                await WorldData.AddFamilyAsync(context, "Testers", null, head, stalled);
+                await BefriendAsync(context, head, stalled);
+                await BefriendAsync(context, friend, stalled);
+            }
+
+            await using var alice = Client(stack, head);
+            await alice.EnterWorldAsync(head.Slot);
+            await using var bob = Client(stack, stalled, Second);
+            await bob.EnterWorldAsync(stalled.Slot);
+            await bob.HandledAsync();
+            var frozen = alice.Mark();
+            await stack.FreezeChannelAsync(Second);
+            await alice.ExpectSinceAsync<FinfoPacket>(frozen,
+                p => p.FriendList?.Any(f => f?.CharacterId == bob.CharacterId && !f.IsConnected) == true, "Bob shown offline", ComingBack);
+
+            await using var carol = Client(stack, friend);
+            await carol.EnterWorldAsync(friend.Slot);
+            await alice.SendAsync(new FdelPacket { CharacterId = bob.CharacterId });
+            await alice.ExpectSinceAsync<FinitPacket>(frozen, p => p.SubPackets is null or [], "her list without Bob");
+            await alice.SendAsync(new FamilyDismissPacket { CharacterName = stalled.Name });
+            await alice.ExpectSinceAsync<InfoiPacket>(frozen, p => p.Message == Game18NConstString.Dismissed2, "the dismissed notice");
+            await alice.SendAsync(new PstClientPacket
+            {
+                ActionType = PostActionType.Send, Type = MailBoxType.Sent, ReceiverName = stalled.Name, Title = "Sorry", Text = "Goodbye"
+            });
+            await alice.ExpectSinceAsync<SayiPacket>(frozen, p => p.Message == Game18NConstString.NoteSent, "the note sent");
+            await carol.HandledAsync();
+            var (his, hers) = (bob.Mark(), carol.Mark());
+
+            await stack.ThawChannelAsync(Second);
+
+            await carol.ExpectSinceAsync<FinitPacket>(hers,
+                p => p.SubPackets?.Any(f => f?.CharacterId == bob.CharacterId && f.IsOnline) == true, "Bob online again", ComingBack);
+            await bob.ExpectSinceAsync<FinitPacket>(his,
+                p => p.SubPackets is [{ IsOnline: true } left] && left.CharacterId == carol.CharacterId, "his list with only Carol, online", ComingBack);
+            await bob.ExpectSinceAsync<GidxPacket>(his, p => p.VisualId == bob.CharacterId && p.FamilyId == null, "Bob without a family", ComingBack);
+            await bob.ExpectSinceAsync<PostPacket>(his, p => p.Type == PostPacketType.Listed && p.Title == "Sorry", "the note", ComingBack);
+        }
+
+        private static async Task BefriendAsync(NosCoreContext context, Player one, Player other)
+        {
+            foreach (var (from, to) in new[] { (one, other), (other, one) })
+            {
+                context.Add(new CharacterRelation
+                {
+                    CharacterRelationId = Guid.NewGuid(), CharacterId = from.CharacterId, RelatedCharacterId = to.CharacterId,
+                    RelationType = CharacterRelationType.Friend
+                });
+            }
+
+            await context.SaveChangesAsync();
+        }
+
+        [TestMethod]
+        public async Task SomeoneBannedWhileTheMasterIsDownIsSentOffOnceItIsBack()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var gameMaster = await AddPlayerAsync(database, "Gm", AuthorityType.GameMaster);
+            var player = await AddPlayerAsync(database, "Bob");
+            await using var gm = Client(stack, gameMaster);
+            await gm.EnterWorldAsync(gameMaster.Slot);
+            await using var bob = Client(stack, player, Second);
+            await bob.EnterWorldAsync(player.Slot);
+            await stack.KillMasterAsync();
+
+            await gm.SendAsync(new BanPacket { Name = player.Name, Days = 1, Reason = "Cheating" });
+            await BanIsStoredAsync(database);
+
+            await stack.StartMasterAgainAsync();
+
+            Assert.IsTrue(await bob.ClosedWithinAsync(ComingBack), "the banned player is sent off");
+        }
+
+        private static async Task BanIsStoredAsync(TestDatabase database)
+        {
+            var waited = Stopwatch.StartNew();
+            while (true)
+            {
+                await using var context = database.CreateContext();
+                if (await context.Set<PenaltyLog>().AnyAsync(p => p.Penalty == PenaltyType.Banned))
+                {
+                    return;
+                }
+
+                Assert.IsTrue(waited.Elapsed < TimeSpan.FromSeconds(10), "the ban is stored");
+                await Task.Delay(200);
+            }
         }
 
         [TestMethod]
