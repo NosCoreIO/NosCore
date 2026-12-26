@@ -18,6 +18,9 @@ namespace NosCore.GameObject.Services.PenaltyService
 
         Task<bool> IsBannedAsync(long accountId);
 
+        // Always reads the database, for a ban another server may have given a moment ago.
+        Task<bool> IsBannedElsewhereAsync(long accountId);
+
         Task<bool> IsRunningAsync(long accountId, PenaltyType penalty);
 
         Task<bool> IsRunningForCharacterAsync(long characterId, PenaltyType penalty);

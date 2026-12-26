@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using NodaTime;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.ScheduledJobs;
@@ -13,6 +14,7 @@ using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -23,6 +25,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
     {
         private TestWorld World;
         private ClientSession Session;
+        private ClientSession Other;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -62,6 +65,18 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
         }
 
         [TestMethod]
+        public async Task APlayerLeavingWhenToldDoesNotKeepTheNewsFromTheOthers()
+        {
+            Other = await World.CreateSessionAsync();
+            await new Spec("Players who leave as they are told of the new month do not stop the others from being told")
+                .Given(BothHaveComplimentsOfLastMonth)
+                .And(EachLeavesAsSoonAsTheyAreTold)
+                .WhenAsync(TheJobRunsAsync)
+                .Then(BothWereTold)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task LostReputationIsNotTakenOffTheMonth()
         {
             await new Spec("Losing reputation does not lower what was earned this month")
@@ -71,6 +86,46 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
                 .Then(TheCharacterShouldHave_ComplimentsAnd_ReputationThisMonth, (short)0, 20L)
                 .And(TheReputationShouldBe_, 15L)
                 .ExecuteAsync();
+        }
+
+        private void BothHaveComplimentsOfLastMonth()
+        {
+            foreach (var session in new[] { Session, Other })
+            {
+                session.Character.RankingMonthAt = ServerTime.At(2026, 11, 2, 12, 0);
+                session.Character.Compliment = 7;
+            }
+        }
+
+        private void EachLeavesAsSoonAsTheyAreTold()
+        {
+            foreach (var session in new[] { Session, Other })
+            {
+                var leaving = false;
+                Mock.Get(session.ConnectedChannel).Setup(c => c.SendAsync(It.IsAny<ReadOnlyMemory<byte>>())).Returns(async () =>
+                {
+                    if (!leaving && session.LastPackets.OfType<MsgiPacket>().Any())
+                    {
+                        leaving = true;
+                        await Task.WhenAny(Task.Run(() => LeaveAsync(session)), Task.Delay(200));
+                    }
+                });
+            }
+        }
+
+        // As a disconnect does: only once no work of the player's is under way.
+        private static async Task LeaveAsync(ClientSession session)
+        {
+            using (await session.PacketLock.AcquireAsync())
+            {
+                await session.ClearPlayerEntityAsync();
+            }
+        }
+
+        private void BothWereTold()
+        {
+            Assert.AreEqual(1, Session.LastPackets.OfType<MsgiPacket>().Count());
+            Assert.AreEqual(1, Other.LastPackets.OfType<MsgiPacket>().Count());
         }
 
         private void TheRankingMonthStartedAt(Instant at)

@@ -12,6 +12,8 @@ using JasperFx.CodeGeneration;
 using JasperFx.Core;
 using NosCore.Dao;
 using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.Services.CatchUpService;
 using Wolverine.Configuration;
 using Wolverine.ErrorHandling;
 using Wolverine.Runtime.Handlers;
@@ -37,6 +39,11 @@ namespace NosCore.GameObject.Messaging
                     chain.OnException(e => e is DaoWriteFailedException || IsTransient(e))
                         .RetryWithCooldown(50.Milliseconds(), 250.Milliseconds(), 1.Seconds())
                         .Then.ScheduleRetry(1.Minutes(), 10.Minutes(), 1.Hours());
+                }
+
+                if (chain.MessageType == typeof(ChannelMessage))
+                {
+                    chain.OnException<CatchUpInterruptedException>().ScheduleRetry(5.Seconds(), 30.Seconds(), 2.Minutes());
                 }
             }
         }

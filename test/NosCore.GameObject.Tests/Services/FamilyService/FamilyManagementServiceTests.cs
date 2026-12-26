@@ -16,6 +16,7 @@ using NosCore.Data.Enumerations.Family;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FamilyService;
@@ -255,6 +256,16 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .WhenAsync(TheSessionAsksForTheMemberList)
                 .Then(TheMemberListShouldMarkOnlyTheSessionAndTheDeputyConnected)
                 .And(TheFamilyWindowShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheMemberListShowsWhoPlaysHereWhileTheMasterDoesNotAnswer()
+        {
+            await new Spec("While the master does not answer, the member list marks the members on this channel as connected")
+                .Given(TheMasterDoesNotAnswer)
+                .WhenAsync(TheSessionAsksForTheMemberList)
+                .Then(TheMemberListShouldMarkOnlyTheSessionConnected)
                 .ExecuteAsync();
         }
 
@@ -803,6 +814,9 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             _familyService.Setup(s => s.UpdateAsync(FamilyId, It.IsAny<long>(), It.IsAny<FamilyChange?>(), It.IsAny<IReadOnlyList<FamilyMemberChange>>()))
                 .ReturnsAsync(false);
 
+        private void TheMasterDoesNotAnswer() =>
+            World.PubSubHub.Setup(s => s.GetSubscribersAsync()).ThrowsAsync(new MasterUnavailableException("GetSubscribersRequest"));
+
         private void TheDeputyIsConnected() =>
             World.PubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>
             {
@@ -959,6 +973,12 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             Assert.AreEqual(0, Listed(DeputyId).JoinedAt);
             Assert.AreEqual(-1, Listed(DeputyId).HoursOffline);
+        }
+
+        private void TheMemberListShouldMarkOnlyTheSessionConnected()
+        {
+            var connected = _session.LastPackets.OfType<GmbrPacket>().Single().Members.NotNull().Select(s => s.NotNull()).Where(s => s.IsConnected);
+            Assert.AreEqual(_sessionId, connected.Single().CharacterId);
         }
 
         private void TheMemberListShouldMarkOnlyTheSessionAndTheDeputyConnected()
