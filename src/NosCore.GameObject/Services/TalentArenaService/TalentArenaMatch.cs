@@ -330,10 +330,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
         private async Task SendListsAsync(ScriptedInstanceRun run)
         {
-            foreach (var session in run.Players())
-            {
-                await session.SendPacketAsync(Lists(session.Character.TalentArenaTeam ?? ArenaTeamType.Zenas, TaWindowMode.Update));
-            }
+            await run.Players().ForEachPlayerAsync((_, player) =>
+                player.SendPacketAsync(Lists(player.TalentArenaTeam ?? ArenaTeamType.Zenas, TaWindowMode.Update)));
         }
 
         private static MsgiPacket Called(int seconds) =>
@@ -473,32 +471,31 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 }
             }
 
-            foreach (var session in SessionsOn(room.MapInstanceId))
+            await SessionsOn(room.MapInstanceId).ForEachPlayerAsync(async (session, player) =>
             {
-                var team = session.Character.TalentArenaTeam ?? ArenaTeamType.Zenas;
+                var team = player.TalentArenaTeam ?? ArenaTeamType.Zenas;
                 var own = Next(team);
                 var opponent = Next(TalentArenaRules.Opponent(team));
                 await session.SendPacketAsync(Lists(team, TaWindowMode.Update));
                 await session.SendPacketAsync(new TaFcPacket { Side = ArenaSideType.Own, CharacterId = own?.CharacterId ?? 0 });
                 await session.SendPacketAsync(new TaFcPacket { Side = ArenaSideType.Opponent, CharacterId = opponent?.CharacterId ?? 0 });
-                if (!_spectators.ContainsKey(session.Character.CharacterId))
+                if (!_spectators.ContainsKey(player.CharacterId))
                 {
                     await session.SendPacketAsync(new TaStPacket
                     {
-                        Type = own?.CharacterId == session.Character.CharacterId ? TaStType.Call : TaStType.Watch,
+                        Type = own?.CharacterId == player.CharacterId ? TaStType.Call : TaStType.Watch,
                     });
                 }
                 await session.SendPacketAsync(Scores(TaWindowMode.Update));
                 await session.SendPacketAsync(new TaSPacket());
-            }
+            });
         }
 
         private async Task BenchAsync(ScriptedInstanceRun run, TalentArenaFighter fighter, TalentArenaFighter? winner)
         {
-            foreach (var spectator in run.Players().Where(s => _spectators.ContainsKey(s.Character.CharacterId)))
-            {
-                await spectator.SendPacketAsync(new TawDPacket { CharacterId = fighter.CharacterId });
-            }
+            await run.Players().ForEachPlayerAsync((_, player) => _spectators.ContainsKey(player.CharacterId)
+                ? player.SendPacketAsync(new TawDPacket { CharacterId = fighter.CharacterId })
+                : Task.CompletedTask);
 
             if (Session(fighter.CharacterId) is not { } session || !run.Rooms.Values.Contains(session.Character.MapInstanceId))
             {

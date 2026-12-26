@@ -45,13 +45,12 @@ public sealed class FallPlayback(IClock clock)
     public async Task ShowStandingUpAsync(ScriptedInstanceRun run)
     {
         var now = clock.GetCurrentInstant();
-        foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
+        await run.Players().ForEachPlayerAsync(async (_, player) =>
         {
-            var player = session.Character;
             if (_endsAt.TryGetValue(player.CharacterId, out var endsAt) && now >= endsAt && Interrupt(player.CharacterId))
             {
                 await run.BroadcastAsync(player.GenerateRevive());
             }
-        }
+        });
     }
 }

@@ -24,6 +24,7 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
@@ -48,7 +49,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            if (offerToJoin && PartyRun(session.Character, entrance) is { Run.AcceptsJoiners: true } partyRun)
+            if (offerToJoin && PartyRuns(session.Character, entrance).FirstOrDefault() is { Run.AcceptsJoiners: true } partyRun)
             {
                 await session.SendPacketAsync(new DlgiPacket
                 {
@@ -186,12 +187,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public async Task JoinAsync(ClientSession session, ScriptedInstance entrance, long memberId)
         {
             if (!await scriptedInstanceService.LoadAsync(entrance)
-                || PartyRun(session.Character, entrance) is not { } partyRun || partyRun.MemberId != memberId)
+                || PartyRuns(session.Character, entrance).FirstOrDefault(r => r.MemberId == memberId).Run is not { } run)
             {
                 return;
             }
 
-            await EnterRunAsync(session, entrance, partyRun.Run);
+            await EnterRunAsync(session, entrance, run);
         }
 
         public async Task InviteAsync(ClientSession session, string characterName)
@@ -338,12 +339,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             await mapChangeService.ChangeMapInstanceAsync(session, run.Rooms[first.Key], start.X, start.Y);
         }
 
-        // A party member's unfinished run of the same time-space, if one is going on.
-        private (long MemberId, ScriptedInstanceRun Run)? PartyRun(PlayerComponentBundle character, ScriptedInstance entrance)
+        // The unfinished runs of the same time-space that members of the party are inside, by member.
+        private IEnumerable<(long MemberId, ScriptedInstanceRun Run)> PartyRuns(PlayerComponentBundle character, ScriptedInstance entrance)
         {
             if (character.Group.Count <= 1 || entrance.Definition is not { TeamSizeMaximum: not 1 } definition)
             {
-                return null;
+                yield break;
             }
 
             foreach (var memberId in character.Group.Keys
@@ -354,11 +355,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     && scriptedInstanceService.GetRun(room.MapInstanceId) is { Host: TimeSpaceRunHost host, EndState: null } run
                     && host.Entrance.Definition?.Id == definition.Id)
                 {
-                    return (memberId, run);
+                    yield return (memberId, run);
                 }
             }
-
-            return null;
         }
 
         public Task EnterWithStoneAsync(ClientSession session, InventoryItemInstance stone)

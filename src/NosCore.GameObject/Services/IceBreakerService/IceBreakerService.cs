@@ -274,10 +274,8 @@ namespace NosCore.GameObject.Services.IceBreakerService
             public async Task TickAsync(ScriptedInstanceRun run)
             {
                 await _falls.ShowStandingUpAsync(run);
-                foreach (var session in run.Players().Where(s => s.HasPlayerEntity && run.IsDown(s.Character.CharacterId)).ToList())
-                {
-                    await run.BroadcastAsync(session.Character.GenerateEff(FrozenEffect));
-                }
+                await run.Players().ForEachPlayerAsync((_, player) =>
+                    run.IsDown(player.CharacterId) ? run.BroadcastAsync(player.GenerateEff(FrozenEffect)) : Task.CompletedTask);
             }
 
             public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)

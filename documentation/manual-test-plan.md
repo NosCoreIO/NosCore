@@ -7193,6 +7193,7 @@ each). The leader enters it and stays in the first room.
       member's clock starts running, and the member can now go through the doors alone
 - [ ] The leader leaves the time-space before starting: the member's way out asks the start
       question instead
+- [ ] Party of three, A inside: B and C both have the question open. B says yes, then C says yes: both end up beside A
 - [ ] A member outside the party, or a party member standing on another time-space's stone, gets
       the usual panel
 - [ ] Yes without two Seeds of Power says which item is missing and leaves the member where they
@@ -8922,6 +8923,7 @@ set `ForTeams(2, 30)` in `instances/rainbow-battle.csx` and restart the world se
       a character under level 70 reads "Your level is too low. You can only enter from level 70."
 - [ ] With too few characters, "The Rainbow Battle cannot start because there is no opponent
       available." shows and nobody moves
+- [ ] The same when one of those signed up logs out in the last second: the others still read it, and the next battle can start
 - [ ] Otherwise each character lands on their side's edge
       of map 2010 (red on the left, blue on the right) with full HP and MP, is told "You are in the
       Red Team." or "You are in the Blue Team.", and the team window lists their teammates

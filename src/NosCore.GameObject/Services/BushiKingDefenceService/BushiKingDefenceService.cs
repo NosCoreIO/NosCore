@@ -570,10 +570,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
 
             public async Task HudTickAsync(ScriptedInstanceRun run)
             {
-                foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
-                {
-                    await FallOrStandUpAsync(run, session.Character);
-                }
+                await run.Players().ForEachPlayerAsync((_, player) => FallOrStandUpAsync(run, player));
 
                 if (_timesUpSaid || _endedAt is not { } endedAt
                     || service.Clock.GetCurrentInstant() < endedAt.Plus(Duration.FromTimeSpan(TimesUpDelay)))

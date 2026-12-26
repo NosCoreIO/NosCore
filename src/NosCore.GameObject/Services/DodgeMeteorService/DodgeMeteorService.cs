@@ -477,13 +477,13 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
             public async Task HudTickAsync(ScriptedInstanceRun run)
             {
                 var now = service.Clock.GetCurrentInstant();
-                foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
+                await run.Players().ForEachPlayerAsync(async (session, player) =>
                 {
-                    if (session.Character.DodgeMeteor is { LeavesAt: { } leavesAt } && now >= leavesAt)
+                    if (player.DodgeMeteor is { LeavesAt: { } leavesAt } && now >= leavesAt)
                     {
                         await service.ReturnAsync(session);
                     }
-                }
+                });
             }
 
             // The raid ends with players still standing only once its last round is over: they have completed it.

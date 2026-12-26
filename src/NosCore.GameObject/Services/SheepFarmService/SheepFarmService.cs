@@ -430,12 +430,11 @@ namespace NosCore.GameObject.Services.SheepFarmService
             public async Task HudTickAsync(ScriptedInstanceRun run)
             {
                 var now = service.Clock.GetCurrentInstant();
-                foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
+                await run.Players().ForEachPlayerAsync(async (session, player) =>
                 {
-                    var player = session.Character;
                     if (player.SheepFarm is not { } hunter)
                     {
-                        continue;
+                        return;
                     }
 
                     if (hunter.CatchesAgainAt is { } again && now >= again)
@@ -452,7 +451,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
                     {
                         await StandUpAsync(session, player, hunter);
                     }
-                }
+                });
             }
 
             public async Task CatchAsync(ScriptedInstanceRun run, PlayerComponentBundle player, VisualType targetType, long targetId)
