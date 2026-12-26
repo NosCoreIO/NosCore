@@ -13,7 +13,7 @@ using NosCore.Packets.Interfaces;
 namespace NosCore.GameObject.Networking.ClientSession
 {
     // What the rest of the server sends to a player who is still loading in waits here, in order, until their map
-    // is on screen. Only the session's own packet handling, which does the loading, is let through.
+    // and lists are on screen. Only the session's own packet handling, which does the loading, is let through.
     public sealed class SessionNews
     {
         private readonly Lock _gate = new();
@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         private static bool MustWait(ClientSession session) => session.Life.State switch
         {
-            SessionState.LoadingCharacter or SessionState.Arriving => !session.PacketLock.IsHeld,
+            SessionState.LoadingCharacter or SessionState.Arriving or SessionState.ReceivingLists => !session.PacketLock.IsHeld,
             SessionState.EnteringGame => true,
             _ => false
         };
@@ -46,10 +46,10 @@ namespace NosCore.GameObject.Networking.ClientSession
             }
         }
 
-        // Sends what has waited and puts the player in the game, with nothing able to slip in between.
+        // Sends what has waited and ends the entry, with nothing able to slip in between.
         public async Task ReleaseAsync(ClientSession session, Func<IReadOnlyList<IPacket?>, Task> send)
         {
-            while (session.Life.State == SessionState.Arriving)
+            while (session.Life.State == SessionState.ReceivingLists)
             {
                 List<IPacket?> waited;
                 lock (_gate)

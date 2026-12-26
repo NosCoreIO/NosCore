@@ -25,6 +25,9 @@ namespace NosCore.GameObject.Networking.ClientSession
         // The client has started the game and its map is not on screen yet.
         Arriving,
 
+        // The map is on screen: the player is in the game, and what others send waits for the lists sent on entering.
+        ReceivingLists,
+
         InGame,
 
         // Disconnecting: its packets are no longer handled.

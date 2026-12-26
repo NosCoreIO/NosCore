@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Services.CharacterService
                 bool published;
                 try
                 {
-                    published = await PublishAsync(session, character);
+                    published = await PublishAsync(session);
                 }
                 catch (MasterUnavailableException)
                 {
@@ -105,19 +105,13 @@ namespace NosCore.GameObject.Services.CharacterService
             await session.SendPacketAsync(character.GenerateStat());
         }
 
-        private Task<bool> PublishAsync(ClientSession session, PlayerComponentBundle character) =>
+        private Task<bool> PublishAsync(ClientSession session) =>
             pubSubHub.SubscribeAsync(new Subscriber
             {
                 Id = session.SessionId,
                 Name = session.Account.Name,
                 Language = session.Account.Language,
-                ConnectedCharacter = new Character
-                {
-                    Id = character.CharacterId,
-                    Name = character.Name,
-                    FriendRequestBlocked = character.FriendRequestBlocked,
-                    WhisperBlocked = character.WhisperBlocked
-                }
+                ConnectedCharacter = session.PlayedCharacter
             });
     }
 }

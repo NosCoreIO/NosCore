@@ -110,31 +110,37 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
         {
-            var participants = Participants(run);
             _standsUpAt = clock.GetCurrentInstant() + LastRevivalDelay;
             if (state != EndStateType.Success)
             {
                 // Sent to each player, not to the rooms: one walking between two rooms is on neither's channel.
-                foreach (var character in participants)
-                {
-                    await character.SendPacketAsync(new ScoreFailedPacket { EndState = state });
-                }
-
+                var participants = run.Players().ToList();
+                await participants.ForEachPlayerAsync((_, character) => character.SendPacketAsync(new ScoreFailedPacket { EndState = state }));
                 if (state == EndStateType.LivesExhausted)
                 {
-                    foreach (var fallen in participants.Where(c => !c.IsAlive))
-                    {
-                        await fallen.SendPacketAsync(DeathMark);
-                    }
+                    await participants.ForEachPlayerAsync((_, character) =>
+                        character.IsAlive ? Task.CompletedTask : character.SendPacketAsync(DeathMark));
                 }
 
-                await RaiseFailedAsync(participants);
+                await participants.ForEachPlayerAsync((_, character) => RaiseFailedAsync(character));
                 return;
             }
 
-            _firstClears = [.. participants.Where(c => !WasClearedBy(c)).Select(c => c.CharacterId)];
-            await run.Players().PayBeforeTheyLeaveAsync(winners =>
-                winners.ForEveryPlayerAtOnceAsync((_, character) => RewardAsync(run, character)));
+            await run.Players().PayBeforeTheyLeaveAsync(async winners =>
+            {
+                var firstClears = new HashSet<long>();
+                await winners.ForEachPlayerAsync((_, character) =>
+                {
+                    if (!WasClearedBy(character))
+                    {
+                        firstClears.Add(character.CharacterId);
+                    }
+
+                    return Task.CompletedTask;
+                });
+                _firstClears = firstClears;
+                await winners.ForEveryPlayerAtOnceAsync((_, character) => RewardAsync(run, character));
+            });
         }
 
         private async Task RewardAsync(ScriptedInstanceRun run, PlayerComponentBundle character)
@@ -264,22 +270,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 0, 0, 0);
         }
 
-        // Taken before any await, so a player leaving mid-loop does not cut the others' events short.
-        private static List<PlayerComponentBundle> Participants(ScriptedInstanceRun run) =>
-            [.. run.Players().Where(s => s.HasPlayerEntity).Select(s => s.Character)];
-
-        private async Task RaiseFailedAsync(List<PlayerComponentBundle> participants)
-        {
-            if (entrance.Definition is not { } definition)
-            {
-                return;
-            }
-
-            foreach (var character in participants.Where(c => !_quitters.Contains(c.CharacterId)))
-            {
-                await gameEvents.RaiseAsync(new TimeSpaceFailedEvent(character, definition.Id));
-            }
-        }
+        private Task RaiseFailedAsync(PlayerComponentBundle character) =>
+            entrance.Definition is { } definition && !_quitters.Contains(character.CharacterId)
+                ? gameEvents.RaiseAsync(new TimeSpaceFailedEvent(character, definition.Id))
+                : Task.CompletedTask;
 
         public async Task HudTickAsync(ScriptedInstanceRun run)
         {
@@ -288,10 +282,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            foreach (var character in Participants(run).Where(c => !c.IsAlive))
-            {
-                await character.ReviveInPlaceAsync(percent: 0);
-            }
+            await run.Players().ForEachPlayerAsync((_, character) =>
+                character.IsAlive ? Task.CompletedTask : character.ReviveInPlaceAsync(percent: 0));
         }
 
         // A reward the player has not drawn yet is handed over on the way out.

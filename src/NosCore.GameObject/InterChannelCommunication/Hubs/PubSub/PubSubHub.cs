@@ -85,6 +85,8 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                     return false;
                 }
 
+                // What a channel says of a sign-in it still holds can be older than the choice of the character.
+                subscriber.ConnectedCharacter ??= current.ConnectedCharacter;
                 accounts[subscriber.Id] = subscriber;
             }
 
@@ -142,7 +144,9 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 var endpoint = bus.EndpointFor(messaging.NewsQueueUri(channelKey));
                 foreach (var message in messages)
                 {
-                    await endpoint.SendAsync(new ChannelMessage(message));
+                    await (message is IOrderedMessage ordered
+                        ? endpoint.SendAsync(new OrderedChannelMessage(ordered, ordered.Subject))
+                        : endpoint.SendAsync(new ChannelMessage(message)));
                 }
             }
 

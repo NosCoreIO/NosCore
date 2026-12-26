@@ -53,18 +53,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
                         break;
                     }
 
-                    ClientSession? receiverSession;
-                    if (receiver.Name != null)
-                    {
-                        receiverSession = sessionRegistry.GetSession(s =>
-                            s.Character.Name == receiver.Name);
-                    }
-                    else
-                    {
-                        receiverSession = sessionRegistry.GetSession(s =>
-                            s.Character.VisualId == receiver.Id);
-                    }
-
+                    var receiverSession = sessionRegistry.GetSessionPlaying(receiver);
                     if (receiverSession == null)
                     {
                         return;

@@ -71,6 +71,19 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         public bool TryGetCharacter(out PlayerComponentBundle character) => Player.TryGet(out character);
 
+        // Known from the choice on, while the server still reads the character.
+        public Data.WebApi.Character? ChosenCharacter { get; set; }
+
+        public Data.WebApi.Character? PlayedCharacter => TryGetCharacter(out var player)
+            ? new Data.WebApi.Character
+            {
+                Id = player.CharacterId,
+                Name = player.Name,
+                FriendRequestBlocked = player.FriendRequestBlocked,
+                WhisperBlocked = player.WhisperBlocked
+            }
+            : ChosenCharacter;
+
         public SessionLife Life { get; } = new();
 
         public SessionNews News { get; } = new();
@@ -79,7 +92,7 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         public bool IsOnCharacterScreen => Life.State == SessionState.ChoosingCharacter;
 
-        public bool IsInGame => Life.State == SessionState.InGame;
+        public bool IsInGame => Life.State is SessionState.ReceivingLists or SessionState.InGame;
 
         public bool IsClosing => Life.State is SessionState.Closing or SessionState.HandedOver;
 
@@ -143,7 +156,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         public new Task SendPacketsAsync(IEnumerable<IPacket?> packets) =>
             News.TryHold(this, packets) ? Task.CompletedTask : base.SendPacketsAsync(packets);
 
-        // The player's map is on screen: they hear what was sent to them while they loaded, and are in the game.
+        // The player's map and lists are on screen: they hear what was sent to them while they loaded.
         public Task ArriveAsync() => News.ReleaseAsync(this, base.SendPacketsAsync);
 
         public void SetPlayerEntity(Entity entity, MapWorld world)
@@ -160,6 +173,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         public void ClearPlayerEntity()
         {
             Player.Clear();
+            ChosenCharacter = null;
             HasSelectedCharacter = false;
         }
 

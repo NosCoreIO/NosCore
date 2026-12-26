@@ -47,6 +47,11 @@ namespace NosCore.GameObject.Networking.ClientSession
                 .Permit(SessionTrigger.HandOver, SessionState.HandedOver);
 
             _machine.Configure(SessionState.Arriving)
+                .Permit(SessionTrigger.ShowMap, SessionState.ReceivingLists)
+                .Permit(SessionTrigger.Close, SessionState.Closing)
+                .Permit(SessionTrigger.HandOver, SessionState.HandedOver);
+
+            _machine.Configure(SessionState.ReceivingLists)
                 .Permit(SessionTrigger.Arrive, SessionState.InGame)
                 .Permit(SessionTrigger.Close, SessionState.Closing)
                 .Permit(SessionTrigger.HandOver, SessionState.HandedOver);

@@ -56,14 +56,6 @@ public sealed class SessionReclaimService(ISessionRegistry sessionRegistry, IMes
         Id = session.SessionId,
         Name = session.Account.Name,
         Language = session.Account.Language,
-        ConnectedCharacter = session.HasSelectedCharacter
-            ? new Character
-            {
-                Id = session.Character.CharacterId,
-                Name = session.Character.Name,
-                FriendRequestBlocked = session.Character.FriendRequestBlocked,
-                WhisperBlocked = session.Character.WhisperBlocked,
-            }
-            : null,
+        ConnectedCharacter = session.PlayedCharacter,
     };
 }
