@@ -169,6 +169,24 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         [TestMethod]
+        public async Task AnOldInvitationCannotBringSomeoneIntoTheInvitersNewParty()
+        {
+            EveryoneAlone();
+            var (inviter, invited, leader, leaver) = (_sessions[0], _sessions[1], _sessions[2], _sessions[3]);
+            Grouped(leader, leaver);
+            Invites(inviter, invited);
+            Invites(leader, inviter);
+            await AcceptsAsync(inviter, leader);
+            await _leaves.LeaveAsync(leaver.Character);
+
+            await AcceptsAsync(invited, inviter);
+
+            Assert.AreSame(leader.Character.Group, inviter.Character.Group);
+            Assert.AreEqual(2, leader.Character.Group.Count);
+            Assert.AreEqual(1, invited.Character.Group.Count);
+        }
+
+        [TestMethod]
         public async Task JoiningAPartyThatEndsAtTheSameMomentLeavesNobodyHalfIn()
         {
             for (var round = 0; round < 200; round++)
@@ -176,11 +194,21 @@ namespace NosCore.GameObject.Tests.Services.GroupService
                 EveryoneAlone();
                 var (leader, leaver, joiner) = (_sessions[0], _sessions[1], _sessions[2]);
                 Grouped(leader, leaver);
+                var party = leader.Character.Group;
                 Invites(leader, joiner);
 
                 await AtOnceAsync(() => _leaves.LeaveAsync(leaver.Character), () => AcceptsAsync(joiner, leader));
 
                 Assert.AreEqual(1, leaver.Character.Group.Count, $"round {round}");
+                if (party.IsEmpty)
+                {
+                    Assert.AreEqual(1, leader.Character.Group.Count, $"round {round}");
+                    Assert.AreEqual(1, joiner.Character.Group.Count, $"round {round}");
+                    Assert.IsEmpty(_groupIds.Items, $"round {round}");
+                    continue;
+                }
+
+                Assert.AreSame(party, leader.Character.Group, $"round {round}");
                 Assert.AreSame(leader.Character.Group, joiner.Character.Group, $"round {round}");
                 Assert.IsTrue(IsIn(leader, joiner) && IsIn(leader, leader), $"round {round}");
                 Assert.AreSame(leader.Character.Group, _groupIds.Items.Values.Single(), $"round {round}");

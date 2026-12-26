@@ -246,7 +246,6 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
             // The one who invited holds the first place, and the first place leads.
             inviter.Group.GroupId = groupIdService.GetNextId();
             invited.JoinGroup(inviter.Group);
-            invited.GroupRequestCharacterIds.Clear();
             return Registered(new GroupAcceptResult(GroupAcceptOutcome.Formed, invited), inviter.Group);
         }
     }
