@@ -110,16 +110,25 @@ namespace NosCore.GameObject.Services.BattleService
             var dashes = learned?.Type == SkillInfo.DashType;
             var moved = !dashes && AcceptReportedPosition(character, packet);
 
+            // A party teleport may have moved the character on during the wind-up; that cell stays.
+            void StepBack()
+            {
+                if (moved && (character.PositionX, character.PositionY) == (packet.MapX, packet.MapY))
+                {
+                    character.PlaceAt(previousX, previousY);
+                }
+            }
+
             if (learned != null && await fishing.RefusesAsync(character, learned))
             {
-                character.PlaceAt(previousX, previousY);
+                StepBack();
                 await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelAutoAttack);
                 return;
             }
 
             if (!TryConsumeSkill(clientSession, packet.CastId, target, out var consumed, out var refusal))
             {
-                character.PlaceAt(previousX, previousY);
+                StepBack();
                 await RefuseAsync(clientSession, packet.CastId, refusal, learned);
                 return;
             }
@@ -147,7 +156,7 @@ namespace NosCore.GameObject.Services.BattleService
             }
             else
             {
-                character.PlaceAt(previousX, previousY);
+                StepBack();
             }
         }
 

@@ -477,11 +477,12 @@ namespace NosCore.GameObject.Ecs.Extensions
         };
 
         // A player's cell on the open world is also where an instance sends them back to.
+        // During a map change that cell already names the arrival, so a late push leaves it alone.
         public static void PlaceAt(this IAliveEntity aliveEntity, short x, short y)
         {
             aliveEntity.PositionX = x;
             aliveEntity.PositionY = y;
-            if (aliveEntity is PlayerComponentBundle player && player.MapInstance.Kind.IsOpenWorld)
+            if (aliveEntity is PlayerComponentBundle { IsChangingMapInstance: false } player && player.MapInstance.Kind.IsOpenWorld)
             {
                 player.MapX = x;
                 player.MapY = y;
