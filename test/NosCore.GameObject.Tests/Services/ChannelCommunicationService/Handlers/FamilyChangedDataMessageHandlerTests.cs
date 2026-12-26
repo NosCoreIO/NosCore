@@ -237,5 +237,17 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             Assert.AreEqual(_bystander.Character.VisualId, tag.VisualId);
             Assert.IsNull(tag.FamilyId);
         }
+
+        [TestMethod]
+        public async Task TheLastToLeaveLosesTheTagWithoutAskingWhoIsOnline()
+        {
+            _member.Character.Family = null;
+            _bystander.Character.Family = _family;
+
+            await _handler.Handle(new FamilyChangedData { FamilyId = 42, CharacterIds = { _bystander.Character.CharacterId } });
+
+            Assert.IsNull(_member.LastPackets.OfType<GidxPacket>().Single().FamilyId);
+            _pubSubHub.Verify(s => s.GetSubscribersAsync(), Times.Never);
+        }
     }
 }

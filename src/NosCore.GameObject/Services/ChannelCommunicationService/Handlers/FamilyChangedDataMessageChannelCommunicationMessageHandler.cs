@@ -67,7 +67,11 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.RecivedActionPoints, 4, (long)contribution.Experience));
             }
 
-            await familyManagementService.SendMemberListAsync(session, await online.Value);
+            if (character.Family != null)
+            {
+                await familyManagementService.SendMemberListAsync(session, await online.Value);
+            }
+
             await factionService.FollowFamilyAsync(character, data.CharacterIds.Contains(character.CharacterId));
 
             if (data.JoinedCharacterName != null && character.Family != null)
