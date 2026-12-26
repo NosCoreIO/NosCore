@@ -197,6 +197,24 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task ANoteSentWhileItsReceiverIsLoadingIsListedOnceTheyAreIn()
+        {
+            var sender = await Harness.AddPlayerAsync("Alice");
+            var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
+            await using var alice = await Harness.EnterAsync(sender);
+            await using var bob = await Harness.ComeBackLoadingAsync(receiver);
+            var loading = bob.Mark();
+            await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
+            await alice.ExpectAsync(Notice(alice, SayColorType.Red, Game18NConstString.NoteSent), "the sent notice");
+            Assert.IsTrue(await bob.NoneSinceAsync(loading, Listed(MailBoxType.Received), TimeSpan.FromSeconds(1)), "nothing is listed before he is in");
+
+            var entering = bob.Mark();
+            await bob.FinishLoadingAsync();
+
+            await bob.ExpectSinceAsync(entering, Listed(MailBoxType.Received), "the note");
+        }
+
+        [TestMethod]
         public async Task ANoteWaitsForAReceiverWhoIsAway()
         {
             var sender = await Harness.AddPlayerAsync("Alice");

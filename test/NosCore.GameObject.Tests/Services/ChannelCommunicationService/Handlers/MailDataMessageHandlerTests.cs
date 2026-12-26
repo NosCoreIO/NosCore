@@ -58,6 +58,22 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
         }
 
         [TestMethod]
+        public async Task AMailForAPlayerStillLoadingInIsLeftToTheirEntry()
+        {
+            await new Spec("A mail for a player who is still loading in is left to their entry, which lists the whole box")
+                .GivenAsync(ThePlayerIsStillLoadingIn)
+                .And(CharacterIsRegistered)
+                .WhenAsync(HandlingMailDataWithItem)
+                .Then(ShouldNotSendAnyPacket)
+                .And(TheMailShouldNotCountAsListed)
+                .ExecuteAsync();
+        }
+
+        private async Task ThePlayerIsStillLoadingIn() => Session = await World.CreateSessionAsync(isLoadingIn: true);
+
+        private void TheMailShouldNotCountAsListed() => Assert.IsEmpty(Session.Character.ListedMailIds);
+
+        [TestMethod]
         public async Task HandleShouldDoNothingWhenCharacterNotFound()
         {
             await new Spec("Handle should do nothing when character not found")

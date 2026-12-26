@@ -46,6 +46,7 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
         private Mock<IFamilyNewsService> FamilyNews;
         private Mock<IMailHub> Mail;
         private CatchUp Service;
+        private List<ClientSession> Crowd;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -154,6 +155,85 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
                 .Then(_ShouldBeSentOff_, FirstChannel, true)
                 .And(_ShouldBeSentOff_, SecondChannel, false)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SomeoneBannedOnTheCharacterScreenIsSentOff()
+        {
+            await new Spec("Someone banned while choosing a character is sent off too")
+                .GivenAsync(_IsBanned, First)
+                .And(_IsOnTheCharacterScreen, First)
+                .WhenAsync(ThePlayersCatchUp)
+                .Then(_ShouldBeSentOff_, FirstChannel, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerStillLoadingInGetsTheirListsFromTheirEntry()
+        {
+            await new Spec("A player still loading in is only shown their family; their entry sends the lists")
+                .GivenAsync(AFamilyMemberWithANewNoteIsStillLoadingIn)
+                .WhenAsync(ThePlayersCatchUp)
+                .Then(TheFamilyNewsShouldNameTheMember_, false)
+                .And(NoListShouldBeSentAhead)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WhoIsOnlineIsReadAgainAlongTheWay()
+        {
+            await new Spec("On a full channel the last players are told who is online by then, not when the first was told")
+                .GivenAsync(MorePlayersThanAreServedAtOnce)
+                .And(TheirFriendLeavesAfterTheFirstGroup)
+                .WhenAsync(ThePlayersCatchUp)
+                .Then(SomeShouldSeeTheFriendOffline)
+                .ExecuteAsync();
+        }
+
+        private void _IsOnTheCharacterScreen(ClientSession session) => session.ClearPlayerEntity();
+
+        private async Task AFamilyMemberWithANewNoteIsStillLoadingIn()
+        {
+            First = await World.CreateSessionAsync(isLoadingIn: true);
+            FirstChannel = ChannelOf(First);
+            _HasANewNote(First);
+            _HoldsAFamily_AndIsStoredInOne_(First, true, true);
+            First.LastPackets.Clear();
+        }
+
+        private void NoListShouldBeSentAhead()
+        {
+            Assert.IsFalse(First.LastPackets.Any(p => p is FinitPacket or BlinitPacket or PostPacket));
+            Assert.IsEmpty(First.Character.ListedMailIds);
+        }
+
+        private async Task MorePlayersThanAreServedAtOnce()
+        {
+            Crowd = [First, Second];
+            while (Crowd.Count <= CatchUp.PlayersAtOnce)
+            {
+                var session = await World.CreateSessionAsync();
+                ChannelOf(session);
+                session.Character.Family = null;
+                Crowd.Add(session);
+            }
+        }
+
+        private void TheirFriendLeavesAfterTheFirstGroup()
+        {
+            const long friendId = 999;
+            World.FriendHub.Setup(h => h.GetFriendsAsync(It.IsAny<long>()))
+                .ReturnsAsync([new CharacterRelationStatus { CharacterId = friendId, CharacterName = "Friend" }]);
+            World.PubSubHub.SetupSequence(h => h.GetSubscribersAsync())
+                .ReturnsAsync([new Subscriber { ConnectedCharacter = new Character { Id = friendId, Name = "Friend" } }])
+                .ReturnsAsync([]);
+        }
+
+        private void SomeShouldSeeTheFriendOffline()
+        {
+            var shown = Crowd.Select(s => s.LastPackets.OfType<FinitPacket>().Single().SubPackets?.Single()?.IsOnline).ToList();
+            Assert.AreEqual(CatchUp.PlayersAtOnce, shown.Count(online => online == true));
+            Assert.AreEqual(Crowd.Count - CatchUp.PlayersAtOnce, shown.Count(online => online == false));
         }
 
         private void ReadingTheFamilyOf_FailsWith_(ClientSession session, Exception failure)
