@@ -411,7 +411,7 @@ namespace NosCore.GameObject.Services.BattleService
         {
             if (arguments.LandingCell is { } cell)
             {
-                (origin.PositionX, origin.PositionY) = cell;
+                origin.PlaceAt(cell.X, cell.Y);
             }
         }
 

@@ -787,6 +787,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void CharacterIsAt_WithSpeed_(short x, byte speed)
         {
             Session.Character.PositionX = x;
+            Session.Character.MapX = x;
             Session.Character.PositionY = 0;
             Session.Character.Speed = speed;
         }
@@ -814,6 +815,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void CharacterShouldBeAt_(short x)
         {
             Assert.AreEqual(x, Session.Character.PositionX);
+            Assert.AreEqual(x, Session.Character.MapX);
         }
 
         private async Task UsingSkillOnExistingPlayerReportingCell_(short x)

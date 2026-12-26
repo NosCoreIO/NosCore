@@ -112,14 +112,14 @@ namespace NosCore.GameObject.Services.BattleService
 
             if (learned != null && await fishing.RefusesAsync(character, learned))
             {
-                (character.PositionX, character.PositionY) = (previousX, previousY);
+                character.PlaceAt(previousX, previousY);
                 await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelAutoAttack);
                 return;
             }
 
             if (!TryConsumeSkill(clientSession, packet.CastId, target, out var consumed, out var refusal))
             {
-                (character.PositionX, character.PositionY) = (previousX, previousY);
+                character.PlaceAt(previousX, previousY);
                 await RefuseAsync(clientSession, packet.CastId, refusal, learned);
                 return;
             }
@@ -147,7 +147,7 @@ namespace NosCore.GameObject.Services.BattleService
             }
             else
             {
-                (character.PositionX, character.PositionY) = (previousX, previousY);
+                character.PlaceAt(previousX, previousY);
             }
         }
 
