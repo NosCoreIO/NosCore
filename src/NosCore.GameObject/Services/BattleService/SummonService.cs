@@ -92,6 +92,8 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
     // How long the traces show a summon staying that lives by neither its HP nor its first blow, such as a Smog Cloud.
     private static readonly Duration AllyLifetime = Duration.FromSeconds(5);
 
+    private static readonly Duration HolyTotemLifetime = Duration.FromMilliseconds(12500);
+
     // A Soul Spider's 20,210 HP would keep it for over an hour, and the traces show none beyond seven seconds.
     private const int MostHpToWearAway = 1000;
 
@@ -554,6 +556,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
 
     private static Duration? LifetimeOf(NpcMonsterDto npcMonster) => npcMonster switch
     {
+        { NpcMonsterVNum: MonsterBundleExtensions.HolyTotem } => HolyTotemLifetime,
         { DisappearAfterSeconds: false } => null,
         { DisappearAfterHitting: true, MaxHp: <= MostHpToWearAway } => Duration.FromSeconds((double)npcMonster.MaxHp / WearAwayService.HpPerSecond),
         _ => AllyLifetime,
@@ -605,7 +608,8 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
 
     public async Task TickAsync(MapInstance map)
     {
-        var (dead, leaving) = SummonSystem.TakeDue(map.EcsWorld, clock.GetCurrentInstant());
+        var now = clock.GetCurrentInstant();
+        var (dead, leaving) = SummonSystem.TakeDue(map.EcsWorld, now);
         foreach (var entity in dead)
         {
             map.RemoveMonster(new MonsterComponentBundle(entity, map.EcsWorld));
@@ -613,7 +617,14 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
 
         foreach (var entity in leaving)
         {
-            await new MonsterComponentBundle(entity, map.EcsWorld).DieByOwnHandAsync(buffService, gameEvents);
+            var summon = new MonsterComponentBundle(entity, map.EcsWorld);
+            // Summons leave before the map ticks their cards. A late tick can owe the totem its last beat.
+            if (summon.VNum == MonsterBundleExtensions.HolyTotem && summon.Summon()?.DisappearsAt <= now)
+            {
+                await buffService.TickAsync(summon);
+            }
+
+            await summon.DieByOwnHandAsync(buffService, gameEvents);
         }
     }
 

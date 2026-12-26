@@ -34,6 +34,7 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
     private const int ReagentsPerCast = 1;
     private const long BasicAttackCastId = 0;
     private const int MaximumCooldownResetChance = 80;
+    private const short HolyTotem = 872;
 
     // The client counts a cooldown from its own press, so the next one arrives a little before it ends here.
     private static readonly Duration EarlyPress = Duration.FromMilliseconds(300);
@@ -48,6 +49,11 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
         if (skill.Skill == null || ReadyAt(character, skill) is { } readyAt && readyAt - EarlyPress >= now)
         {
             return SkillCastRefusal.OnCooldown;
+        }
+
+        if (skill.Skill.SkillVNum == HolyTotem && !specialistGauges.HasFullHolyEnergy(character))
+        {
+            return SkillCastRefusal.HolyEnergyNotFull;
         }
 
         if (!HoldsRequiredBuff(character, skill.Skill))

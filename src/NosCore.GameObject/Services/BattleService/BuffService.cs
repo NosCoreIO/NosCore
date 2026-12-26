@@ -34,6 +34,13 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 {
     private static readonly Duration Prolongation = Duration.FromSeconds(3);
 
+    private const short HolyTotemMode = 4026;
+    private static readonly Duration HolyTotemModeDuration = Duration.FromSeconds(13);
+
+    private static Instant? TotemEnd(IAliveEntity target, short cardId) =>
+        cardId == HolyTotemMode && target is MonsterComponentBundle { VNum: MonsterBundleExtensions.HolyTotem }
+            ? target.Summon()?.DisappearsAt : null;
+
     // A card can bring in or take away other cards, so the parts that do take the service they belong to.
     private BuffVitals Vitals => field ??= new(this);
 
@@ -68,14 +75,16 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
         var now = clock.GetCurrentInstant();
         var durationMs = overrideDuration >= 0 ? overrideDuration : card.Duration * 100;
+        // The sixth two-second beat comes one second before the totem goes, even when its mode starts a tick late.
+        var totemEnd = TotemEnd(target, card.CardId);
         var sideEffects = card.Delay > 0 ? bCards.Where(b => b.IsSideEffect).ToArray() : [];
         // A card with no duration in the data lasts until something removes it.
         var buff = new BuffInstance(
             CardId: card.CardId,
             BuffType: ClassifyBuffType(card),
             Caster: caster,
-            StartedAt: now,
-            ExpiresAt: durationMs == 0 && overrideDuration < 0 ? Instant.MaxValue : now.Plus(Duration.FromMilliseconds(durationMs)),
+            StartedAt: totemEnd - HolyTotemModeDuration ?? now,
+            ExpiresAt: totemEnd ?? (durationMs == 0 && overrideDuration < 0 ? Instant.MaxValue : now.Plus(Duration.FromMilliseconds(durationMs))),
             BCards: sideEffects.Length == 0 ? bCards : bCards.Except(sideEffects).ToArray())
         {
             Level = card.Level,
@@ -97,7 +106,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         // Notify the client so the buff icon appears + the visual effect plays. The
         // client expects duration in deciseconds (same unit as the `bf` packet docs);
         // BuffLevel is the caster's level so the icon shows the effect tier.
-        if (target.MapInstance != null)
+        if (target.MapInstance != null && totemEnd == null)
         {
             await target.MapInstance.SendPacketAsync(new BfPacket
             {
@@ -111,7 +120,10 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                 },
                 BuffLevel = casterLevel ?? 0,
             });
+        }
 
+        if (target.MapInstance != null)
+        {
             if (card.EffectId > 0)
             {
                 await target.MapInstance.SendPacketAsync(target.GenerateEff(card.EffectId));
@@ -411,7 +423,10 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
 
         await BuffChanges.RaiseAsync(gameEvents, target, buff);
-        await target.TakeDownBuffIconAsync(buff);
+        if (TotemEnd(target, buff.CardId) == null)
+        {
+            await target.TakeDownBuffIconAsync(buff);
+        }
     }
 
     public bool HoldsCardAtLeast(IAliveEntity target, short cardId)

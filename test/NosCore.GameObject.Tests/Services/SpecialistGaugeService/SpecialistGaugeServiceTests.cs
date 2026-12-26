@@ -17,7 +17,7 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
-using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Messaging;
@@ -29,7 +29,11 @@ using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.SpecialistGaugeService;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Groups;
+using NosCore.Packets.ServerPackets.Player;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -647,39 +651,66 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
         }
 
         [TestMethod]
-        [DataRow(25, 15, true)]
-        [DataRow(10, 0, false)]
-        public async Task ASummonLivesOffItsSummonersHolyEnergy(int energy, int left, bool stays)
+        [DataRow(0, SkillCastRefusal.HolyEnergyNotFull)]
+        [DataRow(97, SkillCastRefusal.HolyEnergyNotFull)]
+        [DataRow(99, SkillCastRefusal.HolyEnergyNotFull)]
+        [DataRow(100, SkillCastRefusal.None)]
+        public async Task HolyTotemRequiresFullHolyEnergy(int energy, SkillCastRefusal expected)
         {
-            await new Spec("A summon whose card empties the holy energy takes it from its summoner and goes once none is left")
-                .Given(TheSpecialistFillsAHolyEnergyBar)
-                .AndAsync(TheBarGains_, energy)
-                .AndAsync(ATotemTaking_EveryTwoSecondsStandsAsync, 10)
-                .WhenAsync(TheTotemBeatsAsync)
-                .Then(TheCharacterShouldHold_Points, left)
-                .And(TheTotemShouldStillStand_, stays)
-                .ExecuteAsync();
+            TheSpecialistFillsAHolyEnergyBar();
+            await TheBarGains_(energy);
+            var skill = new CharacterSkill { SkillVNum = 872, Skill = new SkillDto { SkillVNum = 872, CastId = 6 } };
+
+            var refusal = World.Create<SkillCastService>().Check(Session.Character, skill, out _);
+
+            Assert.AreEqual(expected, refusal);
+            TheCharacterShouldHold_Points(energy);
         }
 
-        private MonsterComponentBundle Totem;
-
-        private Task ATotemTaking_EveryTwoSecondsStandsAsync(int points)
+        [TestMethod]
+        [DataRow(6, 1, DisplayName = "the totem disappears a second after its sixth beat")]
+        [DataRow(5, 5, DisplayName = "a late map tick still pays for exactly six beats")]
+        public async Task TheHolyTotemLeavesWithFortyEnergyLeft(int beatsBeforeLastTick, int secondsToLastTick)
         {
+            TheSpecialistFillsAHolyEnergyBar();
+            await TheBarGains_(100);
             Events.Setup(e => e.RaiseAsync(It.IsAny<SpecialistGaugeFilledEvent>()))
                 .Returns((SpecialistGaugeFilledEvent filled) => Gauge.FillAsync(filled.Character, filled.Points, filled.SecondPoints));
-            Totem = Session.Character.MapInstance.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 2349, MaxHp = 20170 }, 1, 1, false);
-            Totem.World.AddComponent(Totem.Entity, new SummonerComponent(Session.Character.Entity, true, null));
-            return Buffs.ApplyAsync(Totem, new CardDto { CardId = 4026, Duration = 600 },
-                [Card(BCardEffect.SummonAndRecoverHpHolyEnergyEmptied, points, third: 1)], Totem);
-        }
+            World.Inject(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 2349, MaxHp = 20170, LosesHpOverTime = true } });
+            World.UseReal<INpcMonsterCatalog, NpcMonsterCatalog>();
+            var summons = World.Create<SummonService>();
+            var map = Session.Character.MapInstance;
+            await summons.SummonAsync(Session.Character, [Card(BCardEffect.SummonsSummons, 1, 2349)]);
+            var totem = map.EnumerateMonsters().Single(m => m.VNum == 2349);
+            World.Clock.Advance(Duration.FromMilliseconds(300));
+            await Buffs.ApplyAsync(totem, new CardDto { CardId = 4026, Duration = 600 },
+                [Card(BCardEffect.SummonAndRecoverHpHolyEnergyEmptied, 10, third: 1)], totem);
 
-        private Task TheTotemBeatsAsync()
-        {
-            World.Clock.Advance(Duration.FromSeconds(2));
-            return Buffs.TickAsync(Totem);
-        }
+            for (var beat = 1; beat <= beatsBeforeLastTick; beat++)
+            {
+                World.Clock.Advance(Duration.FromMilliseconds(beat == 1 ? 1200 : 2000));
+                await summons.TickAsync(map);
+                Assert.IsTrue(totem.IsAlive);
+                await Buffs.TickAsync(totem);
+                TheCharacterShouldHold_Points(100 - beat * 10);
+            }
 
-        private void TheTotemShouldStillStand_(bool stands) => Assert.AreEqual(stands, Totem.IsAlive);
+            World.Clock.AdvanceSeconds(secondsToLastTick);
+            await summons.TickAsync(map);
+
+            Assert.IsFalse(totem.IsAlive);
+            TheCharacterShouldHold_Points(40);
+            Assert.IsFalse(map.LastPackets.OfType<BfPacket>().Any(p => p.Buff?.BuffId == 4026));
+            PacketAssert.AreEqual(totem.GenerateOut(), map.LastPackets.OfType<OutPacket>().Single());
+            PacketAssert.AreEqual(new DiePacket
+            {
+                VisualType = VisualType.Monster, VisualId = totem.VisualId,
+                TargetVisualType = VisualType.Monster, TargetId = totem.VisualId,
+            }, map.LastPackets.OfType<DiePacket>().Single());
+            PacketAssert.AreEqual(new CModePacket { VisualType = VisualType.Monster, VisualId = totem.VisualId, Morph = -1 },
+                map.LastPackets.OfType<CModePacket>().Single());
+            PacketAssert.AreEqual(totem.GenerateEff(18), map.LastPackets.OfType<EffectPacket>().Single());
+        }
 
         private void TheSpecialistFillsAHolyEnergyBar() => UseBar(SpecialistGaugeType.HolyEnergy, 100,
             (20, LesserSync), (51, NormalSync), (81, HighSync));
