@@ -101,7 +101,7 @@ namespace NosCore.Parser.Tests
             CollectionAssert.AreEqual(new FamilyQuestObjective?[]
             {
                 FamilyQuestObjective.MonthlyExperienceRanking, FamilyQuestObjective.MonthlyAngelRanking, FamilyQuestObjective.MonthlyDemonRanking
-            }, _saved.Select(s => s.Objective).ToList());
+            }, _saved.OrderBy(s => s.QuestId).Select(s => s.Objective).ToList());
             Assert.IsFalse(_saved.Any(s => s.ResetsDaily));
         }
 
