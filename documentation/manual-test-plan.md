@@ -5476,6 +5476,15 @@ in the Main bag; `SPEED=10` lets the Dander walk to the partner.
 - [ ] Use Fafnir's Bugle (`$CreateItem 2611`) away from the village: it behaves like a Wing of
       Return but stays in the inventory afterwards
 
+### Sunset Teleport
+
+- [ ] After updating the database and rerunning the MapTypes import, use Sunset Teleport
+      (`$CreateItem 2188`) on map 20. A five-second bar starts without a question. Stay still
+      and check that you arrive on Sunset Cliff (map 98, 15/24) and one teleport is gone.
+- [ ] Save a return point with a wing before using Sunset Teleport. The Amulet of Return
+      should still point to the saved spot afterwards.
+- [ ] Walk during the bar. The character stays on the current map and keeps the teleport.
+
 ### Reputation shop equipment
 
 - [ ] Buy a piece of equipment priced in reputation (the "Honourable" weapons of the Reputation Shop)

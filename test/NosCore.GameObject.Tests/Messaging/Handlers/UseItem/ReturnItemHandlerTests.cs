@@ -25,8 +25,10 @@ using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapEntryService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -39,6 +41,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
     {
         private TestWorld World;
         private const short ItemVNum = 2070;
+        private const short SunsetTeleport = 2188;
         private ClientSession _session;
         private Mock<IRespawnService> _respawnService;
         private Mock<IMapChangeService> _mapChangeService;
@@ -68,6 +71,112 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .Then(NoPacketShouldBeSent)
                 .And(NoMapChange)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SunsetTeleportStartsTheBarWithoutAQuestion()
+        {
+            await new Spec("Sunset Teleport starts a five-second bar without asking to save a return point")
+                .Given(ASunsetTeleportInTheBag)
+                .WhenAsync(UsingItemWithMode_, (byte)0)
+                .Then(TheSunsetBarShouldStart)
+                .And(ItemShouldBeKept)
+                .And(NoMapChange)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SunsetTeleportTakesThePlayerToTheCliffOnce()
+        {
+            await new Spec("When the bar finishes the player lands on Sunset Cliff and the used slot clears on arrival")
+                .Given(ASunsetTeleportInTheBag)
+                .WhenAsync(UsingItemWithMode_, (byte)0)
+                .And(TheBarRuns_Milliseconds, 5000)
+                .AndAsync(UsingItemWithMode_, (byte)1)
+                .AndAsync(UsingItemWithMode_, (byte)1)
+                .Then(ThePlayerShouldArriveAtTheCliff)
+                .And(ItemShouldBeConsumed)
+                .And(ReturnPointShouldNotBeSaved)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SunsetTeleportCannotFinishEarly()
+        {
+            await new Spec("Sunset Teleport is kept when the bar has not finished")
+                .Given(ASunsetTeleportInTheBag)
+                .WhenAsync(UsingItemWithMode_, (byte)0)
+                .And(TheBarRuns_Milliseconds, 4999)
+                .AndAsync(UsingItemWithMode_, (byte)1)
+                .Then(ItemShouldBeKept)
+                .And(NoMapChange)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SunsetTeleportChecksEntryAgainAfterTheBar()
+        {
+            await new Spec("If entry is refused when the bar finishes the teleport stays in the bag")
+                .Given(ASunsetTeleportInTheBag)
+                .And(EntryIsRefusedAfterTheBar)
+                .WhenAsync(UsingItemWithMode_, (byte)0)
+                .And(TheBarRuns_Milliseconds, 5000)
+                .AndAsync(UsingItemWithMode_, (byte)1)
+                .Then(TheSunsetBarShouldStart)
+                .And(ItemShouldBeKept)
+                .And(NoMapChange)
+                .ExecuteAsync();
+        }
+
+        private void EntryIsRefusedAfterTheBar()
+        {
+            World.Freeze<Mock<IMapEntryService>>().SetupSequence(s => s.CanEnterAsync(_session, TestWorld.ShopMapId))
+                .ReturnsAsync(true).ReturnsAsync(false);
+            _handler = World.Create<ReturnItemHandler>();
+        }
+
+        [TestMethod]
+        public async Task SunsetTeleportNeedsALandingSpot()
+        {
+            await new Spec("Without a landing spot the character keeps the teleport and no bar starts")
+                .Given(ItemInInventory_, TeleportEffectValue.SunsetTeleport)
+                .WhenAsync(UsingItemWithMode_, (byte)0)
+                .Then(SayMessageShouldBe_, Game18NConstString.CanNotBeUsedHere)
+                .And(ItemShouldBeKept)
+                .And(NoMapChange)
+                .ExecuteAsync();
+        }
+
+        private void ASunsetTeleportInTheBag()
+        {
+            World.MapSpots.Add(new() { MapSpotType = MapSpotType.SunsetCliff, MapId = TestWorld.ShopMapId, MapX = 12, MapY = 25, Size = 1 });
+            _handler = World.Create<ReturnItemHandler>();
+            var item = new Item
+            {
+                VNum = SunsetTeleport, Type = NoscorePocketType.Etc, ItemType = ItemType.Magical,
+                Effect = ItemEffectType.Teleport, EffectValue = 4
+            };
+            _item = _session.Character.Hold(new ItemInstance(item) { Amount = 1 }, NoscorePocketType.Etc, 42);
+        }
+
+        private void TheSunsetBarShouldStart() =>
+            PacketAssert.AreEqual(new DelayPacket
+            {
+                Delay = 5000, Type = DelayPacketType.ItemInUse,
+                Packet = new UseItemPacket
+                {
+                    VisualType = VisualType.Player, VisualId = _session.Character.VisualId,
+                    Type = PocketType.Etc, Slot = 42, Mode = 1
+                }
+            }, _session.LastPackets.Single());
+
+        private void ThePlayerShouldArriveAtTheCliff()
+        {
+            _mapChangeService.Verify(m => m.ChangeMapAsync(_session, TestWorld.ShopMapId, 12, 25, It.IsAny<IPacket>()), Times.Once);
+            PacketAssert.AreEqual(new IvnPacket
+            {
+                Type = PocketType.Etc, IvnSubPackets = [new IvnSubPacket { Slot = 42 }]
+            }, _mapChangeService.Invocations.Single().Arguments.OfType<IvnPacket>().Single());
         }
 
         [TestMethod]
@@ -333,7 +442,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void ItemShouldBeKept() =>
-            Assert.AreEqual(1, _session.Character.Inventory.CountItem(ItemVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(_item.ItemInstance.ItemVNum));
 
         private void ItemInInventory_(TeleportEffectValue value)
         {
@@ -373,7 +482,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private async Task UsingItemWithMode_(byte mode)
         {
-            await _handler.HandleRoutedAsync(ItemUse.By(_session, _item, mode: mode));
+            await _handler.HandleRoutedAsync(ItemUse.By(_session, _item, mode: mode, type: _item.Type.ToPocketType(), slot: _item.Slot));
         }
 
         private void NoPacketShouldBeSent() =>
@@ -410,7 +519,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void ItemShouldBeConsumed() =>
-            Assert.AreEqual(0, _session.Character.Inventory.CountItem(ItemVNum));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(_item.ItemInstance.ItemVNum));
 
         private void ReturnPointShouldBeSavedAtCurrentPosition()
         {
@@ -430,10 +539,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _mapChangeService.Verify(m => m.ChangeMapAsync(_session, mapId, x, y), Times.Once);
         }
 
-        private void NoMapChange()
-        {
-            _mapChangeService.Verify(m => m.ChangeMapAsync(
-                It.IsAny<ClientSession>(), It.IsAny<short?>(), It.IsAny<short?>(), It.IsAny<short?>()), Times.Never);
-        }
+        private void NoMapChange() => Assert.IsEmpty(_mapChangeService.Invocations);
     }
 }
