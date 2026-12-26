@@ -10338,8 +10338,12 @@ get their objective. Two members of the same family, one on each team, take part
 
 - [ ] In a party of three, invite a fourth player: the inviter reads "Your party is already full." and the fourth is asked nothing
 - [ ] Invite someone and have them press Yes at once: both are in the party and the joiner reads "Joined a party."
-- [ ] Invite someone and have them leave the question open for more than 30 seconds, then press Yes:
-      nothing happens and neither joins a party; pressing No by then sends the inviter no refusal line
+- [ ] Leave the invitation open for five and a half minutes, then press Yes. Both players see the party form.
+- [ ] Invite someone while alone, then join a party of two. Have one of the original members leave.
+      When the player you invited presses Yes on the old invitation, they stay alone and the party still has two members.
+- [ ] Invite someone while both of you are alone. Have them join another party before pressing Yes.
+      You stay alone. Send a fresh invitation and have them accept it. You join their party.
+- [ ] Leave another invitation open for several minutes, then press No. The inviter sees the refusal once.
 - [ ] Invite the same player twice within 5 seconds: the second try shows the wait line with the seconds left
 
 ## Refusals read in the middle of the screen and in the chat

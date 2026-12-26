@@ -70,7 +70,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         private void Invites(ClientSession inviter, ClientSession invited) =>
-            inviter.Character.GroupRequestCharacterIds.TryAdd(invited.Character.CharacterId, World.Clock.GetCurrentInstant());
+            _invites.RegisterInvite(inviter.Character, invited.Character);
 
         private Task AcceptsAsync(ClientSession invited, ClientSession inviter) =>
             _invites.AcceptAsync(invited.Character, inviter.Character);
@@ -169,6 +169,43 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         [TestMethod]
+        public async Task AnOldInvitationCannotBringSomeoneIntoTheInvitersNewParty()
+        {
+            EveryoneAlone();
+            var (inviter, invited, leader, leaver) = (_sessions[0], _sessions[1], _sessions[2], _sessions[3]);
+            Grouped(leader, leaver);
+            Invites(inviter, invited);
+            Invites(leader, inviter);
+            await AcceptsAsync(inviter, leader);
+            await _leaves.LeaveAsync(leaver.Character);
+
+            await AcceptsAsync(invited, inviter);
+
+            Assert.AreSame(leader.Character.Group, inviter.Character.Group);
+            Assert.AreEqual(2, leader.Character.Group.Count);
+            Assert.AreEqual(1, invited.Character.Group.Count);
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task AnOldInvitationCannotBringTheSenderIntoTheRecipientsNewParty(bool recipientLeads)
+        {
+            EveryoneAlone();
+            var (sender, recipient, other) = (_sessions[0], _sessions[1], _sessions[2]);
+            Invites(sender, recipient);
+            var (leader, member) = recipientLeads ? (recipient, other) : (other, recipient);
+            Invites(leader, member);
+            await AcceptsAsync(member, leader);
+
+            await AcceptsAsync(recipient, sender);
+
+            Assert.AreEqual(1, sender.Character.Group.Count);
+            Assert.AreEqual(2, recipient.Character.Group.Count);
+            Assert.AreSame(other.Character.Group, recipient.Character.Group);
+        }
+
+        [TestMethod]
         public async Task JoiningAPartyThatEndsAtTheSameMomentLeavesNobodyHalfIn()
         {
             for (var round = 0; round < 200; round++)
@@ -176,11 +213,21 @@ namespace NosCore.GameObject.Tests.Services.GroupService
                 EveryoneAlone();
                 var (leader, leaver, joiner) = (_sessions[0], _sessions[1], _sessions[2]);
                 Grouped(leader, leaver);
+                var party = leader.Character.Group;
                 Invites(leader, joiner);
 
                 await AtOnceAsync(() => _leaves.LeaveAsync(leaver.Character), () => AcceptsAsync(joiner, leader));
 
                 Assert.AreEqual(1, leaver.Character.Group.Count, $"round {round}");
+                if (party.IsEmpty)
+                {
+                    Assert.AreEqual(1, leader.Character.Group.Count, $"round {round}");
+                    Assert.AreEqual(1, joiner.Character.Group.Count, $"round {round}");
+                    Assert.IsEmpty(_groupIds.Items, $"round {round}");
+                    continue;
+                }
+
+                Assert.AreSame(party, leader.Character.Group, $"round {round}");
                 Assert.AreSame(leader.Character.Group, joiner.Character.Group, $"round {round}");
                 Assert.IsTrue(IsIn(leader, joiner) && IsIn(leader, leader), $"round {round}");
                 Assert.AreSame(leader.Character.Group, _groupIds.Items.Values.Single(), $"round {round}");

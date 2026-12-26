@@ -90,6 +90,24 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task APartyFormsWhenTheInvitationIsAnsweredSeveralMinutesLater()
+        {
+            const int channel = 1;
+            await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116, channel: channel);
+            await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116, channel: channel);
+            await alice.SendAsync(Join(GroupRequestType.Invited, bob));
+            await bob.ExpectAsync(InvitedBy(alice), "the group invitation");
+            await Harness.Stack.AdvanceClockAsync(channel, TimeSpan.FromSeconds(332));
+            var formed = alice.Mark();
+            var joined = bob.Mark();
+
+            await bob.SendAsync(Join(GroupRequestType.Accepted, alice));
+
+            CollectionAssert.AreEqual(Ids(alice, bob), Members(await alice.ExpectSinceAsync(formed, GroupOf(2), "the group of two")));
+            CollectionAssert.AreEqual(Ids(alice, bob), Members(await bob.ExpectSinceAsync(joined, GroupOf(2), "the group of two")));
+        }
+
+        [TestMethod]
         public async Task ADeclinedInvitationFormsNoGroupAndTheInviterIsToldSo()
         {
             await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116);
