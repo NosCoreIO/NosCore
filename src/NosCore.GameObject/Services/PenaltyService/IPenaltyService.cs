@@ -16,10 +16,10 @@ namespace NosCore.GameObject.Services.PenaltyService
         // What is left of the account's longest running mute, or null when it may speak.
         Task<Duration?> GetMuteLeftAsync(long accountId);
 
-        // The next question about the account reads the database, for when another server may just have punished it.
-        void ForgetSnapshot(long accountId);
-
         Task<bool> IsBannedAsync(long accountId);
+
+        // Always reads the database, for a ban another server may have given a moment ago.
+        Task<bool> IsBannedElsewhereAsync(long accountId);
 
         Task<bool> IsRunningAsync(long accountId, PenaltyType penalty);
 

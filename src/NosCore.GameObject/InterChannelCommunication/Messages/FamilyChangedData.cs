@@ -16,7 +16,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
     {
         public long FamilyId { get; set; }
 
-        /// <summary>The characters who joined or left; everyone else in the family only needs a refresh.</summary>
+        /// <summary>The characters who joined, left or changed rank; everyone else in the family only needs a refresh.</summary>
         public List<long> CharacterIds { get; set; } = new();
 
         public string? JoinedCharacterName { get; set; }

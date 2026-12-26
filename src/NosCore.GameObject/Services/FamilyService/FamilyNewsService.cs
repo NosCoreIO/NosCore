@@ -32,6 +32,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
+            var previousId = character.Family?.FamilyId;
             var bonuses = character.Family?.Bonuses ?? new Dictionary<FamilyBonus, byte>();
             var boost = character.Family?.AttackAndDefenceBoost ?? 0;
             character.Family = await familyService.GetFamilyAsync(character.CharacterId);
@@ -52,7 +53,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 await familyManagementService.SendMemberListAsync(session, await online.Value);
             }
 
-            await factionService.FollowFamilyAsync(character, data.CharacterIds.Contains(character.CharacterId));
+            await factionService.FollowFamilyAsync(character, joined: character.Family?.FamilyId != previousId);
 
             if (data.JoinedCharacterName != null && character.Family != null)
             {

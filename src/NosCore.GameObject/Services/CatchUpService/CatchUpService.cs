@@ -50,8 +50,7 @@ public sealed class CatchUpService(ISessionRegistry sessionRegistry, IPubSubHub 
     {
         try
         {
-            penaltyService.ForgetSnapshot(session.Account.AccountId);
-            if (await penaltyService.IsBannedAsync(session.Account.AccountId))
+            if (await penaltyService.IsBannedElsewhereAsync(session.Account.AccountId))
             {
                 await session.DisconnectAsync();
                 return;

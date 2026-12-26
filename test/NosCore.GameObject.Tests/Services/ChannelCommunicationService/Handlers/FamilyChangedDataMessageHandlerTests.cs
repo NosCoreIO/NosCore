@@ -92,6 +92,22 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
         }
 
         [TestMethod]
+        public async Task OnlyAJoinTakesThePowerAwayNotANewRank()
+        {
+            _member.Character.Faction = FactionType.Demon;
+            _joiner.Character.Faction = FactionType.Demon;
+
+            await _handler.Handle(new FamilyChangedData
+            {
+                FamilyId = 42,
+                CharacterIds = { _member.Character.CharacterId, _joiner.Character.CharacterId }
+            });
+
+            Assert.AreEqual(FactionType.Demon, _member.Character.Faction);
+            Assert.AreEqual(FactionType.Neutral, _joiner.Character.Faction);
+        }
+
+        [TestMethod]
         public async Task EveryMemberGetsTheRefreshedMemberList()
         {
             await _handler.Handle(new FamilyChangedData { FamilyId = 42 });
