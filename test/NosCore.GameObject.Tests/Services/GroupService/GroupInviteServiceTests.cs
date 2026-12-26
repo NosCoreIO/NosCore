@@ -276,30 +276,45 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         [TestMethod]
-        public async Task LastRequestNotNullAfterOne()
+        [DataRow(0, 5L)]
+        [DataRow(4999, 1L)]
+        public async Task RetryingAPartyInviteShowsTheTimeLeftWithoutRestartingTheWait(int elapsedMilliseconds, long secondsLeft)
         {
-            await new Spec("Last request not null after one")
-                .WhenAsync(Session_InvitesMultipleSessionsAsync, 0)
-                .Then(LastGroupRequestShouldNotBeNull)
-                .ExecuteAsync();
+            await Session0InvitesSession1Async();
+            Session1ShouldBeInvited();
+            Sessions[1].LastPackets.Clear();
+            World.Clock.Advance(NodaTime.Duration.FromMilliseconds(elapsedMilliseconds));
+
+            await Session0InvitesSession1Async();
+
+            var wait = Sessions[0].LastPackets.OfType<InfoiPacket>().Single();
+            Assert.AreEqual(Game18NConstString.CannotSendInvite, wait.Message);
+            Assert.AreEqual(secondsLeft, wait.Game18NArguments.Single());
+            Assert.IsFalse(Sessions[1].LastPackets.OfType<Dlgi2Packet>().Any());
+
+            World.Clock.Advance(NodaTime.Duration.FromMilliseconds(5000 - elapsedMilliseconds));
+            await Session0InvitesSession1Async();
+            Session1ShouldBeInvited();
         }
 
         [TestMethod]
-        public async Task TwoRequestsLess5SecDelayShouldOnlyAddOne()
+        public async Task InvitingSomeoneElseAlsoHasToWaitFiveSeconds()
         {
-            await new Spec("Two requests less 5 sec delay should only add one")
-                .WhenAsync(Session_InvitesWithShortDelayAsync, 0)
-                .Then(OnlyOneRequestShouldExist)
-                .ExecuteAsync();
-        }
+            var inviter = Sessions[0].Character;
+            var other = Sessions[2];
+            await Session0InvitesSession1Async();
+            Assert.AreEqual(World.Clock.GetCurrentInstant(), inviter.LastGroupRequest);
+            World.Clock.AdvanceSeconds(1);
 
-        [TestMethod]
-        public async Task TwoRequestsMore5SecDelayShouldAddBoth()
-        {
-            await new Spec("Two requests more 5 sec delay should add both")
-                .WhenAsync(Session_InvitesWithLongDelayAsync, 0)
-                .Then(TwoRequestsShouldExist)
-                .ExecuteAsync();
+            await Invites.InviteAsync(inviter, other.Character);
+
+            Assert.IsFalse(other.LastPackets.OfType<Dlgi2Packet>().Any());
+            Assert.AreEqual(1, inviter.GroupRequestCharacterIds.Count);
+
+            World.Clock.AdvanceSeconds(4);
+            await Invites.InviteAsync(inviter, other.Character);
+            Assert.AreEqual(Game18NConstString.GroupInvite, other.LastPackets.OfType<Dlgi2Packet>().Single().Question);
+            Assert.AreEqual(2, inviter.GroupRequestCharacterIds.Count);
         }
 
         [TestMethod]
@@ -492,36 +507,6 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             await Invites.AcceptAsync(Sessions[0].Character, Sessions[3].Character);
         }
 
-        private async Task Session_InvitesMultipleSessionsAsync(int value)
-        {
-            for (var i = 1; i < 3; i++)
-            {
-                await Invites.InviteAsync(Sessions[0].Character, Sessions[i].Character);
-            }
-        }
-
-        private async Task Session_InvitesWithShortDelayAsync(int value)
-        {
-            for (var i = 1; i < 3; i++)
-            {
-                World.Clock.AdvanceSeconds(1);
-                await Invites.InviteAsync(Sessions[0].Character, Sessions[i].Character);
-            }
-        }
-
-        private async Task Session_InvitesWithLongDelayAsync(int value)
-        {
-            for (var i = 1; i < 3; i++)
-            {
-                if (i == 2)
-                {
-                    World.Clock.AdvanceMinutes(6);
-                }
-
-                await Invites.InviteAsync(Sessions[0].Character, Sessions[i].Character);
-            }
-        }
-
         private void Session1ShouldLeadTheGroup()
         {
             Assert.IsTrue(Sessions[1].LastPackets.OfType<InfoiPacket>().Any(p => p.Message == Game18NConstString.YouAreGroupLeader));
@@ -610,21 +595,6 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         {
             Assert.IsTrue((Sessions[0].Character.Group.Count == 1)
                 && (Sessions[1].Character.Group.Count == 1));
-        }
-
-        private void LastGroupRequestShouldNotBeNull()
-        {
-            Assert.IsNotNull(Sessions[0].Character.LastGroupRequest);
-        }
-
-        private void OnlyOneRequestShouldExist()
-        {
-            Assert.IsTrue(Sessions[0].Character.GroupRequestCharacterIds.Count == 1);
-        }
-
-        private void TwoRequestsShouldExist()
-        {
-            Assert.IsTrue(Sessions[0].Character.GroupRequestCharacterIds.Count == 2);
         }
     }
 }
