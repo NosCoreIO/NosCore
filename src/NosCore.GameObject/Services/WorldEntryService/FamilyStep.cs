@@ -29,6 +29,7 @@ public sealed class FamilyStep(IFamilyExperienceService familyExperienceService,
 
         await session.SendPacketAsync(familyInfo);
         await session.SendPacketAsync(character.GenerateFmi());
+        await session.SendPacketAsync(character.GenerateFmp(clock.GetCurrentInstant()));
         if (family.CanGetHistory(character.CharacterId))
         {
             await session.SendPacketAsync((await familyLogService.GetHistoryAsync(family.FamilyId))

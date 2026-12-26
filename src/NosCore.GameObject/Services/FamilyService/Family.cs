@@ -21,6 +21,9 @@ namespace NosCore.GameObject.Services.FamilyService
 
         public IReadOnlyList<FamilyQuestStatus> Quests { get; set; } = [];
 
+        // The items of the upgrades and bonuses in force, for the Rewards tab of the missions window.
+        public IReadOnlyList<short> ActiveRewards { get; set; } = [];
+
         /// <summary>Each bonus line won from the quests, at its highest level.</summary>
         public IReadOnlyDictionary<FamilyBonus, byte> Bonuses { get; set; } = new Dictionary<FamilyBonus, byte>();
 

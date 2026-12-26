@@ -226,6 +226,7 @@ namespace NosCore.GameObject.Services.FamilyService
             {
                 session.Character.GenerateGInfo(familyExperienceService),
                 session.Character.GenerateFmi(),
+                session.Character.GenerateFmp(clock.GetCurrentInstant()),
                 family.GenerateGmbr(characters, connected,
                     id => sessionRegistry.TryGetCharacter(c => c.CharacterId == id, out var player) ? player : null, clock.GetCurrentInstant()),
                 family.GenerateGmsg(),

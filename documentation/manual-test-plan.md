@@ -7070,6 +7070,10 @@ puts Tester's family at 9 of the 10 Instant Combats of "[Daily] Complete 10 Inst
 Open the family window's Missions button and pick "Daily Challenges" in the filter.
 
 - [ ] The mission shows "[9/10] (Total: 0)"
+- [ ] Every other mission the family's level allows shows its count from 0, such as "[0/5] (Total: 0)"; the red
+      "[Requirement: ...]" line is only on missions above the family's level and achievements whose previous one is missing
+- [ ] The window's Rewards tab lists the highest level of each upgrade bought from the Family Manager and of each bonus won,
+      with "[Effect active]". Using an FXP Booster adds it at once with the hours, or from 24 hours on the days, it still runs
 - [ ] Winning an Instant Combat completes it: every member sees the unlock message, the family
       gets its 3 000 FXP and the entry shows today's date
 - [ ] A second win by the same member on the same day does not count

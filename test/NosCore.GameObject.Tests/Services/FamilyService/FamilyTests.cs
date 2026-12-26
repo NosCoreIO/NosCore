@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.FamilyUpgradeService;
 using Microsoft.Extensions.Localization;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -78,7 +79,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
             return new FamilyServiceImpl(familyDao.Object, membershipDao.Object, characterDao.Object,
                 DaoMock.Create<FamilyQuestProgressDto, long>().Object, DaoMock.Create<FamilyWaitDto, long>().Object, [], new Mock<IFamilyHub>().Object, new NodaTime.Testing.FakeClock(NodaTime.Instant.FromUtc(2026, 1, 1, 0, 0)),
-                new Mock<ICardCatalog>().Object, []);
+                new Mock<ICardCatalog>().Object, [], new FamilyUpgradeService());
         }
 
         private static FamilyServiceImpl Nemesis()
