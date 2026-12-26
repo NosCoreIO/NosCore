@@ -668,23 +668,30 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
         }
 
         [TestMethod]
+        [DataRow(25, 15, true)]
+        [DataRow(10, 0, false)]
+        public async Task OtherSummonsStillLeaveWhenTheirSummonersGaugeRunsOut(int heat, int left, bool stays)
+        {
+            TheSpecialistFillsAHeatBar();
+            await TheBarGains_(heat);
+            var (_, summon) = await SummonWithGaugeDrainAsync(100, 101, BCardEffect.FuelPointsLoseHeat);
+
+            World.Clock.AdvanceSeconds(2);
+            await Buffs.TickAsync(summon);
+
+            TheCharacterShouldHold_Points(left);
+            Assert.AreEqual(stays, summon.IsAlive);
+        }
+
+        [TestMethod]
         [DataRow(6, 1, DisplayName = "the totem disappears a second after its sixth beat")]
         [DataRow(5, 5, DisplayName = "a late map tick still pays for exactly six beats")]
         public async Task TheHolyTotemLeavesWithFortyEnergyLeft(int beatsBeforeLastTick, int secondsToLastTick)
         {
             TheSpecialistFillsAHolyEnergyBar();
             await TheBarGains_(100);
-            Events.Setup(e => e.RaiseAsync(It.IsAny<SpecialistGaugeFilledEvent>()))
-                .Returns((SpecialistGaugeFilledEvent filled) => Gauge.FillAsync(filled.Character, filled.Points, filled.SecondPoints));
-            World.Inject(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 2349, MaxHp = 20170, LosesHpOverTime = true } });
-            World.UseReal<INpcMonsterCatalog, NpcMonsterCatalog>();
-            var summons = World.Create<SummonService>();
+            var (summons, totem) = await SummonWithGaugeDrainAsync(2349, 4026, BCardEffect.SummonAndRecoverHpHolyEnergyEmptied);
             var map = Session.Character.MapInstance;
-            await summons.SummonAsync(Session.Character, [Card(BCardEffect.SummonsSummons, 1, 2349)]);
-            var totem = map.EnumerateMonsters().Single(m => m.VNum == 2349);
-            World.Clock.Advance(Duration.FromMilliseconds(300));
-            await Buffs.ApplyAsync(totem, new CardDto { CardId = 4026, Duration = 600 },
-                [Card(BCardEffect.SummonAndRecoverHpHolyEnergyEmptied, 10, third: 1)], totem);
 
             for (var beat = 1; beat <= beatsBeforeLastTick; beat++)
             {
@@ -710,6 +717,20 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
             PacketAssert.AreEqual(new CModePacket { VisualType = VisualType.Monster, VisualId = totem.VisualId, Morph = -1 },
                 map.LastPackets.OfType<CModePacket>().Single());
             PacketAssert.AreEqual(totem.GenerateEff(18), map.LastPackets.OfType<EffectPacket>().Single());
+        }
+
+        private async Task<(SummonService, MonsterComponentBundle)> SummonWithGaugeDrainAsync(short vnum, short cardId, BCardEffect drain)
+        {
+            Events.Setup(e => e.RaiseAsync(It.IsAny<SpecialistGaugeFilledEvent>()))
+                .Returns((SpecialistGaugeFilledEvent filled) => Gauge.FillAsync(filled.Character, filled.Points, filled.SecondPoints));
+            World.Inject(new List<NpcMonsterDto> { new() { NpcMonsterVNum = vnum, MaxHp = 20170, LosesHpOverTime = true } });
+            World.UseReal<INpcMonsterCatalog, NpcMonsterCatalog>();
+            var summons = World.Create<SummonService>();
+            await summons.SummonAsync(Session.Character, [Card(BCardEffect.SummonsSummons, 1, vnum)]);
+            var summon = Session.Character.MapInstance.EnumerateMonsters().Single(m => m.VNum == vnum);
+            World.Clock.Advance(Duration.FromMilliseconds(300));
+            await Buffs.ApplyAsync(summon, new CardDto { CardId = cardId, Duration = 600 }, [Card(drain, 10, third: 1)], summon);
+            return (summons, summon);
         }
 
         private void TheSpecialistFillsAHolyEnergyBar() => UseBar(SpecialistGaugeType.HolyEnergy, 100,
