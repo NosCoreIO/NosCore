@@ -3016,6 +3016,11 @@ This one is easy to eyeball — before the fix everything came back a hundred ti
 - [ ] Pull a monster that spawns against the right or bottom border, run out of its range and
       let it walk home: it walks back and the server log shows no `AI tick failed`
 
+### NPCs that stand and fight
+
+- [ ] On Maple Woods (47), lead a monster to Rect Lat at 6, 123 and draw it away while the NPC fights it: once
+      nothing is left to fight, the NPC walks back to 6, 123, where the quest arrow points
+
 ### Monsters the NosVille guards kill
 
 - [ ] Stand by a NosVille guard and let it kill monsters wandering into its range on its own:

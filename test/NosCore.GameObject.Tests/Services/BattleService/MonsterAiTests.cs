@@ -758,6 +758,45 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(true, false, 4)]
+        [DataRow(false, false, 6)]
+        [DataRow(true, true, 6)]
+        public async Task AnNpcThatStandsWalksBackToItsCell(bool canWalk, bool led, int expectedY)
+        {
+            var npc = _map.SummonNpc(new NpcMonsterDto { NpcMonsterVNum = 2, MaxHp = 100, Level = 5, CanWalk = canWalk, Speed = 6 }, 4, 1);
+            npc.PositionY = 6;
+            npc.LeaderId = led ? _session.Character.VisualId : 0;
+
+            await _ai.TickAsync(npc);
+
+            Assert.AreEqual((short)expectedY, npc.PositionY);
+        }
+
+        [TestMethod]
+        public async Task AnNpcThatStandsAlsoTakesTheLastCellHome()
+        {
+            var npc = _map.SummonNpc(new NpcMonsterDto { NpcMonsterVNum = 2, MaxHp = 100, Level = 5, CanWalk = true, Speed = 6 }, 4, 1);
+            npc.PositionY = 2;
+
+            await _ai.TickAsync(npc);
+
+            Assert.AreEqual((short)1, npc.PositionY);
+            Assert.IsFalse(await _ai.TickAsync(npc));
+        }
+
+        [TestMethod]
+        public async Task AMonsterAnEventPlacedStaysWhereItWasMoved()
+        {
+            var monster = SpawnMonster(4, 1, m => m.IsHostile = false);
+            monster.IsMoving = false;
+            monster.PositionY = 6;
+
+            await _ai.TickAsync(monster);
+
+            Assert.AreEqual((short)6, monster.PositionY);
+        }
+
+        [TestMethod]
         public async Task AMonsterWhoseTargetLeavesTurnsOnTheNextOneWhoHurtIt()
         {
             var monster = SpawnMonster(4, 1, m => m.IsHostile = false);
