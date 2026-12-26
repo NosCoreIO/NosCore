@@ -8,6 +8,7 @@ using NosCore.Tests.Shared;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Family;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Packets.Enumerations;
@@ -66,6 +67,15 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             progress.CompletedAt = progress.ProgressedAt = ServerTime.At(2026, 11, 12, 23, 0);
 
             Assert.IsFalse(FamilyQuestPeriod.HasExpired(Quest(daily: true), progress, ServerTime.At(2026, 11, 13, 4, 59)));
+        }
+
+        [TestMethod]
+        public void ARankingMissionStartsAgainWithTheNextMonth()
+        {
+            var quest = new FamilyQuestDto { QuestId = 9000, Objective = FamilyQuestObjective.MonthlyExperienceRanking };
+
+            Assert.IsFalse(FamilyQuestPeriod.HasExpired(quest, Progress(), ServerTime.At(2026, 12, 1, 4, 59)));
+            Assert.IsTrue(FamilyQuestPeriod.HasExpired(quest, Progress(), ServerTime.At(2026, 12, 1, 5, 0)));
         }
 
         [TestMethod]

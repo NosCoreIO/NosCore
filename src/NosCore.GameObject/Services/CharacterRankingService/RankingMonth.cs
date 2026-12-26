@@ -9,6 +9,7 @@ using NosCore.Core.Time;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
+using System;
 
 namespace NosCore.GameObject.Services.CharacterRankingService;
 
@@ -17,7 +18,11 @@ public static class RankingMonth
 {
     private static readonly LocalTime Reset = new(5, 0);
 
-    private static Instant StartOf(Instant now) => ServerCalendar.Local.StartOfMonth(now, Reset);
+    // The client's ranking window says 10% to 50%, more the longer the first place is held.
+    private const int ReductionPerLeadMonth = 10;
+    private const int MaxReduction = 50;
+
+    public static Instant StartOf(Instant now) => ServerCalendar.Local.StartOfMonth(now, Reset);
 
     public static bool CountsThisMonth(this CharacterDto character, Instant now) => character.RankingMonthAt >= StartOf(now);
 
@@ -55,7 +60,32 @@ public static class RankingMonth
         family.RankingMonthAt = now;
     }
 
+    public static int RankedExperience(this FamilyDto family) => Reduced(family.MonthlyExperience, family.ExperienceLeadMonths);
+
+    public static int RankedPvpPoints(this FamilyDto family) => Reduced(family.MonthlyPvpPoints, family.PvpLeadMonths);
+
+    public static int RankedLastMonthExperience(this FamilyDto family, Instant now) =>
+        family.LastMonthIsClosed(now) ? family.LastMonthExperience : Reduced(family.LastMonthExperience, family.ExperienceLeadMonths);
+
+    public static int RankedLastMonthPvpPoints(this FamilyDto family, Instant now) =>
+        family.LastMonthIsClosed(now) ? family.LastMonthPvpPoints : Reduced(family.LastMonthPvpPoints, family.PvpLeadMonths);
+
+    // Closing the month changes the lead months, so the reduction is taken off for good just before.
+    public static void CloseLastMonth(this FamilyDto family, Instant now)
+    {
+        family.StartRankingMonthIfDue(now);
+        family.LastMonthExperience = family.RankedLastMonthExperience(now);
+        family.LastMonthPvpPoints = family.RankedLastMonthPvpPoints(now);
+        family.RankingClosedAt = now;
+    }
+
+    private static bool LastMonthIsClosed(this FamilyDto family, Instant now) => family.RankingClosedAt >= StartOf(now);
+
+    private static int Reduced(int points, int leadMonths) =>
+        (int)((long)points * (100 - Math.Min(leadMonths * ReductionPerLeadMonth, MaxReduction)) / 100);
+
     // Channels report on their own, so what was earned before the turn of the month can arrive after it.
+    // Once the first families are named, their month stands.
     public static void CountForMonth(this FamilyDto family, Instant earnedAt, int experience, int pvpPoints)
     {
         family.StartRankingMonthIfDue(earnedAt);
@@ -65,7 +95,7 @@ public static class RankingMonth
             family.MonthlyExperience += experience;
             family.MonthlyPvpPoints += pvpPoints;
         }
-        else if (earnedAt >= StartOf(month - Duration.Epsilon))
+        else if (!family.LastMonthIsClosed(family.RankingMonthAt) && earnedAt >= StartOf(month - Duration.Epsilon))
         {
             family.LastMonthExperience += experience;
             family.LastMonthPvpPoints += pvpPoints;

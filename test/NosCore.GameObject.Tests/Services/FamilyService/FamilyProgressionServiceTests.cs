@@ -16,9 +16,11 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Data.StaticEntities;
+using FactionType = NosCore.Packets.Enumerations.FactionType;
 using FamilyQuestKind = NosCore.Packets.Enumerations.FamilyQuestKind;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Tests.Shared;
 using System.Collections.Generic;
@@ -92,7 +94,10 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 {
                     QuestId = GinsengRaids, Kind = FamilyQuestKind.Mission, Objective = FamilyQuestObjective.Raid,
                     FamilyLevelMinimum = 1, Target = 2, Parameter = Ginseng, Experience = MissionReward, ResetsDaily = true
-                }
+                },
+                Ranking(FirstForExperience, FamilyQuestObjective.MonthlyExperienceRanking),
+                Ranking(FirstAngels, FamilyQuestObjective.MonthlyAngelRanking),
+                Ranking(FirstDemons, FamilyQuestObjective.MonthlyDemonRanking)
             ];
             _service = new FamilyProgressionService(_familyDao, _familyCharacterDao, _questProgressDao,
                 new Dao<Database.Entities.FamilyQuestContribution, FamilyQuestContributionDto, long>(
@@ -111,7 +116,15 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         private const short MotherCubyRaids = 9008;
         private const short GinsengRaids = 9009;
         private const int MotherCuby = 0;
+        private const short FirstForExperience = 9000;
+        private const short FirstAngels = 9002;
+        private const short FirstDemons = 9003;
         private const int Ginseng = 1;
+
+        private static FamilyQuestDto Ranking(short id, FamilyQuestObjective objective) => new()
+        {
+            QuestId = id, Kind = FamilyQuestKind.Mission, Objective = objective, FamilyLevelMinimum = 1, Target = 1
+        };
 
         private static FamilyQuestDto Achievement(short id, FamilyQuestObjective objective, int target, int? parameter = null,
             short? previous = null, int experience = 0) => new()
@@ -183,6 +196,110 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             Assert.AreEqual((20, 1), (family.LastMonthExperience, family.LastMonthPvpPoints));
             Assert.AreEqual((50, 0), (family.MonthlyExperience, family.MonthlyPvpPoints));
         }
+
+        [TestMethod]
+        public async Task TheFirstFamilyOfTheMonthCompletesItsMissionOnce()
+        {
+            var second = await AFamilyAsync("Second", FactionType.Demon);
+            World.Clock.Reset(ServerTime.At(2026, 12, 1, 4, 59));
+            await _service.CloseRankingMonthIfDueAsync(Now);
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 600, Earned());
+            await _service.AdvanceQuestsAsync(second, null, FamilyQuestObjective.GlacernonEnemy, 2, null, Earned());
+            _logs.Clear();
+            _published.Clear();
+
+            World.Clock.Reset(ServerTime.At(2026, 12, 1, 5, 5));
+            await _service.CloseRankingMonthIfDueAsync(Now);
+            await _service.CloseRankingMonthIfDueAsync(Now);
+
+            Assert.AreEqual(Now, Quest(FirstForExperience).NotNull().CompletedAt);
+            Assert.AreEqual(1, Quest(FirstForExperience).NotNull().TotalCompletions);
+            Assert.IsNull(Quest(FirstDemons));
+            Assert.AreEqual(1, (await _questProgressDao.FirstOrDefaultAsync(s => s.FamilyId == second)).NotNull().TotalCompletions);
+            Assert.AreEqual((1, 0), Lead(await FamilyAsync()));
+            Assert.AreEqual((0, 1), Lead(await _familyDao.FirstOrDefaultAsync(s => s.FamilyId == second)));
+            CollectionAssert.AreEquivalent(new[] { _familyId, second }, _published.OfType<FamilyChangedData>().Select(s => s.FamilyId).ToList());
+            CollectionAssert.AreEquivalent(new object[] { FirstForExperience, FirstDemons }, _logs.SelectMany(s => s.Arguments).ToList());
+        }
+
+        [TestMethod]
+        public async Task HoldingTheFirstPlaceTakesMorePointsOffEachMonth()
+        {
+            foreach (var (month, points) in new[] { (6, 1000), (7, 900), (8, 800), (9, 700), (10, 600), (11, 500), (12, 500) })
+            {
+                World.Clock.Reset(ServerTime.At(2026, month, 15, 12, 0));
+                await _service.CloseRankingMonthIfDueAsync(Now);
+                await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 1000, Earned());
+
+                Assert.AreEqual(points, (await FamilyAsync()).NotNull().RankedExperience());
+            }
+        }
+
+        [TestMethod]
+        public async Task LatePointsCountWithTheReductionUntilTheFirstFamiliesAreNamed()
+        {
+            World.Clock.Reset(ServerTime.At(2026, 11, 15, 12, 0));
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 1000, Earned());
+            World.Clock.Reset(ServerTime.At(2026, 12, 15, 12, 0));
+            await _service.CloseRankingMonthIfDueAsync(Now);
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 1000, Earned());
+            var late = Earned();
+            var tooLate = Earned();
+            World.Clock.Reset(ServerTime.At(2027, 1, 1, 5, 4));
+            await _service.CloseRankingMonthIfDueAsync(Now);
+            Assert.AreEqual((1, 0), Lead(await FamilyAsync()));
+
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 50, Earned());
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 100, late);
+            Assert.AreEqual(990, (await FamilyAsync()).NotNull().RankedLastMonthExperience(Now));
+
+            World.Clock.Reset(ServerTime.At(2027, 1, 1, 5, 5));
+            await _service.CloseRankingMonthIfDueAsync(Now);
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 100, tooLate);
+
+            Assert.AreEqual(990, (await FamilyAsync()).NotNull().RankedLastMonthExperience(Now));
+            Assert.AreEqual((2, 0), Lead(await FamilyAsync()));
+        }
+
+        [TestMethod]
+        public async Task LosingTheFirstPlaceLiftsTheReduction()
+        {
+            var rival = await AFamilyAsync("Rival", FactionType.Angel);
+            World.Clock.Reset(ServerTime.At(2026, 11, 15, 12, 0));
+            await _service.CloseRankingMonthIfDueAsync(Now);
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 1000, Earned());
+            World.Clock.Reset(ServerTime.At(2026, 12, 15, 12, 0));
+            await _service.CloseRankingMonthIfDueAsync(Now);
+            var row = (await _familyDao.FirstOrDefaultAsync(s => s.FamilyId == rival)).NotNull();
+            row.MonthlyExperience = 950;
+            await _familyDao.TryInsertOrUpdateAsync(row).OrThrowAsync();
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 1000, Earned());
+
+            World.Clock.Reset(ServerTime.At(2027, 1, 15, 12, 0));
+            await _service.CloseRankingMonthIfDueAsync(Now);
+
+            var family = (await FamilyAsync()).NotNull();
+            Assert.AreEqual((900, 0), (family.LastMonthExperience, family.ExperienceLeadMonths));
+        }
+
+        [TestMethod]
+        public async Task NobodyComesFirstInAMonthWithoutPoints()
+        {
+            await _service.CloseRankingMonthIfDueAsync(Now);
+
+            Assert.IsNull(Quest(FirstForExperience));
+            Assert.AreEqual((0, 0), Lead(await FamilyAsync()));
+            Assert.IsEmpty(_published);
+        }
+
+        private static (int Experience, int Pvp) Lead(FamilyDto? family) =>
+            (family.NotNull().ExperienceLeadMonths, family.NotNull().PvpLeadMonths);
+
+        private async Task<long> AFamilyAsync(string name, FactionType faction) =>
+            (await _familyDao.TryInsertOrUpdateAsync(new FamilyDto
+            {
+                Name = name, FamilyLevel = 1, FamilyFaction = faction, MaxSize = 50, FamilyMessage = string.Empty
+            })).NotNull().FamilyId;
 
         [TestMethod]
         public async Task ACompletedMissionIsAHistoryLineAndAnAchievementIsNot()
