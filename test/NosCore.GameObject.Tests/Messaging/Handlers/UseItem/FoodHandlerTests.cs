@@ -19,11 +19,13 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.DigestionService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Player;
+using NosCore.Packets.ServerPackets.Specialists;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -109,6 +111,123 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .Then(TheCharacterShouldBeSitting)
                 .And(ItemCountShouldBe_, 0)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow((short)2290, 400, 80)]
+        [DataRow((short)2309, 1000, 200)]
+        [DataRow((short)2291, 1500, 300)]
+        public async Task FruitMealsRestoreBasicSpecialistPointsInFiveTicks(short vnum, int points, int perTick)
+        {
+            FruitMeals(vnum, points, 1);
+            TheCharacterIsSitting();
+            _session.Character.SpPoint = 1000;
+            _session.Character.SpAdditionPoint = 5000;
+            TheLastTickWas_SecondsAgo(0);
+            var digestion = World.Create<DigestionService>();
+
+            await EatingIt();
+
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(vnum));
+            TheEatEffectShouldBeShown();
+            Assert.AreEqual(1000, _session.Character.SpPoint);
+            Assert.IsFalse(_session.LastPackets.OfType<SpPacket>().Any());
+            for (var tick = 1; tick <= 5; tick++)
+            {
+                World.Clock.AdvanceSeconds(2);
+                await digestion.TickPlayerAsync(_session.Character);
+                var packets = _session.LastPackets.OfType<SpPacket>().ToList();
+                Assert.AreEqual(tick, packets.Count);
+                PacketAssert.AreEqual(new SpPacket
+                {
+                    SpPoint = 1000 + tick * perTick, MaxSpPoint = 10_000,
+                    AdditionalPoint = 5000, MaxAdditionalPoint = 1_000_000,
+                }, packets[^1]);
+            }
+
+            Assert.IsTrue(_session.Character.Digestion.Food.IsEmpty);
+            Assert.AreEqual((1000, 1000), (_session.Character.Hp, _session.Character.Mp));
+        }
+
+        [TestMethod]
+        [DataRow(0)]
+        [DataRow(400)]
+        public async Task AMealAlreadyGoneFromTheBagGivesNothing(int points)
+        {
+            if (points > 0)
+            {
+                FruitMeals(2290, points, 1);
+            }
+            else
+            {
+                A_Restoring_Hp_Mp(ItemType.Food, 700, 700);
+            }
+
+            TheCharacterIsSitting();
+            _session.Character.Inventory.DeleteById(_food.ItemInstanceId);
+
+            await EatingIt();
+
+            Assert.IsTrue(_session.Character.Digestion.Food.IsEmpty);
+            Assert.IsFalse(_session.Character.MapInstance.LastPackets.OfType<EffectPacket>().Any(e => e.Id == 6000));
+        }
+
+        [TestMethod]
+        public async Task FruitMealsShareSixThousandPointsAndLeaveTheNextMealInTheBag()
+        {
+            TheCharacterIsSitting();
+            TheLastTickWas_SecondsAgo(0);
+            _session.Character.SpPoint = 2900;
+            var digestion = World.Create<DigestionService>();
+
+            async Task Tick(int expected)
+            {
+                World.Clock.AdvanceSeconds(2);
+                await digestion.TickPlayerAsync(_session.Character);
+                Assert.AreEqual(expected, _session.Character.SpPoint);
+            }
+
+            FruitMeals(2291, 1500, 7);
+            await EatMeals(2);
+            await Tick(3500);
+            await EatMeals(3);
+            await Tick(4700);
+            await EatMeals(1);
+            await EatingIt();
+            TheFullMessageShouldBeSaid();
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(2291));
+            Assert.IsFalse(_session.Character.MapInstance.LastPackets.OfType<EffectPacket>().Any(e => e.Id == 6000));
+            await Tick(5900);
+            await EatMeals(1);
+
+            FruitMeals(2290, 400, 4);
+            await EatingIt();
+            TheFullMessageShouldBeSaid();
+            Assert.AreEqual(4, _session.Character.Inventory.CountItem(2290));
+            await Tick(7100);
+            await EatMeals(3);
+            await EatingIt();
+            TheFullMessageShouldBeSaid();
+            await Tick(8300);
+            await EatMeals(1);
+            await Tick(9340);
+            await Tick(10_000);
+        }
+
+        private void FruitMeals(short vnum, int points, short amount)
+        {
+            var item = new Item { VNum = vnum, Type = NoscorePocketType.Etc, ItemType = ItemType.Food, EffectValue = points };
+            _food = _session.Character.Hold(new ItemInstance(item) { Amount = amount }, NoscorePocketType.Etc, 0);
+        }
+
+        private async Task EatMeals(int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                await EatingIt();
+                NoFullMessageShouldBeSaid();
+                TheEatEffectShouldBeShown();
+            }
         }
 
         [TestMethod]
@@ -255,7 +374,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.IsTrue(_session.Character.MapInstance.LastPackets.OfType<EffectPacket>().Any(e => e.Id == 6000));
 
         private void TheFoodScheduleShouldNextHeal_(int perTick) =>
-            Assert.AreEqual((perTick, perTick), _session.Character.Digestion.Food.Tick());
+            Assert.AreEqual((perTick, perTick, 0), _session.Character.Digestion.Food.Tick());
 
         private void NoFullMessageShouldBeSaid() =>
             Assert.IsFalse(_session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.IAmFull));

@@ -9,43 +9,54 @@ using System.Linq;
 
 namespace NosCore.GameObject.Services.DigestionService
 {
-    // What food still owes on each of the next five ticks. A meal spreads its value evenly over
-    // the five, so overlapping meals simply add up slot by slot.
+    // HP and MP add up slot by slot. A fruit meal spreads all the SP still owed over five fresh ticks.
     public sealed class DigestionSchedule
     {
         public const int TickCount = 5;
 
-        private readonly int[] _hp = new int[TickCount];
-        private readonly int[] _mp = new int[TickCount];
+        private const int SpLimit = 6000;
+        private readonly (int Hp, int Mp, int Sp)[] _ticks = new (int, int, int)[TickCount];
 
-        public bool IsEmpty => _hp.All(v => v == 0) && _mp.All(v => v == 0);
+        public bool IsEmpty => _ticks.All(t => t == (0, 0, 0));
+
+        public bool HasHpOrMp => _ticks.Any(t => t.Hp != 0 || t.Mp != 0);
+
+        private int SpLeft => _ticks.Sum(t => t.Sp);
+
+        public bool SpFull => SpLeft >= SpLimit;
+
+        public void AddSp(int points)
+        {
+            var left = SpLeft;
+            var total = left + Math.Min(points, SpLimit - left);
+            for (var i = 0; i < TickCount; i++)
+            {
+                _ticks[i].Sp = total / TickCount;
+            }
+
+            _ticks[^1].Sp += total % TickCount;
+        }
 
         public void Add(int hpPerTick, int mpPerTick)
         {
             for (var i = 0; i < TickCount; i++)
             {
-                _hp[i] += hpPerTick;
-                _mp[i] += mpPerTick;
+                _ticks[i].Hp += hpPerTick;
+                _ticks[i].Mp += mpPerTick;
             }
         }
 
         public bool WouldExceed(int hpPerTick, int mpPerTick, int cap) =>
-            Enumerable.Range(0, TickCount).Any(i => _hp[i] + hpPerTick > cap || _mp[i] + mpPerTick > cap);
+            _ticks.Any(t => t.Hp + hpPerTick > cap || t.Mp + mpPerTick > cap);
 
-        public (int Hp, int Mp) Tick(int cap = int.MaxValue)
+        public (int Hp, int Mp, int Sp) Tick(int cap = int.MaxValue)
         {
-            var due = (Math.Min(_hp[0], cap), Math.Min(_mp[0], cap));
-            Array.Copy(_hp, 1, _hp, 0, TickCount - 1);
-            Array.Copy(_mp, 1, _mp, 0, TickCount - 1);
-            _hp[TickCount - 1] = 0;
-            _mp[TickCount - 1] = 0;
-            return due;
+            var due = _ticks[0];
+            Array.Copy(_ticks, 1, _ticks, 0, TickCount - 1);
+            _ticks[^1] = default;
+            return (Math.Min(due.Hp, cap), Math.Min(due.Mp, cap), due.Sp);
         }
 
-        public void Clear()
-        {
-            Array.Clear(_hp);
-            Array.Clear(_mp);
-        }
+        public void Clear() => Array.Clear(_ticks);
     }
 }

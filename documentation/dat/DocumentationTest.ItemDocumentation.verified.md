@@ -88,7 +88,7 @@
 | DistanceDefence | Int16 | DATA[varies] | Ranged defence |
 | DistanceDefenceDodge | Int16 | DATA[varies] | Ranged dodge chance |
 | Effect | ItemEffectType | DATA[varies] per ItemType | ItemEffectType enum |
-| EffectValue | Int32 | DATA[varies] per ItemType | Effect numeric argument |
+| EffectValue | Int32 | DATA[varies] per ItemType | Effect numeric argument, including basic specialist points on fruit meals |
 | Element | ElementType | DATA[2] (fairy) or DATA[3] (partner specialist card); other cards take their strongest resistance | Primary elemental alignment |
 | ElementRate | Int16 | DATA[varies] | Element rate % |
 | EquipmentSlot | EquipmentType | INDEX[3] | Equipment slot |
