@@ -17,6 +17,8 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.WarehouseHub;
 using NosCore.GameObject.Messaging;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.Services.CatchUpService;
 using SpecLight;
 using System.Threading.Tasks;
 using Wolverine.Runtime.Handlers;
@@ -61,6 +63,17 @@ namespace NosCore.GameObject.Tests.Messaging
         }
 
         [TestMethod]
+        public async Task AnInterruptedCatchUpIsTriedAgainButOtherNewsIsNot()
+        {
+            await new Spec("A catch-up that was interrupted is tried again, other news is not")
+                .Given(TheRequestIs_, typeof(ChannelMessage))
+                .When(ThePolicyIsApplied)
+                .Then(AnInterruptedCatchUpIsRetried_Times, 3)
+                .And(ItIsRetried_Times, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AReadThatConsumesIsNotRunAgain()
         {
             await new Spec("Redeeming a sign-in code reads like a query but uses the code up, so it is never run twice")
@@ -98,11 +111,16 @@ namespace NosCore.GameObject.Tests.Messaging
             new TransientFailureRetryPolicy().Apply([Chain], new GenerationRules(), new Mock<IServiceContainer>().Object);
         }
 
-        private void ItIsRetried_Times(int times)
+        private void ItIsRetried_Times(int times) =>
+            IsRetried(new InvalidOperationException("query", new FakeDbException(true)), times);
+
+        private void AnInterruptedCatchUpIsRetried_Times(int times) =>
+            IsRetried(new CatchUpInterruptedException(new MasterUnavailableException("GetFriendsRequest")), times);
+
+        private void IsRetried(Exception failure, int times)
         {
             var chain = Chain ?? throw new InvalidOperationException("The policy was not applied");
-            var transient = new InvalidOperationException("query", new FakeDbException(true));
-            var rule = chain.Failures.FirstOrDefault(f => f.Match.Matches(transient));
+            var rule = chain.Failures.FirstOrDefault(f => f.Match.Matches(failure));
             Assert.AreEqual(times, rule?.Count() ?? 0);
         }
 

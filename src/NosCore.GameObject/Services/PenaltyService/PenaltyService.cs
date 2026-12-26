@@ -39,6 +39,9 @@ namespace NosCore.GameObject.Services.PenaltyService
 
         public Task<bool> IsBannedAsync(long accountId) => IsRunningAsync(accountId, PenaltyType.Banned);
 
+        public async Task<bool> IsBannedElsewhereAsync(long accountId) =>
+            (await ReadAsync(accountId, clock.GetCurrentInstant())).Ends.ContainsKey(PenaltyType.Banned);
+
         public async Task<bool> IsRunningAsync(long accountId, PenaltyType penalty) =>
             await LatestEndAsync(accountId, penalty) != null;
 
