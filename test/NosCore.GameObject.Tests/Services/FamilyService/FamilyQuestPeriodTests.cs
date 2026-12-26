@@ -12,6 +12,7 @@ using NosCore.Data.Enumerations.Family;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Packets.Enumerations;
+using System.Linq;
 
 namespace NosCore.GameObject.Tests.Services.FamilyService
 {
@@ -86,6 +87,25 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
             Assert.IsTrue(FamilyQuestPeriod.IsOver(Quest(daily: true), progress, Yesterday));
             Assert.IsFalse(FamilyQuestPeriod.IsOver(Quest(daily: true), progress, Today));
+        }
+
+        [TestMethod]
+        public void OnlyTheQuestsOpenToTheFamilyAreListed()
+        {
+            var family = new Family { FamilyId = 1, FamilyLevel = 4 };
+            FamilyQuestDto[] quests =
+            [
+                new() { QuestId = 9000, FamilyLevelMinimum = 6 },
+                new() { QuestId = 9002, FamilyLevelMinimum = 4 },
+                new() { QuestId = 9037, Objective = FamilyQuestObjective.DailyMessage },
+                new() { QuestId = 9038, Objective = FamilyQuestObjective.DailyMessage, PreviousQuestId = 9037 },
+                new() { QuestId = 9039, Objective = FamilyQuestObjective.DailyMessage, PreviousQuestId = 9038 }
+            ];
+
+            family.LoadQuests(quests, [new FamilyQuestProgressDto { QuestId = 9037, Progress = 20, CompletedAt = Yesterday }], Today);
+
+            CollectionAssert.AreEqual(new (short, int, bool)[] { (9002, 0, false), (9037, 20, true), (9038, 20, false) },
+                family.Quests.Select(s => (s.Quest.QuestId, s.Progress.Progress, s.Progress.CompletedAt != null)).ToList());
         }
     }
 }

@@ -17,6 +17,10 @@ using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using System;
 using System.Linq;
+using NosCore.Algorithm.FamilyUpgradeService;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.StaticEntities;
+using NodaTime;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Family = NosCore.GameObject.Services.FamilyService.Family;
@@ -233,5 +237,42 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
             Assert.AreEqual((4021L, Game18NConstString.Familykeeper, "-Lanterns-"), (card.FamilyId, card.FamilyRank, card.FamilyName));
         }
+
+        [TestMethod]
+        public void TheRewardsTabListsTheBestUpgradesTheBonusesAndTheBoostersHours()
+        {
+            var family = Lanterns(_session.Character.CharacterId);
+            family.AttackAndDefenceBoost = 2;
+            family.Quests =
+            [
+                new FamilyQuestStatus(new FamilyQuestDto { QuestId = 9116, Bonus = FamilyBonus.Dodge, BonusItemVNum = 13300 },
+                    new FamilyQuestProgressDto { CompletedAt = World.Clock.GetCurrentInstant() }),
+                new FamilyQuestStatus(new FamilyQuestDto { QuestId = 9117, Bonus = FamilyBonus.HitRate, BonusItemVNum = 13301 },
+                    new FamilyQuestProgressDto())
+            ];
+            family.LoadRewards(Enumerable.Range(0, 3).Select(level => new FamilyUpgradeDto
+            {
+                ItemVNum = (short)(9679 + level), UpgradeType = FamilyUpgradeType.AttackAndDefence, UpgradeLevel = (byte)level
+            }), new FamilyUpgradeService());
+            _session.Character.Family = family;
+            _session.Character.StaticBonusList.Add(new StaticBonusDto
+            {
+                StaticBonusType = StaticBonusType.FamilyExperienceBooster, DateEnd = World.Clock.GetCurrentInstant() + Duration.FromHours(30)
+            });
+
+            PacketAssert.AreEqual(new FmpPacket
+            {
+                Entries =
+                [
+                    new FmpSubPacket { ItemVNum = 9680 },
+                    new FmpSubPacket { ItemVNum = 13300 },
+                    new FmpSubPacket { ItemVNum = 9757, Value = 30 }
+                ]
+            }, _session.Character.GenerateFmp(World.Clock.GetCurrentInstant()));
+        }
+
+        [TestMethod]
+        public void ACharacterWithoutAFamilyHasNoRewardsTab() =>
+            Assert.IsNull(_session.Character.GenerateFmp(World.Clock.GetCurrentInstant()));
     }
 }

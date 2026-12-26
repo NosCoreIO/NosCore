@@ -172,7 +172,7 @@ namespace NosCore.PacketHandlers.Tests.Game
                 typeof(TargetPacket),
                 typeof(FsPacket),
                 typeof(PclearPacket), typeof(ScpPacket), typeof(ScPStcPacket), typeof(PinitPacket), typeof(PstPacket), typeof(PstPacket),
-                typeof(GInfoPacket), typeof(FmiPacket), typeof(GhisPacket),
+                typeof(GInfoPacket), typeof(FmiPacket), typeof(FmpPacket), typeof(GhisPacket),
                 typeof(InvPacket), typeof(InvPacket), typeof(InvPacket), typeof(InvPacket),
                 typeof(InvPacket), typeof(InvPacket), typeof(InvPacket), typeof(InvPacket), typeof(MlobjlstPacket),
                 typeof(GoldPacket), typeof(CondPacket),

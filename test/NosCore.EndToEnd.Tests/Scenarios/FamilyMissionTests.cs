@@ -144,6 +144,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 [
                     new FmiSubPacket
                     {
+                        Kind = FamilyQuestKind.Achievement, QuestId = WorldData.FirstMessageAchievement, State = FamilyQuestState.InProgress
+                    },
+                    new FmiSubPacket
+                    {
                         Kind = FamilyQuestKind.Mission, QuestId = WorldData.RaidMissionId, State = FamilyQuestState.InProgress,
                         Value = 4, TotalCompletions = 3
                     }

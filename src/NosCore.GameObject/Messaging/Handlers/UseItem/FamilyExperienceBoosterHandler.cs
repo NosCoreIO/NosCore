@@ -14,6 +14,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -50,6 +51,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             await character.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.EffectActivated, 2, item.VNum.ToString()));
+            await character.SendPacketAsync(character.GenerateFmp(clock.GetCurrentInstant()));
             await character.UseUpOneAsync(inventoryService, source);
         }
     }

@@ -9,6 +9,7 @@ using NodaTime;
 using NosCore.Algorithm.FamilyExperienceService;
 using NosCore.Core.I18N;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs;
@@ -16,6 +17,7 @@ using NosCore.Packets.ServerPackets.Families;
 using NosCore.Shared.Enumerations;
 using FamilyQuestKind = NosCore.Packets.Enumerations.FamilyQuestKind;
 using FamilyQuestState = NosCore.Packets.Enumerations.FamilyQuestState;
+using FamilyRewardState = NosCore.Packets.Enumerations.FamilyRewardState;
 using FamilyRankingType = NosCore.Packets.Enumerations.FamilyRankingType;
 using FamilyRankingTypeExtensions = NosCore.Packets.Enumerations.FamilyRankingTypeExtensions;
 using Game18NConstString = NosCore.Packets.Enumerations.Game18NConstString;
@@ -27,6 +29,9 @@ namespace NosCore.GameObject.Services.FamilyService;
 
 public static class FamilyPackets
 {
+    // The one reward whose remaining time the client shows, whichever booster was used.
+    private const short ExperienceBoosterReward = 9757;
+
     public static GidxPacket GenerateGidx(this PlayerComponentBundle player)
     {
         var family = player.Family;
@@ -74,6 +79,24 @@ public static class FamilyPackets
                 TotalCompletions = s.Quest.Kind == FamilyQuestKind.Mission ? s.Progress.TotalCompletions : 0
             }).ToList()
         };
+    }
+
+    public static FmpPacket? GenerateFmp(this PlayerComponentBundle player, Instant now)
+    {
+        if (player.Family is not { } family)
+        {
+            return null;
+        }
+
+        var entries = family.ActiveRewards
+            .Select(s => (FmpSubPacket?)new FmpSubPacket { ItemVNum = s, Value = (short)FamilyRewardState.Active })
+            .ToList();
+        if (player.StaticBonusList.FirstOrDefault(s => s.StaticBonusType == StaticBonusType.FamilyExperienceBooster)?.DateEnd is { } end && end > now)
+        {
+            entries.Add(new FmpSubPacket { ItemVNum = ExperienceBoosterReward, Value = (short)Math.Min((end - now).TotalHours, short.MaxValue) });
+        }
+
+        return new FmpPacket { Entries = entries };
     }
 
     private static int CompletionDate(Instant completedAt)

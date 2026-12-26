@@ -7,6 +7,7 @@
 using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Mapping;
 using NodaTime;
+using NosCore.Algorithm.FamilyUpgradeService;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
@@ -26,7 +27,7 @@ namespace NosCore.GameObject.Services.FamilyService
         IDao<CharacterDto, long> characterDao, IDao<FamilyQuestProgressDto, long> familyQuestProgressDao,
         IDao<FamilyWaitDto, long> familyWaitDao,
         List<FamilyQuestDto> familyQuests, IFamilyHub familyHub, IClock clock, ICardCatalog cardCatalog,
-        List<FamilyUpgradeDto> familyUpgrades) : IFamilyService
+        List<FamilyUpgradeDto> familyUpgrades, IFamilyUpgradeService capacities) : IFamilyService
     {
         public async Task<Family?> GetFamilyAsync(long characterId)
         {
@@ -46,13 +47,10 @@ namespace NosCore.GameObject.Services.FamilyService
 
             var family = GameObjectMapper.ToFamily(familyDto);
             family.Members = await familyCharacterDao.Where(s => s.FamilyId == family.FamilyId).ToListAsync();
-            var quests = familyQuests.ToDictionary(s => s.QuestId);
-            var now = clock.GetCurrentInstant();
-            family.Quests = (await familyQuestProgressDao.Where(s => s.FamilyId == family.FamilyId).ToListAsync())
-                .Where(s => quests.ContainsKey(s.QuestId))
-                .Select(s => new FamilyQuestStatus(quests[s.QuestId], FamilyQuestPeriod.Current(quests[s.QuestId], s, now)))
-                .ToList();
+            family.LoadQuests(familyQuests, await familyQuestProgressDao.Where(s => s.FamilyId == family.FamilyId).ToListAsync(),
+                clock.GetCurrentInstant());
             family.LoadBonuses(cardCatalog, familyUpgrades);
+            family.LoadRewards(familyUpgrades, capacities);
 
             var head = family.Members.FirstOrDefault(s => s.Authority == FamilyAuthority.Head);
             if (head != null)

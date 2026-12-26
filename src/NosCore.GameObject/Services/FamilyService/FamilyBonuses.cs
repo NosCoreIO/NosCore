@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.FamilyUpgradeService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Data.Enumerations.Items;
@@ -24,12 +25,7 @@ namespace NosCore.GameObject.Services.FamilyService
         /// which happens again whenever a quest is completed, its period starts over or an upgrade is bought.</summary>
         public static void LoadBonuses(this Family family, ICardCatalog cardCatalog, IEnumerable<FamilyUpgradeDto> upgrades)
         {
-            var won = family.Quests
-                .Where(s => s.Progress.CompletedAt != null && s.Quest.Bonus != null)
-                .GroupBy(s => s.Quest.Bonus.GetValueOrDefault())
-                .Select(s => s.MaxBy(won => won.Quest.BonusLevel)?.Quest)
-                .OfType<FamilyQuestDto>()
-                .ToList();
+            var won = family.WonBonuses();
             family.Bonuses = won.ToDictionary(s => s.Bonus.GetValueOrDefault(), s => s.BonusLevel);
             family.MateBonusBCards = family.BoughtBoost(upgrades, FamilyUpgradeType.AttackAndDefence) is { Percent: > 0 } boost
                 ? AttackAndDefenceBCards(boost.Percent).ToList()
@@ -42,6 +38,23 @@ namespace NosCore.GameObject.Services.FamilyService
             family.FoodRecoveryPercent = family.BoughtBoost(upgrades, FamilyUpgradeType.FoodAndSnacks)?.Percent ?? 0;
             family.PotionRecoveryPercent = family.BoughtBoost(upgrades, FamilyUpgradeType.Potions)?.Percent ?? 0;
         }
+
+        // Only the highest level of a line counts, so the lower ones are not listed.
+        public static void LoadRewards(this Family family, IEnumerable<FamilyUpgradeDto> upgrades, IFamilyUpgradeService capacities) =>
+            family.ActiveRewards = upgrades
+                .Where(s => family.IsOwned(s, capacities))
+                .GroupBy(s => s.UpgradeType)
+                .Select(s => s.MaxBy(bought => bought.UpgradeLevel)?.ItemVNum)
+                .Concat(family.WonBonuses().Select(s => s.BonusItemVNum))
+                .OfType<short>()
+                .ToList();
+
+        private static List<FamilyQuestDto> WonBonuses(this Family family) => family.Quests
+            .Where(s => s.Progress.CompletedAt != null && s.Quest.Bonus != null)
+            .GroupBy(s => s.Quest.Bonus)
+            .Select(s => s.MaxBy(won => won.Quest.BonusLevel)?.Quest)
+            .OfType<FamilyQuestDto>()
+            .ToList();
 
         /// <summary>How much more a recovery item of this type restores for a member, from the shop's boost lines.</summary>
         public static short FamilyRecoveryPercent(this PlayerComponentBundle player, ItemType itemType) => itemType switch

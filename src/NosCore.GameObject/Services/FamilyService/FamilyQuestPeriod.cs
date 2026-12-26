@@ -9,6 +9,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.CharacterRankingService;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace NosCore.GameObject.Services.FamilyService
@@ -29,6 +30,30 @@ namespace NosCore.GameObject.Services.FamilyService
 
         public static bool IsOver(FamilyQuestDto quest, FamilyQuestProgressDto progress, Instant earnedAt) =>
             progress.ProgressedAt is { } progressedAt && StartOf(quest, progressedAt) > earnedAt;
+
+        // The client shows every quest left out as one the family is too low for, or whose previous achievement is missing.
+        public static void LoadQuests(this Family family, IEnumerable<FamilyQuestDto> quests, IEnumerable<FamilyQuestProgressDto> progress, Instant now)
+        {
+            var rows = progress.ToDictionary(s => s.QuestId);
+            family.Quests = quests
+                .Where(quest => rows.ContainsKey(quest.QuestId) || (family.FamilyLevel >= quest.FamilyLevelMinimum
+                    && (quest.PreviousQuestId is not { } previous || rows.GetValueOrDefault(previous)?.CompletedAt != null)))
+                .OrderBy(quest => quest.QuestId)
+                .Select(quest => new FamilyQuestStatus(quest, rows.TryGetValue(quest.QuestId, out var row)
+                    ? Current(quest, row, now)
+                    : NotStarted(family, quest, rows)))
+                .ToList();
+        }
+
+        // A counted chain goes on from where the achievement before it stopped.
+        private static FamilyQuestProgressDto NotStarted(Family family, FamilyQuestDto quest, Dictionary<short, FamilyQuestProgressDto> rows) => new()
+        {
+            FamilyId = family.FamilyId,
+            QuestId = quest.QuestId,
+            Progress = quest.PreviousQuestId is { } previous && quest.Objective != FamilyQuestObjective.FamilyLevel
+                ? rows.GetValueOrDefault(previous)?.Progress ?? 0
+                : 0
+        };
 
         public static bool RestartMissions(this Family family, Instant now)
         {
