@@ -27,6 +27,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.CatchUpService;
+using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 using CatchUp = NosCore.GameObject.Services.CatchUpService.CatchUpService;
 
 namespace NosCore.GameObject.Tests.Services.CatchUpService
@@ -89,11 +91,11 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
         }
 
         [TestMethod]
-        public async Task AMasterThatIsGoneAgainEndsItQuietly()
+        public async Task AMasterThatIsGoneAgainLeavesTheRestForAnotherTry()
         {
-            await new Spec("A master that is gone again ends it quietly")
+            await new Spec("A master that is gone again leaves the rest for another try")
                 .Given(TheMasterDoesNotAnswer)
-                .WhenAsync(ThePlayersCatchUp)
+                .WhenAsync(TheCatchUpIsInterrupted)
                 .Then(_ShouldSeeNothing, Second)
                 .ExecuteAsync();
         }
@@ -118,7 +120,17 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
                 .Given(_HoldsAFamily_AndIsStoredInOne_, First, held, stored)
                 .WhenAsync(ThePlayersCatchUp)
                 .Then(TheFamilyNewsShouldNameTheMember_, true)
-                .And(TheHistoryShouldBeOfferedAgain_, stored)
+                .And(TheHistoryShouldBeOfferedAgain_, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMissedPromotionIsToldToo()
+        {
+            await new Spec("Having been promoted meanwhile is told, so the rank under the name changes")
+                .Given(_WasPromotedMeanwhile, First)
+                .WhenAsync(ThePlayersCatchUp)
+                .Then(TheFamilyNewsShouldNameTheMember_, true)
                 .ExecuteAsync();
         }
 
@@ -169,10 +181,25 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
             Families.Setup(f => f.GetFamilyAsync(id)).ReturnsAsync(stored ? new Family { FamilyId = FamilyId } : null);
         }
 
+        private void _WasPromotedMeanwhile(ClientSession session)
+        {
+            var id = session.Character.CharacterId;
+            session.Character.Family = FamilyWhere_Is_(id, FamilyAuthority.Member);
+            Families.Setup(f => f.GetFamilyAsync(id)).ReturnsAsync(FamilyWhere_Is_(id, FamilyAuthority.Manager));
+        }
+
+        private static Family FamilyWhere_Is_(long characterId, FamilyAuthority authority) => new()
+        {
+            FamilyId = FamilyId,
+            Members = [new FamilyCharacterDto { CharacterId = characterId, Authority = authority }]
+        };
+
         private Task _IsBanned(ClientSession session) => World.Create<IPenaltyService>().GiveAsync(session.Account.AccountId,
             PenaltyType.Banned, GameObject.Services.PenaltyService.PenaltyService.Forever, "Cheating", "Gm");
 
         private Task ThePlayersCatchUp() => Service.CatchUpAsync();
+
+        private Task TheCatchUpIsInterrupted() => Assert.ThrowsExactlyAsync<CatchUpInterruptedException>(Service.CatchUpAsync);
 
         private void _ShouldSeeTheirLists(ClientSession session)
         {

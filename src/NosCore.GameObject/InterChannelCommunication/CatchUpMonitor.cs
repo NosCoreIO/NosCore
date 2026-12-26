@@ -34,8 +34,7 @@ public class CatchUpMonitor(MasterClientList masterClientList, IPubSubHub pubSub
 
     public async Task SweepAsync()
     {
-        var now = clock.GetCurrentInstant();
-        if (!masterClientList.TryStartCatchUp(now))
+        if (!masterClientList.TryStartCatchUp(clock.GetCurrentInstant()))
         {
             return;
         }
@@ -47,7 +46,7 @@ public class CatchUpMonitor(MasterClientList masterClientList, IPubSubHub pubSub
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, logLanguage[LogLanguageKey.CATCH_UP_ANNOUNCEMENT_FAILED]);
-            masterClientList.PlayersReturned(now);
+            masterClientList.PlayersReturned(clock.GetCurrentInstant());
         }
     }
 }

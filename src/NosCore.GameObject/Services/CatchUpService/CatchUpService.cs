@@ -11,6 +11,7 @@ using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.Services.BroadcastService;
@@ -39,9 +40,9 @@ public sealed class CatchUpService(ISessionRegistry sessionRegistry, IPubSubHub 
             var online = await pubSubHub.GetOnlineCharacterIdsAsync();
             await sessionRegistry.ForEachPlayerAsync(session => CatchUpAsync(session, online));
         }
-        catch (MasterUnavailableException)
+        catch (Exception ex) when (IsPassing(ex))
         {
-            // The master is gone again; the players claim their accounts when it returns, which starts another one.
+            throw new CatchUpInterruptedException(ex);
         }
     }
 
@@ -49,6 +50,7 @@ public sealed class CatchUpService(ISessionRegistry sessionRegistry, IPubSubHub 
     {
         try
         {
+            penaltyService.ForgetSnapshot(session.Account.AccountId);
             if (await penaltyService.IsBannedAsync(session.Account.AccountId))
             {
                 await session.DisconnectAsync();
@@ -60,11 +62,14 @@ public sealed class CatchUpService(ISessionRegistry sessionRegistry, IPubSubHub 
             await session.SendPacketAsync(BlacklistPackets.GenerateBlinit(await blacklistCache.RefreshAsync(session.Character)));
             await RefreshMailAsync(session);
         }
-        catch (Exception ex) when (ex is not MasterUnavailableException)
+        catch (Exception ex) when (!IsPassing(ex))
         {
             logger.LogError(ex, logLanguage[LogLanguageKey.CATCH_UP_FAILED], session.SessionId);
         }
     }
+
+    private static bool IsPassing(Exception exception) =>
+        exception is MasterUnavailableException || TransientFailureRetryPolicy.IsTransient(exception);
 
     private async Task RefreshFamilyAsync(ClientSession session, IReadOnlySet<long> online)
     {
@@ -77,7 +82,7 @@ public sealed class CatchUpService(ISessionRegistry sessionRegistry, IPubSubHub 
         }
 
         var change = new FamilyChangedData { FamilyId = family.FamilyId };
-        if (stored?.FamilyId != held?.FamilyId)
+        if (stored?.FamilyId != held?.FamilyId || stored?.AuthorityOf(characterId) != held?.AuthorityOf(characterId))
         {
             change.CharacterIds.Add(characterId);
         }
@@ -87,7 +92,7 @@ public sealed class CatchUpService(ISessionRegistry sessionRegistry, IPubSubHub 
         }
 
         await familyNews.TellAsync(session, change, new Lazy<Task<IReadOnlySet<long>>>(Task.FromResult(online)));
-        if (stored != null)
+        if (stored != null && change.CharacterIds.Count == 0)
         {
             await session.SendPacketAsync(new FhisStcPacket());
         }

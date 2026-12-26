@@ -37,6 +37,8 @@ namespace NosCore.GameObject.Services.PenaltyService
             return end == null ? null : end.Value - clock.GetCurrentInstant();
         }
 
+        public void ForgetSnapshot(long accountId) => _snapshots.TryRemove(accountId, out _);
+
         public Task<bool> IsBannedAsync(long accountId) => IsRunningAsync(accountId, PenaltyType.Banned);
 
         public async Task<bool> IsRunningAsync(long accountId, PenaltyType penalty) =>
@@ -77,7 +79,7 @@ namespace NosCore.GameObject.Services.PenaltyService
                 Reason = reason,
                 AdminName = adminName,
             }).OrThrowAsync();
-            _snapshots.TryRemove(accountId, out _);
+            ForgetSnapshot(accountId);
         }
 
         public async Task<bool> LiftAsync(long accountId, PenaltyType penalty)
@@ -95,7 +97,7 @@ namespace NosCore.GameObject.Services.PenaltyService
             }
 
             await penaltyLogDao.TryInsertOrUpdateAsync(running).OrThrowAsync();
-            _snapshots.TryRemove(accountId, out _);
+            ForgetSnapshot(accountId);
             return true;
         }
 
