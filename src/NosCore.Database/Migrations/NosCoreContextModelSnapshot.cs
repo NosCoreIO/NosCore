@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226024330_MonthlyRankings";
+    public override string LastMigrationId => "20261226113048_FamilyRankingWinners";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1174,6 +1174,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<byte>("AttackAndDefenceBoost")
                     .HasColumnType("smallint");
 
+                b.Property<int>("ExperienceLeadMonths")
+                    .HasColumnType("integer");
+
                 b.Property<int>("FamilyExperience")
                     .HasColumnType("integer");
 
@@ -1236,6 +1239,12 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(255)
                     .HasColumnType("character varying(255)");
+
+                b.Property<int>("PvpLeadMonths")
+                    .HasColumnType("integer");
+
+                b.Property<Instant>("RankingClosedAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<Instant>("RankingMonthAt")
                     .HasColumnType("timestamp with time zone");

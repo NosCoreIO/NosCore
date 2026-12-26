@@ -9,6 +9,7 @@ using NosCore.Core.Time;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
+using System;
 
 namespace NosCore.GameObject.Services.CharacterRankingService;
 
@@ -17,7 +18,11 @@ public static class RankingMonth
 {
     private static readonly LocalTime Reset = new(5, 0);
 
-    private static Instant StartOf(Instant now) => ServerCalendar.Local.StartOfMonth(now, Reset);
+    // The client's ranking window says 10% to 50%, more the longer the first place is held.
+    private const int ReductionPerLeadMonth = 10;
+    private const int MaxReduction = 50;
+
+    public static Instant StartOf(Instant now) => ServerCalendar.Local.StartOfMonth(now, Reset);
 
     public static bool CountsThisMonth(this CharacterDto character, Instant now) => character.RankingMonthAt >= StartOf(now);
 
@@ -48,12 +53,19 @@ public static class RankingMonth
         }
 
         var earnedLastMonth = family.RankingMonthAt >= StartOf(month - Duration.Epsilon);
-        family.LastMonthExperience = earnedLastMonth ? family.MonthlyExperience : 0;
-        family.LastMonthPvpPoints = earnedLastMonth ? family.MonthlyPvpPoints : 0;
+        family.LastMonthExperience = earnedLastMonth ? family.RankedExperience() : 0;
+        family.LastMonthPvpPoints = earnedLastMonth ? family.RankedPvpPoints() : 0;
         family.MonthlyExperience = 0;
         family.MonthlyPvpPoints = 0;
         family.RankingMonthAt = now;
     }
+
+    public static int RankedExperience(this FamilyDto family) => Reduced(family.MonthlyExperience, family.ExperienceLeadMonths);
+
+    public static int RankedPvpPoints(this FamilyDto family) => Reduced(family.MonthlyPvpPoints, family.PvpLeadMonths);
+
+    private static int Reduced(int points, int leadMonths) =>
+        (int)((long)points * (100 - Math.Min(leadMonths * ReductionPerLeadMonth, MaxReduction)) / 100);
 
     // Channels report on their own, so what was earned before the turn of the month can arrive after it.
     public static void CountForMonth(this FamilyDto family, Instant earnedAt, int experience, int pvpPoints)

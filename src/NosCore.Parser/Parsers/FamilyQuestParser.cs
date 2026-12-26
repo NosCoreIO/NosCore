@@ -95,6 +95,9 @@ namespace NosCore.Parser.Parsers
             {
                 (FamilyQuestKind.Achievement, 0, 0) => FamilyQuestObjective.FamilyLevel,
                 (FamilyQuestKind.Achievement, 0, 1) => FamilyQuestObjective.DailyMessage,
+                (FamilyQuestKind.Mission, 0, 0) => FamilyQuestObjective.MonthlyExperienceRanking,
+                (FamilyQuestKind.Mission, 0, 2) => FamilyQuestObjective.MonthlyAngelRanking,
+                (FamilyQuestKind.Mission, 0, 3) => FamilyQuestObjective.MonthlyDemonRanking,
                 (FamilyQuestKind.Mission, 1, 4) => FamilyQuestObjective.InstantCombat,
                 (FamilyQuestKind.Mission, 1, 3) => FamilyQuestObjective.Raid,
                 (FamilyQuestKind.Mission, 1, 9) or (FamilyQuestKind.Achievement, 3, _) => FamilyQuestObjective.HeroicRaid,

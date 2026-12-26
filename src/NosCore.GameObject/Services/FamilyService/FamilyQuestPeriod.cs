@@ -6,21 +6,31 @@
 
 using NodaTime;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Family;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Services.CharacterRankingService;
 using System.Linq;
 
 namespace NosCore.GameObject.Services.FamilyService
 {
     public static class FamilyQuestPeriod
     {
-        // Only a finished mission starts again with the family's day; an unfinished one keeps its count.
+        private static Instant? StartOf(FamilyQuestDto quest, Instant now) => quest switch
+        {
+            { ResetsDaily: true } => FamilyDay.StartOf(now),
+            { Objective: FamilyQuestObjective.MonthlyExperienceRanking or FamilyQuestObjective.MonthlyAngelRanking
+                or FamilyQuestObjective.MonthlyDemonRanking } => RankingMonth.StartOf(now),
+            _ => null
+        };
+
+        // Only a finished mission starts again with its day or month; an unfinished one keeps its count.
         public static bool HasExpired(FamilyQuestDto quest, FamilyQuestProgressDto progress, Instant now) =>
-            quest.ResetsDaily && progress.CompletedAt is { } completedAt && completedAt < FamilyDay.StartOf(now);
+            progress.CompletedAt < StartOf(quest, now);
 
         public static bool IsOver(FamilyQuestDto quest, FamilyQuestProgressDto progress, Instant earnedAt) =>
-            quest.ResetsDaily && progress.ProgressedAt is { } progressedAt && FamilyDay.StartOf(progressedAt) > earnedAt;
+            progress.ProgressedAt is { } progressedAt && StartOf(quest, progressedAt) > earnedAt;
 
-        public static bool RestartDailyMissions(this Family family, Instant now)
+        public static bool RestartMissions(this Family family, Instant now)
         {
             if (!family.Quests.Any(s => HasExpired(s.Quest, s.Progress, now)))
             {

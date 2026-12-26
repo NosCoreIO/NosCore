@@ -37,10 +37,10 @@ namespace NosCore.GameObject.Services.FamilyService
                     Rank(families, s => (s.FamilyLevel, s.FamilyExperience), s => s.FamilyExperience),
                 FamilyRankingType.DailyReputation => await RankByReputationAsync(families),
                 // The client lists the running month under "Cur. FXP Rankings" and the total under the More tab.
-                FamilyRankingType.CurrentExperience => RankEarned(families, s => s.MonthlyExperience),
+                FamilyRankingType.CurrentExperience => RankEarned(families, s => s.RankedExperience()),
                 FamilyRankingType.LastMonthExperience => RankEarned(families, s => s.LastMonthExperience),
-                FamilyRankingType.CurrentAngels => RankEarned(Of(families, FactionType.Angel), s => s.MonthlyPvpPoints),
-                FamilyRankingType.CurrentDemons => RankEarned(Of(families, FactionType.Demon), s => s.MonthlyPvpPoints),
+                FamilyRankingType.CurrentAngels => RankEarned(Of(families, FactionType.Angel), s => s.RankedPvpPoints()),
+                FamilyRankingType.CurrentDemons => RankEarned(Of(families, FactionType.Demon), s => s.RankedPvpPoints()),
                 FamilyRankingType.LastMonthAngels => RankEarned(Of(families, FactionType.Angel), s => s.LastMonthPvpPoints),
                 FamilyRankingType.LastMonthDemons => RankEarned(Of(families, FactionType.Demon), s => s.LastMonthPvpPoints),
                 _ => new List<FamilyRankingEntry>()

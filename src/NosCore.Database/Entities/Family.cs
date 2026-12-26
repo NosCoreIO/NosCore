@@ -44,6 +44,15 @@ namespace NosCore.Database.Entities
 
         public Instant RankingMonthAt { get; set; }
 
+        /// <summary>When the month's winners were last named.</summary>
+        public Instant RankingClosedAt { get; set; }
+
+        /// <summary>Months in a row the family has come first for experience.</summary>
+        public int ExperienceLeadMonths { get; set; }
+
+        /// <summary>Months in a row the family has come first for PvP points on its side.</summary>
+        public int PvpLeadMonths { get; set; }
+
         public FactionType FamilyFaction { get; set; }
 
         public virtual ICollection<FamilyLog> FamilyLogs { get; set; }

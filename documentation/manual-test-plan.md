@@ -6965,6 +6965,11 @@ families in the database with different levels.
 - [ ] Current Rankings / Angels and Demons list the families of that side with one point for each enemy
       player defeated in Glacernon this month
 - [ ] After 5 AM on the 1st, the Monthly Rankings tab shows those three lists as they ended and the Current ones are empty
+- [ ] Within a minute after 5 AM on the 1st, the family that came first for experience (level 6 or higher), and the first of the
+      angels and of the demons (level 4 or higher), have "1st Place in Monthly ... Rankings" completed with today's date
+      under Missions / Ranking Achievements, and a line in the family history. After 5 AM on the next 1st it is open again
+- [ ] A family that came first last month gains 10% fewer points in that Current ranking, 20% after two months in a row, up to
+      50%; its family experience bar still fills at the full rate
 - [ ] Spire Catacombs is empty
 - [ ] The daily message button in the family window opens the input box for a member; a
       character without a family gets nothing

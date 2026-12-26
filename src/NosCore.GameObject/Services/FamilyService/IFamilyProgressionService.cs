@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using NosCore.Data.Enumerations.Family;
 using NosCore.GameObject.InterChannelCommunication;
 using System.Collections.Generic;
@@ -25,5 +26,8 @@ namespace NosCore.GameObject.Services.FamilyService
         /// <returns>null when the family does not exist.</returns>
         Task<FamilyExperienceGain?> AdvanceMembersQuestsAsync(long familyId, IReadOnlyList<long> characterIds,
             FamilyQuestObjective objective, int? parameter, Occurrence earned);
+
+        // Once a month: the families that came first last month complete their ranking mission.
+        Task CloseRankingMonthIfDueAsync(Instant now);
     }
 }

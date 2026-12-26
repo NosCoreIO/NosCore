@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
             var now = clock.GetCurrentInstant();
             return sessionRegistry.ForEachPlayerAsync(async session =>
             {
-                if (session.Character.Family is { } family && family.RestartDailyMissions(now))
+                if (session.Character.Family is { } family && family.RestartMissions(now))
                 {
                     await session.SendPacketAsync(session.Character.GenerateFmi());
                 }

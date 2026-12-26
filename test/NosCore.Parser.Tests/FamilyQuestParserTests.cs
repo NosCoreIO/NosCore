@@ -93,6 +93,19 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task TheMissionsOfTheMonthsFirstFamiliesAreRead()
+        {
+            await ParseAsync(Quest(9000, "9600\t0\t0\t0\t0", level: 6, data: "1\t-1", prize: "9675\t-1\t-1\t-1"),
+                Quest(9002, "9602\t0\t0\t2\t0"), Quest(9003, "9603\t0\t0\t3\t0"));
+
+            CollectionAssert.AreEqual(new FamilyQuestObjective?[]
+            {
+                FamilyQuestObjective.MonthlyExperienceRanking, FamilyQuestObjective.MonthlyAngelRanking, FamilyQuestObjective.MonthlyDemonRanking
+            }, _saved.Select(s => s.Objective).ToList());
+            Assert.IsFalse(_saved.Any(s => s.ResetsDaily));
+        }
+
+        [TestMethod]
         public async Task ARaidMissionCountsEachMemberOncePerDay()
         {
             await ParseAsync(Quest(9007, "-1\t0\t1\t3\t0"));

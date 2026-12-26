@@ -23,6 +23,9 @@ namespace NosCore.Data.Enumerations.Family
         RainbowBattleWon = 11,
         HeroicRaidWithoutLoss = 12,
         HeroicRaidBossInFiveMinutes = 13,
-        RaidHelper = 14
+        RaidHelper = 14,
+        MonthlyExperienceRanking = 15,
+        MonthlyAngelRanking = 16,
+        MonthlyDemonRanking = 17
     }
 }

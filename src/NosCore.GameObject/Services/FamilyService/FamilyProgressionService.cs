@@ -16,6 +16,7 @@ using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using FactionType = NosCore.Packets.Enumerations.FactionType;
 using FamilyQuestKind = NosCore.Packets.Enumerations.FamilyQuestKind;
 using System;
 using System.Collections.Generic;
@@ -72,6 +73,76 @@ namespace NosCore.GameObject.Services.FamilyService
 
             return gain;
         }
+
+        public async Task CloseRankingMonthIfDueAsync(Instant now)
+        {
+            List<(long FamilyId, FamilyExperienceGain Gain)> winners;
+            using (await FamilyRowLock.Instance.AcquireAsync())
+            {
+                var month = RankingMonth.StartOf(now);
+                if (await familyDao.Where(s => s.RankingClosedAt >= month).AnyAsync())
+                {
+                    return;
+                }
+
+                await using var transaction = daoTransactionScope.Begin();
+                winners = await CloseRankingMonthAsync((await familyDao.LoadAllAsync()).ToList(), now);
+                await transaction.CommitAsync();
+            }
+
+            foreach (var (familyId, gain) in winners)
+            {
+                await AnnounceAsync(familyId, gain);
+            }
+        }
+
+        private async Task<List<(long FamilyId, FamilyExperienceGain Gain)>> CloseRankingMonthAsync(List<FamilyDto> families, Instant now)
+        {
+            foreach (var family in families)
+            {
+                family.StartRankingMonthIfDue(now);
+                family.RankingClosedAt = now;
+            }
+
+            var first = First(families, s => s.LastMonthExperience);
+            var firstAngels = First(families.Where(s => s.FamilyFaction == FactionType.Angel), s => s.LastMonthPvpPoints);
+            var firstDemons = First(families.Where(s => s.FamilyFaction == FactionType.Demon), s => s.LastMonthPvpPoints);
+            var winners = new List<(long, FamilyExperienceGain)>();
+            foreach (var family in families)
+            {
+                List<FamilyQuestObjective> won = [];
+                if (first.Contains(family))
+                {
+                    won.Add(FamilyQuestObjective.MonthlyExperienceRanking);
+                }
+
+                if (firstAngels.Contains(family))
+                {
+                    won.Add(FamilyQuestObjective.MonthlyAngelRanking);
+                }
+
+                if (firstDemons.Contains(family))
+                {
+                    won.Add(FamilyQuestObjective.MonthlyDemonRanking);
+                }
+
+                family.ExperienceLeadMonths = first.Contains(family) ? family.ExperienceLeadMonths + 1 : 0;
+                family.PvpLeadMonths = firstAngels.Contains(family) || firstDemons.Contains(family) ? family.PvpLeadMonths + 1 : 0;
+                var progress = new Progress(family, won.Count == 0 ? [] : await LoadQuestsAsync(family.FamilyId), [], null, now);
+                Gain(progress, won.Sum(objective => Advance(progress, objective, 1, null)));
+                var gain = await SaveAsync(progress, null);
+                if (progress.Completed.Count > 0)
+                {
+                    winners.Add((family.FamilyId, gain));
+                }
+            }
+
+            return winners;
+        }
+
+        // Families that share the best result share the first place, as in the ranking window.
+        private static HashSet<FamilyDto> First(IEnumerable<FamilyDto> families, Func<FamilyDto, int> earned) =>
+            families.Where(s => earned(s) > 0).GroupBy(earned).MaxBy(s => s.Key)?.ToHashSet() ?? [];
 
         private async Task AnnounceAsync(long familyId, FamilyExperienceGain gain)
         {
