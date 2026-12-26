@@ -6668,6 +6668,10 @@ Two characters, A and B, on the same channel, then on different channels.
 - [ ] B is on another channel and that world server is killed: within half a minute B turns offline in A's
       friend list and family list. The same when B's client is closed during a move between channels
 - [ ] B logs out while the master server is stopped: B turns offline in A's lists once it is started again
+- [ ] Friends A on channel 1 and B on channel 2, both in A's family. Hold B's world server still for half a
+      minute (`kill -STOP`, later `kill -CONT`): B turns offline for A. Meanwhile A dismisses B from the
+      family and sends B a note. Within 20 seconds of B's server going on, A sees B online again, and B has
+      no family left, over the head or in the window, and gets the note, all without logging in again
 
 ---
 

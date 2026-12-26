@@ -215,10 +215,7 @@ namespace NosCore.GameObject.Services.FamilyService
         {
             try
             {
-                return (await pubSubHub.GetSubscribersAsync())
-                    .Select(s => s.ConnectedCharacter?.Id)
-                    .OfType<long>()
-                    .ToHashSet();
+                return await pubSubHub.GetOnlineCharacterIdsAsync();
             }
             catch (MasterUnavailableException)
             {

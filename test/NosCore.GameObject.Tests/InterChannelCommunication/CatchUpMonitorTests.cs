@@ -1,0 +1,79 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
+using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.Tests.Shared;
+using SpecLight;
+using System.Threading.Tasks;
+
+namespace NosCore.GameObject.Tests.InterChannelCommunication
+{
+    [TestClass]
+    public class CatchUpMonitorTests
+    {
+        private static readonly int Window = (int)ChannelHub.ReturnWindow.TotalSeconds;
+        private TestWorld World;
+        private MasterClientList Clients;
+        private CatchUpMonitor Monitor;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            Clients = new MasterClientList();
+            World.Inject(Clients);
+            Monitor = World.Create<CatchUpMonitor>();
+        }
+
+        [TestMethod]
+        public async Task EveryChannelCatchesUpOnceAfterPlayersReturned()
+        {
+            await new Spec("Every channel catches up once after players returned")
+                .Given(PlayersReturn)
+                .And(_SecondsPass, Window)
+                .WhenAsync(TheMonitorLooks)
+                .AndAsync(TheMonitorLooks)
+                .Then(TheChannelsShouldBeAsked_Times, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheLastPlayersToReturnAreWaitedFor()
+        {
+            await new Spec("The last players to return are waited for")
+                .Given(PlayersReturn)
+                .And(_SecondsPass, Window - 1)
+                .And(PlayersReturn)
+                .And(_SecondsPass, Window - 1)
+                .WhenAsync(TheMonitorLooks)
+                .Then(TheChannelsShouldBeAsked_Times, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task NothingIsAskedWhileNobodyWasAway()
+        {
+            await new Spec("Nothing is asked while nobody was away")
+                .Given(_SecondsPass, Window)
+                .WhenAsync(TheMonitorLooks)
+                .Then(TheChannelsShouldBeAsked_Times, 0)
+                .ExecuteAsync();
+        }
+
+        private void PlayersReturn() => Clients.PlayersReturned(World.Clock.GetCurrentInstant());
+
+        private void _SecondsPass(int seconds) => World.Clock.AdvanceSeconds(seconds);
+
+        private Task TheMonitorLooks() => Monitor.SweepAsync();
+
+        private void TheChannelsShouldBeAsked_Times(int times) =>
+            World.PubSubHub.Verify(h => h.SendMessageAsync(It.IsAny<CatchUpData>()), Times.Exactly(times));
+    }
+}
