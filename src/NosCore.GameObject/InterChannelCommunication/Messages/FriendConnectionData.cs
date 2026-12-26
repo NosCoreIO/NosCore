@@ -19,7 +19,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
 
         public List<long> FriendIds { get; set; } = [];
 
-        public string Subject => $"character:{CharacterId}";
+        public string Subject => "friends";
 
         public Guid Id { get; set; } = Guid.NewGuid();
     }

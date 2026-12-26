@@ -21,7 +21,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
 
         public Game18NConstString? Rank { get; set; }
 
-        public string Subject => $"character:{CharacterId}";
+        public string Subject => $"family:{FamilyId}";
 
         public Guid Id { get; set; } = Guid.NewGuid();
     }

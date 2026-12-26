@@ -75,12 +75,19 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         [TestMethod]
         public void OrderedNewsKeepsItsMessageAndSubject()
         {
-            var news = new FriendConnectionData { CharacterId = 7 };
+            var news = new DeleteMailData { CharacterId = 7 };
 
             var read = RoundTrip(new OrderedChannelMessage(news, news.Subject));
 
-            Assert.AreEqual(7, ((FriendConnectionData)read.Message).CharacterId);
-            Assert.AreEqual("character:7", read.Subject);
+            Assert.AreEqual(7, ((DeleteMailData)read.Message).CharacterId);
+            Assert.AreEqual("mail:7", read.Subject);
+        }
+
+        [TestMethod]
+        public void WhoIsOnlineAndTheListsShowingItShareASubject()
+        {
+            Assert.AreEqual(new RelationsChangedData { CharacterId = 1 }.Subject, new FriendConnectionData { CharacterId = 2 }.Subject);
+            Assert.AreEqual(new FamilyChangedData { FamilyId = 1 }.Subject, new FamilyMemberConnectionData { FamilyId = 1, CharacterId = 2 }.Subject);
         }
 
         [TestMethod]
