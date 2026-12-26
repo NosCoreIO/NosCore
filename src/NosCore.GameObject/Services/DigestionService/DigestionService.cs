@@ -10,7 +10,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using NodaTime;
+using NosCore.Core.Configuration;
 using NosCore.Core.Observability;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -18,6 +20,7 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Networking;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Shared.Enumerations;
@@ -30,6 +33,7 @@ public sealed class DigestionService(
     ISessionRegistry sessionRegistry,
     IClock clock,
     IBuffService buffService,
+    IOptions<WorldConfiguration> worldConfiguration,
     ILogger<DigestionService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IDigestionService, ISingletonService
 {
     public const int FoodCap = 600;
@@ -55,7 +59,7 @@ public sealed class DigestionService(
     public async Task TickPlayerAsync(PlayerComponentBundle player)
     {
         var state = player.Digestion;
-        (int Hp, int Mp) food;
+        (int Hp, int Mp, int Sp) food;
         (int Hp, int Mp) snack;
 
         await state.Lock.WaitAsync();
@@ -92,6 +96,12 @@ public sealed class DigestionService(
         finally
         {
             state.Lock.Release();
+        }
+
+        if (food.Sp > 0 && player.SpPoint < worldConfiguration.Value.MaxSpPoints)
+        {
+            player.AddSpPoints(food.Sp, worldConfiguration);
+            await player.SendPacketAsync(player.GenerateSpPoint(worldConfiguration));
         }
 
         // The team shares in a snack.
