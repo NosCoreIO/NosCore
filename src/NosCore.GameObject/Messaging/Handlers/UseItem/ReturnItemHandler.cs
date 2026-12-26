@@ -10,6 +10,7 @@ using NodaTime;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Items;
+using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
@@ -17,6 +18,8 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapEntryService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MapSpotService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
@@ -32,7 +35,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.Teleport)]
     public sealed class ReturnItemHandler(IInventoryService inventoryService, IRespawnService respawnService, IMapChangeService mapChangeService, IClock clock,
-        IMapEntryService mapEntryService)
+        IMapEntryService mapEntryService, IMapSpotCatalog mapSpots, IMapInstanceRegistry maps)
     {
         private const byte SaveAnswered = 1;
         private const byte DontSaveAnswered = 2;
@@ -40,6 +43,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         private const byte LeaveWithoutSaving = 4;
         private const byte AmuletConfirmed = 1;
         private const byte AmuletLeave = 2;
+        private const byte SunsetLeave = 1;
 
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -47,7 +51,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var item = evt.InventoryItem.ItemInstance.Item;
             var effect = (TeleportEffectValue)item.EffectValue;
             if (effect is not (TeleportEffectValue.WingOfReturn or TeleportEffectValue.DesertWingOfReturn
-                or TeleportEffectValue.BugleOfReturn or TeleportEffectValue.AmuletOfReturn))
+                or TeleportEffectValue.BugleOfReturn or TeleportEffectValue.AmuletOfReturn or TeleportEffectValue.SunsetTeleport))
             {
                 return;
             }
@@ -57,6 +61,12 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             if (!character.MapInstance.Kind.IsOpenWorld)
             {
                 await SayAsync(session, Game18NConstString.CanNotBeUsedHere);
+                return;
+            }
+
+            if (effect == TeleportEffectValue.SunsetTeleport)
+            {
+                await UseSunsetTeleportAsync(evt);
                 return;
             }
 
@@ -74,6 +84,37 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             await UseAmuletAsync(evt);
+        }
+
+        private async Task UseSunsetTeleportAsync(ItemUsedEvent evt)
+        {
+            if (evt.Packet.Mode != 0 && (evt.Packet.Mode != SunsetLeave || !CompleteDelay(evt)))
+            {
+                return;
+            }
+
+            var session = evt.ClientSession;
+            if (mapSpots.Find(MapSpotType.SunsetCliff) is not { } spot || maps.GetBaseMapById(spot.MapId) == null)
+            {
+                await SayAsync(session, Game18NConstString.CanNotBeUsedHere);
+                return;
+            }
+
+            if (!await mapEntryService.CanEnterAsync(session, spot.MapId))
+            {
+                return;
+            }
+
+            if (evt.Packet.Mode == 0)
+            {
+                await SendDelayAsync(evt, SunsetLeave, parameter: null);
+                return;
+            }
+
+            var item = evt.InventoryItem;
+            var left = inventoryService.RemoveItemAmountFromInventory(session.Character, 1, item.ItemInstanceId);
+            await mapChangeService.ChangeMapAsync(session, spot.MapId, spot.MapX, spot.MapY,
+                left.GeneratePocketChange(item.Type.ToPocketType(), item.Slot));
         }
 
         private async Task UseWingAsync(ItemUsedEvent evt, bool consumed)
@@ -168,7 +209,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
         }
 
-        private Task SendDelayAsync(ItemUsedEvent evt, byte nextMode)
+        private Task SendDelayAsync(ItemUsedEvent evt, byte nextMode, short? parameter = 0)
         {
             var itemInstance = evt.InventoryItem;
             var character = evt.ClientSession.Character;
@@ -176,7 +217,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             {
                 Delay = 5000,
                 Type = DelayPacketType.ItemInUse,
-                Packet = character.GenerateUseItem(itemInstance.Type.ToPocketType(), itemInstance.Slot, nextMode, 0)
+                Packet = character.GenerateUseItem(itemInstance.Type.ToPocketType(), itemInstance.Slot, nextMode, parameter)
             }, (itemInstance.ItemInstanceId, nextMode), clock.GetCurrentInstant());
         }
 

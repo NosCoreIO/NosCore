@@ -23,6 +23,7 @@ namespace NosCore.Parser.Parsers
                 [MapSpotType.Act5ShipLanding] = (170, 127, 47, 3),
                 [MapSpotType.MoritiusShipLanding] = (2631, 7, 46, 1),
                 [MapSpotType.MinilandArrival] = (20001, 5, 8, 1),
+                [MapSpotType.SunsetCliff] = (98, 15, 24, 1),
             };
     }
 }
