@@ -26,6 +26,8 @@ namespace NosCore.GameObject.Ecs.Ticks;
 public sealed class RespawnTick(ILogger<RespawnTick> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
     IRandomProvider random) : IMapTick
 {
+    private const int RoamingTries = 100;
+
     private readonly RespawnSystem _system = new();
     private readonly List<Entity> _due = new();
 
@@ -51,6 +53,13 @@ public sealed class RespawnTick(ILogger<RespawnTick> logger, ILogLanguageLocaliz
                 else if (visualType == VisualType.Npc)
                 {
                     var npc = new NpcComponentBundle(entity, world);
+                    if (npc.RespawnsAnywhere && map.Map.RandomWalkableCell(random, RoamingTries) is { } cell)
+                    {
+                        // It walks around where it came back, not where it used to be.
+                        npc.FirstX = cell.X;
+                        npc.FirstY = cell.Y;
+                    }
+
                     npc.Respawn();
                     await map.SendPacketsAsync([npc.GenerateCancelTarget(), npc.GenerateIn()]);
                 }

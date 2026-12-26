@@ -184,6 +184,31 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
         }
 
         [TestMethod]
+        [DataRow(true, 4)]
+        [DataRow(false, 1)]
+        public async Task OnlyAnNpcThatRespawnsAnywhereTakesNewCellsOfTheMapAndWalksAroundThem(bool anywhere, int cells)
+        {
+            var map = NewMap();
+            map.LoadNpcs(new List<MapNpcDto> { new() { MapNpcId = 1, VNum = 1, MapX = 1, MapY = 0, RespawnsAnywhere = anywhere } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1, MaxHp = 10, MaxMp = 5 } }));
+            var npc = map.GetNpcById(1).NotNull();
+            var tick = new RespawnTick(NullLogger<RespawnTick>.Instance, World.LogLanguageLocalizer,
+                new NosCore.GameObject.Services.BattleService.RandomProvider());
+            var seen = new HashSet<(short, short)>();
+            for (var i = 0; i < 200; i++)
+            {
+                npc.IsAlive = false;
+                npc.RespawnAt = World.Clock.GetCurrentInstant();
+                await tick.TickAsync(map, World.Clock.GetCurrentInstant());
+                Assert.AreEqual((npc.FirstX, npc.FirstY, true), (npc.PositionX, npc.PositionY, npc.IsAlive));
+                seen.Add((npc.PositionX, npc.PositionY));
+            }
+
+            Assert.AreEqual(cells, seen.Count);
+            await map.DisposeAsync();
+        }
+
+        [TestMethod]
         public async Task ADeadNpcComesBackWholeAtItsSpawnOnceItsTimeHasCome()
         {
             var map = NewMap();

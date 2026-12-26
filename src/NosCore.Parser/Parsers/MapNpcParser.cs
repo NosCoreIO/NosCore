@@ -47,6 +47,7 @@ namespace NosCore.Parser.Parsers
             var npcs = new List<MapNpcDto>();
             var npcTalks = (await npcTalkDao.LoadAllAsync()).ToDictionary(s => s.DialogId, s => s);
             var walking = WalkingNpcs(packets);
+            var roaming = RoamingNpcs.Find(packets);
             foreach (var packet in packets)
             {
                 if (ShownMaps.Follow(packet, ref map))
@@ -70,6 +71,7 @@ namespace NosCore.Parser.Parsers
                     Effect = npcMonster.EffectIdConstantly,
                     EffectDelay = 4750,
                     IsMoving = npcMonster.CanWalk && walking.Contains((map, inPacket.VisualId)),
+                    RespawnsAnywhere = roaming.Contains((map, inPacket.VisualId)),
                     Direction = inPacket.Direction ?? 0,
                     Dialog = npcTalks.ContainsKey(npc.Dialog) ? npc.Dialog : null,
                     IsSitting = npc.IsSitting,
@@ -113,7 +115,7 @@ namespace NosCore.Parser.Parsers
         }
 
         private static object Fields(MapNpcDto npc) => (npc.MapId, npc.VNum, npc.MapX, npc.MapY, npc.Effect, npc.EffectDelay,
-            npc.IsMoving, npc.Direction, npc.Dialog, npc.IsSitting, npc.IsDisabled);
+            npc.IsMoving, npc.Direction, npc.Dialog, npc.IsSitting, npc.IsDisabled, npc.RespawnsAnywhere);
 
         private async Task DeleteCopiesAsync(List<int> copies)
         {

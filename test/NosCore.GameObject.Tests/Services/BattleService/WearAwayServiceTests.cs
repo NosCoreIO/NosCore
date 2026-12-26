@@ -10,9 +10,11 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
+using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Systems;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Tests.Shared;
@@ -27,6 +29,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private const short FuriousSkullVnum = 255;
         private const short ChickenVnum = 333;
         private const short MiniatureVnum = 416;
+        private const short GuardVnum = 2674;
 
         private TestWorld World;
         private ClientSession Session;
@@ -39,6 +42,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             new NpcMonsterDto { NpcMonsterVNum = FuriousSkullVnum, Level = 70, MaxHp = 5000, IsHostile = true },
             new NpcMonsterDto { NpcMonsterVNum = ChickenVnum, Level = 1, MaxHp = 100, MaxMp = 105 },
             new NpcMonsterDto { NpcMonsterVNum = MiniatureVnum, Level = 40, MaxHp = 250, MaxMp = 20, LosesHpOverTime = true },
+            new NpcMonsterDto { NpcMonsterVNum = GuardVnum, Level = 92, MaxHp = 300, CanWalk = true, RespawnTime = 40, DisappearAfterSeconds = true },
         };
 
         [TestInitialize]
@@ -126,6 +130,30 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .WhenAsync(TheMapTicks_Times, 50)
                 .Then(TheMonsterShouldHave_HpAndBeAlive_, 150, true)
                 .ExecuteAsync();
+        }
+
+        // The official Guard is last seen with 2 HP and leaves 85.6 s after it appears.
+        [TestMethod]
+        [DataRow(true, 10, 265, true)]
+        [DataRow(true, 80, 20, true)]
+        [DataRow(true, 87, 0, false)]
+        [DataRow(false, 87, 300, true)]
+        public async Task AnNpcOnATimerThatComesBackAnywhereWearsAwayDespiteItsRegeneration(bool anywhere, int seconds, int hp, bool alive)
+        {
+            var map = Session.Character.MapInstance;
+            map.LoadNpcs([new MapNpcDto { MapNpcId = 17803, VNum = GuardVnum, MapX = 12, MapY = 14, RespawnsAnywhere = anywhere }],
+                new NpcMonsterCatalog(NpcMonsters));
+            var guard = map.GetNpcById(17803).NotNull();
+            var regeneration = new RegenerationSystem();
+            regeneration.RegenerateNpcs(map.EcsWorld, World.Clock.GetCurrentInstant());
+            for (var second = 0; second < seconds; second++)
+            {
+                World.Clock.Advance(Duration.FromSeconds(1));
+                await Service.TickAsync(map, World.Clock.GetCurrentInstant());
+                regeneration.RegenerateNpcs(map.EcsWorld, World.Clock.GetCurrentInstant());
+            }
+
+            Assert.AreEqual((hp, alive), (guard.Hp, guard.IsAlive));
         }
 
         private async Task TheMapTicks_Times(int times)

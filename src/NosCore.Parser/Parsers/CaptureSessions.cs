@@ -12,6 +12,7 @@ using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Npcs;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Packets.ServerPackets.UI;
@@ -69,6 +70,9 @@ namespace NosCore.Parser.Parsers
                 }
             }
 
+            var roaming = RoamingNpcs.Find(packets);
+            var roamingKinds = firstCells.Keys.Where(s => s.Type == VisualType.Npc && roaming.Contains((s.Map, s.Id)))
+                .Select(s => (s.Type, s.Map, s.VNum)).ToHashSet();
             var entities = firstCells.GroupBy(c => (c.Key.Type, c.Key.Map, c.Key.VNum, c.Value.X, c.Value.Y), c => c.Key).ToList();
             var demand = entities.SelectMany(e => e.Select(s => (s.Type, s.Id))).CountBy(s => s).ToDictionary();
             var used = firstCells.Keys.Select(s => (s.Type, s.Id)).ToHashSet();
@@ -85,11 +89,11 @@ namespace NosCore.Parser.Parsers
                 }
 
                 // One of its kind kept close by that is never on screen with it is the same NPC or monster,
-                // met again in another session after it walked.
+                // met again in another session after it walked. One that comes back anywhere can be any distance away.
                 var kind = (type, entity.Key.Map, entity.Key.VNum);
                 var entityVisits = entity.SelectMany(s => visits[s]).ToHashSet();
                 var same = keptByKind.TryGetValue(kind, out var near)
-                    ? near.Where(k => Distance(k, entity.Key.X, entity.Key.Y) <= WanderReach && !k.Visits.Overlaps(entityVisits))
+                    ? near.Where(k => (roamingKinds.Contains(kind) || Distance(k, entity.Key.X, entity.Key.Y) <= WanderReach) && !k.Visits.Overlaps(entityVisits))
                         .MinBy(k => Distance(k, entity.Key.X, entity.Key.Y))
                     : null;
                 if (same == null)
@@ -197,6 +201,10 @@ namespace NosCore.Parser.Parsers
                     case MovePacket { VisualType: VisualType.Npc } move
                         when currentIds.TryGetValue((VisualType.Npc, map, move.VisualEntityId), out var walker):
                         move.VisualEntityId = walker;
+                        break;
+                    case DiePacket { VisualType: VisualType.Npc } die
+                        when currentIds.TryGetValue((VisualType.Npc, map, die.VisualId), out var dead):
+                        die.VisualId = dead;
                         break;
                 }
             }

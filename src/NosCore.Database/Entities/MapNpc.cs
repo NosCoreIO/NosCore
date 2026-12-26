@@ -35,6 +35,8 @@ namespace NosCore.Database.Entities
 
         public bool IsSitting { get; set; }
 
+        public bool RespawnsAnywhere { get; set; }
+
         public virtual Map Map { get; set; }
 
         public short MapId { get; set; }

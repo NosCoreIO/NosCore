@@ -12,6 +12,7 @@ using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Portals;
@@ -54,6 +55,9 @@ namespace NosCore.Parser.Tests
 
         public static MovePacket NpcWalk(long id, short x, short y) =>
             new() { VisualType = VisualType.Npc, VisualEntityId = id, MapX = x, MapY = y, Speed = 5 };
+
+        public static DiePacket NpcDeath(long id) =>
+            new() { VisualType = VisualType.Npc, VisualId = id, TargetVisualType = VisualType.Npc, TargetId = id };
 
         public static GpPacket Portal(short x, short y, short destination, PortalType type) =>
             new() { SourceX = x, SourceY = y, MapId = destination, PortalType = type };
