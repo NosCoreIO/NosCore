@@ -36,6 +36,7 @@ namespace NosCore.GameObject.Services.FamilyService
         IPubSubHub pubSubHub, IHandledReportService handledReports) : IFamilyProgressionService
     {
         private const int MissionContributionExperience = 200;
+        private static readonly Duration LateReportsWindow = Duration.FromMinutes(5);
 
         public async Task<FamilyExperienceGain?> AddExperienceAsync(long familyId, long characterId, string characterName,
             int experience, Occurrence earned)
@@ -76,10 +77,15 @@ namespace NosCore.GameObject.Services.FamilyService
 
         public async Task CloseRankingMonthIfDueAsync(Instant now)
         {
+            var month = RankingMonth.StartOf(now);
+            if (now < month + LateReportsWindow)
+            {
+                return;
+            }
+
             List<(long FamilyId, FamilyExperienceGain Gain)> winners;
             using (await FamilyRowLock.Instance.AcquireAsync())
             {
-                var month = RankingMonth.StartOf(now);
                 if (await familyDao.Where(s => s.RankingClosedAt >= month).AnyAsync())
                 {
                     return;
@@ -100,8 +106,7 @@ namespace NosCore.GameObject.Services.FamilyService
         {
             foreach (var family in families)
             {
-                family.StartRankingMonthIfDue(now);
-                family.RankingClosedAt = now;
+                family.CloseLastMonth(now);
             }
 
             var first = First(families, s => s.LastMonthExperience);

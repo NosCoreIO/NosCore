@@ -53,8 +53,8 @@ public static class RankingMonth
         }
 
         var earnedLastMonth = family.RankingMonthAt >= StartOf(month - Duration.Epsilon);
-        family.LastMonthExperience = earnedLastMonth ? family.RankedExperience() : 0;
-        family.LastMonthPvpPoints = earnedLastMonth ? family.RankedPvpPoints() : 0;
+        family.LastMonthExperience = earnedLastMonth ? family.MonthlyExperience : 0;
+        family.LastMonthPvpPoints = earnedLastMonth ? family.MonthlyPvpPoints : 0;
         family.MonthlyExperience = 0;
         family.MonthlyPvpPoints = 0;
         family.RankingMonthAt = now;
@@ -64,10 +64,28 @@ public static class RankingMonth
 
     public static int RankedPvpPoints(this FamilyDto family) => Reduced(family.MonthlyPvpPoints, family.PvpLeadMonths);
 
+    public static int RankedLastMonthExperience(this FamilyDto family, Instant now) =>
+        family.LastMonthIsClosed(now) ? family.LastMonthExperience : Reduced(family.LastMonthExperience, family.ExperienceLeadMonths);
+
+    public static int RankedLastMonthPvpPoints(this FamilyDto family, Instant now) =>
+        family.LastMonthIsClosed(now) ? family.LastMonthPvpPoints : Reduced(family.LastMonthPvpPoints, family.PvpLeadMonths);
+
+    // Closing the month changes the lead months, so the reduction is taken off for good just before.
+    public static void CloseLastMonth(this FamilyDto family, Instant now)
+    {
+        family.StartRankingMonthIfDue(now);
+        family.LastMonthExperience = family.RankedLastMonthExperience(now);
+        family.LastMonthPvpPoints = family.RankedLastMonthPvpPoints(now);
+        family.RankingClosedAt = now;
+    }
+
+    private static bool LastMonthIsClosed(this FamilyDto family, Instant now) => family.RankingClosedAt >= StartOf(now);
+
     private static int Reduced(int points, int leadMonths) =>
         (int)((long)points * (100 - Math.Min(leadMonths * ReductionPerLeadMonth, MaxReduction)) / 100);
 
     // Channels report on their own, so what was earned before the turn of the month can arrive after it.
+    // Once the first families are named, their month stands.
     public static void CountForMonth(this FamilyDto family, Instant earnedAt, int experience, int pvpPoints)
     {
         family.StartRankingMonthIfDue(earnedAt);
@@ -77,7 +95,7 @@ public static class RankingMonth
             family.MonthlyExperience += experience;
             family.MonthlyPvpPoints += pvpPoints;
         }
-        else if (earnedAt >= StartOf(month - Duration.Epsilon))
+        else if (!family.LastMonthIsClosed(family.RankingMonthAt) && earnedAt >= StartOf(month - Duration.Epsilon))
         {
             family.LastMonthExperience += experience;
             family.LastMonthPvpPoints += pvpPoints;

@@ -19,12 +19,19 @@ public class FamilyRankingMonitor(IFamilyProgressionService familyProgression, I
         ILogger<FamilyRankingMonitor> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     : BackgroundService
 {
-    private static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(1);
+    private readonly PeriodicTimer _timer = new(TimeSpan.FromMinutes(1), time);
+
+    public override void Dispose()
+    {
+        _timer.Dispose();
+        base.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(CheckInterval, time);
-        do
+        // Never right at the start: the channels that show the news come back first.
+        while (await _timer.WaitForNextTickAsync(stoppingToken))
         {
             try
             {
@@ -34,6 +41,6 @@ public class FamilyRankingMonitor(IFamilyProgressionService familyProgression, I
             {
                 logger.LogError(ex, logLanguage[LogLanguageKey.FAMILY_RANKING_ERROR]);
             }
-        } while (await timer.WaitForNextTickAsync(stoppingToken));
+        }
     }
 }

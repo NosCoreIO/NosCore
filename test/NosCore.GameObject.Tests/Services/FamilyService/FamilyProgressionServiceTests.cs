@@ -208,7 +208,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             _logs.Clear();
             _published.Clear();
 
-            World.Clock.Reset(ServerTime.At(2026, 12, 1, 5, 0));
+            World.Clock.Reset(ServerTime.At(2026, 12, 1, 5, 5));
             await _service.CloseRankingMonthIfDueAsync(Now);
             await _service.CloseRankingMonthIfDueAsync(Now);
 
@@ -233,6 +233,32 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
                 Assert.AreEqual(points, (await FamilyAsync()).NotNull().RankedExperience());
             }
+        }
+
+        [TestMethod]
+        public async Task LatePointsCountWithTheReductionUntilTheFirstFamiliesAreNamed()
+        {
+            World.Clock.Reset(ServerTime.At(2026, 11, 15, 12, 0));
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 1000, Earned());
+            World.Clock.Reset(ServerTime.At(2026, 12, 15, 12, 0));
+            await _service.CloseRankingMonthIfDueAsync(Now);
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 1000, Earned());
+            var late = Earned();
+            var tooLate = Earned();
+            World.Clock.Reset(ServerTime.At(2027, 1, 1, 5, 4));
+            await _service.CloseRankingMonthIfDueAsync(Now);
+            Assert.AreEqual((1, 0), Lead(await FamilyAsync()));
+
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 50, Earned());
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 100, late);
+            Assert.AreEqual(990, (await FamilyAsync()).NotNull().RankedLastMonthExperience(Now));
+
+            World.Clock.Reset(ServerTime.At(2027, 1, 1, 5, 5));
+            await _service.CloseRankingMonthIfDueAsync(Now);
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 100, tooLate);
+
+            Assert.AreEqual(990, (await FamilyAsync()).NotNull().RankedLastMonthExperience(Now));
+            Assert.AreEqual((2, 0), Lead(await FamilyAsync()));
         }
 
         [TestMethod]

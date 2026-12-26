@@ -50,13 +50,13 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
-        public async Task TheMonthIsCheckedAtTheStartAndEveryMinute()
+        public async Task TheMonthIsCheckedEveryMinute()
         {
-            await new Spec("The month is checked at the start and every minute")
+            await new Spec("The month is checked every minute, for the first time a minute after the start")
                 .GivenAsync(TheMonitorIsRunning)
                 .WhenAsync(AMinutePasses)
                 .AndAsync(AMinutePasses)
-                .Then(ChecksShouldBe, 3)
+                .Then(ChecksShouldBe, 2)
                 .ExecuteAsync();
         }
 
@@ -67,16 +67,13 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             await new Spec("A failed check is logged and tried again a minute later")
                 .GivenAsync(TheMonitorIsRunning)
                 .WhenAsync(AMinutePasses)
+                .AndAsync(AMinutePasses)
                 .Then(AnErrorShouldBeLogged)
                 .And(ChecksShouldBe, 2)
                 .ExecuteAsync();
         }
 
-        private async Task TheMonitorIsRunning()
-        {
-            await Monitor.StartAsync(CancellationToken.None);
-            await ACheckEnds();
-        }
+        private Task TheMonitorIsRunning() => Monitor.StartAsync(CancellationToken.None);
 
         private async Task AMinutePasses()
         {
