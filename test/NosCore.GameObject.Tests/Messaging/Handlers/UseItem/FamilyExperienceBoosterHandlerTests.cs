@@ -22,6 +22,8 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Services.FamilyService;
+using NosCore.Packets.ServerPackets.Families;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -68,6 +70,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task ABoosterShowsItsHoursOnTheFamilysRewardsTab()
+        {
+            await new Spec("A 7-day FXP Booster used by a family member is on the Rewards tab with 168 hours")
+                .Given(ABoosterOf_DaysInTheBag, 7)
+                .And(TheCharacterIsInAFamily)
+                .WhenAsync(UsingTheBooster)
+                .Then(TheRewardsTabShouldShowTheBoosterFor_Hours, 168)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnotherItemIsIgnored()
         {
             await new Spec("An item with another effect gives no bonus")
@@ -90,6 +103,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             var instance = new ItemInstance(item) { Amount = 1 };
             _item = _session.Character.Hold(instance, NoscorePocketType.Main, 0);
         }
+
+        private void TheCharacterIsInAFamily() => _session.Character.Family = new Family { FamilyId = 3, Name = "Lanterns" };
+
+        private void TheRewardsTabShouldShowTheBoosterFor_Hours(int hours) =>
+            PacketAssert.AreEqual(new FmpPacket { Entries = [new FmpSubPacket { ItemVNum = 9757, Value = (short)hours }] },
+                _session.LastPackets.OfType<FmpPacket>().Single());
 
         private void TheItemHasAnotherEffect() => _item.ItemInstance.Item.Effect = ItemEffectType.Teleport;
 

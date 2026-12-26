@@ -10,6 +10,7 @@ using NodaTime;
 using NosCore.GameObject.Messaging.ScheduledJobs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -38,6 +39,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
                 .And(TheCharacterHas_Points_KillsAnd_Deaths, 12, 3, 4)
                 .WhenAsync(TheResetJobRuns)
                 .Then(TheCharacterShouldHave_Points_KillsAnd_Deaths, 0, 0, 0)
+                .And(TheRecordBoxShouldBeEmptied)
                 .And(TheCharacterIsToldTheyWereReset)
                 .ExecuteAsync();
         }
@@ -85,6 +87,9 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
 
         private void TheLastResetShouldBeNow() =>
             Assert.AreEqual(World.Clock.GetCurrentInstant(), Session.Character.Act4ResetAt);
+
+        private void TheRecordBoxShouldBeEmptied() =>
+            PacketAssert.AreEqual(new ScrPacket(), Session.LastPackets.OfType<ScrPacket>().Single());
 
         private void TheCharacterIsToldTheyWereReset() => PacketAssert.AreEqual(new MsgiPacket
         {

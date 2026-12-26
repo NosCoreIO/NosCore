@@ -34,6 +34,7 @@ using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -248,6 +249,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             Assert.IsTrue(_session.Character.IsAlive);
             Assert.AreEqual(_session.Character.MaxHp, _session.Character.Hp);
             Assert.AreEqual(200, _session.Character.Act4Points);
+            Assert.AreEqual(200, _session.LastPackets.OfType<ScrPacket>().Single().CombatPointsLeft, "the record box");
             VerifySentBack(Times.Never());
         }
 
