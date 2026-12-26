@@ -2979,7 +2979,7 @@ Check how often gold falls with a normal build. To check the amounts outside the
 - [ ] In time-space 23 (level 33), close the talk in the room after the long siege: the captain and his three guards walk
       over, sparkle and follow you through every room after it, fighting beside you. Only the captain's fall loses
       the time-space
-- [ ] In time-space 26, three of the soldiers in the second room join you as you pass and follow you to the last fight;
+- [ ] In time-space 26, three of the soldiers in the third room join you as you pass and follow you to the last fight;
       one falling there loses nothing
 - [ ] In the third room of time-space 11 (level 21), stand by the way out at the right: the 14 guards leave
       their two rows within seconds, walk about and run at the miners that come near; in NosVille guards
