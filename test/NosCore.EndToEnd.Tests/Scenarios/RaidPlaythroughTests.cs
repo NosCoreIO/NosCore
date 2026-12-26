@@ -30,6 +30,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private const int OwnClock = 1;
         // Above every raid's range, which only costs the win its box: the team outlasts the blows of whatever it fails to fell.
         private const byte TopLevel = 99;
+        private const short LeaderDamage = 2000;
 
         [TestMethod]
         public async Task MotherCubyCanBePlayedToTheBoss() => await PlayToTheBossAsync("raid-mother-cuby");
@@ -130,6 +131,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     if (i == 0)
                     {
                         await Harness.GiveAsync(player, PlayedRaids.Seal(script), 2, pocket: NoscorePocketType.Main);
+                        // One player clears what a whole team would, within the raid's own clock.
+                        await Harness.GiveAsync(player, new WearableInstance
+                        {
+                            ItemVNum = WorldData.Blade, Amount = 1, DamageMinimum = LeaderDamage, DamageMaximum = LeaderDamage
+                        }, NoscorePocketType.Wear, (short)EquipmentType.MainWeapon);
                     }
 
                     if (PlayedRaids.WornAmulet(script) is { } amulet)
