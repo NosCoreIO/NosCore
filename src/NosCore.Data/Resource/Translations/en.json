@@ -149,6 +149,8 @@
   "BAZAAR_DELETE_ERROR": "Failed to delete bazaar item.",
   "BAZAAR_REFRESH_ERROR": "Failed to refresh the bazaar listings.",
   "ABSENCE_ANNOUNCEMENT_FAILED": "Failed to tell friends and family that a character is offline.",
+  "CATCH_UP_ANNOUNCEMENT_FAILED": "Failed to ask the channels to bring their players up to date.",
+  "CATCH_UP_FAILED": "Failed to bring the player of session {SessionId} up to date.",
   "MISSED_MAIL_ERROR": "Failed to show the mails a channel stored before it went down.",
   "CHARACTER_RANKING_ERROR": "Failed to build the day's character rankings.",
   "FAMILY_RANKING_ERROR": "Failed to name the month's first families.",

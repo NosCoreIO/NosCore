@@ -58,6 +58,12 @@ public static class PubSubHubExtensions
             .ToList();
     }
 
+    public static async Task<IReadOnlySet<long>> GetOnlineCharacterIdsAsync(this IPubSubHub pubSubHub) =>
+        (await pubSubHub.GetSubscribersAsync())
+        .Select(s => s.ConnectedCharacter?.Id)
+        .OfType<long>()
+        .ToHashSet();
+
     public static async Task<Subscriber?> GetWorldSubscriberAsync(this IPubSubHub pubSubHub, IChannelHub channelHub,
         long characterId) =>
         (await pubSubHub.GetWorldSubscribersAsync(channelHub))

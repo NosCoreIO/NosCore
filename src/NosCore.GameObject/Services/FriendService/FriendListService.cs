@@ -32,10 +32,7 @@ public sealed class FriendListService(IFriendHub friendHub, IPubSubHub pubSubHub
         var friendSubPackets = new List<FinitSubPacket?>();
         if (friends.Count > 0)
         {
-            var online = (await pubSubHub.GetSubscribersAsync())
-                .Select(s => s.ConnectedCharacter?.Id)
-                .OfType<long>()
-                .ToHashSet();
+            var online = await pubSubHub.GetOnlineCharacterIdsAsync();
 
             friendSubPackets.AddRange(friends.Select(relation => new FinitSubPacket
             {

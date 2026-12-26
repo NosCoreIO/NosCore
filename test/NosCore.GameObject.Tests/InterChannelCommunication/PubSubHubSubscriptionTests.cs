@@ -96,6 +96,26 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        public async Task EveryoneCatchesUpAfterASessionGotItsAccountBack()
+        {
+            await new Spec("Everyone catches up after a session got its account back")
+                .Given(ReclaimingAccount_WithSession_OnChannel_, "Alice", 2L, Channel1)
+                .When(TheOtherChannelsHadTimeToReturn)
+                .Then(ACatchUp_BeDue, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task NobodyCatchesUpAfterAnOrdinaryLogin()
+        {
+            await new Spec("Nobody catches up after an ordinary login")
+                .Given(SubscribingAccount_WithSession_OnChannel_, "Alice", 2L, Channel1)
+                .When(TheOtherChannelsHadTimeToReturn)
+                .Then(ACatchUp_BeDue, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task SecondSessionOfTheSameAccountIsRefused()
         {
             await new Spec("Second session of the same account is refused")
@@ -257,6 +277,10 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
 
         private void SubscribingAccount_WithSession_OnChannel_(string name, long sessionId, string channel) =>
             Result = Hub.Subscribe(channel, new Subscriber { Id = sessionId, Name = name });
+
+        private void TheOtherChannelsHadTimeToReturn() => Clock.Advance(ChannelHub.ReturnWindow);
+
+        private void ACatchUp_BeDue(bool due) => Assert.AreEqual(due, Clients.TryStartCatchUp(Clock.GetCurrentInstant()));
 
         private void TheMasterHasJustStarted() => Clock.Advance(-ChannelHub.ReturnWindow);
 
