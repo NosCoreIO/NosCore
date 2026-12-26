@@ -35,6 +35,6 @@ public interface IGroupInviteService
     // Joins the two players and tells every member of the resulting party.
     Task<GroupAcceptResult> AcceptAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter);
 
-    // Drops the invitation and tells the inviter, unless it had already expired.
+    // Tells the inviter only if the invitation was still pending.
     Task DeclineAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter);
 }

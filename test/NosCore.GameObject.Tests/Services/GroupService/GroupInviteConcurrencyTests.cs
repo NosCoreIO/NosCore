@@ -70,7 +70,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         private void Invites(ClientSession inviter, ClientSession invited) =>
-            inviter.Character.GroupRequestCharacterIds.TryAdd(invited.Character.CharacterId, World.Clock.GetCurrentInstant());
+            _invites.RegisterInvite(inviter.Character, invited.Character.CharacterId);
 
         private Task AcceptsAsync(ClientSession invited, ClientSession inviter) =>
             _invites.AcceptAsync(invited.Character, inviter.Character);

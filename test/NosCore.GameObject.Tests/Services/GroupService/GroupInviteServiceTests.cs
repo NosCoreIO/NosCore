@@ -233,37 +233,33 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         [TestMethod]
-        public async Task AnInvitationAcceptedAfterItExpiredDoesNothing()
+        [DataRow(5)]
+        [DataRow(40)]
+        [DataRow(90)]
+        [DataRow(180)]
+        [DataRow(332)]
+        public async Task APartyInvitationCanStillBeAcceptedWhileTheQuestionIsOpen(int seconds)
         {
-            await new Spec("An invitation accepted after it expired does nothing")
-                .Given(Session1HasGroupRequestFromSession0)
-                .And(TheInvitationExpires)
-                .WhenAsync(Session0AcceptsSession1RequestAsync)
-                .Then(BothSessionsShouldBeAlone)
-                .And(Session1ShouldHaveNoPendingInvitation)
-                .ExecuteAsync();
+            await Invites.InviteAsync(Sessions[1].Character, Sessions[0].Character);
+            World.Clock.AdvanceSeconds(seconds);
+
+            await Session0AcceptsSession1RequestAsync();
+
+            BothSessionsShouldBeInSameGroup();
+            Session1ShouldHaveNoPendingInvitation();
         }
 
         [TestMethod]
-        public async Task AnInvitationAcceptedJustBeforeItExpiresStillJoins()
+        public async Task DecliningALongStandingInvitationTellsTheInviterOnlyOnce()
         {
-            await new Spec("An invitation accepted just before it expires still joins")
-                .Given(Session1HasGroupRequestFromSession0)
-                .And(TheInvitationIsAboutToExpire)
-                .WhenAsync(Session0AcceptsSession1RequestAsync)
-                .Then(BothSessionsShouldBeInSameGroup)
-                .ExecuteAsync();
-        }
+            await Invites.InviteAsync(Sessions[1].Character, Sessions[0].Character);
+            World.Clock.AdvanceMinutes(5);
 
-        [TestMethod]
-        public async Task DecliningAnExpiredInvitationTellsNoOne()
-        {
-            await new Spec("Declining an expired invitation tells no one")
-                .Given(Session1HasGroupRequestFromSession0)
-                .And(TheInvitationExpires)
-                .WhenAsync(Session0DeclinesSession1RequestAsync)
-                .Then(Session1IsNotToldOfARefusal)
-                .ExecuteAsync();
+            await Session0DeclinesSession1RequestAsync();
+            await Session0DeclinesSession1RequestAsync();
+
+            Session1ReadsThatSession0Rejected();
+            Session1ShouldHaveNoPendingInvitation();
         }
 
         [TestMethod]
@@ -450,16 +446,14 @@ namespace NosCore.GameObject.Tests.Services.GroupService
 
         private void Session1HasGroupRequestFromSession0()
         {
-            Sessions[1].Character.GroupRequestCharacterIds
-                .TryAdd(Sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
+            Invites.RegisterInvite(Sessions[1].Character, Sessions[0].Character.CharacterId);
         }
 
         private async Task GroupIsFullAsync()
         {
             for (var i = 1; i < 3; i++)
             {
-                Sessions[i].Character.GroupRequestCharacterIds
-                    .TryAdd(Sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
+                Invites.RegisterInvite(Sessions[i].Character, Sessions[0].Character.CharacterId);
 
                 await Invites.AcceptAsync(Sessions[0].Character, Sessions[i].Character);
             }
@@ -486,8 +480,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
 
         private async Task Session_RequestsToJoinAsync(int value)
         {
-            Sessions[3].Character.GroupRequestCharacterIds
-                .TryAdd(Sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
+            Invites.RegisterInvite(Sessions[3].Character, Sessions[0].Character.CharacterId);
 
             await Invites.AcceptAsync(Sessions[0].Character, Sessions[3].Character);
         }
@@ -530,15 +523,13 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         private void Session2HasGroupRequestFromSession1() =>
-            Sessions[1].Character.GroupRequestCharacterIds
-                .TryAdd(Sessions[2].Character.CharacterId, World.Clock.GetCurrentInstant());
+            Invites.RegisterInvite(Sessions[1].Character, Sessions[2].Character.CharacterId);
 
         private async Task Session2AcceptsSession1RequestAsync() =>
             await Invites.AcceptAsync(Sessions[2].Character, Sessions[1].Character);
 
         private void Session2HasGroupRequestFromSession0() =>
-            Sessions[2].Character.GroupRequestCharacterIds
-                .TryAdd(Sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
+            Invites.RegisterInvite(Sessions[2].Character, Sessions[0].Character.CharacterId);
 
         private async Task Session0AcceptsSession2RequestAsync() =>
             await Invites.AcceptAsync(Sessions[0].Character, Sessions[2].Character);
@@ -594,17 +585,8 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             Assert.IsTrue(Sessions[3].Character.Group.Count == 1);
         }
 
-        private void TheInvitationExpires() =>
-            World.Clock.Advance(GroupInviteService.InviteLifetime + NodaTime.Duration.FromSeconds(1));
-
-        private void TheInvitationIsAboutToExpire() =>
-            World.Clock.Advance(GroupInviteService.InviteLifetime - NodaTime.Duration.FromSeconds(1));
-
         private void Session1ShouldHaveNoPendingInvitation() =>
             Assert.IsTrue(Sessions[1].Character.GroupRequestCharacterIds.IsEmpty);
-
-        private void Session1IsNotToldOfARefusal() =>
-            Assert.IsFalse(Sessions[1].LastPackets.OfType<Sayi2Packet>().Any());
 
         private void BothSessionsShouldBeAlone()
         {

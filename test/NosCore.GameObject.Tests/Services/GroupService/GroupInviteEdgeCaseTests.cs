@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
 
         private async Task PartyAsync(int leader, int member)
         {
-            _sessions[leader].Character.GroupRequestCharacterIds.TryAdd(_sessions[member].Character.CharacterId, World.Clock.GetCurrentInstant());
+            _invites.RegisterInvite(_sessions[leader].Character, _sessions[member].Character.CharacterId);
             await _invites.AcceptAsync(_sessions[member].Character, _sessions[leader].Character);
             foreach (var session in _sessions)
             {

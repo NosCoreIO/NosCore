@@ -27,8 +27,6 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
         ISessionRegistry sessionRegistry, IGroupLootService groupLootService)
     : IGroupInviteService, ISingletonService
 {
-    public static readonly Duration InviteLifetime = Duration.FromSeconds(30);
-
     public static readonly Duration InviteCooldown = Duration.FromSeconds(5);
 
     public async Task<GroupInviteRefusal?> CanInviteAsync(PlayerComponentBundle inviter, PlayerComponentBundle invited)
@@ -148,14 +146,12 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
 
     public void RegisterInvite(PlayerComponentBundle inviter, long invitedId)
     {
-        var now = clock.GetCurrentInstant();
-        inviter.GroupRequestCharacterIds[invitedId] = now;
-        inviter.LastGroupRequest = now;
+        inviter.GroupRequestCharacterIds[invitedId] = 0;
+        inviter.LastGroupRequest = clock.GetCurrentInstant();
     }
 
-    private bool TakeInvite(PlayerComponentBundle inviter, long invitedId) =>
-        inviter.GroupRequestCharacterIds.TryRemove(invitedId, out var invitedAt)
-        && clock.GetCurrentInstant() - invitedAt <= InviteLifetime;
+    private static bool TakeInvite(PlayerComponentBundle inviter, long invitedId) =>
+        inviter.GroupRequestCharacterIds.TryRemove(invitedId, out _);
 
     public async Task<GroupAcceptResult> AcceptAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter)
     {
