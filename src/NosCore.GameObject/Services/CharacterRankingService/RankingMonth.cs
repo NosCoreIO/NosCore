@@ -54,4 +54,21 @@ public static class RankingMonth
         family.MonthlyPvpPoints = 0;
         family.RankingMonthAt = now;
     }
+
+    // Channels report on their own, so what was earned before the turn of the month can arrive after it.
+    public static void CountForMonth(this FamilyDto family, Instant earnedAt, int experience, int pvpPoints)
+    {
+        family.StartRankingMonthIfDue(earnedAt);
+        var month = StartOf(family.RankingMonthAt);
+        if (earnedAt >= month)
+        {
+            family.MonthlyExperience += experience;
+            family.MonthlyPvpPoints += pvpPoints;
+        }
+        else if (earnedAt >= StartOf(month - Duration.Epsilon))
+        {
+            family.LastMonthExperience += experience;
+            family.LastMonthPvpPoints += pvpPoints;
+        }
+    }
 }

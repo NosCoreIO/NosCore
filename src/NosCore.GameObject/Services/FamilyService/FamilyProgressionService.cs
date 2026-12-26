@@ -173,8 +173,7 @@ namespace NosCore.GameObject.Services.FamilyService
             var progress = new Progress(family, await LoadQuestsAsync(familyId), contributions, characterId, earnedAt);
             if (objective == FamilyQuestObjective.GlacernonEnemy)
             {
-                family.StartRankingMonthIfDue(earnedAt);
-                family.MonthlyPvpPoints += amount;
+                family.CountForMonth(earnedAt, 0, amount);
             }
 
             Gain(progress, Advance(progress, objective, amount, parameter));
@@ -204,12 +203,11 @@ namespace NosCore.GameObject.Services.FamilyService
         private void Gain(Progress progress, int experience)
         {
             var family = progress.Family;
-            family.StartRankingMonthIfDue(progress.Now);
             while (experience > 0)
             {
                 var level = family.FamilyLevel;
                 family.FamilyExperience += experience;
-                family.MonthlyExperience += experience;
+                family.CountForMonth(progress.Now, experience, 0);
                 // The curve has no row past the last level, so the family stops there with a full bar.
                 while (familyExperienceService.GetFamilyExperience((byte)(family.FamilyLevel + 1)) != uint.MaxValue
                     && family.FamilyExperience >= familyExperienceService.GetFamilyExperience(family.FamilyLevel))

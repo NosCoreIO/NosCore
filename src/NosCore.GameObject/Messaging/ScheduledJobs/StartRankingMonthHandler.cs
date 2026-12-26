@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -26,6 +27,7 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
             foreach (var session in sessionRegistry.GetSessions())
             {
                 ScrPacket? cleared;
+                PlayerComponentBundle character;
                 using (await session.PacketLock.AcquireAsync())
                 {
                     if (!session.HasPlayerEntity)
@@ -33,13 +35,15 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
                         continue;
                     }
 
-                    cleared = session.Character.StartRankingMonthIfDue(now) ? session.Character.GenerateScr() : null;
+                    character = session.Character;
+                    cleared = character.StartRankingMonthIfDue(now) ? character.GenerateScr() : null;
                 }
 
                 if (cleared != null)
                 {
                     await session.SendPacketAsync(cleared);
                     await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PopularityRankingsReset));
+                    await character.MapInstance.SendPacketAsync(new ServerComplPacket { VisualId = character.CharacterId, Compliment = 0 });
                 }
             }
         }

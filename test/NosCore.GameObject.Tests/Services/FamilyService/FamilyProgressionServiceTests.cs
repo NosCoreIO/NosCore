@@ -169,6 +169,22 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public async Task WhatWasEarnedBeforeTheMonthTurnedCountsForTheOldOneWhenItArrivesLate()
+        {
+            World.Clock.Reset(ServerTime.At(2026, 12, 1, 4, 59));
+            var late = Earned();
+            var lateKill = Earned();
+            World.Clock.Reset(ServerTime.At(2026, 12, 1, 5, 0));
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 50, Earned());
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 20, late);
+            await _service.AdvanceQuestsAsync(_familyId, MemberId, FamilyQuestObjective.GlacernonEnemy, 1, null, lateKill);
+
+            var family = (await FamilyAsync()).NotNull();
+            Assert.AreEqual((20, 1), (family.LastMonthExperience, family.LastMonthPvpPoints));
+            Assert.AreEqual((50, 0), (family.MonthlyExperience, family.MonthlyPvpPoints));
+        }
+
+        [TestMethod]
         public async Task ACompletedMissionIsAHistoryLineAndAnAchievementIsNot()
         {
             await _service.AdvanceQuestsAsync(_familyId, null, FamilyQuestObjective.DailyMessage, 2, null, Earned());

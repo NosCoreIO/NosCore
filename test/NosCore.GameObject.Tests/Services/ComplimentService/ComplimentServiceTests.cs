@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.CharacterRankingService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
@@ -41,6 +42,7 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.Clock.Reset(ServerTime.At(2026, 12, 10, 12, 0));
             Session = await World.CreateSessionAsync();
             Target = await World.CreateSessionAsync();
             Session.Character.Level = 31;
@@ -60,6 +62,29 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
                 .And(TheResultShouldNameTheTarget)
                 .And(LastComplimentShouldBeRecorded)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AComplimentBeforeTheMonthlyResetRanCountsForTheNewMonth()
+        {
+            await new Spec("A compliment given after 5 AM on the first starts the target's month, so the reset does not take it back")
+                .Given(OneHourHasPassedSinceConnection)
+                .And(TheTargetHas_ComplimentsOfAnOlderMonth, (short)7)
+                .WhenAsync(ComplimentingTargetAsync)
+                .Then(TheTargetsMonthShouldHaveStartedWith_Compliments, (short)1)
+                .ExecuteAsync();
+        }
+
+        private void TheTargetHas_ComplimentsOfAnOlderMonth(short compliments)
+        {
+            Target.Character.Compliment = compliments;
+            Target.Character.RankingMonthAt = World.Clock.GetCurrentInstant() - Duration.FromDays(40);
+        }
+
+        private void TheTargetsMonthShouldHaveStartedWith_Compliments(short compliments)
+        {
+            Assert.IsFalse(Target.Character.StartRankingMonthIfDue(World.Clock.GetCurrentInstant()));
+            Assert.AreEqual(compliments, Target.Character.Compliment);
         }
 
         [TestMethod]

@@ -43,6 +43,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
                 .Then(TheCharacterShouldHave_ComplimentsAnd_ReputationThisMonth, (short)0, 0L)
                 .And(TheReputationShouldBe_, 400L)
                 .And(TheRecordBoxShouldShowNoCompliments)
+                .And(TheMapShouldSeeNoCompliments)
                 .And(TheCharacterIsToldThePopularityRankingsWereReset)
                 .ExecuteAsync();
         }
@@ -96,6 +97,10 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
 
         private void TheRecordBoxShouldShowNoCompliments() =>
             Assert.AreEqual(0, Session.LastPackets.OfType<ScrPacket>().Single().Compliments);
+
+        private void TheMapShouldSeeNoCompliments() =>
+            PacketAssert.AreEqual(new ServerComplPacket { VisualId = Session.Character.CharacterId, Compliment = 0 },
+                Session.Character.MapInstance.LastPackets.OfType<ServerComplPacket>().Single());
 
         private void TheCharacterIsToldThePopularityRankingsWereReset() => PacketAssert.AreEqual(new MsgiPacket
         {
