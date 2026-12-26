@@ -10172,6 +10172,14 @@ A character with a few Sealed Vessels (1945) in the Main bag.
 - [ ] Wear an item with 90/21 or 90/41, or the title of item 9341 (101/21), and hit the released monster: the numbers grow by the card's
       first value. Hitting an ordinary monster of the same kind (a Pink Jelly) shows the usual numbers
 
+### Phantom's Amulet
+
+On map 67, whose corridors are guarded by Standing Goggloics (363).
+
+- [ ] Wear the amulet (332, paid by quest 1726) and walk past every guard to the time-space stone at (57,47): none of them strikes
+- [ ] Hit one while wearing it: it strikes back
+- [ ] Take the amulet off beside a guard: it strikes at once
+
 ### Suction Funnel
 
 A character with two Suction Funnels (1173) in the Main bag, on a map with Kenko Swordsmen (146).

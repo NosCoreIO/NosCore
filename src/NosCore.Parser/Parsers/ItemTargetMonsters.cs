@@ -16,6 +16,7 @@ namespace NosCore.Parser.Parsers
 
         public static readonly IReadOnlyDictionary<short, short[]> All = new Dictionary<short, short[]>
         {
+            [332] = [363], // Phantom's Amulet, "fooling other demons": the Standing Goggloic, whose PREATT hostility is 100
             [1173] = KenkoSoldiers, // Suction Funnel
         };
     }

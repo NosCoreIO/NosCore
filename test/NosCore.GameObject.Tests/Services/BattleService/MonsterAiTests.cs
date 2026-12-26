@@ -8,10 +8,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
@@ -21,6 +23,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.BattleService.MonsterBehaviours;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -413,6 +416,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsTrue(await _ai.TickAsync(monster));
             SwingsAtThePlayer(Times.Once());
+        }
+
+        [TestMethod]
+        [DataRow((short)332, false)]
+        [DataRow((short)333, true)]
+        public async Task AMonsterDoesNotNoticeTheWearerOfTheAmuletThatFoolsIt(short worn, bool noticed)
+        {
+            World.Inject(new List<ItemTargetMonsterDto> { new() { ItemVNum = 332, NpcMonsterVNum = 1 } });
+            var ai = Ai();
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 2);
+            _session.Character.Hold(new WearableInstance(new Item
+            {
+                VNum = worn, Type = NoscorePocketType.Equipment, EquipmentSlot = EquipmentType.Amulet,
+            }, NullLogger<WearableInstance>.Instance, World.LogLanguageLocalizer) { Amount = 1 }, NoscorePocketType.Wear, (short)EquipmentType.Amulet);
+
+            Assert.AreEqual(noticed, await ai.TickAsync(monster));
+
+            _aggro.AddThreat(monster, _session.Character, 5);
+
+            Assert.IsTrue(await ai.TickAsync(monster));
         }
 
         [TestMethod]

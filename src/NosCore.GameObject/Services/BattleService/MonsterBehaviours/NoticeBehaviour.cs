@@ -5,15 +5,22 @@
 //
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.Packets.Enumerations;
 using NosCore.PathFinder.Interfaces;
+using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.BattleService.MonsterBehaviours;
 
@@ -26,7 +33,8 @@ public sealed class NoticeBehaviour(
     IMonsterTargetResolver targets,
     ISessionRegistry sessionRegistry,
     IHeuristic distanceCalculator,
-    IBuffService buffService) : IMonsterBehaviour
+    IBuffService buffService,
+    List<ItemTargetMonsterDto> targetMonsters) : IMonsterBehaviour
 {
     // The exclamation mark over the monster's head, seen by the player it noticed or whose pet or partner it noticed.
     private const int NoticedEffect = 5000;
@@ -57,10 +65,15 @@ public sealed class NoticeBehaviour(
     }
 
     // Only the monster's own notice is skipped: a player who hits it still draws its aggro.
-    private bool IgnoredUntilAttacked(MapInstance map, PlayerComponentBundle player, double distance) =>
+    private bool IgnoredUntilAttacked(INonPlayableEntity entity, MapInstance map, PlayerComponentBundle player, double distance) =>
         map.Kind.IsOpenWorld
             && buffService.HasEffect(player, BCardEffect.SpecialBehaviourMonstersIgnoreUntilAttacked)
-        || targets.IsOutOfSight(player, distance);
+        || targets.IsOutOfSight(player, distance)
+        || WearsAnAmuletThatFools(entity, player);
+
+    private bool WearsAnAmuletThatFools(INonPlayableEntity entity, PlayerComponentBundle player) =>
+        player.Inventory.LoadBySlotAndType((short)EquipmentType.Amulet, NoscorePocketType.Wear)?.ItemInstance.ItemVNum is { } amulet
+        && targetMonsters.Any(t => t.ItemVNum == amulet && t.NpcMonsterVNum == entity.NpcMonster.NpcMonsterVNum);
 
     private IAliveEntity? DetectNearbyEnemy(INonPlayableEntity entity)
     {
@@ -107,7 +120,7 @@ public sealed class NoticeBehaviour(
             var player = session.Character;
             // Nothing that happens on the map is sent to a player before they have arrived.
             if (player.IsChangingMapInstance || targets.IsHiddenFrom(entity, player) || Hostility.AreOnTheSameSide(entity, player)) continue;
-            if (Closer(player, out var d) && player.IsAlive && !IgnoredUntilAttacked(map, player, d))
+            if (Closer(player, out var d) && player.IsAlive && !IgnoredUntilAttacked(entity, map, player, d))
             {
                 bestDistance = d;
                 best = player;
@@ -115,7 +128,7 @@ public sealed class NoticeBehaviour(
 
             foreach (var mate in player.Mates.Values)
             {
-                if (mate.Entity is { } companion && Closer(companion, out d) && companion.IsAlive && !IgnoredUntilAttacked(map, player, d))
+                if (mate.Entity is { } companion && Closer(companion, out d) && companion.IsAlive && !IgnoredUntilAttacked(entity, map, player, d))
                 {
                     bestDistance = d;
                     best = companion;
