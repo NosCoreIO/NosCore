@@ -320,7 +320,7 @@ namespace NosCore.Parser.Parsers
         {
             foreach (var followUp in SkillFollowUps.BySkillVNum.GetValueOrDefault(skillVNum, []))
             {
-                var line = list.Find(b => b.Effect() == followUp.Effect);
+                var line = followUp.IsExtraLine ? null : list.Find(b => b.Effect() == followUp.Effect);
                 if (line == null)
                 {
                     line = new BCardDto
@@ -329,6 +329,7 @@ namespace NosCore.Parser.Parsers
                         Type = followUp.Effect.Type(),
                         SubType = followUp.Effect.SubType(),
                         AppliesToCaster = true,
+                        IsSecondLevelScaled = followUp.IsSecondLevelScaled,
                     };
                     list.Add(line);
                 }

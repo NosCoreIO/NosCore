@@ -768,7 +768,8 @@ namespace NosCore.GameObject.Services.BattleService
                 : resolved with
                 {
                     TargetRange = SkillReach.AreaOf(buffService, origin, resolved.Kind, resolved.TargetRange),
-                    Cooldown = CooldownOf(origin, resolved, arguments)
+                    Cooldown = CooldownOf(origin, resolved, arguments),
+                    BCards = buffService.CountingLines(origin, resolved.BCards)
                 };
         }
 

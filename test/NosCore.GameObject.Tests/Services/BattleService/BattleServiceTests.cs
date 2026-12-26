@@ -351,6 +351,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(false, 1)]
+        [DataRow(true, 2)]
+        public async Task ALineThatWaitsForACardOnlyCountsWhileItsCasterHoldsIt(bool held, int expected)
+        {
+            const short waitedFor = 703;
+            var origin = await PlayerAsync(100);
+            var target = Monster(100);
+            SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { BCards = [Summons(0), Summons(waitedFor)] });
+            _buffs.Setup(b => b.HasBuff(origin, waitedFor)).Returns(held);
+
+            Assert.IsTrue(await _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
+
+            _summons.Verify(s => s.SummonAsync(origin, It.Is<IEnumerable<BCardDto>>(lines => lines.Count() == expected)), Times.Once);
+
+            static BCardDto Summons(short heldCard) => new()
+            {
+                SkillVNum = 1, Type = BCardEffect.SummonsSummons.Type(), SubType = BCardEffect.SummonsSummons.SubType(),
+                FirstData = 2, SecondData = 974, ThirdData = heldCard,
+            };
+        }
+
+        [TestMethod]
         public async Task ACastGivesItsCasterItsOwnCardsOnceItsHitsLanded()
         {
             var origin = await PlayerAsync(100);

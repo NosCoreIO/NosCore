@@ -205,7 +205,7 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
             .Prepend(cast)
             .SelectMany(s => catalog.GetSkillBCards(s.SkillVNum))
             .Where(b => b.Effect() is BCardEffect.SkillCooldownResetChance or BCardEffect.SkillCooldownResetChanceNegated
-                && random.RollsPercent(b.FirstData));
+                && buffService.Counts(character, b) && random.RollsPercent(b.FirstData));
         foreach (var bCard in resets)
         {
             if (character.Skills.Values.FirstOrDefault(s => s.Skill?.SkillVNum == bCard.SecondData) is { Skill: { } namedSkill } named)
