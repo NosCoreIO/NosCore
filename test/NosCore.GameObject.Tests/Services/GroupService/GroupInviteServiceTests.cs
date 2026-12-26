@@ -446,14 +446,14 @@ namespace NosCore.GameObject.Tests.Services.GroupService
 
         private void Session1HasGroupRequestFromSession0()
         {
-            Invites.RegisterInvite(Sessions[1].Character, Sessions[0].Character.CharacterId);
+            Invites.RegisterInvite(Sessions[1].Character, Sessions[0].Character);
         }
 
         private async Task GroupIsFullAsync()
         {
             for (var i = 1; i < 3; i++)
             {
-                Invites.RegisterInvite(Sessions[i].Character, Sessions[0].Character.CharacterId);
+                Invites.RegisterInvite(Sessions[i].Character, Sessions[0].Character);
 
                 await Invites.AcceptAsync(Sessions[0].Character, Sessions[i].Character);
             }
@@ -480,7 +480,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
 
         private async Task Session_RequestsToJoinAsync(int value)
         {
-            Invites.RegisterInvite(Sessions[3].Character, Sessions[0].Character.CharacterId);
+            Invites.RegisterInvite(Sessions[3].Character, Sessions[0].Character);
 
             await Invites.AcceptAsync(Sessions[0].Character, Sessions[3].Character);
         }
@@ -523,13 +523,13 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         private void Session2HasGroupRequestFromSession1() =>
-            Invites.RegisterInvite(Sessions[1].Character, Sessions[2].Character.CharacterId);
+            Invites.RegisterInvite(Sessions[1].Character, Sessions[2].Character);
 
         private async Task Session2AcceptsSession1RequestAsync() =>
             await Invites.AcceptAsync(Sessions[2].Character, Sessions[1].Character);
 
         private void Session2HasGroupRequestFromSession0() =>
-            Invites.RegisterInvite(Sessions[2].Character, Sessions[0].Character.CharacterId);
+            Invites.RegisterInvite(Sessions[2].Character, Sessions[0].Character);
 
         private async Task Session0AcceptsSession2RequestAsync() =>
             await Invites.AcceptAsync(Sessions[0].Character, Sessions[2].Character);

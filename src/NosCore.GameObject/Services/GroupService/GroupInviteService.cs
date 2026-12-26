@@ -124,7 +124,7 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
             return;
         }
 
-        RegisterInvite(inviter, invited.CharacterId);
+        RegisterInvite(inviter, invited);
         await inviter.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.YouInvitedToGroup, 1, invited.Name ?? ""));
         await invited.SendPacketAsync(new Dlgi2Packet
         {
@@ -144,14 +144,15 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
         });
     }
 
-    public void RegisterInvite(PlayerComponentBundle inviter, long invitedId)
+    public void RegisterInvite(PlayerComponentBundle inviter, PlayerComponentBundle invited)
     {
-        inviter.GroupRequestCharacterIds[invitedId] = 0;
+        inviter.GroupRequestCharacterIds[invited.CharacterId] = invited.Group.GroupId;
         inviter.LastGroupRequest = clock.GetCurrentInstant();
     }
 
-    private static bool TakeInvite(PlayerComponentBundle inviter, long invitedId) =>
-        inviter.GroupRequestCharacterIds.TryRemove(invitedId, out _);
+    private static bool TakeInvite(PlayerComponentBundle inviter, PlayerComponentBundle invited) =>
+        inviter.GroupRequestCharacterIds.TryRemove(invited.CharacterId, out var invitedGroupId)
+        && invitedGroupId == invited.Group.GroupId;
 
     public async Task<GroupAcceptResult> AcceptAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter)
     {
@@ -196,7 +197,7 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
 
     public async Task DeclineAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter)
     {
-        if (TakeInvite(inviter, invited.CharacterId))
+        if (TakeInvite(inviter, invited))
         {
             await inviter.SendPacketAsync(inviter.GenerateSayi2(SayColorType.Yellow, Game18NConstString.GroupInviteRejected, 1, invited.Name ?? ""));
         }
@@ -209,7 +210,7 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
         // pull the same leader into a group of their own.
         using (await Group.MembershipLock.AcquireAsync())
         {
-            if (!TakeInvite(inviter, invited.CharacterId))
+            if (!TakeInvite(inviter, invited))
             {
                 return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
             }

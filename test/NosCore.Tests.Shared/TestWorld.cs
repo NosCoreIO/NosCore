@@ -769,7 +769,7 @@ namespace NosCore.Tests.Shared
                 new List<TitleDto>(),
                 new List<RespawnDto>()));
             ecs.AddComponent(playerEntity, new GameObject.Ecs.Components.PlayerSocialComponent(
-                new ConcurrentDictionary<long, byte>(),
+                new ConcurrentDictionary<long, long>(),
                 null,
                 null,
                 new ConcurrentDictionary<long, long>(),

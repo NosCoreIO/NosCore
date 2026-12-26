@@ -10341,6 +10341,8 @@ get their objective. Two members of the same family, one on each team, take part
 - [ ] Leave the invitation open for five and a half minutes, then press Yes. Both players see the party form.
 - [ ] Invite someone while alone, then join a party of two. Have one of the original members leave.
       When the player you invited presses Yes on the old invitation, they stay alone and the party still has two members.
+- [ ] Invite someone while both of you are alone. Have them join another party before pressing Yes.
+      You stay alone. Send a fresh invitation and have them accept it. You join their party.
 - [ ] Leave another invitation open for several minutes, then press No. The inviter sees the refusal once.
 - [ ] Invite the same player twice within 5 seconds: the second try shows the wait line with the seconds left
 

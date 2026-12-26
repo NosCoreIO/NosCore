@@ -70,7 +70,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         private void Invites(ClientSession inviter, ClientSession invited) =>
-            _invites.RegisterInvite(inviter.Character, invited.Character.CharacterId);
+            _invites.RegisterInvite(inviter.Character, invited.Character);
 
         private Task AcceptsAsync(ClientSession invited, ClientSession inviter) =>
             _invites.AcceptAsync(invited.Character, inviter.Character);
@@ -184,6 +184,25 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             Assert.AreSame(leader.Character.Group, inviter.Character.Group);
             Assert.AreEqual(2, leader.Character.Group.Count);
             Assert.AreEqual(1, invited.Character.Group.Count);
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task AnOldInvitationCannotBringTheSenderIntoTheRecipientsNewParty(bool recipientLeads)
+        {
+            EveryoneAlone();
+            var (sender, recipient, other) = (_sessions[0], _sessions[1], _sessions[2]);
+            Invites(sender, recipient);
+            var (leader, member) = recipientLeads ? (recipient, other) : (other, recipient);
+            Invites(leader, member);
+            await AcceptsAsync(member, leader);
+
+            await AcceptsAsync(recipient, sender);
+
+            Assert.AreEqual(1, sender.Character.Group.Count);
+            Assert.AreEqual(2, recipient.Character.Group.Count);
+            Assert.AreSame(other.Character.Group, recipient.Character.Group);
         }
 
         [TestMethod]
