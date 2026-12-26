@@ -41,11 +41,25 @@ namespace NosCore.GameObject.Services.MapChangeService
     {
         private readonly IMapArrivalStep[] _arrivalSteps = arrivalSteps.OrderBy(s => s.Order).ToArray();
 
-        public async Task ChangeMapAsync(ClientSession session, short? mapId = null, short? mapX = null, short? mapY = null)
+        public Task ChangeMapAsync(ClientSession session, short? mapId = null, short? mapX = null, short? mapY = null) =>
+            ChangeMapCoreAsync(session, mapId, mapX, mapY);
+
+        public Task<bool> TryChangeMapAsync(ClientSession session, short mapId, short mapX, short mapY)
+        {
+            // A detached move could still happen after the caller had given the fare back.
+            if (session.IsClosing || (MapExecutor.IsInsideAny && (!MapExecutor.CanStepAway || !session.PacketLock.IsHeld)))
+            {
+                return Task.FromResult(false);
+            }
+
+            return ChangeMapCoreAsync(session, mapId, mapX, mapY);
+        }
+
+        private async Task<bool> ChangeMapCoreAsync(ClientSession session, short? mapId, short? mapX, short? mapY)
         {
             if (!session.HasPlayerEntity)
             {
-                return;
+                return false;
             }
 
             var mapInstance = mapId != null
@@ -55,16 +69,16 @@ namespace NosCore.GameObject.Services.MapChangeService
             {
                 logger.LogError(
                     logLanguageLocalizer[LogLanguageKey.MAP_DONT_EXIST], mapId);
-                return;
+                return false;
             }
 
             if (await channelService.TryMoveToHostAsync(session, mapInstance,
                     mapX ?? session.Character.MapX, mapY ?? session.Character.MapY))
             {
-                return;
+                return true;
             }
 
-            await ChangeMapInstanceAsync(session, mapInstance.MapInstanceId, mapX, mapY);
+            return await ChangeMapInstanceAsync(session, mapInstance.MapInstanceId, mapX, mapY, null);
         }
 
         public async Task ChangeMapAsync(ClientSession session, short mapId, short mapX, short mapY, IPacket arrivalNotice)
@@ -85,7 +99,7 @@ namespace NosCore.GameObject.Services.MapChangeService
         public Task EnterInstanceAsync(ClientSession session, Guid mapInstanceId, int mapX, int mapY, HomeCell comesBackTo) =>
             ChangeMapInstanceAsync(session, mapInstanceId, mapX, mapY, comesBackTo);
 
-        private async Task ChangeMapInstanceAsync(ClientSession session, Guid mapInstanceId, int? mapX, int? mapY, HomeCell? comesBackTo)
+        private async Task<bool> ChangeMapInstanceAsync(ClientSession session, Guid mapInstanceId, int? mapX, int? mapY, HomeCell? comesBackTo)
         {
             // A packet handler moving its own player gives its map back for the move and carries
             // on on the new map. Other work running on a map, including a handler moving someone
@@ -95,13 +109,12 @@ namespace NosCore.GameObject.Services.MapChangeService
             {
                 if (MapExecutor.CanStepAway && session.PacketLock.IsHeld)
                 {
-                    await MapExecutor.StepAwayAsync(() => ChangeMapInstanceAsync(session, mapInstanceId, mapX, mapY, comesBackTo),
+                    return await MapExecutor.StepAwayAsync(() => ChangeMapInstanceAsync(session, mapInstanceId, mapX, mapY, comesBackTo),
                         () => session.HasPlayerEntity ? session.Character.MapInstance?.Executor : null);
-                    return;
                 }
 
                 RunDetached(() => ChangeMapInstanceAsync(session, mapInstanceId, mapX, mapY, comesBackTo));
-                return;
+                return false;
             }
 
             using (await session.PacketLock.AcquireUnlessHeldAsync())
@@ -110,12 +123,12 @@ namespace NosCore.GameObject.Services.MapChangeService
                 using var held = destination?.Door.TryHold();
                 if (!session.Player.TryBeginMapChange())
                 {
-                    return;
+                    return false;
                 }
 
                 try
                 {
-                    await ChangeMapInstanceClaimedAsync(session, mapInstanceId, held == null ? null : destination, mapX, mapY, comesBackTo);
+                    return await ChangeMapInstanceClaimedAsync(session, mapInstanceId, held == null ? null : destination, mapX, mapY, comesBackTo);
                 }
                 finally
                 {
@@ -143,18 +156,18 @@ namespace NosCore.GameObject.Services.MapChangeService
             }
         }
 
-        private async Task ChangeMapInstanceClaimedAsync(ClientSession session, Guid mapInstanceId, MapInstance? newMapInstance,
+        private async Task<bool> ChangeMapInstanceClaimedAsync(ClientSession session, Guid mapInstanceId, MapInstance? newMapInstance,
             int? mapX, int? mapY, HomeCell? comesBackTo)
         {
             if (!session.HasPlayerEntity)
             {
-                return;
+                return false;
             }
 
             var character = session.Character;
             if (character.MapInstance == null)
             {
-                return;
+                return false;
             }
 
             character.IsChangingMapInstance = true;
@@ -163,7 +176,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 if (newMapInstance == null || newMapInstance.Executor.IsClosed)
                 {
                     logger.LogError(logLanguageLocalizer[LogLanguageKey.MAP_DONT_EXIST], newMapInstance?.Map.MapId.ToString() ?? mapInstanceId.ToString());
-                    return;
+                    return false;
                 }
 
                 if (character.Shop != null)
@@ -222,7 +235,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 });
                 if (!moved)
                 {
-                    return;
+                    return false;
                 }
 
                 if (wasOnMap)
@@ -262,6 +275,7 @@ namespace NosCore.GameObject.Services.MapChangeService
 
                 await gameEvents.RaiseAsync(new Messaging.Events.MapInstanceEnteredEvent(session, newMapInstance, currentMapInstance));
                 await gameEvents.RaiseAsync(new MovementConditionChangedEvent(character));
+                return true;
             }
             finally
             {

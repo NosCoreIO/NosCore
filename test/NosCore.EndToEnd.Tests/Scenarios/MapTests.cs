@@ -10,13 +10,18 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.Enumerations;
+using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Chat;
+using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.MiniMap;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -81,6 +86,47 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }, await bob.ExpectAsync<SayPacket>());
             Assert.IsTrue(await alice.NoneSinceAsync<SayPacket>(said, null, TimeSpan.FromSeconds(1)),
                 "the speaker's client draws its own line");
+        }
+
+        [TestMethod]
+        public async Task SunsetTeleportUsesOneItemAndShowsTheRestOnArrival()
+        {
+            var player = await Harness.AddPlayerAsync("Alice");
+            await Harness.GiveAsync(player, WorldData.SunsetTeleport, 2, pocket: NoscorePocketType.Etc);
+            await using (var alice = await Harness.EnterAsync(player, ArenaTests.OwnClock))
+            {
+                var used = alice.Mark();
+                var use = new UseItemPacket
+                {
+                    VisualType = VisualType.Player, VisualId = alice.CharacterId, Type = PocketType.Etc, Slot = 0, Mode = 0, Parameter = 0
+                };
+                await alice.SendAsync(use);
+                var bar = await alice.ExpectSinceAsync<DelayPacket>(used, null, "the teleport bar");
+                Assert.AreEqual((5000, DelayPacketType.ItemInUse), (bar.Delay, bar.Type));
+                Assert.IsFalse(alice.Since(used).Any(p => p is DlgiPacket or AtPacket or IvnPacket));
+
+                await Harness.Stack.AdvanceClockAsync(ArenaTests.OwnClock, TimeSpan.FromSeconds(5));
+                var finished = alice.Mark();
+                use.Mode = 1;
+                use.Parameter = null;
+                await alice.SendAsync(use);
+
+                var at = await alice.ExpectSinceAsync<AtPacket>(finished, p => p.MapId == WorldData.SunsetCliff, "Sunset Cliff");
+                Assert.AreEqual(((short)15, (short)24), (at.PositionX, at.PositionY));
+                var oneLeft = await alice.ExpectSinceAsync<IvnPacket>(finished, p => p.Type == PocketType.Etc
+                    && p.IvnSubPackets?.Any(i => i.Slot == 0 && i.VNum == WorldData.SunsetTeleport && i.RareAmount == 1) == true,
+                    "one teleport left");
+                var packets = alice.Since(finished).ToList();
+                Assert.IsTrue(packets.IndexOf(at) < packets.IndexOf(oneLeft));
+            }
+
+            await using var back = await Harness.ComeBackAsync(player, ArenaTests.OwnClock);
+            await back.ExpectSinceAsync<AtPacket>(0, p => p.MapId == WorldData.SunsetCliff, "still on the cliff");
+            await using var context = Harness.Database.CreateContext();
+            var remaining = await context.Set<InventoryItemInstance>().AsNoTracking()
+                .Where(i => i.CharacterId == player.CharacterId && i.ItemInstance.ItemVNum == WorldData.SunsetTeleport)
+                .SumAsync(i => (int)i.ItemInstance.Amount);
+            Assert.AreEqual(1, remaining);
         }
 
         [TestMethod]

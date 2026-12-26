@@ -35,7 +35,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.Teleport)]
     public sealed class ReturnItemHandler(IInventoryService inventoryService, IRespawnService respawnService, IMapChangeService mapChangeService, IClock clock,
-        IMapEntryService mapEntryService, IMapSpotCatalog mapSpots, IMapInstanceRegistry maps)
+        IMapEntryService mapEntryService, IMapSpotCatalog mapSpots, IMapInstanceRegistry maps, IItemDeliveryService itemDelivery)
     {
         private const byte SaveAnswered = 1;
         private const byte DontSaveAnswered = 2;
@@ -112,9 +112,30 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             var item = evt.InventoryItem;
-            var left = inventoryService.RemoveItemAmountFromInventory(session.Character, 1, item.ItemInstanceId);
-            await mapChangeService.ChangeMapAsync(session, spot.MapId, spot.MapX, spot.MapY,
-                left.GeneratePocketChange(item.Type.ToPocketType(), item.Slot));
+            var (pocket, slot) = (item.Type, item.Slot);
+            if (!session.Character.Inventory.TryConsume(item, 1))
+            {
+                return;
+            }
+
+            var moved = false;
+            try
+            {
+                moved = await mapChangeService.TryChangeMapAsync(session, spot.MapId, spot.MapX, spot.MapY);
+            }
+            finally
+            {
+                if (!moved && !session.IsHandedOver)
+                {
+                    await itemDelivery.ReturnConsumedAsync(session.Character, item, 1);
+                }
+            }
+
+            if (moved && !session.IsClosing)
+            {
+                await session.SendPacketAsync(session.Character.Inventory.LoadBySlotAndType(slot, pocket)
+                    .GeneratePocketChange(pocket.ToPocketType(), slot));
+            }
         }
 
         private async Task UseWingAsync(ItemUsedEvent evt, bool consumed)

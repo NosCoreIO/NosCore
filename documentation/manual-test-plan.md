@@ -51,6 +51,7 @@ even when its packets are covered here.
 | Story chapters: the NPC that hands out the next chapter named when one ends, and cleared once it is taken; picking one asks first, and answering Yes mid-chapter says a main quest is underway | `StoryChapterTests` |
 | Dialog buttons naming their quest: the Merling's Curse button hands out the quest it names | `NamedQuestButtonTests` |
 | The ship to Moritius: boarding from the dialog, the countdown and the landing | `MoritiusShipTests` |
+| Sunset Teleport, its five-second bar, landing cell and remaining stack after reconnecting | `MapTests` |
 | The place of revival of Act 8: set at Captain Enrico, kept apart from the one of Act 1, reviving there after a death on another map of the act, standing up on open ground beside a wall | `DragonveilRevivalTests` |
 | Protection scrolls: the menu a scroll opens away from an NPC, the protected upgrade spending the scroll or its event copy, none of it at the blacksmith | `UpgradeTests`, `GamblerTests` |
 | Pet food: Gourmet Pet Food eaten (its line and effects) before the pet levels up, and refused five levels under the owner | `PetTests` |
@@ -5481,8 +5482,8 @@ in the Main bag; `SPEED=10` lets the Dander walk to the partner.
 - [ ] After updating the database and rerunning the MapTypes import, use Sunset Teleport
       (`$CreateItem 2188`) on map 20. A five-second bar starts without a question. Stay still
       and check that you arrive on Sunset Cliff (map 98, 15/24) and one teleport is gone.
-- [ ] Save a return point with a wing before using Sunset Teleport. The Amulet of Return
-      should still point to the saved spot afterwards.
+- [ ] Save a return point on map 20 with a Wing of Return. Use Sunset Teleport, then use an
+      Amulet of Return on Sunset Cliff (map 98). It should still point to the saved cell on map 20.
 - [ ] Walk during the bar. The character stays on the current map and keeps the teleport.
 
 ### Reputation shop equipment

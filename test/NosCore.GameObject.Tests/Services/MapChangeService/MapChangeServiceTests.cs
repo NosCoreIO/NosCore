@@ -135,6 +135,16 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         }
 
         [TestMethod]
+        public async Task ATripToAClosedDestinationReportsFailure()
+        {
+            var before = Session.Character.MapInstance;
+            World.GetBaseMap(TestWorld.ShopMapId).Door.TryClose(() => true);
+
+            Assert.IsFalse(await Service.TryChangeMapAsync(Session, TestWorld.ShopMapId, 12, 25));
+            Assert.AreSame(before, Session.Character.MapInstance);
+        }
+
+        [TestMethod]
         public async Task AMapStaysOpenUntilThePlayerComingInHasArrived()
         {
             var destination = World.GetBaseMap(1);
