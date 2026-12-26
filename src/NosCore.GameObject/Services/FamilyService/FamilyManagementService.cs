@@ -11,6 +11,7 @@ using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.Interfaces;
 using System.Linq;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
@@ -200,6 +201,7 @@ namespace NosCore.GameObject.Services.FamilyService
 
             return result;
         }
+
         // The master refused what this session's copy of the family allowed, so the copy is behind:
         // every session holding one reloads it and shows the ranks as they are stored.
         private Task ReloadAsync(ClientSession session, Family family) =>
@@ -209,7 +211,30 @@ namespace NosCore.GameObject.Services.FamilyService
                 CharacterIds = { session.Character.CharacterId }
             });
 
-            public async Task SendMemberListAsync(ClientSession session)
+        public async Task<IReadOnlySet<long>> GetOnlineAsync()
+        {
+            try
+            {
+                return (await pubSubHub.GetSubscribersAsync())
+                    .Select(s => s.ConnectedCharacter?.Id)
+                    .OfType<long>()
+                    .ToHashSet();
+            }
+            catch (MasterUnavailableException)
+            {
+                return sessionRegistry.GetCharacters().Select(s => s.CharacterId).ToHashSet();
+            }
+        }
+
+        public async Task SendMemberListAsync(ClientSession session)
+        {
+            if (session.Character.Family != null)
+            {
+                await SendMemberListAsync(session, await GetOnlineAsync());
+            }
+        }
+
+        public async Task SendMemberListAsync(ClientSession session, IReadOnlySet<long> online)
         {
             var family = session.Character.Family;
             if (family == null)
@@ -218,16 +243,12 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             var characters = await familyService.GetMemberCharactersAsync(family);
-            var connected = (await pubSubHub.GetSubscribersAsync())
-                .Select(s => s.ConnectedCharacter?.Id)
-                .OfType<long>()
-                .ToHashSet();
             await session.SendPacketsAsync(new IPacket?[]
             {
                 session.Character.GenerateGInfo(familyExperienceService),
                 session.Character.GenerateFmi(),
                 session.Character.GenerateFmp(clock.GetCurrentInstant()),
-                family.GenerateGmbr(characters, connected,
+                family.GenerateGmbr(characters, online,
                     id => sessionRegistry.TryGetCharacter(c => c.CharacterId == id, out var player) ? player : null, clock.GetCurrentInstant()),
                 family.GenerateGmsg(),
                 family.GenerateGexp()
