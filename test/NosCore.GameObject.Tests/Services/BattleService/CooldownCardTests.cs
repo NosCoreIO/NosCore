@@ -23,6 +23,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
     [TestClass]
     public class CooldownCardTests
     {
+        private const short OpportunityToAttack = 703;
+
         private TestWorld World;
         private ClientSession Session;
         private BuffService Buffs;
@@ -215,6 +217,34 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Then(TheSkillShouldBe_, SkillCastRefusal.None)
                 .And(TheClientShouldBeToldTheSkillIsReady)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow((short)0, SkillCastRefusal.OnCooldown)]
+        [DataRow(OpportunityToAttack, SkillCastRefusal.None)]
+        public async Task AResetThatWaitsForACardOnlyCountsWhileItIsHeld(short heldCard, SkillCastRefusal expected)
+        {
+            await new Spec("A skill whose reset waits for a card is ready again at once only while its caster holds that card")
+                .Given(TheSkillIsA_, SkillKind.Attack)
+                .And(TheSkillIsReadyAgainWhileHolding_, OpportunityToAttack)
+                .AndAsync(TheCasterHoldsCard_, heldCard)
+                .And(TheRollIs_, 0)
+                .WhenAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .Then(TheSkillShouldBe_, expected)
+                .ExecuteAsync();
+        }
+
+        private void TheSkillIsReadyAgainWhileHolding_(short cardId)
+        {
+            Session.Character.Skills[Dto.SkillVNum] = Skill;
+            World.Freeze<Mock<INpcCombatCatalog>>().Setup(c => c.GetSkillBCards(Dto.SkillVNum)).Returns(
+            [
+                new BCardDto
+                {
+                    Type = BCardEffect.SkillCooldownResetChance.Type(), SubType = BCardEffect.SkillCooldownResetChance.SubType(),
+                    SkillVNum = Dto.SkillVNum, FirstData = 100, SecondData = Dto.SkillVNum, ThirdData = cardId,
+                },
+            ]);
         }
 
         private void TheSkillCarriesTheOtherSideOfTheResetLine_Percent(int percent)

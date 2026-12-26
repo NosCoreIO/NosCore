@@ -1446,6 +1446,9 @@ The client draws no bar for it; the cards tell where it stands.
       first binding. On a monster that is not bound only the Mark of the Moon lands
 - [ ] Under Opportunity to Attack (703): Lunar Eclipse lands the Mark of the Full Moon, Bound by Moonlight lands Bound by
       the Full Moon's Light, and Crescent Moon Dance gives you Crescent Moonshade
+- [ ] Withstand, let a monster hit you, then within 2.5 seconds: Lotus Seed grows four flowers instead of two, Lotus Leap is
+      ready again at once, and Lunar Slice takes 75 MP per level of yours from the target. Not built yet: what Lotus Snare and
+      Full Bloom gain
 - [ ] As a Grim Reaper (4493), cast Time Twister: Spiritual Release. With Spirit Absorption (596) held it is Strong
       Spiritual Release and the spirit is gone
 - [ ] As a gravity specialist (8523), cast Anti-Gravitational Reflection in Gravitational Equilibrium (1469): the

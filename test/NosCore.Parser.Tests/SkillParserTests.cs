@@ -207,6 +207,26 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual((689, 704, true), (line.FirstData, line.SecondData, line.AppliesToCaster));
         }
 
+        [TestMethod]
+        public async Task ABonusForAnOpportunityToAttackJoinsTheSkillsOwnLine()
+        {
+            await ParseOneAsync(CreateSkillData(skillVNum: 1618, skillType: 1, firstBasic: "0\t26\t1\t8\t3896\t0"));
+
+            CollectionAssert.AreEqual(new[] { (2, 974, 0), (2, 974, 703) },
+                _savedBCards.Where(b => b.Effect() == BCardEffect.SummonsSummons)
+                    .Select(b => (b.FirstData, b.SecondData, (int)b.ThirdData)).OrderBy(b => b.Item3).ToArray());
+        }
+
+        [TestMethod]
+        public async Task LunarSlicesBonusGrowsWithTheLevel()
+        {
+            await ParseOneAsync(CreateSkillData(skillVNum: 1612, skillType: 1));
+
+            var line = _savedBCards.Single();
+            Assert.AreEqual((BCardEffect.DrainAndStealLeechEnemyMp, 100, 75, 703, true),
+                (line.Effect(), line.FirstData, line.SecondData, (int)line.ThirdData, line.IsSecondLevelScaled));
+        }
+
         // Every specialist skill line reads LEVEL 0. Locking them all behind an unreachable level
         // left a transformed character with no skill at all, not even its basic attack.
         [TestMethod]
