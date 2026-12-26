@@ -1103,8 +1103,17 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         internal void OnRoomLater(MapInstance room, Func<Task> action) => _pending.Add(() => OnRoom(room, action));
 
         // Work left on a room's queue by an abandoned run must not land after the failure.
-        private Task OnRoom(MapInstance room, Func<Task> action) =>
-            room.Executor.RunAsync(() => _life.State == RunState.Abandoned ? Task.CompletedTask : action());
+        private async Task OnRoom(MapInstance room, Func<Task> action)
+        {
+            try
+            {
+                await room.Executor.RunAsync(() => _life.State == RunState.Abandoned ? Task.CompletedTask : action());
+            }
+            catch (ObjectDisposedException) when (room.Executor.IsClosed)
+            {
+                // Everyone has left the run and its room is gone.
+            }
+        }
 
         // Triggers and the work they ask for run one at a time, in the order they were raised. The work
         // is carried out once the script has returned, so a script never sees the run half-applied.

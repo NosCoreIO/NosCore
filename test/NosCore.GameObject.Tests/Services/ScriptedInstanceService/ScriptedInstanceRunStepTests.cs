@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -70,14 +71,14 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.TickAsync();
         }
 
-        private ScriptedInstanceRun Run(IInstanceScript script, IInstanceRunHost? host = null) =>
+        private ScriptedInstanceRun Run(IInstanceScript script, IInstanceRunHost? host = null, ILogger? logger = null) =>
             new(host ?? World.CreateTimeSpaceRunHost(new ScriptedInstance { ScriptedInstanceId = 1, MapId = 1, PositionX = 5, PositionY = 6, LevelMinimum = 1, Logic = script }),
                 script,
                 new Dictionary<int, MapInstance> { [1] = _first, [2] = _second },
                 new NpcMonsterCatalog([new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10, IsHostile = true },
                     new NpcMonsterDto { NpcMonsterVNum = Villager, MaxHp = 10 }]),
                 new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(), World.Create<ItemThrowService>(),
-                NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+                logger ?? NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
 
         [TestMethod]
         public async Task APlacedNpcStandsOnItsCellOfThatRoomOnlyAsync()
@@ -204,6 +205,27 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.StartAsync();
 
             host.Verify(h => h.DropWaveAsync(_second, 3), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AStepForARoomThatIsGoneIsSkippedWithoutAnErrorAndTheRestGoesOnAsync()
+        {
+            var logger = new Mock<ILogger>();
+            var run = Run(new Script
+            {
+                Enter = r =>
+                {
+                    r.PlaceNpc(2, Villager, new Spot(3, 2));
+                    r.PlaceNpc(1, Villager, new Spot(3, 2));
+                }
+            }, logger: logger.Object);
+            await _second.DisposeAsync();
+
+            await run.StartAsync();
+
+            Assert.AreEqual(Villager, _first.EnumerateNpcs().Single().VNum);
+            logger.Verify(l => l.Log(LogLevel.Error, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), It.IsAny<Exception?>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Never);
         }
     }
 }

@@ -482,8 +482,11 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         public async Task AFailingStepIsCountedAsAScriptedInstanceFailureAsync()
         {
             using var failures = new FailureCounter("scripted_instance");
-            var run = Run(new Script { Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1))) });
-            await _first.Executor.CloseAsync();
+            var host = new Mock<IInstanceRunHost> { CallBase = true };
+            host.SetupGet(h => h.Name).Returns("test");
+            host.Setup(h => h.DropWaveAsync(It.IsAny<MapInstance>(), It.IsAny<byte>())).ThrowsAsync(new InvalidOperationException());
+            _host = host.Object;
+            var run = Run(new Script { Enter = r => r.DropWave(1, 1) });
 
             await run.StartAsync();
 
