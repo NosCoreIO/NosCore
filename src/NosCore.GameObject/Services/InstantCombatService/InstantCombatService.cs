@@ -190,7 +190,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
         private async Task<IReadOnlyList<InstantCombatRoom>> MatchAsync(IReadOnlyCollection<long> entrants)
         {
             var players = sessionRegistry.GetSessions(s => s.HasPlayerEntity).ToList();
-            var signedUp = players.Where(s => entrants.Contains(s.Character.CharacterId)).ToList();
+            var signedUp = players.Where(s => s.TryGetCharacter(out var player) && entrants.Contains(player.CharacterId)).ToList();
             foreach (var session in players.Except(signedUp))
             {
                 await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.AsgobasInstantCombat });

@@ -280,10 +280,7 @@ namespace NosCore.GameObject.Services.RaidService
             }
 
             var stats = teamBroadcast.MemberStats(team).ToList();
-            foreach (var session in inside)
-            {
-                await session.SendPacketsAsync(stats);
-            }
+            await inside.ForEachPlayerAsync((session, _) => session.SendPacketsAsync(stats));
         }
 
         // The start banner and the team's HUD reach each member once, on their first room; the counters on every room.
@@ -318,21 +315,15 @@ namespace NosCore.GameObject.Services.RaidService
 
         public async Task GoalCountedAsync(ScriptedInstanceRun run, int room)
         {
-            foreach (var session in run.Players().Where(s => s.HasPlayerEntity && RoomOf(run, s) == room))
-            {
-                await MessageAsync(session, Game18NConstString.NewGoal);
-            }
+            await run.Players().ForEachPlayerAsync((session, _) =>
+                RoomOf(run, session) == room ? MessageAsync(session, Game18NConstString.NewGoal) : Task.CompletedTask);
         }
 
         private async Task ShowCountersAsync(ScriptedInstanceRun run, Func<int, bool> inRoom)
         {
-            foreach (var session in run.Players().Where(s => s.HasPlayerEntity))
-            {
-                if (RoomOf(run, session) is { } room && inRoom(room))
-                {
-                    await session.SendPacketAsync(Counters(run, room));
-                }
-            }
+            await run.Players().ForEachPlayerAsync((session, _) => RoomOf(run, session) is { } room && inRoom(room)
+                ? session.SendPacketAsync(Counters(run, room))
+                : Task.CompletedTask);
         }
 
         private RaidmbfPacket Counters(ScriptedInstanceRun run, int room)

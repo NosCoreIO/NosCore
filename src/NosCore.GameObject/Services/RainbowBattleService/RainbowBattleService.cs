@@ -228,11 +228,19 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 await session.SendPacketAsync(Search(BsInfoMode.Close, 0));
             }
 
-            var ready = registered
-                .Where(s => s.Character.IsAlive && s.Character.MapInstance?.Kind.IsOpenWorld == true)
-                .ToList();
-            var battles = Split(ready.Select(s => (s.Character.CharacterId, s.Character.Level, s.Character.HeroLevel)).ToList(),
-                script.Definition.TeamSizeMinimum, script.Definition.TeamSizeMaximum);
+            var ready = new Dictionary<long, ClientSession>();
+            var levels = new List<(long CharacterId, byte Level, byte HeroLevel)>();
+            await registered.ForEachPlayerAsync((session, player) =>
+            {
+                if (player.IsAlive && player.MapInstance?.Kind.IsOpenWorld == true)
+                {
+                    levels.Add((player.CharacterId, player.Level, player.HeroLevel));
+                    ready[player.CharacterId] = session;
+                }
+
+                return Task.CompletedTask;
+            });
+            var battles = Split(levels, script.Definition.TeamSizeMinimum, script.Definition.TeamSizeMaximum);
             if (battles.Count == 0)
             {
                 foreach (var session in registered)
@@ -242,7 +250,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             }
 
             return battles
-                .Select(battle => battle.Select(p => (ready.First(s => s.Character.CharacterId == p.CharacterId), p.Team)).ToList())
+                .Select(battle => battle.Select(p => (ready[p.CharacterId], p.Team)).ToList())
                 .ToList();
         }
 

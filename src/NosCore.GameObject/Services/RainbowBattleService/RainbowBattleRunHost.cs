@@ -173,12 +173,11 @@ namespace NosCore.GameObject.Services.RainbowBattleService
         {
             await _falls.ShowStandingUpAsync(run);
             var now = clock.GetCurrentInstant();
-            foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
+            await run.Players().ForEachPlayerAsync(async (_, player) =>
             {
-                var player = session.Character;
                 if (player.RainbowBattleThawsAt is not { } thawsAt)
                 {
-                    continue;
+                    return;
                 }
 
                 if (now >= thawsAt)
@@ -189,7 +188,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 {
                     await run.BroadcastAsync(player.GenerateEff(IceBreakerService.IceBreakerService.FrozenEffect));
                 }
-            }
+            });
 
             _scoresAt ??= now.Plus(Duration.FromTimeSpan(ScoringInterval));
             if (now >= _scoresAt)
