@@ -3021,6 +3021,11 @@ This one is easy to eyeball — before the fix everything came back a hundred ti
 - [ ] On Maple Woods (47), lead a monster to Rect Lat at 6, 123 and draw it away while the NPC fights it: once
       nothing is left to fight, the NPC walks back to 6, 123, where the quest arrow points
 
+### Monsters that call helpers
+
+- [ ] On map 122, fight monster 191 with an Archer or a Mage from a distance: now and then it casts without
+      striking anybody and five monsters 427 appear around it, the ones quest 3277 asks for
+
 ### Monsters the NosVille guards kill
 
 - [ ] Stand by a NosVille guard and let it kill monsters wandering into its range on its own:

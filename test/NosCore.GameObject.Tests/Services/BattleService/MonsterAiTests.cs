@@ -14,6 +14,7 @@ using Moq;
 using NodaTime;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
@@ -1091,6 +1092,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             _battle.Verify(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(),
                 It.Is<HitArguments>(a => a.Skill != null && a.Skill.SkillVNum == 567)), Times.Exactly(casts));
+        }
+
+        [TestMethod]
+        [DataRow(SkillKind.Support, (byte)0, 1)]
+        [DataRow(SkillKind.Support, (byte)1, 0)]
+        [DataRow(SkillKind.Attack, (byte)0, 0)]
+        public async Task ASupportSkillWithoutARangeIsCastWhereverTheTargetIs(SkillKind kind, byte range, int casts)
+        {
+            var ai = AiWithSkill(new SkillDto { SkillVNum = 474, Range = range, TargetType = 0, Kind = kind, Cooldown = 150 });
+            var monster = SpawnMonster(4, 1, m => m.CanWalk = false);
+            PlacePlayer(4, 5);
+            _aggro.AddThreat(monster, _session.Character, 10);
+
+            await ai.TickAsync(monster);
+
+            CastsSkill(474, Times.Exactly(casts));
         }
 
         [TestMethod]
