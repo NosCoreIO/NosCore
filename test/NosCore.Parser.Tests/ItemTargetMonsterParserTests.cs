@@ -64,6 +64,17 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task ThePhantomsAmuletFoolsTheStandingGoggloic()
+        {
+            _items.Add(new ItemDto { VNum = 332 });
+            _monsters.Add(new NpcMonsterDto { NpcMonsterVNum = 363 });
+
+            await _parser.InsertItemTargetMonstersAsync();
+
+            Assert.AreEqual(363, _saved.Single(r => r.ItemVNum == 332).NpcMonsterVNum);
+        }
+
+        [TestMethod]
         public async Task ItemsAndMonstersMissingFromTheDataAreSkipped()
         {
             await _parser.InsertItemTargetMonstersAsync();
