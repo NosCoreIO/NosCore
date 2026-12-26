@@ -48,6 +48,18 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task APushDuringAMapChangeKeepsTheCellOfArrival()
+        {
+            await new Spec("A push that lands while the player is changing maps leaves the cell they arrive on alone")
+                .Given(ThePlayerIsChangingMaps)
+                .WhenAsync(ThePlayerIsSlidTo_, (short)5, (short)6)
+                .Then(TheWayHomeShouldLeadTo_, (short)1, (short)1)
+                .ExecuteAsync();
+        }
+
+        private void ThePlayerIsChangingMaps() => _session.Character.IsChangingMapInstance = true;
+
         private void ThePlayerIsInATimeSpace() => _session.Character.MapInstance = World.CreateTimeSpaceRoom();
 
         private Task ThePlayerIsSlidTo_(short x, short y) => _session.Character.ForceMoveAsync(x, y, 10);

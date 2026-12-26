@@ -563,6 +563,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ACastRefusedAfterATeleportKeepsTheTeleportsCell()
+        {
+            await new Spec("A character teleported during the wind-up stays there when the cast is then refused")
+                .Given(CharacterIsOnMap)
+                .And(TargetIsOnSameMap)
+                .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)0, (short)1)
+                .And(SkillHasRange_, (byte)1)
+                .And(CharacterIsAt_WithSpeed_, (short)0, (byte)10)
+                .And(TargetIsAt_, (short)6)
+                .And(BattleServiceRefusesTheCastAfterATeleportTo_, (short)9)
+                .WhenAsync(UsingSkillOnExistingPlayerReportingCell_, (short)5)
+                .Then(CharacterShouldBeAt_, (short)9)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ReportedCellsAreNotTakenFasterThanTheCharacterCanWalk()
         {
             await new Spec("A second cast reporting a cell the character could not have walked to yet keeps the earlier cell")
@@ -932,6 +948,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             BattleService.Verify(x => x.Hit(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>(),
                 It.IsAny<NosCore.GameObject.Ecs.Interfaces.IAliveEntity>(),
                 It.IsAny<HitArguments>()), Times.Never);
+        }
+
+        private void BattleServiceRefusesTheCastAfterATeleportTo_(short x)
+        {
+            BattleService.Setup(s => s.Hit(It.IsAny<NosCore.GameObject.Ecs.Interfaces.IAliveEntity>(),
+                It.IsAny<NosCore.GameObject.Ecs.Interfaces.IAliveEntity>(), It.IsAny<HitArguments>())).Returns(async () =>
+            {
+                await Session.Character.TeleportAsync(x, 0);
+                return false;
+            });
         }
 
         private void BattleServiceRefusesTheCast()
