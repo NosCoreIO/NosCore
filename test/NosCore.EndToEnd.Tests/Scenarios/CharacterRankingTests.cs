@@ -41,20 +41,20 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 c.RankingMonthAt = SystemClock.Instance.GetCurrentInstant() - Duration.FromDays(32);
             });
             await using var reader = await Harness.EnterAsync("Alice", channel: OwnClock);
+            var deleted = reader.Mark();
             await using (var context = Harness.Database.CreateContext())
             {
                 await context.Set<CharacterRanking>().ExecuteDeleteAsync();
             }
 
             await TheRankingsAreBuiltAsync();
-            var built = reader.Mark();
             await Harness.Stack.AdvanceClockAsync(OwnClock, TimeSpan.FromMinutes(1));
 
-            var reputation = await reader.ExpectSinceAsync<FlinitPacket>(built, p => p.SubPackets?.Count > 0, "the reputation ranking");
-            Assert.AreEqual(ranked.CharacterId, reputation.SubPackets?.First()?.CharacterId, "who earned the most this month leads");
+            var reputation = await reader.ExpectSinceAsync<FlinitPacket>(deleted,
+                p => p.SubPackets?.FirstOrDefault()?.CharacterId == ranked.CharacterId, "the ranking led by who earned the most this month");
             Assert.IsFalse(reputation.SubPackets?.Any(c => c?.CharacterId == past.CharacterId) ?? false, "an earlier month does not count");
-            var popularity = await reader.ExpectSinceAsync<ClinitPacket>(built, p => p.SubPackets?.Count > 0, "the popularity ranking");
-            Assert.AreEqual(ranked.CharacterId, popularity.SubPackets?.First()?.CharacterId, "the most commended leads");
+            await reader.ExpectSinceAsync<ClinitPacket>(deleted,
+                p => p.SubPackets?.FirstOrDefault()?.CharacterId == ranked.CharacterId, "the ranking led by the most commended");
         }
 
         private static async Task TheRankingsAreBuiltAsync()

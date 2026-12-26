@@ -73,10 +73,17 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         // The master looks once a minute whether the month is over, by the computer's own clock.
         private static readonly TimeSpan MasterCheck = TimeSpan.FromSeconds(90);
 
+        // A month stays open this long after it ends.
+        private static readonly Duration LateReports = Duration.FromMinutes(5);
+
         [TestMethod]
         public async Task TheFirstFamilyOfTheMonthThatEndedCompletesItsMission()
         {
-            var lastMonth = ServerCalendar.Local.StartOfMonth(SystemClock.Instance.GetCurrentInstant(), new LocalTime(5, 0)) - Duration.FromDays(1);
+            var now = SystemClock.Instance.GetCurrentInstant();
+            var monthStart = ServerCalendar.Local.StartOfMonth(now, new LocalTime(5, 0));
+            var lastMonth = monthStart - Duration.FromDays(1);
+            var closes = monthStart + LateReports;
+            var wait = MasterCheck + (closes > now ? (closes - now).ToTimeSpan() : TimeSpan.Zero);
             var head = await Harness.AddPlayerAsync("Alice");
             var second = await Harness.AddPlayerAsync("Bob");
             var winner = await Harness.AddFamilyAsync(
@@ -95,7 +102,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.ExpectSinceAsync<FmiPacket>(won, p => p.Entries?.Any(e => e is
             {
                 QuestId: WorldData.MonthlyExperienceMission, State: FamilyQuestState.Completed, TotalCompletions: 1
-            }) == true, "the monthly mission completed", MasterCheck);
+            }) == true, "the monthly mission completed", wait);
             await alice.ExpectSinceAsync<FhisStcPacket>(won, null, "the win in the family's history");
             Assert.IsFalse(bob.Since<FmiPacket>(lost).Any(), "the second family wins nothing");
             var ranking = await AskAsync(alice, FamilyRankingType.LastMonthExperience);
