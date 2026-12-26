@@ -150,6 +150,29 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        [DataRow(0)]
+        [DataRow(400)]
+        public async Task AMealAlreadyGoneFromTheBagGivesNothing(int points)
+        {
+            if (points > 0)
+            {
+                FruitMeals(2290, points, 1);
+            }
+            else
+            {
+                A_Restoring_Hp_Mp(ItemType.Food, 700, 700);
+            }
+
+            TheCharacterIsSitting();
+            _session.Character.Inventory.DeleteById(_food.ItemInstanceId);
+
+            await EatingIt();
+
+            Assert.IsTrue(_session.Character.Digestion.Food.IsEmpty);
+            Assert.IsFalse(_session.Character.MapInstance.LastPackets.OfType<EffectPacket>().Any(e => e.Id == 6000));
+        }
+
+        [TestMethod]
         public async Task FruitMealsShareSixThousandPointsAndLeaveTheNextMealInTheBag()
         {
             TheCharacterIsSitting();

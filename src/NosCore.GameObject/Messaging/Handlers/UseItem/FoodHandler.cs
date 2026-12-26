@@ -23,12 +23,13 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemType(ItemType.Food)]
-    public sealed class FoodHandler(IInventoryService inventoryService, IClock clock, ICardCatalog cardCatalog, IRecoveryBonusService recoveryBonus)
+    public sealed class FoodHandler(IClock clock, ICardCatalog cardCatalog, IRecoveryBonusService recoveryBonus)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
-            var item = evt.InventoryItem.ItemInstance.Item;
+            var meal = evt.InventoryItem;
+            var item = meal.ItemInstance.Item;
             var session = evt.ClientSession;
             var character = session.Character;
             var sp = item is { Hp: 0, Mp: 0, Effect: ItemEffectType.NoEffect } ? item.EffectValue : 0;
@@ -54,18 +55,28 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var mpPerTick = recoveryBonus.Boost(character, item.Mp, item.ItemType) / DigestionSchedule.TickCount;
             var state = character.Digestion;
             bool full;
+            bool eat;
 
             await state.Lock.WaitAsync();
             try
             {
-                if (sp > 0)
+                full = sp > 0 ? state.Food.SpFull
+                    : state.Food.HasHpOrMp && state.Food.WouldExceed(hpPerTick, mpPerTick, DigestionService.FoodCap);
+                // A full character keeps the fruit meal. An HP or MP meal is still eaten.
+                eat = !full || sp == 0;
+                // Take the inventory gate inside the digestion lock so no tick can see an unpaid meal.
+                if (eat && !character.Inventory.TryConsume(meal, 1))
                 {
-                    full = !state.Food.TryAddSp(sp);
+                    return;
                 }
-                else
+
+                if (sp == 0)
                 {
-                    full = state.Food.HasHpOrMp && state.Food.WouldExceed(hpPerTick, mpPerTick, DigestionService.FoodCap);
                     state.Food.Add(hpPerTick, mpPerTick);
+                }
+                else if (eat)
+                {
+                    state.Food.AddSp(sp);
                 }
             }
             finally
@@ -73,11 +84,11 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 state.Lock.Release();
             }
 
-            // A full character keeps the fruit meal. An HP or MP meal is still eaten.
-            if (!full || sp <= 0)
+            if (eat)
             {
                 await character.MapInstance.SendPacketAsync(character.GenerateEff(DigestionService.EatEffect));
-                await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
+                await session.SendPacketAsync(character.Inventory.LoadBySlotAndType(meal.Slot, meal.Type)
+                    .GeneratePocketChange(meal.Type.ToPocketType(), meal.Slot));
             }
 
             if (full)

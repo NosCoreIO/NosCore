@@ -1485,10 +1485,12 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        public async Task ItemParser_ACookedDishRestoresNothingByItself()
+        [DataRow(1)]
+        [DataRow(0)]
+        public async Task ItemParser_ACookedDishRestoresNothingByItself(int recipeValue)
         {
             var content = string.Join("\n#========================================================\n",
-                CreateItemData(vnum: 2486, indexType: 2, indexSubType: 1, data: "0\t0\t1\t5\t1\t0\t0\t50\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"),
+                CreateItemData(vnum: 2486, indexType: 2, indexSubType: 1, data: $"0\t0\t{recipeValue}\t5\t1\t0\t0\t50\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"),
                 CreateItemData(vnum: 2020, indexType: 2, indexSubType: 1, data: "400\t0\t20\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
             CreateTestFile(content);
 

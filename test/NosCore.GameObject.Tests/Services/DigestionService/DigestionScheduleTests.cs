@@ -99,7 +99,7 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
         {
             var schedule = new DigestionSchedule();
             schedule.Add(140, 140);
-            Assert.IsTrue(schedule.TryAddSp(400));
+            schedule.AddSp(400);
 
             schedule.Clear();
 
@@ -112,11 +112,11 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
         {
             var schedule = new DigestionSchedule();
             schedule.Add(140, 0);
-            Assert.IsTrue(schedule.TryAddSp(400));
+            schedule.AddSp(400);
             Assert.AreEqual((140, 0, 80), schedule.Tick());
-            Assert.IsTrue(schedule.TryAddSp(400));
+            schedule.AddSp(400);
             Assert.AreEqual((140, 0, 144), schedule.Tick());
-            Assert.IsTrue(schedule.TryAddSp(400));
+            schedule.AddSp(400);
 
             Assert.AreEqual((140, 0, 195), schedule.Tick());
             Assert.AreEqual((140, 0, 195), schedule.Tick());

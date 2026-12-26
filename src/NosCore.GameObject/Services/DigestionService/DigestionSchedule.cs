@@ -21,14 +21,13 @@ namespace NosCore.GameObject.Services.DigestionService
 
         public bool HasHpOrMp => _ticks.Any(t => t.Hp != 0 || t.Mp != 0);
 
-        public bool TryAddSp(int points)
-        {
-            var left = _ticks.Sum(t => t.Sp);
-            if (left >= SpLimit)
-            {
-                return false;
-            }
+        private int SpLeft => _ticks.Sum(t => t.Sp);
 
+        public bool SpFull => SpLeft >= SpLimit;
+
+        public void AddSp(int points)
+        {
+            var left = SpLeft;
             var total = left + Math.Min(points, SpLimit - left);
             for (var i = 0; i < TickCount; i++)
             {
@@ -36,7 +35,6 @@ namespace NosCore.GameObject.Services.DigestionService
             }
 
             _ticks[^1].Sp += total % TickCount;
-            return true;
         }
 
         public void Add(int hpPerTick, int mpPerTick)
