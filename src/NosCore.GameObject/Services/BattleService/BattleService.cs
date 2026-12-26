@@ -426,7 +426,9 @@ namespace NosCore.GameObject.Services.BattleService
                 skill = savedLocations.PrepareReturn(skill);
             }
 
-            var recipient = skill.TargetType == SkillReach.AllySkill || skill.SupportsItsTarget ? target : origin;
+            var recipient = skill.TargetType == SkillReach.AllySkill || skill.SupportsItsTarget && origin is PlayerComponentBundle or MateComponentBundle
+                ? target
+                : origin;
             var aroundCaster = StrikesAroundItsPlayer(skill);
             if (aroundCaster)
             {
