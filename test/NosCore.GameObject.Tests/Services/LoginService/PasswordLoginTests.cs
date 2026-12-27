@@ -300,14 +300,14 @@ namespace NosCore.GameObject.Tests.Services.LoginService
 
         private void ServerIsAvailable()
         {
-            ChannelHub.Setup(s => s.GetCommunicationChannels()).ReturnsAsync(new List<ChannelInfo> { new() { Host = "127.0.0.1", Type = ServerType.WorldServer } });
+            ChannelHub.Setup(s => s.GetCommunicationChannels()).ReturnsAsync(new List<ChannelInfo> { new() { ConnectedAccountLimit = 100, Host = "127.0.0.1", Type = ServerType.WorldServer } });
             PubSubHub.Setup(s => s.GetSubscribersAsync())
                 .ReturnsAsync(new List<Subscriber>());
         }
 
         private void AccountIsAlreadyConnected()
         {
-            ChannelHub.Setup(s => s.GetCommunicationChannels()).ReturnsAsync(new List<ChannelInfo> { new() { Host = "127.0.0.1", Type = ServerType.WorldServer } });
+            ChannelHub.Setup(s => s.GetCommunicationChannels()).ReturnsAsync(new List<ChannelInfo> { new() { ConnectedAccountLimit = 100, Host = "127.0.0.1", Type = ServerType.WorldServer } });
             PubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(
                 new List<Subscriber>
                     { new() { Name = Session.Account.Name } });
@@ -317,7 +317,7 @@ namespace NosCore.GameObject.Tests.Services.LoginService
         private void AccountIsConnectedUntilItsSessionIsAskedToClose()
         {
             var closed = false;
-            ChannelHub.Setup(s => s.GetCommunicationChannels()).ReturnsAsync(new List<ChannelInfo> { new() { Host = "127.0.0.1", Type = ServerType.WorldServer } });
+            ChannelHub.Setup(s => s.GetCommunicationChannels()).ReturnsAsync(new List<ChannelInfo> { new() { ConnectedAccountLimit = 100, Host = "127.0.0.1", Type = ServerType.WorldServer } });
             PubSubHub.Setup(s => s.DisconnectAccountAsync(Session.Account.Name)).ReturnsAsync(() => closed = true);
             PubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(() => closed
                 ? new List<Subscriber>()
@@ -379,7 +379,7 @@ namespace NosCore.GameObject.Tests.Services.LoginService
 
         private void ServerIsInMaintenance()
         {
-            ChannelHub.Setup(s => s.GetCommunicationChannels()).ReturnsAsync(new List<ChannelInfo> { new() { Host = "127.0.0.1", Type = ServerType.WorldServer, IsMaintenance = true } });
+            ChannelHub.Setup(s => s.GetCommunicationChannels()).ReturnsAsync(new List<ChannelInfo> { new() { ConnectedAccountLimit = 100, Host = "127.0.0.1", Type = ServerType.WorldServer, IsMaintenance = true } });
             PubSubHub.Setup(s => s.GetSubscribersAsync())
                 .ReturnsAsync(new List<Subscriber>());
         }

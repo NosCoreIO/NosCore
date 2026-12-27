@@ -13,8 +13,10 @@ using NosCore.GameObject.Services.LoginService;
 using NosCore.PacketHandlers.Login;
 using NosCore.Packets.ClientPackets.Login;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Login;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Tests.Login
@@ -55,11 +57,11 @@ namespace NosCore.PacketHandlers.Tests.Login
         }
 
         [TestMethod]
-        public async Task APasswordLoginWithoutAPasswordIsIgnored()
+        public async Task APasswordLoginWithoutAPasswordIsRefused()
         {
             await World.Create<NoS0575PacketHandler>().ExecuteAsync(new NoS0575Packet { Username = "Account" }, Session);
 
-            Login.VerifyNoOtherCalls();
+            TheLoginShouldFailWith(LoginFailType.AccountOrPasswordWrong);
         }
 
         [TestMethod]
@@ -69,7 +71,7 @@ namespace NosCore.PacketHandlers.Tests.Login
 
             await World.Create<NoS0575PacketHandler>().ExecuteAsync(new NoS0575Packet { Username = "Account", Password = "HASH" }, Session);
 
-            Login.VerifyNoOtherCalls();
+            TheLoginShouldFailWith(LoginFailType.OldClient);
         }
 
         [TestMethod]
@@ -87,10 +89,16 @@ namespace NosCore.PacketHandlers.Tests.Login
         }
 
         [TestMethod]
-        public async Task ATokenLoginWithoutATokenIsIgnored()
+        public async Task ATokenLoginWithoutATokenIsRefused()
         {
             await World.Create<NoS0577PacketHandler>().ExecuteAsync(new NoS0577Packet(), Session);
 
+            TheLoginShouldFailWith(LoginFailType.AccountOrPasswordWrong);
+        }
+
+        private void TheLoginShouldFailWith(LoginFailType reason)
+        {
+            PacketAssert.AreEqual(new FailcPacket { Type = reason }, Session.LastPackets.OfType<FailcPacket>().Single());
             Login.VerifyNoOtherCalls();
         }
     }

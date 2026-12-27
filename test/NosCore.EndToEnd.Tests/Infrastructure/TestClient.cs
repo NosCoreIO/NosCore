@@ -142,7 +142,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             var reply = await LoginAsync();
             if (reply.Channels.Count <= _channel)
             {
-                throw new InvalidOperationException($"No channel {_channel} in the login reply: {reply}");
+                throw new InvalidOperationException($"No channel {_channel} in the login reply: {reply}" + ServerDiagnosis?.Invoke(true));
             }
 
             _session = reply.Accepted?.SessionId ?? 0;

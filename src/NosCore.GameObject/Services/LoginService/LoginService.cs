@@ -37,6 +37,8 @@ namespace NosCore.GameObject.Services.LoginService
             IPenaltyService penaltyService, IPasswordSignInService passwordSignIn, IDaoTransactionScope transactionScope, TimeProvider time)
         : ILoginService
     {
+        private const int FullChannel = 20;
+
         public async Task LoginAsync(string? username, string? md5String, ClientVersionSubPacket? clientVersion,
             Networking.ClientSession.ClientSession clientSession, string passwordToken, bool useApiAuth, RegionType language)
         {
@@ -146,16 +148,22 @@ namespace NosCore.GameObject.Services.LoginService
                         };
                         foreach (var world in servers.GroupBy(s => s.ServerId))
                         {
-                            var channelId = 1;
+                            var channelId = 0;
                             foreach (var server in world)
                             {
+                                channelId++;
+                                if (server.IsMaintenance && acc.Authority < AuthorityType.GameMaster)
+                                {
+                                    continue;
+                                }
+
                                 subpacket.Add(new NsTeStSubPacket
                                 {
                                     Host = server.DisplayHost ?? server.Host,
                                     Port = server.DisplayPort ?? server.Port,
-                                    Color = connectedAccount.Count(x => x.ChannelId == server.Id) * 20 / (server.ConnectedAccountLimit + 1),
+                                    Color = Crowdedness(connectedAccount.Count(x => x.ChannelId == server.Id), server.ConnectedAccountLimit),
                                     WorldCount = world.Key,
-                                    WorldId = channelId++,
+                                    WorldId = channelId,
                                     Name = server.Name,
                                 });
                             }
@@ -194,6 +202,10 @@ namespace NosCore.GameObject.Services.LoginService
                 throw;
             }
         }
+
+        // The client reads twentieths: a channel is shown as full from 20 on.
+        private static int Crowdedness(int connected, int limit) =>
+            Math.Min(connected * FullChannel / limit, FullChannel);
 
         // The session left behind by a client that was just closed is often still open; this login takes
         // the account over from it before answering.

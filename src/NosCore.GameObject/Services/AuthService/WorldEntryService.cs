@@ -41,6 +41,8 @@ namespace NosCore.GameObject.Services.AuthService
     {
         private static readonly TimeSpan HandOverWait = TimeSpan.FromSeconds(10);
 
+        private static readonly TimeSpan ReadingTime = TimeSpan.FromSeconds(10);
+
         public async Task EnterAsync(ClientSession clientSession, string accountName)
         {
             if (!clientSession.HasAccount) // we bypass this when Create new char
@@ -132,35 +134,35 @@ namespace NosCore.GameObject.Services.AuthService
             if (account == null)
             {
                 logger.LogError(logLanguage[LogLanguageKey.INVALID_ACCOUNT], accountName);
-                await clientSession.DisconnectAsync();
+                await RefuseAsync(clientSession, Game18NConstString.PleaseLogAgain);
                 return;
             }
 
             if (!await authorize())
             {
                 logger.LogError(logLanguage[LogLanguageKey.INVALID_PASSWORD], accountName);
-                await clientSession.DisconnectAsync();
+                await RefuseAsync(clientSession, Game18NConstString.PleaseLogAgain);
                 return;
             }
 
             if (account.Authority < AuthorityType.User)
             {
                 logger.LogWarning(logLanguage[LogLanguageKey.WORLD_ENTRY_REFUSED_AUTHORITY], accountName, account.Authority);
-                await clientSession.DisconnectAsync();
+                await RefuseAsync(clientSession, Game18NConstString.PlayingNotAllowed);
                 return;
             }
 
             if (await penaltyService.IsBannedAsync(account.AccountId))
             {
                 logger.LogWarning(logLanguage[LogLanguageKey.WORLD_ENTRY_REFUSED_BANNED], accountName);
-                await clientSession.DisconnectAsync();
+                await RefuseAsync(clientSession, Game18NConstString.PlayingNotAllowed);
                 return;
             }
 
             if (account.Authority < AuthorityType.GameMaster && await channelHub.IsInMaintenanceAsync())
             {
                 logger.LogWarning(logLanguage[LogLanguageKey.WORLD_ENTRY_REFUSED_MAINTENANCE], accountName);
-                await clientSession.DisconnectAsync();
+                await RefuseAsync(clientSession, Game18NConstString.ServerMaintenance);
                 return;
             }
 
@@ -169,7 +171,7 @@ namespace NosCore.GameObject.Services.AuthService
                 && !sessionRegistry.TryAdmit(channel.Id, placeReserved ? int.MaxValue : worldConfiguration.Value.ConnectedAccountLimit))
             {
                 logger.LogWarning(logLanguage[LogLanguageKey.WORLD_ENTRY_REFUSED_FULL], accountName);
-                await clientSession.DisconnectAsync();
+                await RefuseAsync(clientSession, Game18NConstString.ServerClosed);
                 return;
             }
 
@@ -195,7 +197,7 @@ namespace NosCore.GameObject.Services.AuthService
             {
                 logger.LogError(logLanguage[LogLanguageKey.ALREADY_CONNECTED], account.Name);
                 clientSession.Account = null;
-                await clientSession.DisconnectAsync();
+                await RefuseAsync(clientSession, Game18NConstString.AccountIsInUse);
                 return false;
             }
 
@@ -208,11 +210,31 @@ namespace NosCore.GameObject.Services.AuthService
             if (!clientSession.InitializeAccount(await TakeOverAsync(account.AccountId)))
             {
                 logger.LogWarning(logLanguage[LogLanguageKey.WORLD_ENTRY_REFUSED_STOPPING], account.Name);
-                await clientSession.DisconnectAsync();
+                await RefuseAsync(clientSession, Game18NConstString.ServerClosed);
                 return false;
             }
 
             return true;
+        }
+
+        // The client puts its own "connection lost" over the reason as soon as the connection ends, so it stays
+        // open until the player has read why.
+        private async Task RefuseAsync(ClientSession clientSession, Game18NConstString reason)
+        {
+            await clientSession.SendPacketAsync(new InfoiPacket { Message = reason });
+            _ = CloseOnceReadAsync(clientSession);
+        }
+
+        private async Task CloseOnceReadAsync(ClientSession clientSession)
+        {
+            try
+            {
+                await clientSession.Disconnected.WaitAsync(ReadingTime, time);
+            }
+            catch (TimeoutException)
+            {
+                await clientSession.DisconnectAsync();
+            }
         }
 
         // From here on a session left behind on another channel can no longer save, so what is read afterwards,

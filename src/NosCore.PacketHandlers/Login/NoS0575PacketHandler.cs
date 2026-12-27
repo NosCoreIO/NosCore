@@ -11,6 +11,7 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.LoginService;
 using NosCore.Packets.ClientPackets.Login;
+using NosCore.Packets.Enumerations;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
 using System.Threading.Tasks;
@@ -23,21 +24,19 @@ namespace NosCore.PacketHandlers.Login
     {
         public override Task ExecuteAsync(NoS0575Packet packet, ClientSession clientSession)
         {
+            if (loginConfiguration.Value.EnforceNewAuth)
+            {
+                logger.LogWarning(logLanguage[LogLanguageKey.TRY_OLD_AUTH], packet.Username);
+                return clientSession.RefuseLoginAsync(LoginFailType.OldClient);
+            }
+
             if (packet.Password is null)
             {
-                return Task.CompletedTask;
+                return clientSession.RefuseLoginAsync(LoginFailType.AccountOrPasswordWrong);
             }
 
-            if (!loginConfiguration.Value.EnforceNewAuth)
-            {
-                return loginService.LoginAsync(packet.Username, packet.Md5String, packet.ClientVersion, clientSession,
-                    packet.Password,
-                    false, packet.RegionType);
-            }
-
-            logger.LogWarning(logLanguage[LogLanguageKey.TRY_OLD_AUTH], packet.Username);
-            return Task.CompletedTask;
-
+            return loginService.LoginAsync(packet.Username, packet.Md5String, packet.ClientVersion, clientSession,
+                packet.Password, false, packet.RegionType);
         }
     }
 }

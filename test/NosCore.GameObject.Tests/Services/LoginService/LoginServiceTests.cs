@@ -124,6 +124,47 @@ namespace NosCore.GameObject.Tests.Services.LoginService
         }
 
         [TestMethod]
+        [DataRow(0, 0)]
+        [DataRow(9, 18)]
+        [DataRow(10, 20)]
+        [DataRow(11, 20)]
+        public async Task AChannelIsShownAsFullOnceItsLastPlaceIsTaken(int players, int color)
+        {
+            await new Spec("A channel is shown as full once its last place is taken")
+                .Given(AWorldChannel_On_, 1, (byte)1)
+                .And(_PlayersAreOnChannel_, players, 1)
+                .WhenAsync(LoggingInAsync)
+                .Then(TheFirstChannelShouldBeColored_, color)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AChannelInMaintenanceIsLeftOutAndTheOthersKeepTheirNumber()
+        {
+            await new Spec("A channel in maintenance is left out and the others keep their number")
+                .Given(AWorldChannel_On_, 1, (byte)1)
+                .And(AWorldChannel_On_, 2, (byte)1)
+                .And(Channel_IsInMaintenance, 1)
+                .WhenAsync(LoggingInAsync)
+                .Then(TheListedChannelsShouldBe_, new[] { 2L })
+                .And(TheFirstChannelShouldBeNumber_, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AGameMasterSeesAChannelInMaintenance()
+        {
+            await new Spec("A game master sees a channel in maintenance")
+                .Given(AWorldChannel_On_, 1, (byte)1)
+                .And(AWorldChannel_On_, 2, (byte)1)
+                .And(Channel_IsInMaintenance, 1)
+                .AndAsync(TheAccountIs_Async, AuthorityType.GameMaster)
+                .WhenAsync(LoggingInAsync)
+                .Then(TheListedChannelsShouldBe_, new[] { 1L, 2L })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheDisplayAddressIsListedInsteadOfTheBoundOne()
         {
             await new Spec("The display address is listed instead of the bound one")
@@ -208,6 +249,7 @@ namespace NosCore.GameObject.Tests.Services.LoginService
             Port = (ushort)(1336 + id),
             Name = "Channel" + id,
             Type = ServerType.WorldServer,
+            ConnectedAccountLimit = 10,
         });
 
         private void TheGlacernonChannel() => Channels.Add(new ChannelInfo
@@ -223,7 +265,7 @@ namespace NosCore.GameObject.Tests.Services.LoginService
         private void AChannelBehindAProxy() => Channels.Add(new ChannelInfo
         {
             Id = 1, ServerId = 1, Host = "10.0.0.5", Port = 1337, DisplayHost = "203.0.113.7", DisplayPort = 4000,
-            Type = ServerType.WorldServer,
+            Type = ServerType.WorldServer, ConnectedAccountLimit = 10,
         });
 
         private void TheChannelListCannotBeRead() =>
@@ -291,6 +333,15 @@ namespace NosCore.GameObject.Tests.Services.LoginService
 
         private void TheListedChannelsShouldBe_(long[] ids) =>
             CollectionAssert.AreEqual(ids.Select(id => "Channel" + id).ToList(), ListedChannels().Select(s => s.Name).ToList());
+
+        private void Channel_IsInMaintenance(int id) => Channels.Single(c => c.Id == id).IsMaintenance = true;
+
+        private void _PlayersAreOnChannel_(int players, int channel) =>
+            Subscribers.AddRange(Enumerable.Range(0, players).Select(i => new Subscriber { Name = "player" + i, ChannelId = channel }));
+
+        private void TheFirstChannelShouldBeColored_(int color) => Assert.AreEqual(color, ListedChannels()[0].Color);
+
+        private void TheFirstChannelShouldBeNumber_(int number) => Assert.AreEqual(number, ListedChannels()[0].WorldId);
 
         private void ChannelsShouldBeNumbered()
         {
