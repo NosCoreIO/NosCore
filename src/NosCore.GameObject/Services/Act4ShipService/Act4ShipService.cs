@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.EngagementService;
 using Microsoft.Extensions.Logging;
 using NodaTime;
 using NosCore.Core;
@@ -47,8 +48,8 @@ namespace NosCore.GameObject.Services.Act4ShipService
         IRandomProvider random,
         IMapSpotCatalog mapSpots,
         IServicePriceCatalog prices,
-        IClock clock, TimeProvider time)
-        : ScriptedShipService<FactionType>(scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock),
+        IClock clock, TimeProvider time, IEngagementService engagements)
+        : ScriptedShipService<FactionType>(scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock, engagements),
             IAct4ShipService, ISingletonService
     {
         public const string Script = "act4-ship";
@@ -87,7 +88,7 @@ namespace NosCore.GameObject.Services.Act4ShipService
         public async Task BoardAsync(ClientSession session)
         {
             var character = session.Character;
-            if (character.MapInstance?.Kind.IsOpenWorld != true || !character.IsAlive)
+            if (!Engagements.Allows(session, Undertaking.BoardShip))
             {
                 return;
             }
@@ -110,7 +111,7 @@ namespace NosCore.GameObject.Services.Act4ShipService
                 return;
             }
 
-            await BoardAsync(session, character.Faction, _openedAt);
+            await TakeAboardAsync(session, character.Faction, _openedAt);
         }
 
         // Passengers who can no longer pay, have lost their side or cannot be taken to Glacernon are put

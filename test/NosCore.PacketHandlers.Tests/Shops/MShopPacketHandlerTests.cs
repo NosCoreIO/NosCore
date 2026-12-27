@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.GameObject.Networking.ClientSession;
@@ -64,6 +65,17 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 .Then(TheShopWindowIsShown)
                 .And(NoShopIsOpened)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AShopClosesWhereNoneMayBeOpenedAnyMore()
+        {
+            Session.Character.TryOpenShop(new Shop());
+            ThePlaceAllowsAShop_(false);
+
+            await Sending_(CreateShopPacketType.Close);
+
+            Assert.IsFalse(Session.Character.InShop);
         }
 
         private void ThePlaceAllowsAShop_(bool allowed) =>

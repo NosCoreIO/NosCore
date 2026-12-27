@@ -122,10 +122,11 @@ get their turn. `PlayersServedInTurnTests` fails on a loop or a query that does 
 
 ### Starting something while busy
 
-Whatever a player starts or is taken into (a party, a raid team, an arena, an event) is an `Undertaking`, which answers for
-each `Engagement` they can be busy with. Ask `IEngagementService` before starting it and again after any wait, never with a
-check of your own. A new `Engagement` does not compile until every undertaking answers for it, `EngagementServiceTests` fails on
-code that puts a player in a group or an event without asking, and `documentation/engagements.verified.md` draws the table.
+Whatever a player starts or is taken into (a party, a raid team, an arena, an event, a time-space, a ship, a trade, a shop)
+is an `Undertaking`, which answers for each `Engagement` they can be busy with. Ask `IEngagementService` before starting it
+and again after any wait, never with a check of your own. A new `Engagement` does not compile until every undertaking answers
+for it, `EngagementServiceTests` fails on code that puts a player in a group, an event, a time-space, a trade or a shop
+without asking, and `documentation/engagements.verified.md` draws the table.
 
 ### Giving an item
 
