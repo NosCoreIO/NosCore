@@ -3551,6 +3551,8 @@ Double-click each one away from any NPC. Existing databases need one parser run 
       outside those levels is refused with the line naming them
 - [ ] Champion Blessing Scroll (13789 or 13814) with a champion weapon: the Bet window shows the
       scroll's icon. A failure keeps the rarity and spends the scroll, a success keeps the scroll
+- [ ] The random ones (13789, 13802) replace the shell options on a success, the static ones (13814,
+      13839) keep them
 - [ ] The guaranteed one (13802 or 13839) always gives a rarity from 1 to 8, which can be lower
       than before, and is spent. Ordinary gear is refused in both
 - [ ] Blessed Resistance Scroll (13885) with two pairs of gloves: the window shows a rate of 100 %
@@ -3637,7 +3639,11 @@ It gives Teoman's copy on Chicken Farm Path the gambling shop (shop type 4).
 - [ ] Gamble an ordinary sword with the Champion Blessing Amulet worn: "You are wearing an
       incorrect amulet." and no gold is taken
 - [ ] Do the same with the random Champion Blessing Amulet (`SWORD=4958 AMULET=4262`): the bands,
-      the protection, rare 8 and the three uses match 4264. Its shell options are kept, not re-rolled
+      the protection, rare 8 and the three uses match 4264. Every success also replaces the shell
+      options, shown in the item window; 4264 keeps them, and a lost bet keeps them with both
+- [ ] The champion amulets that add one rarity do the same: 4261 replaces the options, 4263 keeps them
+- [ ] `$CreateItem 4958 7`: the champion weapon already has shell options, five to twelve of them with
+      one of rank S. At rarity 0 it has none. The options never repeat an effect
 - [ ] Wear Weakened Fernon's Cursed Amulet (`SWORD=4958 AMULET=4574 USES=1`) and gamble the champion
       sword: a failure keeps it with "The item survived thanks to the protection spell.", and after
       that single gamble the chat says "CAUTION: The amulet's protection has expired." and the amulet

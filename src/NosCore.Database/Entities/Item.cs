@@ -131,6 +131,9 @@ namespace NosCore.Database.Entities
         // Only works on equipment bound to its user's character.
         public bool OnlyForBoundItems { get; set; }
 
+        // A bet with it gives champion gear new shell options instead of keeping the ones it has.
+        public bool RollsShellOptions { get; set; }
+
         public bool OnlyInTalentArena { get; set; }
 
         public bool Flag9 { get; set; }

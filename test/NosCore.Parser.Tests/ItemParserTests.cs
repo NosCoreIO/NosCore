@@ -1209,6 +1209,19 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task ItemParser_OnlyTheRandomChampionAmuletsAndScrollsRollShellOptions()
+        {
+            CreateTestFile(string.Join("\n#========================================================\n",
+                new[] { 4261, 4262, 4263, 4264, 8543, 8544, 13789, 13802, 13814, 13839 }.Select(vnum => CreateItemData(vnum: (short)vnum))));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            CollectionAssert.AreEquivalent(new short[] { 4261, 4262, 8543, 13789, 13802 },
+                _savedItems.Where(i => i.RollsShellOptions).Select(i => i.VNum).ToList());
+        }
+
+        [TestMethod]
         public async Task ItemParser_OnlyTheEventAmuletsAreLimitedToBoundItems()
         {
             var content = string.Join("\n#========================================================\n",
