@@ -207,6 +207,8 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
                 .ReturnsAsync((Guid id) => _instances.Remove(id, out var removed) ? removed : null);
             instances.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<IItemInstanceDto?, bool>>>()))
                 .ReturnsAsync((Expression<Func<IItemInstanceDto?, bool>> p) => _instances.Values.FirstOrDefault(p.Compile()));
+            instances.Setup(s => s.Where(It.IsAny<Expression<Func<IItemInstanceDto?, bool>>>()))
+                .Returns((Expression<Func<IItemInstanceDto?, bool>> p) => _instances.Values.Where(p.Compile()).ToList().AsAsyncQueryable());
 
             World.UseReal<IShellOptionService, GameObject.Services.ShellOptionService.ShellOptionService>();
             World.Inject<IItemDeliveryService>(_delivery ??= World.Create<ItemDeliveryService>());

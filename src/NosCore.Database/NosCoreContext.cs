@@ -320,10 +320,21 @@ namespace NosCore.Database
                 .HasIndex(e => new { e.CharacterId, e.Time });
 
             modelBuilder.Entity<PlayerActionLog>()
+                .HasIndex(e => e.Time);
+
+            modelBuilder.Entity<PlayerActionLog>()
                 .HasIndex(e => e.ItemInstanceId);
 
             modelBuilder.Entity<PlayerActionLog>()
                 .HasIndex(e => e.OtherCharacterId);
+
+            modelBuilder.Entity<FamilyLog>()
+                .HasIndex(e => new { e.FamilyId, e.Timestamp });
+
+            // The mail no channel has shown yet, which the master looks for every minute.
+            modelBuilder.Entity<Mail>()
+                .HasIndex(e => e.Date)
+                .HasFilter($"\"{nameof(Entities.Mail.BoxNumber)}\" IS NULL");
 
             modelBuilder.Entity<Script>()
                 .HasIndex(e => new { e.ScriptId, e.ScriptStepId })

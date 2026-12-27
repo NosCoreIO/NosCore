@@ -255,8 +255,8 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 {
                     new() { WarehouseItemId = Guid.NewGuid(), Slot = slot, ItemInstance = new ItemInstanceDto { Id = stored.Id } }
                 });
-            _itemInstanceDaoMock.Setup(x => x.FirstOrDefaultAsync(It.IsAny<Expression<Func<IItemInstanceDto?, bool>>>()))
-                .ReturnsAsync(stored);
+            _itemInstanceDaoMock.Setup(x => x.Where(It.IsAny<Expression<Func<IItemInstanceDto?, bool>>>()))
+                .Returns(new IItemInstanceDto?[] { stored }.AsAsyncQueryable());
         }
 
         private async Task UsingNonExistentObject()

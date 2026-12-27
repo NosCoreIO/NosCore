@@ -82,8 +82,8 @@ public static class PubSubHubExtensions
             .OfType<long>()
             .ToHashSet();
         var relatedIds = relations.Select(s => s.RelatedCharacterId).Distinct().ToList();
-        var names = (await characterDao.Where(s => relatedIds.Contains(s.CharacterId)).ToListAsync())
-            .ToDictionary(s => s.CharacterId, s => (string?)s.Name) ?? new Dictionary<long, string?>();
+        var names = await characterDao.Where(s => relatedIds.Contains(s.CharacterId))
+            .Select(s => new { s.CharacterId, s.Name }).ToDictionaryAsync(s => s.CharacterId, s => s.Name);
 
         return relations.Select(rel => new CharacterRelationStatus
         {

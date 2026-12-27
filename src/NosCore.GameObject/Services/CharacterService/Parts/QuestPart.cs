@@ -32,8 +32,10 @@ public class QuestPart(IDao<CharacterQuestDto, Guid> characterQuestDao,
     {
         var characterId = player.CharacterId;
         var daoQuests = await characterQuestDao.Where(s => s.CharacterId == characterId).ToListAsync();
-        var daoQuestIds = daoQuests.Select(q => q.Id).ToHashSet();
-        var daoObjectives = await characterQuestObjectiveDao.Where(o => daoQuestIds.Contains(o.CharacterQuestId)).ToListAsync();
+        // Nothing asks how far a finished quest got, and most of a year-old character's quests are finished.
+        var openIds = daoQuests.Where(q => q.CompletedOn == null).Select(q => q.Id).ToList();
+        var daoObjectives = (await characterQuestObjectiveDao.Where(o => openIds.Contains(o.CharacterQuestId)).ToListAsync())
+            .ToLookup(o => o.CharacterQuestId);
         player.Quests = new ConcurrentDictionary<Guid, CharacterQuest>(daoQuests.ToDictionary(x => x.Id, x =>
             {
                 var quest = new Quest { QuestObjectives = questCatalog.GetObjectives(x.QuestId).ToList() };
@@ -41,7 +43,7 @@ public class QuestPart(IDao<CharacterQuestDto, Guid> characterQuestDao,
                     ?? throw new InvalidOperationException(logLanguage[LogLanguageKey.QUEST_NOT_FOUND, x.QuestId]), quest);
                 var charquest = new CharacterQuest { Quest = quest };
                 GameObjectMapper.CopyTo(x, charquest);
-                foreach (var progress in daoObjectives.Where(o => o.CharacterQuestId == charquest.Id))
+                foreach (var progress in daoObjectives[charquest.Id])
                 {
                     charquest.ObjectiveProgress[progress.QuestObjectiveId] = progress.Count;
                     if (progress.RolledAmount is { } rolled)
@@ -65,37 +67,31 @@ public class QuestPart(IDao<CharacterQuestDto, Guid> characterQuestDao,
     {
         var characterId = player.CharacterId;
         var quests = player.Quests;
-        var questsToDelete = (await characterQuestDao.Where(i => i.CharacterId == characterId).ToListAsync())
-            .Where(i => !quests.ContainsKey(i.Id)).Select(s => s.Id).ToList();
-        await characterQuestDao.TryDeleteAsync(questsToDelete).OrFailAsync("CharacterQuest delete");
-        await characterQuestDao.TryInsertOrUpdateAsync(quests.Values).OrFailAsync("CharacterQuest upsert");
+        var stored = await characterQuestDao.Where(i => i.CharacterId == characterId).ToDictionaryAsync(i => i.Id);
+        await characterQuestDao.TryDeleteAsync(stored.Keys.Where(id => !quests.ContainsKey(id)).ToList()).OrFailAsync("CharacterQuest delete");
+        var live = quests.Values.ToList();
+        await characterQuestDao.TryInsertOrUpdateAsync(live.Where(q => !stored.TryGetValue(q.Id, out var row) || !IsSame(q, row)).ToList())
+            .OrFailAsync("CharacterQuest upsert");
 
-        var liveObjectives = quests.Values.SelectMany(q =>
+        // What is stored of a quest that was already finished stays as it is: it was not read when the character was loaded.
+        var open = live.Where(q => stored.GetValueOrDefault(q.Id)?.CompletedOn == null || q.CompletedOn == null).ToList();
+        var openIds = open.Select(q => q.Id).ToList();
+        var storedObjectives = (await characterQuestObjectiveDao.Where(o => openIds.Contains(o.CharacterQuestId)).ToListAsync())
+            .ToDictionary(o => (o.CharacterQuestId, o.QuestObjectiveId), o => o.Id);
+        var liveObjectives = open.SelectMany(q =>
             q.ObjectiveProgress.Keys.Union(q.RolledAmounts.Keys).Select(objectiveId => new CharacterQuestObjectiveDto
             {
-                Id = Guid.NewGuid(),
+                Id = storedObjectives.TryGetValue((q.Id, objectiveId), out var id) ? id : Guid.NewGuid(),
                 CharacterQuestId = q.Id,
                 QuestObjectiveId = objectiveId,
                 Count = q.ObjectiveProgress.GetValueOrDefault(objectiveId),
                 RolledAmount = q.RolledAmounts.TryGetValue(objectiveId, out var rolled) ? rolled : null
             })).ToList();
-        var liveQuestIds = quests.Values.Select(q => q.Id).ToHashSet();
-        var existingObjectives = await characterQuestObjectiveDao.Where(o => liveQuestIds.Contains(o.CharacterQuestId)).ToListAsync();
-        var liveObjectiveKeys = liveObjectives
-            .Select(o => (o.CharacterQuestId, o.QuestObjectiveId)).ToHashSet();
-        var objectivesToDelete = existingObjectives
-            .Where(o => !liveObjectiveKeys.Contains((o.CharacterQuestId, o.QuestObjectiveId)))
-            .Select(o => o.Id).ToList();
-        foreach (var live in liveObjectives)
-        {
-            var match = existingObjectives.FirstOrDefault(o =>
-                o.CharacterQuestId == live.CharacterQuestId && o.QuestObjectiveId == live.QuestObjectiveId);
-            if (match != null)
-            {
-                live.Id = match.Id;
-            }
-        }
-        await characterQuestObjectiveDao.TryDeleteAsync(objectivesToDelete).OrFailAsync("CharacterQuestObjective delete");
+        await characterQuestObjectiveDao.TryDeleteAsync(storedObjectives.Values.Except(liveObjectives.Select(o => o.Id)).ToList())
+            .OrFailAsync("CharacterQuestObjective delete");
         await characterQuestObjectiveDao.TryInsertOrUpdateAsync(liveObjectives).OrFailAsync("CharacterQuestObjective upsert");
     }
+
+    private static bool IsSame(CharacterQuestDto live, CharacterQuestDto stored) =>
+        (live.QuestId, live.CompletedOn, live.ObjectivesCompletedOn) == (stored.QuestId, stored.CompletedOn, stored.ObjectivesCompletedOn);
 }
