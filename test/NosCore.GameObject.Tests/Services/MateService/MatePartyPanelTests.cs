@@ -61,6 +61,22 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public void PetsAndPartnersKeepTheirOrderWhateverTheirIds()
+        {
+            const int count = 40;
+            foreach (var id in Enumerable.Range(1, count).Reverse())
+            {
+                var mate = TestMates.Pet(_session.Character.CharacterId);
+                mate.MateTransportId = id;
+                _session.Character.Mates[id] = mate;
+            }
+
+            var listed = _session.Character.GeneratePinit().PinitSubPackets.NotNull().Select(s => (int)s.NotNull().VisualId).ToList();
+
+            CollectionAssert.AreEqual(Enumerable.Range(1, count).ToList(), listed);
+        }
+
+        [TestMethod]
         public void APetLeftAtHomeIsNotListed()
         {
             var pet = TestMates.Pet(_session.Character.CharacterId, isTeamMember: false);
