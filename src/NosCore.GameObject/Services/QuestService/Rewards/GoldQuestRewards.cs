@@ -31,7 +31,7 @@ public abstract class GoldQuestReward(IQuestGoldService gold) : IQuestReward
     protected abstract long Amount(PlayerComponentBundle character, CharacterQuest quest, QuestRewardDto reward);
 
     public SayiPacket? ChatLine(PlayerComponentBundle character, QuestRewardSlot slot) =>
-        character.GenerateSayi(SayColorType.Yellow, Game18NConstString.QuestRewardGold, NumberArgument, (long)slot.Amount);
+        slot.Amount <= 0 ? null : character.GenerateSayi(SayColorType.Yellow, Game18NConstString.QuestRewardGold, NumberArgument, (long)slot.Amount);
 
     public QuestRewardSlot WindowSlot(QuestRewardSlot slot) => slot;
 }

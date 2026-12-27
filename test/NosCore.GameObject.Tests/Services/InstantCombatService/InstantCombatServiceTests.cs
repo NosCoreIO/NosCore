@@ -399,6 +399,23 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        [DataRow(10L, 3)]
+        [DataRow(0L, 2)]
+        public async Task AWinnerIsToldTheGoldThatFitted(long room, int lines)
+        {
+            await AWinnerOfLevel_(90);
+            _winner.Character.Gold = World.WorldConfiguration.Value.MaxGoldAmount - room;
+
+            await TheWinnerIsRewarded();
+
+            Assert.AreEqual(World.WorldConfiguration.Value.MaxGoldAmount, _winner.Character.Gold);
+            Assert.AreEqual(Game18NConstString.MaxGoldReached, _winner.LastPackets.OfType<MsgiPacket>().Single().Message);
+            var told = _winner.LastPackets.OfType<SayiPacket>().Where(p => p.Type == SayColorType.Yellow).ToList();
+            Assert.HasCount(lines, told);
+            Assert.AreEqual(room > 0 ? room : null, told.SingleOrDefault(p => p.Message == Game18NConstString.VictoryReceivedGold)?.Game18NArguments[0]);
+        }
+
         private Task TheWinnersMapHasClosed() => _winner.Character.MapInstance.Executor.CloseAsync();
 
         // The purchase holds the winner's map, as a packet does, and has read what they own before the reward comes.

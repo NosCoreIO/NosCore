@@ -1781,6 +1781,9 @@ At a Teoman Topp with "Partner Equipment" on his shop's buttons, with River Sand
 - [ ] With the bag full, win a wave prize of the Instant Combat, a Rainbow Battle or an Arena of Talents match: the prize
       is named in the chat and arrives as a parcel, also when the postbox already holds 20
 
+- [ ] With 999 999 990 gold, win an Instant Combat or an Icebreaker, clear a time-space or finish a quest that pays gold:
+      the line saying the most gold is reached shows, the purse stops at 1 000 000 000, and the reward line names 10 gold
+
 ### Levelling past a raid's range inside it
 
 - [ ] Start a raid at its highest level and `$Lev` above it before the boss falls: the raid box still comes.
@@ -4720,6 +4723,9 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
 - [ ] Double-click the last raid box of a stack: "Open the treasure chest?" is asked; No keeps the box, Yes opens it
 - [ ] Double-click a box that gives a random item (`$CreateItem 5951`): it opens at once, the "You have received" line
       is red and no reward window opens. The same for a random box in the Raid Inventory (`$CreateItem 1877`)
+- [ ] With the Equipment tab full and the Main and Etc tabs half empty, double-click a box that can give a piece of
+      equipment or something else (`$CreateItem 1401`): the not-enough-space message appears however often it is tried,
+      and the box never opens on another prize
 - [ ] With room for only one reward, open three: one box opens, the not-enough-space message
       appears and the other two stay
 - [ ] `$CreateItem 1042` (Regular Box), drop it and press pick-up on it: instead of going into the
@@ -4734,8 +4740,8 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
       The Sun arrive, with one "received" line per kind of card
 - [ ] Holding a few sealed tarot cards already, double-click a Tarot Card Game: the "received" lines
       still add up to five cards, though they join the stacks already held
-- [ ] With one free Main slot and no sealed cards yet, double-click a Tarot Card Game: unless all
-      five cards came out the same, the not-enough-space message appears and the game stays
+- [ ] With four free Main slots and no sealed cards yet, double-click a Tarot Card Game: the not-enough-space
+      message appears every time and the game stays; with a fifth free slot it deals
 - [ ] Use a title item and a speaker: both still work as before
 - [ ] `$CreateItem 1401` (Legendary Treasure Chest) and double-click it: the chest opens at once,
       a red line names one item from the list in its description, and the chest is gone
@@ -4957,6 +4963,7 @@ NosVille, (150, 109) is a fishing spot and (148, 109) is not. The card needs the
 
 - [ ] Off a spot, Cast Line says "You can't fish here!". Without bait, without a line, or on a ground above
       the card's level, it says so too, and no bait is spent.
+- [ ] With the Main or the Etc tab full, Cast Line says there is not enough space and no bait is spent.
 - [ ] On a spot, Cast Line spends one bait and shows the Fishing icon for 20 seconds; walking is refused. When a
       fish bites, the rod bends. Reel In then puts a fish in the bag, and a first catch is announced.
 - [ ] Reel In before a bite brings nothing, and a fish left on the line until the icon goes eats the bait.
@@ -6615,6 +6622,8 @@ Give a character `$CreateItem 1013 20`, `$CreateItem 1036 5`, `$CreateItem 1037 
       Powder arrive and the chat says "You have acquired Cella Powder: Amount" with that number
 - [ ] Keep refining: now and then a Soul Gem or, more rarely, a Complete Soul Gem arrives as well,
       with a "You have acquired a special item:" line naming it; most refines give Cella alone
+- [ ] With one free Main slot and no Cella Powder held, a refiner says there is not enough space and stays, however
+      often it is tried; with a second free slot it refines
 - [ ] The Cellon Refiner gives cellons of level 1 to 6 now and then, level 1 most often
 - [ ] The Crystal Refiner gives New Moon Crystals now and then, and more rarely a Half or Full Moon
       Crystal or a red, blue, white or black crystal piece

@@ -30,7 +30,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [OnItemEffect(ItemEffectType.BoxEffect)]
     [OnItemEffect(ItemEffectType.ClassBox)]
     [OnItemEffect(ItemEffectType.SimpleRaidBox)]
-    public sealed class BoxEffectHandler(IInventoryService inventoryService, IItemGenerationService itemProvider, IBoxRollService boxRoll)
+    public sealed class BoxEffectHandler(IInventoryService inventoryService, IBoxRollService boxRoll)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -55,27 +55,19 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            var boxRare = source.ItemInstance.Rare;
-            if (await boxRoll.RollAsync(source.ItemInstance, character) is not { } chosen)
+            if (await boxRoll.RollAsync(source.ItemInstance, character) is not { } roll)
             {
                 return;
             }
 
-            var rewards = chosen.Select(r => itemProvider.Create(
-                r.ItemGeneratedVNum,
-                r.ItemGeneratedAmount,
-                r.ItemGeneratedRare ?? (r.IsRareRandom ? (sbyte)boxRare : (sbyte)0),
-                r.ItemGeneratedUpgrade)).OfType<IItemInstance>().ToList();
-            if (rewards.Count != chosen.Count) return;
-
-            var inventory = character.Inventory;
-            if (!inventoryService.HasRoomFor(character, rewards))
+            if (roll == BoxRoll.NoRoom)
             {
                 await SendNotEnoughSpaceAsync(evt);
                 return;
             }
 
-            var added = inventoryService.ConsumeAndAdd(character, source, 1, rewards
+            var inventory = character.Inventory;
+            var added = inventoryService.ConsumeAndAdd(character, source, 1, roll.Items
                 .Select(reward => InventoryItemInstance.Create(reward, character.CharacterId)).ToList());
             if (added == null)
             {
@@ -92,7 +84,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             {
                 await session.SendPacketAsync(inv.GeneratePocketChange(inv.Type.ToPocketType(), inv.Slot));
             }
-            foreach (var row in chosen)
+            foreach (var row in roll.Rows)
             {
                 if (isRaidBox)
                 {

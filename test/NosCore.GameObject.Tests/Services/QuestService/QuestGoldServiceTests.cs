@@ -4,11 +4,15 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.QuestService.Rewards;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.QuestService
@@ -59,6 +63,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Assert.AreEqual(10, await _world.Create<IQuestGoldService>().PayAsync(_session.Character, 25));
 
             Assert.AreEqual(most, _session.Character.Gold);
+            Assert.AreEqual(Game18NConstString.MaxGoldReached, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
         }
     }
 }

@@ -306,7 +306,7 @@ namespace NosCore.GameObject.Services.InventoryService
             lock (holder.Inventory.Gate)
             {
                 return parts.GroupBy(p => p.Item.Item.BagPocket()).All(pocket =>
-                    SlotsNeeded(holder, pocket, pocket.Key) <= Math.Max(0, GetMaxSlots(holder, pocket.Key) - holder.Inventory.CountItemInAnPocket(pocket.Key)));
+                    SlotsNeeded(holder, pocket, pocket.Key) <= FreeSlots(holder, pocket.Key).Count());
             }
         }
 

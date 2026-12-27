@@ -84,16 +84,17 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
+            // Every possible find must fit before one is drawn, so that a refusal cannot be used to draw again.
+            if (!rows.All(r => inventoryService.HasRoomFor(character, itemProvider.Create(r.ItemGeneratedVNum, r.ItemGeneratedAmount))))
+            {
+                await SayAsync(evt, Game18NConstString.NotEnoughSpace);
+                return;
+            }
+
             var roll = random.Next(0, sum);
             var chosen = rows.First(r => (roll -= r.Probability) < 0);
             if (itemProvider.Create(chosen.ItemGeneratedVNum, chosen.ItemGeneratedAmount, 0, chosen.ItemGeneratedUpgrade) is not { } reward)
             {
-                return;
-            }
-
-            if (!inventoryService.HasRoomFor(character, reward))
-            {
-                await SayAsync(evt, Game18NConstString.NotEnoughSpace);
                 return;
             }
 

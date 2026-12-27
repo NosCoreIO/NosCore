@@ -19,6 +19,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BoxService;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
@@ -42,7 +43,7 @@ namespace NosCore.GameObject.Tests.Services.BoxService
         private TestWorld World;
         private ClientSession Session;
         private IItemInstance _box;
-        private IReadOnlyList<RollGeneratedItemDto>? _result;
+        private BoxRoll? _result;
         private int _rolledMaximum;
 
         private readonly List<ItemDto> _items = new()
@@ -171,6 +172,30 @@ namespace NosCore.GameObject.Tests.Services.BoxService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task NothingIsDrawnWhileOneOfTheSetsDoesNotFit()
+        {
+            await new Spec("A box whose drawn set would fit is still refused, before drawing, while another of its sets would not")
+                .Given(TheBoxIs_, BoxVNum)
+                .And(ARowGiving_InGroup_WithChance_, MaleReward, (byte)0, (short)1)
+                .And(ARowGiving_InGroup_WithChance_, PlainReward, (byte)1, (short)1)
+                .And(TheMainPocketIsFull)
+                .WhenAsync(RollingTheBoxAsync)
+                .Then(TheBoxIsRefusedForWantOfRoom)
+                .And(TheRollRanUpTo_, 0)
+                .ExecuteAsync();
+        }
+
+        private void TheMainPocketIsFull()
+        {
+            while (World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(
+                World.Create<ItemGenerationService>().Create(OtherReward, 999), Session.Character.CharacterId)) is { Count: > 0 })
+            {
+            }
+        }
+
+        private void TheBoxIsRefusedForWantOfRoom() => Assert.AreEqual(BoxRoll.NoRoom, _result);
+
         private void TheBoxIs_(short vnum)
         {
             _box = World.Create<ItemGenerationService>().Create(vnum, 1);
@@ -216,7 +241,7 @@ namespace NosCore.GameObject.Tests.Services.BoxService
         private void NothingIsRolled() => Assert.IsNull(_result);
 
         private void TheRolledSetIs_(short[] vnums) =>
-            CollectionAssert.AreEqual(vnums, _result.NotNull().Select(r => r.ItemGeneratedVNum).ToArray());
+            CollectionAssert.AreEqual(vnums, _result.NotNull().Rows.Select(r => r.ItemGeneratedVNum).ToArray());
 
         private void TheRollRanUpTo_(int maximum) => Assert.AreEqual(maximum, _rolledMaximum);
     }

@@ -246,9 +246,11 @@ namespace NosCore.GameObject.Services.InstantCombatService
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.LevelRewardInInventory, 4, wave + 1));
                 if (gold > 0)
                 {
-                    character.EarnGold(gold, worldConfiguration.Value.MaxGoldAmount);
-                    await session.SendPacketAsync(character.GenerateGold());
-                    await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.VictoryReceivedGold, 4, gold));
+                    var earned = await character.EarnGoldAsync(gold, worldConfiguration.Value.MaxGoldAmount);
+                    if (earned > 0)
+                    {
+                        await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.VictoryReceivedGold, 4, earned));
+                    }
                 }
 
                 foreach (var line in prize.Where(l => l.Chance is not { } chance || random.Next(0, ChanceScale) < chance))
@@ -317,12 +319,9 @@ namespace NosCore.GameObject.Services.InstantCombatService
 
         public async Task RewardAsync(PlayerComponentBundle character)
         {
-            var gold = rewardService.GetGold(character.Level);
-            await character.OnPlayersMapAsync(() =>
-            {
-                character.EarnGold(gold, worldConfiguration.Value.MaxGoldAmount);
-                return character.SendPacketAsync(character.GenerateGold());
-            });
+            var gold = 0L;
+            await character.OnPlayersMapAsync(async () =>
+                gold = await character.EarnGoldAsync(rewardService.GetGold(character.Level), worldConfiguration.Value.MaxGoldAmount));
             var reputation = rewardService.GetReputation(character.Level);
             await character.GainReputationAsync(penaltyService, reputation);
             if (character.Family is { } family)
@@ -343,7 +342,10 @@ namespace NosCore.GameObject.Services.InstantCombatService
                          (Game18NConstString.VictoryReceivedAdditionalSP, (long)spPoints),
                      })
             {
-                await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, message, 4, amount));
+                if (amount > 0)
+                {
+                    await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, message, 4, amount));
+                }
             }
         }
 

@@ -37,7 +37,7 @@ namespace NosCore.GameObject.Services.FishingService;
 public sealed class FishingService(IFishingCatalog catalog, INpcCombatCatalog skillCards, ICardCatalog cards, IBuffService buffService,
     IHeldEffectService heldEffects, IRandomProvider random, IClock clock, IItemDeliveryService itemDelivery,
     IItemGenerationService itemGeneration, IExperienceProgressionService experience, IQuestService questService,
-    IParcelPostService parcelPost, ISessionRegistry sessionRegistry) : IFishingService, ISingletonService
+    IParcelPostService parcelPost, ISessionRegistry sessionRegistry, IInventoryService inventoryService) : IFishingService, ISingletonService
 {
     private const short FishingLine = 2615;
     private const short AnglersBible = 2485;
@@ -48,6 +48,7 @@ public sealed class FishingService(IFishingCatalog catalog, INpcCombatCatalog sk
     private const uint RodBentHard = 31;
 
     private const int CertainChance = 100_000;
+    private const short MostFishAtOnce = 2;
     private const byte PlayerNameArgument = 1;
     private const byte ItemNameArgument = 2;
     private const byte TwoNumbersArgument = 9;
@@ -76,11 +77,16 @@ public sealed class FishingService(IFishingCatalog catalog, INpcCombatCatalog sk
                     : SpecialistLevel(character) < ground.LevelMinimum ? Game18NConstString.FishingLevelTooLow
                     : character.Inventory.CountItem(skill.ItemVNum) < 1 ? Game18NConstString.NoBaitForFishing
                     : character.Inventory.CountItem(FishingLine) < 1 ? Game18NConstString.NoFishingLine
+                    : !HasRoomForEveryFish(character, ground) ? Game18NConstString.NotEnoughSpace
                     : null;
             default:
                 return null;
         }
     }
+
+    // The cast uses up the bait and the line, so it waits until whatever bites can be kept.
+    private bool HasRoomForEveryFish(PlayerComponentBundle character, FishingGroundDto ground) => catalog.FishOf(ground.FishingGroundId)
+        .All(row => inventoryService.HasRoomFor(character, itemGeneration.Create(row.Fish.ItemVNum, MostFishAtOnce)));
 
     public async Task<bool> CastAsync(PlayerComponentBundle character, SkillDto? skill, Func<Task<bool>> cast)
     {
@@ -165,7 +171,7 @@ public sealed class FishingService(IFishingCatalog catalog, INpcCombatCatalog sk
             return;
         }
 
-        var amount = (short)(random.RollsPercent(Total(character, line, BCardEffect.ExtraFishChance)) ? 2 : 1);
+        var amount = (short)(random.RollsPercent(Total(character, line, BCardEffect.ExtraFishChance)) ? MostFishAtOnce : 1);
         if (!await itemDelivery.OfferAsync(character, itemGeneration.Create(fish.ItemVNum, amount)))
         {
             return;
