@@ -217,24 +217,17 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public async Task EnterAndStartAsync(IReadOnlyCollection<ClientSession> players,
             Func<ClientSession, PlayerComponentBundle, Task> enter, Func<ClientSession, PlayerComponentBundle, Task>? arrived = null)
         {
-            try
+            var inside = new List<ClientSession>();
+            var entering = players.ForEachPlayerAsync(async (session, player) =>
             {
-                try
-                {
-                    await players.ForEachPlayerAsync(enter);
-                }
-                finally
-                {
-                    if (arrived != null)
-                    {
-                        await players.ForEachPlayerAsync(arrived);
-                    }
-                }
-            }
-            finally
-            {
-                await StartAsync();
-            }
+                await enter(session, player);
+                inside.Add(session);
+            });
+            await Task.WhenAny(entering);
+            var arriving = arrived == null ? Task.CompletedTask : inside.ForEachPlayerAsync(arrived);
+            await Task.WhenAny(arriving);
+            await StartAsync();
+            await Task.WhenAll(entering, arriving);
         }
 
         private Task BeginAsync()

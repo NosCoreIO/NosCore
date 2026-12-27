@@ -262,7 +262,15 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 player.Hp = player.MaxHp;
                 player.Mp = player.MaxMp;
                 var (x, y) = host.BaseCell(room, team);
-                await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
+                try
+                {
+                    await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
+                }
+                catch (Exception) when (player.MapInstance != room)
+                {
+                    player.RainbowBattleTeam = null;
+                    throw;
+                }
             }, (session, player) => host.WelcomeAsync(player, teams[session]));
         }
 
