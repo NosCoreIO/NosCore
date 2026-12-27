@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.MateService;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -26,6 +28,7 @@ using NosCore.PacketHandlers.Inventory;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Tests.Shared;
 using NosCore.Tests.Shared.BDD;
 using SpecLight;
 
@@ -113,6 +116,25 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .WhenAsync(AskingForInfoOn_Slot_, EquipmentInfoType.Costume, (short)1)
                 .Then(TheDetailsAreSent)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow((short)1, true)]
+        [DataRow((short)2, false)]
+        public async Task RightClickingAPartnersWeaponShowsItsDetails(short position, bool shown)
+        {
+            var partner = TestMates.Partner(Session.Character.CharacterId);
+            Session.Character.Mates[partner.MateTransportId] = partner;
+            World.InventoryService.AddItemToPocket(Session.Character,
+                InventoryItemInstance.Create(ItemProvider.Create(1, 1), Session.Character.CharacterId),
+                partner.EquipmentPocket, (short)EquipmentType.MainWeapon);
+
+            await _handler.ExecuteAsync(new EquipmentInfoPacket
+            {
+                Type = EquipmentInfoType.PartnerEquipment, Slot = position, MateSlot = (byte)EquipmentType.MainWeapon
+            }, Session);
+
+            Assert.AreEqual(shown ? 1 : 0, Session.LastPackets.Count(p => ReferenceEquals(p, _info)));
         }
 
         [TestMethod]

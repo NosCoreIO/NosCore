@@ -6,7 +6,6 @@
   "AUTH_ERROR": "Błąd: Auth",
   "AUTH_INCORRECT": "Niepoprawne uwierzytelnienie.",
   "BAD_DROP_AMOUNT": "Zła ilość do wyrzucenia.",
-  "CANT_CHANGE_SAME_CLASS": "Nie możesz zmienić na tę samą klasę.",
   "CANT_FIND_CHARACTER": "Nie można znaleźć tej postaci!",
   "CARDS_PARSED": "Wprowadzono: {0} Cards!",
   "CHANNEL": "Kanał",

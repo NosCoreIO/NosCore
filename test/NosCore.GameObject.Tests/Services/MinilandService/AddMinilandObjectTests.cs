@@ -184,6 +184,21 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             Assert.IsNotNull(Installed(_minilandObject));
         }
 
+        [TestMethod]
+        [DataRow((short)3001, false)]
+        [DataRow((short)3002, true)]
+        public async Task AHouseTakesThePlaceOfTheOneOfItsKind(short standing, bool stays)
+        {
+            MinilandIsLocked();
+            await PlacingAsync(standing);
+            var first = _minilandObject;
+
+            await PlacingAsync(3001, 1);
+
+            Assert.IsNotNull(Installed(_minilandObject));
+            Assert.AreEqual(stays, Installed(first) != null);
+        }
+
         private MapDesignObject? Installed(InventoryItemInstance item) =>
             _minilandProvider.GetInstalledObjects(_session.Character.CharacterId).GetValueOrDefault(item.Id);
 

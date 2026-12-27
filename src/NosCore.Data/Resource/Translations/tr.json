@@ -6,7 +6,6 @@
   "AUTH_ERROR": "Kimlik doğrulama başarısız.",
   "AUTH_INCORRECT": "Geçersiz kimlik bilgileri.",
   "BAD_DROP_AMOUNT": "Bu eşya düşürülemez.",
-  "CANT_CHANGE_SAME_CLASS": "Zaten aynı meslektesin!",
   "CANT_FIND_CHARACTER": "Kullanıcı bulunamadı.",
   "CARDS_PARSED": "{0} Kart işlendi.",
   "CHANNEL": "Kanal",

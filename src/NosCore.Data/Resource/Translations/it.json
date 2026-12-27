@@ -10,7 +10,6 @@
   "BAZAAR_BUY_ERROR": "Errore durante l'acquisto nel NosBazaar.",
   "BAZAAR_DELETE_ERROR": "Errore durante la rimozione nel NosBazaar.",
   "CANNOT_TRADE_NOT_TRADABLE_ITEM": "Non puoi commerciare questo oggetto!",
-  "CANT_CHANGE_SAME_CLASS": "Hai già questa classe, non puoi cambiare.",
   "CANT_FIND_CHARACTER": "Impossibile trovare questo personaggio!",
   "CARDS_PARSED": "{0} Bcard Sincronizzate!",
   "CHANNEL": "Canale",

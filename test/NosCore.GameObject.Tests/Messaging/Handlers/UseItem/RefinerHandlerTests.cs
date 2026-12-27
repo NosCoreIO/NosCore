@@ -202,11 +202,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void TheRefinerIsOfType_(ItemType type) => _refiner.ItemInstance.Item.ItemType = type;
 
         private void TheRefinerHasNoContents() =>
-            _rolls.Setup(r => r.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>())).Returns([]);
+            _rolls.Setup(r => r.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>())).Returns(new List<RollGeneratedItemDto>().AsAsyncQueryable());
 
         private void OnlyEmptyRowsAreLeft() =>
             _rolls.Setup(r => r.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>()))
-                .Returns([Row(1, 0, CellaPowder, 0, 1), Row(2, 1, SoulGem, 0, 1)]);
+                .Returns(new List<RollGeneratedItemDto> { Row(1, 0, CellaPowder, 0, 1), Row(2, 1, SoulGem, 0, 1) }.AsAsyncQueryable());
 
         private void NothingIsSent() => Assert.AreEqual(0, _session.LastPackets.Count);
 

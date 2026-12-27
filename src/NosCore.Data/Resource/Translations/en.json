@@ -10,7 +10,6 @@
   "AUTH_ERROR": "Auth Error",
   "AUTH_INCORRECT": "Incorrect Auth",
   "BAD_DROP_AMOUNT": "Bad drop amount.",
-  "CANT_CHANGE_SAME_CLASS": "You can not change to the same class.",
   "CANT_FIND_CHARACTER": "Unable to find this character!",
   "CARDS_PARSED": "{0} Cards Parsed!",
   "CHANNEL": "Channel",

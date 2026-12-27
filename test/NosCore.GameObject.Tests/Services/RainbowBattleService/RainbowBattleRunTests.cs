@@ -268,6 +268,22 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         }
 
         [TestMethod]
+        public async Task TheBlueTeamWinsWithMorePoints()
+        {
+            await new Spec("When the blue team scored more, the room is told blue won and only its players get the gift")
+                .GivenAsync(TheBattleStartsAsync)
+                .AndAsync(TheCrystalIsPlacedAsync)
+                .AndAsync(_CapturesTheCrystalAsync, _blue)
+                .AndAsync(_ShouldEventuallyBeTold_, _red, Game18NConstString.EnemyHasCapturedTheFlagX)
+                .AndAsync(AScoringIntervalPassesAsync)
+                .WhenAsync(TheBattleEnds_Async, EndStateType.Success)
+                .Then(TheRoomShouldBeTold_, Game18NConstString.BlueTeamWon)
+                .And(_ShouldHold_Of_, _blueMate, (short)3, GiftVNum)
+                .And(_ShouldHold_Of_, _red, (short)1, ConsolationVNum)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AScorelessBattleIsADraw()
         {
             await new Spec("A battle where nobody scored is a draw, nobody is told they won or lost")

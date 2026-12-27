@@ -318,6 +318,137 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task JoiningAtAnotherLevelIsRefusedAsync()
+        {
+            await new Spec("A member below the time-space's level is told so, stays where they are and keeps the seeds")
+                .Given(TheLeaderIsInARunOf_, TimeSpaceId)
+                .And(TheMemberIsInTheLeadersParty)
+                .And(TheMemberCarries_Seeds, 2)
+                .And(TheTimeSpaceAsksForLevel_, (byte)99)
+                .WhenAsync(TheMemberJoins)
+                .Then(TheMemberShouldBeMovedToTheFirstRoom_Times, 0)
+                .And(TheMemberShouldCarry_Seeds, 2)
+                .And(TheMemberShouldBeTold_, Game18NConstString.LevelDoesNotMatch)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task EnteringAtAnotherLevelIsRefusedAsync()
+        {
+            await new Spec("A player below the time-space's level is told so and keeps the seeds")
+                .Given(TheMemberCarries_Seeds, 2)
+                .And(TheTimeSpaceAsksForLevel_, (byte)99)
+                .WhenAsync(TheMemberEnters)
+                .Then(TheMemberShouldCarry_Seeds, 2)
+                .And(TheMemberShouldBeTold_, Game18NConstString.LevelDoesNotMatch)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task JoiningAFullRunIsRefusedAsync()
+        {
+            await new Spec("A run that filled up before the member answered takes nobody else in")
+                .Given(TheLeaderIsInARunOf_For_Players, TimeSpaceId, (byte)2)
+                .And(TheMemberIsInTheLeadersParty)
+                .And(TheMemberCarries_Seeds, 2)
+                .And(TheTimeSpaceTakes_Players, (byte)2)
+                .AndAsync(ASecondPlayerIsInside)
+                .WhenAsync(TheMemberJoins)
+                .Then(TheMemberShouldBeMovedToTheFirstRoom_Times, 0)
+                .And(TheMemberShouldCarry_Seeds, 2)
+                .And(TheMemberShouldBeTold_, Game18NConstString.TimeSpaceAlreadyFull)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task InvitingIntoATimeSpaceForOneIsRefusedAsync()
+        {
+            await new Spec("Nobody can be invited into a time-space that is completed alone")
+                .Given(TheLeaderIsInARunOf_For_Players, TimeSpaceId, (byte)1)
+                .WhenAsync(TheLeaderInvites_, "")
+                .Then(TheLeaderShouldBeTold_, Game18NConstString.CompleteByYourself)
+                .And(TheMemberShouldNotBeAsked)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task InvitingABusyPlayerIsRefusedAsync()
+        {
+            await new Spec("A player who is inside another time-space cannot be invited")
+                .Given(TheLeaderIsInARunOf_, TimeSpaceId)
+                .And(TheMemberIsInsideAnotherTimeSpace)
+                .WhenAsync(TheLeaderInvites_, "")
+                .Then(TheLeaderShouldReadInAWindow_, Game18NConstString.PlayerCanNotBeInvited)
+                .And(TheMemberShouldNotBeAsked)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task InvitingSomeoneBlockedIsRefusedAsync()
+        {
+            await new Spec("A player who has blocked the inviter is not asked")
+                .Given(TheLeaderIsInARunOf_, TimeSpaceId)
+                .And(TheMemberHasBlockedTheLeader)
+                .WhenAsync(TheLeaderInvites_, "")
+                .Then(TheLeaderShouldReadInAWindow_, Game18NConstString.AlreadyBlacklisted)
+                .And(TheMemberShouldNotBeAsked)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AcceptingInTheMiddleOfAFightIsRefusedAsync()
+        {
+            await new Spec("Accepting the invite while fighting is refused and costs nothing")
+                .Given(TheLeaderIsInARunOf_, TimeSpaceId)
+                .And(TheMemberCarries_Seeds, 2)
+                .WhenAsync(TheLeaderInvites_, "")
+                .And(TheMemberIsFighting)
+                .AndAsync(TheMemberAnswersTheInvite_, true)
+                .Then(TheMemberShouldBeMovedToTheFirstRoom_Times, 0)
+                .And(TheMemberShouldCarry_Seeds, 2)
+                .And(TheMemberShouldBeTold_, Game18NConstString.CantEnterInCombat)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AcceptingAfterTheRunIsGoneIsRefusedAsync()
+        {
+            await new Spec("Accepting the invite into a run that no longer exists is refused")
+                .Given(TheLeaderIsInARunOf_, TimeSpaceId)
+                .WhenAsync(TheLeaderInvites_, "")
+                .And(TheRunIsGone)
+                .AndAsync(TheMemberAnswersTheInvite_, true)
+                .Then(TheMemberShouldBeMovedToTheFirstRoom_Times, 0)
+                .And(TheMemberShouldBeTold_, Game18NConstString.MissionDisappearedAccompanyImpossible)
+                .ExecuteAsync();
+        }
+
+        private void TheTimeSpaceAsksForLevel_(byte level) => _entrance.LevelMinimum = level;
+
+        private void TheTimeSpaceTakes_Players(byte maximum) => _entrance.Logic = new Script(TimeSpaceId, maximum);
+
+        private Task TheMemberEnters() => World.Create<TimeSpaceEntryService>().EnterAsync(_member, _entrance);
+
+        private void TheMemberIsInsideAnotherTimeSpace() => _member.Character.MapInstance = World.CreateTimeSpaceRoom();
+
+        private void TheMemberIsFighting() => _member.Character.LastAttack = World.Clock.GetCurrentInstant();
+
+        private void TheRunIsGone() => _scripted.Setup(s => s.GetRun(_firstRoom.MapInstanceId)).Returns((ScriptedInstanceRun?)null);
+
+        private void TheMemberHasBlockedTheLeader()
+        {
+            var memberId = _member.Character.CharacterId;
+            World.Freeze<Mock<IBlacklistCacheService>>().Setup(b => b.GetBlacklistedAsync(memberId))
+                .ReturnsAsync(new List<CharacterRelationStatus> { new() { CharacterId = _leader.Character.CharacterId } });
+        }
+
+        private void TheMemberShouldBeTold_(Game18NConstString message) =>
+            PacketAssert.AreEqual(_member.Character.GenerateSayi(SayColorType.Yellow, message), _member.LastPackets.OfType<SayiPacket>().Single());
+
+        private void TheLeaderShouldReadInAWindow_(Game18NConstString message) =>
+            Assert.AreEqual(message, _leader.LastPackets.OfType<InfoiPacket>().Single().Message);
+
         private bool _answerTaken;
 
         private Task TheLeaderInvites_(string name) =>
