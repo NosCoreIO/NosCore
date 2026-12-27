@@ -377,8 +377,33 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
                 .AndAsync(_SignsUpAsync, _other)
                 .WhenAsync(TheSignUpClosesForTheFirstPlayerAsync)
                 .Then(OnlyOnePlayerShouldBeAHunter)
+                .And(TheOneLeftOutShouldSeeTheWaitClose)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task APlayerWhoCannotBeMovedKeepsTheirOwnLook()
+        {
+            await new Spec("A player whose move to the field does not happen sees the wait close and gets their own look back")
+                .GivenAsync(TheSignUpOpensAsync)
+                .AndAsync(_SignsUpAsync, _hunter)
+                .AndAsync(_SignsUpAsync, _other)
+                .And(_StandsOnAMapTheyCannotLeave, _hunter)
+                .WhenAsync(TheSignUpClosesAsync)
+                .Then(_ShouldSeeTheWaitWindow_, _hunter, BsInfoMode.Close)
+                .And(_ShouldNotBeAHunter, _hunter)
+                .And(_ShouldBeInTheirOwnLook, _hunter)
+                .And(_ShouldBeAHunter, _other)
+                .ExecuteAsync();
+        }
+
+        private void _StandsOnAMapTheyCannotLeave(ClientSession session) =>
+            session.Character.MapInstance = World.GetBaseMap(TestWorld.ShopMapId);
+
+        private void _ShouldBeInTheirOwnLook(ClientSession session) => Assert.IsFalse(session.Character.InMonsterForm);
+
+        private void TheOneLeftOutShouldSeeTheWaitClose() =>
+            _ShouldSeeTheWaitWindow_(new[] { _hunter, _other }.Single(session => session.Character.SheepFarm == null), BsInfoMode.Close);
 
         [TestMethod]
         public async Task TheCatchingStaysClosedOnceTheRankingIsOut()

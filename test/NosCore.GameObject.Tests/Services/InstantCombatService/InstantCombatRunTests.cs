@@ -88,6 +88,11 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
                 service.SignUp(_fighter);
             }
 
+            await TheSignUpClosesAsync(service);
+        }
+
+        private async Task TheSignUpClosesAsync(InstantCombat service)
+        {
             for (var i = 0; i < 200 && service.IsRunning; i++)
             {
                 World.Clock.AdvanceSeconds(30);
@@ -138,6 +143,25 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
                 It.Is<int?>(x => Math.Abs(x.GetValueOrDefault() - _script.Definition.StartX) <= InstantCombat.ArrivalSpread),
                 It.Is<int?>(y => Math.Abs(y.GetValueOrDefault() - _script.Definition.StartY) <= InstantCombat.ArrivalSpread)), Times.Once);
             Assert.AreEqual("Instant Combat 1+", _run.NotNull().Host.Name);
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoFallsWhileAnotherIsTakenInStaysOut()
+        {
+            var second = await World.CreateSessionAsync();
+            second.Character.Level = 10;
+            _mapChange.Setup(s => s.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()))
+                .Callback((ClientSession moved, Guid _, int? _, int? _) => (moved == second ? _fighter : second).Character.IsAlive = false)
+                .Returns(Task.CompletedTask);
+            var service = World.Create<InstantCombat>();
+            Assert.IsTrue(service.TryStart(false));
+            service.SignUp(second);
+            await Eventually.TrueAsync(() => _fighter.LastPackets.OfType<QnamliPacket>().Any());
+            service.SignUp(_fighter);
+
+            await TheSignUpClosesAsync(service);
+
+            _mapChange.Verify(s => s.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), _map.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()), Times.Once);
         }
 
         [TestMethod]

@@ -393,7 +393,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 var lobby = Lobby(kind);
                 // A player still disconnecting keeps their session until it is saved, and must not be teamed meanwhile.
                 foreach (var gone in lobby.Entrants.Where(r => Session(r.CharacterId) is not { IsClosing: false } s
-                             || s.Character.MapInstance?.MapInstanceType != MapInstanceType.ArenaInstance).ToList())
+                             || !s.PlayerIs(p => p.MapInstance?.MapInstanceType == MapInstanceType.ArenaInstance)).ToList())
                 {
                     if (!lobby.IsSignedUp(gone.CharacterId))
                     {

@@ -247,7 +247,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
 
             // Read again: someone may have cancelled while the others were told.
             var joining = sessionRegistry.GetSessionsOf(Lobby.Entrants)
-                .Where(CanJoin)
+                .Where(s => s.CanJoin())
                 .ToList();
             var enough = joining.Count >= MinimumPlayers;
             await sessionRegistry.GetSessionsOf(entrants).Where(s => !(enough && joining.Contains(s))).ForEachPlayerAsync(async (session, player) =>
@@ -263,9 +263,6 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
             return enough ? [joining] : [];
         }
 
-        private static bool CanJoin(ClientSession session) =>
-            session.TryGetCharacter(out var player) && player.IsAlive && player.MapInstance?.Kind.IsOpenWorld == true;
-
         private async Task<bool> LaunchAsync(Dodgers players)
         {
             if (_script is not { } script)
@@ -280,15 +277,8 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
                 return false;
             }
 
-            await run.EnterAndStartAsync(players, async (session, player) =>
+            await run.TakeInAndStartAsync(players, async (session, player) =>
             {
-                // Whoever left, fell or went elsewhere while the others were taken in stays out.
-                using var turn = await session.PacketLock.AcquireAsync();
-                if (!CanJoin(session))
-                {
-                    return;
-                }
-
                 if (player.UseSp)
                 {
                     await transformationService.RemoveSpAsync(session);
@@ -303,9 +293,19 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
                 await transformationService.ChangeMonsterFormAsync(session, PlayerLook);
                 var (x, y) = RandomCell(room);
                 await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
-            }, (session, _) => session.SendPacketAsync(Waiting(BsInfoMode.Close, 0)));
+            }, (session, _) => session.SendPacketAsync(Waiting(BsInfoMode.Close, 0)), TurnedAwayAsync);
 
             return true;
+        }
+
+        private async Task TurnedAwayAsync(ClientSession session)
+        {
+            await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
+            if (session.TryGetCharacter(out var player) && player.DodgeMeteor != null)
+            {
+                player.DodgeMeteor = null;
+                await transformationService.RemoveMonsterFormAsync(session);
+            }
         }
 
         private IClock Clock => clock;

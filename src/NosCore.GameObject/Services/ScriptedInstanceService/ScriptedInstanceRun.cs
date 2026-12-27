@@ -15,6 +15,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.LobbyService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService.Verbs;
@@ -214,14 +215,53 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public Task StartAsync() => RunAsync(BeginAsync);
 
         // Whoever got in plays, also when somebody else's entry failed.
-        public async Task EnterAndStartAsync(IReadOnlyCollection<ClientSession> players,
-            Func<ClientSession, PlayerComponentBundle, Task> enter, Func<ClientSession, PlayerComponentBundle, Task>? arrived = null)
+        public Task EnterAndStartAsync(IReadOnlyCollection<ClientSession> players,
+            Func<ClientSession, PlayerComponentBundle, Task> enter) =>
+            StartWithAsync(players, async (session, player) =>
+            {
+                await enter(session, player);
+                return true;
+            }, null);
+
+        // The same for players who signed up on the open world: whoever fell, went elsewhere or could not be moved by
+        // their turn is turned away, and only the others arrive.
+        public Task TakeInAndStartAsync(IReadOnlyCollection<ClientSession> players,
+            Func<ClientSession, PlayerComponentBundle, Task> enter, Func<ClientSession, PlayerComponentBundle, Task>? arrived = null,
+            Func<ClientSession, Task>? turnedAway = null) =>
+            StartWithAsync(players, async (session, player) =>
+            {
+                using var turn = await session.PacketLock.AcquireAsync();
+                var canJoin = session.CanJoin();
+                var isInside = false;
+                try
+                {
+                    if (canJoin)
+                    {
+                        await enter(session, player);
+                    }
+                }
+                finally
+                {
+                    isInside = canJoin && session.PlayerIs(p => p.MapInstance is { } room && RoomOf(room.MapInstanceId) != null);
+                    if (!isInside && turnedAway != null)
+                    {
+                        await turnedAway(session);
+                    }
+                }
+
+                return isInside;
+            }, arrived);
+
+        private async Task StartWithAsync(IReadOnlyCollection<ClientSession> players,
+            Func<ClientSession, PlayerComponentBundle, Task<bool>> enter, Func<ClientSession, PlayerComponentBundle, Task>? arrived)
         {
             var inside = new List<ClientSession>();
             var entering = players.ForEachPlayerAsync(async (session, player) =>
             {
-                await enter(session, player);
-                inside.Add(session);
+                if (await enter(session, player))
+                {
+                    inside.Add(session);
+                }
             });
             await Task.WhenAny(entering);
             var arriving = arrived == null ? Task.CompletedTask : inside.ForEachPlayerAsync(arrived);

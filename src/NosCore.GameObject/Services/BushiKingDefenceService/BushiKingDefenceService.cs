@@ -320,7 +320,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
 
             // Read again: someone may have cancelled while the others were told.
             var joining = sessionRegistry.GetSessionsOf(Lobby.Entrants)
-                .Where(CanJoin)
+                .Where(s => s.CanJoin())
                 .ToList();
             var enough = joining.Count >= MinimumPlayers;
             await sessionRegistry.GetSessionsOf(entrants).Where(s => !(enough && joining.Contains(s))).ForEachPlayerAsync(async (session, player) =>
@@ -339,9 +339,6 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                 : [];
         }
 
-        private static bool CanJoin(ClientSession session) =>
-            session.TryGetCharacter(out var player) && player.IsAlive && player.MapInstance?.Kind.IsOpenWorld == true;
-
         private async Task<bool> LaunchAsync(Lineup players)
         {
             if (_script is not { } script)
@@ -357,15 +354,8 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
             }
 
             var sides = players.ToDictionary(p => p.Session, p => p.Side);
-            await run.EnterAndStartAsync(sides.Keys, async (session, player) =>
+            await run.TakeInAndStartAsync(sides.Keys, async (session, player) =>
             {
-                // Whoever left, fell or went elsewhere while the others were taken in stays out.
-                using var turn = await session.PacketLock.AcquireAsync();
-                if (!CanJoin(session))
-                {
-                    return;
-                }
-
                 var side = sides[session];
                 if (player.UseSp)
                 {
@@ -381,9 +371,19 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                 await transformationService.ChangeMonsterFormAsync(session, PlayerLooks[random.Next(0, PlayerLooks.Count)]);
                 var arrival = Arrival(side);
                 await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, arrival.X, arrival.Y);
-            }, (session, _) => session.SendPacketAsync(Waiting(BsInfoMode.Close, 0)));
+            }, (session, _) => session.SendPacketAsync(Waiting(BsInfoMode.Close, 0)), TurnedAwayAsync);
 
             return true;
+        }
+
+        private async Task TurnedAwayAsync(ClientSession session)
+        {
+            await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
+            if (session.TryGetCharacter(out var player) && player.BushiKing != null)
+            {
+                player.BushiKing = null;
+                await transformationService.RemoveMonsterFormAsync(session);
+            }
         }
 
         private static Spot Arrival(BushiKingSide side) => side == BushiKingSide.Red ? RedArrival : BlueArrival;

@@ -132,6 +132,24 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
+        public async Task APlayerLeavingTheGameDoesNotCloseTheArena()
+        {
+            await new Spec("A registered player who is just leaving the game does not end the search of the others")
+                .GivenAsync(TheArenaHasOpenedAsync, (Func<bool>)_service.TryStart)
+                .AndAsync(_RegistersAsync, 0)
+                .AndAsync(_RegistersAsync, 1)
+                .And(_LeavesTheGame, 2)
+                .And(_LeavesTheGame, 0)
+                .WhenAsync(TicksAsync, 2)
+                .Then(TheArenaShouldStillBeOpen)
+                .ExecuteAsync();
+        }
+
+        private void _LeavesTheGame(int player) => Player(player).ClearPlayerEntity();
+
+        private void TheArenaShouldStillBeOpen() => Assert.IsFalse(_service.TryStart());
+
+        [TestMethod]
         public async Task RegisteringTwiceOpensOneSearch()
         {
             await new Spec("Registering a second time does not open a second search")

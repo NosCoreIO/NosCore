@@ -220,14 +220,10 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
             var ready = new Dictionary<long, ClientSession>();
             var levels = new List<(long CharacterId, byte Level, byte HeroLevel)>();
-            await registered.ForEachPlayerAsync((session, player) =>
+            await registered.Where(s => s.CanJoin()).ForEachPlayerAsync((session, player) =>
             {
-                if (player.IsAlive && player.MapInstance?.Kind.IsOpenWorld == true)
-                {
-                    levels.Add((player.CharacterId, player.Level, player.HeroLevel));
-                    ready[player.CharacterId] = session;
-                }
-
+                levels.Add((player.CharacterId, player.Level, player.HeroLevel));
+                ready[player.CharacterId] = session;
                 return Task.CompletedTask;
             });
             var battles = Split(levels, script.Definition.TeamSizeMinimum, script.Definition.TeamSizeMaximum);
@@ -252,7 +248,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             }
 
             var teams = players.ToDictionary(p => p.Session, p => p.Team);
-            await run.EnterAndStartAsync(teams.Keys, async (session, player) =>
+            await run.TakeInAndStartAsync(teams.Keys, async (session, player) =>
             {
                 var team = teams[session];
                 host.Join(player.CharacterId, team);
@@ -262,16 +258,17 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 player.Hp = player.MaxHp;
                 player.Mp = player.MaxMp;
                 var (x, y) = host.BaseCell(room, team);
-                try
-                {
-                    await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
-                }
-                catch (Exception) when (player.MapInstance != room)
+                await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
+            }, (session, player) => host.WelcomeAsync(player, teams[session]), session =>
+            {
+                host.Withdraw(session.Player.SelectedCharacterId, teams[session]);
+                if (session.TryGetCharacter(out var player))
                 {
                     player.RainbowBattleTeam = null;
-                    throw;
                 }
-            }, (session, player) => host.WelcomeAsync(player, teams[session]));
+
+                return Task.CompletedTask;
+            });
         }
 
         private static BSInfoPacket Search(BsInfoMode mode, short seconds) => new()

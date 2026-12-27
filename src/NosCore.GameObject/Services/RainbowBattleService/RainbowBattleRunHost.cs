@@ -58,6 +58,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
         public void Join(long characterId, RainbowBattleTeamType team) => _members[team].Add(characterId);
 
+        public void Withdraw(long characterId, RainbowBattleTeamType team) => _members[team].Remove(characterId);
+
         public bool CanCapture(long crystalId, RainbowBattleTeamType team) =>
             _crystals.TryGetValue(crystalId, out var crystal) && crystal.Holder != team;
 
@@ -230,7 +232,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 _ => Game18NConstString.Draw,
             }));
             var finishers = new List<(long? FamilyId, long CharacterId, RainbowBattleTeamType Team)>();
-            await run.Players().PayBeforeTheyLeaveAsync(players => players.ForEachPlayerAsync(async (_, player) =>
+            var paying = run.Players().PayBeforeTheyLeaveAsync(players => players.ForEachPlayerAsync(async (_, player) =>
             {
                 if (player.RainbowBattleTeam is not { } team)
                 {
@@ -252,7 +254,9 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 }
             }));
 
+            await Task.WhenAny(paying);
             await messageBus.PublishAsync(new RainbowBattleEndedEvent(Finishers(finishers, winner)));
+            await paying;
         }
 
         public async Task PlayerLeftAsync(ScriptedInstanceRun run, long characterId)

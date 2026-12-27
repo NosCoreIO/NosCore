@@ -102,6 +102,25 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         }
 
         [TestMethod]
+        public async Task APlayerSentAwayTwiceLeavesOnce()
+        {
+            var notice = I18NPackets.Infoi(Game18NConstString.KickOwnerClosedTheMiniland);
+            using (await _session.PacketLock.AcquireAsync())
+            {
+                await _second.Executor.RunAsync(async () =>
+                {
+                    await World.MapChangeService.ChangeMapAsync(_session, 1, 1, 1, notice);
+                    await World.MapChangeService.ChangeMapAsync(_session, 1, 1, 1, notice);
+                });
+            }
+
+            await Eventually.TrueAsync(() => _session.LastPackets.Contains(notice));
+            await Task.Delay(200);
+
+            Assert.AreEqual(1, _session.LastPackets.Count(p => p == notice));
+        }
+
+        [TestMethod]
         public async Task MapScopedStateStartsOverOnTheNewMap()
         {
             _session.Character.HasTeleportMark = true;

@@ -40,6 +40,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
         private Mock<IPubSubHub> ConnectedAccountHttpClient => World.PubSubHub;
         private Mock<IFriendHub> FriendHttpClient => World.FriendHub;
         private Mock<IMinilandService> MinilandProvider;
+        private Mock<IMinilandRegistry> Minilands;
         private MJoinPacketHandler MjoinPacketHandler;
         private ClientSession Session;
         private ClientSession TargetSession;
@@ -52,6 +53,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
             Session = await World.CreateSessionAsync();
             TargetSession = await World.CreateSessionAsync();
             MinilandProvider = World.Freeze<Mock<IMinilandService>>();
+            Minilands = World.Freeze<Mock<IMinilandRegistry>>();
             MapChangeService = World.Freeze<Mock<IMapChangeService>>();
             World.UseReal<IMinilandVisitService, MinilandVisitService>();
             MjoinPacketHandler = World.Create<MJoinPacketHandler>();
@@ -97,6 +99,55 @@ namespace NosCore.PacketHandlers.Tests.Miniland
                 .Then(MapShouldChangeToMiniland)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task AVisitorArrivingAsTheMinilandIsLockedGoesBack(bool invited)
+        {
+            await new Spec("A visitor still on the way when the owner locks the miniland is sent back and told why")
+                .Given(TargetIsFriend)
+                .And(TheVisitorIsInvited_, invited)
+                .And(MinilandIsOpen)
+                .And(TheOwnerLocksItWhileTheVisitorIsOnTheWay)
+                .WhenAsync(JoiningTargetMiniland)
+                .Then(TheVisitorShouldBeSentBack)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task JoiningAnOwnerWhoIsLeavingTheGameDoesNothing(bool invited)
+        {
+            await new Spec("Joining the miniland of an owner who is just leaving the game changes nothing")
+                .Given(TargetIsFriend)
+                .And(TheVisitorIsInvited_, invited)
+                .WhenAsync(JoiningTargetMiniland)
+                .Then(MapShouldNotChange)
+                .ExecuteAsync();
+        }
+
+        private void TheVisitorIsInvited_(bool invited)
+        {
+            if (invited)
+            {
+                TargetSession.Character.MinilandInviteCharacterIds.TryAdd(Session.Character.CharacterId, Session.Character.CharacterId);
+            }
+        }
+
+        private void TheOwnerLocksItWhileTheVisitorIsOnTheWay() =>
+            MapChangeService.Setup(m => m.ChangeMapInstanceAsync(Session, World.MinilandId, It.IsAny<int?>(), It.IsAny<int?>()))
+                .Callback(() =>
+                {
+                    Session.Character.MapInstanceId = World.MinilandId;
+                    MinilandIs_(MinilandState.Lock);
+                })
+                .Returns(Task.CompletedTask);
+
+        private void TheVisitorShouldBeSentBack() =>
+            MapChangeService.Verify(m => m.ChangeMapAsync(Session, It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>(),
+                It.Is<InfoiPacket>(p => p.Message == Game18NConstString.KickOwnerClosedTheMiniland)), Times.Once);
 
         [TestMethod]
         public async Task JoinPrivateMinilandAsFriendShouldSucceed()
@@ -261,20 +312,26 @@ namespace NosCore.PacketHandlers.Tests.Miniland
 
         private void MinilandIsLocked()
         {
-            MinilandProvider.Setup(s => s.GetMiniland(It.IsAny<long>())).Returns(new GameObject.Services.MinilandService.Miniland
-            { MapInstanceId = World.MinilandId, State = MinilandState.Lock });
+            MinilandIs_(MinilandState.Lock);
+        }
+
+        private GameObject.Services.MinilandService.Miniland _miniland;
+
+        private void MinilandIs_(MinilandState state)
+        {
+            _miniland ??= new GameObject.Services.MinilandService.Miniland { MapInstanceId = World.MinilandId };
+            _miniland.State = state;
+            Minilands.Setup(s => s.GetByCharacterId(It.IsAny<long>())).Returns(_miniland);
         }
 
         private void MinilandIsOpen()
         {
-            MinilandProvider.Setup(s => s.GetMiniland(It.IsAny<long>())).Returns(new GameObject.Services.MinilandService.Miniland
-            { MapInstanceId = World.MinilandId, State = MinilandState.Open });
+            MinilandIs_(MinilandState.Open);
         }
 
         private void MinilandIsPrivate()
         {
-            MinilandProvider.Setup(s => s.GetMiniland(It.IsAny<long>())).Returns(new GameObject.Services.MinilandService.Miniland
-            { MapInstanceId = World.MinilandId, State = MinilandState.Private });
+            MinilandIs_(MinilandState.Private);
         }
 
         private async Task JoiningNonConnectedPlayer()

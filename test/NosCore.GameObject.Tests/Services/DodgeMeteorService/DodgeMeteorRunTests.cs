@@ -179,6 +179,25 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task APlayerWhoFallsBeforeTheirTurnStaysOutAndStopsWaiting()
+        {
+            await new Spec("A player who falls after the sign-up closed but before their turn to be moved stays out, and their wait closes")
+                .GivenAsync(TheSignUpOpensAsync)
+                .AndAsync(EveryPlayerSignsUpAsync)
+                .And(Player_FallsAsAnotherIsTakenIn, 2)
+                .WhenAsync(TheSignUpClosesOnARaidAsync)
+                .Then(Player_ShouldNotBeInTheRaid, 2)
+                .And(Player_ShouldSeeTheWaitWindow_, 2, BsInfoMode.Close)
+                .And(Player_ShouldBeInTheRaid, 1)
+                .ExecuteAsync();
+        }
+
+        private void Player_FallsAsAnotherIsTakenIn(int player) =>
+            _mapChange.Setup(m => m.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()))
+                .Callback(() => _players[player].Character.IsAlive = false)
+                .Returns(Task.CompletedTask);
+
         private void Player_CannotBeTakenIn(int player) =>
             _transformation.Setup(t => t.ChangeMonsterFormAsync(_players[player], It.IsAny<int>())).ThrowsAsync(new TimeoutException());
 

@@ -13,6 +13,9 @@ namespace NosCore.GameObject.Services.LobbyService
 {
     public static class SignUpRules
     {
+        public static bool CanJoin(this ClientSession session) =>
+            session.PlayerIs(player => player.IsAlive && player.MapInstance?.Kind.IsOpenWorld == true);
+
         // True when the player is in a raid team, which they are then told keeps them out of the event.
         public static async Task<bool> RefusesRaidTeamAsync(this ClientSession session)
         {
