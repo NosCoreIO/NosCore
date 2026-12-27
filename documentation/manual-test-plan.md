@@ -2849,6 +2849,7 @@ As an archer wearing the Scout card (`$CreateItem 4498`), transformed:
 - [ ] Walk a screen away from the monster, staying on the map, and click Hunting Falcon once it
       is ready: the monster is still hit
 - [ ] Kill the monster, then click Hunting Falcon: nothing is hit
+- [ ] Cast Spy Out on a monster, take the card off, then click Hunting Falcon: nothing is hit
 - [ ] At SP level 8, cast Falcon's Astuteness (skill 1121) on a group of monsters, one of them
       already hurt: only the one with the fewest HP is hit, and when the card rolls it carries
       Under Sniper's Gaze (card 577)
