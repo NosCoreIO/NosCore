@@ -33,10 +33,11 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
     public bool HasRewards(short questId) =>
         RewardsOf(questId).Any(r => !_rewardTypes.TryGetValue(r.RewardType, out var type) || type.IsPrize);
 
-    public async Task<bool> GiveAsync(PlayerComponentBundle character, CharacterQuest quest)
+    private sealed record Prize(IQuestReward Type, QuestRewardDto Reward, IReadOnlyList<IItemInstance> Choices);
+
+    private async Task<List<Prize>?> PrepareAsync(PlayerComponentBundle character, short questId)
     {
-        var questId = quest.QuestId;
-        var prizes = new List<(IQuestReward Type, QuestRewardDto Reward, IReadOnlyList<IItemInstance> Choices)>();
+        var prizes = new List<Prize>();
         IEnumerable<IItemInstance[]> draws = [[]];
         foreach (var reward in RewardsOf(questId))
         {
@@ -46,8 +47,14 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
                 continue;
             }
 
-            var choices = (type as ItemQuestReward)?.Choices(character, reward) ?? [];
-            prizes.Add((type, reward, choices));
+            var choices = type is ItemQuestReward itemReward ? itemReward.Choices(character, reward) : [];
+            if (choices == null)
+            {
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SorryThisIsCurrentlyUnavailable));
+                return null;
+            }
+
+            prizes.Add(new Prize(type, reward, choices));
             if (choices.Count > 0)
             {
                 // One item per prize, together with all the other prizes in the same bag.
@@ -55,7 +62,38 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
             }
         }
 
-        if (!await itemDelivery.HasRoomForEveryDrawAsync(character, draws.ToArray()))
+        try
+        {
+            return await itemDelivery.HasRoomForEveryDrawAsync(character, draws.ToArray()) ? prizes : null;
+        }
+        catch (TimeoutException ex)
+        {
+            logger.LogError(ex, logLanguage[LogLanguageKey.QUEST_REWARD_CHECK_FAILED], questId, character.CharacterId);
+            await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SorryThisIsCurrentlyUnavailable));
+            return null;
+        }
+    }
+
+    public async Task<bool> GiveAsync(PlayerComponentBundle character, CharacterQuest quest)
+    {
+        var questId = quest.QuestId;
+        List<Prize>? prizes;
+        var checkFinished = false;
+        try
+        {
+            prizes = await PrepareAsync(character, questId);
+            checkFinished = true;
+        }
+        finally
+        {
+            // A failed check can throw before the caller gets a refusal. No reward has been given yet.
+            if (!checkFinished)
+            {
+                quest.CompletedOn = null;
+            }
+        }
+
+        if (prizes == null)
         {
             return false;
         }

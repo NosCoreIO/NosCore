@@ -6,7 +6,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
@@ -27,7 +26,7 @@ namespace NosCore.GameObject.Services.QuestService.Rewards;
 
 public interface IQuestItemRewardService
 {
-    IReadOnlyList<IItemInstance> Choices(PlayerComponentBundle character, QuestRewardDto reward, IEnumerable<short> candidates);
+    IReadOnlyList<IItemInstance>? Choices(PlayerComponentBundle character, QuestRewardDto reward, IEnumerable<short> candidates);
 
     Task<QuestRewardSlot?> GiveAsync(PlayerComponentBundle character, QuestRewardDto reward, IReadOnlyList<IItemInstance> choices);
 }
@@ -39,11 +38,22 @@ public class QuestItemRewardService(IItemDeliveryService itemDelivery, IItemCata
 {
     private const byte ItemArgument = 2;
 
-    public IReadOnlyList<IItemInstance> Choices(PlayerComponentBundle character, QuestRewardDto reward, IEnumerable<short> candidates)
+    public IReadOnlyList<IItemInstance>? Choices(PlayerComponentBundle character, QuestRewardDto reward, IEnumerable<short> candidates)
     {
         // Check the space without rolling rarity points or champion options for items the player may never receive.
         var amount = (short)Math.Max(1, reward.Amount);
-        var choices = candidates.Select(vnum => itemGenerationService.Create(vnum, amount)).ToList();
+        var choices = new List<IItemInstance>();
+        foreach (var vnum in candidates)
+        {
+            if (itemCatalog.GetItem(vnum) == null)
+            {
+                logger.LogWarning(logLanguage[LogLanguageKey.QUEST_REWARD_ITEM_MISSING], reward.QuestRewardId, vnum);
+                return null;
+            }
+
+            choices.Add(itemGenerationService.Create(vnum, amount));
+        }
+
         if (choices.Count == 0)
         {
             logger.LogWarning(logLanguage[LogLanguageKey.QUEST_REWARD_NO_CLASS_ITEM], reward.QuestRewardId, character.Class);

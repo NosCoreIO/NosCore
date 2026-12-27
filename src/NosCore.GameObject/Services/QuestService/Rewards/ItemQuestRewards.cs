@@ -31,7 +31,7 @@ public abstract class ItemQuestReward(IQuestItemRewardService items) : IQuestRew
 
     protected abstract IEnumerable<short> Candidates(PlayerComponentBundle character, QuestRewardDto reward);
 
-    public IReadOnlyList<IItemInstance> Choices(PlayerComponentBundle character, QuestRewardDto reward) =>
+    public IReadOnlyList<IItemInstance>? Choices(PlayerComponentBundle character, QuestRewardDto reward) =>
         items.Choices(character, reward, Candidates(character, reward));
 
     public Task<QuestRewardSlot?> GiveAsync(PlayerComponentBundle character, QuestRewardDto reward, IReadOnlyList<IItemInstance> choices) =>
@@ -73,8 +73,9 @@ public sealed class ClassItemQuestReward(IQuestItemRewardService items, IItemCat
     public override QuestRewardType Type => QuestRewardType.ClassItem;
 
     protected override IEnumerable<short> Candidates(PlayerComponentBundle character, QuestRewardDto reward) =>
-        AllData(reward).Where(vnum => itemCatalog.GetItem(vnum) is { } item
-            && (item.Class == 0 || ((item.Class >> (byte)character.Class) & 1) == 1));
+        // A missing item must fail the prize check even when its class is unknown.
+        AllData(reward).Where(vnum => itemCatalog.GetItem(vnum) is not { } item
+            || item.Class == 0 || ((item.Class >> (byte)character.Class) & 1) == 1);
 
     // The quest window announces the chosen item as a plain one.
     public override QuestRewardSlot WindowSlot(QuestRewardSlot slot) => slot with { Type = QuestRewardType.WearItem };

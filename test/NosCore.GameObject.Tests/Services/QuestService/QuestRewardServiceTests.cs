@@ -27,6 +27,7 @@ using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Quest;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -278,6 +279,75 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             CollectionAssert.Contains(new[] { 1012, 1013 }, given);
             Assert.AreEqual(3, Character.Inventory.CountItem((short)given));
             Assert.AreEqual(3, Window.Reward1Amount);
+        }
+
+        [TestMethod]
+        [DataRow(QuestRewardType.EtcMainItem)]
+        [DataRow(QuestRewardType.ClassItem)]
+        public async Task AMissingPrizeLeavesTheWholeQuestUnpaidUntilTheListIsCorrected(QuestRewardType type)
+        {
+            Tracked.ObjectivesCompletedOn = World.Clock.GetCurrentInstant();
+            Character.Quests.TryAdd(System.Guid.NewGuid(), Tracked);
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.Reputation, Amount = 500 });
+            var reward = new QuestRewardDto { RewardType = type, Data = 1012, SecondData = short.MaxValue, Amount = 1 };
+            Prize(reward);
+            World.Random.Setup(r => r.Next(0, 2)).Returns(0);
+            World.Inject<IQuestRewardService>(World.Create<QuestRewardService>());
+            var quests = World.Create<GameObject.Services.QuestService.QuestService>();
+            var reputation = Character.Reputation;
+
+            Assert.IsFalse(await quests.PayQuestAsync(Character, QuestId));
+            Assert.IsNull(Tracked.CompletedOn);
+            Assert.AreEqual(reputation, Character.Reputation);
+            Assert.AreEqual(0, Character.Inventory.CountItem(1012));
+            World.Random.Verify(r => r.Next(0, 2), Times.Never);
+            Assert.IsTrue(Session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.SorryThisIsCurrentlyUnavailable));
+
+            reward.SecondData = 1013;
+            Assert.IsTrue(await quests.PayQuestAsync(Character, QuestId));
+            Assert.IsTrue(await quests.PayQuestAsync(Character, QuestId));
+            Assert.AreEqual(reputation + 500, Character.Reputation);
+            Assert.AreEqual(1, Character.Inventory.CountItem(1012));
+            World.Random.Verify(r => r.Next(0, 2), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AnUnexpectedFailureBeforeTheDrawLeavesTheClaimOpenAndReachesTheCaller()
+        {
+            Tracked.ObjectivesCompletedOn = World.Clock.GetCurrentInstant();
+            Character.Quests.TryAdd(System.Guid.NewGuid(), Tracked);
+            TheBagIsFull();
+            Parcels.Setup(p => p.CountAsync(Character.CharacterId)).ThrowsAsync(new System.InvalidOperationException());
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.EtcMainItem, Data = 1012, Amount = 1 });
+            World.Inject<IQuestRewardService>(World.Create<QuestRewardService>());
+            var quests = World.Create<GameObject.Services.QuestService.QuestService>();
+
+            await Assert.ThrowsExactlyAsync<System.InvalidOperationException>(() => quests.PayQuestAsync(Character, QuestId));
+            Assert.IsNull(Tracked.CompletedOn);
+        }
+
+        [TestMethod]
+        public async Task AFailedParcelCountLeavesTheRewardForTheNextClaim()
+        {
+            Tracked.ObjectivesCompletedOn = World.Clock.GetCurrentInstant();
+            Character.Quests.TryAdd(System.Guid.NewGuid(), Tracked);
+            TheBagIsFull();
+            Parcels.SetupSequence(p => p.CountAsync(Character.CharacterId))
+                .ThrowsAsync(new System.TimeoutException()).ReturnsAsync(0);
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.WearItem, Data = 1, SecondData = 1012, Amount = 1 });
+            World.Random.Setup(r => r.Next(0, 2)).Returns(0);
+            World.Inject<IQuestRewardService>(World.Create<QuestRewardService>());
+            var quests = World.Create<GameObject.Services.QuestService.QuestService>();
+
+            Assert.IsTrue(await quests.ClaimQuestAsync(Character, Tracked.Slot));
+            Assert.IsNull(Tracked.CompletedOn);
+            Assert.IsTrue(Session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.SorryThisIsCurrentlyUnavailable));
+            World.Random.Verify(r => r.Next(0, 2), Times.Never);
+
+            Assert.IsTrue(await quests.PayQuestAsync(Character, QuestId));
+            Assert.IsTrue(await quests.PayQuestAsync(Character, QuestId));
+            World.Random.Verify(r => r.Next(0, 2), Times.Once);
+            Assert.AreEqual(1, Character.Inventory.CountItem(1));
         }
 
         [TestMethod]
