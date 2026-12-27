@@ -58,9 +58,7 @@ public class TimeSpace20 : TimeSpaceScript
             Monster(100).At(11, 13));
         room5.OnKills(1, r => r.Spawn(Monster(100).At(23, 16)))
             .OnKills(2, r => r.Spawn(Monster(141).At(12, 18)));
-        room5.OnEnter(r => r
-                .Say(LanguageKey.TIMESPACE_SECOND_PLACE_TO_VISIT)
-                .Unlock(room5ToRoom11));
+        room5.OnEnter(r => r.Say(LanguageKey.TIMESPACE_SECOND_PLACE_TO_VISIT));
 
         room7.OnEnter(r => r.Say(LanguageKey.TIMESPACE_TOP_DOOR_OPENED));
 
@@ -71,9 +69,11 @@ public class TimeSpace20 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(141).At(24, 18)))
             .OnKills(6, r => r.Spawn(Monster(141).At(17, 18)))
             .OnKills(7, r => r.Spawn(Monster(65).At(16, 12)));
+        // Each sculpture opens the way to the next, so nobody reaches the last room, which has no way back, without all four.
         room8.Sculpture(new(17, 15), 1048, 1049).OnUse(r => r
             .Say(Game18NConstString.ObjectHasBeenMoved)
-            .Say(Game18NConstString.NewGoal));
+            .Say(Game18NConstString.NewGoal)
+            .Unlock(room5ToRoom11));
         room8.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(room8ToRoom7)
@@ -99,13 +99,13 @@ public class TimeSpace20 : TimeSpaceScript
             .OnKills(8, r => r.Spawn(Monster(65).At(11, 18)));
         room11.Sculpture(new(15, 17), 1048, 1049).OnUse(r => r
             .Say(Game18NConstString.ObjectHasBeenMoved)
-            .Say(Game18NConstString.NewGoal));
+            .Say(Game18NConstString.NewGoal)
+            .Unlock(room9ToRoom12));
         room11.OnEnter(r => r.Objective())
             .OnCleared(r => r
                 .Unlock(room11ToRoom5)
                 .AddTime(TimeSpan.FromSeconds(100))
-                .Dialog(6106)
-                .Unlock(room9ToRoom12));
+                .Dialog(6106));
 
         room12.Spawn(
             Monster(58).At(19, 13),

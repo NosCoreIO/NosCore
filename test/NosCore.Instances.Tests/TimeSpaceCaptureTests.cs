@@ -263,22 +263,48 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task GuardsInDangerSecondPlaceOpensItsDoorAsItIsEntered()
+        public async Task GuardsInDangerSecondPlaceKeepsItsDoorShutUntilTheFirstSealIsMoved()
         {
             await LoadAsync("timespace-20");
             var secondPlace = Room(4206, 2, 8);
-            var crystalBall = Room(4203, 2, 7);
-            var fourthPlace = Room(4206, 3, 8);
             var before = _run.Calls.Count;
 
             _script.OnRoomEntered(_run, secondPlace);
-            _script.OnRoomCleared(_run, fourthPlace);
+            _script.OnRoomCleared(_run, secondPlace);
 
-            CollectionAssert.AreEqual(new[]
+            CollectionAssert.AreEqual(new[] { "message(TIMESPACE_SECOND_PLACE_TO_VISIT)" }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task GuardsInDangerLastRoomOpensOnlyOnceEverySealIsMoved()
+        {
+            await LoadAsync("timespace-20");
+            var secondPlace = Room(4206, 2, 8);
+            var thirdPlace = Room(4209, 5, 8);
+            var fourthPlace = Room(4206, 3, 8);
+            var hallway = Room(4212, 3, 10);
+            var firstSeal = Room(4203, 4, 7);
+            var secondSeal = Room(4203, 2, 7);
+            var thirdSeal = Room(4201, 5, 9);
+            var fourthSeal = Room(4203, 3, 7);
+            var guards = Room(5100, 4, 10);
+
+            foreach (var (seal, from, to) in new[]
+                     {
+                         (firstSeal, secondPlace, secondSeal),
+                         (secondSeal, thirdPlace, thirdSeal),
+                         (thirdSeal, fourthPlace, fourthSeal),
+                         (fourthSeal, hallway, guards),
+                     })
             {
-                "message(TIMESPACE_SECOND_PLACE_TO_VISIT)",
-                $"unlock({secondPlace}->{crystalBall})",
-            }, CallsSince(before));
+                var way = $"unlock({from}->{to})";
+                _script.OnRoomEntered(_run, seal);
+                _script.OnRoomCleared(_run, seal);
+                CollectionAssert.DoesNotContain(_run.Calls, way);
+
+                _script.OnButtonUsed(_run, seal, 1);
+                CollectionAssert.Contains(_run.Calls, way);
+            }
         }
 
         [TestMethod]

@@ -7520,6 +7520,8 @@ dropping their `MaxHp` makes the run quick.
 - [ ] On entry no clock is drawn in the first room until a player confirms the start
 - [ ] Time-space 20, room with the sculpture at (17,15): move it, then click it again. The
       second click shows "That won't move any more!" and no bar
+- [ ] Time-space 20: walk to the second place before the first sculpture is moved. Its north door is shut and stays
+      shut when the room is cleared. Move the first sculpture and come back: the door is open and "A door has opened." shows
 - [ ] Time-space 14, the mine: pull the lever, then pull it again. It turns back, the door it opened
       closes and a line says so; a third pull opens the door again
 - [ ] In any time-space, clear a room with two locked doors: "A door has opened." shows once for each, only
