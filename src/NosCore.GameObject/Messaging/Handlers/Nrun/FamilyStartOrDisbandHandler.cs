@@ -15,7 +15,7 @@ using NosCore.Packets.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
     [UsedImplicitly]
-    public sealed class FamilyStartOrDisbandHandler(IFamilyManagementService familyManagementService) : INrunEventHandler
+    public sealed class FamilyStartOrDisbandHandler(IFamilyFoundationService familyFoundationService) : INrunEventHandler
     {
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.FamilyStartOrDisband;
 
@@ -23,7 +23,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet) =>
             packet.Type == 0
-                ? familyManagementService.OfferCreationAsync(session)
-                : familyManagementService.OfferDisbandAsync(session);
+                ? familyFoundationService.OfferCreationAsync(session)
+                : familyFoundationService.OfferDisbandAsync(session);
     }
 }

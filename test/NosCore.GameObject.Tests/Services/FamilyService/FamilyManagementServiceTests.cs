@@ -57,6 +57,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         private Mock<IFamilyLogService> _familyLog;
         private Mock<IFamilyContributionService> _contribution;
         private FamilyManagementService _service;
+        private FamilyFoundationService _foundation;
         private Family _family;
         private FamilyAuthorityChange _result;
 
@@ -104,6 +105,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             World.PubSubHub.Setup(s => s.SendMessageAsync(It.IsAny<IMessage>())).Callback<IMessage>(_published.Add).ReturnsAsync(true);
             World.PubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
             _service = World.Create<FamilyManagementService>();
+            _foundation = World.Create<FamilyFoundationService>();
             _session.Character.Family = _family;
             foreach (var session in new[] { _session, _secondFounder, _thirdFounder })
             {
@@ -878,13 +880,13 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
         private Task TheSessionAsksForTheMemberList() => _service.SendMemberListAsync(_session);
 
-        private Task TheSessionOffersToCreateAFamily() => _service.OfferCreationAsync(_session);
+        private Task TheSessionOffersToCreateAFamily() => _foundation.OfferCreationAsync(_session);
 
-        private Task TheSessionCreatesTheFamily_(string name) => _service.CreateAsync(_session, name);
+        private Task TheSessionCreatesTheFamily_(string name) => _foundation.CreateAsync(_session, name);
 
-        private Task TheSessionOffersToDisband() => _service.OfferDisbandAsync(_session);
+        private Task TheSessionOffersToDisband() => _foundation.OfferDisbandAsync(_session);
 
-        private Task TheSessionDisbands() => _service.DisbandAsync(_session);
+        private Task TheSessionDisbands() => _foundation.DisbandAsync(_session);
 
         private Task TheSessionSetsTheNotice_(string notice) => _service.SetNoticeAsync(_session, notice);
 

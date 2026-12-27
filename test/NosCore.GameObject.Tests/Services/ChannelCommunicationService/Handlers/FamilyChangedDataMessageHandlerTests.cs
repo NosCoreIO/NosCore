@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Algorithm.FamilyUpgradeService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.GameObject.Services.BattleService;
@@ -20,7 +19,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.ChannelCommunicationService.Handlers;
 using NosCore.GameObject.Services.FamilyService;
-using NosCore.GameObject.Services.InventoryService;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.Enumerations;
@@ -68,8 +66,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             _pubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
             var management = new FamilyManagementService(_familyService.Object, _pubSubHub.Object, new FamilyExperienceService(),
                 registry.Object,
-                new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object, new FamilyUpgradeService(),
-                World.Create<GameObject.Services.ServicePriceService.ServicePriceCatalog>(), World.Create<IBagTransferService>(), World.Clock);
+                new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object, World.Clock);
             _handler = new FamilyChangedDataMessageChannelCommunicationMessageHandler(registry.Object,
                 new FamilyNewsService(registry.Object, _familyService.Object, management, World.Create<BattleStatsProvider>(),
                     World.Create<GameObject.Services.FactionService.FactionService>()), management);
