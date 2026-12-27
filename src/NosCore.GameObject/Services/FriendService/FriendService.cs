@@ -126,7 +126,7 @@ namespace NosCore.GameObject.Services.FriendService
                         DropRequestsBetween(characterId, secondCharacterId);
                         return LanguageKey.FRIEND_ADDED;
                     default:
-                        logger.LogError(logLanguage[LogLanguageKey.INVITETYPE_UNKNOWN]);
+                        logger.LogWarning(logLanguage[LogLanguageKey.INVITETYPE_UNKNOWN]);
                         friendRequestRegistry.UnregisterRequest(friendRequest.First().Key);
                         throw new ArgumentException();
                 }

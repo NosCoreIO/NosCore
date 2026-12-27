@@ -82,14 +82,15 @@ namespace NosCore.GameObject.Services.ShopService
                     continue;
                 }
 
-                var inv = character.Inventory.LoadBySlotAndType(item.Slot, (NoscorePocketType)item.Type);
+                var pocket = item.Type.ToNoscorePocketType();
+                var inv = character.Inventory.LoadBySlotAndType(item.Slot, pocket);
                 if (inv == null)
                 {
                     continue;
                 }
 
-                if (inv.ItemInstance.Amount < item.Amount || item.Amount <= 0 || item.Price < 0
-                    || !usedSlots.Add(((NoscorePocketType)item.Type, item.Slot))
+                if (pocket.IsWorn() || inv.ItemInstance.Amount < item.Amount || item.Amount <= 0 || item.Price < 0
+                    || !usedSlots.Add((pocket, item.Slot))
                     || minilandService.IsInstalled(character.CharacterId, inv))
                 {
                     await session.SendPacketAsync(new ShopEndPacket { Type = ShopEndPacketType.PersonalShop });

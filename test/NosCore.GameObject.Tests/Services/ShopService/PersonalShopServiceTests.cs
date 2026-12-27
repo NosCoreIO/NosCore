@@ -196,6 +196,39 @@ namespace NosCore.GameObject.Tests.Services.ShopService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        [DataRow(NoscorePocketType.Wear)]
+        [DataRow(NoscorePocketType.FirstPartnerInventory)]
+        [DataRow(NoscorePocketType.SecondPartnerInventory)]
+        [DataRow(NoscorePocketType.ThirdPartnerInventory)]
+        public async Task GearThatIsWornCannotBeSold(NoscorePocketType pocket)
+        {
+            await new Spec("Gear worn by the character or a partner cannot be put in a shop")
+                .Given(CharacterHasAWeaponIn_, pocket)
+                .WhenAsync(SellingTheGearIn_, pocket)
+                .Then(TheShopWindowShouldBeClosed)
+                .And(ShopShouldNotBeCreated)
+                .ExecuteAsync();
+        }
+
+        private void CharacterHasAWeaponIn_(NoscorePocketType pocket)
+        {
+            var itemBuilder = World.CreateItemGenerator(new List<ItemDto>
+            {
+                new Item { Type = NoscorePocketType.Equipment, VNum = 1, IsTradable = true, IsSoldable = true, ItemType = ItemType.Weapon }
+            });
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(itemBuilder.Create(1, 1), 0), pocket, 0);
+            Session.Character.MapInstance = World.GetBaseMap(1);
+        }
+
+        private Task SellingTheGearIn_(NoscorePocketType pocket) =>
+            OpeningAsync(new MShopPacket
+            {
+                Type = CreateShopPacketType.Open,
+                ItemList = new List<MShopItemSubPacket?> { new() { Type = (PocketType)pocket, Slot = 0, Amount = 1, Price = 1000 } },
+                Name = "TEST SHOP"
+            });
+
         private void CharacterHasATimedAmulet() => CharacterHasATimedAmulet(null);
 
         private void CharacterHasAnActivatedTimedAmulet() => CharacterHasATimedAmulet(Instant.FromUtc(2030, 1, 1, 0, 0));

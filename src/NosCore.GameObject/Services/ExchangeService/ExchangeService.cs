@@ -337,7 +337,7 @@ namespace NosCore.GameObject.Services.ExchangeService
             {
                 if (!PlayerOccupation.TryStartTrade(initiator, target))
                 {
-                    logger.LogError(logLanguage[LogLanguageKey.ALREADY_EXCHANGE]);
+                    logger.LogWarning(logLanguage[LogLanguageKey.ALREADY_EXCHANGE]);
                     return false;
                 }
             }

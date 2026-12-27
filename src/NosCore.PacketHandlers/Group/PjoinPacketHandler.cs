@@ -33,7 +33,7 @@ namespace NosCore.PacketHandlers.Group
 
             if (!sessionRegistry.TryGetCharacter(s => s.VisualId == pjoinPacket.CharacterId, out var target))
             {
-                logger.LogError(logLanguage[LogLanguageKey.UNABLE_TO_REQUEST_GROUP]);
+                logger.LogWarning(logLanguage[LogLanguageKey.UNABLE_TO_REQUEST_GROUP]);
                 return;
             }
 
@@ -56,7 +56,7 @@ namespace NosCore.PacketHandlers.Group
                     await returnPointShareService.DeclineAsync(character, target);
                     break;
                 default:
-                    logger.LogError(logLanguage[LogLanguageKey.GROUPREQUESTTYPE_UNKNOWN]);
+                    logger.LogWarning(logLanguage[LogLanguageKey.GROUPREQUESTTYPE_UNKNOWN]);
                     break;
             }
         }

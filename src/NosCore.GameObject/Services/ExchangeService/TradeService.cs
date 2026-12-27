@@ -188,7 +188,7 @@ namespace NosCore.GameObject.Services.ExchangeService
         {
             if (clientSession.Character.InShop)
             {
-                logger.LogError(logLanguage[LogLanguageKey.PLAYER_IN_SHOP], clientSession.Character.Name ?? "");
+                logger.LogWarning(logLanguage[LogLanguageKey.PLAYER_IN_SHOP], clientSession.Character.Name ?? "");
                 return;
             }
 
@@ -203,7 +203,7 @@ namespace NosCore.GameObject.Services.ExchangeService
             if (!sessionRegistry.TryGetCharacter(s =>
                 (s.VisualId == targetId.Value) && (s.MapInstance == clientSession.Character.MapInstance), out var exchangeTarget))
             {
-                logger.LogError(logLanguage[LogLanguageKey.CANT_FIND_CHARACTER]);
+                logger.LogWarning(logLanguage[LogLanguageKey.CANT_FIND_CHARACTER]);
                 return;
             }
 
@@ -245,7 +245,7 @@ namespace NosCore.GameObject.Services.ExchangeService
         {
             if (clientSession.Character.InShop)
             {
-                logger.LogError(logLanguage[LogLanguageKey.PLAYER_IN_SHOP], clientSession.Character.Name ?? "");
+                logger.LogWarning(logLanguage[LogLanguageKey.PLAYER_IN_SHOP], clientSession.Character.Name ?? "");
                 return;
             }
 
@@ -344,7 +344,7 @@ namespace NosCore.GameObject.Services.ExchangeService
 
             if (clientSession.Character.InShop || (hasTarget && target.InShop))
             {
-                logger.LogError(logLanguage[LogLanguageKey.PLAYER_IN_SHOP], clientSession.Character.Name ?? "");
+                logger.LogWarning(logLanguage[LogLanguageKey.PLAYER_IN_SHOP], clientSession.Character.Name ?? "");
                 return false;
             }
 
