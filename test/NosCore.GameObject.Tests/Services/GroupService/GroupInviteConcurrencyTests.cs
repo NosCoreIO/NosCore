@@ -20,6 +20,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Networking.SessionGroup;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -206,7 +207,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         [TestMethod]
-        public async Task ASecondInvitationSentWhileSoloCannotAddSomeoneToTheNewParty()
+        public async Task BothInvitationsSentWhileSoloCanFillThePartyTheSenderLeads()
         {
             EveryoneAlone();
             var (sender, first, second) = (_sessions[0], _sessions[1], _sessions[2]);
@@ -216,11 +217,25 @@ namespace NosCore.GameObject.Tests.Services.GroupService
 
             await AcceptsAsync(second, sender);
 
-            Assert.AreEqual(1, second.Character.Group.Count);
-            Assert.AreEqual(2, sender.Character.Group.Count);
-            Invites(sender, second);
-            await AcceptsAsync(second, sender);
+            Assert.AreEqual(3, sender.Character.Group.Count);
+            Assert.AreSame(sender.Character.Group, first.Character.Group);
             Assert.AreSame(sender.Character.Group, second.Character.Group);
+            Assert.AreEqual(sender.Character.CharacterId, sender.Character.Group.LeaderId);
+        }
+
+        [TestMethod]
+        public async Task TheInviterStillHearsARefusalAfterLeavingTheParty()
+        {
+            EveryoneAlone();
+            var (sender, recipient, other) = (_sessions[0], _sessions[1], _sessions[2]);
+            Grouped(sender, other);
+            Invites(sender, recipient);
+            await _leaves.LeaveAsync(sender.Character);
+
+            await _invites.DeclineAsync(recipient.Character, sender.Character);
+
+            var refusal = sender.LastPackets.OfType<Sayi2Packet>().Single(p => p.Message == Game18NConstString.GroupInviteRejected);
+            Assert.AreEqual(recipient.Character.Name, refusal.Game18NArguments.Single()?.ToString());
         }
 
         [TestMethod]

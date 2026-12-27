@@ -13,14 +13,19 @@ namespace NosCore.GameObject.Services.GroupService;
 
 public readonly record struct GroupInviteRefusal(Game18NConstString Message, long WaitSeconds = 0);
 
-// Two invitations between the same players have separate identities even if neither changed parties.
+// The client stacks identical questions. Each can send a refusal, but only the first answer can form a party.
 public sealed class GroupInvitation(PlayerComponentBundle sender, PlayerComponentBundle recipient)
 {
     private readonly Guid _senderMembership = sender.GroupMembershipId;
     private readonly Guid _recipientMembership = recipient.GroupMembershipId;
+    private readonly long _recipientGroup = recipient.Group.GroupId;
+
+    public int OpenQuestions { get; set; } = 1;
+    public bool Answered { get; set; }
 
     public bool StillAppliesTo(PlayerComponentBundle inviter, PlayerComponentBundle invited) =>
-        _senderMembership == inviter.GroupMembershipId && _recipientMembership == invited.GroupMembershipId;
+        _senderMembership == inviter.GroupMembershipId && _recipientMembership == invited.GroupMembershipId
+        && _recipientGroup == invited.Group.GroupId;
 }
 
 public enum GroupAcceptOutcome

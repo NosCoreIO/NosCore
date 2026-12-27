@@ -109,6 +109,56 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [DataRow(false, true, DisplayName = "the original question still admits Bob after Carol joins Alice")]
+        [DataRow(true, true, DisplayName = "Yes then No admits Bob and tells Alice about the refusal")]
+        [DataRow(true, false, DisplayName = "No then Yes leaves Bob outside the group")]
+        public async Task AnsweringAfterTheInviterFormsAParty(bool askAgain, bool acceptNewest)
+        {
+            const int channel = 1;
+            await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116, channel: channel);
+            await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116, channel: channel);
+            await using var carol = await Harness.EnterAsync("Carol", x: 82, y: 116, channel: channel);
+            await alice.SendAsync(Join(GroupRequestType.Invited, bob));
+            await bob.ExpectAsync(InvitedBy(alice), "the first invitation");
+            await Harness.Stack.AdvanceClockAsync(channel, TimeSpan.FromSeconds(10));
+            await InviteAsync(alice, carol, 2);
+            if (askAgain)
+            {
+                await Harness.Stack.AdvanceClockAsync(channel, TimeSpan.FromSeconds(10));
+                var again = bob.Mark();
+                await alice.SendAsync(Join(GroupRequestType.Invited, bob));
+                await bob.ExpectSinceAsync(again, InvitedBy(alice), "the second invitation");
+            }
+
+            var asked = alice.Mark();
+            var answering = bob.Mark();
+            var waiting = carol.Mark();
+
+            if (acceptNewest)
+            {
+                await bob.SendAsync(Join(GroupRequestType.Accepted, alice));
+                var three = Ids(alice, bob, carol);
+                CollectionAssert.AreEqual(three, Members(await alice.ExpectSinceAsync(asked, GroupOf(3), "Alice sees all three")));
+                CollectionAssert.AreEqual(three, Members(await bob.ExpectSinceAsync(answering, GroupOf(3), "Bob sees all three")));
+                CollectionAssert.AreEqual(three, Members(await carol.ExpectSinceAsync(waiting, GroupOf(3), "Carol sees all three")));
+                if (!askAgain)
+                {
+                    return;
+                }
+            }
+
+            await bob.SendAsync(Join(GroupRequestType.Declined, alice));
+            var refusal = await alice.ExpectSinceAsync<Sayi2Packet>(asked, p => p.Message == Game18NConstString.GroupInviteRejected,
+                "the inviter reads the refusal");
+            StringAssert.StartsWith(refusal.Game18NArguments[0].ToString(), "Bob");
+            if (!acceptNewest)
+            {
+                await bob.SendAsync(Join(GroupRequestType.Accepted, alice));
+                Assert.IsTrue(await alice.NoneSinceAsync(asked, GroupOf(3), TimeSpan.FromSeconds(1)), "the earlier Yes cannot add Bob");
+            }
+        }
+
+        [TestMethod]
         public async Task AnsweringAfterTheInviterConfirmsABlockFormsNoParty()
         {
             await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116);

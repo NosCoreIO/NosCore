@@ -320,6 +320,42 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task OnlyTheNewestOfTwoQuestionsCanAdmitThePlayer(bool acceptNewest)
+        {
+            var sender = Sessions[1].Character;
+            var recipient = Sessions[0].Character;
+            var third = Sessions[2].Character;
+            await Invites.InviteAsync(sender, recipient);
+            World.Clock.AdvanceSeconds(10);
+            await Invites.InviteAsync(sender, third);
+            await Invites.AcceptAsync(third, sender);
+            World.Clock.AdvanceSeconds(10);
+            await Invites.InviteAsync(sender, recipient);
+            Assert.AreEqual(2, Sessions[0].LastPackets.OfType<Dlgi2Packet>().Count());
+
+            if (acceptNewest)
+            {
+                await Invites.AcceptAsync(recipient, sender);
+                Assert.AreSame(sender.Group, recipient.Group);
+                await Invites.DeclineAsync(recipient, sender);
+            }
+            else
+            {
+                await Invites.DeclineAsync(recipient, sender);
+                Assert.AreEqual(GroupAcceptOutcome.Ignored, (await Invites.AcceptAsync(recipient, sender)).Outcome);
+                Assert.AreEqual(1, recipient.Group.Count);
+            }
+
+            await Invites.DeclineAsync(recipient, sender);
+            Assert.AreSame(sender.Group, third.Group);
+            Assert.AreEqual(acceptNewest ? 3 : 2, sender.Group.Count);
+            Session1ReadsThatSession0Rejected();
+            Session1ShouldHaveNoPendingInvitation();
+        }
+
+        [TestMethod]
         public async Task DecliningALongStandingInvitationTellsTheInviterOnlyOnce()
         {
             await Invites.InviteAsync(Sessions[1].Character, Sessions[0].Character);
