@@ -386,16 +386,16 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
 
         private void AnActFourChannelIsUp()
         {
-            _channels.Setup(s => s.GetChannelHostingAsync(true)).ReturnsAsync(new ChannelInfo { Host = "act4" });
+            _channels.Setup(s => s.GetAct4ChannelAsync()).ReturnsAsync(new ChannelInfo { Host = "act4" });
             _channels.Setup(s => s.MoveToMapAsync(_session, It.IsAny<ChannelInfo>(), It.IsAny<ItModeType>(),
                 It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>())).ReturnsAsync(true);
         }
 
         private void TheActFourChannelIsFull() =>
-            _channels.Setup(s => s.GetChannelHostingAsync(true)).ReturnsAsync(new ChannelInfo { Host = "act4" });
+            _channels.Setup(s => s.GetAct4ChannelAsync()).ReturnsAsync(new ChannelInfo { Host = "act4" });
 
         private void TheMasterDoesNotAnswer() =>
-            _channels.Setup(s => s.GetChannelHostingAsync(true)).ThrowsAsync(new MasterUnavailableException("GetCommunicationChannels"));
+            _channels.Setup(s => s.GetAct4ChannelAsync()).ThrowsAsync(new MasterUnavailableException("GetCommunicationChannels"));
 
         private void ThePlayerShouldBeToldAshoreThatTheShipCannotSail()
         {

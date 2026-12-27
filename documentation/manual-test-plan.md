@@ -95,6 +95,8 @@ compute and will mask a regression.
       gets the server list and its character loads where the first one left it
 - [ ] Change channel: the character still arrives on the new channel, and logging in on the
       account from a second client afterwards disconnects the first one there
+- [ ] With two channels and the Act 4 channel running, go to Glacernon from the second channel and leave it again: you are
+      back on the second channel, and on another one with room when it has filled up meanwhile
 - [ ] On an account with a second factor, type five wrong codes (in the launcher or the game's code
       window, across reconnects): the right code is refused until five minutes have passed, then accepted
 - [ ] Set `ConnectedAccountLimit` to 2 in one channel's `world.yml`, keep one client in the world on it and
