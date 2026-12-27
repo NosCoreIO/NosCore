@@ -15,6 +15,8 @@ namespace NosCore.PacketHandlers.Battle
     // The client names a skill's extra targets just before the u_s that casts it; that cast hits them.
     public class MultiTargetListPacketHandler : PacketHandler<MultiTargetListPacket>, IWorldPacketHandler
     {
+        public override bool OwesAnAnswer => false;
+
         public override Task ExecuteAsync(MultiTargetListPacket packet, ClientSession clientSession)
         {
             clientSession.Character.ListedTargets = packet.Targets is { Count: > 0 } targets && packet.TargetsAmount == targets.Count && targets.All(t => t != null)

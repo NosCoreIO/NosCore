@@ -16,6 +16,8 @@ namespace NosCore.PacketHandlers.Family
     public class GListPacketHandler(IFamilyManagementService familyManagementService)
         : PacketHandler<GListPacket>, IWorldPacketHandler
     {
+        public override bool OwesAnAnswer => false;
+
         public override Task ExecuteAsync(GListPacket packet, ClientSession session) =>
             packet.Type == GListPacketType.MemberList ? familyManagementService.SendMemberListAsync(session) : Task.CompletedTask;
     }

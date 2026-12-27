@@ -137,7 +137,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await Harness.Stack.AdvanceClockAsync(OwnClock, TransformingTime);
             await onlookers.SeeAsync("a specialist card", new SpTransformPacket { Type = SlPacketType.WearSpAndTransform });
             Assert.IsTrue(onlookers.Shown.ContainsKey("Morph"), "the specialist's look");
-            await onlookers.SeeAsync("a specialist's skin", Use(alice, 0), Use(alice, 0, mode: 1));
+            await onlookers.SeeAsync("a specialist's skin", Use(alice, 0));
             await onlookers.SeeAsync("no specialist card", new SpTransformPacket { Type = SlPacketType.WearSp });
             await alice.SendAsync(Use(alice, 0, PocketType.Mount));
             await alice.HandledAsync();

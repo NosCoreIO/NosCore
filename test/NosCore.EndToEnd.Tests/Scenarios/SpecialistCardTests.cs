@@ -162,6 +162,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("sl", "the client waits for the bar")]
         public async Task TransformingBeforeTheBarHasRunDoesNothing()
         {
             await using var alice = await WearingAsync(Chef());
@@ -249,6 +250,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("sl", "the window stops at the points left")]
         public async Task SpendingMorePointsThanTheCardHasIsIgnored()
         {
             const byte spLevel = 30;
@@ -355,6 +357,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("up_gr", "the blacksmith does not offer the window")]
         public async Task TheBlacksmithNeitherUpgradesNorPerfectsSpecialistCards()
         {
             await using var alice = await AtTheAlchemistAsync(c => c.Rare = -2, npc: WorldData.Blacksmith);

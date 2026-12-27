@@ -298,6 +298,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
                 .AndAsync(TheBuyerKeepsTheShopAndTheOwnerClosesIt)
                 .WhenAsync(TheBuyerBuysFromTheKeptShop)
                 .Then(TheBuyerShouldHold_, 0)
+                .And(TheBuyerShouldBeTold_, Game18NConstString.ItemAlreadySold)
                 .And(TheBuyerShouldHave_Gold, 10_000L)
                 .And(TheOwnerShouldHold_, 4)
                 .ExecuteAsync();

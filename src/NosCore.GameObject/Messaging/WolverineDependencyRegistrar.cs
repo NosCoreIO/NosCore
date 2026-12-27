@@ -8,6 +8,7 @@ using System.Linq;
 using Microsoft.Extensions.DependencyInjection;
 using NosCore.Core;
 using NosCore.Core.Services.IdService;
+using NosCore.GameObject.Networking;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Generated;
 using NosCore.GameObject.Services.BroadcastService;
@@ -58,7 +59,7 @@ public static class WolverineDependencyRegistrar
         services.AddSingleton<ISessionRegistry, SessionRegistry>();
         services.AddSingleton<IMinilandRegistry, MinilandRegistry>();
         services.AddSingleton<IMapInstanceRegistry, MapInstanceRegistry>();
-        services.AddSingleton<ISessionGroupFactory, SessionGroupFactory>();
+        services.AddSingleton<ISessionGroupFactory, PlayerGroupFactory>();
         services.AddSingleton<IMateService, MateService>();
         services.AddSingleton<IFamilyService, FamilyService>();
         services.AddSingleton<IGameEventDispatcher, GameEventDispatcher>();

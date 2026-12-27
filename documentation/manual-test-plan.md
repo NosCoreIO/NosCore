@@ -10764,6 +10764,15 @@ get their objective. Two members of the same family, one on each team, take part
 - [ ] Fight while transformed: the SP bar moves every 5 seconds rather than every second, and once the
       fight ends it shows what the last seconds used
 
+## Requests refused with a reason
+
+- [ ] Without a family, type `%Notice hello`: a window says only players who joined a family can use it. `%Title`, `%Gender` and
+      `:hello` do the same
+- [ ] As a family member who is not the head, type `%Gender` with either gender: a window says you are not authorised
+- [ ] Get a family invitation, have the inviter log out, then press Yes: a window says you can no longer accept
+- [ ] Look into a player's private shop, have them close it, then buy: the window says the item has already been sold
+- [ ] In a Rainbow Battle, attack a crystal your team already holds, then walk: the character moves on at once
+
 ## Group invitations
 
 - [ ] In a party of three, invite a fourth player: the inviter reads "Your party is already full." and the fourth is asked nothing

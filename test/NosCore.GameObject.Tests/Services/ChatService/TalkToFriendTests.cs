@@ -26,6 +26,7 @@ using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
+using NosCore.Data.Enumerations.I18N;
 using SpecLight;
 using System.Collections.Generic;
 using System.Linq;
@@ -89,12 +90,12 @@ namespace NosCore.GameObject.Tests.Services.ChatService
         }
 
         [TestMethod]
-        public async Task SendingMessageToNonFriendShouldBeIgnored()
+        public async Task SendingMessageToNonFriendShouldSayTheyAreNoFriend()
         {
-            await new Spec("Sending message to non friend should be ignored")
+            await new Spec("Sending message to non friend should say they are no friend")
                 .Given(CharacterIsOnMap)
                 .WhenAsync(SendingMessageToNonFriendAsync)
-                .Then(NoPacketShouldBeSent)
+                .Then(ShouldBeToldTheyAreNoFriend)
                 .ExecuteAsync();
         }
 
@@ -285,9 +286,9 @@ namespace NosCore.GameObject.Tests.Services.ChatService
             await Chat.TalkToFriendAsync(Session, FriendSession.Character.CharacterId, longMessage);
         }
 
-        private void NoPacketShouldBeSent()
+        private void ShouldBeToldTheyAreNoFriend()
         {
-            Assert.AreEqual(0, Session.LastPackets.Count);
+            Assert.AreEqual(World.GameLanguageLocalizer[LanguageKey.NOT_IN_FRIENDLIST, Session.Account.Language], Session.LastPackets.OfType<InfoPacket>().Single().Message);
         }
 
         private void ShouldReceiveFriendOfflineMessage()

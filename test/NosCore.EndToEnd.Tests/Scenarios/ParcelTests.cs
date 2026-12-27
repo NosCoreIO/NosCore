@@ -345,6 +345,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("pcl", "the parcel left the list with the first answer")]
         public async Task AParcelIsTakenOnlyOnce()
         {
             var master = await GameMasterAsync();
@@ -411,6 +412,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("pst", "the window asks for a title")]
         public async Task ANoteWithoutATitleIsNotSent()
         {
             var sender = await Harness.AddPlayerAsync("Alice");
@@ -425,6 +427,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("pst", "the note is not in the list")]
         public async Task SomeoneElsesNoteCanBeNeitherReadNorDeleted()
         {
             var sender = await Harness.AddPlayerAsync("Alice");
@@ -598,6 +601,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("pcl", "the parcel left the list with the first answer")]
         public async Task AParcelThrownAwayCannotBeTaken()
         {
             var master = await GameMasterAsync();

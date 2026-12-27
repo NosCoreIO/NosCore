@@ -376,6 +376,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("f_withdraw", "no warehouse is open")]
         public async Task SomeoneOutsideTheFamilyCannotTakeFromItsWarehouse()
         {
             var head = await OwnerAsync(5, chest: false);
@@ -396,6 +397,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("deposit", "no warehouse is open")]
         public async Task NothingIsDepositedWhileNoWarehouseIsOpen()
         {
             var player = await OwnerAsync(5);
@@ -410,6 +412,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("deposit", "no warehouse is open")]
         public async Task NothingIsDepositedWithoutAChest()
         {
             var player = await OwnerAsync(5, chest: false);
@@ -423,6 +426,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("deposit", "the window has no such slot")]
         public async Task ASlotBeyondTheChestTakesNothing()
         {
             var player = await OwnerAsync(5);
@@ -512,6 +516,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("deposit", "no warehouse is open")]
         public async Task AClosedWarehouseTakesNothing()
         {
             var player = await OwnerAsync(5);
@@ -527,6 +532,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("f_deposit", "no warehouse is open")]
         public async Task AClosedFamilyWarehouseTakesNothing()
         {
             var head = await OwnerAsync(5, chest: false);
@@ -632,6 +638,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("f_deposit", "the trade closed the warehouse")]
         public async Task TheFamilyWarehouseTakesNothingDuringATrade()
         {
             var head = await OwnerAsync(5, chest: false);

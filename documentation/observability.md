@@ -11,6 +11,7 @@ servers to produce them; reading them takes one of the two tools below.
 | `noscore.sessions.online` | up-down counter | | Sessions connected to the server |
 | `noscore.packets.handled` | counter | `packet.header` | Client packets that reached their handler |
 | `noscore.packets.duration` | histogram, ms | `packet.header` | Time a handler takes, wait for the session's packet lock included |
+| `noscore.packets.unanswered` | counter | `packet.header` | Client packets that were handled without a word to anyone |
 | `noscore.packets.refused` | counter | `reason` | Client packets refused before their handler (see below) |
 | `noscore.map.tick.duration` | histogram, ms | `map.id` | One life tick of an awake map |
 | `noscore.map.players` | gauge | `map.id` | Players on an awake map; 0 once it falls asleep |

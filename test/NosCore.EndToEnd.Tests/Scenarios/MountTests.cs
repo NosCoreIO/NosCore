@@ -125,6 +125,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("u_i", "the client waits for the bar")]
         public async Task AskingToRideBeforeTheBarRunsOutLeavesTheRiderOnFoot()
         {
             await using var alice = await RiderAsync("Alice", boosters: 0);

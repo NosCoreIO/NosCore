@@ -10,6 +10,7 @@ using NosCore.Core.I18N;
 using NosCore.Core.Observability;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
@@ -1273,6 +1274,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             // Work on a map's executor, or one of this run's own triggers, may be what a trigger ahead in
             // the queue is waiting for, so it queues the trigger without waiting for it or lending it its hold.
+            RequestInProgress.Settle();
             QueueUnawaited(onItsOwn ?? trigger);
             return Task.CompletedTask;
         }
@@ -1308,7 +1310,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             if (!waitedFor.TrySetResult(false))
             {
                 await ran;
+                return;
             }
+
+            RequestInProgress.Settle();
         }
 
         private Task Enqueue(Func<Task> trigger, TaskCompletionSource<bool>? waitedFor = null, Func<Task>? onItsOwn = null)

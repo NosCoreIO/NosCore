@@ -18,6 +18,8 @@ namespace NosCore.PacketHandlers.Movement
     public class WalkPacketHandler(IMovementService movementService)
         : PacketHandler<WalkPacket>, IWorldPacketHandler
     {
+        public override bool OwesAnAnswer => false;
+
         public override async Task ExecuteAsync(WalkPacket walkPacket, ClientSession session)
         {
             var result = await movementService.WalkAsync(session, walkPacket.XCoordinate, walkPacket.YCoordinate,

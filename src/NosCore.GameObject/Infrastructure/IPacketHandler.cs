@@ -37,11 +37,15 @@ namespace NosCore.GameObject.Infrastructure
     {
         public Type PacketType => typeof(TPacket);
 
+        // A handler whose client shows the change by itself, or waits for nothing, says so here. Any other request that
+        // ends without a word to anyone is reported, and fails the end-to-end scenario that sent it.
+        public virtual bool OwesAnAnswer => true;
+
         public abstract Task ExecuteAsync(TPacket packet, ClientSession clientSession);
 
         public Task ExecuteAsync(IPacket packet, ClientSession clientSession)
         {
-            return ExecuteAsync((TPacket)packet, clientSession);
+            return RequestInProgress.HandleAsync(this, (TPacket)packet, clientSession);
         }
     }
 }

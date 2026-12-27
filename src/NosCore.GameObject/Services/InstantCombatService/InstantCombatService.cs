@@ -104,6 +104,8 @@ namespace NosCore.GameObject.Services.InstantCombatService
             }
 
             Lobby.TrySignUp(session.Character.CharacterId, session.Character.CharacterId);
+            // They hear of it again when the battle starts.
+            RequestInProgress.Settle();
         }
 
         public bool IsSignedUp(ClientSession session) => session.HasPlayerEntity && Lobby.IsSignedUp(session.Character.CharacterId);

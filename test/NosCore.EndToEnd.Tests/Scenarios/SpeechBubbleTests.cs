@@ -56,6 +56,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("guri", "the bag holds no bubble to write on")]
         public async Task AWrittenBubbleIsShownAndUsedUp()
         {
             await using var alice = await HoldingABubbleAsync("Alice");
@@ -85,6 +86,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("guri", "the bag holds no bubble to write on")]
+        [SilentRequest("csp", "no bubble was written")]
         public async Task NoBubbleIsShownWithoutOne()
         {
             await using var alice = await Harness.EnterAsync("Alice");
@@ -99,6 +102,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("csp", "the bubble has ended")]
         public async Task ABubbleTheClientEndedIsNoLongerShown()
         {
             await using var alice = await HoldingABubbleAsync("Alice");
@@ -114,6 +118,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("csp", "the bubble has ended")]
         public async Task TheBubbleIsGoneOnceItsTimeIsUp()
         {
             await using var alice = await HoldingABubbleAsync("Alice", OwnClock);

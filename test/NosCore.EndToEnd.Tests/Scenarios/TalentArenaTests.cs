@@ -288,6 +288,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("ta_call", "only the fighter in the ring calls")]
         public async Task ABenchedFighterCannotCall()
         {
             var fighters = await InAMatchAsync();
@@ -308,6 +309,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("taw", "only a map of the arena shows its matches")]
         public async Task NobodyWatchesFromOutsideTheArena()
         {
             await using var alice = await Harness.EnterAsync("Alice");
