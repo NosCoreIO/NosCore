@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
@@ -15,6 +16,7 @@ using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -58,7 +60,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task APlayersCardShowsTheirNameAndCommendations()
+        public async Task TheRecordBoxAndPlayerCardShowCommendationsAndBothContributionTotals()
         {
             await using var alice = await Harness.EnterAsync("Alice");
             var bobPlayer = await Harness.AddPlayerAsync("Bob", x: 81, configure: c =>
@@ -66,14 +68,20 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 c.Level = 42;
                 c.Compliment = 7;
                 c.RankingMonthAt = SystemClock.Instance.GetCurrentInstant();
+                c.Act4ResetAt = c.RankingMonthAt;
+                c.MonthlyAct4Points = 1700;
+                c.Act4Points = 200;
             });
             await using var bob = Harness.Client(bobPlayer);
-            await bob.EnterWorldAsync(bobPlayer.Slot);
+            var login = await bob.EnterWorldAsync(bobPlayer.Slot);
+            PacketAssert.AreEqual(new ScrPacket { Compliments = 7, MonthlyCombatPoints = 1700, CombatPointsLeft = 200 },
+                login.OfType<ScrPacket>().Single());
 
             await alice.SendAsync(new ReqInfoPacket { ReqType = ReqInfoType.PlayerInfo, TargetVNum = bob.CharacterId });
 
             var card = await alice.ExpectAsync<TcInfoPacket>(p => p.Name == bobPlayer.Name, "Bob's card");
             Assert.AreEqual((42L, 7L), (card.Level, card.Compliments));
+            Assert.AreEqual((1700L, 200L), (card.MonthlyCombatPoints, card.CombatPointsLeft));
         }
 
         [TestMethod]

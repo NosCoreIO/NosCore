@@ -160,6 +160,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Alice", configure: c =>
             {
                 c.Act4Points = 500;
+                c.MonthlyAct4Points = 1000;
                 c.Act4Kill = 20;
                 c.Act4ResetAt = lastMonth;
                 c.MasterPoints = 4;
@@ -171,7 +172,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await alice.ExpectSinceAsync<SayiPacket>(0, p => p.Message == Game18NConstString.ContributionAndBattleStatsReset, "the new season in Glacernon");
                 await alice.ExpectSinceAsync<SayiPacket>(0, p => p.Message == Game18NConstString.ArenaMasterHighscoreAndEntriesReset, "the new season of the arena");
                 await alice.HandledAsync();
-                Assert.IsTrue(alice.Received.OfType<ScrPacket>().All(p => p is { MonthlyCombatPoints: 0, Kills: 0 }), "last month's points were shown");
+                Assert.IsTrue(alice.Received.OfType<ScrPacket>().All(p => p is { MonthlyCombatPoints: 0, CombatPointsLeft: 0, Kills: 0 }),
+                    "last month's points were shown");
             }
 
             await using var back = await Harness.ComeBackAsync(player, OwnClock);

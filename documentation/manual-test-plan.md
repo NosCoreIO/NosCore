@@ -7113,7 +7113,7 @@ changed in between only shows the next day, also after a restart.
 - [ ] Popularity List: characters by the compliments of this month, highest first, as rank, level, name and
       count; a hero level shows as `Lv80(+7)`
 - [ ] Rep. Rankings: the same by the reputation gained this month; reputation lost or spent is not taken off
-- [ ] CP Rankings: the same by Act 4 points
+- [ ] CP Rankings lists the points earned in Glacernon this month, even for a player who spent them all
 - [ ] Restart one of two channels after a character on the list gained reputation: both channels still show the same
       three lists until the next 5 AM
 - [ ] At 5 AM on the 1st, compliments go back to 0 (record box, and "Popularity rankings have been reset." for a
@@ -7134,7 +7134,11 @@ on the HP bar of the selected target.
 - [ ] The record box shows the character's kills, deaths, popularity, monthly CP and CP left as they stand
       in the `Character` row, right after login and after a relog
 - [ ] Have another player compliment you: Popularity goes up by one at once
-- [ ] Defeat an enemy player in Glacernon: K, monthly CP and CP left change at once, and the victim's D and points too
+- [ ] Defeat an enemy player in Glacernon. K, monthly CP and CP left go up at once. The victim gains a death
+      and loses one CP if they had any left. Their monthly CP stays the same
+- [ ] With 1700 CP earned and 1700 left, pay 500 to enter a Glacernon raid and 1000 to revive.
+      The record box and the player card show 1700 earned throughout, with 1200 then 200 left.
+      The same values show after a relog
 - [ ] Defeat a monster in Glacernon: monthly CP and CP left go up at once, K stays
 - [ ] Another player's card shows the family with the rank, both CP numbers, the Arena of Masters points and,
       on its own line, the number of entries left

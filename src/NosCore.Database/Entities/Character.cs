@@ -58,6 +58,8 @@ namespace NosCore.Database.Entities
 
         public int Act4Points { get; set; }
 
+        public int MonthlyAct4Points { get; set; }
+
         public int ArenaWinner { get; set; }
 
         public Guid? CurrentScriptId { get; set; }

@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227133323_ExtraPartnerPockets";
+    public override string LastMigrationId => "20261227143828_MonthlyAct4Points";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -610,6 +610,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("MinilandInviteBlocked")
                     .HasColumnType("boolean");
+
+                b.Property<int>("MonthlyAct4Points")
+                    .HasColumnType("integer");
 
                 b.Property<long>("MonthlyReputation")
                     .HasColumnType("bigint");

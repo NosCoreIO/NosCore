@@ -8,4 +8,4 @@ using NodaTime;
 
 namespace NosCore.GameObject.Ecs.Components;
 
-public record struct Act4RecordComponent(int Act4Kill, int Act4Dead, int Act4Points, Instant Act4ResetAt);
+public record struct Act4RecordComponent(int Act4Kill, int Act4Dead, int Act4Points, int MonthlyAct4Points, Instant Act4ResetAt);

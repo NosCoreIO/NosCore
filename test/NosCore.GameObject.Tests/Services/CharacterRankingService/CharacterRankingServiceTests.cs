@@ -38,7 +38,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
         [TestMethod]
         public async Task EachListRunsFromTheHighestValueDown()
         {
-            await AddAsync("Ann", compliment: 5, reputation: 100, points: 30);
+            await AddAsync("Ann", compliment: 5, reputation: 100, points: 30, pointsLeft: 0);
             await AddAsync("Bob", compliment: 9, reputation: 50, points: 10);
             await AddAsync("Cid", compliment: 1, reputation: 900, points: 20);
 
@@ -230,7 +230,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
         private async Task<long> AddAsync(string name, short compliment = 0, long reputation = 0, int points = 0,
             byte level = 1, byte heroLevel = 0, AuthorityType authority = AuthorityType.User,
             CharacterState state = CharacterState.Active, bool otherServer = false, Instant? lastAct4Reset = null,
-            Instant? lastRankingMonth = null)
+            Instant? lastRankingMonth = null, int? pointsLeft = null)
         {
             var id = _nextId++;
             await World.AccountDao.TryInsertOrUpdateAsync(new AccountDto
@@ -253,7 +253,8 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
                 Compliment = compliment,
                 MonthlyReputation = reputation,
                 RankingMonthAt = lastRankingMonth ?? World.Clock.GetCurrentInstant(),
-                Act4Points = points,
+                Act4Points = pointsLeft ?? points,
+                MonthlyAct4Points = points,
                 Act4ResetAt = lastAct4Reset ?? World.Clock.GetCurrentInstant(),
                 ServerId = (byte)(World.WorldConfiguration.Value.ServerId + (otherServer ? 1 : 0))
             }).OrThrowAsync();

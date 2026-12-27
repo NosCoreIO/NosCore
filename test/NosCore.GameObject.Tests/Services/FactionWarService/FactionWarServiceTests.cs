@@ -15,6 +15,7 @@ using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FactionWarService;
 using NosCore.GameObject.Messaging.Events;
@@ -104,6 +105,7 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
             {
                 character.Act4ResetAt = World.Clock.GetCurrentInstant() - NodaTime.Duration.FromDays(40);
                 character.Act4Points = 500;
+                character.MonthlyAct4Points = 1000;
                 character.Act4Kill = 20;
                 character.Act4Dead = 20;
             }
@@ -114,6 +116,8 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
             Assert.AreEqual((1, 0), (_angel.Character.Act4Kill, _angel.Character.Act4Dead));
             Assert.AreEqual((0, 1, 0), (_demon.Character.Act4Kill, _demon.Character.Act4Dead, _demon.Character.Act4Points));
             Assert.IsTrue(_angel.Character.Act4Points is > 0 and < 500);
+            Assert.AreEqual(_angel.Character.Act4Points, _angel.Character.MonthlyAct4Points);
+            Assert.AreEqual(0, _demon.Character.MonthlyAct4Points);
             Assert.IsFalse(_angel.Character.ResetAct4IfDue(World.Clock.GetCurrentInstant()), "the monthly job has nothing left to clear");
         }
 
@@ -327,7 +331,7 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
                 .Given(TheDemonHas_Points, 5)
                 .WhenAsync(TheAngelKillsTheDemon_Times, 1)
                 .Then(TheAngelShouldHave_Kills_Deaths_Points, 1, 0, 100)
-                .And(TheDemonShouldHave_Kills_Deaths_Points, 0, 1, 4)
+                .And(TheDemonShouldHave_Deaths_PointsEarnedAnd_Left, 1, 5, 4)
                 .ExecuteAsync();
         }
 
@@ -385,7 +389,7 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
         {
             await new Spec("A victim without points stays at zero")
                 .WhenAsync(TheAngelKillsTheDemon_Times, 1)
-                .Then(TheDemonShouldHave_Kills_Deaths_Points, 0, 1, 0)
+                .Then(TheDemonShouldHave_Deaths_PointsEarnedAnd_Left, 1, 0, 0)
                 .ExecuteAsync();
         }
 
@@ -572,7 +576,7 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
 
         private void NoRaidShouldBeOpenForTheAngels() => Assert.IsNull(_service.OpenRaid(FactionType.Angel));
 
-        private void TheDemonHas_Points(int points) => _demon.Character.Act4Points = points;
+        private void TheDemonHas_Points(int points) => _demon.Character.EarnContribution(points, World.Clock.GetCurrentInstant());
 
         private void TheDemonIsLevel_(byte level) => _demon.Character.Level = level;
 
@@ -599,10 +603,10 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
             Assert.AreEqual(progress, _service.Progress(FactionType.Demon));
 
         private void TheAngelShouldHave_Kills_Deaths_Points(int kills, int deaths, int points) =>
-            AssertCounters(_angel, kills, deaths, points);
+            AssertCounters(_angel, kills, deaths, points, points);
 
-        private void TheDemonShouldHave_Kills_Deaths_Points(int kills, int deaths, int points) =>
-            AssertCounters(_demon, kills, deaths, points);
+        private void TheDemonShouldHave_Deaths_PointsEarnedAnd_Left(int deaths, int earned, int left) =>
+            AssertCounters(_demon, 0, deaths, earned, left);
 
         private void NoRecordBoxShouldBeSent()
         {
@@ -617,12 +621,12 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
             Assert.IsFalse(_demon.LastPackets.OfType<ScrPacket>().Any());
         }
 
-        private static void AssertCounters(ClientSession session, int kills, int deaths, int points)
+        private static void AssertCounters(ClientSession session, int kills, int deaths, int earned, int left)
         {
             Assert.AreEqual(kills, session.Character.Act4Kill);
             Assert.AreEqual(deaths, session.Character.Act4Dead);
-            Assert.AreEqual(points, session.Character.Act4Points);
-            PacketAssert.AreEqual(new ScrPacket { Kills = kills, Deaths = deaths, MonthlyCombatPoints = points, CombatPointsLeft = points },
+            Assert.AreEqual(left, session.Character.Act4Points);
+            PacketAssert.AreEqual(new ScrPacket { Kills = kills, Deaths = deaths, MonthlyCombatPoints = earned, CombatPointsLeft = left },
                 session.LastPackets.OfType<ScrPacket>().Last());
         }
 

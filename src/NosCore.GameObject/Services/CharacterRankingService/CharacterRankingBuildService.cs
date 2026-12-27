@@ -82,7 +82,7 @@ public class CharacterRankingBuildService(IDao<CharacterRankingDto, long> rankin
             var earnedThisMonth = server.Where(c => c.CountsThisMonth(now)).ToList();
             return Top(earnedThisMonth, CharacterRankingType.Popularity, c => c.Compliment, PopularityPlaces)
                 .Concat(Top(earnedThisMonth, CharacterRankingType.Reputation, c => c.MonthlyReputation, ReputationPlaces))
-                .Concat(Top(server.Where(c => c.IsCurrent(now)), CharacterRankingType.CombatPoints, c => c.Act4Points, CombatPointsPlaces));
+                .Concat(Top(server.Where(c => c.IsCurrent(now)), CharacterRankingType.CombatPoints, c => c.MonthlyAct4Points, CombatPointsPlaces));
         }).ToList();
     }
 
