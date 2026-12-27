@@ -41,12 +41,13 @@ public sealed class BaseCampService(IClock clock, ISessionRegistry sessionRegist
 
     private readonly Lock _lock = new();
     private readonly Dictionary<FactionType, Camp> _camps = new();
+    private readonly Dictionary<FactionType, Planned> _planned = new();
 
     public bool HasCamp(FactionType faction)
     {
         lock (_lock)
         {
-            return _camps.ContainsKey(faction);
+            return _camps.ContainsKey(faction) || _planned.ContainsKey(faction);
         }
     }
 
@@ -70,9 +71,15 @@ public sealed class BaseCampService(IClock clock, ISessionRegistry sessionRegist
 
         lock (_lock)
         {
+            var row = _camps.TryGetValue(builder.Faction, out var standing) ? standing.RowId : Guid.NewGuid();
+            if (!_planned.TryAdd(builder.Faction, new Planned(row)))
+            {
+                return null;
+            }
+
             return new BaseCampDto
             {
-                Id = _camps.TryGetValue(builder.Faction, out var standing) ? standing.RowId : Guid.NewGuid(),
+                Id = row,
                 ServerId = worldConfiguration.Value.ServerId,
                 Faction = builder.Faction,
                 MonsterVNum = campVNum,
@@ -103,6 +110,19 @@ public sealed class BaseCampService(IClock clock, ISessionRegistry sessionRegist
         await Task.WhenAll(Act4Players().Select(p => p.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message))));
     }
 
+    public async Task EndPlanAsync(BaseCampDto plan)
+    {
+        lock (_lock)
+        {
+            if (!_planned.Remove(plan.Faction, out var planned) || !planned.CampFell || _camps.ContainsKey(plan.Faction))
+            {
+                return;
+            }
+        }
+
+        await DeleteAsync(plan.Id);
+    }
+
     public async Task RestoreAsync()
     {
         var serverId = worldConfiguration.Value.ServerId;
@@ -126,11 +146,19 @@ public sealed class BaseCampService(IClock clock, ISessionRegistry sessionRegist
 
             fallen = standing.Value;
             _camps.Remove(standing.Key);
+            if (_planned.TryGetValue(standing.Key, out var planned) && planned.RowId == fallen.RowId)
+            {
+                // The camp being planted is stored in the same row, so what becomes of it is known once that ends.
+                planned.CampFell = true;
+                return true;
+            }
         }
 
-        await MapExecutor.StepAwayAsync(() => campDao.TryDeleteAsync(fallen.RowId).OrThrowAsync());
+        await DeleteAsync(fallen.RowId);
         return true;
     }
+
+    private Task DeleteAsync(Guid row) => MapExecutor.StepAwayAsync(() => campDao.TryDeleteAsync(row).OrThrowAsync());
 
     private (MapInstance Map, MonsterComponentBundle Building, Camp? Replaced)? Raise(BaseCampDto plan)
     {
@@ -166,6 +194,14 @@ public sealed class BaseCampService(IClock clock, ISessionRegistry sessionRegist
     }
 
     private IEnumerable<PlayerComponentBundle> Act4Players() => sessionRegistry.GetCharacters(p => p.MapInstance is { IsAct4: true });
+
+    // A side's camp from the moment its flag is used until it stands or could not be paid for.
+    private sealed class Planned(Guid rowId)
+    {
+        public Guid RowId { get; } = rowId;
+
+        public bool CampFell { get; set; }
+    }
 
     private sealed record Camp(Guid RowId, Guid MapInstanceId, long MonsterId, short X, short Y, Instant BuiltAt);
 }
