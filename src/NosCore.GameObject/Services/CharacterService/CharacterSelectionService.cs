@@ -12,7 +12,6 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
-using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Networking;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
@@ -29,7 +28,7 @@ namespace NosCore.GameObject.Services.CharacterService
 
     public class CharacterSelectionService(IDao<CharacterDto, long> characterDao, ILogger<CharacterSelectionService> logger,
             IOptions<WorldConfiguration> configuration, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-            IPubSubHub pubSubHub, ICharacterLoadService characterLoadService,
+            ICharacterLoadService characterLoadService,
             ICharacterInitializationService characterInitializationService, TimeProvider time)
         : ICharacterSelectionService
     {
@@ -60,13 +59,22 @@ namespace NosCore.GameObject.Services.CharacterService
                 FriendRequestBlocked = characterDto.FriendRequestBlocked,
                 WhisperBlocked = characterDto.WhisperBlocked
             };
-            await pubSubHub.SubscribeAsync(new Subscriber
+            var subscriber = new Subscriber
             {
                 Id = session.SessionId,
                 Name = session.Account.Name,
                 Language = session.Account.Language,
                 ConnectedCharacter = session.ChosenCharacter
-            });
+            };
+            if (!await session.Auth.PublishCharacterAsync(subscriber))
+            {
+                if (!session.IsClosing)
+                {
+                    await session.DisconnectAsync();
+                }
+
+                return;
+            }
 
             var character = await characterLoadService.LoadAsync(session, characterDto);
 

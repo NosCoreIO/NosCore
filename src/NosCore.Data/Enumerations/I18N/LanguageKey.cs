@@ -312,6 +312,7 @@ namespace NosCore.Data.Enumerations.I18N
         EXCHANGE_GOLD_NOT_RETURNED,
         EXCHANGE_BANK_GOLD_NOT_RETURNED,
         SESSION_TAKEN_OVER,
+        FRIEND_REQUEST_PLAYER_MISSING,
     }
 
     [SuppressMessage("ReSharper", "InconsistentNaming")]

@@ -131,6 +131,8 @@ namespace NosCore.GameObject.Services.FriendService
                 }
             }
 
+            logger.LogInformation(logLanguage[LogLanguageKey.FRIEND_REQUEST_PLAYER_MISSING],
+                friendsPacketType, character != null, targetCharacter != null);
             return LanguageKey.USER_NOT_CONNECTED;
         }
 

@@ -42,6 +42,8 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         public bool HasAccount => _account != null;
 
+        private bool HasClaim => _subscribedSessionId != null && Volatile.Read(ref _release) == null;
+
         public bool MfaValidated { get; set; }
 
         public int FailedMfaAttempts { get; set; }
@@ -68,11 +70,29 @@ namespace NosCore.GameObject.Networking.ClientSession
             _ = authHub.RegisterSessionIpAsync(Account.Name, _ipRegistration, remoteAddress);
         }
 
+        // A master restart can fall between the claim and the world registering this session.
+        // The channel then missed it when it reclaimed its players.
+        public async Task<bool> PublishCharacterAsync(Subscriber subscriber)
+        {
+            if (!HasClaim)
+            {
+                return false;
+            }
+
+            if (!await pubSubHub.SubscribeAsync(subscriber))
+            {
+                return await ReclaimAsync(subscriber) && HasClaim;
+            }
+
+            await ReleaseIfLeavingAsync(subscriber);
+            return HasClaim;
+        }
+
         // Claims the account again, with the address the mall checks, on a master that no longer
         // knows them. False when the account went to another session meanwhile.
         public async Task<bool> ReclaimAsync(Subscriber subscriber)
         {
-            if (_subscribedSessionId == null || Volatile.Read(ref _release) != null)
+            if (!HasClaim)
             {
                 return true;
             }
@@ -87,15 +107,19 @@ namespace NosCore.GameObject.Networking.ClientSession
                 await authHub.RegisterSessionIpAsync(Account.Name, _ipRegistration, remoteAddress);
             }
 
-            // A release that ran while the master answered may have taken back less than this claimed.
+            await ReleaseIfLeavingAsync(subscriber);
+            return true;
+        }
+
+        // A release that ran while the master answered may have taken back less than this claimed.
+        private async Task ReleaseIfLeavingAsync(Subscriber subscriber)
+        {
             if (Volatile.Read(ref _release) is { } release)
             {
                 await release;
                 await authHub.UnregisterSessionIpAsync(Account.Name, _ipRegistration);
                 await pubSubHub.UnsubscribeAsync(subscriber.Id);
             }
-
-            return true;
         }
 
         // Runs once; a caller arriving while it runs waits for the same release.

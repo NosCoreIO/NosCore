@@ -54,9 +54,76 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             Session = World.SignInAgain(Session);
+            World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
+            Assert.IsTrue(await Session.Auth.ClaimAsync(Session.SessionId, Session.Account));
             var mates = World.Freeze<Mock<NosCore.GameObject.Services.MateService.IMateService>>();
             mates.Setup(s => s.LoadAsync(It.IsAny<long>(), It.IsAny<NosCore.GameObject.Services.InventoryService.Inventory>(), It.IsAny<int>())).ReturnsAsync(new List<Mate>());
             SelectPacketHandler = World.Create<SelectPacketHandler>();
+        }
+
+        [TestMethod]
+        public async Task AnAccountClaimedBeforeAMasterRestartBringsItsCharacterBack()
+        {
+            await new Spec("A player signing in while the master restarts is still known to friends")
+                .Given(TheMasterForgotTheSignIn)
+                .And(TheMasterAcceptsTheReclaim_, true)
+                .WhenAsync(SelectingCharacterInSlot_, 1)
+                .Then(TheMasterShouldHaveBeenSentThePlayerAgain)
+                .And(OnlyOkShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoseAccountWasTakenElsewhereDoesNotEnter()
+        {
+            await new Spec("A player whose account was taken elsewhere during a restart cannot enter the world")
+                .Given(TheMasterForgotTheSignIn)
+                .And(TheMasterAcceptsTheReclaim_, false)
+                .WhenAsync(SelectingCharacterInSlot_, 1)
+                .Then(CharacterShouldNotBeSelected)
+                .And(TheClientShouldBeDisconnected_, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task ASessionLeavingDuringSelectionDoesNotKeepACharacter(bool afterRestart)
+        {
+            async Task<bool> AcceptAfterRelease()
+            {
+                await Session.Auth.ReleaseAsync();
+                return true;
+            }
+
+            if (afterRestart)
+            {
+                TheMasterForgotTheSignIn();
+                World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>())).Returns(AcceptAfterRelease);
+            }
+            else
+            {
+                World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).Returns(AcceptAfterRelease);
+            }
+
+            await SelectingCharacterInSlot_(1);
+
+            CharacterShouldNotBeSelected();
+            World.PubSubHub.Verify(h => h.UnsubscribeAsync(Session.SessionId), Times.Exactly(2));
+        }
+
+        private void TheMasterForgotTheSignIn() =>
+            World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(false);
+
+        private void TheMasterAcceptsTheReclaim_(bool accepted) =>
+            World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>())).ReturnsAsync(accepted);
+
+        private void TheMasterShouldHaveBeenSentThePlayerAgain()
+        {
+            var characterId = Session.Character.CharacterId;
+            World.PubSubHub.Verify(h => h.ReclaimAsync(It.Is<Subscriber>(s => s.Id == Session.SessionId
+                && s.Name == Session.Account.Name && s.ConnectedCharacter != null
+                && s.ConnectedCharacter.Id == characterId)), Times.Once);
         }
 
         [TestMethod]
