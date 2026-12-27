@@ -47,8 +47,8 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             new Item { Type = NoscorePocketType.Miniland, VNum = 3112, ItemType = ItemType.House, ItemSubType = 2, IsWarehouse = true, ItemValidTime = 3600 },
             new Item { Type = NoscorePocketType.Miniland, VNum = 3001, ItemType = ItemType.House },
             new Item { Type = NoscorePocketType.Miniland, VNum = 3002, ItemType = ItemType.House, ItemSubType = 1 },
-            new Item { Type = NoscorePocketType.Miniland, VNum = 3070, ItemType = ItemType.Terrace },
-            new Item { Type = NoscorePocketType.Miniland, VNum = 3113, ItemType = ItemType.Garden }
+            new Item { Type = NoscorePocketType.Miniland, VNum = 3070, ItemType = ItemType.Garden },
+            new Item { Type = NoscorePocketType.Miniland, VNum = 3113, ItemType = ItemType.Terrace }
         };
 
         [TestInitialize]

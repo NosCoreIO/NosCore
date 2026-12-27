@@ -62,7 +62,7 @@ namespace NosCore.GameObject.Services.MinilandService
                 return;
             }
 
-            if (minilandobject.ItemInstance?.Item?.ItemType == ItemType.Terrace && !HasMainHouse(session.Character.MapInstance))
+            if (minilandobject.ItemInstance?.Item?.ItemType == ItemType.Garden && !HasMainHouse(session.Character.MapInstance))
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MustBuildHouseFirst));
                 return;

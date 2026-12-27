@@ -889,7 +889,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             // Something to stand in a miniland wherever its owner likes, and what an invitation there costs.
             context.Add(new Item
             {
-                VNum = Bench, Name = "bench", Type = NoscorePocketType.Miniland, ItemType = ItemType.Garden, Width = 1, Height = 1,
+                VNum = Bench, Name = "bench", Type = NoscorePocketType.Miniland, ItemType = ItemType.Terrace, Width = 1, Height = 1,
                 MinilandObjectPoint = 3
             });
             context.Add(new Item
