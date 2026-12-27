@@ -7,6 +7,7 @@
 using NosCore.Packets;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
+using System;
 
 namespace NosCore.GameObject.Ecs.Extensions;
 
@@ -34,7 +35,8 @@ public static class I18NPackets
         {
             Type = type,
             Message = message,
-            ArgumentType = argumentType
+            ArgumentType = argumentType,
+            Game18NArguments = new Game18NArguments(Math.Max(1, arguments.Length))
         };
         AddArguments(packet.Game18NArguments, arguments);
         return packet;

@@ -22,6 +22,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.CharacterService.Parts;
 using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.FishingService;
@@ -30,6 +31,7 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.QuestService;
+using NosCore.Packets;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
@@ -63,6 +65,7 @@ namespace NosCore.GameObject.Tests.Services.FishingService
         private ClientSession Session;
         private Mock<IQuestService> Quests;
         private Mock<IParcelPostService> Post;
+        private Mock<ISessionRegistry> Registry;
         private Mock<IExperienceProgressionService> Experience;
         private GameObject.Services.FishingService.FishingService Fishing;
         private readonly List<BCardDto> SkillEffects = [Effect(BCardEffect.BuffChanceCausing, 100, FishingBuff)];
@@ -78,6 +81,7 @@ namespace NosCore.GameObject.Tests.Services.FishingService
             Session = await World.CreateSessionAsync();
             World.UseReal<IItemDeliveryService, ItemDeliveryService>();
             Post = World.Freeze<Mock<IParcelPostService>>();
+            Registry = World.Freeze<Mock<ISessionRegistry>>();
             Quests = World.Freeze<Mock<IQuestService>>();
             Experience = World.Freeze<Mock<IExperienceProgressionService>>();
             World.Freeze<Mock<INpcCombatCatalog>>().Setup(c => c.GetSkillBCards(It.IsAny<short>())).Returns(() => SkillEffects);
@@ -171,6 +175,7 @@ namespace NosCore.GameObject.Tests.Services.FishingService
                 .And(ThePostBrings_, EveryFishTitle)
                 .And(ThePostBrings_, AnglersBible)
                 .And(TheAnglerIsToldTheGroundsLevels)
+                .And(EveryoneHearsOfTheMasterAngler)
                 .WhenAsync(TheLineIsCast)
                 .AndAsync(TheLineIsWatched)
                 .AndAsync(TheLineIsReeledIn)
@@ -397,6 +402,24 @@ namespace NosCore.GameObject.Tests.Services.FishingService
         private void TheAnglerIsToldTheGroundsLevels() => PacketAssert.AreEqual(
             Session.Character.GenerateSayi(SayColorType.Green, Game18NConstString.CaughtAllFish, 9, (byte)5, (byte)50),
             Session.LastPackets.OfType<SayiPacket>().Single(p => p.Message == Game18NConstString.CaughtAllFish));
+
+        private void EveryoneHearsOfTheMasterAngler()
+        {
+            var name = Session.Character.Name;
+            PacketAssert.AreEqual(
+                new Msgi2Packet
+                {
+                    Type = MessageType.Default, Message = Game18NConstString.MasterAngler, ArgumentType = 1,
+                    Game18NArguments = new Game18NArguments(1) { name },
+                },
+                Announced<Msgi2Packet>());
+            PacketAssert.AreEqual(Session.Character.GenerateSayi2(SayColorType.Yellow, Game18NConstString.MasterAngler, 1, name),
+                Announced<Sayi2Packet>());
+        }
+
+        private TPacket Announced<TPacket>() where TPacket : IPacket =>
+            Registry.Invocations.Where(i => i.Method.Name == nameof(ISessionRegistry.BroadcastPacketAsync))
+                .Select(i => i.Arguments[0]).OfType<TPacket>().Single();
 
         private void TheRodShows_(uint pose) => Assert.AreEqual(pose, Session.Character.MapInstance.LastPackets.OfType<GuriPacket>().Last().Value);
 

@@ -224,7 +224,9 @@ public sealed class FishingService(IFishingCatalog catalog, INpcCombatCatalog sk
             await SayAsync(Game18NConstString.EncyclopediaOfFishComplete);
             await PostAsync(ChampionAngler);
             await PostAsync(AnglersBible);
-            await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MasterAngler,
+            await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.MasterAngler,
+                PlayerNameArgument, character.Name));
+            await sessionRegistry.BroadcastPacketAsync(character.GenerateSayi2(SayColorType.Yellow, Game18NConstString.MasterAngler,
                 PlayerNameArgument, character.Name));
         }
 

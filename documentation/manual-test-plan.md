@@ -5033,6 +5033,8 @@ NosVille, (150, 109) is a fishing spot and (148, 109) is not. The card needs the
 - [ ] Covert Fishing on a spot hides the angler from monsters; off a spot it is refused with "You can't fish here!".
 - [ ] An archer without arrows can fish.
 - [ ] With the last missing fish of a ground, the chat names the ground's levels ("levels 1-50"), and its title comes by post.
+- [ ] With the last missing fish of all grounds, a player elsewhere sees "Congratulations! <name> is now a Master Angler!"
+      across the screen and in the chat.
 - [ ] The fish log shows how many of each fish were caught and the biggest one, also after signing in again.
 - [ ] With quest 6818 open, only a Silver Piranha (10401) of 20 cm or more counts. Without
       anything that makes it bigger that is about one in sixteen; Cast Line (Pro) doubles every other fish.
@@ -7388,8 +7390,8 @@ opens the list; its Achievements tab holds them.
       the filter after logging in: "Enter 20 Quotes of the Day" moves to the top with
       "[Progress: 19/20]"
 - [ ] `%Today <text>` with the window open: the 20th quote completes it ("[Completed: <date>]"),
-      "Enter 100 Quotes of the Day" shows 20/100, every member sees "Family Testers unlocked
-      achievement: Enter 20 Quotes of the Day", and its 10 000 FXP takes the family to level 2,
+      "Enter 100 Quotes of the Day" shows 20/100, everyone online sees "Family Testers unlocked
+      achievement: Enter 20 Quotes of the Day", in the family or not, and its 10 000 FXP takes the family to level 2,
       which also completes "Family Level 2 Unlocked" with its own message
 - [ ] Levelling a member up to fill the bar instead also completes "Family Level 2 Unlocked"
 - [ ] Logging in again keeps every completed date and the 20/100 count
