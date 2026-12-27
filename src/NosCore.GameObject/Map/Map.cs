@@ -6,6 +6,7 @@
 
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.MovementService;
 using NosCore.PathFinder.Interfaces;
 using System;
 using System.Collections.Generic;
@@ -76,7 +77,7 @@ namespace NosCore.GameObject.Map
 
             foreach (var cell in cells.OrderBy(_ => random.Next(0, int.MaxValue)))
             {
-                if (!IsWalkable(cell.X, cell.Y) || IsBlockedZone(x, y, cell.X, cell.Y))
+                if (!WalkPath.Exists(x, y, cell.X, cell.Y, IsWalkable, detour: 0))
                 {
                     continue;
                 }
@@ -89,7 +90,8 @@ namespace NosCore.GameObject.Map
             return false;
         }
 
-        // A walker comes back on any open cell up to RespawnSpread cells from home on each axis.
+        // A walker comes back on any open cell up to RespawnSpread cells from home on each axis, but never
+        // on the far side of a wall: it would stay there, cut off from its home.
         private const int RespawnSpread = 5;
         private const int RespawnTries = 10;
 
@@ -99,7 +101,7 @@ namespace NosCore.GameObject.Map
             {
                 var x = (short)(homeX + random.Next(-RespawnSpread, RespawnSpread + 1));
                 var y = (short)(homeY + random.Next(-RespawnSpread, RespawnSpread + 1));
-                if (IsWalkable(x, y))
+                if (IsWalkable(x, y) && WalkPath.Exists(homeX, homeY, x, y, IsWalkable))
                 {
                     return (x, y);
                 }
