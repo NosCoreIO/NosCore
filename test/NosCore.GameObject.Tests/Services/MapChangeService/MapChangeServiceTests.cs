@@ -257,7 +257,7 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
 
             await ChangingToBaseMap1();
 
-            ScriptedInstances.Verify(s => s.DisposeIfEmptyAsync(It.IsAny<GameObject.Services.ScriptedInstanceService.ScriptedInstanceRun>()), Times.Never);
+            ScriptedInstances.Verify(s => s.DisposeIfEmptyAsync(It.IsAny<GameObject.Services.ScriptedInstanceService.ScriptedInstanceRun>(), null), Times.Never);
         }
 
         [TestMethod]
@@ -269,7 +269,7 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
 
             await ChangingToBaseMap1();
 
-            ScriptedInstances.Verify(s => s.DisposeIfEmptyAsync(run), Times.Once);
+            ScriptedInstances.Verify(s => s.DisposeIfEmptyAsync(run, null), Times.Once);
         }
 
         [TestMethod]

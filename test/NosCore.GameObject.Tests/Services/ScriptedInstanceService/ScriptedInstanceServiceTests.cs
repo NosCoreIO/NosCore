@@ -331,8 +331,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                     => World.MapInstanceGeneratorService.CreateMapInstance(map, id, shop, type));
             generator.Setup(s => s.AddMapInstanceAsync(It.IsAny<GameObject.Services.MapInstanceGenerationService.MapInstance>(), It.IsAny<bool>()))
                 .Returns(Task.CompletedTask);
-            generator.Setup(s => s.RemoveMapAsync(It.IsAny<Guid>()))
-                .Callback<Guid>(removed.Add).Returns(Task.CompletedTask);
+            generator.Setup(s => s.RemoveMapAsync(It.IsAny<Guid>(), It.IsAny<ClientSession?>()))
+                .Callback<Guid, ClientSession?>((id, _) => removed.Add(id)).Returns(Task.CompletedTask);
 
             var maps = existingMapVNums.Select(v => new MapDto
             {

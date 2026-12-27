@@ -436,12 +436,14 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
         }
 
         [TestMethod]
-        [DataRow(false)]
-        [DataRow(true)]
-        public async Task AVisitorOnTheWayOutIsLetFinishBeforeTheOwnersMapGoes(bool startsLeavingDuringTheKick)
+        [DataRow(false, false)]
+        [DataRow(false, true)]
+        [DataRow(true, false)]
+        [DataRow(true, true)]
+        public async Task APlayerOnTheWayOutIsLetFinishBeforeTheMapGoes(bool goesWithItsOwner, bool startsLeavingDuringTheKick)
         {
             var mapChange = new Mock<IMapChangeService>();
-            var owner = await World.CreateSessionAsync();
+            var owner = goesWithItsOwner ? await World.CreateSessionAsync() : null;
             var visitor = await World.CreateSessionAsync();
             var map = new MapInstance(World.GetBaseMap(1).Map, Guid.NewGuid(), false, MapInstanceType.NormalInstance,
                 NullLogger<MapInstance>.Instance, TestLocalizers.Log, World.Clock, mapChange.Object,

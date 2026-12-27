@@ -409,24 +409,24 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private bool IsEmpty(ScriptedInstanceRun run) =>
             run.Rooms.Values.All(id => !(_mapInstanceRegistry.GetById(id)?.Sessions.Count > 0));
 
-        public async Task<bool> DisposeIfEmptyAsync(ScriptedInstanceRun run)
+        public async Task<bool> DisposeIfEmptyAsync(ScriptedInstanceRun run, ClientSession? leaving = null)
         {
             if (!run.TryCloseIfEmpty())
             {
                 return false;
             }
 
-            await RemoveRoomsAsync(run.Rooms.Values);
+            await RemoveRoomsAsync(run.Rooms.Values, leaving);
             await run.Host.ClosedAsync(run);
             return true;
         }
 
-        private async Task RemoveRoomsAsync(IEnumerable<Guid> rooms)
+        private async Task RemoveRoomsAsync(IEnumerable<Guid> rooms, ClientSession? leaving = null)
         {
             foreach (var room in rooms)
             {
                 _runsByRoom.TryRemove(room, out _);
-                await _mapInstanceGeneratorService.Value.RemoveMapAsync(room);
+                await _mapInstanceGeneratorService.Value.RemoveMapAsync(room, leaving);
             }
         }
 

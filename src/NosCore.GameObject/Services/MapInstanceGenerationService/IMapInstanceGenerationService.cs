@@ -15,10 +15,10 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
     {
         Task AddMapInstanceAsync(MapInstance mapInstance, bool withMapPortals = true);
         Task InitializeAsync();
-        Task RemoveMapAsync(Guid guid);
 
-        // For a map its owner takes along when they leave: visitors logging out at that moment are saved first.
-        Task RemoveMapAsync(Guid guid, ClientSession owner);
+        // Players logging out on the map at that moment are saved first, except the one whose own leaving removes it.
+        Task RemoveMapAsync(Guid guid, ClientSession? leaving = null);
+
         MapInstance CreateMapInstance(Map.Map map, Guid guid, bool shopAllowed, MapInstanceType normalInstance);
     }
 }
