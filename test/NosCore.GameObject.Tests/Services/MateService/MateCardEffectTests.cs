@@ -70,6 +70,17 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .ExecuteAsync();
         }
 
+        private void ThePetsGearRaisesItsMaximumHpBy_(int points) =>
+            World.Freeze<Mock<ILastingEffectService>>().Setup(l => l.Of(It.IsAny<IAliveEntity>())).Returns(new LastingEffects(
+                GameObject.Services.EquipmentService.EquipmentStats.None with
+                {
+                    BCards = [new BCardDto
+                    {
+                        Type = BCardEffect.MaxHpmpMaximumHpIncreased.Type(), SubType = BCardEffect.MaxHpmpMaximumHpIncreased.SubType(),
+                        FirstData = points
+                    }]
+                }, []));
+
         [TestMethod]
         public async Task ALevelGainedUnderACardRefillsToTheRaisedMaximum()
         {
@@ -77,6 +88,18 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .GivenAsync(ThePetHolds_Of_, BCardEffect.MaxHpmpMaximumHpIncreased, 100)
                 .When(ThePetGainsALevel)
                 .AndAsync(TheMapTicks)
+                .Then(ThePetShouldBeFullWith_MoreThanItsOwn, 100)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task GearThatRaisesTheMaximumHpDoesSoForTheMateWearingIt()
+        {
+            await new Spec("A mate whose gear raises the maximum HP has more, and is full with it after a level gained")
+                .Given(ThePetsGearRaisesItsMaximumHpBy_, 100)
+                .WhenAsync(TheMapTicks)
+                .Then(ThePetsMaximumHpShouldBe_, BareHp + 100)
+                .When(ThePetGainsALevel)
                 .Then(ThePetShouldBeFullWith_MoreThanItsOwn, 100)
                 .ExecuteAsync();
         }

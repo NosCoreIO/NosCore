@@ -5,7 +5,10 @@
 //
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.SkillService;
+using Moq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
@@ -20,6 +23,7 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
+using WearableInstance = NosCore.GameObject.Services.ItemGenerationService.Item.WearableInstance;
 using Item = NosCore.GameObject.Services.ItemGenerationService.Item.Item;
 
 namespace NosCore.GameObject.Tests.Services.MateService
@@ -103,6 +107,20 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 (after.MinDistance, after.Defence, after.MagicDefence));
             Assert.AreEqual((before.ArmourDefence + 30, before.ArmourDistanceDefence + 25, before.ArmourMagicDefence + 15),
                 (after.ArmourDefence, after.ArmourDistanceDefence, after.ArmourMagicDefence));
+        }
+
+        [TestMethod]
+        public void APieceMadeFromAPlayersGearCountsWithItsValuesAndEffects()
+        {
+            var gear = (WearableInstance)_items.Create(Weapon, 1);
+            gear.MadeFrom = new Item { VNum = 18, DamageMinimum = 200, DamageMaximum = 210 };
+            var effect = new BCardDto { ItemVNum = 18 };
+            World.Freeze<Mock<ICardCatalog>>().Setup(c => c.GetItemBCards(18)).Returns([effect]);
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(gear, _session.Character.CharacterId),
+                NoscorePocketType.FirstPartnerInventory, (short)EquipmentType.MainWeapon);
+
+            Assert.AreEqual((300, 330), (Window().MinimumAttack, Window().MaximumAttack));
+            CollectionAssert.Contains(World.Create<LastingEffectService>().Of(_entity).Lines.ToList(), effect);
         }
 
         [TestMethod]

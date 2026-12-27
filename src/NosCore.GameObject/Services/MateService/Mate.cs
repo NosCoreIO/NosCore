@@ -92,6 +92,9 @@ namespace NosCore.GameObject.Services.MateService
 
         public long XpLoad { get; set; }
 
+        /// <summary>What its worn gear did when its maximum HP and MP were last worked out, so a level gained in between counts it too.</summary>
+        public IReadOnlyList<BCardDto> GearBCards { get; set; } = [];
+
         /// <summary>Attack, defence and dodge at the mate's level, set with <see cref="MaxHp"/>.</summary>
         public short DamageMinimum { get; set; }
 

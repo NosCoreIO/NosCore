@@ -22,6 +22,7 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
+using WearableInstance = NosCore.GameObject.Services.ItemGenerationService.Item.WearableInstance;
 using Item = NosCore.GameObject.Services.ItemGenerationService.Item.Item;
 
 namespace NosCore.GameObject.Tests.Services.MateService
@@ -113,6 +114,18 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var scn = _session.LastPackets.OfType<ScnPacket>().Single();
             Assert.AreEqual(PartnerWeapon, scn.WeaponInstanceDetails.NotNull().ItemId);
             Assert.IsNull(scn.ArmorInstanceDetails);
+        }
+
+        [TestMethod]
+        public async Task APieceMadeFromGearAboveThePartnersLevelIsRefused()
+        {
+            InEquipment(PartnerWeapon, 0);
+            var weapon = (WearableInstance)_session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Equipment).NotNull().ItemInstance;
+            weapon.MadeFrom = new Item { VNum = 18, LevelMinimum = (byte)(_partner.Level + 1) };
+
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
+
+            Assert.IsNull(Worn(EquipmentType.MainWeapon));
         }
 
         [TestMethod]

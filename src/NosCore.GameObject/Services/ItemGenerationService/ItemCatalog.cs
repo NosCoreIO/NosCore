@@ -57,8 +57,14 @@ namespace NosCore.GameObject.Services.ItemGenerationService
             : 0;
 
         public ItemDto? GetPartnerStarterGear(EquipmentType slot, AttackType attackType) =>
+            GetPartnerGear(slot, attackType, false);
+
+        public Item.Item? GetPartnerGear(ItemDto gear) =>
+            GetPartnerGear(gear.EquipmentSlot == EquipmentType.Armor ? EquipmentType.Armor : EquipmentType.MainWeapon, gear.AttackType, gear.IsHeroic);
+
+        private Item.Item? GetPartnerGear(EquipmentType slot, AttackType attackType, bool isHeroic) =>
             _items.Values
-                .Where(i => i.IsPartnerGear() && i.EquipmentSlot == slot && i.AttackType == attackType && !i.IsHeroic)
+                .Where(i => i.IsPartnerGear() && i.EquipmentSlot == slot && i.AttackType == attackType && i.IsHeroic == isHeroic)
                 .MinBy(i => i.VNum);
     }
 }

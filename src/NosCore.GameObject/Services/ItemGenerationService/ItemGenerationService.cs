@@ -48,6 +48,11 @@ namespace NosCore.GameObject.Services.ItemGenerationService
                 specialist.SpLevel = 1;
             }
 
+            if (instance is WearableInstance { HoldingVNum: { } original } gear)
+            {
+                gear.MadeFrom = itemCatalog.GetItem(original);
+            }
+
             return instance;
         }
 

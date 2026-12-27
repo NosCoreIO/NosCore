@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Collections.Generic;
 using System.Linq;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
@@ -33,11 +34,11 @@ public static class PartnerGearExtensions
         var stats = EquipmentStats.None;
         if (Worn(ownerInventory, pocket, EquipmentType.MainWeapon) is { } weapon)
         {
-            var minHit = Sum(weapon.DamageMinimum, weapon.Item?.DamageMinimum);
-            var maxHit = Sum(weapon.DamageMaximum, weapon.Item?.DamageMaximum);
-            var hitRate = Sum(weapon.HitRate, weapon.Item?.HitRate);
-            var criticalChance = Sum(weapon.CriticalLuckRate, weapon.Item?.CriticalLuckRate);
-            var criticalRate = Sum(weapon.CriticalRate, weapon.Item?.CriticalRate);
+            var minHit = Sum(weapon.DamageMinimum, weapon.ValuesItem?.DamageMinimum);
+            var maxHit = Sum(weapon.DamageMaximum, weapon.ValuesItem?.DamageMaximum);
+            var hitRate = Sum(weapon.HitRate, weapon.ValuesItem?.HitRate);
+            var criticalChance = Sum(weapon.CriticalLuckRate, weapon.ValuesItem?.CriticalLuckRate);
+            var criticalRate = Sum(weapon.CriticalRate, weapon.ValuesItem?.CriticalRate);
             stats = stats with
             {
                 MinHit = minHit,
@@ -60,9 +61,9 @@ public static class PartnerGearExtensions
             stats = stats with
             {
                 ArmourUpgrade = armour.Upgrade,
-                ArmourCloseDefence = Sum(armour.CloseDefence, armour.Item?.CloseDefence),
-                ArmourDistanceDefence = Sum(armour.DistanceDefence, armour.Item?.DistanceDefence),
-                ArmourMagicDefence = Sum(armour.MagicDefence, armour.Item?.MagicDefence),
+                ArmourCloseDefence = Sum(armour.CloseDefence, armour.ValuesItem?.CloseDefence),
+                ArmourDistanceDefence = Sum(armour.DistanceDefence, armour.ValuesItem?.DistanceDefence),
+                ArmourMagicDefence = Sum(armour.MagicDefence, armour.ValuesItem?.MagicDefence),
             };
         }
 
@@ -72,7 +73,7 @@ public static class PartnerGearExtensions
         foreach (var piece in new[] { EquipmentType.Armor, EquipmentType.Gloves, EquipmentType.Boots }
                      .Select(slot => Worn(ownerInventory, pocket, slot)).OfType<WearableInstance>())
         {
-            stats = AddDefences(stats, piece, piece.Item);
+            stats = AddDefences(stats, piece, piece.ValuesItem);
         }
 
         if (card != null)
@@ -90,6 +91,13 @@ public static class PartnerGearExtensions
 
         return stats;
     }
+
+    /// <summary>The player's gear the partner's worn weapon and armour were made from: they keep its effects.</summary>
+    public static IEnumerable<short> GearMadeFrom(this Mate partner, Inventory ownerInventory) =>
+        partner.EquipmentPocket is { } pocket
+            ? new[] { EquipmentType.MainWeapon, EquipmentType.Armor }
+                .Select(slot => Worn(ownerInventory, pocket, slot)?.MadeFrom?.VNum).OfType<short>()
+            : [];
 
     private static EquipmentStats AddDefences(EquipmentStats stats, WearableInstanceDto piece, Item? item) => stats with
     {
