@@ -26,8 +26,9 @@ namespace NosCore.GameObject.Services.BattleService.MonsterBehaviours;
 
 // A hostile entity without a target takes the closest enemy within its NoticeRange. Two-faction
 // rule: NPCs and players are on one side, monsters on the other. NPCs and the monsters summoned
-// to their side scan the monster pool, and a player's summons its owner's PvP opponents too; monsters scan players with
-// their pets and partners, and inside instances NPCs too, and just take the closest, no player preference.
+// to their side scan the monster pool, a player's summons its owner's PvP opponents too, and an NPC of
+// one side the NPCs of the other; monsters scan players with their pets and partners, and inside
+// instances NPCs too, and just take the closest, no player preference.
 public sealed class NoticeBehaviour(
     IAggroService aggroService,
     IMonsterTargetResolver targets,
@@ -111,6 +112,18 @@ public sealed class NoticeBehaviour(
                     || !Hostility.CanAttack(entity, opponent)) continue;
                 bestDistance = d;
                 best = opponent;
+            }
+
+            if (entity is not NpcComponentBundle { Faction: not FactionType.Neutral })
+            {
+                return best;
+            }
+
+            foreach (var npc in map.EnumerateNpcs())
+            {
+                if (!Closer(npc, out var d) || !Hostility.CanAttack(entity, npc)) continue;
+                bestDistance = d;
+                best = npc;
             }
             return best;
         }

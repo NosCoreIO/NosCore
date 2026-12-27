@@ -304,6 +304,11 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
 
     public async Task RestoreAsync()
     {
+        if (!worldConfiguration.Value.Act4Channel)
+        {
+            return;
+        }
+
         var serverId = worldConfiguration.Value.ServerId;
         var rows = await sideDao.Where(s => s.ServerId == serverId).ToListAsync();
         var now = clock.GetCurrentInstant();
@@ -333,6 +338,11 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
 
     public async Task SaveAsync()
     {
+        if (!worldConfiguration.Value.Act4Channel)
+        {
+            return;
+        }
+
         await _saving.WaitAsync();
         try
         {

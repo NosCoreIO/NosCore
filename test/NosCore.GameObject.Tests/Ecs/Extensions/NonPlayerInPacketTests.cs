@@ -57,6 +57,20 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         }
 
         [TestMethod]
+        public void TheNpcsAndMonstersOfASideShowItOnlyInGlacernon()
+        {
+            var angel = new NpcMonsterDto { NpcMonsterVNum = 24, MaxHp = 100, Faction = FactionType.Angel };
+            var demon = new NpcMonsterDto { NpcMonsterVNum = 25, MaxHp = 100, Faction = FactionType.Demon };
+            var npc = _map.PlaceNpc(angel, 12, 14);
+            var monster = _map.SpawnMonster(demon, 12, 14, false);
+
+            Assert.AreEqual(InFactionType.None, npc.GenerateIn().InNonPlayerSubPacket?.Faction);
+            _map.IsAct4 = true;
+            Assert.AreEqual(InFactionType.Angel, npc.GenerateIn().InNonPlayerSubPacket?.Faction);
+            Assert.AreEqual(InFactionType.Demon, monster.GenerateIn().InNonPlayerSubPacket?.Faction);
+        }
+
+        [TestMethod]
         public void AnNpcAppearsWithItsDialog()
         {
             var npc = new NpcComponentBundle(

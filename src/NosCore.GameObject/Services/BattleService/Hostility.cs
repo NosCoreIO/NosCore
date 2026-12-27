@@ -144,5 +144,12 @@ public static class Hostility
         };
 
     // Two monsters never hurt each other, and neither does a monster's area skill hurt the monster that cast it.
-    private static bool AreAllies(IAliveEntity a, IAliveEntity b) => a.FightsForPlayers() == b.FightsForPlayers();
+    private static bool AreAllies(IAliveEntity a, IAliveEntity b) =>
+        a.FightsForPlayers() == b.FightsForPlayers() && !AreOpposingCommanders(a, b);
+
+    // The two sides' commanders in Glacernon fight each other, and still no player.
+    private static bool AreOpposingCommanders(IAliveEntity a, IAliveEntity b) =>
+        a is NpcComponentBundle { Faction: not FactionType.Neutral } one
+        && b is NpcComponentBundle { Faction: not FactionType.Neutral } other
+        && one.Faction != other.Faction;
 }

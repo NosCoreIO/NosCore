@@ -11,6 +11,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
@@ -60,6 +61,7 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.WorldConfiguration.Value.Act4Channel = true;
             _angel = await World.CreateSessionAsync();
             _demon = await World.CreateSessionAsync();
             _glacernon = World.GetBaseMap(TestWorld.TestMapId);
@@ -194,6 +196,21 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
             _CampsShouldStand(standing);
             await TheServerRestarts();
             _CampsShouldStand(standing);
+        }
+
+        [TestMethod]
+        public async Task ACampOnAnOrdinaryChannelLeavesTheStoredOneAlone()
+        {
+            World.WorldConfiguration.Value.Act4Channel = false;
+            var stored = new BaseCampDto { Id = Guid.NewGuid(), Faction = FactionType.Angel, MonsterVNum = AngelCampVNum };
+            Assert.IsNotNull(await World.BaseCampDao.TryInsertOrUpdateAsync(stored));
+
+            TheAngelHasA_(AngelFlagVNum);
+            await TheAngelUsesIt();
+            _CampsShouldStand(1);
+            await TheCampFalls();
+
+            Assert.AreEqual(stored.Id, (await World.BaseCampDao.LoadAllAsync()).Single().Id);
         }
 
         [TestMethod]

@@ -57,6 +57,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.WorldConfiguration.Value.Act4Channel = true;
             _session = await World.CreateSessionAsync();
             var gateMap = World.MapInstanceGeneratorService.CreateMapInstance(
                 new GameObject.Map.Map
@@ -310,6 +311,20 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
 
             Assert.AreEqual(2, _runs.Count);
             Assert.AreEqual(1, (await World.Act4RaidWinDao.LoadAllAsync()).Count(), "the win of the earlier opening is forgotten");
+        }
+
+        [TestMethod]
+        public async Task AWinOnAnOrdinaryChannelKeepsTheFamilyOutWithoutBeingStored()
+        {
+            World.WorldConfiguration.Value.Act4Channel = false;
+            await _service.UseGateAsync(_session, confirmed: true);
+            await TheFamilyWinsAsync(_runs.Single());
+            _session.Character.Act4Points = 500;
+
+            await _service.UseGateAsync(_session, confirmed: true);
+
+            Assert.AreEqual(1, _runs.Count);
+            Assert.AreEqual(0, (await World.Act4RaidWinDao.LoadAllAsync()).Count());
         }
 
         [TestMethod]

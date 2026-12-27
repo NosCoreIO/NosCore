@@ -117,6 +117,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(FactionType.Demon, true)]
+        [DataRow(FactionType.Angel, false)]
+        [DataRow(FactionType.Neutral, false)]
+        public async Task ACommanderAttacksOnlyTheOtherSidesCommander(FactionType otherSide, bool attacks)
+        {
+            var commander = _map.PlaceNpc(CommanderOf(FactionType.Angel), 4, 1);
+            var other = _map.PlaceNpc(CommanderOf(otherSide), 4, 2);
+
+            await _ai.TickAsync(commander);
+
+            _battle.Verify(b => b.Hit(It.Is<IAliveEntity>(o => o.VisualId == commander.VisualId),
+                It.Is<IAliveEntity>(t => t.VisualId == other.VisualId), It.IsAny<HitArguments>()), attacks ? Times.Once() : Times.Never());
+        }
+
+        private static NpcMonsterDto CommanderOf(FactionType faction) =>
+            new() { NpcMonsterVNum = 2, MaxHp = 100, Level = 99, IsHostile = true, NoticeRange = 12, BasicRange = 2, BasicHitChance = 5, Faction = faction };
+
+        [TestMethod]
         public async Task HostileMonsterAttacksAPlayerWithinReach()
         {
             var monster = SpawnMonster(4, 1);

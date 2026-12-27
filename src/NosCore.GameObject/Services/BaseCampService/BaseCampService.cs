@@ -91,7 +91,8 @@ public sealed class BaseCampService(IClock clock, ISessionRegistry sessionRegist
         }
     }
 
-    public async Task<bool> StoreAsync(BaseCampDto plan) => await MapExecutor.StepAwayAsync(() => campDao.TryInsertOrUpdateAsync(plan)) != null;
+    public async Task<bool> StoreAsync(BaseCampDto plan) => !worldConfiguration.Value.Act4Channel
+        || await MapExecutor.StepAwayAsync(() => campDao.TryInsertOrUpdateAsync(plan)) != null;
 
     public async Task BuildAsync(BaseCampDto plan)
     {
@@ -125,6 +126,11 @@ public sealed class BaseCampService(IClock clock, ISessionRegistry sessionRegist
 
     public async Task RestoreAsync()
     {
+        if (!worldConfiguration.Value.Act4Channel)
+        {
+            return;
+        }
+
         var serverId = worldConfiguration.Value.ServerId;
         foreach (var row in await campDao.Where(c => c.ServerId == serverId).ToListAsync())
         {
@@ -158,7 +164,9 @@ public sealed class BaseCampService(IClock clock, ISessionRegistry sessionRegist
         return true;
     }
 
-    private Task DeleteAsync(Guid row) => MapExecutor.StepAwayAsync(() => campDao.TryDeleteAsync(row).OrThrowAsync());
+    private Task DeleteAsync(Guid row) => worldConfiguration.Value.Act4Channel
+        ? MapExecutor.StepAwayAsync(() => campDao.TryDeleteAsync(row).OrThrowAsync())
+        : Task.CompletedTask;
 
     private (MapInstance Map, MonsterComponentBundle Building, Camp? Replaced)? Raise(BaseCampDto plan)
     {

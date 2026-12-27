@@ -37,7 +37,8 @@ namespace NosCore.Core.Configuration
 
         public bool StartInMaintenance { get; set; }
 
-        // This world is the Act 4 channel: it hosts Glacernon and stays out of the channel list.
+        // This world is the Act 4 channel: it hosts Glacernon and stays out of the channel list. A server has one war
+        // stored, and it is this channel's: a war fought on any other channel ends when that channel stops.
         public bool Act4Channel { get; set; }
 
         // End-to-end tests only: the clock can be moved forward from standard input.

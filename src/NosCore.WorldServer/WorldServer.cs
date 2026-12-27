@@ -41,11 +41,8 @@ namespace NosCore.WorldServer
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             await mapInstanceGeneratorService.InitializeAsync();
-            if (worldConfiguration.Value.Act4Channel)
-            {
-                await factionWarService.RestoreAsync();
-                await baseCampService.RestoreAsync();
-            }
+            await factionWarService.RestoreAsync();
+            await baseCampService.RestoreAsync();
 
             logger.LogInformation(logLanguage[LogLanguageKey.SUCCESSFULLY_LOADED]);
 

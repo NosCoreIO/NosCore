@@ -59,6 +59,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(FactionType.Demon, Guardian(FactionType.Demon).Faction);
         }
 
+        [TestMethod]
+        public void TheCommandersOfTheTwoSidesFightEachOther()
+        {
+            Assert.IsTrue(GameObject.Services.BattleService.Hostility.CanAttack(Commander(FactionType.Angel), Commander(FactionType.Demon)));
+            Assert.IsFalse(GameObject.Services.BattleService.Hostility.CanAttack(Commander(FactionType.Angel), Commander(FactionType.Angel)));
+            Assert.IsFalse(GameObject.Services.BattleService.Hostility.CanAttack(Commander(FactionType.Angel), Commander(FactionType.Neutral)));
+        }
+
+        [TestMethod]
+        public async Task ACommanderAndAPlayerOfTheOtherSideLeaveEachOtherAlone()
+        {
+            var demon = await PlayerOf(FactionType.Demon);
+
+            Assert.IsFalse(GameObject.Services.BattleService.Hostility.CanAttack(Commander(FactionType.Angel), demon));
+            Assert.IsFalse(GameObject.Services.BattleService.Hostility.CanAttack(demon, Commander(FactionType.Angel)));
+        }
+
+        private NpcComponentBundle Commander(FactionType faction) =>
+            World.GetBaseMap(TestWorld.TestMapId).PlaceNpc(
+                new NpcMonsterDto { NpcMonsterVNum = 2, MaxHp = 100, MaxMp = 100, Level = 99, IsHostile = true, Faction = faction }, 1, 1);
+
         private async Task<PlayerComponentBundle> PlayerOf(FactionType faction)
         {
             var session = await World.CreateSessionAsync();

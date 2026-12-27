@@ -32,7 +32,8 @@ namespace NosCore.GameObject.Ecs;
     typeof(HarvestComponent),
     typeof(SignpostComponent),
     typeof(HiddenTimeSpaceStoneComponent),
-    typeof(WalkAllowanceComponent)
+    typeof(WalkAllowanceComponent),
+    typeof(FactionComponent)
 )]
 public readonly partial struct NpcComponentBundle : IWalkedEntity
 {

@@ -597,6 +597,12 @@ same damage means only one of the two is being read.
 - [ ] As an angel, walk up to an Angel Guardian (679): it does not turn on you, and you cannot attack it
 - [ ] As a demon, walk up to the same Angel Guardian: it notices you and shoots; a Demon Guardian (680)
       does the same to an angel
+- [ ] The Angel Ice Attacks (972, maps 134 and 151) shoot demons only and the Demon Ice Attacks (973, maps 134 and
+      152) angels only; you cannot attack the ones of your own side
+- [ ] In Bitoren Tundra (134), at 125, 45, Libel and Harpago stand side by side and fight each other without end.
+      Neither hits a player of either side, and both keep nearly all of their HP
+- [ ] Build a base camp on Act 4, stop that channel and kill monsters as an angel on an ordinary one: its log stays
+      free of errors about the stored war, and the camp and the sides' percentages are back when Act 4 starts again
 
 ### Experience from a kill
 
