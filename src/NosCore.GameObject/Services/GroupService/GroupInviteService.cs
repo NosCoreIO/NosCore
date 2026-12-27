@@ -95,6 +95,7 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
             return;
         }
 
+        var invitation = new GroupInvitation(inviter, invited);
         if (await CanInviteAsync(inviter, invited) is { } refusal)
         {
             if (refusal.Message == Game18NConstString.TargetGroupBlocked)
@@ -113,7 +114,16 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
             return;
         }
 
-        RegisterInvite(inviter, invited);
+        using (await Group.MembershipLock.AcquireAsync())
+        {
+            if (!invitation.StillAppliesTo(inviter, invited) || BlockedEitherWay(inviter, invited))
+            {
+                return;
+            }
+
+            RegisterInvite(inviter, invited, invitation);
+        }
+
         await inviter.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.YouInvitedToGroup, 1, invited.Name ?? ""));
         await invited.SendPacketAsync(new Dlgi2Packet
         {
@@ -133,17 +143,23 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
         });
     }
 
-    public void RegisterInvite(PlayerComponentBundle inviter, PlayerComponentBundle invited)
+    public void RegisterInvite(PlayerComponentBundle inviter, PlayerComponentBundle invited) =>
+        RegisterInvite(inviter, invited, new GroupInvitation(inviter, invited));
+
+    private void RegisterInvite(PlayerComponentBundle inviter, PlayerComponentBundle invited, GroupInvitation invitation)
     {
-        inviter.GroupRequestCharacterIds[invited.CharacterId] = invited.GroupMembershipId;
+        inviter.GroupRequestCharacterIds[invited.CharacterId] = invitation;
         inviter.LastGroupRequest = clock.GetCurrentInstant();
     }
 
-    private static bool TakeInvite(PlayerComponentBundle inviter, PlayerComponentBundle invited) =>
-        inviter.GroupRequestCharacterIds.TryRemove(invited.CharacterId, out var membership)
-        && membership == invited.GroupMembershipId
-        && inviter.Blacklist?.Any(s => s.CharacterId == invited.CharacterId) != true
-        && invited.Blacklist?.Any(s => s.CharacterId == inviter.CharacterId) != true;
+    private static bool TakeInvite(PlayerComponentBundle inviter, PlayerComponentBundle invited, GroupInvitation invitation) =>
+        inviter.GroupRequestCharacterIds.TryRemove(new(invited.CharacterId, invitation))
+        && invitation.StillAppliesTo(inviter, invited)
+        && !BlockedEitherWay(inviter, invited);
+
+    private static bool BlockedEitherWay(PlayerComponentBundle inviter, PlayerComponentBundle invited) =>
+        inviter.Blacklist?.Any(s => s.CharacterId == invited.CharacterId) == true
+        || invited.Blacklist?.Any(s => s.CharacterId == inviter.CharacterId) == true;
 
     public async Task<GroupAcceptResult> AcceptAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter)
     {
@@ -154,9 +170,14 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
             return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
         }
 
+        if (!inviter.GroupRequestCharacterIds.TryGetValue(invited.CharacterId, out var invitation))
+        {
+            return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
+        }
+
         // The inviter can stand on another map and may be the one who joins, so the handler gives its own map back
         // for the change: a map's work may not write another map's player.
-        var result = await MapExecutor.StepAwayAsync(() => JoinAsync(invited, inviter));
+        var result = await MapExecutor.StepAwayAsync(() => JoinAsync(invited, inviter, invitation));
         switch (result.Outcome)
         {
             case GroupAcceptOutcome.GroupFull:
@@ -183,20 +204,25 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
 
     public async Task DeclineAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter)
     {
-        if (TakeInvite(inviter, invited))
+        if (inviter.GroupRequestCharacterIds.TryGetValue(invited.CharacterId, out var invitation)
+            && TakeInvite(inviter, invited, invitation))
         {
             await inviter.SendPacketAsync(inviter.GenerateSayi2(SayColorType.Yellow, Game18NConstString.GroupInviteRejected, 1, invited.Name ?? ""));
         }
     }
 
-    private async Task<GroupAcceptResult> JoinAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter)
+    private async Task<GroupAcceptResult> JoinAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter, GroupInvitation invitation)
     {
+        // A list still loading can need the hub. Never wait for it under the membership lock.
+        var blocked = (inviter.Blacklist == null || invited.Blacklist == null)
+            && await blacklistCache.IsBlacklistedEitherWayAsync(inviter.CharacterId, invited.CharacterId);
+
         // Accepts are taken one at a time across the server: the checks below read two groups and
         // the joins write them, so two accepts at once could both take the last place, or both
         // pull the same leader into a group of their own.
         using (await Group.MembershipLock.AcquireAsync())
         {
-            if (!TakeInvite(inviter, invited))
+            if (!TakeInvite(inviter, invited, invitation) || blocked)
             {
                 return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
             }

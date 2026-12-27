@@ -252,6 +252,60 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         [TestMethod]
+        [DataRow(0)]
+        [DataRow(1)]
+        public async Task ChangingPartiesWhileTheBlacklistIsCheckedCancelsTheInvitation(int changing)
+        {
+            var sender = Sessions[1].Character;
+            var recipient = Sessions[0].Character;
+            var lookup = new TaskCompletionSource<List<CharacterRelationStatus>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            BlacklistHub.Setup(h => h.GetBlacklistedAsync(sender.VisualId)).Returns(lookup.Task);
+
+            var sending = Invites.InviteAsync(sender, recipient);
+            Assert.IsFalse(sending.IsCompleted);
+            Sessions[changing].Character.JoinGroup(Sessions[2].Character.Group);
+            lookup.SetResult([]);
+            await sending;
+            await Invites.AcceptAsync(recipient, sender);
+
+            Assert.AreNotSame(sender.Group, recipient.Group);
+            Assert.IsEmpty(Sessions[0].LastPackets.OfType<Dlgi2Packet>());
+            Assert.IsNull(sender.LastGroupRequest);
+        }
+
+        [TestMethod]
+        public async Task AnAnswerWaitingForTheBlacklistCannotConsumeAReplacementInvitation()
+        {
+            var sender = Sessions[1].Character;
+            var recipient = Sessions[0].Character;
+            var lookup = new TaskCompletionSource<List<CharacterRelationStatus>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            BlacklistHub.Setup(h => h.GetBlacklistedAsync(sender.VisualId)).Returns(lookup.Task);
+            Invites.RegisterInvite(sender, recipient);
+
+            var answering = Invites.AcceptAsync(recipient, sender);
+            Assert.IsFalse(answering.IsCompleted);
+            Invites.RegisterInvite(sender, recipient);
+            lookup.SetResult([]);
+
+            Assert.AreEqual(GroupAcceptOutcome.Ignored, (await answering).Outcome);
+            NeitherSessionShouldBeInAParty();
+            await Invites.AcceptAsync(recipient, sender);
+            BothSessionsShouldBeInSameGroup();
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoseBlacklistIsStillLoadingCannotJoinSomeoneTheyBlocked()
+        {
+            Session1HasGroupRequestFromSession0();
+            Session1BlacklistedSession0();
+
+            await Session0AcceptsSession1RequestAsync();
+
+            NeitherSessionShouldBeInAParty();
+            Session1ShouldHaveNoPendingInvitation();
+        }
+
+        [TestMethod]
         [DataRow(0, 1)]
         [DataRow(1, 0)]
         public async Task BlockingEitherPlayerInvalidatesThePendingInvitation(int blocker, int blocked)

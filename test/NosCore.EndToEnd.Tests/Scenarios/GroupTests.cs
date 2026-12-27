@@ -15,6 +15,7 @@ using NosCore.Data.CommandPackets;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.ClientPackets.Groups;
 using NosCore.Packets.ClientPackets.Inventory;
+using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.ClientPackets.UI;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -105,6 +106,22 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             CollectionAssert.AreEqual(Ids(alice, bob), Members(await alice.ExpectSinceAsync(formed, GroupOf(2), "the group of two")));
             CollectionAssert.AreEqual(Ids(alice, bob), Members(await bob.ExpectSinceAsync(joined, GroupOf(2), "the group of two")));
+        }
+
+        [TestMethod]
+        public async Task AnsweringAfterTheInviterConfirmsABlockFormsNoParty()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116);
+            await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
+            await alice.SendAsync(Join(GroupRequestType.Invited, bob));
+            await bob.ExpectAsync(InvitedBy(alice), "the group invitation");
+            await alice.SendAsync(new BlInsPacket { CharacterId = bob.CharacterId });
+            await alice.ExpectAsync(Told(Game18NConstString.CharacterBlacklisted), "the block confirmed");
+            var blocked = alice.Mark();
+
+            await bob.SendAsync(Join(GroupRequestType.Accepted, alice));
+
+            Assert.IsTrue(await alice.NoneSinceAsync(blocked, GroupOf(2), TimeSpan.FromSeconds(1)), "the old invitation is gone");
         }
 
         [TestMethod]

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Threading.Tasks;
 using NosCore.GameObject.Ecs;
 using NosCore.Packets.Enumerations;
@@ -11,6 +12,16 @@ using NosCore.Packets.Enumerations;
 namespace NosCore.GameObject.Services.GroupService;
 
 public readonly record struct GroupInviteRefusal(Game18NConstString Message, long WaitSeconds = 0);
+
+// Two invitations between the same players have separate identities even if neither changed parties.
+public sealed class GroupInvitation(PlayerComponentBundle sender, PlayerComponentBundle recipient)
+{
+    private readonly Guid _senderMembership = sender.GroupMembershipId;
+    private readonly Guid _recipientMembership = recipient.GroupMembershipId;
+
+    public bool StillAppliesTo(PlayerComponentBundle inviter, PlayerComponentBundle invited) =>
+        _senderMembership == inviter.GroupMembershipId && _recipientMembership == invited.GroupMembershipId;
+}
 
 public enum GroupAcceptOutcome
 {
