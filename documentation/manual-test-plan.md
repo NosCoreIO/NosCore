@@ -394,6 +394,9 @@ confirms it. The server log line `walk dropped` names every refused packet.
       skill does the monster's elemental damage too, as its normal attack does
 - [ ] Let a dark monster's fire skill hit you (244 with skill 431): it deals fire damage, with the skill's 800
       fire points on top, so it hits far harder than its basic attack; only your fire resistance lowers it
+- [ ] Weaken a dark monster that takes bad effects and has the same fire skill (278 with skill 431) with skill
+      1132, whose card 586 lowers every element by 10 for 10 seconds: its fire skill hits for a little less, and
+      as before once the card is gone
 - [ ] Let a melee monster with a magic skill hit you (469 with skill 508): the skill uses 30% of its attack, so it
       does far less than its basic attack
 - [ ] With items imported by the current parser, untransformed and with no maximum HP effect
