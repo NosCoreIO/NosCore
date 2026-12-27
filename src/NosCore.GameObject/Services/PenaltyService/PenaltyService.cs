@@ -5,8 +5,10 @@
 //
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Data.Common;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,9 +17,11 @@ using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
+using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Services.PenaltyService
 {
@@ -25,13 +29,15 @@ namespace NosCore.GameObject.Services.PenaltyService
     // reward handed out on every kill does not query the table each time. A penalty given or
     // lifted on another channel is seen once that snapshot expires.
     public sealed class PenaltyService(IDao<PenaltyLogDto, int> penaltyLogDao, IDao<CharacterDto, long> characterDao,
-        IDao<AccountDto, long> accountDao, IClock clock) : IPenaltyService, ISingletonService
+        IDao<AccountDto, long> accountDao, IClock clock, ILogger<PenaltyService> logger,
+        ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IPenaltyService, ISingletonService
     {
         public static readonly Instant Forever = Instant.FromUtc(9999, 1, 1, 0, 0);
 
         public static readonly Duration SnapshotLifetime = Duration.FromSeconds(10);
 
         private readonly ConcurrentDictionary<long, Snapshot> _snapshots = new();
+        private readonly ConcurrentDictionary<long, byte> _renewing = new();
         private int _changes;
 
         public async Task<Duration?> GetMuteLeftAsync(long accountId)
@@ -112,18 +118,64 @@ namespace NosCore.GameObject.Services.PenaltyService
         private async Task<Instant?> LatestEndAsync(long accountId, PenaltyType penalty)
         {
             var now = clock.GetCurrentInstant();
-            if (!_snapshots.TryGetValue(accountId, out var snapshot) || now >= snapshot.ReadAt + SnapshotLifetime)
+            if (!_snapshots.TryGetValue(accountId, out var snapshot))
             {
-                var changes = Volatile.Read(ref _changes);
-                snapshot = await ReadAsync(accountId, now);
-                // One read before a penalty was given or lifted must not hide it.
-                if (changes == Volatile.Read(ref _changes))
+                snapshot = await RenewAsync(accountId, now);
+            }
+            else if (now >= snapshot.ReadAt + SnapshotLifetime)
+            {
+                // Map work that cannot let go of its map goes by the last snapshot while a newer one is read.
+                if (MapExecutor.IsInsideAny && !MapExecutor.CanStepAway)
                 {
-                    _snapshots[accountId] = snapshot;
+                    RenewInBackground(accountId, now);
+                }
+                else
+                {
+                    snapshot = await RenewAsync(accountId, now);
                 }
             }
 
             return snapshot.Ends.TryGetValue(penalty, out var end) && end > now ? end : null;
+        }
+
+        private async Task<Snapshot> RenewAsync(long accountId, Instant now)
+        {
+            var changes = Volatile.Read(ref _changes);
+            var snapshot = await ReadAsync(accountId, now);
+            // One read before a penalty was given or lifted must not hide it.
+            if (changes == Volatile.Read(ref _changes))
+            {
+                _snapshots[accountId] = snapshot;
+            }
+
+            return snapshot;
+        }
+
+        private void RenewInBackground(long accountId, Instant now)
+        {
+            if (!_renewing.TryAdd(accountId, 0))
+            {
+                return;
+            }
+
+            using (ExecutionContext.SuppressFlow())
+            {
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await RenewAsync(accountId, now);
+                    }
+                    catch (DbException exception)
+                    {
+                        logger.LogError(exception, logLanguage[LogLanguageKey.PENALTIES_NOT_READ], accountId);
+                    }
+                    finally
+                    {
+                        _renewing.TryRemove(accountId, out _);
+                    }
+                });
+            }
         }
 
         private void Forget(long accountId)

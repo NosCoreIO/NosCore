@@ -75,15 +75,26 @@ public sealed class BaseFlagHandler(IBagTransferService bag, IBaseCampService ba
         }
 
         var flag = evt.InventoryItem;
-        if (baseCampService.Plan(character, (short)item.EffectValue) is not { } camp
-            || !await bag.TakeOutAsync(session, flag, 1, () => baseCampService.StoreAsync(camp)))
+        if (baseCampService.Plan(character, (short)item.EffectValue) is not { } camp)
         {
             return;
         }
 
-        await session.SendPacketAsync(character.Inventory.LoadBySlotAndType(flag.Slot, flag.Type)
-            .GeneratePocketChange(flag.Type.ToPocketType(), flag.Slot));
-        await baseCampService.BuildAsync(camp);
+        try
+        {
+            if (!await bag.TakeOutAsync(session, flag, 1, () => baseCampService.StoreAsync(camp)))
+            {
+                return;
+            }
+
+            await session.SendPacketAsync(character.Inventory.LoadBySlotAndType(flag.Slot, flag.Type)
+                .GeneratePocketChange(flag.Type.ToPocketType(), flag.Slot));
+            await baseCampService.BuildAsync(camp);
+        }
+        finally
+        {
+            await baseCampService.EndPlanAsync(camp);
+        }
     }
 
     private static Task TellAsync(ClientSession session, Game18NConstString message) =>

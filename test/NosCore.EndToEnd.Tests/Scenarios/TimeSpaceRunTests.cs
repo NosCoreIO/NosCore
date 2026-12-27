@@ -10,6 +10,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
+using NosCore.Algorithm.ExperienceService;
+using NosCore.Data.Enumerations.Interaction;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Event;
@@ -19,6 +22,7 @@ using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
+using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.Login;
 using NosCore.Packets.ServerPackets.MiniMap;
@@ -47,6 +51,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
         private const byte LevelThatLosesDignity = 11;
         private const int GiveUpDignity = 20;
+
+        private const byte RewardedLevel = 30;
+        private const int RewardedLevelExperience = 600;
 
         private static async Task<(TestClient Client, AtPacket Arrived, int Entering)> EnterSampleAsync(string name, byte level = 1)
         {
@@ -351,6 +358,44 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var kept = moved.OfType<LevPacket>().First();
             Assert.AreEqual((paid.Level, paid.LevelXp, paid.JobLevel, paid.JobLevelXp), (kept.Level, kept.LevelXp, kept.JobLevel, kept.JobLevelXp));
+        }
+
+        // The penalty takes the experience of the kills away, so only the reward takes her to the next level.
+        [TestMethod]
+        public async Task ARewardThatLevelsAFamilyMemberUpEarnsTheFamilyExperience()
+        {
+            var player = await Harness.AddPlayerAsync("Kin", WorldData.Meadow, WorldData.SampleTimeSpaceX, WorldData.SampleTimeSpaceY + 1, c =>
+            {
+                c.Level = RewardedLevel - 1;
+                c.LevelXp = new ExperienceService().GetExperience(RewardedLevel - 1) - 1;
+            });
+            var family = await Harness.AddFamilyAsync(player);
+            await using (var context = Harness.Database.CreateContext())
+            {
+                context.Add(new PenaltyLog
+                {
+                    AccountId = await context.Set<Character>().Where(c => c.CharacterId == player.CharacterId).Select(c => c.AccountId).SingleAsync(), Penalty = PenaltyType.BlockExp, Reason = "test", AdminName = "test",
+                    DateStart = SystemClock.Instance.GetCurrentInstant(), DateEnd = SystemClock.Instance.GetCurrentInstant() + Duration.FromDays(1)
+                });
+                await context.SaveChangesAsync();
+            }
+
+            await using var kin = await Harness.EnterAsync(player);
+            var entering = kin.Mark();
+            await kin.SendAsync(new TreqPacket { X = WorldData.SampleTimeSpaceX, Y = WorldData.SampleTimeSpaceY, StartPress = true });
+            var arrived = await kin.ExpectSinceAsync<AtPacket>(entering, p => p.CharacterId == kin.CharacterId, "the character in the first room");
+            await StartTheClockAsync(kin, arrived, entering);
+            var boss = await kin.ExpectSinceAsync<InPacket>(entering,
+                p => p.VisualType == VisualType.Monster && p.VNum == LairMonster.ToString(), "the lair's monster");
+            await Steps.WalkToAsync(kin, LairX, LairY, (short)(boss.PositionX - 1), boss.PositionY);
+            var won = kin.Mark();
+            Assert.IsFalse(kin.Since<LevelUpPacket>(entering).Any(), "the kills give nothing");
+
+            await Steps.KillAsync(kin, boss.VisualId);
+
+            await kin.ExpectSinceAsync<LevelUpPacket>(won, p => p.CharacterId == kin.CharacterId, "the level-up");
+            await kin.ExpectSinceAsync<GInfoPacket>(won, p => p.FamilyName == family.Name && p.FamilyXp == RewardedLevelExperience,
+                "the family with what the level earned it");
         }
 
         // A record that any clear of the sample time-space breaks.

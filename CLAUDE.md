@@ -112,6 +112,7 @@ A packet holds its player's map while it is handled, and nobody there moves unti
 write in `MapExecutor.StepAwayAsync`; what the handler read before may have changed when it comes back, so check it again.
 Take a lock that other packets wait for inside that same step, never around it. `HeldMapGuard` logs a database command sent while a
 map is held, and `HeldMapCheck` fails the end-to-end scenario that sets it off; `MasterBus` steps away by itself.
+A map's own step and a reward paid on a player's map cannot let go: publish a message (`FamilyMemberLevelledUpEvent`) for what has to wait there.
 
 ### Serving several players
 

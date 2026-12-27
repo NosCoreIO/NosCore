@@ -8,8 +8,7 @@ using System;
 using System.Threading.Tasks;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
-using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.ExperienceService;
@@ -17,6 +16,7 @@ using NosCore.GameObject.Services.GroupService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Packets.ServerPackets.Player;
+using Wolverine;
 
 namespace NosCore.GameObject.Services.PlayerRefreshService;
 
@@ -28,7 +28,7 @@ public sealed class PlayerRefreshService : IPlayerRefreshService
     // In the order they are sent. The party and the family come last, so that the player's own windows never wait for them.
     private readonly (PlayerChange Shown, Func<PlayerComponentBundle, Task> Send)[] _windows;
 
-    public PlayerRefreshService(ILevelService levels, IBattleStatsProvider battleStats, IPubSubHub pubSubHub)
+    public PlayerRefreshService(ILevelService levels, IBattleStatsProvider battleStats, IMessageBus messageBus)
     {
         _windows =
         [
@@ -42,7 +42,7 @@ public sealed class PlayerRefreshService : IPlayerRefreshService
             (AnyLevel | PlayerChange.Class | PlayerChange.Experience, player => player.SendPacketAsync(levels.GenerateLev(player))),
             (PlayerChange.Class | PlayerChange.Gender | PlayerChange.Hair, ShowToOthersAsync),
             (PlayerChange.Level | PlayerChange.ChampionLevel, player => player.RefreshGroupPanelsAsync()),
-            (PlayerChange.Level | PlayerChange.ChampionLevel, player => AnnounceLevelsToFamilyAsync(pubSubHub, player)),
+            (PlayerChange.Level | PlayerChange.ChampionLevel, player => AnnounceLevelsToFamilyAsync(messageBus, player)),
         ];
     }
 
@@ -61,13 +61,11 @@ public sealed class PlayerRefreshService : IPlayerRefreshService
         ? player.MapInstance.SendPacketAsync(player.GenerateIn(), new EveryoneBut(channel.Id))
         : player.MapInstance.SendPacketAsync(player.GenerateIn());
 
-    private static Task AnnounceLevelsToFamilyAsync(IPubSubHub pubSubHub, PlayerComponentBundle player) => player.Family is not { } family
-        ? Task.CompletedTask
-        : pubSubHub.AnnounceAsync(new FamilyMemberLevelData
+    private static async Task AnnounceLevelsToFamilyAsync(IMessageBus messageBus, PlayerComponentBundle player)
+    {
+        if (player.Family != null)
         {
-            FamilyId = family.FamilyId,
-            CharacterId = player.CharacterId,
-            Level = player.Level,
-            HeroLevel = player.HeroLevel
-        });
+            await messageBus.PublishAsync(new FamilyMemberLevelChangedEvent(player.CharacterId));
+        }
+    }
 }
