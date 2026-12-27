@@ -110,9 +110,12 @@ namespace NosCore.GameObject.Services.InstantCombatService
             IReadOnlyCollection<byte> brackets)
         {
             return players
-                .GroupBy(p => brackets.Where(b => b <= p.Character.Level).DefaultIfEmpty(brackets.Min()).Max())
+                .Select(s => (Session: s, Level: s.TryGetCharacter(out var player) ? player.Level : (byte?)null))
+                .Where(p => p.Level != null)
+                .GroupBy(p => brackets.Where(b => b <= p.Level).DefaultIfEmpty(brackets.Min()).Max())
                 .OrderBy(g => g.Key)
-                .SelectMany(g => g.OrderBy(p => p.Character.Level)
+                .SelectMany(g => g.OrderBy(p => p.Level)
+                    .Select(p => p.Session)
                     .Chunk(PlayersPerRoom)
                     .Select(chunk => new InstantCombatRoom(g.Key, chunk)));
         }
@@ -160,15 +163,13 @@ namespace NosCore.GameObject.Services.InstantCombatService
         {
             await sessionRegistry.BroadcastPacketAsync(Started);
             // Only players on a world map are asked, and reminded; one inside a time-space just sees the start.
-            foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
-            {
-                await session.SendPacketAsync(new QnamliPacket
+            await sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ForEachPlayerAsync((session, _) =>
+                session.SendPacketAsync(new QnamliPacket
                 {
                     Type = QnamlType.InstantCombat,
                     YesPacket = new NosCore.Packets.ClientPackets.UI.GuriPacket { Type = GuriPacketType.EventInWaiting },
                     Question = Game18NConstString.JoinInstantCombatQuestion,
-                });
-            }
+                }));
 
             return true;
         }
@@ -179,25 +180,20 @@ namespace NosCore.GameObject.Services.InstantCombatService
             for (var reminder = closesAt - SignUpTime + SignUpReminder; reminder + SignUpReminder <= closesAt; reminder += SignUpReminder)
             {
                 await lobby.DelayUntilAsync(reminder);
-                foreach (var session in sessionRegistry.GetSessions(s => EventCountdown.OnABaseMap(s)
-                             && !lobby.IsSignedUp(s.Character.CharacterId)).ToList())
-                {
-                    await session.SendPacketAsync(Started);
-                }
+                await sessionRegistry.GetSessions(EventCountdown.OnABaseMap).WherePlayer(p => !lobby.IsSignedUp(p.CharacterId))
+                    .ForEachPlayerAsync((session, _) =>
+                    session.SendPacketAsync(Started));
             }
         }
 
         private async Task<IReadOnlyList<InstantCombatRoom>> MatchAsync(IReadOnlyCollection<long> entrants)
         {
             var players = sessionRegistry.GetSessions(s => s.HasPlayerEntity).ToList();
-            var signedUp = players.Where(s => s.TryGetCharacter(out var player) && entrants.Contains(player.CharacterId)).ToList();
-            foreach (var session in players.Except(signedUp))
-            {
-                await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.AsgobasInstantCombat });
-            }
+            var signedUp = players.WherePlayer(p => entrants.Contains(p.CharacterId)).ToList();
+            await players.Except(signedUp).ForEachPlayerAsync((session, _) =>
+                session.SendPacketAsync(new EsfPacket { Event = EsfEventType.AsgobasInstantCombat }));
 
-            var joining = signedUp.Where(s => s.IsInGame && s.Character.IsAlive
-                && s.Character.MapInstance?.Kind.IsOpenWorld == true);
+            var joining = signedUp.Where(s => s.IsInGame).WherePlayer(p => p.IsAlive && p.MapInstance?.Kind.IsOpenWorld == true);
             return GroupIntoRooms(joining, _brackets).ToList();
         }
 
@@ -213,11 +209,11 @@ namespace NosCore.GameObject.Services.InstantCombatService
             var arenaKey = script.Definition.Rooms[0].Key;
             var arena = run.Rooms[arenaKey];
             var start = new Spot(script.Definition.StartX, script.Definition.StartY);
-            foreach (var player in room.Players)
+            await room.Players.ForEachPlayerAsync(async (session, _) =>
             {
                 var cell = run.RandomCell(arenaKey, start, ArrivalSpread);
-                await mapChangeService.ChangeMapInstanceAsync(player, arena, cell.X, cell.Y);
-            }
+                await mapChangeService.ChangeMapInstanceAsync(session, arena, cell.X, cell.Y);
+            });
 
             return true;
         }
@@ -268,7 +264,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
         });
 
         private Task RewardSurvivorsAsync(ScriptedInstanceRun run) => run.Players()
-            .Where(s => s.TryGetCharacter(out var player) && player.IsAlive)
+            .WherePlayer(player => player.IsAlive)
             .PayBeforeTheyLeaveAsync(survivors => survivors.ForEveryPlayerAtOnceAsync((_, player) => RewardAsync(player)));
 
         public async Task ReturnAsync(ClientSession session)

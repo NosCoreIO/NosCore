@@ -78,7 +78,7 @@ namespace NosCore.GameObject.Services.RaidService
 
         public void Begin(IReadOnlyCollection<ClientSession> members)
         {
-            _helpers.UnionWith(members.Where(s => RaidRules.IsAboveLevel(s.Character, raid)).Select(s => s.Character.CharacterId));
+            _helpers.UnionWith(members.WherePlayer(p => RaidRules.IsAboveLevel(p, raid)).Characters().Select(p => p.CharacterId));
             _lives = (short)(members.Count - _helpers.Count);
         }
 
@@ -186,7 +186,7 @@ namespace NosCore.GameObject.Services.RaidService
                 new EventPacket { Type = EventPacketType.ClearTimeSpaceUI }
             ]);
             await mapChangeService.BringHomeAsync(session);
-            if (team.Count > 0 && !run.Players().Any(s => s.HasPlayerEntity && team.IsMember(s.Character.CharacterId)))
+            if (team.Count > 0 && !run.Players().WherePlayer(p => team.IsMember(p.CharacterId)).Any())
             {
                 await raidTeams.DissolveAsync(team, null);
             }
@@ -239,7 +239,7 @@ namespace NosCore.GameObject.Services.RaidService
             foreach (var (characterId, _) in _revivesAt.Where(s => s.Value <= now).ToList())
             {
                 _revivesAt.Remove(characterId);
-                if (run.Players().FirstOrDefault(s => s.HasPlayerEntity && s.Character.CharacterId == characterId) is { } session)
+                if (run.Players().WherePlayer(p => p.CharacterId == characterId).FirstOrDefault() is { } session)
                 {
                     run.StoodUp(characterId);
                     await session.Character.ReviveAsync(fully: true);
@@ -254,7 +254,7 @@ namespace NosCore.GameObject.Services.RaidService
             foreach (var (characterId, _) in _leavesAt.Where(l => l.Value <= now).ToList())
             {
                 _leavesAt.Remove(characterId);
-                if (run.Players().FirstOrDefault(s => s.HasPlayerEntity && s.Character.CharacterId == characterId) is { } session)
+                if (run.Players().WherePlayer(p => p.CharacterId == characterId).FirstOrDefault() is { } session)
                 {
                     await MessageAsync(session, Game18NConstString.DiedAndLeftTeam);
                     await ReturnAsync(session);
@@ -273,7 +273,7 @@ namespace NosCore.GameObject.Services.RaidService
 
             await SendFallenOutAsync(run);
 
-            var inside = run.Players().Where(s => s.HasPlayerEntity && team.IsMember(s.Character.CharacterId)).ToList();
+            var inside = run.Players().WherePlayer(p => team.IsMember(p.CharacterId)).ToList();
             if (inside.Count == 0)
             {
                 return;

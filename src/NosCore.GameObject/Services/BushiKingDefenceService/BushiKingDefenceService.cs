@@ -297,45 +297,41 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         {
             var line = I18NPackets.Msgi(MessageType.EventCountdown, Game18NConstString.TheBushiKingDefenceRaidStartsSoon,
                 DelayThenMessage, (int)delay, amount);
-            foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
-            {
-                await session.SendPacketAsync(line);
-            }
+            await sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ForEachPlayerAsync((session, _) =>
+                session.SendPacketAsync(line));
         }
 
         private async Task<bool> InviteAsync()
         {
-            foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
+            await sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ForEachPlayerAsync(async (session, _) =>
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.EventRegistration,
                     Game18NConstString.CannowRegisterForTheBushiKingDefenceRaid));
                 await session.SendPacketAsync(new BushiKingQuestionPacket());
-            }
+            });
 
             return true;
         }
 
         private async Task<IReadOnlyList<Lineup>> MatchAsync(IReadOnlyCollection<long> entrants)
         {
-            foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity).ToList())
-            {
-                await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.BushiKingDefence });
-            }
+            await sessionRegistry.GetSessions().ForEachPlayerAsync((session, _) =>
+                session.SendPacketAsync(new EsfPacket { Event = EsfEventType.BushiKingDefence }));
 
             // Read again: someone may have cancelled while the others were told.
             var joining = sessionRegistry.GetSessionsOf(Lobby.Entrants)
                 .Where(CanJoin)
                 .ToList();
             var enough = joining.Count >= MinimumPlayers;
-            foreach (var session in sessionRegistry.GetSessionsOf(entrants).Where(s => s.HasPlayerEntity && !(enough && joining.Contains(s))))
+            await sessionRegistry.GetSessionsOf(entrants).Where(s => !(enough && joining.Contains(s))).ForEachPlayerAsync(async (session, player) =>
             {
                 if (!enough)
                 {
-                    await session.SendPacketsAsync(session.Character.GenerateRefusal(Game18NConstString.NotEnoughPlayersRegistered));
+                    await session.SendPacketsAsync(player.GenerateRefusal(Game18NConstString.NotEnoughPlayersRegistered));
                 }
 
                 await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
-            }
+            });
 
             // Dealt out in turn, so the sides differ by one player at most.
             return enough
@@ -360,16 +356,17 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                 return false;
             }
 
-            foreach (var (session, side) in players)
+            var sides = players.ToDictionary(p => p.Session, p => p.Side);
+            await sides.Keys.ForEachPlayerAsync(async (session, player) =>
             {
                 // Whoever left, fell or went elsewhere while the others were taken in stays out.
                 using var turn = await session.PacketLock.AcquireAsync();
                 if (!CanJoin(session))
                 {
-                    continue;
+                    return;
                 }
 
-                var player = session.Character;
+                var side = sides[session];
                 if (player.UseSp)
                 {
                     await transformationService.RemoveSpAsync(session);
@@ -384,12 +381,10 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                 await transformationService.ChangeMonsterFormAsync(session, PlayerLooks[random.Next(0, PlayerLooks.Count)]);
                 var arrival = Arrival(side);
                 await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, arrival.X, arrival.Y);
-            }
+            });
 
-            foreach (var (session, _) in players.Where(p => p.Session.HasPlayerEntity))
-            {
-                await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
-            }
+            await sides.Keys.ForEachPlayerAsync((session, _) =>
+                session.SendPacketAsync(Waiting(BsInfoMode.Close, 0)));
 
             await run.StartAsync();
             return true;

@@ -430,10 +430,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             // A room on its own clock is not over when one wave dies: its objective stays up, and it scores when the clock stops.
             if (!isOnClock && _roomObjectives.Remove(room))
             {
-                foreach (var session in SessionsIn(room))
-                {
-                    _pending.Add(() => HideObjectiveAsync(session));
-                }
+                var inside = SessionsIn(room);
+                _pending.Add(() => inside.ForEachPlayerAsync((session, _) => HideObjectiveAsync(session)));
             }
 
             // Added before the script hears of the clear, so a clear that ends the run is shown before its score.

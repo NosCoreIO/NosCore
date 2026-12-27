@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.ServerPackets.Groups;
@@ -50,9 +51,6 @@ public static class GroupPackets
             return;
         }
 
-        foreach (var member in group.MembersInJoiningOrder.Where(m => m.World.IsAlive(m.Entity)).ToList())
-        {
-            await member.SendPartyPanelAsync();
-        }
+        await group.MembersInJoiningOrder.ForEachPlayerAsync(member => member.SendPartyPanelAsync());
     }
 }

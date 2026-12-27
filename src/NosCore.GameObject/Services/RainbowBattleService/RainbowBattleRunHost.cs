@@ -384,16 +384,11 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             _members[team]
                 .Select(sessionRegistry.GetSessionByCharacterId)
                 .OfType<ClientSession>()
-                .Where(s => s.HasPlayerEntity && s.Character.RainbowBattleTeam == team)
-                .Select(s => s.Character);
+                .WherePlayer(p => p.RainbowBattleTeam == team)
+                .Characters();
 
-        private async Task SendAsync(RainbowBattleTeamType team, NosCore.Packets.Interfaces.IPacket packet)
-        {
-            foreach (var player in Players(team).ToList())
-            {
-                await player.SendPacketAsync(packet);
-            }
-        }
+        private Task SendAsync(RainbowBattleTeamType team, NosCore.Packets.Interfaces.IPacket packet) =>
+            Players(team).ForEachPlayerAsync(player => player.SendPacketAsync(packet));
 
         private static RainbowBattleTeamType Opponent(RainbowBattleTeamType team) =>
             team == RainbowBattleTeamType.Red ? RainbowBattleTeamType.Blue : RainbowBattleTeamType.Red;

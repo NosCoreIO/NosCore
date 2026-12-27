@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Algorithm.FairyExperienceService;
 using System;
 using System.Collections.Generic;
@@ -86,17 +87,17 @@ public sealed class KillExperienceService(
         }
 
         // A member lying dead still counts towards the split but earns nothing from it.
-        foreach (var member in members.Where(m => m.Hp > 0))
+        await members.Where(m => m.Hp > 0).ForEachPlayerAsync(async member =>
         {
             var share = partyBonus * experienceShareService.GetExperienceShare(member.Level, levelSum);
             if (member.World != kill.Map.EcsWorld)
             {
                 gameEvents.RaiseElsewhere(new PartyKillExperienceElsewhereEvent(member, kill.Mob, share, landedFirst));
-                continue;
+                return;
             }
 
             await AwardMemberAsync(member, kill.Mob, share, landedFirst);
-        }
+        });
     }
 
     // On the open world a party shares only on the map of the kill; in a time-space, wherever its members are in it.

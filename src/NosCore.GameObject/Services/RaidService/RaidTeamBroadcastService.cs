@@ -52,17 +52,12 @@ namespace NosCore.GameObject.Services.RaidService
                 .OfType<ClientSession>()
                 .Where(s => s.HasPlayerEntity);
 
-        public async Task BroadcastAsync(Group team, IPacket packet)
-        {
-            foreach (var member in Members(team))
-            {
-                await member.SendPacketAsync(packet);
-            }
-        }
+        public Task BroadcastAsync(Group team, IPacket packet) =>
+            Members(team).ForEachPlayerAsync((member, _) => member.SendPacketAsync(packet));
 
         public async Task RefreshAsync(Group team)
         {
-            if (Characters(team).Where(m => m.Character.CharacterId == team.LeaderId).Select(m => m.Session).FirstOrDefault() is { } leader)
+            if (Members(team).WherePlayer(m => m.CharacterId == team.LeaderId).FirstOrDefault() is { } leader)
             {
                 await leader.SendPacketAsync(Draw(team, members => RaidPackets.TeamMembers(team.Raid, members)));
             }
@@ -76,16 +71,8 @@ namespace NosCore.GameObject.Services.RaidService
         public IEnumerable<IPacket> MemberStats(Group team) =>
             Draw(team, members => RaidPackets.MemberStats(team.Raid, members).ToList());
 
-        private IEnumerable<(ClientSession Session, PlayerComponentBundle Character)> Characters(Group team)
-        {
-            foreach (var session in Members(team))
-            {
-                if (session.TryGetCharacter(out var character))
-                {
-                    yield return (session, character);
-                }
-            }
-        }
+        private IEnumerable<ClientSession> Others(Group team, long? except) =>
+            Members(team).WherePlayer(m => m.CharacterId != except);
 
         // A member who logs out while their row is read is left out instead of stopping whoever asked for the window,
         // which can be another member on the way out.
@@ -93,7 +80,7 @@ namespace NosCore.GameObject.Services.RaidService
         {
             while (true)
             {
-                var members = Characters(team).Select(m => m.Character).ToList();
+                var members = Members(team).Characters().ToList();
                 try
                 {
                     return draw(members);
@@ -104,42 +91,27 @@ namespace NosCore.GameObject.Services.RaidService
             }
         }
 
-        public async Task TellAsync(Group team, long? except, Game18NConstString message, string? name)
-        {
-            foreach (var (member, _) in Characters(team).Where(m => m.Character.CharacterId != except))
+        public Task TellAsync(Group team, long? except, Game18NConstString message, string? name) =>
+            Others(team, except).ForEachPlayerAsync((member, _) => member.SendPacketAsync(new Msgi2Packet
             {
-                await member.SendPacketAsync(new Msgi2Packet
-                {
-                    Type = MessageType.Default,
-                    Message = message,
-                    ArgumentType = 1,
-                    Game18NArguments = new Game18NArguments(1) { name ?? string.Empty }
-                });
-            }
-        }
+                Type = MessageType.Default,
+                Message = message,
+                ArgumentType = 1,
+                Game18NArguments = new Game18NArguments(1) { name ?? string.Empty }
+            }));
 
-        public async Task ChatAsync(Group team, long? except, Game18NConstString message, string name)
-        {
-            foreach (var (member, character) in Characters(team).Where(m => m.Character.CharacterId != except))
-            {
-                await member.SendPacketAsync(character.GenerateSayi2(SayColorType.Yellow, message, 1, name));
-            }
-        }
+        public Task ChatAsync(Group team, long? except, Game18NConstString message, string name) =>
+            Others(team, except).ForEachPlayerAsync((member, character) =>
+                member.SendPacketAsync(character.GenerateSayi2(SayColorType.Yellow, message, 1, name)));
 
-        public async Task TellLeaderAsync(Group team, Game18NConstString message, string name)
-        {
-            foreach (var (leader, character) in Characters(team).Where(m => m.Character.CharacterId == team.LeaderId))
-            {
-                await leader.SendPacketAsync(character.GenerateSayi2(SayColorType.Yellow, message, 1, name));
-            }
-        }
+        public Task TellLeaderAsync(Group team, Game18NConstString message, string name) =>
+            Members(team).WherePlayer(m => m.CharacterId == team.LeaderId).ForEachPlayerAsync((leader, character) =>
+                leader.SendPacketAsync(character.GenerateSayi2(SayColorType.Yellow, message, 1, name)));
 
         public async Task AnnounceAsync(Group team, long? except, Game18NConstString message, string name)
         {
-            foreach (var (member, character) in Characters(team).Where(m => m.Character.CharacterId != except))
-            {
-                await member.SendPacketAsync(character.GenerateSayi2(SayColorType.Red, message, 1, name));
-            }
+            await Others(team, except).ForEachPlayerAsync((member, character) =>
+                member.SendPacketAsync(character.GenerateSayi2(SayColorType.Red, message, 1, name)));
 
             await TellAsync(team, except, message, name);
         }

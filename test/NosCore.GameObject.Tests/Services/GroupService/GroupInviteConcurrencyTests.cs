@@ -169,6 +169,30 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         [TestMethod]
+        public async Task TheMembersCanBeReadWhileOneLeaves()
+        {
+            EveryoneAlone();
+            var (leader, leaver) = (_sessions[0].Character, _sessions[1].Character);
+            Grouped(_sessions[0], _sessions[1]);
+            var group = leader.Group;
+
+            var leaving = Task.Run(() =>
+            {
+                for (var i = 0; i < 100_000; i++)
+                {
+                    group.LeaveGroup(leaver);
+                    group.JoinGroup(leaver);
+                }
+            });
+            while (!leaving.IsCompleted)
+            {
+                Assert.AreEqual(leader.CharacterId, group.MemberIdsInJoiningOrder.ToList()[0]);
+            }
+
+            await leaving;
+        }
+
+        [TestMethod]
         public async Task JoiningAPartyThatEndsAtTheSameMomentLeavesNobodyHalfIn()
         {
             for (var round = 0; round < 200; round++)

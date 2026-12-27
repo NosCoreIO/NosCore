@@ -104,7 +104,7 @@ namespace NosCore.GameObject.Services.GroupService
         public PlayerComponentBundle? Leader => MembersInJoiningOrder.Select(member => (PlayerComponentBundle?)member).FirstOrDefault();
 
         // From the keys, so a member whose entity is already gone still has an id.
-        public IEnumerable<long> MemberIdsInJoiningOrder => this.OrderBy(s => s.Value.Item1).Select(s => s.Key.Item2);
+        public IEnumerable<long> MemberIdsInJoiningOrder => ToArray().OrderBy(s => s.Value.Item1).Select(s => s.Key.Item2);
 
         public long? LeaderId => MemberIdsInJoiningOrder.Select(id => (long?)id).FirstOrDefault();
 

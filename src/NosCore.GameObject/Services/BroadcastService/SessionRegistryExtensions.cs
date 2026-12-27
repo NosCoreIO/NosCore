@@ -28,9 +28,8 @@ namespace NosCore.GameObject.Services.BroadcastService
             characterIds.Select(sessionRegistry.GetSessionByCharacterId).OfType<ClientSession>().Where(s => s.IsInGame);
 
         // Runs the step for every session that has a character in the world, holding that session's packet lock.
-        public static async Task ForEachPlayerAsync(this ISessionRegistry sessionRegistry, Func<ClientSession, Task> step)
-        {
-            foreach (var session in sessionRegistry.GetSessions())
+        public static Task ForEachPlayerAsync(this ISessionRegistry sessionRegistry, Func<ClientSession, Task> step) =>
+            sessionRegistry.GetSessions().ForEachPlayerAsync(async (session, _) =>
             {
                 using (await session.PacketLock.AcquireAsync())
                 {
@@ -39,7 +38,6 @@ namespace NosCore.GameObject.Services.BroadcastService
                         await step(session);
                     }
                 }
-            }
-        }
+            });
     }
 }

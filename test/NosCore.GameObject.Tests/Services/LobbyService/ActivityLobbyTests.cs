@@ -27,6 +27,8 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
 
             public bool Throws { get; init; }
 
+            public string? FailsToLaunch { get; init; }
+
             public TimeSpan? Every { get; init; }
 
             public ActivityLobby<string, string>? Lobby { get; set; }
@@ -72,6 +74,11 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
             public Task<bool> LaunchAsync(string match)
             {
                 Calls.Add($"launch {match}");
+                if (match == FailsToLaunch)
+                {
+                    throw new InvalidOperationException();
+                }
+
                 return Task.FromResult(match != Refuses);
             }
 
@@ -192,7 +199,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
         }
 
         [TestMethod]
-        public async Task AFailedLaunchLeavesTheOtherMatchesUnlaunched()
+        public async Task ARefusedLaunchLeavesTheOtherMatchesUnlaunched()
         {
             var activity = new Activity { Refuses = "a" };
             var lobby = new ActivityLobby<string, string>(activity, _clock);
@@ -204,6 +211,21 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
             await CloseAsync(lobby);
 
             Assert.AreEqual("open, launch a, closed a b, ended", string.Join(", ", activity.Calls));
+        }
+
+        [TestMethod]
+        public async Task AMatchThatFailsToLaunchDoesNotStopTheOthers()
+        {
+            var activity = new Activity { FailsToLaunch = "a" };
+            var lobby = new ActivityLobby<string, string>(activity, _clock);
+            Assert.IsTrue(lobby.TryStart(false));
+            await UntilAsync(() => lobby.IsOpen);
+            lobby.TrySignUp(1, "a");
+            lobby.TrySignUp(2, "b");
+
+            await CloseAsync(lobby);
+
+            Assert.AreEqual("open, launch a, failed, launch b, closed a b, ended", string.Join(", ", activity.Calls));
         }
 
         [TestMethod]

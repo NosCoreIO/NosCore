@@ -234,10 +234,10 @@ namespace NosCore.GameObject.Services.Act4RaidService
                 var stored = false;
                 try
                 {
-                    foreach (var winner in win.Winners)
+                    await win.Winners.ForEachPlayerAsync(async (winner, _) =>
                     {
                         stored |= await saveService.SaveIfLiveAsync(winner, async () => stored || await StoreWinAsync(win.Host));
-                    }
+                    });
 
                     stored = stored || await StoreWinAsync(win.Host);
                 }
@@ -362,7 +362,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
         }
 
         private static ClientSession? Fallen(ScriptedInstanceRun run, long characterId) => run.Players()
-            .FirstOrDefault(s => s.HasPlayerEntity && s.Character.CharacterId == characterId && !s.Character.IsAlive);
+            .WherePlayer(p => p.CharacterId == characterId && !p.IsAlive).FirstOrDefault();
 
         private async Task ReturnAsync(ClientSession session)
         {

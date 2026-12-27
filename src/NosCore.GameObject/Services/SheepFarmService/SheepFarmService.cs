@@ -201,43 +201,35 @@ namespace NosCore.GameObject.Services.SheepFarmService
             foreach (var type in new[] { MessageType.Notification, MessageType.Default })
             {
                 var line = I18NPackets.Msgi(type, Game18NConstString.TheSheepFarmRaidStartsSoon, DelayThenMessage, (int)delay, amount);
-                foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
-                {
-                    await session.SendPacketAsync(line);
-                }
+                await sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ForEachPlayerAsync((session, _) =>
+                    session.SendPacketAsync(line));
             }
         }
 
         private async Task<bool> InviteAsync()
         {
-            foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
-            {
-                await session.SendPacketAsync(new QnamliPacket
+            await sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ForEachPlayerAsync((session, _) =>
+                session.SendPacketAsync(new QnamliPacket
                 {
                     Type = QnamlType.SheepFarm,
                     YesPacket = new NosCore.Packets.ClientPackets.UI.GuriPacket { Type = GuriPacketType.SheepFarmJoin },
                     Question = Game18NConstString.WantToJoinTheSheepFarmRaid,
-                });
-            }
+                }));
 
             return true;
         }
 
         private async Task<IReadOnlyList<Flock>> MatchAsync(IReadOnlyCollection<long> entrants)
         {
-            foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity).ToList())
-            {
-                await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.SheepFarm });
-            }
+            await sessionRegistry.GetSessions().ForEachPlayerAsync((session, _) =>
+                session.SendPacketAsync(new EsfPacket { Event = EsfEventType.SheepFarm }));
 
             // Read again: someone may have cancelled while the others were told.
             var joining = sessionRegistry.GetSessionsOf(Lobby.Entrants)
                 .Where(CanJoin)
                 .ToList();
-            foreach (var session in sessionRegistry.GetSessionsOf(entrants).Except(joining).Where(s => s.HasPlayerEntity))
-            {
-                await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
-            }
+            await sessionRegistry.GetSessionsOf(entrants).Except(joining).ForEachPlayerAsync((session, _) =>
+                session.SendPacketAsync(Waiting(BsInfoMode.Close, 0)));
 
             return joining.Count == 0 ? [] : [joining];
         }
@@ -260,17 +252,16 @@ namespace NosCore.GameObject.Services.SheepFarmService
             }
 
             var entered = new List<ClientSession>();
-            foreach (var session in players)
+            await players.ForEachPlayerAsync(async (session, player) =>
             {
                 // Whoever left, fell or went elsewhere while the others were taken in stays out.
                 using var turn = await session.PacketLock.AcquireAsync();
                 if (!CanJoin(session))
                 {
-                    continue;
+                    return;
                 }
 
                 entered.Add(session);
-                var player = session.Character;
                 if (player.UseSp)
                 {
                     await transformationService.RemoveSpAsync(session);
@@ -286,13 +277,13 @@ namespace NosCore.GameObject.Services.SheepFarmService
                 await WearTheRaidsLookAsync(session);
                 var (x, y) = RandomCell(room);
                 await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
-            }
+            });
 
-            foreach (var session in entered)
+            await entered.ForEachPlayerAsync(async (session, _) =>
             {
                 await session.SendPacketAsync(new SrlstPacket { Type = SrlstType.Open });
                 await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
-            }
+            });
 
             await run.StartAsync();
             return true;
@@ -511,8 +502,8 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
             private async Task PayRankingAsync(ScriptedInstanceRun run, IReadOnlyList<ClientSession> players)
             {
-                var ranking = players.Where(s => s.HasPlayerEntity && s.Character.SheepFarm is { Score: > 0 })
-                    .Select(s => (Session: s, Hunter: s.Character.SheepFarm.GetValueOrDefault()))
+                var ranking = players.WherePlayer(p => p.SheepFarm is { Score: > 0 })
+                    .Select(s => (Session: s, Hunter: s.TryGetCharacter(out var player) ? player.SheepFarm.GetValueOrDefault() : default))
                     .OrderByDescending(r => r.Hunter.Score).ThenBy(r => r.Hunter.ScoredAt).ToList();
                 await run.BroadcastAsync(new SrlstPacket { Type = SrlstType.End });
                 for (var i = 0; i < ranking.Count; i++)

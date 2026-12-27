@@ -230,11 +230,11 @@ namespace NosCore.GameObject.Services.MinilandService
                         List<long> friends = (await friendHttpClient.GetFriendsAsync(characterId))
                             .Select(s => s.CharacterId)
                             .ToList();
-                        await miniland.KickAsync(s => s.Character.CharacterId != characterId && !friends.Contains(s.Character.CharacterId), closed);
+                        await miniland.KickAsync(p => p.CharacterId != characterId && !friends.Contains(p.CharacterId), closed);
                         break;
                     }
                 default:
-                    await miniland.KickAsync(s => s.Character.CharacterId != characterId, closed);
+                    await miniland.KickAsync(p => p.CharacterId != characterId, closed);
                     break;
             }
         }

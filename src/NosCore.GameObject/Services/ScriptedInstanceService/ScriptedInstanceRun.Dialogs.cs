@@ -220,10 +220,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         internal void StartMission(int room, Func<ClientSession, Task> showObjective)
         {
-            foreach (var session in SessionsIn(room))
-            {
-                _pending.Add(() => StartMissionAsync(session, showObjective));
-            }
+            var inside = SessionsIn(room);
+            _pending.Add(() => inside.ForEachPlayerAsync((session, _) => StartMissionAsync(session, showObjective)));
         }
 
         private async Task StartMissionAsync(ClientSession session, Func<ClientSession, Task> showObjective)

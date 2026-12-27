@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -188,9 +189,9 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
         var forVictims = victim.GenerateSayi2(SayColorType.Red, stolen, 1, victim.Name);
         var killerFaction = killer.Faction;
         var victimFaction = victim.Faction;
-        return Task.WhenAll(Act4Players()
-            .Where(p => p.Faction == killerFaction || p.Faction == victimFaction)
-            .Select(p => p.SendPacketAsync(p.Faction == killerFaction ? forKillers : forVictims)));
+        return Act4Players().ForEachPlayerAsync(p => p.Faction == killerFaction ? p.SendPacketAsync(forKillers)
+            : p.Faction == victimFaction ? p.SendPacketAsync(forVictims)
+            : Task.CompletedTask);
     }
 
     public async Task<bool> RecordMonsterKillAsync(PlayerComponentBundle killer)
@@ -437,7 +438,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
             .Select(p => p.SendPacketAsync(gate)));
     }
 
-    private Task RefreshAsync() => Task.WhenAll(Act4Players().Select(p => p.SendPacketAsync(GenerateFc(p))));
+    private Task RefreshAsync() => Act4Players().ForEachPlayerAsync(p => p.SendPacketAsync(GenerateFc(p)));
 
     private IEnumerable<PlayerComponentBundle> Act4Players() => sessionRegistry.GetCharacters(p => p.MapInstance is { IsAct4: true });
 

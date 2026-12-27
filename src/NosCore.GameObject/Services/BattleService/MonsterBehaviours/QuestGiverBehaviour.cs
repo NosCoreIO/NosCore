@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -58,14 +59,12 @@ public sealed class QuestGiverBehaviour(
         }
 
         var called = false;
-        foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(entity.MapInstanceId))
+        await sessionRegistry.GetClientSessionsByMapInstance(entity.MapInstanceId).ForEachPlayerAsync(async (_, player) =>
         {
-            if (!session.HasPlayerEntity) continue;
-            var player = session.Character;
             if (!player.IsAlive || !HoldsUnfinished(player, questId)
                 || distanceCalculator.GetDistance((entity.PositionX, entity.PositionY), (player.PositionX, player.PositionY)) > CallRange)
             {
-                continue;
+                return;
             }
 
             called = true;
@@ -74,7 +73,7 @@ public sealed class QuestGiverBehaviour(
             {
                 await CallWaveAsync(map, entity, player.CharacterId);
             }
-        }
+        });
 
         if (called)
         {

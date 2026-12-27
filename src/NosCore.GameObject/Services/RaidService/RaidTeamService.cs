@@ -358,7 +358,7 @@ namespace NosCore.GameObject.Services.RaidService
         private async Task AnnounceNewLeaderAsync(Group team)
         {
             if (team.LeaderId is { } newLeaderId
-                && teamBroadcast.Members(team).FirstOrDefault(s => s.Character.CharacterId == newLeaderId) is { } newLeader)
+                && teamBroadcast.Members(team).WherePlayer(p => p.CharacterId == newLeaderId).FirstOrDefault() is { } newLeader)
             {
                 await teamBroadcast.AnnounceAsync(team, null, Game18NConstString.PlayerBecameNewRaidLeader, newLeader.Character.Name);
                 await teamBroadcast.BroadcastAsync(team, TeamState(team.Raid, Leader, newLeaderId));
@@ -529,10 +529,11 @@ namespace NosCore.GameObject.Services.RaidService
                 using (await Group.MembershipLock.AcquireAsync())
                 {
                     var left = teamBroadcast.Members(team).ToList();
-                    foreach (var member in left)
+                    await left.ForEachPlayerAsync((_, member) =>
                     {
-                        member.Character.LeaveGroup(sessionGroupFactory);
-                    }
+                        member.LeaveGroup(sessionGroupFactory);
+                        return Task.CompletedTask;
+                    });
 
                     team.Clear();
                     team.Invited.Clear();
@@ -542,7 +543,7 @@ namespace NosCore.GameObject.Services.RaidService
                 }
             });
 
-            foreach (var member in members)
+            await members.ForEachPlayerAsync(async (member, _) =>
             {
                 if (told != null)
                 {
@@ -550,7 +551,7 @@ namespace NosCore.GameObject.Services.RaidService
                 }
 
                 await member.SendPacketsAsync(LeftTeamPackets(team.Raid));
-            }
+            });
         }
 
         // Leaving a team writes the group of members who can stand on other maps, which a map's work may not do,
