@@ -12,12 +12,14 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking.SessionRef;
+using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.Attributes;
 using NosCore.Packets.ClientPackets.Infrastructure;
 using NosCore.Packets.ClientPackets.UI;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Battle;
 using MsgiPacket = NosCore.Packets.ServerPackets.UI.MsgiPacket;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
@@ -362,10 +364,25 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
     {
         if (!await ValidateSenderStateAsync(packet, session, attr))
         {
+            await CancelCastAsync(packet, session);
             return false;
         }
 
         await handler.ExecuteAsync(packet, session);
         return true;
+    }
+
+    // The client holds its character still until a cast is answered, also a sealed one that may walk.
+    private static Task CancelCastAsync(IPacket packet, ClientSession session)
+    {
+        long? castId = packet switch
+        {
+            UseSkillPacket cast => cast.CastId,
+            UseAoeSkillPacket cast => cast.CastId,
+            _ => null,
+        };
+        return castId is { } id
+            ? session.SendPacketAsync(new CancelPacket { Type = CancelPacketType.CancelCast, TargetId = id })
+            : Task.CompletedTask;
     }
 }
