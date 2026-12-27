@@ -15,10 +15,10 @@ namespace NosCore.GameObject.Networking.ClientSession
     {
         private readonly Lock _gate = new();
         private Task _owed = Task.CompletedTask;
-        private Lazy<Task<bool>>? _beforeSave;
+        private Task<bool>? _handOver;
         private bool _started;
 
-        internal event Action? Staying;
+        internal event Action? HandOverCancelled;
 
         public bool HasStarted
         {
@@ -66,41 +66,51 @@ namespace NosCore.GameObject.Networking.ClientSession
             return true;
         }
 
-        // The disconnect can outwait the packet lock and meet a hand-over still doing these steps.
-        // A disconnect that gets there first leaves all the steps to the normal disconnect order.
-        internal Task<bool> PrepareHandOverAsync(Func<Task>? prepare = null)
+        // A disconnect can outwait the packet lock. Only a successful save lets it skip the early steps.
+        internal TaskCompletionSource<bool>? BeginHandOver()
         {
-            Lazy<Task<bool>> steps;
             lock (_gate)
             {
-                steps = _beforeSave ??= new(async () =>
+                if (_handOver != null)
                 {
-                    if (prepare == null)
-                    {
-                        return false;
-                    }
+                    return null;
+                }
 
-                    await prepare();
-                    return true;
-                });
+                var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _handOver = result.Task;
+                return result;
+            }
+        }
+
+        internal async Task<bool> WaitForHandOverAsync()
+        {
+            Task<bool> result;
+            lock (_gate)
+            {
+                result = _handOver ??= Task.FromResult(false);
             }
 
-            return steps.Value;
+            if (await result)
+            {
+                return true;
+            }
+
+            UndoHandOver();
+            return false;
         }
+
+        private void UndoHandOver() => Interlocked.Exchange(ref HandOverCancelled, null)?.Invoke();
 
         // The move to another channel fell through: the player can be owed again.
         public void Stay()
         {
-            Action? staying;
             lock (_gate)
             {
                 _started = false;
-                _beforeSave = null;
-                staying = Staying;
-                Staying = null;
+                _handOver = null;
             }
 
-            staying?.Invoke();
+            UndoHandOver();
         }
 
         private Task? Owed()

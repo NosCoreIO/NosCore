@@ -80,8 +80,9 @@ namespace NosCore.GameObject.Services.ChannelService
                 hosts = [here];
             }
 
-            return hosts.Count > 0 && await MoveAsync(clientSession, hosts, map.IsAct4 ? ItModeType.ToAct4 : ItModeType.ToPortAlveus,
-                new HomeCell(map.Map.MapId, mapX, mapY));
+            // A closing session cannot enter the map here either, even when the transfer fell through.
+            return hosts.Count > 0 && (await MoveAsync(clientSession, hosts, map.IsAct4 ? ItModeType.ToAct4 : ItModeType.ToPortAlveus,
+                new HomeCell(map.Map.MapId, mapX, mapY)) || clientSession.IsClosing);
         }
 
         // The client drops its Act 4 mode, faction bar and enemy marks included, only when it enters a
@@ -113,10 +114,10 @@ namespace NosCore.GameObject.Services.ChannelService
 
             using (packets)
             {
-                // A move or a disconnect that held the lock first has already taken the session away.
+                // Only a completed move counts as landing for the ship that charged the fare.
                 if (clientSession.IsClosing)
                 {
-                    return true;
+                    return clientSession.IsHandedOver;
                 }
 
                 // A reward being paid out right now belongs in the save the destination loads.
@@ -147,38 +148,39 @@ namespace NosCore.GameObject.Services.ChannelService
                 return false;
             }
 
+            var handOver = clientSession.Departure.BeginHandOver();
             var saved = false;
             try
             {
+                if (handOver == null || clientSession.IsClosing)
+                {
+                    return false;
+                }
+
                 await MapExecutor.StepAwayAsync(clientSession.PrepareHandOverAsync);
                 if (clientSession.IsClosing)
                 {
-                    return true;
+                    return false;
                 }
 
                 clientSession.Character.HeadedTo = destination;
-                saved = await MapExecutor.StepAwayAsync(() => saveService.SaveAsync(clientSession));
-            }
-            finally
-            {
-                if (!saved)
+                try
                 {
-                    if (clientSession.HasPlayerEntity)
+                    saved = await MapExecutor.StepAwayAsync(() => saveService.SaveAsync(clientSession));
+                }
+                finally
+                {
+                    if (!saved && clientSession.HasPlayerEntity)
                     {
                         clientSession.Character.HeadedTo = null;
                     }
-
-                    await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name);
                 }
-            }
 
-            if (!saved)
-            {
-                return false;
-            }
+                if (!saved)
+                {
+                    return false;
+                }
 
-            try
-            {
                 await clientSession.HandOverAsync();
                 await clientSession.SendPacketAsync(new MzPacket(server.DisplayHost ?? server.Host)
                 {
@@ -190,13 +192,21 @@ namespace NosCore.GameObject.Services.ChannelService
                 {
                     Mode = mode
                 });
+                return true;
             }
             finally
             {
-                await clientSession.DisconnectAsync();
+                // The socket close can tear the character down as soon as it knows the outcome.
+                handOver?.SetResult(saved);
+                if (saved)
+                {
+                    await clientSession.DisconnectAsync();
+                }
+                else
+                {
+                    await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name);
+                }
             }
-
-            return true;
         }
 
         private async Task<ChannelInfo?> ReserveAsync(ClientSession clientSession, IReadOnlyList<ChannelInfo> servers, ItModeType mode)

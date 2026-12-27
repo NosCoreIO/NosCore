@@ -255,7 +255,7 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         // A hand-over saves while the player is still connected. The socket closing later finishes the same departure.
         internal Task PrepareHandOverAsync() =>
-            Departure.PrepareHandOverAsync(() => RunDisconnectStepsAsync(disconnectHandlers.Where(h => h.BeforeHandOver)));
+            RunDisconnectStepsAsync(disconnectHandlers.Where(h => h.BeforeHandOver));
 
         private async Task RunDisconnectStepsAsync(IEnumerable<ISessionDisconnectHandler> steps)
         {
@@ -308,8 +308,8 @@ namespace NosCore.GameObject.Networking.ClientSession
 
                 character.IsDisconnecting = true;
 
-                var prepared = await Departure.PrepareHandOverAsync();
-                await RunDisconnectStepsAsync(disconnectHandlers.Where(h => !prepared || !h.BeforeHandOver));
+                var saved = await Departure.WaitForHandOverAsync();
+                await RunDisconnectStepsAsync(disconnectHandlers.Where(h => !saved || !h.BeforeHandOver));
             }
             finally
             {

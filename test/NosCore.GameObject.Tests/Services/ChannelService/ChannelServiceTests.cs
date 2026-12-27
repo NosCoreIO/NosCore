@@ -438,6 +438,37 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         }
 
         [TestMethod]
+        public async Task AChestReadyOnlyAfterTheHandOverSaveIsCheckedOnDisconnect()
+        {
+            var chest = World.Freeze<Mock<ITimeSpaceRewardService>>();
+            Session = await World.CreateSessionAsync(disconnectHandlers: [World.Create<TimeSpaceChestDisconnectHandler>()]);
+            TargetChannelExists();
+            await MovingToChannel();
+            var opened = false;
+            chest.Setup(c => c.OpenChestAsync(Session)).ReturnsAsync(() => opened = true);
+
+            await Session.OnDisconnectedAsync();
+
+            chest.Verify(c => c.OpenChestAsync(Session), Times.Once);
+            Assert.IsTrue(opened);
+        }
+
+        [TestMethod]
+        public async Task AFailedChannelChangeLeavesTheChestForThePlayerToOpen()
+        {
+            var chest = World.Freeze<Mock<ITimeSpaceRewardService>>();
+            Session = await World.CreateSessionAsync(disconnectHandlers: [World.Create<TimeSpaceChestDisconnectHandler>()]);
+            chest.Setup(c => c.OpenChestAsync(Session)).ReturnsAsync(true);
+            TargetChannelExists();
+            TheSaveFails();
+
+            await MovingToChannel();
+
+            chest.Verify(c => c.OpenChestAsync(Session), Times.Never);
+            Assert.IsFalse(Session.IsClosing);
+        }
+
+        [TestMethod]
         public async Task AFailedChannelChangeDoesNotReopenTheOldShop()
         {
             Session = await World.CreateSessionAsync(disconnectHandlers: [World.Create<ShopDisconnectHandler>()]);
@@ -510,6 +541,32 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 .And(CharacterShouldNotBeSaved)
                 .And(TheSessionShouldStillBeOpen)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task ADisconnectDuringTheReservationAbortsLandingAndStopsLocalMapEntry(bool byShip)
+        {
+            BothKindsOfChannelRun();
+            AuthHub.Setup(h => h.ReserveChannelChangeAsync(Session.Account.Name, new List<long> { 51 }, Session.SessionId,
+                    It.IsAny<bool>(), It.IsAny<bool>()))
+                .Callback(() => Session.Life.TryFire(SessionTrigger.Close))
+                .ReturnsAsync(51);
+
+            if (byShip)
+            {
+                await SailingToTheAngelCitadel();
+                ThePlayerShouldHaveStayed();
+            }
+            else
+            {
+                await EnteringGlacernon();
+                Assert.IsTrue(Moved, "the map change must not continue on this channel");
+            }
+
+            CharacterShouldNotBeSaved();
+            TheReservationShouldBeCancelled();
         }
 
         [TestMethod]

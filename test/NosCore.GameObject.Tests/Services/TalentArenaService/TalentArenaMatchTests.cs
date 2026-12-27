@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
+using NosCore.Core;
 using NosCore.Data.StaticEntities;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Event;
@@ -19,6 +20,8 @@ using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.TalentArenaService;
@@ -54,6 +57,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         private const short ConsolationVNum = 1013;
 
         private TestWorld World;
+        private Mock<ISaveService> _save;
         private TalentArena _service;
         private Mock<IMapChangeService> _mapChange;
         private readonly Mock<ISessionGroup> _ring = new();
@@ -88,6 +92,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            _save = World.Freeze<Mock<ISaveService>>();
             World.UseReal<IItemDeliveryService, ItemDeliveryService>();
             _arena = World.GetBaseMap(TestWorld.TestMapId);
             _mapChange = World.Freeze<Mock<IMapChangeService>>();
@@ -118,7 +123,8 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
 
             for (var i = 0; i < 6; i++)
             {
-                var session = await World.CreateSessionAsync();
+                var session = await World.CreateSessionAsync(disconnectHandlers:
+                    [World.Create<TalentArenaDisconnectHandler>(), World.Create<SaveDisconnectHandler>()]);
                 session.Character.MapInstance = _arena;
                 session.Character.MapInstanceId = _arena.MapInstanceId;
                 session.Character.Level = 50;
@@ -252,6 +258,51 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             Assert.IsNull(fighter.Character.TalentArenaTeam);
             Assert.IsFalse(fighter.Character.InTalentArenaRing);
             Assert.AreEqual(0, fighter.Character.TalentSurrender);
+        }
+
+        [TestMethod]
+        [DataRow(false, true)]
+        [DataRow(false, false)]
+        [DataRow(true, false)]
+        public async Task ADisconnectDuringAChannelChangeCountsOnlyAStandingFighter(bool saved, bool falls)
+        {
+            await TheBoutIsOpenAsync();
+            var fighter = FirstOf(ArenaTeamType.Zenas);
+            World.Inject(new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1337 });
+            World.Freeze<Mock<IAuthHub>>().Setup(h => h.ReserveChannelChangeAsync(fighter.Account.Name, It.IsAny<List<long>>(),
+                fighter.SessionId, It.IsAny<bool>(), It.IsAny<bool>())).ReturnsAsync(2);
+            var attempts = new List<int>();
+            var saving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var finish = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _save.Setup(s => s.SaveAsync(fighter)).Returns(async () =>
+            {
+                attempts.Add(fighter.Character.TalentSurrender);
+                if (attempts.Count > 1)
+                {
+                    return true;
+                }
+
+                if (falls)
+                {
+                    await TheFirstOf_IsKnockedOutAsync(ArenaTeamType.Zenas);
+                }
+
+                saving.SetResult();
+                return await finish.Task;
+            });
+
+            // A move from map work holds no packet lock, so the disconnect reaches the steps while the save waits.
+            var channels = World.Create<GameObject.Services.ChannelService.ChannelService>();
+            var moving = _arena.Executor.RunAsync(() => channels.MoveToMapAsync(fighter,
+                new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 }, ItModeType.ShipToAct4, 1, 2, 2));
+            await saving.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var closing = fighter.OnDisconnectedAsync();
+            Assert.IsTrue(fighter.IsClosing);
+            Assert.IsFalse(closing.IsCompleted);
+            finish.SetResult(saved);
+            await Task.WhenAll(moving, closing).WaitAsync(TimeSpan.FromSeconds(5));
+
+            CollectionAssert.AreEqual(saved ? new[] { 1 } : new[] { 1, falls ? 0 : 1 }, attempts);
         }
 
         [TestMethod]
