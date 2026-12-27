@@ -103,6 +103,19 @@ namespace NosCore.PacketHandlers.Tests.Game
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        [DataRow(WreqPacketType.TeamTimeSpaceEntry)]
+        [DataRow(WreqPacketType.InstanceEntryLoserMode)]
+        public async Task TheOtherButtonsOfTheCardReachTheTimeSpace(WreqPacketType button)
+        {
+            TheCharacterStandsOnAStone();
+
+            await World.Create<WreqPacketHandler>().ExecuteAsync(new WreqPacket { Value = button, Param = 7 }, Session);
+
+            Entry.Verify(e => e.JoinAsync(Session, Stone, 7), Times.Exactly(button == WreqPacketType.TeamTimeSpaceEntry ? 1 : 0));
+            Entry.Verify(e => e.EnterAsync(Session, Stone, true, false), Times.Exactly(button == WreqPacketType.InstanceEntryLoserMode ? 1 : 0));
+        }
+
         private Task AcceptingAnInviteFrom_(long inviterId) =>
             World.Create<WreqPacketHandler>().ExecuteAsync(new WreqPacket { Value = WreqPacketType.TeamTimeSpaceEntry, Param = inviterId }, Session);
 

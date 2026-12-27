@@ -4,6 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.Map;
+using NosCore.GameObject.Services.ArenaService;
+using NosCore.GameObject.Tests.Services.ArenaService;
+using NosCore.Packets.ServerPackets.Arena;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.GameObject.Services.BattleService;
@@ -12,6 +16,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.Data.WebApi;
 using FamilyQuestKind = NosCore.Packets.Enumerations.FamilyQuestKind;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
@@ -69,7 +74,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
                 new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object, World.Clock);
             _handler = new FamilyChangedDataMessageChannelCommunicationMessageHandler(registry.Object,
                 new FamilyNewsService(registry.Object, _familyService.Object, management, World.Create<BattleStatsProvider>(),
-                    World.Create<GameObject.Services.FactionService.FactionService>()), management);
+                    World.Create<GameObject.Services.FactionService.FactionService>(), World.Create<ArenaBoardService>()), management);
             foreach (var session in sessions)
             {
                 session.LastPackets.Clear();
@@ -86,6 +91,20 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             var tag = _bystander.LastPackets.OfType<GidxPacket>().Single();
             Assert.AreEqual(_joiner.Character.VisualId, tag.VisualId);
             Assert.AreEqual(42, tag.FamilyId);
+        }
+
+        [TestMethod]
+        public async Task TheFamilyArenaBoardFollowsANewMember()
+        {
+            var arena = World.GetBaseMap(0);
+            arena.Map = ArenaTestMap.Create();
+            arena.Map.Arena = ArenaType.Family;
+            arena.MapInstanceType = MapInstanceType.ArenaInstance;
+            _joiner.Character.MapInstance = arena;
+
+            await _handler.Handle(new FamilyChangedData { FamilyId = 42, CharacterIds = { _joiner.Character.CharacterId } });
+
+            Assert.AreEqual(AscrPacketType.Family, _joiner.LastPackets.OfType<AscrPacket>().Single().Type);
         }
 
         [TestMethod]
@@ -187,22 +206,28 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
         }
 
         [TestMethod]
-        public async Task EveryMemberHearsWhichAchievementWasUnlocked()
+        public async Task EveryoneHearsWhichAchievementAFamilyUnlocked()
         {
-            _family.Quests =
-            [
-                new FamilyQuestStatus(new FamilyQuestDto { QuestId = 9018, NameItemVNum = 9618, Kind = FamilyQuestKind.Achievement },
-                    new FamilyQuestProgressDto { QuestId = 9018 })
-            ];
+            await _handler.Handle(new FamilyChangedData { FamilyId = 42, FamilyName = "Testers", UnlockedAchievements = { 9618 } });
 
-            await _handler.Handle(new FamilyChangedData { FamilyId = 42, CompletedQuestIds = { 9018 } });
+            foreach (var session in new[] { _member, _joiner, _bystander })
+            {
+                PacketAssert.AreEqual(
+                    I18NPackets.Msgi2(MessageType.Default, Game18NConstString.FamilyUnlockAchievement, 5, "Testers", (short)9618),
+                    session.LastPackets.OfType<Msgi2Packet>().Single());
+            }
+        }
 
-            var unlocked = _member.LastPackets.OfType<Msgi2Packet>().Single();
-            Assert.AreEqual(Game18NConstString.FamilyUnlockAchievement, unlocked.Message);
-            Assert.AreEqual(5, unlocked.ArgumentType);
-            Assert.AreEqual("Testers", unlocked.Game18NArguments[0]);
-            Assert.AreEqual(9618L, unlocked.Game18NArguments[1]);
-            Assert.AreEqual(0, _bystander.LastPackets.OfType<Msgi2Packet>().Count());
+        [TestMethod]
+        public async Task AnUnlockIsHeardEvenWhenOneMembersFamilyCannotBeRead()
+        {
+            var memberId = _member.Character.CharacterId;
+            _familyService.Setup(s => s.GetFamilyAsync(memberId)).ThrowsAsync(new InvalidOperationException());
+
+            await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => _handler.Handle(
+                new FamilyChangedData { FamilyId = 42, FamilyName = "Testers", UnlockedAchievements = { 9618 } }));
+
+            Assert.AreEqual(1, _bystander.LastPackets.OfType<Msgi2Packet>().Count());
         }
 
         [TestMethod]

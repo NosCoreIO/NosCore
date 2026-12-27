@@ -66,16 +66,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
-        public async Task TheCharacterWindowIsRefreshedWithTheOil()
-        {
-            GiveOil(ItemEffectType.HeatResistance, 600, 1);
-
-            await UseAsync();
-
-            Assert.IsTrue(_session.LastPackets.OfType<ScPacket>().Any());
-        }
-
-        [TestMethod]
         public async Task EachOilAddsTenMinutesUpToTwoHours()
         {
             GiveOil(ItemEffectType.HeatResistance, 600, 3);

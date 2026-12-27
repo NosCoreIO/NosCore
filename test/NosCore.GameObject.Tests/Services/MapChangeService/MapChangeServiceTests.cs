@@ -273,6 +273,49 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         }
 
         [TestMethod]
+        public async Task AVisitLastsThroughTheRoomsOfTheRunAndEndsOutside()
+        {
+            var run = Run();
+            var (first, second) = (World.GetBaseMap(1).MapInstanceId, Session.Character.MapInstance.MapInstanceId);
+            ScriptedInstances.Setup(s => s.GetRun(first)).Returns(run);
+
+            await Service.VisitAsync(Session, first, 12, 12);
+            Assert.IsTrue(run.IsVisitedBy(Session.Character));
+
+            ScriptedInstances.Setup(s => s.GetRun(second)).Returns(run);
+            await Service.ChangeMapInstanceAsync(Session, second, 12, 12);
+            Assert.IsTrue(run.IsVisitedBy(Session.Character));
+
+            ScriptedInstances.Setup(s => s.GetRun(first)).Returns((GameObject.Services.ScriptedInstanceService.ScriptedInstanceRun?)null);
+            await Service.ChangeMapInstanceAsync(Session, first, 12, 12);
+            Assert.IsFalse(run.IsVisitedBy(Session.Character));
+        }
+
+        [TestMethod]
+        public async Task APlayerOfTheRunWhoTeleportsInsideItStaysItsPlayer()
+        {
+            var run = Run();
+            ScriptedInstances.Setup(s => s.GetRun(It.IsAny<System.Guid>())).Returns(run);
+
+            await Service.VisitAsync(Session, World.GetBaseMap(1).MapInstanceId, 12, 12);
+
+            Assert.IsFalse(run.IsVisitedBy(Session.Character));
+        }
+
+        [TestMethod]
+        public async Task ARaidMemberWhoTeleportsToTheirTeamPlaysTheRaid()
+        {
+            var run = Run();
+            var room = World.GetBaseMap(1).MapInstanceId;
+            ScriptedInstances.Setup(s => s.GetRun(room)).Returns(run);
+            Session.Character.Group.RaidRun = run;
+
+            await Service.VisitAsync(Session, room, 12, 12);
+
+            Assert.IsFalse(run.IsVisitedBy(Session.Character));
+        }
+
+        [TestMethod]
         public async Task WhatIsBeingDigestedSurvivesAMapChange()
         {
             await new Spec("The digestion state moves with the character to the new map")

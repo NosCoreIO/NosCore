@@ -38,7 +38,11 @@ public sealed class BattleStatsProvider(
     IAttributeService attributeService,
     IPartnerStatService partnerStatService) : IBattleStatsProvider
 {
-    public CombatStats GetStats(IAliveEntity entity)
+    public CombatStats GetStats(IAliveEntity entity) => Resolve(entity, buffService.GetActiveBuffs(entity));
+
+    public CombatStats GetSheet(PlayerComponentBundle player) => Resolve(player, []);
+
+    private CombatStats Resolve(IAliveEntity entity, IReadOnlyCollection<BuffInstance> buffs)
     {
         var (gear, lasting) = lastingEffects.Of(entity);
 
@@ -50,7 +54,7 @@ public sealed class BattleStatsProvider(
             withGear = withGear with { Element = (byte)gear.Element };
         }
 
-        return ApplyCards(withGear, buffService.GetActiveBuffs(entity), gear, lasting, entity);
+        return ApplyCards(withGear, buffs, gear, lasting, entity);
     }
 
     // Adds what the worn pieces carry.

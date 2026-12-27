@@ -18,13 +18,12 @@ namespace NosCore.GameObject.Services.ChannelService
         // False when there is no such channel.
         Task<bool> MoveChannelAsync(ClientSession clientSession, int channelNumber);
 
-        // The channel to send a player to for a map this channel does not host: Glacernon belongs to the
-        // Act 4 channel and every other map to the ordinary ones. Null when this channel keeps the player,
-        // including when the other kind of channel is not running.
-        Task<ChannelInfo?> GetChannelHostingAsync(bool act4Map);
+        // The channel that hosts Glacernon, or null when this one does, including when no Act 4 channel is running.
+        Task<ChannelInfo?> GetAct4ChannelAsync();
 
-        // Sends the player to the channel hosting that base map; false when this channel keeps them,
-        // which includes a move that could not save the player first.
+        // Sends the player to a channel hosting that base map: Glacernon belongs to the Act 4 channel and every
+        // other map to the ordinary ones. False when this channel keeps them, which includes a move that could
+        // not save the player first.
         Task<bool> TryMoveToHostAsync(ClientSession clientSession, MapInstance map, short mapX, short mapY);
 
         // The player reconnects to that channel already standing on the map; false when the player

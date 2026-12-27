@@ -7,7 +7,6 @@
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Algorithm.LevelRequirementService;
-using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
@@ -16,16 +15,12 @@ using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
-using NosCore.Shared.I18N;
-using Microsoft.Extensions.Logging;
 using NosCore.GameObject.Ecs;
 
 namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
     [UsedImplicitly]
     public sealed class ChangeClassHandler(
-        ILogger<ChangeClassHandler> logger,
-        ILogLanguageLocalizer<LogLanguageKey> languageLocalizer,
         IClassChangeService classChangeService,
         ILevelRequirementService levelRequirementService) : INrunEventHandler
     {
@@ -58,14 +53,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
-            var classType = (CharacterClassType)(packet.Type ?? 0);
-            if ((CharacterClassType)session.Character.Class == classType)
-            {
-                logger.LogError(languageLocalizer[LogLanguageKey.CANT_CHANGE_SAME_CLASS]);
-                return;
-            }
-
-            await classChangeService.ChangeClassAsync(session, classType);
+            await classChangeService.ChangeClassAsync(session, (CharacterClassType)packet.Type);
         }
     }
 }

@@ -35,6 +35,7 @@ namespace NosCore.GameObject.Services.EntityInfoService
     //   req_info 1 <characterId>                    -> tc_info for the targeted player
     //   req_info 5 <npcMonsterVNum>                 -> e_info for the NPC monster TEMPLATE
     //                                                   (static catalog lookup, not map-scoped)
+    //   req_info 12 <slot>                         -> r_info, which shows the price in the perfume window
     //   req_info 13 <slot>                         -> pa_suc with the options of that fairy
     //   req_info 14 <slot>                         -> su_suc with the shell of that gear
     //   req_info 15 <slot>                         -> zi_suc with the shell options of that gear
@@ -84,6 +85,19 @@ namespace NosCore.GameObject.Services.EntityInfoService
                     {
                         await HandleMateInfoAsync(targetVNum);
                     }
+                    return;
+
+                case ReqInfoType.ItemInfo:
+                    if (targetVNum is >= 0 and <= short.MaxValue
+                        && session.Character.Inventory.LoadBySlotAndType((short)targetVNum, NoscorePocketType.Equipment)
+                            ?.ItemInstance is WearableInstance perfumed)
+                    {
+                        await session.SendPacketAsync(new RInfoPacket
+                        {
+                            Answer = perfumed.IsBoundToAnother(session.Character.CharacterId) ? PerfumeAnswer.Accepted : PerfumeAnswer.Refused
+                        });
+                    }
+
                     return;
 
                 case ReqInfoType.FairyOptions:

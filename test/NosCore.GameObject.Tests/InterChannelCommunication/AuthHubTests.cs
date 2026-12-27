@@ -89,6 +89,26 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        [DataRow(false, 3L)]
+        [DataRow(true, 2L)]
+        public async Task SomeoneBackFromGlacernonReturnsToTheChannelTheyCameFromWhileItHasRoom(bool isFull, long returnedTo)
+        {
+            const long act4 = 51;
+            Clients.Channels["act4"] = new ChannelInfo { Host = "127.0.0.1", Id = act4, ConnectedAccountLimit = Limit, IsAct4 = true };
+            var player = new Subscriber { Id = 1, Name = AccountName, ChannelId = 3 };
+            Clients.ConnectedAccounts[OtherChannelKey] = new ConcurrentDictionary<long, Subscriber> { [1] = player };
+
+            Assert.AreEqual(act4, await Hub.ReserveChannelChangeAsync(AccountName, [act4], 1, true, false));
+            player.ChannelId = act4;
+            if (isFull)
+            {
+                Clients.Channels[OtherChannelKey].ConnectedAccountLimit = 0;
+            }
+
+            Assert.AreEqual(returnedTo, await Hub.ReserveChannelChangeAsync(AccountName, [2, 3], 1, true, false));
+        }
+
+        [TestMethod]
         public async Task AMoveIgnoringTheLimitEntersAFullChannel()
         {
             await new Spec("A move ignoring the limit enters a channel holding it")
@@ -204,7 +224,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             for (var i = 0; i < count; i++)
             {
                 OtherAccounts++;
-                Reserved = await Hub.ReserveChannelChangeAsync($"Other{OtherAccounts}", 2, 1, true, false);
+                Reserved = await Hub.ReserveChannelChangeAsync($"Other{OtherAccounts}", [2], 1, true, false) == 2;
             }
         }
 
@@ -213,18 +233,18 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
 
         private void TheOtherAccountIsConnectedToChannel2() => Connect($"Other{OtherAccounts}");
 
-        private async Task AccountReservesChannel2() => Reserved = await Hub.ReserveChannelChangeAsync(AccountName, 2, 1, true, false);
+        private async Task AccountReservesChannel2() => Reserved = await Hub.ReserveChannelChangeAsync(AccountName, [2], 1, true, false) == 2;
 
         private async Task AccountReservesChannel2IgnoringTheLimit() =>
-            Reserved = await Hub.ReserveChannelChangeAsync(AccountName, 2, 1, true, true);
+            Reserved = await Hub.ReserveChannelChangeAsync(AccountName, [2], 1, true, true) == 2;
 
         private Task TheMoveIsCancelled() => Hub.CancelChannelChangeAsync(AccountName);
 
         private async Task SixteenAccountsReserveChannel2AtOnce()
         {
             var next = 0;
-            Successes = await CountSuccessesAsync(() =>
-                Hub.ReserveChannelChangeAsync($"Racer{Interlocked.Increment(ref next)}", 2, 1, true, false));
+            Successes = await CountSuccessesAsync(async () =>
+                await Hub.ReserveChannelChangeAsync($"Racer{Interlocked.Increment(ref next)}", [2], 1, true, false) != null);
         }
 
         private void TheReservationShouldBeRefused() => Assert.IsFalse(Reserved);
@@ -576,7 +596,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
 
         private void TheChannelChangeLifetimePasses() => Clock.Advance(NosCore.GameObject.Services.AuthService.AuthCodeService.ChannelChangeLifetime);
 
-        private Task AccountIsMovingToChannel2WithoutMfa() => Hub.ReserveChannelChangeAsync(AccountName, 2, 1, false, false);
+        private Task AccountIsMovingToChannel2WithoutMfa() => Hub.ReserveChannelChangeAsync(AccountName, [2], 1, false, false);
 
         private async Task RedeemingChannelChangeOnAnUnknownChannel() =>
             Grant = await Hub.RedeemChannelChangeAsync("world-channel-9", AccountName, 1);
@@ -658,7 +678,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
 
         private Task AccountIsMovingToChannel2()
         {
-            return Hub.ReserveChannelChangeAsync(AccountName, 2, 1, true, false);
+            return Hub.ReserveChannelChangeAsync(AccountName, [2], 1, true, false);
         }
 
         private async Task RedeemingChannelChangeOnChannel2()

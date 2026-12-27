@@ -101,6 +101,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void AnArmourShellAgainstAllNegativeEffectsAddsToTheOneNamingTheEffect()
+        {
+            WearingShellResistances(new DebuffFamilyResistance(null, byte.MaxValue, 30),
+                new DebuffFamilyResistance(DebuffFamily.Freeze, byte.MaxValue, 40));
+
+            Assert.AreEqual(-70, Modifier(Bad(DebuffFamily.Freeze, 2)));
+            Assert.AreEqual(-30, Modifier(Bad(DebuffFamily.None, 5)));
+        }
+
+        [TestMethod]
         public void AHatAgainstEveryBadEffectCoversCardsUpToItsLevel()
         {
             Wearing(Card(BCardEffect.DebuffResistanceNeverBadEffectChance, 2, 20));

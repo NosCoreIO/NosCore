@@ -25,7 +25,11 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
 
         public long? TitledCharacterId { get; set; }
 
-        public List<short> CompletedQuestIds { get; set; } = new();
+        /// <summary>The item vnums that name the achievements just unlocked, which every player hears of.</summary>
+        public List<short> UnlockedAchievements { get; set; } = new();
+
+        /// <summary>Known with an unlocked achievement only.</summary>
+        public string? FamilyName { get; set; }
 
         public List<MissionContribution> Contributions { get; set; } = new();
 

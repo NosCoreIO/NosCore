@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.Items;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -11,6 +12,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.EntityInfoService;
 using Moq;
+using NosCore.Algorithm.FairyUpgradeService;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking;
@@ -196,6 +198,52 @@ namespace NosCore.PacketHandlers.Tests.Game
 
             Assert.AreEqual(answers, Session.LastPackets.OfType<ZiSucPacket>()
                 .Count(p => p.State == OptionWindowState.Current && p.OptionCount == 0));
+        }
+
+        [TestMethod]
+        [DataRow(EquipmentType.Fairy, 1)]
+        [DataRow(EquipmentType.Ring, 0)]
+        public async Task TheFairyWindowIsFilledWithTheFairysOptions(EquipmentType slot, int answers)
+        {
+            HoldInSlotSix(slot, FairyOptionType.HpIncreased);
+
+            await ExecuteAsync(new ReqInfoPacket { ReqType = ReqInfoType.FairyOptions, TargetVNum = 6 });
+
+            Assert.AreEqual(answers, Session.LastPackets.OfType<PaSucPacket>()
+                .Count(p => p.State == OptionWindowState.Current && p.OptionCount == 1 && p.Options.NotNull()[0].NotNull().Value == 40));
+        }
+
+        [TestMethod]
+        [DataRow(true, 1)]
+        [DataRow(false, 0)]
+        public async Task TheShellWindowIsFilledForGearWithOptions(bool hasOption, int answers)
+        {
+            HoldInSlotSix(EquipmentType.MainWeapon, hasOption ? FairyOptionType.HpIncreased : null);
+
+            await ExecuteAsync(new ReqInfoPacket { ReqType = ReqInfoType.ShellOptions, TargetVNum = 6 });
+
+            Assert.AreEqual(answers, Session.LastPackets.OfType<SuSucPacket>().Count(p => p.State == OptionWindowState.Current));
+        }
+
+        private void HoldInSlotSix(EquipmentType slot, FairyOptionType? option) =>
+            Session.Character.Hold(new WearableInstance(new Item { VNum = 1, Type = NoscorePocketType.Equipment, EquipmentSlot = slot },
+                Mock.Of<ILogger<WearableInstance>>(), World.LogLanguageLocalizer)
+            {
+                EquipmentOptions = option is { } type ? [new EquipmentOptionDto { Level = 1, Type = (byte)type, Value = 40 }] : null,
+            }, NoscorePocketType.Equipment, 6);
+
+        [TestMethod]
+        [DataRow(999_999L, PerfumeAnswer.Accepted)]
+        [DataRow(null, PerfumeAnswer.Refused)]
+        public async Task ThePerfumeWindowShowsThePriceOfSomeoneElsesItem(long? owner, PerfumeAnswer answer)
+        {
+            Session.Character.Hold(new WearableInstance(new Item { VNum = 1, Type = NoscorePocketType.Equipment },
+                Mock.Of<ILogger<WearableInstance>>(), World.LogLanguageLocalizer) { BoundCharacterId = owner },
+                NoscorePocketType.Equipment, 6);
+
+            await ExecuteAsync(new ReqInfoPacket { ReqType = ReqInfoType.ItemInfo, TargetVNum = 6 });
+
+            PacketAssert.AreEqual(new RInfoPacket { Answer = answer }, Session.LastPackets.OfType<RInfoPacket>().Single());
         }
 
         [TestMethod]

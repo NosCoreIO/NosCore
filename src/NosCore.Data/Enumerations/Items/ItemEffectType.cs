@@ -269,6 +269,9 @@ namespace NosCore.Data.Enumerations.Items
         // The same up to +9. EffectValue is the last of the four cards of a class it works on, 0 for any card.
         SpecialistSoulstone = 1069,
 
+        // Gives one more entry to the Arena of Talents until the day ends.
+        ArenaOfTalentsTicket = 1070,
+
         BuffPotions = 6600,
         MarriageSeparation = 6969
     }

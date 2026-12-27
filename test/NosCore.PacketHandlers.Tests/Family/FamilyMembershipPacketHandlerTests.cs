@@ -104,6 +104,23 @@ namespace NosCore.PacketHandlers.Tests.Family
             ?? session.LastPackets.OfType<Infoi2Packet>().LastOrDefault()?.Message;
 
         [TestMethod]
+        public async Task AcceptingAnInvitationThatIsGoneSaysSo()
+        {
+            await AnswerAsync(FamilyInviteAnswerType.Accept);
+
+            Assert.AreEqual(Game18NConstString.YouCanNoLongerAccept, LastInfo(_other));
+        }
+
+        [TestMethod]
+        public async Task TurningDownAnInvitationThatIsGoneSaysNothing()
+        {
+            await AnswerAsync(FamilyInviteAnswerType.Decline);
+
+            Assert.IsNull(LastInfo(_other));
+            Assert.IsNull(LastInfo(_head));
+        }
+
+        [TestMethod]
         public async Task TheHeadInvitesAPlayerWithoutAFamily()
         {
             await InviteAsync(_head, _other.Character.Name);

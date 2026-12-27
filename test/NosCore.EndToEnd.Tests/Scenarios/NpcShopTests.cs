@@ -370,6 +370,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("buy", "the shop does not show the item")]
         public async Task WhatTheShopDoesNotSellCannotBeBought()
         {
             var player = await CustomerAsync(c => c.Gold = 1000);
@@ -410,6 +411,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("sell", "the shop window stops at the amount held")]
         public async Task SellingMoreThanIsHeldSellsNothing()
         {
             var player = await CustomerAsync();
@@ -430,6 +432,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("sell", "no shop is open")]
         public async Task NothingIsSoldWithoutAShopOpen()
         {
             var player = await CustomerAsync();
@@ -449,6 +452,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("buy", "no shop is open")]
         public async Task NothingIsBoughtWithoutAShopOpen()
         {
             var player = await CustomerAsync(c => c.Gold = 1000);

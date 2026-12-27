@@ -109,7 +109,10 @@ namespace NosCore.GameObject.Services.MapChangeService
         public Task EnterInstanceAsync(ClientSession session, Guid mapInstanceId, int mapX, int mapY, HomeCell comesBackTo) =>
             ChangeMapInstanceAsync(session, mapInstanceId, mapX, mapY, comesBackTo);
 
-        private async Task<bool> ChangeMapInstanceAsync(ClientSession session, Guid mapInstanceId, int? mapX, int? mapY, HomeCell? comesBackTo)
+        public Task VisitAsync(ClientSession session, Guid mapInstanceId, int mapX, int mapY) =>
+            ChangeMapInstanceAsync(session, mapInstanceId, mapX, mapY, null, isVisit: true);
+
+        private async Task<bool> ChangeMapInstanceAsync(ClientSession session, Guid mapInstanceId, int? mapX, int? mapY, HomeCell? comesBackTo, bool isVisit = false)
         {
             // A packet handler moving its own player gives its map back for the move and carries
             // on on the new map. Other work running on a map, including a handler moving someone
@@ -119,11 +122,11 @@ namespace NosCore.GameObject.Services.MapChangeService
             {
                 if (MapExecutor.CanStepAway && session.PacketLock.IsHeld)
                 {
-                    return await MapExecutor.StepAwayAsync(() => ChangeMapInstanceAsync(session, mapInstanceId, mapX, mapY, comesBackTo),
+                    return await MapExecutor.StepAwayAsync(() => ChangeMapInstanceAsync(session, mapInstanceId, mapX, mapY, comesBackTo, isVisit),
                         () => session.HasPlayerEntity ? session.Character.MapInstance?.Executor : null);
                 }
 
-                RunDetached(() => ChangeMapInstanceAsync(session, mapInstanceId, mapX, mapY, comesBackTo));
+                RunDetached(() => ChangeMapInstanceAsync(session, mapInstanceId, mapX, mapY, comesBackTo, isVisit));
                 return false;
             }
 
@@ -138,7 +141,7 @@ namespace NosCore.GameObject.Services.MapChangeService
 
                 try
                 {
-                    return await ChangeMapInstanceClaimedAsync(session, mapInstanceId, held == null ? null : destination, mapX, mapY, comesBackTo);
+                    return await ChangeMapInstanceClaimedAsync(session, mapInstanceId, held == null ? null : destination, mapX, mapY, comesBackTo, isVisit);
                 }
                 finally
                 {
@@ -167,7 +170,7 @@ namespace NosCore.GameObject.Services.MapChangeService
         }
 
         private async Task<bool> ChangeMapInstanceClaimedAsync(ClientSession session, Guid mapInstanceId, MapInstance? newMapInstance,
-            int? mapX, int? mapY, HomeCell? comesBackTo)
+            int? mapX, int? mapY, HomeCell? comesBackTo, bool isVisit)
         {
             if (!session.HasPlayerEntity)
             {
@@ -208,10 +211,11 @@ namespace NosCore.GameObject.Services.MapChangeService
 
                 // On entering the game the player is not on a map yet, so there is nothing to leave.
                 var wasOnMap = session.Channel?.Id != null && currentMapInstance.RemoveSession(session.Channel);
+                var gone = new List<IPacket>();
                 if (wasOnMap)
                 {
                     await session.SendPacketAsync(currentMapInstance.GenerateCMap(false));
-                    await currentMapInstance.SendPacketAsync(character.GenerateOut(), new EveryoneBut(session.ConnectedChannel.Id));
+                    gone.Add(character.GenerateOut());
                 }
 
                 await mateRevivalService.GetUpAtHomeAsync(character, newMapInstance);
@@ -225,7 +229,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 {
                     if (placement.Any(p => p.Mate == mate) && mate.Entity is { } entity && entity.World == currentMapInstance.EcsWorld)
                     {
-                        await currentMapInstance.SendPacketAsync(entity.GenerateOut());
+                        gone.Add(entity.GenerateOut());
                         continue;
                     }
 
@@ -234,14 +238,23 @@ namespace NosCore.GameObject.Services.MapChangeService
                         : mate.DespawnAsync(currentMapInstance));
                 }
 
+                var leftRun = scriptedInstanceService.GetRun(currentMapInstance.MapInstanceId);
+                var enteredRun = scriptedInstanceService.GetRun(mapInstanceId);
+                var hasVisited = leftRun != null && character.VisitedRun == leftRun;
+                // Written before the move, so the run never counts a visitor, not even for a moment.
+                character.VisitedRun = enteredRun == leftRun
+                    ? hasVisited ? leftRun : null
+                    : isVisit && character.Group.RaidRun != enteredRun ? enteredRun : null;
+
                 // Holding both maps keeps their own work away from the player while they move;
                 // holding both worlds keeps everything else away for the copy itself.
                 var leaving = currentMapInstance.Executor.IsClosed ? newMapInstance.Executor : currentMapInstance.Executor;
                 var moved = false;
-                await MapExecutor.RunExclusiveAsync(leaving, newMapInstance.Executor, () =>
+                await MapExecutor.RunExclusiveAsync(leaving, newMapInstance.Executor, async () =>
                 {
+                    // Together with the move, or someone arriving in between is shown a player who has gone.
+                    await currentMapInstance.SendPacketsAsync(gone);
                     moved = MovePlayer(session, currentMapInstance, newMapInstance, mapX, mapY, placement, comesBackTo);
-                    return Task.CompletedTask;
                 });
                 if (!moved)
                 {
@@ -253,14 +266,12 @@ namespace NosCore.GameObject.Services.MapChangeService
                     await session.SendPacketAsync(new MapOutPacket());
                 }
 
-                var abandonedRun = scriptedInstanceService.GetRun(currentMapInstance.MapInstanceId);
-
                 character = session.Character;
 
-                if (abandonedRun != null && scriptedInstanceService.GetRun(mapInstanceId) != abandonedRun
-                    && !await scriptedInstanceService.DisposeIfEmptyAsync(abandonedRun))
+                if (leftRun != null && enteredRun != leftRun
+                    && !await scriptedInstanceService.DisposeIfEmptyAsync(leftRun) && !hasVisited)
                 {
-                    abandonedRun.PlayerLeft(character.CharacterId);
+                    leftRun.PlayerLeft(character.CharacterId);
                 }
 
                 // Under the membership lock, so a kick or disband running meanwhile cannot have the player
@@ -400,6 +411,8 @@ namespace NosCore.GameObject.Services.MapChangeService
                 position = position with { MapInstanceId = to.MapInstanceId, PositionX = x, PositionY = y, Direction = Facing.South };
                 ref var state = ref world.Get<NpcStateComponent>(mateEntity);
                 state = state with { MapInstance = to };
+                ref var visual = ref world.Get<VisualComponent>(mateEntity);
+                visual = visual with { IsSitting = false };
                 ref var mateState = ref world.Get<MateStateComponent>(mateEntity);
                 mateState = mateState with { OwnerHandle = owner };
                 // The blow it was winding up stays on the map it left.

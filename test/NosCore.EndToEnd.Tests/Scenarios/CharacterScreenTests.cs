@@ -74,6 +74,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         [DataRow(HairStyleType.JellyRolls, HairColorType.DarkPurple)]
         [DataRow(HairStyleType.HairStyleA, HairColorType.Black)]
+        [SilentRequest("Char_NEW", "the creation screen does not offer this hair")]
         public async Task HairThatIsSoldIsNotGivenOnTheCreationScreen(HairStyleType style, HairColorType color)
         {
             var player = await Harness.AddPlayerAsync("Alice");
@@ -241,6 +242,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("Char_NEW_JOB", "the character screen does not offer the class yet")]
         public async Task AMartialArtistNeedsACharacterAtLevelEighty()
         {
             var player = await Harness.AddPlayerAsync("Alice", configure: c => c.Level = 79);
@@ -288,6 +290,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("Char_REN", "the character screen does not ask for a name")]
         public async Task ACharacterNotAskedToChangeItsNameKeepsIt()
         {
             var player = await Harness.AddPlayerAsync("Alice");

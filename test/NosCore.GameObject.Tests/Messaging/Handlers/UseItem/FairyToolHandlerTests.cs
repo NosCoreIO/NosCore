@@ -140,6 +140,52 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             ToolIsSpent(false, Game18NConstString.CannotBeUsedAsTheItem);
         }
 
+        [TestMethod]
+        public async Task TheResetHammerAsksFirst()
+        {
+            _bench.WithFairy(5);
+
+            await UseAsync<FairyResetHandler>(ItemEffectType.FairyReset, mode: 0);
+
+            TheUseIsAskedAgainWith(Game18NConstString.ConfirmFairyResetHammerUse);
+            Assert.AreEqual((byte)5, _bench.Fairy.Upgrade);
+        }
+
+        [TestMethod]
+        public async Task AnEffectLockAsksFirst()
+        {
+            _bench.WithFairy(2);
+
+            await UseAsync<FairyEffectLockHandler>(ItemEffectType.FairyEffectLock, mode: 0);
+
+            TheUseIsAskedAgainWith(Game18NConstString.DoYouWantToUseThe);
+            Assert.IsFalse(_bench.Session.LastPackets.OfType<PaFixPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task AnEffectLockNeedsAnOption()
+        {
+            _bench.WithFairy(0);
+
+            await UseAsync<FairyEffectLockHandler>(ItemEffectType.FairyEffectLock, mode: 1);
+
+            ToolIsSpent(false, Game18NConstString.TheFairyEffectLockCannotBe);
+        }
+
+        private void TheUseIsAskedAgainWith(Game18NConstString question)
+        {
+            PacketAssert.AreEqual(new QnaiPacket
+            {
+                YesPacket = new UseItemPacket
+                {
+                    VisualType = VisualType.Player, VisualId = _bench.CharacterId, Type = PocketType.Main, Slot = FairyBench.ToolSlot,
+                    Mode = 1, Parameter = 0, TargetType = PocketType.Equipment, TargetSlot = FairyBench.FairySlot,
+                },
+                Question = question,
+            }, _bench.Session.LastPackets.OfType<QnaiPacket>().Single());
+            Assert.AreEqual(1, _bench.Count(_tool.ItemInstance.ItemVNum));
+        }
+
         private void ToolIsSpent(bool spent, Game18NConstString message)
         {
             Assert.AreEqual(spent ? 0 : 1, _bench.Count(_tool.ItemInstance.ItemVNum));

@@ -30,6 +30,9 @@ public class MasterClientList
     // One world session per account name, across every channel.
     public readonly ConcurrentDictionary<string, AccountClaim> AccountClaims = new();
 
+    // The ordinary channel each account last went to Glacernon from, by name: they come back to it.
+    public readonly ConcurrentDictionary<string, long> LeftForGlacernon = new();
+
     // Characters on their way to a channel, by id. Nobody else tells their friends when they never arrive.
     public readonly ConcurrentDictionary<long, ExpectedCharacter> Expected = new();
 

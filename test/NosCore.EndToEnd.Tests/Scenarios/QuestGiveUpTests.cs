@@ -60,6 +60,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("qt", "the quest window has nothing in the slot")]
         public async Task GivingUpAnEmptySlotKeepsTheQuest()
         {
             var player = await Harness.AddPlayerAsync("Alice");

@@ -100,6 +100,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("u_pet", "the skill bar shows the cooldown")]
         public async Task APetSkillIsReadyAgainOnceItHasCooledDown()
         {
             await using var alice = await EnterWithAPetAsync("Alice");
@@ -116,6 +117,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("u_pet", "the skill bar shows the cooldown")]
         public async Task APetUsesASkillOfItsOwnOnAMonsterAndEveryoneSeesIt()
         {
             await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 62, 62);
@@ -139,6 +141,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("u_pet", "the skill bar shows the cooldown")]
         public async Task APetSkillIsRefusedUntilItHasCooledDown()
         {
             await using var alice = await EnterWithAPetAsync("Alice");
@@ -257,6 +260,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("u_pet", "the pet stays where it is")]
         public async Task APetStrikesFromFartherUnderACardThatLengthensItsReach()
         {
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 60, 65);
@@ -278,6 +282,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("u_pet", "the pet's bar does not hold the skill")]
         public async Task APetOnlyUsesTheSkillsOfItsOwnBar()
         {
             await using var alice = await EnterWithAPetAsync("Alice");
@@ -372,6 +377,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("u_i", "the pet's loyalty bar is full")]
         public async Task PremiumPetFoodIsRefusedWhenLoyaltyIsFull()
         {
             var (fay, pet, _) = await OwnerFeedingAsync(WorldData.PremiumPetFood, loyalty: MaxLoyalty);

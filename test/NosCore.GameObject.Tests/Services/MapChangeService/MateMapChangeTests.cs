@@ -76,7 +76,7 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
                 .ChangeMapInstanceAsync(_session, _destination.MapInstanceId, 1, 1);
 
             Assert.AreEqual(1, _pet.CurrentHp);
-            Assert.AreEqual(getsUp ? 1 : null, _pet.Entity?.GenerateIn().InNonPlayerSubPacket?.InAliveSubPacket?.Hp);
+            Assert.AreEqual(getsUp ? 1 : null, _pet.Entity?.Drawn().InNonPlayerSubPacket?.InAliveSubPacket?.Hp);
             Assert.AreEqual(getsUp, _pet.Entity != null);
             Assert.AreEqual(getsUp ? MateState.WithOwner : MateState.Recovering, _pet.State);
         }
@@ -194,6 +194,29 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
 
             Assert.IsTrue(_start.LastPackets.OfType<OutPacket>().Any(s => s.VisualId == _pet.MateTransportId));
             Assert.IsTrue(_destination.LastPackets.OfType<InPacket>().Any(s => s.VisualId == _pet.MateTransportId));
+        }
+
+        [TestMethod]
+        public async Task ATeamIsAnnouncedGoneOnceTheMapIsHeldForTheMove()
+        {
+            _start.LastPackets.Clear();
+            var held = new TaskCompletionSource();
+            var letGo = new TaskCompletionSource();
+            var busy = Task.Run(() => _start.Executor.RunAsync(async () =>
+            {
+                held.SetResult();
+                await letGo.Task;
+            }));
+            await held.Task;
+
+            var leaving = Task.Run(ChangeMapAsync);
+            await Task.Delay(200);
+            var goneEarly = _start.LastPackets.OfType<OutPacket>().Any();
+            letGo.SetResult();
+            await Task.WhenAll(busy, leaving);
+
+            Assert.IsFalse(goneEarly);
+            Assert.IsTrue(_start.LastPackets.OfType<OutPacket>().Any(s => s.VisualId == _pet.MateTransportId));
         }
 
         [TestMethod]

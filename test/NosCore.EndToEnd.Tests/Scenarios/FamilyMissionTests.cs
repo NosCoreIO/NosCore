@@ -59,11 +59,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task AMembersFirstDailyMessageUnlocksAnAchievementForTheWholeFamily()
+        public async Task AMembersFirstDailyMessageUnlocksAnAchievementEveryoneHearsOf()
         {
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
+            var outsider = await Harness.AddPlayerAsync("Carol", x: 82, y: 116);
             var family = await Harness.AddFamilyAsync(head, member);
+            await using var carol = await Harness.EnterAsync(outsider);
             await using var alice = await Harness.EnterAsync(head);
             await using var bob = await Harness.EnterAsync(member);
             var written = alice.Mark();
@@ -72,6 +74,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.ExpectSinceAsync(written, Unlocked(family.Name, WorldData.FirstMessageAchievementName), "the unlock told to the head");
             await bob.ExpectAsync(Unlocked(family.Name, WorldData.FirstMessageAchievementName), "the unlock told to the writer");
+            await carol.ExpectAsync(Unlocked(family.Name, WorldData.FirstMessageAchievementName), "the unlock told to someone without a family");
             await alice.ExpectSinceAsync(written, Completed(WorldData.FirstMessageAchievement), "the achievement shown as done");
             Assert.AreEqual(WorldData.MessageAchievementExperience, (await StoredFamilyAsync(family.FamilyId)).FamilyExperience);
         }

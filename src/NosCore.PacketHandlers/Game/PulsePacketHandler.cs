@@ -13,6 +13,8 @@ namespace NosCore.PacketHandlers.Game
 {
     public class PulsePacketHandler : PacketHandler<PulsePacket>, IWorldPacketHandler
     {
+        public override bool OwesAnAnswer => false;
+
         public override async Task ExecuteAsync(PulsePacket pulsePacket, ClientSession session)
         {
             session.KeepAlive.LastPulse += 60;

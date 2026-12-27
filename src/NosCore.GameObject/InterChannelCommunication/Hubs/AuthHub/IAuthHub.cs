@@ -6,6 +6,7 @@
 
 using NosCore.GameObject.Services.AuthService;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
@@ -17,9 +18,10 @@ public interface IAuthHub
 
     Task<WorldEntryGrant?> RedeemWorldEntryAsync(string accountName, int sessionId);
 
-    // Holds a place on the destination until the player arrives or the change expires, so two moves
-    // cannot both take its last one.
-    Task<bool> ReserveChannelChangeAsync(string accountName, long channelId, int sessionId, bool mfaValidated, bool ignoreLimit);
+    // Holds a place on the first of these channels with room until the player arrives or the change expires, so two
+    // moves cannot both take its last one. The channel the player went to Glacernon from comes before the others.
+    // Answers the channel, or null when none of them has room.
+    Task<long?> ReserveChannelChangeAsync(string accountName, List<long> channelIds, int sessionId, bool mfaValidated, bool ignoreLimit);
 
     Task CancelChannelChangeAsync(string accountName);
 

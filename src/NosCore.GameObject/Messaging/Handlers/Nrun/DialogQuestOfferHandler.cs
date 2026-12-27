@@ -66,7 +66,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 }
                 else if (character.HasDoneRequiredQuest(next))
                 {
-                    await questService.AddQuestAsync(character, QuestActionType.Achieve, next.QuestId);
+                    await questService.RetakeQuestAsync(character, QuestActionType.Achieve, next.QuestId);
                 }
                 else
                 {

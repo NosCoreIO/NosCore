@@ -190,6 +190,7 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
 
         if (!inviter.GroupRequestCharacterIds.TryGetValue(invited.CharacterId, out var invitation))
         {
+            await invited.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.YouCanNoLongerAccept));
             return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
         }
 
@@ -203,6 +204,7 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
                 await inviter.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.GroupIsFull));
                 return result;
             case GroupAcceptOutcome.Ignored:
+                await invited.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.YouCanNoLongerAccept));
                 return result;
         }
 
@@ -229,6 +231,7 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
     {
         if (!inviter.GroupRequestCharacterIds.TryGetValue(invited.CharacterId, out var invitation))
         {
+            RequestInProgress.Settle();
             return;
         }
 
@@ -236,6 +239,7 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
         {
             if (!TakeAnswer(inviter, invited, invitation, accepting: false))
             {
+                RequestInProgress.Settle();
                 return;
             }
         }

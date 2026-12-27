@@ -122,7 +122,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             Assert.AreEqual(rating, (byte)mate.GenerateScp().Unknow3);
             var map = World.GetBaseMap(TestWorld.TestMapId);
             var entity = new MateComponentBundle(map.EcsWorld.CreateMate((int)mate.MateTransportId, mate, map, 0, 0, 2), map.EcsWorld);
-            Assert.AreEqual(rating, entity.GenerateIn().InNonPlayerSubPacket.NotNull().Unknow7);
+            Assert.AreEqual(rating, entity.Drawn().InNonPlayerSubPacket.NotNull().Unknow7);
         }
     }
 }

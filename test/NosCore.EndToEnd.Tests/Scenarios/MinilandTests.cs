@@ -247,6 +247,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("mjoin", "the client only offers the minilands of friends")]
         public async Task AStrangerIsNotLetIntoAMiniland()
         {
             await using var alice = await Harness.EnterAsync(await OwnerAsync());
@@ -564,6 +565,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("mjoin", "the question is gone once it is answered")]
         public async Task ADeclinedInvitationLetsNobodyIn()
         {
             var owner = await OwnerAsync();
@@ -684,6 +686,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("mg", "the window only offers the levels reached")]
         public async Task ARewardAboveTheLevelReachedIsRefused()
         {
             await using var alice = await Harness.EnterAsync(await QuarryOwnerAsync(), ClockedChannel);
@@ -787,6 +790,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("mg", "only the owner sees the button")]
         public async Task OnlyTheOwnerManagesAMinigame()
         {
             await using var alice = await Harness.EnterAsync(await QuarryOwnerAsync());

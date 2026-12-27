@@ -191,7 +191,7 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             await SendAsync(owner, entity.GenerateOut());
-            await SendAsync(owner, entity.GenerateIn(partnerSkills));
+            await partner.ShowAsync(owner, owner.MapInstance, partnerSkillCatalog);
         }
 
         public async Task LearnSkillAsync(PlayerComponentBundle owner, byte petSlot, byte skillSlot, bool barDone)

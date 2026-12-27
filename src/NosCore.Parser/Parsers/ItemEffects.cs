@@ -81,6 +81,7 @@ namespace NosCore.Parser.Parsers
                 [5062] = ItemEffectType.SilverNosMerchantUpgrade,
                 [9068] = ItemEffectType.SilverNosMerchantUpgrade,
                 [5105] = ItemEffectType.ChangeGender,
+                [5933] = ItemEffectType.ArenaOfTalentsTicket,
                 [5934] = ItemEffectType.ArenaOfMastersTicket,
                 [5511] = ItemEffectType.RaidWinsReset,
                 [5502] = ItemEffectType.SpecialistExperienceFill,

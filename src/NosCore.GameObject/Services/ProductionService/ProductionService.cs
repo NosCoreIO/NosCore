@@ -16,6 +16,7 @@ using NosCore.GameObject.Services.HiddenTimeSpaceService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -39,7 +40,7 @@ namespace NosCore.GameObject.Services.ProductionService
     public class ProductionService(IInventoryService inventoryService, IItemGenerationService itemProvider, IHeuristic distanceCalculator,
             List<RecipeDto> recipes, List<RecipeItemDto> recipeItems, IGameEventDispatcher gameEvents, IQuestService questService,
             IItemCatalog itemCatalog, IHiddenTimeSpaceService hiddenTimeSpaceService, IChampionProductionService championProduction,
-            IRandomProvider random, IDropRarityService dropRarity)
+            IRandomProvider random, IDropRarityService dropRarity, INpcDialogService npcDialogService)
         : IProductionService, ISingletonService
     {
         private const int MaxDistance = 5;
@@ -74,6 +75,7 @@ namespace NosCore.GameObject.Services.ProductionService
                 return session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantUseIt));
             }
 
+            npcDialogService.OpenRemotely(session.Character, NpcDialogWindow.ProductionScroll, item: itemCatalog.GetItem(scrollVNum));
             return OpenAsync(session, scrollRecipes,
                 new WopenPacket { Type = WindowType.Production2, Argument = (byte)scrollSlot, Argument2 = scrollVNum });
         }
@@ -281,6 +283,13 @@ namespace NosCore.GameObject.Services.ProductionService
         private Recipe? FindRecipe(ClientSession session, short itemVNum)
         {
             var character = session.Character;
+            if (npcDialogService.IsOpen(character, NpcDialogWindow.ProductionScroll)
+                && character.NpcDialog?.OpenedBy?.VNum is { } openScroll
+                && FindScrollRecipe(character, itemVNum, s => s == openScroll) is { } opened)
+            {
+                return opened;
+            }
+
             Recipe? recipe = null;
             character.MapInstance.FindNpc(npc =>
             {
@@ -293,11 +302,13 @@ namespace NosCore.GameObject.Services.ProductionService
                 return recipe != null;
             });
 
-            return recipe ?? _scrollRecipes
-                .Where(s => character.Inventory.CountItem(s.Key) > 0)
+            return recipe ?? FindScrollRecipe(character, itemVNum, _ => true);
+        }
+
+        private Recipe? FindScrollRecipe(PlayerComponentBundle character, short itemVNum, Func<short, bool> isScroll) =>
+            _scrollRecipes.Where(s => isScroll(s.Key) && character.Inventory.CountItem(s.Key) > 0)
                 .SelectMany(s => s.Value)
                 .FirstOrDefault(s => s.ItemVNum == itemVNum && s.Amount > 0);
-        }
 
         private static Dictionary<short, List<Recipe>> LoadScrollRecipes(List<RecipeDto> recipes, List<RecipeItemDto> recipeItems)
         {

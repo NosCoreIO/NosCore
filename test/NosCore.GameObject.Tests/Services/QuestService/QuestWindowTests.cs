@@ -6,6 +6,7 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.Enumerations;
 using System;
@@ -24,7 +25,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [TestMethod]
         public void TheObjectivesComeInTheOrderOfTheQuestData()
         {
-            var catalog = new QuestCatalog([], [Hunted(1, position: 2), Hunted(98, position: 0), Hunted(11, position: 1)]);
+            var catalog = new QuestCatalog([], [Hunted(1, position: 2), Hunted(98, position: 0), Hunted(11, position: 1)], new NpcTalkButtonCatalog([]));
 
             CollectionAssert.AreEqual(new[] { 98, 11, 1 }, catalog.GetObjectives(1608).Select(o => o.FirstData).ToArray());
 
@@ -89,6 +90,10 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             Assert.AreEqual((byte)7, CharacterQuest.FreeSlot([open], secondary: true, previous: 7));
         }
+
+        [TestMethod]
+        public void ASecondaryQuestThatFollowsOneDoneBeforeTheLastLoginStaysAmongTheSecondaryOnes() =>
+            Assert.AreEqual((byte)6, CharacterQuest.FreeSlot([], secondary: true, previous: 0));
 
         [TestMethod]
         public void AQuestThatFollowsAnotherTakesTheFirstFreeSlotWhenThatSlotIsTaken()

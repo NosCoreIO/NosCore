@@ -126,10 +126,12 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             QuestId = id, Kind = FamilyQuestKind.Mission, Objective = objective, FamilyLevelMinimum = 1, Target = 1
         };
 
+        private static short NameOf(short questId) => (short)(questId + 600);
+
         private static FamilyQuestDto Achievement(short id, FamilyQuestObjective objective, int target, int? parameter = null,
             short? previous = null, int experience = 0) => new()
         {
-            QuestId = id, Kind = FamilyQuestKind.Achievement, Objective = objective, FamilyLevelMinimum = 1, Target = target,
+            QuestId = id, NameItemVNum = NameOf(id), Kind = FamilyQuestKind.Achievement, Objective = objective, FamilyLevelMinimum = 1, Target = target,
             Parameter = parameter, PreviousQuestId = previous, Experience = experience
         };
 
@@ -457,7 +459,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
             var change = (FamilyChangedData)_published.Single();
             Assert.AreEqual(_familyId, change.FamilyId);
-            Assert.AreEqual(0, change.CompletedQuestIds.Count);
+            Assert.AreEqual(0, change.UnlockedAchievements.Count);
         }
 
         [TestMethod]
@@ -481,11 +483,13 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
-        public async Task ACompletedQuestIsSharedFromTheMaster()
+        public async Task AnUnlockedAchievementIsSharedFromTheMasterWithTheFamilysName()
         {
             await _service.AdvanceQuestsAsync(_familyId, null, FamilyQuestObjective.DailyMessage, 2, null, Earned());
 
-            CollectionAssert.AreEqual(new[] { FirstQuotes }, ((FamilyChangedData)_published.Single()).CompletedQuestIds);
+            var change = (FamilyChangedData)_published.Single();
+            CollectionAssert.AreEqual(new[] { NameOf(FirstQuotes) }, change.UnlockedAchievements);
+            Assert.AreEqual("Testers", change.FamilyName);
             Assert.AreEqual(0, _logs.Count);
         }
 
@@ -654,11 +658,11 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
-        public async Task ATeamsProgressIsAnnouncedOnceFromTheMaster()
+        public async Task ATeamsMissionIsAnnouncedOnceAndUnlocksNothing()
         {
             await _service.AdvanceMembersQuestsAsync(_familyId, [MemberId, OtherMemberId], FamilyQuestObjective.InstantCombat, null, Earned());
 
-            CollectionAssert.AreEqual(new[] { InstantCombats }, ((FamilyChangedData)_published.Single()).CompletedQuestIds);
+            Assert.AreEqual(0, ((FamilyChangedData)_published.Single()).UnlockedAchievements.Count);
         }
     }
 }

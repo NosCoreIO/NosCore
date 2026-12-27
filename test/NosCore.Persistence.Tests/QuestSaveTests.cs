@@ -19,6 +19,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.Database.Mapping;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService.Parts;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -51,7 +52,7 @@ namespace NosCore.Persistence.Tests
             [
                 new QuestObjectiveDto { QuestObjectiveId = ObjectiveId, QuestId = QuestId },
                 new QuestObjectiveDto { QuestObjectiveId = OtherObjectiveId, QuestId = QuestId }
-            ]));
+            ], new NpcTalkButtonCatalog([])));
             await using var context = _database.CreateContext();
             context.Add(new Entities.Quest { QuestId = QuestId, Title = "title", Desc = "desc" });
             context.Add(new Entities.QuestObjective { QuestObjectiveId = ObjectiveId, QuestId = QuestId, FirstData = 1 });

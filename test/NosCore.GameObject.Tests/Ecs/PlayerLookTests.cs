@@ -13,6 +13,7 @@ using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
@@ -24,6 +25,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.FamilyService;
+using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MateService;
@@ -141,6 +143,53 @@ namespace NosCore.GameObject.Tests.Ecs
             () => Player.SetReputationAsync(5_000_000));
 
         [TestMethod]
+        public async Task ANewIconIsShownWithoutTheSummonCircleAndLeavesAHiddenPlayerHidden()
+        {
+            await World.Create<TeamPresenceService>().SetHidingAsync(Player, CamouflageType.Attacking);
+            _onlookers.Invocations.Clear();
+
+            await Player.SetReputationAsync(5_000_000);
+
+            Assert.IsTrue(Broadcast().OfType<InPacket>().Single().InCharacterSubPacket.NotNull().HideSummonCircle);
+            Assert.AreEqual(CamouflageType.Attacking, Broadcast().OfType<ClPacket>().Single().Camouflage);
+        }
+
+        [TestMethod]
+        public async Task ReputationWithinTheSameIconIsNotShownToOthers()
+        {
+            await Player.SetReputationAsync(210);
+            _onlookers.Invocations.Clear();
+
+            await Player.SetReputationAsync(200);
+
+            Assert.IsEmpty(Broadcast().ToList());
+        }
+
+        [TestMethod]
+        public async Task ANewcomerSeesAPetSittingWithTheEffectsItBears()
+        {
+            await APet();
+            var pet = Player.Mates.Values.Single().Entity ?? throw new AssertFailedException("the pet is not out");
+            await _buffs.ApplyAsync(pet, new CardDto { CardId = BoostCardId, Duration = 600, HasLastingEffect = true }, [], Player);
+            await pet.RestAsync();
+
+            var introduced = pet.Introduce([]).ToList();
+
+            Assert.IsTrue(introduced.OfType<InPacket>().Single().InNonPlayerSubPacket.NotNull().IsSitting);
+            Assert.AreEqual(BoostCardId, introduced.OfType<BfePacket>().Single().CardId);
+        }
+
+        [TestMethod]
+        public async Task ARaidTeamShowsNoPartyNumber()
+        {
+            var team = new Group(GroupType.Team, World.SessionGroupFactory) { GroupId = 7 };
+            Player.JoinGroup(team);
+            (await World.CreateSessionAsync()).Character.JoinGroup(team);
+
+            Assert.IsNull(Player.Drawn().InCharacterSubPacket.NotNull().GroupId);
+        }
+
+        [TestMethod]
         public Task Hiding() => BothSeeTheSameAfter("hiding", Nothing, () => World.Create<TeamPresenceService>().SetHidingAsync(Player, CamouflageType.Hidden));
 
         [TestMethod]
@@ -157,10 +206,10 @@ namespace NosCore.GameObject.Tests.Ecs
         {
             _session.Character.Authority = authority;
 
-            Assert.AreEqual(shown, Player.GenerateIn().InCharacterSubPacket.NotNull().Authority);
+            Assert.AreEqual(shown, Player.Drawn().InCharacterSubPacket.NotNull().Authority);
             Assert.AreEqual(shown, Player.GenerateCInfo().Authority);
             Assert.AreEqual((byte)shown, Player.GenerateEq().Visibility);
-            Assert.AreEqual(Player.GenerateIn().InCharacterSubPacket.NotNull().Compliment, Player.GenerateCInfo().Compliment);
+            Assert.AreEqual(Player.Drawn().InCharacterSubPacket.NotNull().Compliment, Player.GenerateCInfo().Compliment);
         }
 
         [TestMethod]
@@ -188,14 +237,14 @@ namespace NosCore.GameObject.Tests.Ecs
         private async Task TheBystanderMeetsThePlayerAfter(System.Func<Task> before)
         {
             await before();
-            _met = Seen.From(Player.GenerateIn());
+            _met = Seen.From(Player.Drawn());
             _onlookers.Invocations.Clear();
         }
 
         private static Task ThePlayerChanges(System.Func<Task> act) => act();
 
         private void TheBystanderSeesWhatANewcomerSees() =>
-            Assert.AreEqual(Seen.From(Player.GenerateIn()), Broadcast().Aggregate(_met, (seen, packet) => seen.After(packet)));
+            Assert.AreEqual(Seen.From(Player.Drawn()), Broadcast().Aggregate(_met, (seen, packet) => seen.After(packet)));
 
         private static Task Nothing() => Task.CompletedTask;
 

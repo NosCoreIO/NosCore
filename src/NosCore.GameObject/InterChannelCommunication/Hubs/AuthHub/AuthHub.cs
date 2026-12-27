@@ -7,6 +7,7 @@
 using NosCore.GameObject.Services.AuthService;
 using NodaTime;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -38,28 +39,30 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
             return Task.FromResult(authCodeService.ConsumeReadyForAuth(accountName, sessionId));
         }
 
-        public Task<bool> ReserveChannelChangeAsync(string accountName, long channelId, int sessionId, bool mfaValidated, bool ignoreLimit)
+        public Task<long?> ReserveChannelChangeAsync(string accountName, List<long> channelIds, int sessionId, bool mfaValidated,
+            bool ignoreLimit)
         {
-            var channel = masterClientList.Channels.Values.FirstOrDefault(c => c.Id == channelId);
-            if (channel == null)
-            {
-                return Task.FromResult(false);
-            }
-
             var subscribers = masterClientList.ConnectedAccounts.Values.SelectMany(accounts => accounts.Values).ToList();
-            var connected = subscribers
-                .Where(s => s.ChannelId == channelId)
-                .Select(s => s.Name)
-                .OfType<string>();
-            if (!authCodeService.TryReserveChannelChange(accountName, channelId, sessionId, mfaValidated,
-                    connected, ignoreLimit ? int.MaxValue : channel.ConnectedAccountLimit))
+            var channels = masterClientList.Channels.Values.ToLookup(c => c.Id);
+            long? cameFrom = masterClientList.LeftForGlacernon.TryGetValue(accountName, out var left) ? left : null;
+            var reserved = channelIds.OrderByDescending(id => id == cameFrom)
+                .SelectMany(id => channels[id])
+                .FirstOrDefault(channel => authCodeService.TryReserveChannelChange(accountName, channel.Id, sessionId, mfaValidated,
+                    subscribers.Where(s => s.ChannelId == channel.Id).Select(s => s.Name).OfType<string>(),
+                    ignoreLimit ? int.MaxValue : channel.ConnectedAccountLimit));
+            if (reserved == null)
             {
-                return Task.FromResult(false);
+                return Task.FromResult<long?>(null);
             }
 
-            masterClientList.Expect(subscribers.FirstOrDefault(s => s.Name == accountName)?.ConnectedCharacter,
-                clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime);
-            return Task.FromResult(true);
+            var mover = subscribers.FirstOrDefault(s => s.Name == accountName);
+            if (reserved.IsAct4 && mover != null && channels[mover.ChannelId].Any(c => !c.IsAct4))
+            {
+                masterClientList.LeftForGlacernon[accountName] = mover.ChannelId;
+            }
+
+            masterClientList.Expect(mover?.ConnectedCharacter, clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime);
+            return Task.FromResult<long?>(reserved.Id);
         }
 
         public Task CancelChannelChangeAsync(string accountName)

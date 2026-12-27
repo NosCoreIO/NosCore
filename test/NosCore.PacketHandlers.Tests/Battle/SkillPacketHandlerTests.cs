@@ -11,6 +11,9 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.PacketHandlers.Battle;
 using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using System.Collections.Generic;
@@ -42,6 +45,15 @@ namespace NosCore.PacketHandlers.Tests.Battle
             await World.Create<UseSkillPacketHandler>().ExecuteAsync(packet, Session);
 
             Skills.Verify(s => s.UseAsync(Session, packet), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task ACastNothingAnswersLetsTheClientGo()
+        {
+            await World.Create<UseSkillPacketHandler>().ExecuteAsync((IPacket)new UseSkillPacket { CastId = 1 }, Session);
+            await World.Create<UseAoeSkillPacketHandler>().ExecuteAsync((IPacket)new UseAoeSkillPacket { CastId = 3 }, Session);
+
+            CollectionAssert.AreEqual(new long[] { 1, 3 }, Session.LastPackets.OfType<CancelPacket>().Select(p => (long)p.TargetId).ToArray());
         }
 
         [TestMethod]

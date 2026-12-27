@@ -46,11 +46,12 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            var level = equipment.Item.LevelMinimum;
-            var cost = equipment.IsFairy()
+            var item = equipment.Item;
+            var isFairy = equipment.IsFairy();
+            var cost = isFairy
                 ? fairyUpgradeService.GetPerfumeCost(equipment.Upgrade)
-                : shellService.GetPerfumeCost(level, unchecked((byte)equipment.Rare), equipment.Item.IsHeroic);
-            var gold = shellService.GetPerfumeGoldCost(level);
+                : shellService.GetPerfumeCost(item.LevelMinimum, unchecked((byte)equipment.Rare), item.IsHeroic);
+            var gold = isFairy ? fairyUpgradeService.PerfumeGoldCost : shellService.GetPerfumeGoldCost(item.LevelMinimum, item.IsHeroic);
             if (inventory.CountItem(perfume.VNum) < cost)
             {
                 await SendAsync(evt, Game18NConstString.NotEnoughPerfume);

@@ -20,8 +20,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Ecs.Ticks;
 
 [MapTick(140)]
-public sealed class BuffTick(IBuffService buffs, IBattleStatsProvider battleStats,
-    ISpeedCalculationService speedCalculation) : IMapTick
+public sealed class BuffTick(IBuffService buffs, ISpeedCalculationService speedCalculation) : IMapTick
 {
     private readonly BuffSystem _system = new();
     private readonly List<(Entity Entity, VisualType VisualType)> _due = new();
@@ -61,13 +60,7 @@ public sealed class BuffTick(IBuffService buffs, IBattleStatsProvider battleStat
     private async Task TickPlayerAsync(PlayerComponentBundle character)
     {
         var expired = await buffs.TickAsync(character);
-        if (expired.Count == 0)
-        {
-            return;
-        }
-
-        await character.SendPacketAsync(character.GenerateSc(battleStats));
-        if (character.IsVehicled)
+        if (expired.Count > 0 && character.IsVehicled)
         {
             character.Speed = speedCalculation.CalculateSpeed(character);
             await character.SendPacketAsync(character.GenerateCond());

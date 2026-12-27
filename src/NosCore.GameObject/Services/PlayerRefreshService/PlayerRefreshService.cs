@@ -14,7 +14,6 @@ using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.Networking;
-using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Packets.ServerPackets.Player;
 using Wolverine;
 
@@ -40,7 +39,7 @@ public sealed class PlayerRefreshService : IPlayerRefreshService
             (PlayerChange.Gender, player => player.SendPacketAsync(new PSexPacket { Gender = player.Gender })),
             (AnyLevel | PlayerChange.Class | PlayerChange.WornGear, player => player.SendPacketAsync(player.GenerateSc(battleStats))),
             (AnyLevel | PlayerChange.Class | PlayerChange.Experience, player => player.SendPacketAsync(levels.GenerateLev(player))),
-            (PlayerChange.Class | PlayerChange.Gender | PlayerChange.Hair, ShowToOthersAsync),
+            (PlayerChange.Class | PlayerChange.Gender | PlayerChange.Hair, player => player.Look.ShowAgainAsync()),
             (PlayerChange.Level | PlayerChange.ChampionLevel, player => player.RefreshGroupPanelsAsync()),
             (PlayerChange.Level | PlayerChange.ChampionLevel, player => AnnounceLevelsToFamilyAsync(messageBus, player)),
         ];
@@ -56,10 +55,6 @@ public sealed class PlayerRefreshService : IPlayerRefreshService
             }
         }
     }
-
-    private static Task ShowToOthersAsync(PlayerComponentBundle player) => player.Channel is { } channel
-        ? player.MapInstance.SendPacketAsync(player.GenerateIn(), new EveryoneBut(channel.Id))
-        : player.MapInstance.SendPacketAsync(player.GenerateIn());
 
     private static async Task AnnounceLevelsToFamilyAsync(IMessageBus messageBus, PlayerComponentBundle player)
     {

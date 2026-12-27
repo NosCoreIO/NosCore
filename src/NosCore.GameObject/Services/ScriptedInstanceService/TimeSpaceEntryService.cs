@@ -369,7 +369,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 if (sessionRegistry.TryGetCharacter(c => c.VisualId == memberId, out var member)
                     && member.MapInstance is { } room
                     && scriptedInstanceService.GetRun(room.MapInstanceId) is { Host: TimeSpaceRunHost host, EndState: null } run
-                    && host.Entrance.Definition?.Id == definition.Id)
+                    && host.Entrance.Definition?.Id == definition.Id && !run.IsVisitedBy(member))
                 {
                     yield return (memberId, run);
                 }

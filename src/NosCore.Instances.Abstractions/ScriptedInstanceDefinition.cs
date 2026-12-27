@@ -127,6 +127,8 @@ namespace NosCore.Instances.Abstractions
 
         public int Reputation { get; init; }
 
+        public int ConsolationReputation { get; init; }
+
         public int FamilyExperience { get; init; }
 
         // Deaths the party can afford: the one after the last life fails the run.

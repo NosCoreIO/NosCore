@@ -60,6 +60,25 @@ namespace NosCore.PacketHandlers.Tests.Group
         }
 
         [TestMethod]
+        public async Task AMemberInsideAnInstanceIsInAnUnknownPlace()
+        {
+            await new Spec("A member inside a time-space is said to be in an unknown place")
+                .Given(TheOtherPlayerIsInTheParty)
+                .And(TheOtherPlayerIsInsideATimeSpace)
+                .WhenAsync(AskingWhereThePartyIs_, (string?)null)
+                .Then(TheMemberShouldBeInAnUnknownPlace)
+                .ExecuteAsync();
+        }
+
+        private void TheOtherPlayerIsInsideATimeSpace() => MemberSession.Character.MapInstance = World.CreateTimeSpaceRoom();
+
+        private void TheMemberShouldBeInAnUnknownPlace() =>
+            PacketAssert.AreEqual(
+                Session.Character.GenerateSayi2(SayColorType.Yellow, Game18NConstString.GroupMemberInUnknownPlace, 1,
+                    MemberSession.Character.Name),
+                Session.LastPackets.OfType<Sayi2Packet>().Single());
+
+        [TestMethod]
         public async Task ANameOutsideThePartyLocatesNobody()
         {
             await new Spec("A name that is not in the party locates nobody")

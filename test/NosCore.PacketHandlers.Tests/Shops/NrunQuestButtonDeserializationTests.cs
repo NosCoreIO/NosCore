@@ -68,7 +68,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
             Assert.IsTrue(((NrunPacket)packet).IsValid);
             await handler.ExecuteAsync((NrunPacket)packet, Session);
 
-            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, 6807), Times.Once);
+            QuestService.Verify(q => q.RetakeQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, 6807), Times.Once);
         }
     }
 }

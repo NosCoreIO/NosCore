@@ -61,6 +61,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("n_run", "the dialog has no such button")]
         public async Task AScoreQuestButtonSentToAnotherNpcIsRefused()
         {
             var player = await Harness.AddPlayerAsync("Alice", x: WorldData.BrokerX, y: WorldData.BrokerY + 1);

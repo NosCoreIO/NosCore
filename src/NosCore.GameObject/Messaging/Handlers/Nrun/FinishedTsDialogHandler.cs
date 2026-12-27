@@ -7,6 +7,7 @@
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
@@ -21,6 +22,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         public static async Task CloseAsync(IStoryScriptService storyScriptService, IScriptedInstanceService scriptedInstanceService,
             ClientSession session)
         {
+            // The window is already closed; only some talks bring something afterwards.
+            RequestInProgress.Settle();
             await storyScriptService.CloseTalkAsync(session.Character);
 
             if (scriptedInstanceService.GetRun(session.Character.MapInstance.MapInstanceId) is { } run)

@@ -13,6 +13,8 @@ namespace NosCore.PacketHandlers.NoAction
 {
     public class ZeroPacketHandler : PacketHandler<ZeroPacket>, IWorldPacketHandler
     {
+        public override bool OwesAnAnswer => false;
+
         public override Task ExecuteAsync(ZeroPacket packet, ClientSession clientSession)
         {
             return Task.CompletedTask;

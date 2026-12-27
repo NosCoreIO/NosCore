@@ -15,6 +15,8 @@ namespace NosCore.PacketHandlers.Warehouse
 {
     public class FStashEndPackettHandler : PacketHandler<FStashEndPacket>, IWorldPacketHandler
     {
+        public override bool OwesAnAnswer => false;
+
         public override Task ExecuteAsync(FStashEndPacket packet, ClientSession clientSession)
         {
             if (clientSession.TryGetCharacter(out var character))

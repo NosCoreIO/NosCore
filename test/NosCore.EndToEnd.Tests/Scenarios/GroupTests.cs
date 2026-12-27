@@ -386,6 +386,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest(";", "an empty line says nothing")]
         public async Task ABlankGroupLineReachesNoOne()
         {
             await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 118);
