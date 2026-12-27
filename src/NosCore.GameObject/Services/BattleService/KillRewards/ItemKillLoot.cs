@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using NosCore.Algorithm.DropRarityService;
+using NosCore.Algorithm.ItemDropPenaltyService;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
@@ -33,6 +34,7 @@ public sealed class ItemKillLoot(
     IItemCatalog itemCatalog,
     IItemGenerationService itemGenerationService,
     IDropRarityService dropRarity,
+    IItemDropPenaltyService itemDropPenalty,
     IMapItemGenerationService mapItemGenerationService,
     IGroupLootService groupLootService,
     IItemDeliveryService itemDeliveryService,
@@ -56,20 +58,23 @@ public sealed class ItemKillLoot(
             return Task.CompletedTask;
         }
 
-        return kill.SharesLoot() ? GiveToAttackersAsync(kill) : SpawnAsync(kill, loot);
+        return kill.SharesLoot() ? GiveToAttackersAsync(kill, loot) : SpawnAsync(kill, loot);
     }
 
-    private bool DropRolls(DropDto drop, MapInstance mapInstance) =>
-        random.Next(0, DropChanceScale) < drop.DropChance * mapInstance.DropRate;
+    private bool DropRolls(DropDto drop, MapInstance mapInstance, double share) =>
+        random.Next(0, DropChanceScale) < drop.DropChance * mapInstance.DropRate * share;
 
-    private List<DropDto> RolledDrops(MonsterKill kill)
+    private List<DropDto> RolledDrops(MonsterKill kill, KillLoot loot)
     {
+        var (monsterShare, mapShare) = loot.Owner is { } owner
+            ? (itemDropPenalty.GetMonsterDropPenalty(owner.Level, kill.Mob.Level), itemDropPenalty.GetMapDropPenalty(owner.Level, kill.Mob.Level))
+            : (1, 1);
         var collectors = kill.Map.EcsWorld.PartiesOf(kill.Hits.Keys);
         return catalog.GetDrops(kill.Mob.NpcMonsterVNum)
             .Where(drop => !questDropService.ReplacesLoot(collectors, kill.Mob, drop.VNum))
             .Concat(catalog.GetMapDrops(kill.Map.Map.MapId))
             .OrderBy(_ => random.Next(0, int.MaxValue))
-            .Where(drop => DropRolls(drop, kill.Map))
+            .Where(drop => DropRolls(drop, kill.Map, drop.MonsterVNum is null ? mapShare : monsterShare))
             .Take(MaxItemDropsPerKill)
             .ToList();
     }
@@ -84,7 +89,7 @@ public sealed class ItemKillLoot(
     {
         var (victim, mob, mapInstance) = (kill.Victim, kill.Mob, kill.Map);
         var lootOwner = loot.Owner;
-        foreach (var drop in RolledDrops(kill))
+        foreach (var drop in RolledDrops(kill, loot))
         {
             try
             {
@@ -120,10 +125,10 @@ public sealed class ItemKillLoot(
     private long? NextOwner(MonsterKill kill, KillLoot loot) =>
         loot.Owner is { } dealer ? groupLootService.AssignOwner(dealer, kill.Victim) : null;
 
-    private async Task GiveToAttackersAsync(MonsterKill kill)
+    private async Task GiveToAttackersAsync(MonsterKill kill, KillLoot loot)
     {
         var attackers = kill.Attackers();
-        foreach (var drop in RolledDrops(kill))
+        foreach (var drop in RolledDrops(kill, loot))
         {
             await attackers.ForEachPlayerAsync(async attacker =>
             {
