@@ -48,8 +48,9 @@ namespace NosCore.GameObject.Services.Act4ShipService
         IRandomProvider random,
         IMapSpotCatalog mapSpots,
         IServicePriceCatalog prices,
-        IClock clock, TimeProvider time, IEngagementService engagements)
-        : ScriptedShipService<FactionType>(scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock, engagements),
+        IClock clock, TimeProvider time, IEngagementService engagements,
+        IPlayerRevivalService playerRevivalService)
+        : ScriptedShipService<FactionType>(scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock, engagements, playerRevivalService),
             IAct4ShipService, ISingletonService
     {
         public const string Script = "act4-ship";

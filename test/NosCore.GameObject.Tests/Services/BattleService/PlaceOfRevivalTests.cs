@@ -57,7 +57,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var cells = WakeUps().Distinct().ToList();
 
             Assert.IsTrue(cells.Count > 1);
-            Assert.IsTrue(cells.All(cell => cell.X is >= 2 and <= 8 && cell.Y is >= 2 and <= 8));
+            Assert.IsTrue(cells.All(cell => cell.X is >= 0 and <= 10 && cell.Y is >= 0 and <= 10));
         }
 
         [TestMethod]

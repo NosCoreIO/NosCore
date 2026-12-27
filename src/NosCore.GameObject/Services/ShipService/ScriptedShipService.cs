@@ -33,12 +33,14 @@ namespace NosCore.GameObject.Services.ShipService
         IMapInstanceAccessorService mapInstanceAccessorService,
         IRandomProvider random,
         IClock clock,
-        IEngagementService engagements) where TSailing : notnull
+        IEngagementService engagements,
+        IPlayerRevivalService playerRevivalService) where TSailing : notnull
     {
         protected readonly ConcurrentDictionary<TSailing, ScriptedInstanceRun> Sailings = new();
         protected IMapChangeService MapChange => mapChangeService;
         protected IClock Clock => clock;
         protected IEngagementService Engagements => engagements;
+        private readonly IPlayerRevivalService _playerRevivalService = playerRevivalService;
         private readonly SemaphoreSlim _sailingLock = new(1, 1);
         private readonly ConcurrentDictionary<string, IInstanceScript> _scripts = new();
 
@@ -142,13 +144,18 @@ namespace NosCore.GameObject.Services.ShipService
 
             public TimeSpan ReturnDelay => service.LandingDelay;
 
+            public bool RevivesItsPlayers => false;
+
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
             {
                 _end = state;
                 return Task.CompletedTask;
             }
 
-            public Task ReturnAsync(ClientSession session) => service.SailAsync(session, _end);
+            // Whoever still lies on the deck when the ship lands wakes up at their save point.
+            public Task ReturnAsync(ClientSession session) => session.Character.IsAlive
+                ? service.SailAsync(session, _end)
+                : service._playerRevivalService.AnswerAsync(session, RevivalType.AtSavePoint);
         }
     }
 }

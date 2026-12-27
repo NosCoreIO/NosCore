@@ -35,8 +35,9 @@ namespace NosCore.GameObject.Services.Act5ShipService
         IMapInstanceAccessorService mapInstanceAccessorService,
         IRandomProvider random,
         IMapSpotCatalog mapSpots,
-        IClock clock, IEngagementService engagements)
-        : ScriptedShipService<Instant>(scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock, engagements),
+        IClock clock, IEngagementService engagements,
+        IPlayerRevivalService playerRevivalService)
+        : ScriptedShipService<Instant>(scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock, engagements, playerRevivalService),
             IAct5ShipService, ISingletonService
     {
         public const string Script = "act5-ship";

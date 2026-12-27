@@ -12,6 +12,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapEntryService;
@@ -26,7 +27,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     // An NPC's teleport menu: the option index picks one of the destinations recorded for that NPC
     // under the menu's runner, and that destination carries its fare.
     public sealed class NpcTeleportHandler(IInventoryService inventoryService, IMapChangeService mapChangeService, List<TeleporterDto> teleporters,
-            IMapEntryService mapEntryService)
+            IMapEntryService mapEntryService, IRespawnService respawnService)
         : INrunEventHandler
     {
         public bool Handles(NrunRunnerType runner) => teleporters.Any(s => s.Runner == runner);
@@ -83,7 +84,10 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 await session.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(character, usedItem, 1));
             }
 
-            await mapChangeService.ChangeMapAsync(session, destination.MapId, destination.MapX, destination.MapY);
+            var (mapId, x, y) = destination.LeadsToTown()
+                ? respawnService.GetCellAround(destination.MapId, destination.MapX, destination.MapY)
+                : (destination.MapId, destination.MapX, destination.MapY);
+            await mapChangeService.ChangeMapAsync(session, mapId, x, y);
             if (destination.ArrivalMessage is { } arrival)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, arrival));

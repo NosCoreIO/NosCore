@@ -5,10 +5,13 @@
 //
 
 using NosCore.GameObject.Ecs.Extensions;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Core.I18N;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
@@ -23,7 +26,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
     [UsedImplicitly]
     public sealed class SetPlaceOfRevivalHandler(IRespawnService respawnService, INpcDialogService npcDialogService,
-        IGameLanguageLocalizer localizer)
+        IGameLanguageLocalizer localizer, List<TeleporterDto> teleporters)
         : INrunEventHandler
     {
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.SetPlaceOfRevival;
@@ -57,8 +60,11 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             }
 
             npcDialogService.Open(character, npc, NpcDialogWindow.Conversation);
-            if (!respawnService.SetRespawnPoint(character, character.MapInstance.Map.MapId,
-                    npc.PositionX, npc.PositionY))
+            var mapId = character.MapInstance.Map.MapId;
+            var (x, y) = teleporters.FirstOrDefault(t => t.LeadsToTown() && t.MapId == mapId) is { } trip
+                ? (trip.MapX, trip.MapY)
+                : (npc.PositionX, npc.PositionY);
+            if (!respawnService.SetRespawnPoint(character, mapId, x, y))
             {
                 return;
             }

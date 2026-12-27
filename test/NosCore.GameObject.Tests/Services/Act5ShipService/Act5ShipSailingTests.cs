@@ -13,6 +13,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations.Map;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapChangeService;
@@ -38,6 +39,7 @@ namespace NosCore.GameObject.Tests.Services.Act5ShipService
         private ClientSession _session;
         private Mock<IScriptedInstanceService> _scriptedInstances;
         private Mock<IMapChangeService> _mapChange;
+        private Mock<IPlayerRevivalService> _revival;
         private readonly List<ScriptedInstanceRun> _runs = [];
         private readonly Dictionary<Guid, MapInstance> _decks = [];
 
@@ -56,6 +58,7 @@ namespace NosCore.GameObject.Tests.Services.Act5ShipService
             var maps = World.Freeze<Mock<IMapInstanceAccessorService>>();
             maps.Setup(s => s.GetMapInstance(It.IsAny<Guid>())).Returns((Guid room) => _decks.GetValueOrDefault(room));
             _mapChange = World.Freeze<Mock<IMapChangeService>>();
+            _revival = World.Freeze<Mock<IPlayerRevivalService>>();
             _service = World.Create<Act5Ship>();
             _session = await World.CreateSessionAsync();
             _session.Character.MapInstance = World.GetBaseMap(0);
@@ -179,6 +182,20 @@ namespace NosCore.GameObject.Tests.Services.Act5ShipService
 
             var landing = World.Spot(MapSpotType.Act5ShipLanding);
             _mapChange.Verify(s => s.ChangeMapAsync(_session, landing.MapId, landing.MapX, landing.MapY), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task APassengerStillLyingOnTheDeckWakesAtTheirSavePointWhenTheShipLands()
+        {
+            await _service.BoardAsync(_session);
+            var host = _runs.Single().Host;
+            _session.Character.Fall();
+
+            await host.EndedAsync(_runs.Single(), EndStateType.Success);
+            await host.ReturnAsync(_session);
+
+            _revival.Verify(s => s.AnswerAsync(_session, RevivalType.AtSavePoint), Times.Once);
+            _mapChange.Verify(s => s.ChangeMapAsync(_session, It.IsAny<short?>(), It.IsAny<short?>(), It.IsAny<short?>()), Times.Never);
         }
 
         [TestMethod]

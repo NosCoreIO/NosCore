@@ -16,6 +16,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapEntryService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Packets.ClientPackets.Npcs;
@@ -37,6 +38,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 
         private ClientSession _session;
         private Mock<IMapChangeService> _mapChangeService;
+        private Mock<IRespawnService> _respawnService;
         private List<TeleporterDto> _teleporters;
         private NpcTeleportHandler _handler;
         private NrunRunnerType _runner = NrunRunnerType.Teleport;
@@ -60,9 +62,25 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                     new() { MapNpcId = OtherNpcId, MapId = _session.Character.MapInstance.Map.MapId, VNum = 1 },
                 },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1 } }));
+            _respawnService = new Mock<IRespawnService>();
+            _respawnService.Setup(r => r.GetCellAround(It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>()))
+                .Returns((short mapId, short x, short y) => (mapId, x, y));
             _handler = new NpcTeleportHandler(World.InventoryService, _mapChangeService.Object, _teleporters,
-                Mock.Of<IMapEntryService>(s => s.CanEnterAsync(It.IsAny<ClientSession>(), It.IsAny<short>()) == Task.FromResult(true)));
+                Mock.Of<IMapEntryService>(s => s.CanEnterAsync(It.IsAny<ClientSession>(), It.IsAny<short>()) == Task.FromResult(true)), _respawnService.Object);
         }
+
+        [TestMethod]
+        public async Task ATripBetweenTownsEndsSomewhereAroundTheTownsPlace()
+        {
+            await new Spec("The free trips between towns land on a cell around the heart of the town")
+                .Given(TheCellPickedAround_At_Is_, (short)1, ((short)81, (short)114), ((short)84, (short)111))
+                .WhenAsync(Option_IsPickedAtNpc_, (short)0, TeleporterNpcId)
+                .Then(PlayerShouldBeSentTo_At_, (short)1, (short)84, (short)111)
+                .ExecuteAsync();
+        }
+
+        private void TheCellPickedAround_At_Is_(short mapId, (short X, short Y) place, (short X, short Y) cell) =>
+            _respawnService.Setup(r => r.GetCellAround(mapId, place.X, place.Y)).Returns((mapId, cell.X, cell.Y));
 
         [TestMethod]
         public async Task OnlyRecordedMenusAreAnswered()

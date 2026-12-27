@@ -33,6 +33,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private ClientSession _session;
         private Mock<IRespawnService> _respawnService;
         private SetPlaceOfRevivalHandler _handler;
+        private readonly List<TeleporterDto> _teleporters = [];
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -42,6 +43,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             _respawnService = World.Freeze<Mock<IRespawnService>>();
             _respawnService.Setup(r => r.SetRespawnPoint(It.IsAny<PlayerComponentBundle>(),
                 It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>())).Returns(true);
+            World.Inject(_teleporters);
             _handler = World.Create<SetPlaceOfRevivalHandler>();
         }
 
@@ -96,6 +98,23 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .And(RevivalPlaceChangedShouldBeSent)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task InATownThePlaceOfRevivalIsTheTownsPlaceAndNotTheNpcs()
+        {
+            await new Spec("In a town the free trips lead to, the place of revival is where those trips end")
+                .Given(TheCharacterStandsNextToAnNpcAt_And_, (short)5, (short)6)
+                .And(AFreeTripLeadsToThisMapAt_And_, (short)9, (short)2)
+                .AndAsync(TheDialogButtonIsPressed)
+                .WhenAsync(TheQuestionIsConfirmed)
+                .Then(RespawnPointShouldBeSetTo_And_, (short)9, (short)2)
+                .ExecuteAsync();
+        }
+
+        private void AFreeTripLeadsToThisMapAt_And_(short x, short y) => _teleporters.Add(new TeleporterDto
+        {
+            MapNpcId = 1, Runner = NrunRunnerType.Teleport, MapId = _session.Character.MapInstance.Map.MapId, MapX = x, MapY = y
+        });
 
         [TestMethod]
         public async Task ConfirmingOnAMapWithoutAPlaceOfRevivalSaysNothing()

@@ -63,6 +63,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // ends, unless the host stands them up again.
         Task PlayerDownAsync(ScriptedInstanceRun run, PlayerComponentBundle player) => Task.CompletedTask;
 
+        // False when a player who falls gets up as on any ordinary map, with nothing for the run to decide.
+        bool RevivesItsPlayers => true;
+
         // The player answered the revival dialog the host asked when they fell.
         Task RevivalAnsweredAsync(ScriptedInstanceRun run, PlayerComponentBundle player, RevivalType answer) => Task.CompletedTask;
 

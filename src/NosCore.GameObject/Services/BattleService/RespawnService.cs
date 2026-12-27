@@ -25,7 +25,7 @@ public sealed class RespawnService(
     IMapInstanceAccessorService mapInstances,
     IRandomProvider random) : IRespawnService, ISingletonService
 {
-    private const int SpawnJitter = 3;
+    private const int SpawnJitter = 5;
 
     public RespawnType? ResolveRespawnMapTypeId(short mapId)
     {
@@ -57,17 +57,17 @@ public sealed class RespawnService(
         respawnMapTypeId ??= RespawnType.DefaultAct1;
 
         var saved = character.Respawns.FirstOrDefault(r => r.RespawnMapTypeId == respawnMapTypeId);
-        return saved == null ? GetDefaultLocation(respawnMapTypeId.Value) : Jitter(saved.MapId, saved.X, saved.Y);
+        return saved == null ? GetDefaultLocation(respawnMapTypeId.Value) : GetCellAround(saved.MapId, saved.X, saved.Y);
     }
 
     public (short MapId, short X, short Y) GetDefaultLocation(RespawnType respawnMapTypeId)
     {
         var catalog = respawnMapTypes.FirstOrDefault(r => r.RespawnMapTypeId == respawnMapTypeId)
                       ?? respawnMapTypes.FirstOrDefault(r => r.RespawnMapTypeId == RespawnType.DefaultAct1);
-        return Jitter(catalog?.MapId ?? 1, catalog?.DefaultX ?? 80, catalog?.DefaultY ?? 116);
+        return GetCellAround(catalog?.MapId ?? 1, catalog?.DefaultX ?? 80, catalog?.DefaultY ?? 116);
     }
 
-    private (short MapId, short X, short Y) Jitter(short mapId, short baseX, short baseY)
+    public (short MapId, short X, short Y) GetCellAround(short mapId, short baseX, short baseY)
     {
         const short side = 2 * SpawnJitter + 1;
         var cell = mapInstances.GetBaseMapById(mapId)?.Map

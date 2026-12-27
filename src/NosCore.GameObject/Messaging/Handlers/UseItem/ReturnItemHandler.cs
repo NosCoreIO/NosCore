@@ -153,7 +153,9 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                     {
                         YesPacket = character.GenerateUseItem(pocket, itemInstance.Slot, SaveAnswered, 0),
                         NoPacket = character.GenerateUseItem(pocket, itemInstance.Slot, DontSaveAnswered, 0),
-                        Question = Game18NConstString.AmuletMessageToSavePositionAndReturnToVillage,
+                        Question = respawnService.ResolveRespawnMapTypeId(mapId) == RespawnType.DefaultAct5
+                            ? Game18NConstString.AmuletMessageToSavePositionAndReturnToDesertVillage
+                            : Game18NConstString.AmuletMessageToSavePositionAndReturnToVillage,
                     });
                     return;
                 case SaveAnswered:

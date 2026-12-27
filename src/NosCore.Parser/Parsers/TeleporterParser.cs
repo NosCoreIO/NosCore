@@ -108,6 +108,9 @@ namespace NosCore.Parser.Parsers
 
                 var key = pending.Value;
                 pending = null;
+                var landing = key.Runner is { } trip && SharedDestinationRunners.Contains(trip) && TownPlaces.All.TryGetValue(at.MapId, out var town)
+                    ? town
+                    : (X: at.PositionX, Y: at.PositionY);
                 if (captured.ContainsKey(key) || (key.Runner is { } runner && MapIdRunners.Contains(runner) && at.MapId != key.Index))
                 {
                     continue;
@@ -119,8 +122,8 @@ namespace NosCore.Parser.Parsers
                     Runner = key.Runner,
                     Index = key.Index,
                     MapId = at.MapId,
-                    MapX = at.PositionX,
-                    MapY = at.PositionY,
+                    MapX = landing.X,
+                    MapY = landing.Y,
                     Type = at.MapId == npcs[key.MapNpcId].MapId ? TeleporterType.TeleporterOnMap : TeleporterType.Teleporter,
                 };
             }

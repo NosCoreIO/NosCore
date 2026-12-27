@@ -46,7 +46,7 @@ namespace NosCore.Parser.Parsers
                     RespawnMapTypeId = RespawnType.DefaultAct5,
                     MapId = 170,
                     DefaultX = 88,
-                    DefaultY = 60,
+                    DefaultY = 61,
                     Name = "DefaultAct5"
                 },
                 new()

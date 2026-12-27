@@ -4562,10 +4562,15 @@ nearby.
       whether to make this village your place of revival, in the account's language
 - [ ] Cancel it: nothing is saved and no message appears
 - [ ] Confirm it: the client's own "This village is the designated place of revival." appears,
-      and after logging out the `Respawn` row for that map's group holds the NPC's map and cell
-- [ ] Die and choose to revive in the village: you come back at that NPC
-- [ ] Set it at Titus Trip in Western Krem and die there ten times: you always wake up on open ground beside him and
-      can walk off, never inside the house behind him
+      and after logging out the `Respawn` row for that map's group holds the town's place: (80, 116) in NosVille,
+      (9, 92) in Western Krem, (13, 110) in Port Alveus, (88, 61) in the Mortaz Desert Port, (150, 73) in Akamur Camp
+      and (56, 166) on map 189. In any other village it holds the NPC's cell
+- [ ] Set it at NosVille's Time Circle (50, 65), die and choose to revive in the village: you wake up
+      within five cells of (80, 116), not beside the Time Circle
+- [ ] Set it at Titus Trip in Western Krem and die there ten times: you wake up on different open cells around
+      (9, 92) and can walk off, never inside the house behind him
+- [ ] After a re-parse, take a Time Circle's free trip to the same town five times: you land on a different cell
+      around the town's place each time
 - [ ] Do the same at Captain Enrico in Dragonveil (2700), then die on Eastern Skytrail (2701) and in the Land of Life:
       you come back at the captain, while a death in Act 1 still leads to your Act 1 place
 - [ ] Die and close the client without answering, then log in again: you stand at your place of
@@ -5644,8 +5649,8 @@ in the Main bag; `SPEED=10` lets the Dander walk to the partner.
       follow-up, and you stay with the wing
 - [ ] Use a Wing of Return (Desert) (`$CreateItem 2384`) in NosVille: it says it cannot be used here.
       An ordinary Wing of Return says the same in the desert (`$Teleport 170 88 60`).
-      In the desert (around Mortaz Desert Port) it asks the same question and lands you on the
-      desert's place of revival, and the Amulet of Return brings you back from an Act 5 map
+      In the desert (around Mortaz Desert Port) it asks "Do you want to save your position and return to the
+      desert village?" and lands you on the desert's place of revival, and the Amulet of Return brings you back from an Act 5 map
 - [ ] After a re-parse, use a Wing of Return in Cylloan (map 228): you stay in Cylloan. Fall on map 2553, off the
       desert, and decline the revival: you wake up in the desert's place of revival, not in NosVille
 - [ ] Use Fafnir's Bugle (`$CreateItem 2611`) away from the village: it behaves like a Wing of
@@ -6067,7 +6072,8 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
       and stay ashore.
 - [ ] Aboard, the ship warns one minute, 30 seconds and 10 seconds before it leaves, then says it raises
       the anchor.
-- [ ] Once the anchor is raised you land at the Mortaz Desert Port near (127, 47).
+- [ ] Fall on the deck (`$Kill`) and choose the save point: you wake up there at once instead of lying on the deck
+- [ ] Once the anchor is raised you land at the Mortaz Desert Port at (127, 47).
 - [ ] Two players boarding for the same departure share one ship and see each other aboard.
 - [ ] Talk to the sailor aboard and choose to leave the ship: you are back on the harbour you boarded from.
 - [ ] A dead player cannot board.
