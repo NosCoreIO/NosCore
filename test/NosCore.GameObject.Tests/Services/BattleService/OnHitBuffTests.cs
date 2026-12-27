@@ -209,18 +209,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task AMonstersOwnCardIsNotRolledOnMostBlows()
-        {
-            World.Random.Setup(r => r.Next(0, 30)).Returns(1);
-            var monster = AThornwalkerCarrying(MonsterCard(BCardRecipient.Enemy));
-
-            await _service.TriggerAsync(monster, _defender.Character, false, [], false);
-            await _service.DodgedAsync(monster, _defender.Character, []);
-
-            VerifyMonsterInflicted(monster, Times.Never());
-        }
-
-        [TestMethod]
         public async Task AMonstersOwnCardAlsoRollsOnABlowThatMisses()
         {
             var monster = AThornwalkerCarrying(MonsterCard(BCardRecipient.Enemy));

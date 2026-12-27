@@ -224,7 +224,7 @@ namespace NosCore.Parser.Parsers
                     && cell[0].Length > CellAnchorField && cell[0][CellAnchorField] == "1",
                     source: "CELL[94]", description: "1 centres the area on the target instead of the caster")
                 .Field(x => x.BCards, chunk => AddBCards(chunk),
-                    source: "BASIC (5 rows) or DATA", description: "One BCard per BASIC row (slot, type, subtype, first, second, third; a 0 third puts it on the caster). Courses and tomes have none: their TYPE[3] kind and DATA amounts give them");
+                    source: "BASIC (5 rows) or DATA", description: "One BCard per BASIC row (slot, type, subtype, first, second, who it lands on: 0 and 2 the caster, 1 the target, 3 everyone hit, 4 everyone in the area, 5 the group). Courses and tomes have none: their TYPE[3] kind and DATA amounts give them");
         }
 
         private static byte Level(string value) => value != "-1" ? byte.Parse(value) : (byte)0;
@@ -272,6 +272,8 @@ namespace NosCore.Parser.Parsers
         private List<BCardDto> AddBCards(Dictionary<string, string[][]> chunks)
         {
             var list = new List<BCardDto>();
+            // A support skill already lands on its caster, so only an attack has to turn the caster's lines away from its target.
+            var isAttack = (SkillKind)byte.Parse(chunks["TARGET"][0][6]) == SkillKind.Attack;
             for (var j = 0; j < chunks["BASIC"].Length; j++)
             {
                 var type = (byte)int.Parse(chunks["BASIC"][j][3]);
@@ -280,6 +282,7 @@ namespace NosCore.Parser.Parsers
                     continue;
                 }
 
+                var recipient = (BCardRecipient)byte.Parse(chunks["BASIC"][j][7]);
                 var first = int.Parse(chunks["BASIC"][j][5]);
                 var value = EffectValue.Decode(first);
                 var comb = new BCardDto
@@ -293,7 +296,8 @@ namespace NosCore.Parser.Parsers
                     FirstData = (short)value.Value,
                     SecondData = (short)(int.Parse(chunks["BASIC"][j][6]) / 4),
                     ThirdData = (short)(int.Parse(chunks["BASIC"][j][7]) / 4),
-                    AppliesToCaster = chunks["BASIC"][j][7] == "0"
+                    Recipient = recipient,
+                    AppliesToCaster = recipient == BCardRecipient.None || (recipient == BCardRecipient.Caster && isAttack)
                 };
                 list.Add(comb);
             }

@@ -25,13 +25,9 @@ namespace NosCore.GameObject.Services.BattleService;
 // chance to cause a card (25/11) says on whom, and the piece says when: weapons roll on the wearer's own hits,
 // everything else on the hits the wearer takes.
 public sealed class OnHitBuffService(IBuffService buffService, IHeldEffectService heldEffects,
-        INpcCombatCatalog npcCombatCatalog, IItemCatalog itemCatalog, ICardCatalog cardCatalog, IRandomProvider random)
+        INpcCombatCatalog npcCombatCatalog, IItemCatalog itemCatalog, ICardCatalog cardCatalog)
     : IOnHitBuffService
 {
-    // In the packet traces about 10 500 blows, landed or not, put 26 of these cards on a player where their chances alone
-    // would give some 770. What holds the others back is unknown.
-    private const int BlowsPerMonsterCardRoll = 30;
-
     public async Task TriggerAsync(IAliveEntity attacker, IAliveEntity defender, bool defenderKilled,
         IReadOnlyList<BCardDto> skillBCards, bool usesSecondaryWeapon, ElementType skillElement = ElementType.Neutral)
     {
@@ -40,7 +36,7 @@ public sealed class OnHitBuffService(IBuffService buffService, IHeldEffectServic
         if (!defenderKilled)
         {
             await InflictMonsterCardsAsync(attacker, defender, skillBCards, BCardEffect.TimeCircleSkillsCancelAllBuff);
-            await RollMonsterCardsAsync(attacker, defender, skillBCards);
+            await InflictMonsterCardsAsync(attacker, defender, skillBCards, BCardEffect.BuffChanceCausing);
             await InflictAsync(defender, attacker, attackerCards, OnHitTrigger.EnemyWhenHitting,
                 usesSecondaryWeapon
                     ? OnHitTrigger.EnemyWhenHittingWithSecondaryWeapon
@@ -69,18 +65,13 @@ public sealed class OnHitBuffService(IBuffService buffService, IHeldEffectServic
 
     public async Task DodgedAsync(IAliveEntity attacker, IAliveEntity defender, IReadOnlyList<BCardDto> skillBCards)
     {
-        await RollMonsterCardsAsync(attacker, defender, skillBCards);
+        await InflictMonsterCardsAsync(attacker, defender, skillBCards, BCardEffect.BuffChanceCausing);
         await InflictAsync(defender, defender, heldEffects.Of(defender), OnHitTrigger.SelfWhenDodging);
     }
 
     public Task AbsorbedAsync(IAliveEntity defender) =>
         cardCatalog.GetTriggeredCard(CardTrigger.BlowAbsorbed) is { } charge
             ? buffService.ApplyAsync(defender, charge, cardCatalog.GetCardBCards(charge.CardId), defender)
-            : Task.CompletedTask;
-
-    private Task RollMonsterCardsAsync(IAliveEntity attacker, IAliveEntity defender, IReadOnlyList<BCardDto> skillBCards) =>
-        random.Next(0, BlowsPerMonsterCardRoll) == 0
-            ? InflictMonsterCardsAsync(attacker, defender, skillBCards, BCardEffect.BuffChanceCausing)
             : Task.CompletedTask;
 
     // A card the skill used already rolls for is not rolled a second time.
