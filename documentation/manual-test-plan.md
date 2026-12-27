@@ -2466,10 +2466,10 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
       (`/mnt/project-files/bcard-effects/reset-onhit.sh` puts it on Tester next to a hostile Large
       Dander): the monster hits about once every four seconds instead of every second
 - [ ] A monster's own cards land on what it hits: let the Weak Toxi Danders on map 3 (around
-      104, 178) hit you for a minute; about one hit in ten puts Toxic Thorn (card 2, 8 s) on your
-      buff bar
-- [ ] In `timespace-519`, let a Thornwalker hit you: about one hit in sixteen puts Blackout (card
-      7) on you, you cannot attack or move for 5 s, then it goes and you fight on
+      104, 178) hit you for a long while; about one blow in 300, landed or not, puts Toxic Thorn
+      (card 2, 8 s) on your buff bar
+- [ ] In `timespace-519`, a Thornwalker's own Blackout (card 7) is as rare, about one blow in 500: you cannot attack or
+      move for 5 s, then it goes and you fight on
 - [ ] A Lucky Rat, Bull Bushtail or Snowman hitting you never puts its own Sprint on you
 - [ ] As an archer holding a bow and a dagger, learn Poisoned Arrowhead (256) and Poisonous Dagger
       (250) from the skill teacher. Cast Poisoned Arrowhead: Toxic Arrowhead (card 38) shows on your

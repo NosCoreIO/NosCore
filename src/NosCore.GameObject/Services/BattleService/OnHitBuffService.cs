@@ -25,9 +25,13 @@ namespace NosCore.GameObject.Services.BattleService;
 // chance to cause a card (25/11) says on whom, and the piece says when: weapons roll on the wearer's own hits,
 // everything else on the hits the wearer takes.
 public sealed class OnHitBuffService(IBuffService buffService, IHeldEffectService heldEffects,
-        INpcCombatCatalog npcCombatCatalog, IItemCatalog itemCatalog, ICardCatalog cardCatalog)
+        INpcCombatCatalog npcCombatCatalog, IItemCatalog itemCatalog, ICardCatalog cardCatalog, IRandomProvider random)
     : IOnHitBuffService
 {
+    // In the packet traces about 10 500 blows, landed or not, put 26 of these cards on a player where their chances alone
+    // would give some 770. What holds the others back is unknown.
+    private const int BlowsPerMonsterCardRoll = 30;
+
     public async Task TriggerAsync(IAliveEntity attacker, IAliveEntity defender, bool defenderKilled,
         IReadOnlyList<BCardDto> skillBCards, bool usesSecondaryWeapon, ElementType skillElement = ElementType.Neutral)
     {
@@ -35,7 +39,8 @@ public sealed class OnHitBuffService(IBuffService buffService, IHeldEffectServic
         var defenderCards = heldEffects.Of(defender);
         if (!defenderKilled)
         {
-            await InflictMonsterCardsAsync(attacker, defender, skillBCards);
+            await InflictMonsterCardsAsync(attacker, defender, skillBCards, BCardEffect.TimeCircleSkillsCancelAllBuff);
+            await RollMonsterCardsAsync(attacker, defender, skillBCards);
             await InflictAsync(defender, attacker, attackerCards, OnHitTrigger.EnemyWhenHitting,
                 usesSecondaryWeapon
                     ? OnHitTrigger.EnemyWhenHittingWithSecondaryWeapon
@@ -62,16 +67,24 @@ public sealed class OnHitBuffService(IBuffService buffService, IHeldEffectServic
         await InflictAsync(attacker, defender, defenderCards, OnHitTrigger.AttackerWhenHit);
     }
 
-    public Task DodgedAsync(IAliveEntity defender) =>
-        InflictAsync(defender, defender, heldEffects.Of(defender), OnHitTrigger.SelfWhenDodging);
+    public async Task DodgedAsync(IAliveEntity attacker, IAliveEntity defender, IReadOnlyList<BCardDto> skillBCards)
+    {
+        await RollMonsterCardsAsync(attacker, defender, skillBCards);
+        await InflictAsync(defender, defender, heldEffects.Of(defender), OnHitTrigger.SelfWhenDodging);
+    }
 
     public Task AbsorbedAsync(IAliveEntity defender) =>
         cardCatalog.GetTriggeredCard(CardTrigger.BlowAbsorbed) is { } charge
             ? buffService.ApplyAsync(defender, charge, cardCatalog.GetCardBCards(charge.CardId), defender)
             : Task.CompletedTask;
 
+    private Task RollMonsterCardsAsync(IAliveEntity attacker, IAliveEntity defender, IReadOnlyList<BCardDto> skillBCards) =>
+        random.Next(0, BlowsPerMonsterCardRoll) == 0
+            ? InflictMonsterCardsAsync(attacker, defender, skillBCards, BCardEffect.BuffChanceCausing)
+            : Task.CompletedTask;
+
     // A card the skill used already rolls for is not rolled a second time.
-    private Task InflictMonsterCardsAsync(IAliveEntity attacker, IAliveEntity defender, IReadOnlyList<BCardDto> skillBCards)
+    private Task InflictMonsterCardsAsync(IAliveEntity attacker, IAliveEntity defender, IReadOnlyList<BCardDto> skillBCards, BCardEffect effect)
     {
         if (attacker is MateComponentBundle || attacker is not INonPlayableEntity { NpcMonster: { } monster } || !defender.IsAlive)
         {
@@ -80,7 +93,7 @@ public sealed class OnHitBuffService(IBuffService buffService, IHeldEffectServic
 
         var cards = npcCombatCatalog.GetNpcBCards(monster.NpcMonsterVNum)
             .Where(c => c.Slot == 0 && c.Recipient == BCardRecipient.Enemy
-                && c.Effect() is BCardEffect.BuffChanceCausing or BCardEffect.TimeCircleSkillsCancelAllBuff
+                && c.Effect() == effect
                 && !skillBCards.Any(s => s.Effect() == c.Effect() && s.SecondData == c.SecondData))
             .ToList();
         return cards.Count == 0 ? Task.CompletedTask : buffService.InflictCardsAsync(defender, attacker, cards);
