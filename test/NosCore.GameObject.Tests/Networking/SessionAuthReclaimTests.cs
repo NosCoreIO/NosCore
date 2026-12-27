@@ -82,6 +82,24 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         [TestMethod]
+        public async Task LeavingReleasesAClaimThatArrivesWhileRemovingTheAddress()
+        {
+            var claim = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var cleanup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).Returns(claim.Task);
+            AuthHub.Setup(h => h.UnregisterSessionIpAsync("alpha", It.IsAny<Guid>())).Returns(cleanup.Task);
+
+            var signingIn = Auth.ClaimAsync(1, Auth.Account);
+            var leaving = Auth.ReleaseAsync();
+            claim.SetResult(true);
+            Assert.IsTrue(await signingIn);
+            cleanup.SetResult();
+            await leaving;
+
+            PubSubHub.Verify(h => h.UnsubscribeAsync(1), Times.Once);
+        }
+
+        [TestMethod]
         public async Task AFailedLateUnsubscribeMakesTheChannelRetryItsBinding()
         {
             await TheSessionHasClaimedItsAccountFrom_(Address);

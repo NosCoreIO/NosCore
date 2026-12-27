@@ -217,7 +217,8 @@ namespace NosCore.GameObject.Networking.ClientSession
             if (Volatile.Read(ref _release) is { } release)
             {
                 await release;
-                await RemoveRegistrationAsync(subscriber.Id, retryBinding);
+                await UnregisterAddressAsync();
+                await UnsubscribeAsync(subscriber.Id, retryBinding);
             }
         }
 
@@ -232,9 +233,12 @@ namespace NosCore.GameObject.Networking.ClientSession
         {
             try
             {
-                var id = _subscribedSessionId;
-                _subscribedSessionId = null;
-                await RemoveRegistrationAsync(id);
+                await UnregisterAddressAsync();
+                if (_subscribedSessionId is { } id)
+                {
+                    _subscribedSessionId = null;
+                    await UnsubscribeAsync(id, retryBinding: false);
+                }
             }
             finally
             {
@@ -242,22 +246,26 @@ namespace NosCore.GameObject.Networking.ClientSession
             }
         }
 
-        private async Task RemoveRegistrationAsync(long? id, bool retryBinding = false)
+        private async Task UnregisterAddressAsync()
         {
             if (_account is { } account)
             {
                 try { await authHub.UnregisterSessionIpAsync(account.Name, _ipRegistration); }
                 catch (Exception ex) { CountFailure(); logger.LogWarning(ex, logLanguage[LogLanguageKey.SESSION_IP_UNREGISTER_FAILED], account.Name); }
             }
-            if (id is { } subscribedSessionId)
+        }
+
+        // A failed cleanup while binding must reach the channel loop so its next bind clears the stale claim.
+        private async Task UnsubscribeAsync(long sessionId, bool retryBinding)
+        {
+            try
             {
-                try { await pubSubHub.UnsubscribeAsync(subscribedSessionId); }
-                // A failed cleanup while binding must reach the channel loop so its next bind clears the stale claim.
-                catch (Exception ex) when (!retryBinding)
-                {
-                    CountFailure();
-                    logger.LogWarning(ex, logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], subscribedSessionId);
-                }
+                await pubSubHub.UnsubscribeAsync(sessionId);
+            }
+            catch (Exception ex) when (!retryBinding)
+            {
+                CountFailure();
+                logger.LogWarning(ex, logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], sessionId);
             }
         }
 
