@@ -216,6 +216,16 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task TheQuestWindowCountsEachInspectedObject()
+        {
+            await new Spec("The quest window counts each object of an Inspect quest on its own line")
+                .Given(CharacterHasQuest_With_, QuestType.Inspect, new[] { Objective(FirstCrateVNum, 1752, 1), Objective(SecondCrateVNum, 1753) })
+                .WhenAsync(TalkingTo_, FirstCrateVNum)
+                .Then(TheQuestWindowShouldShow_Of_And_Of_, 1, 1, 0, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task InspectingEveryObjectCompletesTheQuest()
         {
             await new Spec("Inspecting every object completes the Inspect quest")
@@ -454,6 +464,13 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         {
             Assert.IsNull(TrackedQuest.ObjectivesCompletedOn);
             Assert.IsNull(TrackedQuest.CompletedOn);
+        }
+
+        private void TheQuestWindowShouldShow_Of_And_Of_(int first, int firstRequired, int second, int secondRequired)
+        {
+            var shown = Session.LastPackets.OfType<QstiPacket>().Last().QuestSubPacket;
+            Assert.AreEqual((first, firstRequired, second, secondRequired),
+                ((int)shown.Objective1Current, (int)shown.Objective1Required, (int)shown.Objective2Current, (int)shown.Objective2Required));
         }
 
         private void ObjectiveForTarget_ShouldBeAt_(short vnum, int expected)
