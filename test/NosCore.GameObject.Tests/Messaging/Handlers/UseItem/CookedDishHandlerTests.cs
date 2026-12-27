@@ -20,6 +20,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Player;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -150,6 +151,7 @@ public class CookedDishHandlerTests
         TheStackHas_(2);
         Assert.AreEqual(0, Session.Character.Fullness);
         Assert.IsFalse(Session.LastPackets.OfType<FoodPacket>().Any());
+        Assert.AreEqual(Game18NConstString.SorryThisIsCurrentlyUnavailable, Session.LastPackets.OfType<MsgiPacket>().Single().Message);
     }
 
     [TestMethod]
