@@ -124,6 +124,17 @@ namespace NosCore.Parser.Parsers
                 }
             }
 
+            // The way up to the wolves' cave in Eastern Krem stays on its map, so nothing pairs with it. It comes out on
+            // the ledge in front of the cave, where Master Wolf's quest 6338 sends the player.
+            if (maps.Any(s => s.MapId == 21))
+            {
+                portals.Add(new PortalDto
+                {
+                    SourceMapId = 21, SourceX = 96, SourceY = 150, DestinationMapId = 21,
+                    DestinationX = 77, DestinationY = 153, Type = PortalType.MapPortal
+                });
+            }
+
             // The arenas and the soulstone rooms are entered through an NPC, so no portal of the capture
             // pairs with their way out. The Grey Soulstone's room (2112) is left by its portal to Fir
             // Forest, which lands next to the Mysterious Soulstone.

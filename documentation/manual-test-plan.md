@@ -6145,6 +6145,8 @@ Run the parser again first, so the quests' interim talks and the Pyjama card pri
 - [ ] Talk to the Mysterious Soulstone on Fir Forest (map 46) and take the way in: you land in a room
       drawn on 2107's grid that holds only the Grey Soulstone (954), and clicking it opens its dialog
 - [ ] Walk onto that room's portal (11, 5): you are back on map 46 at (11, 43)
+- [ ] In Eastern Krem (map 21), step on the portal at (96, 150): you stand on the ledge at (77, 153), a few steps from the
+      way into the wolves' cave (map 412). Leaving the cave brings you back to the ledge
 - [ ] Room 2108 has no map yet, so put a copy of the Red Soulstone (MapNpc 13574, vnum 933) next to the
       player first (a `MapNpc` row on any map). A level 36+ swordsman holding quest 2013 talks to it: the quest completes and
       its closing talk opens ("Thank you, little warrior."). Pressing End Dialogue on its last page puts the

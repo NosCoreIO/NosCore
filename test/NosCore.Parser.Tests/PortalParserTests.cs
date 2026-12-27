@@ -71,6 +71,7 @@ namespace NosCore.Parser.Tests
                     new() { MapId = 2006 },
                     new() { MapId = 2106 },
                     new() { MapId = 4 },
+                    new() { MapId = 21 },
                     new() { MapId = 2104 },
                     new() { MapId = 2107 },
                     new() { MapId = 2112, GridMapId = 2107 },
@@ -110,6 +111,21 @@ namespace NosCore.Parser.Tests
             await parser.InsertPortalsAsync(packets);
 
             Assert.IsFalse(_savedPortals.Any(p => p.SourceMapId == 3));
+        }
+
+        [TestMethod]
+        public async Task TheWayUpToTheWolvesCaveComesOutOnItsLedge()
+        {
+            var parser = new PortalParser(_loggerMock.Object, _mapDaoMock.Object, _portalDaoMock.Object, _logLanguageMock.Object);
+            await parser.InsertPortalsAsync(new List<IPacket>
+            {
+                Captured.Arrival(21),
+                Captured.Portal(96, 150, 21, PortalType.MapPortal),
+            });
+
+            var wayUp = _savedPortals.Single(p => p.SourceMapId == 21);
+            Assert.AreEqual((96, 150, 21, 77, 153),
+                (wayUp.SourceX, wayUp.SourceY, wayUp.DestinationMapId, wayUp.DestinationX, wayUp.DestinationY));
         }
 
         [TestMethod]
