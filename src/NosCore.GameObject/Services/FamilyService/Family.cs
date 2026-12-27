@@ -5,6 +5,7 @@
 //
 
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Data.StaticEntities;
 using System.Collections.Generic;
@@ -41,6 +42,8 @@ namespace NosCore.GameObject.Services.FamilyService
 
         /// <summary>What the bonuses do for the members' NosMates.</summary>
         public IReadOnlyList<BCardDto> MateBonusBCards { get; set; } = [];
+
+        public int MateHpPercent => MateBonusBCards.Where(c => c.Effect() == BCardEffect.MaxHpmpIncreasesMaximumHp).Sum(c => c.FirstData);
 
         /// <summary>The head's name, kept here because the head is usually offline.</summary>
         public string HeadCharacterName { get; set; } = string.Empty;

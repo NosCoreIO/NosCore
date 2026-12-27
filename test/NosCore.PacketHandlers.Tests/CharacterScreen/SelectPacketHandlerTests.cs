@@ -55,7 +55,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             Session = await World.CreateSessionAsync();
             Session = World.SignInAgain(Session);
             var mates = World.Freeze<Mock<NosCore.GameObject.Services.MateService.IMateService>>();
-            mates.Setup(s => s.LoadAsync(It.IsAny<long>(), It.IsAny<NosCore.GameObject.Services.InventoryService.Inventory>())).ReturnsAsync(new List<Mate>());
+            mates.Setup(s => s.LoadAsync(It.IsAny<long>(), It.IsAny<NosCore.GameObject.Services.InventoryService.Inventory>(), It.IsAny<int>())).ReturnsAsync(new List<Mate>());
             SelectPacketHandler = World.Create<SelectPacketHandler>();
         }
 
@@ -101,7 +101,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         public async Task ASelectionThatFailsReachesThePacketBoundary()
         {
             World.Freeze<Mock<IMateService>>()
-                .Setup(s => s.LoadAsync(It.IsAny<long>(), It.IsAny<NosCore.GameObject.Services.InventoryService.Inventory>()))
+                .Setup(s => s.LoadAsync(It.IsAny<long>(), It.IsAny<NosCore.GameObject.Services.InventoryService.Inventory>(), It.IsAny<int>()))
                 .ThrowsAsync(new InvalidOperationException());
 
             await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>

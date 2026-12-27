@@ -70,6 +70,9 @@ namespace NosCore.Parser.Parsers
             [FamilyBonus.ExplorerDefence] = [new(BCardEffect.DodgeAndDefencePercentDefenceIncreased, [3, 8, 12])],
             // "Increases all family members' attack power by 3%", 5% at Level 2, 7% at Level 3.
             [FamilyBonus.ExplorerAttack] = [new(BCardEffect.ItemAttackIncreased, [3, 5, 7])],
+            // "Increases all pet and partners' elemental resistances by 10. Increases pet and partners' HP by 10%."
+            [FamilyBonus.NosMateResistanceAndHp] =
+                [new(BCardEffect.ElementResistanceAllIncreased, [10]), new(BCardEffect.MaxHpmpIncreasesMaximumHp, [10])],
         };
 
         // Bonuses no BCard line describes: the number the service reads, kept as the prize item's effect value.

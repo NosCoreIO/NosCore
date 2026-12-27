@@ -35,7 +35,7 @@ namespace NosCore.GameObject.Services.FamilyService
             var previousId = character.Family?.FamilyId;
             var bonuses = character.Family?.Bonuses ?? new Dictionary<FamilyBonus, byte>();
             var boost = character.Family?.AttackAndDefenceBoost ?? 0;
-            character.Family = await familyService.GetFamilyAsync(character.CharacterId);
+            character.SetFamily(await familyService.GetFamilyAsync(character.CharacterId));
             var won = character.Family?.Bonuses ?? new Dictionary<FamilyBonus, byte>();
             var bonusesChanged = bonuses.Count != won.Count || bonuses.Except(won).Any();
             if (bonusesChanged || boost != (character.Family?.AttackAndDefenceBoost ?? 0))

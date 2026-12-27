@@ -85,6 +85,14 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public void TheNosMateBoostRaisesResistancesAndHp()
+        {
+            CollectionAssert.AreEquivalent(
+                new[] { (BCardEffect.ElementResistanceAllIncreased, 10, 0), (BCardEffect.MaxHpmpIncreasesMaximumHp, 10, 0) },
+                FamilyBonusCards.Of(FamilyBonus.NosMateResistanceAndHp, 0).ToArray());
+        }
+
+        [TestMethod]
         [DataRow((byte)0, 10)]
         [DataRow((byte)1, 20)]
         public void TheAngelPreservationBonusGivesItsChanceAsTheItemsEffectValue(byte level, int percent)

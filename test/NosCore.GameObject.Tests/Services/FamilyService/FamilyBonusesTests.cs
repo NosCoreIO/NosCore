@@ -109,6 +109,17 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public void TheNosMateBonusIsForTheNosMatesAlone()
+        {
+            new Spec("NosMate Resistance/HP Boost goes to the members' NosMates and not to the members")
+                .Given(AFamilyThatCompleted_AtLevel_Giving_Of_, FamilyBonus.NosMateResistanceAndHp, (byte)0, BCardEffect.MaxHpmpIncreasesMaximumHp, 10)
+                .When(ReadingTheFamilysBonuses)
+                .Then(ThereShouldBeNoBonusCard)
+                .And(TheNosMatesGainHp_, 10)
+                .Execute();
+        }
+
+        [TestMethod]
         public async Task AMemberFightsWithTheFamilysBonuses()
         {
             await new Spec("Dodge Boost and Ancient Water Resistance Boost Level 2 raise a member's dodge by 50 and water resistance by 2")
@@ -332,6 +343,8 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             var card = Cards.Single(s => s.Effect() == effect);
             Assert.AreEqual(value, card.FirstData);
         }
+
+        private void TheNosMatesGainHp_(int percent) => Assert.AreEqual(percent, _family.MateHpPercent);
 
         private void ThereShouldBeNoBonusCard() => Assert.AreEqual(0, Cards.Count);
 

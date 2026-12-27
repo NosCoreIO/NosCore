@@ -1623,6 +1623,15 @@ Two players on one map, the first with the Czech client.
       count it, and only the player who fought gains experience
 - [ ] Leave the party, invite again and drop the connection from inside: the other's party window follows each time
 
+### A fourth partner's gear, and the family's NosMate boost
+
+- [ ] Own four partners (Partner Slot Expansion, 1 more place each) with the fourth in the team. Open the character window,
+      pick the fourth partner and double-click a weapon, an armour and a partner card in the bag: all three show in its window
+- [ ] Transform it and learn a skill of its card, then log out and in: the gear, the card and the skill are still there
+- [ ] Release it with gear on: refused until every piece is taken off
+- [ ] After a parser run, in a family that completed quest 9172: every pet and partner has 10% more maximum HP than outside
+      the family. A boss blow that takes 10% of the maximum HP takes it from the maximum without the boost
+
 ### Speed and stuns of pets and partners
 
 - [ ] A pet walks 2 faster than its monster.dat speed, whatever its owner's speed: the last value of its `cond` shows it

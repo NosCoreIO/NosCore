@@ -115,14 +115,16 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
-        public void APartnerWithoutAnEquipmentPocketGetsNoGear()
+        public void APartnerInAnExtraSlotGetsItsGearToo()
         {
             var partner = Partner(24);
             partner.PetSlot = 3;
 
             _service.Dress(_session.Character, partner);
 
-            Assert.IsFalse(_session.Character.Inventory.Values.Any(i => i.ItemInstance.ItemVNum is RangedWeapon or RangedArmour));
+            CollectionAssert.AreEquivalent(new short[] { RangedWeapon, RangedArmour },
+                _session.Character.Inventory.Values.Where(i => i.Type == NoscorePocketType.FourthPartnerInventory)
+                    .Select(i => i.ItemInstance.ItemVNum).ToArray());
         }
     }
 }

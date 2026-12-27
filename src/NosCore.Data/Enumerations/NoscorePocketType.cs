@@ -22,5 +22,14 @@ namespace NosCore.Data.Enumerations
         FirstPartnerInventory = 13,
         SecondPartnerInventory = 14,
         ThirdPartnerInventory = 15,
+        FourthPartnerInventory = 16,
+        FifthPartnerInventory = 17,
+        SixthPartnerInventory = 18,
+        SeventhPartnerInventory = 19,
+        EighthPartnerInventory = 20,
+        NinthPartnerInventory = 21,
+        TenthPartnerInventory = 22,
+        EleventhPartnerInventory = 23,
+        TwelfthPartnerInventory = 24,
     }
 }

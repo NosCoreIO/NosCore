@@ -31,8 +31,7 @@ namespace NosCore.GameObject.Services.InventoryService
         public int GetMaxSlots(InventoryHolder holder, NoscorePocketType pocket) => pocket switch
         {
             NoscorePocketType.Wear => WornSlots,
-            NoscorePocketType.FirstPartnerInventory
-                or NoscorePocketType.SecondPartnerInventory or NoscorePocketType.ThirdPartnerInventory => 17,
+            _ when pocket.IsWornByPartner() => 17,
             NoscorePocketType.Main or NoscorePocketType.Equipment
                 => configuration.Value.BackpackSize + BonusSlots(holder.StaticBonuses),
             NoscorePocketType.Etc

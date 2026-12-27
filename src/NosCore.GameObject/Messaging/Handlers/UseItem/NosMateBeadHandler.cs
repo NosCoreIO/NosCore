@@ -185,7 +185,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
                 IsTeamMember = false
-            }, monster, owner.Mates.Values, owner.Inventory);
+            }, monster, owner.Mates.Values, owner.Inventory, owner.Family?.MateHpPercent ?? 0);
             owner.Mates[mate.MateTransportId] = mate;
             var (x, y) = MatePlacement.MinilandSpot(mate, owner.MapInstance.Map, random);
             await mate.SpawnAsync(owner, owner.MapInstance, x, y, partnerSkillCatalog);
