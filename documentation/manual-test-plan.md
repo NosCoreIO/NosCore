@@ -3015,16 +3015,18 @@ As a martial artist with the Draconic Fist card (`$CreateItem 4486`), transforme
 Check how often gold falls with a normal build. To check the amounts outside the first maps, a local build whose
 `GoldKillLoot` takes a chance of 1 drops it on every kill at your level.
 
-- [ ] On a map without a gold multiplier (Act 1 or Act 2, for instance), a monster at your level that is level 31
+- [ ] On a map without a gold multiplier (Act 1 or Act 2, for instance), a monster at your level that is level 32
       or lower and leaves you alone until you hit it drops gold about every other kill, 4 to 12 per monster level
-- [ ] A monster at your level that attacks on sight, or one above level 31, drops gold about three kills in a hundred
+- [ ] A monster up to level 31 that attacks on sight never drops gold, and any other one drops it about four kills in a hundred
 - [ ] On an Act 3.2, Act 5.2, Act 6 or Oasis map the same monster level's band is five times
       that, 20 to 60 gold per level, in steps of 5; on an Act 4.2 map it is twice that, 8 to 24
       per level
 - [ ] On the Act 7 field maps (2630 to 2638, 2640 and 2641), in the Celestial Spire (2644 to 2648) and on the maps of
       Acts 8 to 10 the band is ten times that: a level 95 monster drops 3 800 to 11 400 gold
-- [ ] A monster 30 levels below you never drops gold, and one 20 levels below
-      drops it twenty times more rarely than one at your level
+- [ ] A monster up to 9 levels below you drops gold as often as one at your level, one 15 to 18 levels below five
+      times more rarely, and one 19 or more levels below never
+- [ ] Kill many Baby Danders (24) with a character of level 30 or more: seeds (1012) no longer fall, and their own
+      item (2004) falls about four times more rarely than for a level 5 character
 - [ ] Wearing amulet 4361 ("Increases Gold earned by 40%") and costume hat 4259 (+20%), a
       level 30 monster in Act 1 still drops at most 359 gold on the ground; picking it up adds
       the bonus and the chat reads "You have received: <dropped> + <bonus> Gold"

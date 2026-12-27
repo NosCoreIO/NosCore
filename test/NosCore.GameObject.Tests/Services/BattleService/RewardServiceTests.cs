@@ -631,13 +631,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        [DataRow(false, true, 4_999, 1)]
-        [DataRow(false, true, 5_000, 0)]
-        [DataRow(true, false, 4_999, 1)]
-        [DataRow(true, true, 299, 1)]
-        [DataRow(true, true, 300, 0)]
-        public async Task ALowLevelMonsterDropsGoldFarMoreOftenWhenItDoesNotChase(bool hostile, bool walks, int roll, int piles)
+        [DataRow(10, false, true, 4_999, 1)]
+        [DataRow(10, false, true, 5_000, 0)]
+        [DataRow(10, true, false, 4_999, 1)]
+        [DataRow(10, true, true, 0, 0)]
+        [DataRow(40, true, true, 399, 1)]
+        [DataRow(40, true, true, 400, 0)]
+        public async Task ALowLevelMonsterDropsGoldOnlyWhenItDoesNotChase(int level, bool hostile, bool walks, int roll, int piles)
         {
+            _monster.NpcMonster.Level = (byte)level;
             _monster.NpcMonster.IsHostile = hostile;
             _monster.NpcMonster.CanWalk = walks;
             World.Random.Setup(r => r.Next(0, 10_000)).Returns(roll);
@@ -648,14 +650,44 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task AMonsterFarBelowTheKillerPaysGoldEvenMoreRarely()
+        [DataRow(19, 4_999, 1)]
+        [DataRow(20, 3_499, 1)]
+        [DataRow(20, 3_500, 0)]
+        [DataRow(25, 999, 1)]
+        [DataRow(25, 1_000, 0)]
+        [DataRow(29, 0, 0)]
+        public async Task AMonsterFarBelowTheKillerPaysGoldMoreRarelyAndThenNever(int killerLevel, int roll, int piles)
         {
-            _first.Character.Level = 20;
-            World.Random.Setup(r => r.Next(0, 10_000)).Returns(500);
+            _first.Character.Level = (byte)killerLevel;
+            World.Random.Setup(r => r.Next(0, 10_000)).Returns(roll);
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
-            Assert.IsFalse(_map.GetMapItemBundles().Any(i => i.VNum == GoldVNum));
+            Assert.AreEqual(piles, _map.GetMapItemBundles().Count(i => i.VNum == GoldVNum));
+        }
+
+        [TestMethod]
+        [DataRow(10, 15, 9_999, true, true)]
+        [DataRow(10, 16, 4_999, true, true)]
+        [DataRow(10, 16, 5_000, false, true)]
+        [DataRow(10, 29, 2_499, true, false)]
+        [DataRow(10, 29, 2_500, false, false)]
+        [DataRow(40, 99, 9_999, true, true)]
+        public async Task ALowLevelMonsterFarBelowTheKillerDropsFewerItems(int level, int killerLevel, int roll, bool ownItem, bool mapItem)
+        {
+            _monster.NpcMonster.Level = (byte)level;
+            _first.Character.Level = (byte)killerLevel;
+            MonsterDrops(DroppableVNum, chance: 10_000);
+            _catalog.Setup(c => c.GetMapDrops(_map.Map.MapId)).Returns(new List<DropDto>
+            {
+                new() { VNum = RingVNum, Amount = 1, DropChance = 10_000, MapTypeId = MapTypeType.Act1 },
+            });
+            World.Random.Setup(r => r.Next(0, ItemKillLoot.DropChanceScale)).Returns(roll);
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
+
+            Assert.AreEqual(ownItem, _map.GetMapItemBundles().Any(i => i.VNum == DroppableVNum));
+            Assert.AreEqual(mapItem, _map.GetMapItemBundles().Any(i => i.VNum == RingVNum));
         }
 
         [TestMethod]
