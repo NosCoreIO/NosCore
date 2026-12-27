@@ -56,6 +56,7 @@ namespace NosCore.GameObject.Tests.Services.FishingService
         private static readonly Duration TimeInTheWater = Duration.FromSeconds(20);
 
         private static readonly SkillDto CastLine = new() { SkillVNum = 797, Trigger = SkillTrigger.CastLine, ItemVNum = Bait };
+        private static readonly SkillDto CovertFishing = new() { SkillVNum = 970 };
         private static readonly SkillDto ReelIn = new() { SkillVNum = 798, Trigger = SkillTrigger.ReelIn };
 
         private TestWorld World;
@@ -115,6 +116,19 @@ namespace NosCore.GameObject.Tests.Services.FishingService
                 .Given(TheAnglerIsReady)
                 .WhenAsync(Trying_, ReelIn)
                 .Then(TheAnglerIsTold_, Game18NConstString.OnlyAvailableWhileFishing)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task CovertFishingOnlyWorksAtAFishingSpot()
+        {
+            await new Spec("Covert Fishing hides the angler at a fishing spot and nowhere else")
+                .Given(TheAnglerIsReady)
+                .WhenAsync(Trying_, CovertFishing)
+                .Then(TheAnglerIsToldNothing)
+                .When(TheAnglerIsPushed)
+                .AndAsync(Trying_, CovertFishing)
+                .Then(TheAnglerIsTold_, Game18NConstString.CanNotFishHere)
                 .ExecuteAsync();
         }
 
@@ -365,6 +379,8 @@ namespace NosCore.GameObject.Tests.Services.FishingService
             Session.LastPackets.Clear();
             await Session.SendPacketAsync(Session.Character.GenerateFishLog());
         }
+
+        private void TheAnglerIsToldNothing() => Assert.IsFalse(Session.LastPackets.OfType<SayiPacket>().Any());
 
         private void TheAnglerIsTold_(Game18NConstString message) =>
             Assert.IsTrue(Session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == message));

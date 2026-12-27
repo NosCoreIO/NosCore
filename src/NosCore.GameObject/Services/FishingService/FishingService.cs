@@ -40,6 +40,7 @@ public sealed class FishingService(IFishingCatalog catalog, INpcCombatCatalog sk
     IParcelPostService parcelPost, ISessionRegistry sessionRegistry) : IFishingService, ISingletonService
 {
     private const short FishingLine = 2615;
+    private const short CovertFishing = 970;
     private const short AnglersBible = 2485;
     private const short ChampionAngler = 9408;
 
@@ -78,7 +79,7 @@ public sealed class FishingService(IFishingCatalog catalog, INpcCombatCatalog sk
                     : character.Inventory.CountItem(FishingLine) < 1 ? Game18NConstString.NoFishingLine
                     : null;
             default:
-                return null;
+                return skill.SkillVNum == CovertFishing && GroundUnder(character) == null ? Game18NConstString.CanNotFishHere : null;
         }
     }
 
