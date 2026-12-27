@@ -29,7 +29,7 @@ even when its packets are covered here.
 | Combat: a hit and its `su`, a kill and its experience, a dead monster on arrival, a main-weapon card marking what it hits, the second and third blow of a streak hitting harder | `CombatTests` |
 | Families: founding and its conditions, chat on one channel and across two, inviting, leaving, disbanding, dismissing, the notice, the shout, deputies | `FamilyTests`, `FamilyManagementTests` |
 | Job level: an adventurer's level that teaches a skill, told in the chat and across the screen before the skill list and the quick bar, while a swordsman learns nothing by itself; an adventurer reaching job level 20 told the class change is open | `JobLevelTests` |
-| Family experience: a member reaching level 30, the history lines, the level-up at the bar, what members on both channels are sent, a purchase the new level allows | `FamilyExperienceTests` |
+| Family experience: a member reaching level 30, the history lines, the level-up at the bar, what members on both channels are sent, a purchase the new level allows, a level reached from a time-space's reward | `FamilyExperienceTests`, `TimeSpaceRunTests` |
 | NosBazaar: listing and its tax, finding, buying, taking back, packages, a changed price, its limits, opening it with a medal while sitting | `BazaarTests` |
 | Parcels: a gift taken from its parcel, taken once, thrown away | `ParcelTests` |
 | Warehouses: depositing and withdrawing, the pet basket, the family warehouse and its permissions | `WarehouseTests` |
@@ -5846,6 +5846,12 @@ Coins (1872), Ulman Silver Coins (1873) and Aaron Copper Coins (1874).
 - [ ] With fewer than 25 coins, press Exchange: the client answers "Too few coins." itself and
       sends nothing
 
+### Base camps
+
+- [ ] In Glacernon, two angels double-click an Angel Base Flag (1446) at the same moment: one camp stands, and the other
+      player is asked whether to build theirs after removing the last one, with their flag still in the bag
+- [ ] Restart the channel: the same one camp stands
+
 ### Campfires and the Ice Machine
 
 - [ ] `$CreateItem 1375` (Wood for a Small Campfire) and double-click it: one is used up and a
@@ -6843,6 +6849,8 @@ to 21 (or 49). Members stand next to Salim (vnum 1431, dialog 462).
       booster is used up
 - [ ] With the booster running, a family member reaching level 30 adds 1 200 family experience to the
       family history instead of 600; a time-space's family experience is doubled the same way
+- [ ] A family member who reaches level 30 from a time-space's clear reward (not from its last kill) adds the same, and
+      the family window of a member on another channel shows the new level
 - [ ] A second booster used while one runs is used up and adds its days
 
 ### Family extensions
