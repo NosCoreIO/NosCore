@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -46,17 +47,16 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var members = team.MembersInJoiningOrder
                 .Select(m => sessionRegistry.GetSessionByCharacterId(m.VisualId))
                 .OfType<Networking.ClientSession.ClientSession>()
-                .Where(s => s.HasPlayerEntity)
                 .ToList();
-            foreach (var member in members)
+            await members.ForEachPlayerAsync(async (member, _) =>
             {
                 if (mapInstance.Map.RandomWalkableCell(random, CellAttempts) is not { } cell)
                 {
-                    continue;
+                    return;
                 }
 
                 await mapChangeService.ChangeMapInstanceAsync(member, mapInstance.MapInstanceId, cell.X, cell.Y);
-            }
+            });
         }
     }
 }

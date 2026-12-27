@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System.Collections.Generic;
 using NosCore.GameObject.Ecs;
 using System.Linq;
@@ -43,7 +44,7 @@ public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISession
             }
         }
 
-        foreach (var member in stillHere)
+        await stillHere.ForEachPlayerAsync(async member =>
         {
             await member.SendPartyPanelAsync();
             // Only the one left behind is told the party is over; the one leaving is not.
@@ -56,7 +57,7 @@ public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISession
             {
                 await member.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.YouAreNowGroupLeader));
             }
-        }
+        });
 
         if (group.Type == GroupType.Group || disbanded)
         {

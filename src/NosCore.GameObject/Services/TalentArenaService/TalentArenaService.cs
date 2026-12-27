@@ -186,22 +186,32 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 return;
             }
 
-            var members = player.Group.Keys.Where(k => k.Item1 == VisualType.Player)
-                .Select(k => Session(k.Item2)).ToList();
-            if (members.Any(m => m == null || m.Character.MapInstanceId != player.MapInstanceId))
+            var team = Interlocked.Increment(ref _nextTeam);
+            var now = clock.GetCurrentInstant();
+            var ticketsShort = false;
+            var party = new List<Registrant>();
+            await player.Group.Keys.Where(k => k.Item1 == VisualType.Player)
+                .Select(k => Session(k.Item2)).OfType<ClientSession>()
+                .WherePlayer(m => m.MapInstanceId == player.MapInstanceId)
+                .ForEachPlayerAsync((_, member) =>
+                {
+                    member.ResetMasterArenaIfDue(now);
+                    ticketsShort |= member.MasterTicket < 1;
+                    party.Add(new Registrant(member.CharacterId, member.MapInstanceId, member.PositionX, member.PositionY)
+                    {
+                        Kind = ArenaKind.Masters,
+                        Team = team,
+                        SecondsLeft = (int)SearchTime.TotalSeconds,
+                    });
+                    return Task.CompletedTask;
+                });
+            if (party.Count != TalentArenaTeams.TeamSize)
             {
                 await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.AllParticipantMustStayOnMap));
                 return;
             }
 
-            var party = members.OfType<ClientSession>().ToList();
-            var now = clock.GetCurrentInstant();
-            foreach (var member in party)
-            {
-                member.Character.ResetMasterArenaIfDue(now);
-            }
-
-            if (party.Any(m => m.Character.MasterTicket < 1))
+            if (ticketsShort)
             {
                 await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.OneParticipantsNumberofEntriesIsTooLowForTheArenaofMasters));
                 return;
@@ -210,30 +220,24 @@ namespace NosCore.GameObject.Services.TalentArenaService
             await _lock.WaitAsync();
             try
             {
-                if (party.Any(m => m.Character.TalentArenaTeam != null || IsRegistered(m.Character.CharacterId)))
+                if (party.Any(m => IsRegistered(m.CharacterId)
+                        || Session(m.CharacterId)?.PlayerIs(p => p.TalentArenaTeam != null) == true))
                 {
                     await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.AmongTheUsersThereArePlayersWhoAreAlreadyRegistered));
                     return;
                 }
 
-                var team = Interlocked.Increment(ref _nextTeam);
                 var lobby = Lobby(ArenaKind.Masters);
-                var signedUp = party.TakeWhile(m => lobby.TrySignUp(m.Character.CharacterId,
-                    new Registrant(m.Character.CharacterId, m.Character.MapInstanceId, m.Character.PositionX, m.Character.PositionY)
-                    {
-                        Kind = ArenaKind.Masters,
-                        Team = team,
-                        SecondsLeft = (int)SearchTime.TotalSeconds,
-                    })).ToList();
+                var signedUp = party.TakeWhile(m => lobby.TrySignUp(m.CharacterId, m)).ToList();
                 if (signedUp.Count < party.Count)
                 {
-                    signedUp.ForEach(m => lobby.TryWithdraw(m.Character.CharacterId));
+                    signedUp.ForEach(m => lobby.TryWithdraw(m.CharacterId));
                     return;
                 }
 
                 foreach (var member in party)
                 {
-                    await member.SendPacketAsync(Search(ArenaKind.Masters, BsInfoMode.Open, (short)SearchTime.TotalSeconds,
+                    await SendAsync(member, Search(ArenaKind.Masters, BsInfoMode.Open, (short)SearchTime.TotalSeconds,
                         BsInfoText.SearchOpposingTeam));
                 }
             }
@@ -539,11 +543,16 @@ namespace NosCore.GameObject.Services.TalentArenaService
             }
 
             matches.Add(run, match);
-            await match.EnterAsync(run);
-
-            if (!await scriptedInstanceService.DisposeIfEmptyAsync(run))
+            try
             {
-                await run.StartAsync();
+                await match.EnterAsync(run);
+            }
+            finally
+            {
+                if (!await scriptedInstanceService.DisposeIfEmptyAsync(run))
+                {
+                    await run.StartAsync();
+                }
             }
         }
 
@@ -602,7 +611,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
             Lobby(registrant.Kind).Entrants.Where(r => r.Team == registrant.Team).ToList();
 
         private List<TalentArenaEntrant> Entrants(IEnumerable<Registrant> team) =>
-            team.Select(r => new TalentArenaEntrant(r.CharacterId, Session(r.CharacterId)?.Character.Level ?? 0)).ToList();
+            team.Select(r => new TalentArenaEntrant(r.CharacterId, sessionRegistry.TryGetCharacter(r.CharacterId, out var player) ? player.Level : (byte)0)).ToList();
 
         private static BSInfoPacket Search(ArenaKind kind, BsInfoMode mode, short? seconds, BsInfoText text) => new()
         {

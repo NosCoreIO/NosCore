@@ -76,7 +76,7 @@ namespace NosCore.GameObject.Services.ChatService
             if (character.TalentArenaTeam is { } team)
             {
                 deaf.UnionWith(sessionRegistry.GetClientSessionsByMapInstance(character.MapInstance.MapInstanceId)
-                    .Where(s => s.Character.TalentArenaTeam != team)
+                    .WherePlayer(p => p.TalentArenaTeam != team)
                     .Select(s => s.Channel?.Id).OfType<string>());
             }
 

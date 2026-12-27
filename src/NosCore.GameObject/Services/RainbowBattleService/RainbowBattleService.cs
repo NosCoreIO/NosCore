@@ -174,10 +174,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             foreach (var type in new[] { MessageType.Notification, MessageType.Default })
             {
                 var line = I18NPackets.Msgi(type, Game18NConstString.TheRainbowBattleIsStarting, DelayThenMessage, (int)delay, amount);
-                foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
-                {
-                    await session.SendPacketAsync(line);
-                }
+                await sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ForEachPlayerAsync((session, _) =>
+                    session.SendPacketAsync(line));
             }
         }
 
@@ -191,16 +189,13 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi(MessageType.Notification, Game18NConstString.CanSignUpForTheRainbowBattleNow));
 
             // Unlike the Instant Combat's, the question also reaches players inside a time-space.
-            foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity
-                         && s.Character.Level >= script.Definition.LevelMinimum).ToList())
-            {
-                await session.SendPacketAsync(new QnamliPacket
+            await sessionRegistry.GetSessions().WherePlayer(p => p.Level >= script.Definition.LevelMinimum).ForEachPlayerAsync((session, _) =>
+                session.SendPacketAsync(new QnamliPacket
                 {
                     Type = QnamlType.RainbowBattle,
                     YesPacket = new ClientGuriPacket { Type = GuriPacketType.RainbowBattleRegistration },
                     Question = Game18NConstString.WantToTakePartInTheRainbowBattle,
-                });
-            }
+                }));
 
             return true;
         }
@@ -213,20 +208,15 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             }
 
             var signedUp = entrants.ToHashSet();
-            foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity
-                         && !signedUp.Contains(s.Character.CharacterId)).ToList())
-            {
-                await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.RainbowBattle });
-            }
+            await sessionRegistry.GetSessions().WherePlayer(p => !signedUp.Contains(p.CharacterId)).ForEachPlayerAsync((session, _) =>
+                session.SendPacketAsync(new EsfPacket { Event = EsfEventType.RainbowBattle }));
 
             // Read again: someone may have cancelled while the others were told.
             var registered = sessionRegistry.GetSessionsOf(Lobby.Entrants)
                 .Where(s => s.HasPlayerEntity)
                 .ToList();
-            foreach (var session in registered)
-            {
-                await session.SendPacketAsync(Search(BsInfoMode.Close, 0));
-            }
+            await registered.ForEachPlayerAsync((session, _) =>
+                session.SendPacketAsync(Search(BsInfoMode.Close, 0)));
 
             var ready = new Dictionary<long, ClientSession>();
             var levels = new List<(long CharacterId, byte Level, byte HeroLevel)>();
@@ -243,10 +233,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             var battles = Split(levels, script.Definition.TeamSizeMinimum, script.Definition.TeamSizeMaximum);
             if (battles.Count == 0)
             {
-                foreach (var session in registered)
-                {
-                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NobodyReadyRainbowBattle));
-                }
+                await registered.ForEachPlayerAsync((session, _) =>
+                    session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NobodyReadyRainbowBattle)));
             }
 
             return battles
@@ -264,7 +252,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             }
 
             var teams = players.ToDictionary(p => p.Session, p => p.Team);
-            await teams.Keys.ForEachPlayerAsync(async (session, player) =>
+            await run.EnterAndStartAsync(teams.Keys, async (session, player) =>
             {
                 var team = teams[session];
                 host.Join(player.CharacterId, team);
@@ -274,11 +262,16 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 player.Hp = player.MaxHp;
                 player.Mp = player.MaxMp;
                 var (x, y) = host.BaseCell(room, team);
-                await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
-            });
-            await teams.Keys.ForEachPlayerAsync((session, player) => host.WelcomeAsync(player, teams[session]));
-
-            await run.StartAsync();
+                try
+                {
+                    await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
+                }
+                catch (Exception) when (player.MapInstance != room)
+                {
+                    player.RainbowBattleTeam = null;
+                    throw;
+                }
+            }, (session, player) => host.WelcomeAsync(player, teams[session]));
         }
 
         private static BSInfoPacket Search(BsInfoMode mode, short seconds) => new()

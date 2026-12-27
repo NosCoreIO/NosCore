@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BroadcastService;
@@ -27,7 +28,8 @@ public sealed class MapOccupantsArrivalStep(ISessionRegistry sessionRegistry, IP
         // A player leaving destroys their entity on the map's executor, so the others are read there.
         var others = await arrival.To.Executor.RunAsync(() => Task.FromResult(sessionRegistry
             .GetSessions(s => s.HasPlayerEntity && s != session && s.Character.MapInstanceId == mapInstanceId)
-            .SelectMany(s => DescribeTo(s.Character))
+            .Characters()
+            .SelectMany(DescribeTo)
             .ToList()));
         await session.SendPacketsAsync(others);
 

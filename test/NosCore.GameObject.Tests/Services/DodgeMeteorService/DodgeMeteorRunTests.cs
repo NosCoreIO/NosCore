@@ -165,6 +165,26 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         }
 
         [TestMethod]
+        public async Task TheRaidStartsForTheOthersWhenOneCannotBeTakenIn()
+        {
+            await new Spec("When one player cannot be taken in, the raid still starts for the others")
+                .GivenAsync(TheSignUpOpensAsync)
+                .AndAsync(EveryPlayerSignsUpAsync)
+                .And(Player_CannotBeTakenIn, 0)
+                .WhenAsync(TheSignUpClosesOnARaidAsync)
+                .Then(TheRaidShouldHaveStarted)
+                .And(Player_ShouldSeeTheWaitWindow_, 1, BsInfoMode.Close)
+                .And(Player_ShouldBeInTheRaid, 1)
+                .And(Player_ShouldBeInTheRaid, 2)
+                .ExecuteAsync();
+        }
+
+        private void Player_CannotBeTakenIn(int player) =>
+            _transformation.Setup(t => t.ChangeMonsterFormAsync(_players[player], It.IsAny<int>())).ThrowsAsync(new TimeoutException());
+
+        private void TheRaidShouldHaveStarted() => Assert.IsTrue(Run.IsUnderWay);
+
+        [TestMethod]
         public async Task WithdrawingKeepsThePlayerOut()
         {
             await new Spec("A player who withdraws sees the wait window close, is told so and is not taken to the room")

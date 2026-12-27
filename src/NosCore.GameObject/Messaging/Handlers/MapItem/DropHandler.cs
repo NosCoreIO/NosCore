@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -49,10 +50,8 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
                 // A collect quest's drop never reaches the bag, not even one more than the quest asks for.
                 if (mapInstance.TryRemoveMapItem(visualId))
                 {
-                    foreach (var member in session.Character.PartyOn(mapInstance.EcsWorld))
-                    {
-                        await questService.CountQuestItemAsync(member, evt.VNum, amount, QuestItemSource.Pickup);
-                    }
+                    await session.Character.PartyOn(mapInstance.EcsWorld).ForEachPlayerAsync(member =>
+                        questService.CountQuestItemAsync(member, evt.VNum, amount, QuestItemSource.Pickup));
 
                     await mapInstance.SendPacketAsync(evt.GenerateGet());
                 }

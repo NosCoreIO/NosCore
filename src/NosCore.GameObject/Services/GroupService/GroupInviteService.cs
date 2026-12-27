@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -186,13 +187,8 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
         }
 
         var group = invited.Group;
-        foreach (var member in group.Values.Select(s => s.Item2))
-        {
-            if (sessionRegistry.TryGetCharacter(s => s.VisualId == member.VisualId, out var session))
-            {
-                await session.SendPartyPanelAsync();
-            }
-        }
+        await group.MemberIdsInJoiningOrder.Select(sessionRegistry.GetSessionByCharacterId).OfType<ClientSession>()
+            .ForEachPlayerAsync((_, member) => member.SendPartyPanelAsync());
 
         await invited.MapInstance.SendPacketAsync(group.GeneratePidx(invited));
         return result;

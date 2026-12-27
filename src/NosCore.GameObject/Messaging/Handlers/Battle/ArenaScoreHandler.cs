@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -66,16 +67,15 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
         private async Task RefreshAsync(MapInstance arena)
         {
             var players = sessionRegistry.GetClientSessionsByMapInstance(arena.MapInstanceId)
-                .Where(s => s.HasPlayerEntity)
-                .Select(s => s.Character)
-                .Where(p => p.MapInstance?.MapInstanceId == arena.MapInstanceId)
+                .WherePlayer(p => p.MapInstance?.MapInstanceId == arena.MapInstanceId)
+                .Characters()
                 .ToList();
-            foreach (var player in players)
+            await players.ForEachPlayerAsync(async player =>
             {
                 var type = TypeFor(arena, player);
                 var team = Team(players, player, type);
                 await player.SendPacketAsync(player.GenerateAscr(type, team.Sum(p => p.ArenaStayKills), team.Sum(p => p.ArenaStayDeaths)));
-            }
+            });
         }
 
         private static AscrPacketType TypeFor(MapInstance arena, PlayerComponentBundle player) =>

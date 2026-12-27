@@ -220,19 +220,16 @@ namespace NosCore.GameObject.Services.IceBreakerService
             _signUpMap = mapInstance;
             var levelMinimum = rewardService.GetLevelMinimum(bracket);
             var levelMaximum = rewardService.GetLevelMaximum(bracket);
-            foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity
-                         && s.Character.Level >= levelMinimum && s.Character.Level <= levelMaximum
-                         && s.Character.MapInstance?.Kind.IsOpenWorld == true))
-            {
-                await session.SendPacketAsync(new QnamliPacket
+            await sessionRegistry.GetSessions().WherePlayer(p => p.Level >= levelMinimum && p.Level <= levelMaximum
+                && p.MapInstance?.Kind.IsOpenWorld == true).ForEachPlayerAsync((session, _) =>
+                session.SendPacketAsync(new QnamliPacket
                 {
                     Type = QnamlType.IceBreaker,
                     YesPacket = new NosCore.Packets.ClientPackets.UI.GuriPacket { Type = GuriPacketType.IceBreaker },
                     Question = Game18NConstString.AskJoinIcebreaker,
                     ArgumentType = 4,
                     Game18NArguments = { rewardService.GetEntryFee(bracket) },
-                });
-            }
+                }));
 
             return true;
         }

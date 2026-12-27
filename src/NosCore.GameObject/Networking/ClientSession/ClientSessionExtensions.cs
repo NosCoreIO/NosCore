@@ -8,6 +8,7 @@ using NosCore.GameObject.Ecs;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.ExceptionServices;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Networking.ClientSession
@@ -15,13 +16,57 @@ namespace NosCore.GameObject.Networking.ClientSession
     public static class ClientSessionExtensions
     {
         // A player can leave while the ones before them are served, or halfway through their own turn. The others
-        // still get theirs.
-        public static async Task ForEachPlayerAsync(this IEnumerable<ClientSession> sessions,
-            Func<ClientSession, PlayerComponentBundle, Task> serve)
-        {
-            foreach (var session in sessions.ToList())
+        // still get theirs. A turn that fails for another reason is reported once everybody has had one.
+        public static Task ForEachPlayerAsync(this IEnumerable<ClientSession> sessions,
+            Func<ClientSession, PlayerComponentBundle, Task> serve) =>
+            InTurnAsync(sessions, session => ServeAsync(session, serve));
+
+        public static Task ForEachPlayerAsync(this IEnumerable<PlayerComponentBundle> players, Func<PlayerComponentBundle, Task> serve) =>
+            InTurnAsync(players, async player =>
             {
-                await ServeAsync(session, serve);
+                if (player.HasLeft)
+                {
+                    return;
+                }
+
+                try
+                {
+                    await serve(player);
+                }
+                catch (Exception) when (player.HasLeft)
+                {
+                }
+            });
+
+        // Whoever has left, before or while they are looked at, is no match.
+        public static IEnumerable<ClientSession> WherePlayer(this IEnumerable<ClientSession> sessions, Func<PlayerComponentBundle, bool> predicate) =>
+            sessions.Where(session => session.PlayerIs(predicate));
+
+        public static bool PlayerIs(this ClientSession session, Func<PlayerComponentBundle, bool> predicate)
+        {
+            if (!session.TryGetCharacter(out var player))
+            {
+                return false;
+            }
+
+            try
+            {
+                return predicate(player);
+            }
+            catch (InvalidOperationException) when (!session.HasPlayerEntity)
+            {
+                return false;
+            }
+        }
+
+        public static IEnumerable<PlayerComponentBundle> Characters(this IEnumerable<ClientSession> sessions)
+        {
+            foreach (var session in sessions)
+            {
+                if (session.TryGetCharacter(out var player))
+                {
+                    yield return player;
+                }
             }
         }
 
@@ -54,6 +99,32 @@ namespace NosCore.GameObject.Networking.ClientSession
             finally
             {
                 paid.SetResult();
+            }
+        }
+
+        private static async Task InTurnAsync<T>(IEnumerable<T> players, Func<T, Task> serve)
+        {
+            var failures = new List<Exception>();
+            foreach (var player in players.ToList())
+            {
+                try
+                {
+                    await serve(player);
+                }
+                catch (Exception e)
+                {
+                    failures.Add(e);
+                }
+            }
+
+            if (failures.Count == 1)
+            {
+                ExceptionDispatchInfo.Throw(failures[0]);
+            }
+
+            if (failures.Count > 1)
+            {
+                throw new AggregateException(failures);
             }
         }
 

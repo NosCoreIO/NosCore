@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -67,10 +68,7 @@ public sealed class GoldKillLoot(
 
         if (kill.SharesLoot())
         {
-            foreach (var attacker in kill.Attackers())
-            {
-                await GiveAsync(attacker, gold, goldAmount);
-            }
+            await kill.Attackers().ForEachPlayerAsync(attacker => GiveAsync(attacker, gold, goldAmount));
 
             return;
         }

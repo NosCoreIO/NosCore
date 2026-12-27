@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Data.Enumerations;
@@ -91,8 +92,8 @@ namespace NosCore.GameObject.Ecs.Extensions
         // Mates are drawn as NPCs but live on their owner rather than in the map's NPC list.
         public static IAliveEntity? FindMate(this ISessionRegistry sessionRegistry, MapInstance map, long visualId) =>
             sessionRegistry.GetClientSessionsByMapInstance(map.MapInstanceId)
-                .Where(s => s.HasPlayerEntity)
-                .SelectMany(s => s.Character.Mates.Values)
+                .Characters()
+                .SelectMany(p => p.Mates.Values)
                 .Select(m => m.Entity)
                 .OfType<IAliveEntity>()
                 .FirstOrDefault(e => e.VisualId == visualId && ReferenceEquals(e.MapInstance, map));

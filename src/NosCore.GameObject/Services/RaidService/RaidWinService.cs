@@ -46,19 +46,19 @@ namespace NosCore.GameObject.Services.RaidService
             }
 
             var refused = false;
-            foreach (var member in members)
+            await members.ForEachPlayerAsync(async (_, player) =>
             {
-                if (WinsLeft(member.Character, definition.Id, definition.WinsPerDay) == 0)
+                if (WinsLeft(player, definition.Id, definition.WinsPerDay) == 0)
                 {
                     refused = true;
-                    await SendLimitLineAsync(member.Character, Game18NConstString.RaidEntriesLimitReached, definition, 0);
+                    await SendLimitLineAsync(player, Game18NConstString.RaidEntriesLimitReached, definition, 0);
                     if (definition.WinsResetItem is { } ticket)
                     {
-                        await member.Character.SendPacketAsync(member.Character.GenerateSayi(SayColorType.Yellow,
+                        await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow,
                             Game18NConstString.UseItemToJoinRaid, ItemName, ticket));
                     }
                 }
-            }
+            });
 
             return refused;
         }

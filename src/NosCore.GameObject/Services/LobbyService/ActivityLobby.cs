@@ -141,9 +141,18 @@ namespace NosCore.GameObject.Services.LobbyService
         {
             foreach (var match in await activity.MatchAsync(Entrants))
             {
-                if (!await activity.LaunchAsync(match))
+                try
                 {
-                    return;
+                    if (!await activity.LaunchAsync(match))
+                    {
+                        return;
+                    }
+                }
+                catch (Exception e)
+                {
+                    // The other matches still have their players waiting.
+                    activity.Failed(e);
+                    NosCoreMetrics.RecordFailure(FailureBoundary.EventRun);
                 }
             }
         }

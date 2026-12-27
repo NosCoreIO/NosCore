@@ -150,7 +150,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // The player who opened the run starts it; once they have left it, whoever is still there may.
         private bool MayStart(ClientSession session) =>
             _opener is not { } opener || opener == session.Character.CharacterId
-            || !Players().Any(p => p.HasPlayerEntity && p.Character.CharacterId == opener);
+            || !Players().WherePlayer(p => p.CharacterId == opener).Any();
 
         public void AddClockTime(TimeSpan extra) => Do(new AddClockTimeVerb(extra));
 

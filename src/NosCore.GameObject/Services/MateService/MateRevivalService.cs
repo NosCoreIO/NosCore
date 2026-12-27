@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Messaging;
 using System;
 using System.Collections.Generic;
@@ -110,14 +111,8 @@ namespace NosCore.GameObject.Services.MateService
         public async Task TickAsync(MapInstance mapInstance)
         {
             var now = clock.GetCurrentInstant();
-            foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(mapInstance.MapInstanceId))
+            await sessionRegistry.GetClientSessionsByMapInstance(mapInstance.MapInstanceId).ForEachPlayerAsync(async (_, owner) =>
             {
-                if (!session.HasPlayerEntity)
-                {
-                    continue;
-                }
-
-                var owner = session.Character;
                 foreach (var mate in owner.Mates.Values.Where(s => s.BodyLeavesAt <= now))
                 {
                     await mate.TakeBodyAwayAsync();
@@ -135,7 +130,7 @@ namespace NosCore.GameObject.Services.MateService
                         logger.LogWarning(ex, logLanguage[LogLanguageKey.MATE_REVIVAL_FAILED], mate.MateId);
                     }
                 }
-            }
+            });
         }
 
         public async Task RejoinOwnerAsync(PlayerComponentBundle owner, short x, short y)

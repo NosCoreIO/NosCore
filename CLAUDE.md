@@ -106,6 +106,12 @@ between keeps half of it: `TakeOutAsync`/`PutInAsync` when this server stores th
 `ITransferService`, a payout to several players `PayBeforeTheyLeaveAsync`. `ActionsSavedInStepsTests`
 and `OwnedDataWritesTests` fail on code that goes around them.
 
+### Serving several players
+
+A player can leave while the ones before them are served, and `session.Character` then throws. Go over players with
+`ForEachPlayerAsync` and pick them with `WherePlayer` or `Characters()`: whoever left is passed over and the others still
+get their turn. `PlayersServedInTurnTests` fails on a loop or a query that does it by hand.
+
 ### Giving an item
 
 An item reaches a player through `IItemDeliveryService`. `GiveAsync` is for what was won or paid for: it always arrives,

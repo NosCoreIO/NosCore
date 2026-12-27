@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System.Diagnostics.CodeAnalysis;
 using System;
 using System.Threading.Tasks;
@@ -52,21 +53,21 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
             var mob = npc.NpcMonster;
             var counted = new HashSet<long>();
             // Process contributors independently so one failure doesn't abort the rest.
-            foreach (var character in Credited(evt))
+            await Credited(evt).ForEachPlayerAsync(async character =>
             {
                 if (!counted.Add(character.CharacterId))
                 {
-                    continue;
+                    return;
                 }
 
                 if (character.World != map.EcsWorld)
                 {
                     gameEvents.RaiseElsewhere(new PartyKillElsewhereEvent(character, mob));
-                    continue;
+                    return;
                 }
 
                 await CountAsync(character, mob);
-            }
+            });
         }
 
         [UsedImplicitly]

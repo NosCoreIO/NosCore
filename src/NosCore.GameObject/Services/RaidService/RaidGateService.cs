@@ -94,12 +94,10 @@ namespace NosCore.GameObject.Services.RaidService
             }
 
             if (definition.RequiredWorn is { } worn
-                && teamBroadcast.Members(team).Where(s => RaidRules.WornRefusal(raid, s.Character) != null).ToList() is { Count: > 0 } unequipped)
+                && teamBroadcast.Members(team).WherePlayer(p => RaidRules.WornRefusal(raid, p) != null).ToList() is { Count: > 0 } unequipped)
             {
-                foreach (var member in unequipped)
-                {
-                    await MessageAsync(member, worn.Refusal);
-                }
+                await unequipped.ForEachPlayerAsync((member, _) =>
+                    MessageAsync(member, worn.Refusal));
 
                 return;
             }
@@ -154,7 +152,7 @@ namespace NosCore.GameObject.Services.RaidService
             var gate = new HomeCell(raid.MapId, raid.PositionX, raid.PositionY);
             var firstRoom = run.Rooms[definition.Rooms[0].Key];
             var entered = 0;
-            await members.ForEachPlayerAsync(async (session, player) =>
+            await run.EnterAndStartAsync(members, async (session, player) =>
             {
                 // An Act 6 raid closes its team window before the member is moved; the others close it on arrival.
                 if (definition.IsAct6)
@@ -168,8 +166,6 @@ namespace NosCore.GameObject.Services.RaidService
                     : mapChangeService.ChangeMapInstanceAsync(session, firstRoom, start.X, start.Y));
                 await raidWins.TellWinsLeftAsync(player, definition);
             });
-
-            await run.StartAsync();
         }
 
         private Game18NConstString? StartRefusal(Group team, ClientSession leader, ScriptedInstance raid, ScriptedInstanceDefinition definition)
@@ -196,12 +192,12 @@ namespace NosCore.GameObject.Services.RaidService
             }
 
             var leaderMap = leader.Character.MapInstance.MapInstanceId;
-            if (members.Count != team.Count || members.Any(s => s.Character.MapInstance.MapInstanceId != leaderMap))
+            if (members.WherePlayer(p => p.MapInstance.MapInstanceId == leaderMap).Count() != team.Count)
             {
                 return Game18NConstString.AllRaidMembersShouldBeOn;
             }
 
-            return members.Any(s => s.Character.Level < raid.EffectiveLevelMinimum)
+            return members.WherePlayer(p => p.Level >= raid.EffectiveLevelMinimum).Count() != members.Count
                 ? Game18NConstString.LevelDoesNotMatch
                 : null;
         }

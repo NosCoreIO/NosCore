@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -38,10 +39,7 @@ public sealed class RaidTeamMarkTick : IMapTick
         {
             var team = mark.Team.Values.Select(s => s.Item2).Where(s => s.MapInstance == map).ToList();
             var own = Effect(mark, mark.Leads ? Leader : Member);
-            foreach (var viewer in team)
-            {
-                await viewer.SendPacketAsync(own);
-            }
+            await team.ForEachPlayerAsync(viewer => viewer.SendPacketAsync(own));
 
             await map.SendPacketAsync(Effect(mark, mark.Leads ? OtherTeamsLeader : OtherTeamsMember),
                 new EveryoneExcept(team.Select(s => s.Channel?.Id).OfType<string>().ToHashSet()));
