@@ -63,7 +63,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             Session = await World.CreateSessionAsync();
             Auth = World.Freeze<Mock<IAuthHub>>();
             Session = World.SignInAgain(Session);
-            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(true, false, 1));
+            World.ChannelHub.Setup(h => h.IsRegisteredAsync()).ReturnsAsync(true);
             World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
             Assert.IsTrue(await Session.Auth.ClaimAsync(Session.SessionId, Session.Account));
             var mates = World.Freeze<Mock<NosCore.GameObject.Services.MateService.IMateService>>();
@@ -85,7 +85,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             var subscriptions = World.Create<PubSubHub>();
             var channel = new Channel { ClientName = key, Host = "127.0.0.1", Port = 1337, ClientType = ServerType.WorldServer };
             await channels.Bind(key, channel);
-            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(() => channels.PingChannel(key));
+            World.ChannelHub.Setup(h => h.IsRegisteredAsync()).ReturnsAsync(() => channels.PingChannel(key).IsRegistered);
             World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>()))
                 .ReturnsAsync((Subscriber player) => subscriptions.Subscribe(key, player));
             World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>()))
@@ -117,8 +117,8 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             TheMasterAcceptsTheReclaim_(true);
             // The old ping can time out after ten seconds, followed by the first two-second retry.
             var started = World.Clock.GetTimestamp();
-            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(() =>
-                new PingChannelReply(World.Clock.GetElapsedTime(started) >= TimeSpan.FromSeconds(12), false, 1));
+            World.ChannelHub.Setup(h => h.IsRegisteredAsync()).ReturnsAsync(() =>
+                World.Clock.GetElapsedTime(started) >= TimeSpan.FromSeconds(12));
 
             await World.Clock.PassUntilAsync(SelectingCharacterInSlot_(1)).WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -134,7 +134,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             TheMasterForgotTheSignIn();
             var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>())).Returns(answer.Task);
-            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(false, false, null));
+            World.ChannelHub.Setup(h => h.IsRegisteredAsync()).ReturnsAsync(false);
             var timers = World.Clock.ArmedTimers;
             var selection = SelectingCharacterInSlot_(1);
             await World.Clock.WhenArmedAsync(timers).WaitAsync(TimeSpan.FromSeconds(5));
@@ -151,7 +151,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 Assert.IsTrue(await reclaim);
             }
 
-            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(true, false, 1));
+            World.ChannelHub.Setup(h => h.IsRegisteredAsync()).ReturnsAsync(true);
             World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>()))
                 .ThrowsAsync(new MasterUnavailableException("reclaim"));
 
@@ -256,13 +256,13 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         public async Task ReleasingTheClaimDuringTheWaitStopsTheReclaim()
         {
             TheMasterForgotTheSignIn();
-            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(false, false, null));
+            World.ChannelHub.Setup(h => h.IsRegisteredAsync()).ReturnsAsync(false);
             var timers = World.Clock.ArmedTimers;
             var selection = SelectingCharacterInSlot_(1);
             await World.Clock.WhenArmedAsync(timers).WaitAsync(TimeSpan.FromSeconds(5));
 
             await Session.Auth.ReleaseAsync();
-            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(true, false, 1));
+            World.ChannelHub.Setup(h => h.IsRegisteredAsync()).ReturnsAsync(true);
             await World.Clock.PassUntilAsync(selection).WaitAsync(TimeSpan.FromSeconds(5));
 
             CharacterShouldNotBeSelected();
@@ -273,7 +273,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         public async Task AChannelThatNeverBindsCannotHoldTheCharacterScreenOpen()
         {
             TheMasterForgotTheSignIn();
-            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(false, false, null));
+            World.ChannelHub.Setup(h => h.IsRegisteredAsync()).ReturnsAsync(false);
 
             await World.Clock.PassUntilAsync(SelectingCharacterInSlot_(1)).WaitAsync(TimeSpan.FromSeconds(5));
 

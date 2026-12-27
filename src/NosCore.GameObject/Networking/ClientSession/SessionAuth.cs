@@ -111,7 +111,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             var started = time.GetTimestamp();
             while (HasClaim)
             {
-                if ((await channelHub.Ping()).IsRegistered)
+                if (await channelHub.IsRegisteredAsync())
                 {
                     return HasClaim && await SendReclaimAsync(subscriber);
                 }

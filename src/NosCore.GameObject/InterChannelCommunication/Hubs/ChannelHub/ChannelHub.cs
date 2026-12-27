@@ -28,6 +28,8 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
 
         public Task<PingChannelReply> Ping() => throw new InvalidOperationException("The master server is not a channel");
 
+        public Task<bool> IsRegisteredAsync() => throw new InvalidOperationException("The master server is not a channel");
+
         public Task<bool> IsInMaintenanceAsync() => throw new InvalidOperationException("The master server is not a channel");
 
         public Task<bool> IsInMaintenanceAsync(string channelKey) =>

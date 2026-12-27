@@ -154,7 +154,7 @@ namespace NosCore.GameObject.Tests.Networking
         {
             await TheSessionHasClaimedItsAccountFrom_(Address);
             var channel = new Mock<IChannelHub>();
-            channel.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(true, false, 1));
+            channel.Setup(h => h.IsRegisteredAsync()).ReturnsAsync(true);
             var timeout = new MasterUnavailableException("address", new TimeoutException());
             if (afterRestart)
             {

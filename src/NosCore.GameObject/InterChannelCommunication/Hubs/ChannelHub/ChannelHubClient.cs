@@ -12,4 +12,7 @@ public sealed partial class ChannelHubClient
 {
     public Task<PingChannelReply> Ping() =>
         master.InvokeAsync<PingChannelReply>(new PingChannelRequest(node.QueueName));
+
+    public async Task<bool> IsRegisteredAsync() =>
+        (await master.ProbeAsync<PingChannelReply>(new PingChannelRequest(node.QueueName)))?.IsRegistered == true;
 }

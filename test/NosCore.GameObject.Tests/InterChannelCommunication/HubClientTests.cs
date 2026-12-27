@@ -130,6 +130,23 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        public async Task ASlowSelectionCheckCannotUndoANewerHeartbeat()
+        {
+            var check = new TaskCompletionSource<PingChannelReply>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Bus.Setup(b => b.InvokeAsync<PingChannelReply>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
+                .Returns(check.Task);
+            var pending = Channel().IsRegisteredAsync();
+            TheMasterAnswersThePingWith_(true);
+            await TheChannelPings();
+            check.SetException(new TimeoutException());
+
+            await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => pending);
+            TheMasterReplies_(true);
+            await TheChannelUnsubscribesSession_(7);
+            TheRequestShouldBe_(new UnsubscribeRequest(Node.QueueName, 7));
+        }
+
+        [TestMethod]
         public async Task ARequestThatTimesOutDoesNotMakeTheMasterGone()
         {
             await new Spec("A request that times out alone does not make the master gone")
@@ -139,6 +156,19 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .AndAsync(TheChannelSubscribesSession_, 7L)
                 .Then(TheAnswerShouldBe_, (object)true)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SelectionWaitsForTheHeartbeatToRestoreALostLink()
+        {
+            TheMasterDoesNotAnswerPings();
+            await ThePingIsRefused();
+            TheMasterAnswersThePingWith_(true);
+
+            Assert.IsFalse(await Channel().IsRegisteredAsync());
+            NothingWasSent();
+            await TheChannelPings();
+            Assert.IsTrue(await Channel().IsRegisteredAsync());
         }
 
         private void TheMasterDoesNotAnswerPings() =>
