@@ -24,6 +24,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
@@ -435,6 +436,39 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 FirstUpgrade, SecondUpgrade);
 
             CollectionAssert.AreEqual(new[] { 150, 100, 150 }, bCards.Select(b => b.FirstData).ToArray());
+        }
+
+        [TestMethod]
+        [DataRow((byte)0, 1510)]
+        [DataRow((byte)4, 1514)]
+        [DataRow((byte)9, 1519)]
+        public async Task ATattooCausesTheCardOfItsLevel(byte level, int card)
+        {
+            const short tattooVNum = 687;
+            var tattoo = new SkillDto { SkillVNum = tattooVNum, CastId = 40, Class = 27, SkillType = 1 };
+            var character = await NewCharacterAsync();
+            character.Skills.Clear();
+            character.Skills.TryAdd(tattooVNum, new CharacterSkill { SkillVNum = tattooVNum, Skill = tattoo, Level = level });
+
+            var resolved = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog([tattoo]),
+                new NpcCombatCatalog(new(), new(), [Causes(tattooVNum, 1510)], new(), new()), _cards.Object, new PartnerSkillMultiplierService()).Resolve(character, 40);
+
+            Assert.AreEqual(card, resolved?.BCards.Single().SecondData);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task ATattooIsCastAndListedTransformedOrNot(bool transformed)
+        {
+            var character = await MageKnowingIceBoltAndMagmaPlatingAsync(transformed);
+            var tattoo = new SkillDto { SkillVNum = 694, CastId = 41, Class = 27, SkillType = 1 };
+            character.Skills.TryAdd(694, new CharacterSkill { SkillVNum = 694, Skill = tattoo, Level = 4 });
+
+            Assert.AreEqual((short)694, SkillResolver.FindLearned(character, 41)?.SkillVNum);
+            var listed = character.GenerateSki(transformed);
+            Assert.AreEqual((byte?)4, listed.Skills?.Single(s => s?.SkillVnum == 694)?.Level);
+            Assert.AreEqual(transformed ? 1081 : 0, (int)listed.PrimarySkillVnum);
         }
 
         [TestMethod]

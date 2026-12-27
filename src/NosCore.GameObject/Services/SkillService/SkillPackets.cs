@@ -24,13 +24,13 @@ public static class SkillPackets
     {
         // The client takes the first listed skill for the basic attack, so passives and upgrades go last.
         var ordered = characterEntity.Skills.Values
-            .Where(s => s.Skill != null && s.Skill.IsSpecialist() == useSpecialist)
+            .Where(s => s.Skill != null && s.Skill.IsHeldWhile(useSpecialist))
             .OrderBy(s => s.Skill.IsUpgrade())
             .ThenBy(s => s.Skill.IsPassive())
             .ThenBy(s => s.Skill.CastId)
             .ToList();
 
-        var cardAttack = ordered.Count > 0 ? ordered[0].SkillVNum : (short)0;
+        var cardAttack = ordered.FirstOrDefault(s => s.Skill.IsSpecialist())?.SkillVNum ?? 0;
         var (primary, secondary) = characterEntity.BasicSkills();
         return new SkiPacket
         {
