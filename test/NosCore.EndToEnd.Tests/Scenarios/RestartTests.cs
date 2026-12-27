@@ -55,6 +55,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     {
         private const int Second = 1;
         private static readonly TimeSpan ComingBack = TimeSpan.FromSeconds(40);
+
+        // A channel gives the master ten seconds before it tells the player.
+        private static readonly TimeSpan RefusalComesWithin = TimeSpan.FromSeconds(20);
         private static int _players;
 
         private static async Task<(TestDatabase Database, ServerStack Stack)> StartStackAsync(Func<NosCoreContext, Task>? prepare = null)
@@ -356,7 +359,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await client.SendAsync(question);
                 var answer = await client.ExpectSinceAsync<IPacket>(asked,
                     p => (p is T given && answers(given)) || p is MsgiPacket { Message: Game18NConstString.SorryThisIsCurrentlyUnavailable },
-                    description);
+                    description, RefusalComesWithin);
                 if (answer is T)
                 {
                     return;
