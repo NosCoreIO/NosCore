@@ -2611,7 +2611,20 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             await World.Create<MapDisconnectHandler>().HandleDisconnectAsync(session);
         }
 
+        // The member after this one is held halfway, so the raid's rooms go once the wait for them is over.
         private async Task Player_FinishesDisconnectingAsync(int player)
+        {
+            var finishing = FinishDisconnectingAsync(player);
+            while (!finishing.IsCompleted)
+            {
+                World.Clock.AdvanceSeconds(1);
+                await Task.Delay(1);
+            }
+
+            await finishing;
+        }
+
+        private async Task FinishDisconnectingAsync(int player)
         {
             await World.Create<TimeSpaceDisconnectHandler>().HandleDisconnectAsync(_players[player]);
             await World.Create<InstanceDisconnectHandler>().HandleDisconnectAsync(_players[player]);

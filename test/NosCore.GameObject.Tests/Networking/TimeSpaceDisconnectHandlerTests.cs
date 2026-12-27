@@ -53,7 +53,7 @@ namespace NosCore.GameObject.Tests.Networking
 
             await World.Create<TimeSpaceDisconnectHandler>().HandleDisconnectAsync(_session);
 
-            _scriptedInstances.Verify(s => s.DisposeIfEmptyAsync(run), Times.Once);
+            _scriptedInstances.Verify(s => s.DisposeIfEmptyAsync(run, _session), Times.Once);
         }
 
         [TestMethod]
@@ -65,7 +65,7 @@ namespace NosCore.GameObject.Tests.Networking
                 new EmptyScript(),
                 new Dictionary<int, MapInstance> { [1] = room });
             _scriptedInstances.Setup(s => s.GetRun(room.MapInstanceId)).Returns(run);
-            _scriptedInstances.Setup(s => s.DisposeIfEmptyAsync(run)).ReturnsAsync(false);
+            _scriptedInstances.Setup(s => s.DisposeIfEmptyAsync(run, _session)).ReturnsAsync(false);
             await run.PlayerDownAsync(_session.Character);
             Assert.IsTrue(run.IsDown(_session.Character.CharacterId));
 
@@ -80,7 +80,7 @@ namespace NosCore.GameObject.Tests.Networking
         {
             await World.Create<TimeSpaceDisconnectHandler>().HandleDisconnectAsync(_session);
 
-            _scriptedInstances.Verify(s => s.DisposeIfEmptyAsync(It.IsAny<ScriptedInstanceRun>()), Times.Never);
+            _scriptedInstances.Verify(s => s.DisposeIfEmptyAsync(It.IsAny<ScriptedInstanceRun>(), It.IsAny<ClientSession?>()), Times.Never);
         }
 
         [TestMethod]
@@ -91,7 +91,7 @@ namespace NosCore.GameObject.Tests.Networking
 
             await World.Create<TimeSpaceDisconnectHandler>().HandleDisconnectAsync(_session);
 
-            _scriptedInstances.Verify(s => s.DisposeIfEmptyAsync(It.IsAny<ScriptedInstanceRun>()), Times.Never);
+            _scriptedInstances.Verify(s => s.DisposeIfEmptyAsync(It.IsAny<ScriptedInstanceRun>(), It.IsAny<ClientSession?>()), Times.Never);
         }
 
         [TestMethod]

@@ -65,7 +65,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // only take later answers false, and the run then calls letThrough itself.
         Task<bool> ConfirmStartAsync(ClientSession session, Portal wayOut, Func<Task> letThrough);
 
-        Task<bool> DisposeIfEmptyAsync(ScriptedInstanceRun run);
+        Task<bool> DisposeIfEmptyAsync(ScriptedInstanceRun run, ClientSession? leaving = null);
 
         Task TickAsync();
     }

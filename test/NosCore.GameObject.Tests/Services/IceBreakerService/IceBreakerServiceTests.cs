@@ -213,7 +213,7 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
                     host,
                     logic,
                     new Dictionary<int, MapInstance> { [logic.Definition.Rooms[0].Key] = _map }));
-            scripts.Setup(s => s.DisposeIfEmptyAsync(It.IsAny<ScriptedInstanceRun>())).ReturnsAsync(true);
+            scripts.Setup(s => s.DisposeIfEmptyAsync(It.IsAny<ScriptedInstanceRun>(), null)).ReturnsAsync(true);
             _scheduled = World.Create<IceBreaker>();
         }
 

@@ -76,7 +76,7 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
                         new Dictionary<int, MapInstance> { [logic.Definition.Rooms[0].Key] = _map });
                     return _run;
                 });
-            scripts.Setup(s => s.DisposeIfEmptyAsync(It.IsAny<ScriptedInstanceRun>())).ReturnsAsync(true);
+            scripts.Setup(s => s.DisposeIfEmptyAsync(It.IsAny<ScriptedInstanceRun>(), null)).ReturnsAsync(true);
             _service = World.Create<IceBreaker>();
 
             _winner = await World.CreateSessionAsync();

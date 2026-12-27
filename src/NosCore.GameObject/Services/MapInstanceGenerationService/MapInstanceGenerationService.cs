@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         private static readonly TimeSpan ArrivalWait = TimeSpan.FromSeconds(5);
 
         // Two players leaving each other's Miniland at once would otherwise wait on each other for good.
-        private static readonly TimeSpan VisitorWait = TimeSpan.FromSeconds(5);
+        private static readonly TimeSpan LeaverWait = TimeSpan.FromSeconds(5);
 
         public async Task AddMapInstanceAsync(MapInstance mapInstance, bool withMapPortals = true)
         {
@@ -63,35 +63,30 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             await LoadPortalsAsync(mapInstance, await portalDao.Where(s => s.SourceMapId == mapInstance.Map.MapId).ToListAsync());
         }
 
-        public Task RemoveMapAsync(Guid mapInstanceId) => RemoveMapAsync(mapInstanceId, _ => Task.CompletedTask);
-
-        public Task RemoveMapAsync(Guid mapInstanceId, ClientSession owner) =>
-            RemoveMapAsync(mapInstanceId, map => LetVisitorsLeaveAsync(map, owner));
-
-        // A visitor on the way out is not moved by the kick, and their entity goes with the map, so their own steps,
+        // A player on the way out is not moved by the kick, and their entity goes with the map, so their own steps,
         // the save among them, have to finish first. Looked up after the kick: before it, one could still start leaving.
-        private async Task LetVisitorsLeaveAsync(MapInstance map, ClientSession owner)
+        private async Task LetTheOthersLeaveAsync(MapInstance map, ClientSession? leaving)
         {
-            var leaving = sessionRegistry.GetClientSessionsByMapInstance(map.MapInstanceId)
-                .Where(visitor => visitor != owner && visitor.TryGetCharacter(out var character) && character.IsDisconnecting)
-                .Select(visitor => visitor.Disconnected)
+            var others = sessionRegistry.GetClientSessionsByMapInstance(map.MapInstanceId)
+                .Where(player => player != leaving && player.TryGetCharacter(out var character) && character.IsDisconnecting)
+                .Select(player => player.Disconnected)
                 .ToList();
             try
             {
-                await Task.WhenAll(leaving).WaitAsync(VisitorWait, time);
+                await Task.WhenAll(others).WaitAsync(LeaverWait, time);
             }
             catch (TimeoutException)
             {
             }
         }
 
-        private async Task RemoveMapAsync(Guid mapInstanceId, Func<MapInstance, Task> beforeItGoes)
+        public async Task RemoveMapAsync(Guid mapInstanceId, ClientSession? leaving = null)
         {
             if (mapInstanceRegistry.Unregister(mapInstanceId, out var mapInstance) && mapInstance != null)
             {
                 await mapInstance.Door.CloseAsync(ArrivalWait, time);
                 await mapInstance.KickAsync();
-                await beforeItGoes(mapInstance);
+                await LetTheOthersLeaveAsync(mapInstance, leaving);
                 await mapInstance.DisposeAsync();
             }
         }
