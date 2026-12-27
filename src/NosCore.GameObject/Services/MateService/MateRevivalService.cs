@@ -187,7 +187,7 @@ namespace NosCore.GameObject.Services.MateService
         private static void StandUp(Mate mate, int healthPercentage)
         {
             mate.Refill();
-            mate.Hp = Math.Max(1, mate.MaxHp * healthPercentage / 100);
+            mate.Hp = Math.Max(1, mate.OwnMaxima.Hp * healthPercentage / 100);
         }
 
         private async Task ReviveAsync(PlayerComponentBundle owner, Mate mate, MapInstance mapInstance)

@@ -135,12 +135,13 @@ public static class MapWorldSpawns
         byte direction)
     {
         var now = world.Now;
+        var (maxHp, maxMp) = mate.OwnMaxima;
         return world.Exclusive(w =>
         {
             var entity = w.Create(
                 new EntityIdentityComponent(visualId, VisualType.Npc),
-                new HealthComponent(mate.Hp, mate.MaxHp, true),
-                new ManaComponent(mate.Mp, mate.MaxMp),
+                new HealthComponent(mate.Hp, maxHp, true),
+                new ManaComponent(mate.Mp, maxMp),
                 new PositionComponent(positionX, positionY, direction, mapInstance.MapInstanceId),
                 new VisualComponent(0, 0, 0, 0, false, false, false),
                 new NpcDataComponent(mate.VNum, mate.NpcMonster.Race, mate.Level, 0, mate.NpcMonster.Speed, 10),

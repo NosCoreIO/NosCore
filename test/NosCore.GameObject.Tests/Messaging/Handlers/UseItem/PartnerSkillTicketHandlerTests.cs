@@ -11,6 +11,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
@@ -71,7 +72,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 new() { SkillVNum = 1317, CastId = 2, SkillType = 5, UpgradeType = SkillSet }
             });
             var specialists = World.Create<PartnerSpecialistService>();
-            _equipment = new PartnerEquipmentService(World.InventoryMoves, specialists, World.Create<PartnerSkillCatalog>(), World.Clock);
+            _equipment = new PartnerEquipmentService(World.InventoryMoves, specialists, World.Create<PartnerSkillCatalog>(), World.Clock, World.Create<ICardCatalog>());
             _handler = new PartnerSkillTicketHandler(specialists);
         }
 

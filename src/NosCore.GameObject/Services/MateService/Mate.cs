@@ -85,14 +85,16 @@ namespace NosCore.GameObject.Services.MateService
 
         public int CurrentMp => Entity?.Mp ?? Mp;
 
-        // The cards the mate holds move the maxima of its entity; its own are those of its level.
-        public int CurrentMaxHp => Entity?.MaxHp ?? MaxHp;
+        // The cards the mate holds move the maxima of its entity; its own are those of its level and its gear.
+        public (int Hp, int Mp) OwnMaxima => MateVitalityService.MaximaOf(this, []);
 
-        public int CurrentMaxMp => Entity?.MaxMp ?? MaxMp;
+        public int CurrentMaxHp => Entity?.MaxHp ?? OwnMaxima.Hp;
+
+        public int CurrentMaxMp => Entity?.MaxMp ?? OwnMaxima.Mp;
 
         public long XpLoad { get; set; }
 
-        /// <summary>What its worn gear did when its maximum HP and MP were last worked out, so a level gained in between counts it too.</summary>
+        /// <summary>What its worn gear does, kept here so a mate that is not on a map counts it too.</summary>
         public IReadOnlyList<BCardDto> GearBCards { get; set; } = [];
 
         /// <summary>Attack, defence and dodge at the mate's level, set with <see cref="MaxHp"/>.</summary>

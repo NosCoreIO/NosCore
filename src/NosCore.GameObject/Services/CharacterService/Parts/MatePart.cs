@@ -5,12 +5,14 @@
 //
 
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MateService;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.CharacterService.Parts;
 
-public class MatePart(IMateService mateService) : ICharacterPart
+public class MatePart(IMateService mateService, ICardCatalog cardCatalog) : ICharacterPart
 {
     public int Order => 700;
 
@@ -18,6 +20,8 @@ public class MatePart(IMateService mateService) : ICharacterPart
     {
         foreach (var mate in await mateService.LoadAsync(player.CharacterId))
         {
+            // The saved HP and MP are only held to the maxima once the worn gear, loaded before, counts in them.
+            mate.TakeGearEffects(player.Inventory, cardCatalog);
             player.Mates[mate.MateTransportId] = mate;
         }
     }

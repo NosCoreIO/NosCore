@@ -70,7 +70,7 @@ namespace NosCore.Persistence.Tests
             last.Setup(p => p.Order).Returns(int.MaxValue);
             last.Setup(p => p.SaveAsync(It.IsAny<PlayerComponentBundle>()))
                 .Returns(() => _refuses ? Task.FromException(new CharacterSaveException("Last write")) : Task.CompletedTask);
-            World.Inject<IEnumerable<ICharacterPart>>([new SkillPart(World.Create<SkillService>()), new MatePart(Mates), last.Object]);
+            World.Inject<IEnumerable<ICharacterPart>>([new SkillPart(World.Create<SkillService>()), new MatePart(Mates, World.Create<ICardCatalog>()), last.Object]);
         }
 
         [TestCleanup]

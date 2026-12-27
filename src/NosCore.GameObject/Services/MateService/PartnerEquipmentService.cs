@@ -15,13 +15,14 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.MateService
 {
     public sealed class PartnerEquipmentService(IInventoryMoveService inventoryMoves, IPartnerSpecialistService partnerSpecialistService,
-            IPartnerSkillCatalog partnerSkillCatalog, IClock clock)
+            IPartnerSkillCatalog partnerSkillCatalog, IClock clock, ICardCatalog cardCatalog)
         : IPartnerEquipmentService, ISingletonService
     {
         private const byte PartnerSpecialistSubType = 4;
@@ -45,6 +46,7 @@ namespace NosCore.GameObject.Services.MateService
 
             inventoryMoves.MoveInPocket(character, slot, from, pocket.Value,
                 (short)item.EquipmentSlot, true);
+            mate.TakeGearEffects(character.Inventory, cardCatalog);
             if (item.EquipmentSlot == EquipmentType.Sp)
             {
                 await partnerSpecialistService.UntransformAsync(character, mate);
@@ -79,6 +81,7 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
+            mate.TakeGearEffects(character.Inventory, cardCatalog);
             if (slot == EquipmentType.Sp)
             {
                 await partnerSpecialistService.UntransformAsync(character, mate);

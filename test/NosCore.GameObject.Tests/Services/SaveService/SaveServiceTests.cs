@@ -113,7 +113,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
                     new TitlePart(titles),
                     new RespawnPart(respawnDao),
                     new StaticBuffPart(StaticBuffs),
-                    new MatePart(mates),
+                    new MatePart(mates, World.Create<ICardCatalog>()),
                     new MinilandPart(minilandService.Object),
                 ],
                 new DaoTransactionScope(contextBuilder),

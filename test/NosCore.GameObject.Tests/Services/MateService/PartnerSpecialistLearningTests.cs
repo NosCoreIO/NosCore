@@ -14,6 +14,7 @@ using NosCore.Algorithm.PartnerSkillRankService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
@@ -67,7 +68,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             World.Inject<IPartnerSkillRankService>(new PartnerSkillRankService());
             _random = World.Random;
             _specialists = World.Create<PartnerSpecialistService>();
-            _equipment = new PartnerEquipmentService(World.InventoryMoves, _specialists, World.Create<PartnerSkillCatalog>(), World.Clock);
+            _equipment = new PartnerEquipmentService(World.InventoryMoves, _specialists, World.Create<PartnerSkillCatalog>(), World.Clock, World.Create<ICardCatalog>());
         }
 
         [TestMethod]
