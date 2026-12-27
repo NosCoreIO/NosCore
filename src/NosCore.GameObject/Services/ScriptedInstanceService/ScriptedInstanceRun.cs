@@ -36,6 +36,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
     public partial class ScriptedInstanceRun : IInstanceRun
     {
+        private static readonly Duration TickPace = Duration.FromSeconds(1);
         private static readonly Duration TimeoutReturnDelay = Duration.FromSeconds(120);
 
         private const short BonusEffect = 826;
@@ -48,6 +49,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly INpcMonsterCatalog _npcMonsters;
         private readonly IRandomProvider _random;
         private readonly IClock _clock;
+        private readonly TimeProvider _time;
         private readonly ISessionRegistry _sessionRegistry;
         private readonly IAggroService _aggroService;
         private readonly IItemThrowService _itemThrowService;
@@ -110,12 +112,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private bool _clockBroadcastQueued;
         private Instant _endedAt;
         private Instant? _returnAt;
+        private Instant? _wakesAt;
         private readonly TimeSpan _stepTimeout;
         private readonly RunLife _life;
 
         public ScriptedInstanceRun(IInstanceRunHost host, IInstanceScript script,
             IReadOnlyDictionary<int, MapInstance> rooms, INpcMonsterCatalog npcMonsters,
-            IRandomProvider random, IClock clock, ISessionRegistry sessionRegistry, IAggroService aggroService,
+            IRandomProvider random, IClock clock, TimeProvider time, ISessionRegistry sessionRegistry, IAggroService aggroService,
             IItemThrowService itemThrowService, ILogger logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IGameLanguageLocalizer gameLanguage, TimeSpan stepTimeout, IScriptVerbCatalog verbs)
         {
             _stepTimeout = stepTimeout;
@@ -132,6 +135,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             _npcMonsters = npcMonsters;
             _random = random;
             _clock = clock;
+            _time = time;
             _sessionRegistry = sessionRegistry;
             _aggroService = aggroService;
             _itemThrowService = itemThrowService;
@@ -890,30 +894,81 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     }
                 }
 
-                while (!IsOver && NextDueStep(now) is { } step)
-                {
-                    await CallScriptAsync(step);
-                }
-
-                while (!IsOver && _delayed.FindIndex(d => d.At <= now) is var due and >= 0)
-                {
-                    var work = _delayed[due].Work;
-                    _delayed.RemoveAt(due);
-                    await work();
-                }
-
-                while (EndState == EndStateType.Success && _afterWin.FindIndex(s => _endedAt.Plus(s.Delay) <= now) is var next and >= 0)
-                {
-                    var step = _afterWin[next].Step;
-                    _afterWin.RemoveAt(next);
-                    await CallScriptAsync(step);
-                }
+                await PlayDueStepsAsync(now);
 
                 if (_returnAt is { } returnAt && now >= returnAt)
                 {
                     _returnAt = null;
                     _pending.Add(ReturnEveryoneAsync);
                 }
+            });
+        }
+
+        private async Task PlayDueStepsAsync(Instant now)
+        {
+            while (!IsOver && NextDueStep(now) is { } step)
+            {
+                await CallScriptAsync(step);
+            }
+
+            while (!IsOver && _delayed.FindIndex(d => d.At <= now) is var due and >= 0)
+            {
+                var work = _delayed[due].Work;
+                _delayed.RemoveAt(due);
+                await work();
+            }
+
+            while (EndState == EndStateType.Success && _afterWin.FindIndex(s => _endedAt.Plus(s.Delay) <= now) is var next and >= 0)
+            {
+                var step = _afterWin[next].Step;
+                _afterWin.RemoveAt(next);
+                await CallScriptAsync(step);
+            }
+        }
+
+        private Instant? NextStepAt()
+        {
+            var next = _afterWin.Select(step => _endedAt.Plus(step.Delay)).Where(_ => EndState == EndStateType.Success);
+            if (!IsOver)
+            {
+                next = next.Concat(_delayed.Select(step => step.At));
+                if (_scriptStartedAt is { } startedAt)
+                {
+                    next = next.Concat(_scheduled.Take(1).Select(step => startedAt.Plus(step.At)));
+                }
+            }
+
+            return next.Select(at => (Instant?)at).Min();
+        }
+
+        // The tick looks at the run once a second; a step due sooner is played at its own moment, or a landing marked
+        // 1.65 seconds ahead would come after one second or after two.
+        private void WakeForNextStep()
+        {
+            var now = _clock.GetCurrentInstant();
+            if (NextStepAt() is not { } next || next - now >= TickPace || _wakesAt <= next)
+            {
+                return;
+            }
+
+            _wakesAt = next;
+            using (ExecutionContext.SuppressFlow())
+            {
+                _ = WakeAsync(next, next - now);
+            }
+        }
+
+        private async Task WakeAsync(Instant at, Duration wait)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(Math.Max(1, Math.Ceiling(wait.TotalMilliseconds))), _time);
+            await RunAsync(() =>
+            {
+                if (_wakesAt == at)
+                {
+                    _wakesAt = null;
+                }
+
+                return PlayDueStepsAsync(_clock.GetCurrentInstant());
             });
         }
 
@@ -1271,6 +1326,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
 
             await ApplyPendingAsync();
+            WakeForNextStep();
         }
 
         private async Task ApplyPendingAsync()

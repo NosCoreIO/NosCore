@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 new Dictionary<int, MapInstance> { [1] = _first, [2] = _second },
                 new NpcMonsterCatalog([new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10, IsHostile = true },
                     new NpcMonsterDto { NpcMonsterVNum = Villager, MaxHp = 10 }]),
-                new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(), World.Create<ItemThrowService>(),
+                new RandomProvider(), World.Clock, World.Clock, World.SessionRegistry, World.Create<AggroService>(), World.Create<ItemThrowService>(),
                 logger ?? NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
 
         [TestMethod]

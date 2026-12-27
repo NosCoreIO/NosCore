@@ -613,7 +613,7 @@ namespace NosCore.Tests.Shared
             GameObject.Services.ScriptedInstanceService.IInstanceRunHost host, Instances.Abstractions.IInstanceScript script,
             IReadOnlyDictionary<int, MapInstance> rooms, GameObject.Services.BattleService.INpcMonsterCatalog? npcMonsters = null) =>
             new(host, script, rooms, npcMonsters ?? new GameObject.Services.BattleService.NpcMonsterCatalog([]),
-                new GameObject.Services.BattleService.RandomProvider(), Clock, SessionRegistry,
+                new GameObject.Services.BattleService.RandomProvider(), Clock, Clock, SessionRegistry,
                 Create<GameObject.Services.BattleService.AggroService>(), Create<ItemThrowService>(), NullLogger.Instance,
                 LogLanguageLocalizer, GameLanguageLocalizer, TimeSpan.FromSeconds(30), ScriptVerbs);
 
