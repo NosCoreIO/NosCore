@@ -292,8 +292,5 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             int Done(InstanceObjective objective) =>
                 Math.Min(objective.Count, _objectiveProgress.GetValueOrDefault((objective.Kind, objective.VNum)));
         }
-
-        private Task BroadcastMissionInfoAsync() =>
-            !IsOver && GenerateMissionInfo() is { } missionInfo ? BroadcastAsync(missionInfo) : Task.CompletedTask;
     }
 }
