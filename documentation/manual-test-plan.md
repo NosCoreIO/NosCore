@@ -1688,7 +1688,7 @@ At a Teoman Topp with "Partner Equipment" on his shop's buttons, with River Sand
 - [ ] Give the weapon to a partner of its attack type: the partner's attack goes up by the weapon's. A partner below
       the weapon's level is refused
 - [ ] Turn a weapon with effects of its own (a champion one): the piece's details list them, and they work for the
-      partner wearing it
+      partner wearing it; one that raises the maximum HP (Armour of Stamina, 98) raises the partner's
 - [ ] Log out and in with the piece in the bag and on the partner: its details stay the same
 
 ### Pet food and the NosMate Summoning Book
