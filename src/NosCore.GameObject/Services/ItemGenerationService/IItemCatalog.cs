@@ -30,5 +30,8 @@ namespace NosCore.GameObject.Services.ItemGenerationService
 
         // The plain weapon or armour partners of that attack type start with.
         ItemDto? GetPartnerStarterGear(EquipmentType slot, AttackType attackType);
+
+        // The partner's piece a player's weapon or armour turns into: melee stays melee and champion gear stays champion gear.
+        Item.Item? GetPartnerGear(ItemDto gear);
     }
 }

@@ -1675,6 +1675,22 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
 - [ ] Note the blows a fire monster deals the untransformed partner, then transform it: the blows now
       follow the Shadow element's matchup against fire and the partner's added fire resistance together
 
+### Turning gear into partner gear
+
+At a Teoman Topp with "Partner Equipment" on his shop's buttons, with River Sand (1027) and gold in the bag.
+
+- [ ] Put a sword in the window: it asks for as much sand as the sword's level and 2,000 gold plus 300 for each level.
+      Confirm: the sword's cell holds a Weapon for Partner (Melee), whose details show the sword's level, attack,
+      rarity and upgrade
+- [ ] Do the same with a crossbow, a robe and a champion armour: they become the ranged weapon, the magic armour and
+      the champion armour for partners
+- [ ] Try a weapon with shell options, then one with runes: each is refused with its own line and costs nothing
+- [ ] Give the weapon to a partner of its attack type: the partner's attack goes up by the weapon's. A partner below
+      the weapon's level is refused
+- [ ] Turn a weapon with effects of its own (a champion one): the piece's details list them, and they work for the
+      partner wearing it
+- [ ] Log out and in with the piece in the bag and on the partner: its details stay the same
+
 ### Pet food and the NosMate Summoning Book
 
 - [ ] Capture or receive a new pet: the pet window shows no summoning book symbol, and using a NosMate
