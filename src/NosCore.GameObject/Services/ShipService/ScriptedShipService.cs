@@ -65,6 +65,7 @@ namespace NosCore.GameObject.Services.ShipService
         protected async Task<bool> BoardAsync(ClientSession session, TSailing sailing, Instant? openedAt)
         {
             if (await MapExecutor.StepAwayAsync(() => GetOrCreateDeckAsync(sailing, openedAt)) is not { } deck
+                || !session.Character.IsAlive
                 || mapInstanceAccessorService.GetMapInstance(deck) is not { } ship
                 || _scripts[ScriptOf(sailing)].Definition.Deck is not { } area)
             {

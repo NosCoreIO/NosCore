@@ -21,7 +21,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             "A map stood still for the database", "Work on one map waited on another map's executor", "The master was asked while a map was held"
         ];
 
-        private static readonly HashSet<string> Known = [];
+        // Each line a server wrote, not its text, so the same report counts again in a later scenario.
+        private static readonly HashSet<string> Known = new(ReferenceEqualityComparer.Instance);
 
         [GlobalTestCleanup]
         public static void NoMapStoodStill(TestContext scenario)
@@ -33,8 +34,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
             var found = Harness.Stack.Lines(ServerStack.WorldServer)
                 .Where(line => Reports.Any(report => line.Contains(report, StringComparison.Ordinal)))
+                .Where(Known.Add)
                 .Select(line => line[Reports.Max(report => line.IndexOf(report, StringComparison.Ordinal))..])
-                .Where(Known.Add).ToList();
+                .Distinct().ToList();
             if (scenario.CurrentTestOutcome == UnitTestOutcome.Passed)
             {
                 Assert.AreEqual("", string.Join(Environment.NewLine, found),

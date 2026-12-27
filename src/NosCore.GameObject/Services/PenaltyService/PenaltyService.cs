@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using NodaTime;
 using NosCore.Dao;
@@ -31,6 +32,7 @@ namespace NosCore.GameObject.Services.PenaltyService
         public static readonly Duration SnapshotLifetime = Duration.FromSeconds(10);
 
         private readonly ConcurrentDictionary<long, Snapshot> _snapshots = new();
+        private int _changes;
 
         public async Task<Duration?> GetMuteLeftAsync(long accountId)
         {
@@ -84,7 +86,7 @@ namespace NosCore.GameObject.Services.PenaltyService
                 Reason = reason,
                 AdminName = adminName,
             }).OrThrowAsync());
-            _snapshots.TryRemove(accountId, out _);
+            Forget(accountId);
         }
 
         public async Task<bool> LiftAsync(long accountId, PenaltyType penalty)
@@ -103,7 +105,7 @@ namespace NosCore.GameObject.Services.PenaltyService
             }
 
             await MapExecutor.StepAwayAsync(() => penaltyLogDao.TryInsertOrUpdateAsync(running).OrThrowAsync());
-            _snapshots.TryRemove(accountId, out _);
+            Forget(accountId);
             return true;
         }
 
@@ -112,11 +114,22 @@ namespace NosCore.GameObject.Services.PenaltyService
             var now = clock.GetCurrentInstant();
             if (!_snapshots.TryGetValue(accountId, out var snapshot) || now >= snapshot.ReadAt + SnapshotLifetime)
             {
+                var changes = Volatile.Read(ref _changes);
                 snapshot = await ReadAsync(accountId, now);
-                _snapshots[accountId] = snapshot;
+                // One read before a penalty was given or lifted must not hide it.
+                if (changes == Volatile.Read(ref _changes))
+                {
+                    _snapshots[accountId] = snapshot;
+                }
             }
 
             return snapshot.Ends.TryGetValue(penalty, out var end) && end > now ? end : null;
+        }
+
+        private void Forget(long accountId)
+        {
+            Interlocked.Increment(ref _changes);
+            _snapshots.TryRemove(accountId, out _);
         }
 
         private async Task<Snapshot> ReadAsync(long accountId, Instant now)

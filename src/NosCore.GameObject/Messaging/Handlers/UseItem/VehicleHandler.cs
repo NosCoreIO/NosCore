@@ -27,6 +27,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
@@ -46,13 +47,13 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var legacyVehicle = item.Type != NoscorePocketType.Mount && item.ItemType == ItemType.Special && item.Effect == ItemEffectType.Vehicle;
             var mount = item.Type == NoscorePocketType.Mount && item.Speed > 0 && item.Morph > 0;
             var scrollMounts = item.Type == NoscorePocketType.Mount && !mount
-                ? (await rollGeneratedItemDao.Where(r => r.OriginalItemVNum == item.VNum).ToListAsync())
+                ? (await MapExecutor.StepAwayAsync(() => rollGeneratedItemDao.Where(r => r.OriginalItemVNum == item.VNum).ToListAsync()))
                     .Select(r => itemCatalog.GetItem(r.ItemGeneratedVNum))
                     .OfType<ItemDto>()
                     .OrderBy(i => i.VNum)
                     .ToList()
                 : [];
-            if (!legacyVehicle && !mount && scrollMounts.Count == 0)
+            if (!evt.ClientSession.Character.IsAlive || (!legacyVehicle && !mount && scrollMounts.Count == 0))
             {
                 return;
             }
