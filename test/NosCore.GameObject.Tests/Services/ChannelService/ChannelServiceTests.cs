@@ -24,6 +24,7 @@ using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Login;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -108,7 +109,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             await new Spec("A number no channel has does nothing")
                 .Given(TheLoginServerRegisteredBeforeTheChannels)
                 .WhenAsync(MovingToChannelNumber_, 3)
-                .Then(NoPacketsShouldBeSent)
+                .Then(NoRedirectShouldBeSent)
                 .And(CharacterShouldNotBeSaved)
                 .ExecuteAsync();
         }
@@ -119,7 +120,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             await new Spec("Moving to non-existent channel should do nothing")
                 .Given(NoChannelsExist)
                 .WhenAsync(MovingToChannel)
-                .Then(NoPacketsShouldBeSent)
+                .Then(NoRedirectShouldBeSent)
                 .And(CharacterShouldNotBeSaved)
                 .ExecuteAsync();
         }
@@ -130,7 +131,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             await new Spec("Moving to non-world server should do nothing")
                 .Given(OnlyLoginServerExists)
                 .WhenAsync(MovingToChannel)
-                .Then(NoPacketsShouldBeSent)
+                .Then(NoRedirectShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -144,7 +145,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 .WhenAsync(MovingToChannel)
                 .Then(TheSessionShouldStillBeOpen)
                 .And(CharacterShouldNotBeSaved)
-                .And(NoPacketsShouldBeSent)
+                .And(NoRedirectShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -207,7 +208,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 .And(TargetChannelExists)
                 .And(TheTargetChannelIsFull)
                 .WhenAsync(MovingToChannel)
-                .Then(NoPacketsShouldBeSent)
+                .Then(NoRedirectShouldBeSent)
                 .And(CharacterShouldNotBeSaved)
                 .And(NoDisconnectStepShouldHaveRun)
                 .ExecuteAsync();
@@ -377,7 +378,8 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             await MovingToChannel();
 
             CharacterShouldBeSaved();
-            NoPacketsShouldBeSent();
+            NoRedirectShouldBeSent();
+            Assert.AreEqual(Game18NConstString.SorryThisIsCurrentlyUnavailable, Session.LastPackets.OfType<MsgiPacket>().Single().Message);
             TheReservationShouldBeCancelled();
             MoreCanBeOwed();
             Assert.IsFalse(Session.IsClosing);
@@ -452,7 +454,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 .Given(TargetChannelExists)
                 .And(TheSaveFails)
                 .WhenAsync(MovingToChannel)
-                .Then(NoPacketsShouldBeSent)
+                .Then(NoRedirectShouldBeSent)
                 .And(TheReservationShouldBeCancelled)
                 .ExecuteAsync();
         }
@@ -1108,7 +1110,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             AuthHub.Verify(s => s.ReserveChannelChangeAsync(Session.Account.Name, new List<long> { 2 }, Session.SessionId, true, false), Times.Once);
         }
 
-        private void NoPacketsShouldBeSent()
+        private void NoRedirectShouldBeSent()
         {
             var mzPacket = Session.LastPackets.OfType<MzPacket>().FirstOrDefault();
             Assert.IsNull(mzPacket);

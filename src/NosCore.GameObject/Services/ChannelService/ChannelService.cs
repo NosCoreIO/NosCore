@@ -52,7 +52,11 @@ namespace NosCore.GameObject.Services.ChannelService
                 return true;
             }
 
-            await MoveAsync(clientSession, [server], ItModeType.ShipToAct4);
+            if (!await MoveAsync(clientSession, [server], ItModeType.ShipToAct4) && !clientSession.IsClosing)
+            {
+                await clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SorryThisIsCurrentlyUnavailable));
+            }
+
             return true;
         }
 
