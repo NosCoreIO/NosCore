@@ -82,6 +82,22 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         [TestMethod]
+        public async Task AFailedLateUnsubscribeMakesTheChannelRetryItsBinding()
+        {
+            await TheSessionHasClaimedItsAccountFrom_(Address);
+            TheMasterTracksWhatItHolds();
+            TheSessionStartsReclaimingItsAccount();
+            await TheSessionLeaves();
+            var timeout = new MasterUnavailableException("unsubscribe", new TimeoutException());
+            PubSubHub.Setup(h => h.UnsubscribeAsync(1)).ThrowsAsync(timeout);
+
+            var failure = await Assert.ThrowsExactlyAsync<MasterUnavailableException>(TheMasterAcceptsTheReclaim);
+
+            Assert.AreSame(timeout, failure);
+            Assert.IsTrue(MasterHoldsTheAccount);
+        }
+
+        [TestMethod]
         public async Task ASessionLeavingWhileItReclaimsLeavesNothingClaimed()
         {
             await new Spec("A session leaving while it reclaims leaves nothing claimed")

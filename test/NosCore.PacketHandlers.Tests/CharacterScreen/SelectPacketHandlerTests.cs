@@ -129,7 +129,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
-        public async Task AChannelReclaimReportsTheDepartureEvenWhenSelectionTimesOutFirst(bool lateReply)
+        public async Task AChannelReclaimReportsTheDepartureEvenWhenSelectionFailsFirst(bool lateReply)
         {
             TheMasterForgotTheSignIn();
             var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -153,7 +153,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
 
             World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(true, false, 1));
             World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>()))
-                .ThrowsAsync(new MasterUnavailableException("reclaim", new TimeoutException()));
+                .ThrowsAsync(new MasterUnavailableException("reclaim"));
 
             await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() =>
                 World.Clock.PassUntilAsync(selection).WaitAsync(TimeSpan.FromSeconds(5)));
@@ -161,10 +161,26 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             await Session.OnDisconnectedAsync();
             if (lateReply)
             {
+                Presence.Verify(h => h.CharacterLeftAsync(It.IsAny<Character>(), Session.SessionId, It.IsAny<Occurrence>()), Times.Never);
                 answer.SetResult(true);
                 Assert.IsTrue(await reclaim);
             }
 
+            Presence.Verify(h => h.CharacterLeftAsync(It.IsAny<Character>(), Session.SessionId, It.IsAny<Occurrence>()), Times.Once);
+            Assert.IsFalse(Session.HasPlayerEntity);
+        }
+
+        [TestMethod]
+        public async Task AReclaimWhoseReplyWasLostMayAlreadyBeVisibleToFriends()
+        {
+            TheMasterForgotTheSignIn();
+            var timeout = new MasterUnavailableException("reclaim", new TimeoutException());
+            World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>())).ThrowsAsync(timeout);
+
+            var failure = await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => SelectingCharacterInSlot_(1));
+
+            Assert.AreSame(timeout, failure);
+            World.PubSubHub.Verify(h => h.ReclaimAsync(It.IsAny<Subscriber>()), Times.Once);
             Presence.Verify(h => h.CharacterLeftAsync(It.IsAny<Character>(), Session.SessionId, It.IsAny<Occurrence>()), Times.Once);
             Assert.IsFalse(Session.HasPlayerEntity);
         }

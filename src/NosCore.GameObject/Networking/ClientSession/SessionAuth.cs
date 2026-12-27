@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         private readonly Guid _ipRegistration = Guid.NewGuid();
         private string? _remoteAddress;
         private Task? _release;
-        private volatile bool _publishedCharacter;
+        private volatile bool _characterMayBeVisible;
         private Func<Task>? _pendingDeparture;
 
         [AllowNull]
@@ -113,7 +113,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             {
                 if ((await channelHub.Ping()).IsRegistered)
                 {
-                    return HasClaim && await pubSubHub.ReclaimAsync(subscriber);
+                    return HasClaim && await SendReclaimAsync(subscriber);
                 }
 
                 if (time.GetElapsedTime(started) >= rebindWait)
@@ -136,22 +136,37 @@ namespace NosCore.GameObject.Networking.ClientSession
                 return true;
             }
 
-            if (!await pubSubHub.ReclaimAsync(subscriber))
+            if (!await SendReclaimAsync(subscriber))
             {
                 return false;
             }
 
-            await FinishClaimAsync(subscriber, restoreAddress: true);
+            await FinishClaimAsync(subscriber, restoreAddress: true, binding: true);
             return true;
         }
 
-        private async Task FinishClaimAsync(Subscriber subscriber, bool restoreAddress)
+        private async Task<bool> SendReclaimAsync(Subscriber subscriber)
         {
+            try
+            {
+                return await pubSubHub.ReclaimAsync(subscriber);
+            }
+            catch (MasterUnavailableException ex) when (ex.InnerException is TimeoutException)
+            {
+                // A lost reply can still leave the character in the master's catch-up list.
+                await FinishClaimAsync(subscriber, restoreAddress: false);
+                throw;
+            }
+        }
+
+        private async Task FinishClaimAsync(Subscriber subscriber, bool restoreAddress, bool binding = false)
+        {
+            var completed = false;
             try
             {
                 if (subscriber.ConnectedCharacter != null)
                 {
-                    _publishedCharacter = true;
+                    _characterMayBeVisible = true;
                     await ReportPendingDepartureAsync();
                 }
 
@@ -159,10 +174,12 @@ namespace NosCore.GameObject.Networking.ClientSession
                 {
                     await authHub.RegisterSessionIpAsync(Account.Name, _ipRegistration, remoteAddress);
                 }
+
+                completed = true;
             }
             finally
             {
-                await ReleaseIfLeavingAsync(subscriber);
+                await ReleaseIfLeavingAsync(subscriber, binding && completed);
             }
         }
 
@@ -170,19 +187,19 @@ namespace NosCore.GameObject.Networking.ClientSession
         internal Task AbandonSelectionAsync(Func<Task> reportDeparture)
         {
             Interlocked.Exchange(ref _pendingDeparture, reportDeparture);
-            return _publishedCharacter ? ReportPendingDepartureAsync() : Task.CompletedTask;
+            return _characterMayBeVisible ? ReportPendingDepartureAsync() : Task.CompletedTask;
         }
 
         private Task ReportPendingDepartureAsync() =>
             Interlocked.Exchange(ref _pendingDeparture, null)?.Invoke() ?? Task.CompletedTask;
 
         // A release that ran while the master answered may have taken back less than this claimed.
-        private async Task ReleaseIfLeavingAsync(Subscriber subscriber)
+        private async Task ReleaseIfLeavingAsync(Subscriber subscriber, bool retryBinding)
         {
             if (Volatile.Read(ref _release) is { } release)
             {
                 await release;
-                await RemoveRegistrationAsync(subscriber.Id);
+                await RemoveRegistrationAsync(subscriber.Id, retryBinding);
             }
         }
 
@@ -207,7 +224,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             }
         }
 
-        private async Task RemoveRegistrationAsync(long? id)
+        private async Task RemoveRegistrationAsync(long? id, bool retryBinding = false)
         {
             if (_account is { } account)
             {
@@ -217,7 +234,12 @@ namespace NosCore.GameObject.Networking.ClientSession
             if (id is { } subscribedSessionId)
             {
                 try { await pubSubHub.UnsubscribeAsync(subscribedSessionId); }
-                catch (Exception ex) { CountFailure(); logger.LogWarning(ex, logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], subscribedSessionId); }
+                // A failed cleanup while binding must reach the channel loop so its next bind clears the stale claim.
+                catch (Exception ex) when (!retryBinding)
+                {
+                    CountFailure();
+                    logger.LogWarning(ex, logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], subscribedSessionId);
+                }
             }
         }
 
