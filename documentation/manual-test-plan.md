@@ -554,6 +554,8 @@ same damage means only one of the two is being read.
 - [ ] On Fernon Outpost (map 5) stand at (91, 160) beside the big tree: the Koaren Sword Fighter
       recorded inside the trunk at (89, 163) starts on the open ground next to it, wanders and
       comes to fight, instead of standing in the trunk for good
+- [ ] Go to (11, 55) on map 101: the Death Knight (601) stands around there, not at (65, 36) among the other monsters.
+      Re-run the parser first
 
 ### The pace of a monster's blows
 
@@ -561,6 +563,8 @@ same damage means only one of the two is being read.
       often it waits one second longer, now and then two or more
 - [ ] A Flame Butterfly (371) strikes at an even pace, without those waits
 - [ ] Stand right beside a Seedle (31): it only strikes. Step three or four cells away: it uses its long-range skill
+- [ ] Stand right beside Belial's Witch Queen (2706) on map 2648: her long-range skill (673) comes about as often as its
+      cooldown allows, between her plain blows
 - [ ] Attack a Hard Pii Pod (47) in NosVille Meadows with the basic attack until it breaks: it never strikes back,
       and only the Piis that come out of it do
 

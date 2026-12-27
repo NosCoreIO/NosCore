@@ -30,7 +30,8 @@ namespace NosCore.Parser.Parsers
         public async Task InsertMapMonsterAsync(IReadOnlyList<IPacket> packets)
         {
             short map = 0;
-            var monsters = new List<MapMonsterDto>();
+            var monsters = new Dictionary<int, MapMonsterDto>();
+            var hurt = new HashSet<int>();
             var stored = (await mapMonsterDao.LoadAllAsync()).ToDictionary(s => s.MapMonsterId);
             var npcMonsterdb = (await npcMonsterDao.LoadAllAsync()).ToDictionary(n => n.NpcMonsterVNum);
 
@@ -59,23 +60,31 @@ namespace NosCore.Parser.Parsers
                     IsDisabled = false
                 };
 
-                if (monsters.Any(i => i.MapMonsterId == monster.MapMonsterId))
+                // A hurt monster was drawn away from its place, so the first sighting of it unhurt replaces that one.
+                var isHurt = sub.InAliveSubPacket is { Hp: < 100 };
+                if (monsters.TryGetValue(monster.MapMonsterId, out var seen))
                 {
-                    continue;
+                    if (isHurt || (seen.MapId, seen.VNum) != (monster.MapId, monster.VNum) || !hurt.Remove(monster.MapMonsterId))
+                    {
+                        continue;
+                    }
+                }
+                else if (isHurt)
+                {
+                    hurt.Add(monster.MapMonsterId);
                 }
 
-                monsters.Add(monster);
+                monsters[monster.MapMonsterId] = monster;
             }
 
             // The capture is the only source of map monsters, so a stored row it no longer yields is a copy
             // an earlier import made.
             if (monsters.Count > 0)
             {
-                var ids = monsters.Select(s => s.MapMonsterId).ToHashSet();
-                await mapMonsterDao.TryDeleteAsync(stored.Keys.Where(id => !ids.Contains(id)).ToList()).OrThrowAsync();
+                await mapMonsterDao.TryDeleteAsync(stored.Keys.Where(id => !monsters.ContainsKey(id)).ToList()).OrThrowAsync();
             }
 
-            var changed = monsters.Where(s => !stored.TryGetValue(s.MapMonsterId, out var row)
+            var changed = monsters.Values.Where(s => !stored.TryGetValue(s.MapMonsterId, out var row)
                 || (row.MapId, row.VNum, row.MapX, row.MapY, row.Direction, row.Dialog, row.IsDisabled) != (s.MapId, s.VNum, s.MapX, s.MapY, s.Direction, s.Dialog, s.IsDisabled)).ToList();
             await mapMonsterDao.TryInsertOrUpdateAsync(changed).OrThrowAsync();
             logger.LogInformation(logLanguage[LogLanguageKey.MONSTERS_PARSED], changed.Count);
