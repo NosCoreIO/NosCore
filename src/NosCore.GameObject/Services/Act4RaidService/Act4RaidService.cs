@@ -277,7 +277,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
             }
         }
 
-        private async Task<bool> StoreWinAsync(RaidHost host) => await winDao.TryInsertOrUpdateAsync(new Act4RaidWinDto
+        private async Task<bool> StoreWinAsync(RaidHost host) => !worldConfiguration.Value.Act4Channel || await winDao.TryInsertOrUpdateAsync(new Act4RaidWinDto
         {
             Id = host.WinId,
             ServerId = worldConfiguration.Value.ServerId,
@@ -288,6 +288,11 @@ namespace NosCore.GameObject.Services.Act4RaidService
 
         private async Task ForgetEarlierWinsAsync(RaidHost host)
         {
+            if (!worldConfiguration.Value.Act4Channel)
+            {
+                return;
+            }
+
             var serverId = worldConfiguration.Value.ServerId;
             await _runLock.WaitAsync();
             try

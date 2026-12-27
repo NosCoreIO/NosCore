@@ -7,6 +7,7 @@
 using NodaTime;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.Packets.Enumerations;
 using System;
 
 namespace NosCore.GameObject.Ecs.Interfaces
@@ -26,6 +27,8 @@ namespace NosCore.GameObject.Ecs.Interfaces
         bool IsDisabled { get; }
 
         bool IsHostile { get; }
+
+        FactionType Faction { get; }
 
         NpcMonsterDto NpcMonster { get; set; }
 

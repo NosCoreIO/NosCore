@@ -159,7 +159,7 @@ public sealed class MonsterTargetResolver(
         distanceCalculator.GetDistance((entity.PositionX, entity.PositionY), (other.PositionX, other.PositionY));
 
     private bool CanFight(INonPlayableEntity entity, [NotNullWhen(true)] IAliveEntity? target) =>
-        target is { IsAlive: true } && !IsHiddenFrom(entity, target);
+        target is { IsAlive: true } && !IsHiddenFrom(entity, target) && !Hostility.AreOnTheSameSide(entity, target);
 
     // An attacker whose blow landed while the entity was busy with someone else holds no aggro,
     // and would otherwise be forgotten when that someone leaves.

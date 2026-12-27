@@ -49,6 +49,7 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.WorldConfiguration.Value.Act4Channel = true;
             _angel = await World.CreateSessionAsync();
             _demon = await World.CreateSessionAsync();
             _elsewhere = await World.CreateSessionAsync();
@@ -204,6 +205,21 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
                 .And(TheServerGetsAnotherNumber)
                 .WhenAsync(TheServerRestarts)
                 .Then(TheAngelSideShouldBeAt_, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AWarOnAnOrdinaryChannelLeavesTheStoredOneAlone()
+        {
+            await new Spec("Glacernon fought over on an ordinary channel changes nothing of the Act 4 channel's war")
+                .GivenAsync(TheAngelKillsTheDemon_Times, 42)
+                .AndAsync(_MinutesPass, 0)
+                .And(ThisIsAnOrdinaryChannel)
+                .AndAsync(TheServerRestarts)
+                .WhenAsync(TheAngelKillsTheDemon_Times, 1)
+                .AndAsync(_MinutesPass, 0)
+                .Then(TheAngelSideShouldBeAt_, 100)
+                .AndAsync(TheStoredAngelSideShouldBeAt_, 4200)
                 .ExecuteAsync();
         }
 
@@ -487,6 +503,11 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
                 mukraju.IsAlive = false;
             }
         }
+
+        private void ThisIsAnOrdinaryChannel() => World.WorldConfiguration.Value.Act4Channel = false;
+
+        private async Task TheStoredAngelSideShouldBeAt_(int progress) =>
+            Assert.AreEqual(progress, (await World.FactionWarSideDao.LoadAllAsync()).Single(s => s.Faction == FactionType.Angel).Progress);
 
         private void TheServerGetsAnotherNumber() => World.WorldConfiguration.Value.ServerId++;
 

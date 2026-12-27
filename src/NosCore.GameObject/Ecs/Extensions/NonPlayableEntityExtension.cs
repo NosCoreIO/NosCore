@@ -55,6 +55,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                     },
                     SpawnEffect = spawnEffect,
                     IsSitting = entity.IsSitting,
+                    Faction = entity.ShownFaction(entity.Faction),
                 }
             };
         }

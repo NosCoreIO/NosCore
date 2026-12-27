@@ -63,6 +63,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.WorldConfiguration.Value.Act4Channel = true;
             _session = await World.CreateSessionAsync();
             _parcels = World.Freeze<Mock<IParcelPostService>>();
             World.UseReal<IItemDeliveryService, ItemDeliveryService>();

@@ -120,6 +120,7 @@ public static class MapWorldSpawns
                 new HiddenTimeSpaceStoneComponent(0, 0, null),
                 WalkAllowanceComponent.Fresh
             );
+            w.Add(entity, new FactionComponent(npcMonster.Faction));
             return entity;
         });
     }
