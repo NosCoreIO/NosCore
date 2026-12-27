@@ -31,6 +31,7 @@ using NosCore.Packets.ServerPackets.Portals;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
+using ServerEventPacket = NosCore.Packets.ServerPackets.Event.EventPacket;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -536,6 +537,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             await using var team = await TeamAtTheGateAsync("Slow", WorldData.RaidTeamMinimum);
             var marks = await StartAsync(team);
+            // The hour starts once the whole team is in, a little after the last arrival.
+            await team.Leader.ExpectSinceAsync<ServerEventPacket>(marks[team.Leader], p => p.Type == EventPacketType.TSTimer, "the raid's clock");
 
             var late = team.Clients.ToDictionary(c => c, c => c.Mark());
             await Harness.Stack.AdvanceClockAsync(0, TimeSpan.FromMinutes(61));
