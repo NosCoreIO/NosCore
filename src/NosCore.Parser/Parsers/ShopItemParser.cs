@@ -31,6 +31,7 @@ namespace NosCore.Parser.Parsers
             var shopdb = await shopDao.LoadAllAsync();
             var items = (await itemDao.LoadAllAsync()).Select(s => s.VNum).ToHashSet();
             var opened = new HashSet<int>();
+            var unmatched = new HashSet<int>();
             foreach (var packet in packets)
             {
                 if (packet is ShoppingPacket shopping)
@@ -55,6 +56,11 @@ namespace NosCore.Parser.Parsers
                     opened.Add(shop.ShopId);
                     if (item.VNum == short.MinValue || !items.TryGetValue(short.Abs(item.VNum), out var vnum))
                     {
+                        if (unmatched.Add(shop.ShopId))
+                        {
+                            logger.LogWarning(logLanguage[LogLanguageKey.SHOPITEMS_INCOMPLETE], shop.MapNpcId, item.VNum);
+                        }
+
                         continue;
                     }
 
@@ -79,6 +85,7 @@ namespace NosCore.Parser.Parsers
 
             foreach (var group in shopitems.GroupBy(s => s.ShopId))
             {
+                unmatched.Remove(group.Key);
                 var shopItemDtos = group.OrderBy(s => s.Slot).ToList();
                 for (byte i = 0; i < shopItemDtos.Count; i++)
                 {
@@ -102,9 +109,10 @@ namespace NosCore.Parser.Parsers
                 }
             }
 
-            // The capture is the whole stock of the shops of the NPCs it shows.
+            // A capture replaces a shop's stock unless none of its items could be matched.
             var capturedNpcs = CaptureSessions.NpcIds(packets);
             var capturedShops = shopdb.Where(s => capturedNpcs.Contains(s.MapNpcId)).Select(s => s.ShopId).ToHashSet();
+            capturedShops.ExceptWith(unmatched);
             var stored = await shopItemDao.LoadAllAsync();
             var desired = shopitems.Select(s => (s.ShopId, s.ItemVNum)).ToHashSet();
             await shopItemDao.TryDeleteAsync(stored

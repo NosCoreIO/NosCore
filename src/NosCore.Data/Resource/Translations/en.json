@@ -106,6 +106,7 @@
   "SAVING_ALL": "Saving all data!",
   "SHOPITEMS_LOADED": "{0} ShopItems Loaded!",
   "SHOPITEMS_PARSED": "{0} ShopItems Parsed!",
+  "SHOPITEMS_INCOMPLETE": "Stock import for NPC {MapNpcId} is incomplete. Captured VNum {ItemVNum} has no matching item. Check the item data and run the parser again.",
   "SHOPSKILLS_PARSED": "{0} ShopSkills Parsed!",
   "RECIPES_PARSED": "{0} Recipes parsed!",
   "RECIPES_LOADED": "{0} Recipes loaded!",

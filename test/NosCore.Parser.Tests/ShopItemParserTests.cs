@@ -26,8 +26,13 @@ namespace NosCore.Parser.Tests
     public class ShopItemParserTests
     {
         private readonly List<ShopItemDto> _saved = [];
+        private readonly List<ShopItemDto> _stored = [];
+        private readonly List<int> _deleted = [];
+        private readonly Mock<ILogger<ShopItemParser>> _logger = new();
         private ShopItemParser _parser;
         private short? _dialog;
+
+        private int WarningCount => _logger.Invocations.Count(i => i.Arguments.Contains(LogLevel.Warning));
 
         [TestInitialize]
         public void Setup()
@@ -44,12 +49,14 @@ namespace NosCore.Parser.Tests
             itemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(new short[] { 1012, 2024, 2082, 2083, 2084, 3002, 3069 }
                 .Select(vnum => new ItemDto { VNum = vnum }).ToList());
             var shopItemDao = DaoMock.Create<ShopItemDto, int>();
-            shopItemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<ShopItemDto>());
+            shopItemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(_stored);
+            shopItemDao.Setup(x => x.TryDeleteAsync(It.IsAny<IEnumerable<int>>()))
+                .Callback<IEnumerable<int>>(_deleted.AddRange)
+                .ReturnsAsync(new List<ShopItemDto>());
             shopItemDao.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<ShopItemDto>>()))
                 .Callback<IEnumerable<ShopItemDto>>(_saved.AddRange)
                 .ReturnsAsync(true);
-            _parser = new ShopItemParser(shopItemDao.Object, shopDao.Object, mapNpcDao.Object, itemDao.Object,
-                new Mock<ILogger<ShopItemParser>>().Object, TestLocalizers.Log);
+            _parser = new ShopItemParser(shopItemDao.Object, shopDao.Object, mapNpcDao.Object, itemDao.Object, _logger.Object, TestLocalizers.Log);
         }
 
         [TestMethod]
@@ -89,12 +96,16 @@ namespace NosCore.Parser.Tests
 
             CollectionAssert.AreEqual(new[] { (12, 0, 3002), (12, 1, 3069), (13, 0, 3002) },
                 _saved.Select(s => (s.ShopId, (int)s.Slot, (int)s.ItemVNum)).ToList());
+            Assert.AreEqual(0, WarningCount);
         }
 
         [TestMethod]
         public async Task UnknownItemsLeaveNoGapsInTheShop()
         {
+            _stored.Add(new ShopItemDto { ShopItemId = 1, ShopId = 12, ItemVNum = 2084 });
+
             await _parser.InsertShopItemsAsync([
+                Captured.Npc(300, 1893, 10, 10),
                 Captured.ItemShop(1893,
                     new NInvItemSubPacket { VNum = -9999 },
                     new NInvItemSubPacket { Slot = 1, VNum = short.MinValue },
@@ -104,16 +115,24 @@ namespace NosCore.Parser.Tests
             var item = _saved.Single();
             Assert.AreEqual(3069, item.ItemVNum);
             Assert.AreEqual(0, item.Slot);
+            CollectionAssert.AreEqual(new[] { 1 }, _deleted);
+            Assert.AreEqual(1, WarningCount);
         }
 
         [TestMethod]
-        public async Task AShopShowingOnlyUnknownItemsDoesNotTakeItsDialogsStock()
+        public async Task AShopShowingOnlyUnknownItemsKeepsItsPreviousStock()
         {
             _dialog = 450;
+            _stored.Add(new ShopItemDto { ShopItemId = 1, ShopId = 13, ItemVNum = 2084 });
 
-            await _parser.InsertShopItemsAsync([Captured.ItemShop(1894, new NInvItemSubPacket { VNum = -9999 })]);
+            await _parser.InsertShopItemsAsync([
+                Captured.Npc(1364, 1894, 10, 10),
+                Captured.ItemShop(1894, new NInvItemSubPacket { VNum = 9999 })
+            ]);
 
             Assert.IsEmpty(_saved);
+            Assert.IsEmpty(_deleted);
+            Assert.AreEqual(1, WarningCount);
         }
 
         [TestMethod]
