@@ -143,8 +143,7 @@ public abstract class SpPerfectionOperationBase(IInventoryService inventoryServi
     {
         var card = (SpecialistInstance)ctx.Source.ItemInstance;
         var gain = ctx.Data<PerfectionGain>();
-        var minimum = spPerfectionService.GetMinimumGain(card.SpStoneUpgrade);
-        gain.Points = (byte)(minimum + Roll(spPerfectionService.GetMaximumGain(card.SpStoneUpgrade) - minimum + 1));
+        gain.Points = spPerfectionService.GetGain(card.SpStoneUpgrade, Random.NextDouble());
         gain.Stat = Roll(StatFaces) switch
         {
             < 3 => Game18NConstString.Attack,

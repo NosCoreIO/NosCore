@@ -157,6 +157,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(76)]
+        [DataRow(97)]
+        public async Task ADividedShareOfMaxHpIsTheSameAtEveryLevel(int level)
+        {
+            Session.Character.Level = (byte)level;
+            Session.Character.Hp = 100;
+
+            await Buffs.ApplyAsync(Session.Character, new CardDto { CardId = 1, Duration = 600 },
+                [new BCardDto
+                {
+                    Type = BCardEffect.RecoveryAndDamagePercentHpRecovered.Type(),
+                    SubType = BCardEffect.RecoveryAndDamagePercentHpRecovered.SubType(),
+                    FirstData = 5, IsLevelScaled = true, IsLevelDivided = true,
+                }], null);
+
+            Assert.AreEqual(300, Session.Character.Hp);
+        }
+
+        [TestMethod]
         public async Task AShareOfMaxMpReducedLandsOnce()
         {
             await HoldAsync(BCardEffect.RecoveryAndDamagePercentMpReduced, 10);

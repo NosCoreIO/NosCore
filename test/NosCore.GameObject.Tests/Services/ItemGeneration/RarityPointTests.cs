@@ -62,11 +62,32 @@ namespace NosCore.GameObject.Tests.Services.ItemGeneration
         }
 
         [TestMethod]
-        public async Task AHeroicItemCountsTheRegularLevelsBeforeItsOwn()
+        [DataRow((byte)50, false, 110)]
+        [DataRow((byte)52, false, 114)]
+        [DataRow((byte)30, true, 215)]
+        public async Task EachPointOfARareArmourGoesToOneDefenceOrTheDodge(byte level, bool isChampion, int points)
         {
-            var armour = await CreateAsync(EquipmentType.Armor, 7, 30, heroic: true);
+            var armour = await CreateAsync(EquipmentType.Armor, 7, level, isChampion);
 
-            Assert.AreEqual(10 * ((95 + 30) / 5 + 1), armour.CloseDefence + armour.DefenceDodge);
+            Assert.AreEqual(points, armour.CloseDefence + armour.DistanceDefence + armour.MagicDefence + armour.DefenceDodge);
+            Assert.AreEqual(armour.DefenceDodge, armour.DistanceDefenceDodge);
+        }
+
+        [TestMethod]
+        public async Task ANegativeRarityTakesTenPointsFromEveryDefence()
+        {
+            var armour = await CreateAsync(EquipmentType.Armor, -2, 50);
+
+            Assert.AreEqual(((short?)-20, (short?)-20, (short?)-20, (short?)0),
+                (armour.CloseDefence, armour.DistanceDefence, armour.MagicDefence, armour.DefenceDodge));
+        }
+
+        [TestMethod]
+        public async Task ANegativeRarityTakesTenPointsFromTheDamage()
+        {
+            var weapon = await CreateAsync(EquipmentType.MainWeapon, -2, 50);
+
+            Assert.AreEqual(((short?)-20, (short?)-20, (short?)0), (weapon.DamageMinimum, weapon.DamageMaximum, weapon.HitRate));
         }
     }
 }

@@ -116,6 +116,18 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
+        public async Task FromEightyASuccessCanGiveFivePoints()
+        {
+            PlaceCard(MaterialType.SmallObsidianOfCompletion, perfection: 80);
+            AddStones(UpgradeMaterials.VNum(MaterialType.SmallObsidianOfCompletion));
+            _random.SetupSequence(r => r.NextDouble()).Returns(0.0).Returns(0.9).Returns(0.0);
+
+            await PerfectAsync();
+
+            Assert.AreEqual((byte)5, _card.SpDamage);
+        }
+
+        [TestMethod]
         public async Task TheLastFaceOfTheRollIsShadowResistance()
         {
             PlaceCard(MaterialType.SmallObsidianOfCompletion, perfection: 0);

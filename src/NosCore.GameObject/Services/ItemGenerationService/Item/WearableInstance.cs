@@ -58,86 +58,24 @@ namespace NosCore.GameObject.Services.ItemGenerationService.Item
 
         public int FairyLevel => (ElementRate ?? 0) + Item.ElementRate;
 
-        // Heroic equipment counts its level past the 95 regular ones.
-        private int RarityPoints(IRarityPointService rarityPoints) =>
-            rarityPoints.GetRarityPoint((sbyte)Rare, (byte)(Item.IsHeroic ? 95 + ValuesItem.LevelMinimum : ValuesItem.LevelMinimum));
-
         public void SetRarityPoint(IRarityPointService rarityPoints, IRandomProvider random)
         {
+            var points = rarityPoints.GetRarityPoint((sbyte)Rare, (byte)ValuesItem.LevelMinimum, Item.IsHeroic, random.NextDouble());
             switch (Item.EquipmentSlot)
             {
                 case EquipmentType.MainWeapon:
                 case EquipmentType.SecondaryWeapon:
-                    {
-                        var point = RarityPoints(rarityPoints);
-                        Concentrate = 0;
-                        HitRate = 0;
-                        DamageMinimum = 0;
-                        DamageMaximum = 0;
-                        if (Rare >= 0)
-                        {
-                            for (var i = 0; i < point; i++)
-                            {
-                                var rndn = random.Next(0, 3);
-                                if (rndn == 0)
-                                {
-                                    Concentrate++;
-                                    HitRate++;
-                                }
-                                else
-                                {
-                                    DamageMinimum++;
-                                    DamageMaximum++;
-                                }
-                            }
-                        }
-                        else
-                        {
-                            for (var i = 0; i > Rare * 10; i--)
-                            {
-                                DamageMinimum--;
-                                DamageMaximum--;
-                            }
-                        }
-                    }
+                    var weapon = Spend(points, rarityPoints.GetWeaponStat, random);
+                    Concentrate = HitRate = (short)weapon[(int)RarityStat.HitRate];
+                    DamageMinimum = DamageMaximum = (short)(points < 0 ? points : weapon[(int)RarityStat.Damage]);
                     break;
 
                 case EquipmentType.Armor:
-                    {
-                        var point = RarityPoints(rarityPoints);
-                        DefenceDodge = 0;
-                        DistanceDefenceDodge = 0;
-                        DistanceDefence = 0;
-                        MagicDefence = 0;
-                        CloseDefence = 0;
-                        if (Rare < 0)
-                        {
-                            for (var i = 0; i > Rare * 10; i--)
-                            {
-                                DistanceDefence--;
-                                MagicDefence--;
-                                CloseDefence--;
-                            }
-
-                            return;
-                        }
-
-                        for (var i = 0; i < point; i++)
-                        {
-                            var rndn = random.Next(0, 3);
-                            if (rndn == 0)
-                            {
-                                DefenceDodge++;
-                                DistanceDefenceDodge++;
-                            }
-                            else
-                            {
-                                DistanceDefence++;
-                                MagicDefence++;
-                                CloseDefence++;
-                            }
-                        }
-                    }
+                    var armour = Spend(points, rarityPoints.GetArmourStat, random);
+                    DefenceDodge = DistanceDefenceDodge = (short)armour[(int)RarityStat.Dodge];
+                    CloseDefence = (short)(points < 0 ? points : armour[(int)RarityStat.CloseDefence]);
+                    DistanceDefence = (short)(points < 0 ? points : armour[(int)RarityStat.DistanceDefence]);
+                    MagicDefence = (short)(points < 0 ? points : armour[(int)RarityStat.MagicDefence]);
                     break;
 
                 default:
@@ -145,6 +83,17 @@ namespace NosCore.GameObject.Services.ItemGenerationService.Item
                         Item.EquipmentSlot);
                     break;
             }
+        }
+
+        private static int[] Spend(int points, Func<double, RarityStat> stat, IRandomProvider random)
+        {
+            var spent = new int[Enum.GetValues<RarityStat>().Length];
+            for (var i = 0; i < points; i++)
+            {
+                spent[(int)stat(random.NextDouble())]++;
+            }
+
+            return spent;
         }
     }
 }
