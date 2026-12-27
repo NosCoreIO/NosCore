@@ -48,6 +48,7 @@ using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Tests.TestSupport;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Tests.Shared;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Visibility;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
@@ -524,6 +525,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             await KillAsync((_session, 100));
             Assert.AreEqual(51, _session.Character.Dignity);
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.DignityIncreased, 4, (short)1),
+                _session.LastPackets.OfType<SayiPacket>().Single(p => p.Message == Game18NConstString.DignityIncreased));
         }
 
         [TestMethod]

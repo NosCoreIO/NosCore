@@ -39,6 +39,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
                 .And(TheCharacterHas_Points_KillsAnd_Deaths, 12, 3, 4)
                 .WhenAsync(TheResetJobRuns)
                 .Then(TheCharacterShouldHave_Points_KillsAnd_Deaths, 0, 0, 0)
+                .And(LastMonthsPointsShouldBe, 12)
                 .And(TheRecordBoxShouldBeEmptied)
                 .And(TheCharacterIsToldTheyWereReset)
                 .ExecuteAsync();
@@ -72,6 +73,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
         private void TheCharacterHas_Points_KillsAnd_Deaths(int points, int kills, int deaths)
         {
             Session.Character.Act4Points = points;
+            Session.Character.MonthlyAct4Points = points;
             Session.Character.Act4Kill = kills;
             Session.Character.Act4Dead = deaths;
         }
@@ -84,6 +86,8 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
             Assert.AreEqual(kills, Session.Character.Act4Kill);
             Assert.AreEqual(deaths, Session.Character.Act4Dead);
         }
+
+        private void LastMonthsPointsShouldBe(int points) => Assert.AreEqual(points, Session.Character.LastMonthAct4Points);
 
         private void TheLastResetShouldBeNow() =>
             Assert.AreEqual(World.Clock.GetCurrentInstant(), Session.Character.Act4ResetAt);

@@ -376,7 +376,7 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
 
         private void TheLoserShouldHave_Gold(long gold) => Assert.AreEqual(gold, _loser.Character.Gold);
 
-        private void TheWinnerShouldHaveFullDignity() => Assert.AreEqual((short)100, _winner.Character.Dignity);
+        private void TheWinnerShouldHaveFullDignity() => Assert.IsTrue(_winner.LastPackets.OfType<FdPacket>().Any(p => p.Dignity == 100));
 
         private void TheWinnerShouldBeTold_(Game18NConstString message) =>
             Assert.IsTrue(_winner.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == message));

@@ -18,31 +18,22 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
     [GameEventOrder(1)]
     public sealed class KillDignityHandler(IDignityService dignityService)
     {
+        // A kill earns half a point of dignity, so every second one moves the bar.
         [UsedImplicitly]
         public async Task Handle(MonsterKillCreditedEvent evt)
         {
             var player = evt.Character;
-            var shownBefore = player.ShownIcon;
-            await AwardDignityAsync(player, evt.Monster.Level);
-            await player.ShowIconChangeAsync(shownBefore);
-        }
-
-        // A kill earns half a point of dignity, so every second one moves the bar. Which chat line, if any, tells the
-        // player is not known yet (#4979), so none is sent.
-        private async Task AwardDignityAsync(PlayerComponentBundle player, byte monsterLevel)
-        {
             if (player.Ladders.MaxDignity is not { } maximum || player.Dignity >= maximum
-                || !dignityService.GivesDignity(player.Level, monsterLevel))
+                || !dignityService.GivesDignity(player.Level, evt.Monster.Level))
             {
                 return;
             }
+
             player.DignityHalfPoint = !player.DignityHalfPoint;
-            if (player.DignityHalfPoint)
+            if (!player.DignityHalfPoint)
             {
-                return;
+                await player.GainDignityAsync(1);
             }
-            player.Dignity = (short)(player.Dignity + 1);
-            await player.SendPacketAsync(player.GenerateFd());
         }
     }
 }
