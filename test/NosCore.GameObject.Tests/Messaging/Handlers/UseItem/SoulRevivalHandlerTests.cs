@@ -84,7 +84,32 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await UseAsync(mode: 1, PocketType.Equipment, CardSlot);
 
             Assert.AreEqual(1, StonesLeft());
-            Assert.IsFalse(_session.LastPackets.OfType<MsgiPacket>().Any());
+            Assert.AreEqual(Game18NConstString.OnlyUseWithDestroyedSoul, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+        }
+
+        [TestMethod]
+        public async Task AnItemThatIsNoSpecialistCardIsRefused()
+        {
+            PlaceStone();
+            _session.Character.Hold(new ItemInstance(new Item { VNum = 1, Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon }) { Amount = 1 },
+                NoscorePocketType.Equipment, CardSlot);
+
+            await UseAsync(mode: 1, PocketType.Equipment, CardSlot);
+
+            Assert.AreEqual(1, StonesLeft());
+            Assert.AreEqual(Game18NConstString.OnlyForSpecialistCard, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+        }
+
+        [TestMethod]
+        public async Task AWornCardIsRevived()
+        {
+            PlaceStone();
+            PlaceCard(SpUpgradeOperationBase.DestroyedSoulRare, NoscorePocketType.Wear, (short)EquipmentType.Sp);
+
+            await UseAsync(mode: 1, PocketType.Wear, (short)EquipmentType.Sp);
+
+            Assert.AreEqual(0, _card.Rare);
+            Assert.AreEqual(0, StonesLeft());
         }
 
         [TestMethod]
@@ -120,7 +145,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _stone = _session.Character.Hold(stone, NoscorePocketType.Main, 0);
         }
 
-        private void PlaceCard(sbyte rare)
+        private void PlaceCard(sbyte rare, NoscorePocketType pocket = NoscorePocketType.Equipment, short slot = CardSlot)
         {
             _card = new SpecialistInstance(new Item
             {
@@ -132,7 +157,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Rare = rare,
                 Upgrade = 7,
             };
-            _session.Character.Hold(_card, NoscorePocketType.Equipment, CardSlot);
+            _session.Character.Hold(_card, pocket, slot);
         }
 
         private int StonesLeft() => _session.Character.Inventory.CountItem(_stone.ItemInstance.ItemVNum);

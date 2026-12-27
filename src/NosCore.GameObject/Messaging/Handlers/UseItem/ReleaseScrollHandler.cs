@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Networking;
@@ -21,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.ReleaseScroll)]
-    public sealed class ReleaseScrollHandler(IInventoryService inventoryService)
+    public sealed class ReleaseScrollHandler(IInventoryService inventoryService, IBattleStatsProvider battleStatsProvider)
     {
         private const int ReleaseEffect = 3003;
 
@@ -29,20 +30,14 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         public async Task Handle(ItemUsedEvent evt)
         {
             var scroll = evt.InventoryItem;
-            if (evt.Packet.TargetType is not { } targetType || evt.Packet.TargetSlot is not { } targetSlot)
+            if (evt.FindTarget() is not { } equipment)
             {
                 return;
             }
 
             var session = evt.ClientSession;
             var character = session.Character;
-            var equipment = character.Inventory.LoadBySlotAndType(targetSlot, (NoscorePocketType)targetType);
-            if (equipment?.ItemInstance is not WearableInstance wearable)
-            {
-                return;
-            }
-
-            if (wearable.IsFixed != true)
+            if (equipment.ItemInstance is not WearableInstance { IsFixed: true } wearable)
             {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.UseOnlyOnFixEquipment));
                 return;
@@ -52,7 +47,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             {
                 await session.SendPacketAsync(new QnaiPacket
                 {
-                    YesPacket = character.GenerateUseItem(scroll.Type.ToPocketType(), scroll.Slot, 1, 0, targetType, targetSlot),
+                    YesPacket = evt.ConfirmedUse(),
                     Question = Game18NConstString.AskWantToUse,
                     ArgumentType = 2,
                     Game18NArguments = { scroll.ItemInstance.ItemVNum.ToString() }
@@ -62,7 +57,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             wearable.IsFixed = false;
             await character.UseUpOneAsync(inventoryService, scroll);
-            await session.SendPacketAsync(equipment.GeneratePocketChange(equipment.Type.ToPocketType(), equipment.Slot));
+            await evt.RefreshGearAsync(equipment, battleStatsProvider);
             await character.MapInstance.SendPacketAsync(character.GenerateEff(ReleaseEffect));
             await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.CanModifyEquipmentLevel));
         }

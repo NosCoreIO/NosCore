@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Options;
 using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations;
@@ -24,23 +25,29 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.SoulRevival)]
-    public sealed class SoulRevivalHandler(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration)
+    public sealed class SoulRevivalHandler(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration,
+        IBattleStatsProvider battleStatsProvider)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
             var stone = evt.InventoryItem;
-            if (evt.Packet.TargetType is not { } targetType || evt.Packet.TargetSlot is not { } targetSlot)
+            if (evt.FindTarget() is not { } card)
             {
                 return;
             }
 
             var session = evt.ClientSession;
             var character = session.Character;
-            var card = character.Inventory.LoadBySlotAndType(targetSlot, (NoscorePocketType)targetType);
-            if (card?.ItemInstance is not SpecialistInstance specialist
-                || specialist.Rare != SpUpgradeOperationBase.DestroyedSoulRare)
+            if (card.ItemInstance is not SpecialistInstance specialist)
             {
+                await evt.SendMessageAsync(Game18NConstString.OnlyForSpecialistCard);
+                return;
+            }
+
+            if (specialist.Rare != SpUpgradeOperationBase.DestroyedSoulRare)
+            {
+                await evt.SendMessageAsync(Game18NConstString.OnlyUseWithDestroyedSoul);
                 return;
             }
 
@@ -48,7 +55,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             {
                 await session.SendPacketAsync(new QnaiPacket
                 {
-                    YesPacket = character.GenerateUseItem(stone.Type.ToPocketType(), stone.Slot, 1, 0, targetType, targetSlot),
+                    YesPacket = evt.ConfirmedUse(),
                     Question = Game18NConstString.AskWantToUse,
                     ArgumentType = 2,
                     Game18NArguments = { stone.ItemInstance.ItemVNum.ToString() }
@@ -58,7 +65,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             specialist.Rare = 0;
             await character.UseUpOneAsync(inventoryService, stone);
-            await session.SendPacketAsync(card.GeneratePocketChange(card.Type.ToPocketType(), card.Slot));
+            await evt.RefreshGearAsync(card, battleStatsProvider);
 
             character.AddSpPoints(stone.ItemInstance.Item.EffectValue, worldConfiguration);
             await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));

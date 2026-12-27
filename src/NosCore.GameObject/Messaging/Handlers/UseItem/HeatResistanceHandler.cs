@@ -42,6 +42,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var maximum = card.StaticDuration();
             if (left >= maximum)
             {
+                await evt.SendMessageAsync(Game18NConstString.ThisArticleHasReachedTheMaximumDuration);
                 return;
             }
 

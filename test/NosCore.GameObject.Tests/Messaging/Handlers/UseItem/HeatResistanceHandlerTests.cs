@@ -24,6 +24,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Player;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
@@ -107,6 +108,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await UseAsync();
 
             Assert.AreEqual(1, _session.Character.Inventory.CountItem(OilVNum));
+            Assert.AreEqual(Game18NConstString.ThisArticleHasReachedTheMaximumDuration, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
         }
 
         [TestMethod]

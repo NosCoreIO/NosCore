@@ -285,6 +285,19 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task MedicineIsRefusedForAPartnerLessThanFiveLevelsBelowItsOwnerAsync()
+        {
+            var partner = Owned(TestMates.Partner(_session.Character.CharacterId, level: 26));
+            Holding(TeacherItemEffectType.PartnerLevelUp);
+
+            await UseOnAsync(partner);
+
+            Assert.AreEqual(26, partner.Level);
+            Assert.AreEqual(1, Remaining());
+            Assert.AreEqual(Game18NConstString.CannotRaiseMoreWithMedicine, LastMessage());
+        }
+
+        [TestMethod]
         public async Task PetFoodDoesNothingForAPartnerAsync()
         {
             var partner = Owned(TestMates.Partner(_session.Character.CharacterId));

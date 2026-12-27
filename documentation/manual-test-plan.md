@@ -3834,8 +3834,9 @@ the Amulet of Reinforcement worn with 3 uses, Teoman's upgrade tab).
       Revival Stone?"
 - [ ] Cancel: nothing changes. Confirm: "The soul finds a new lease of life." appears, one
       stone is gone, the SP bar fills by 10 000 points and the card can be worn again
-- [ ] Drop the stone on a card whose soul is intact, or on any other item: nothing happens and
-      the stone stays
+- [ ] Drop the stone on a card whose soul is intact: "Only for use with cards whose soul has been
+      destroyed."; on any other item: "Only for the use of Specialist Cards.". The stone stays
+- [ ] A destroyed card that is worn is revived the same way
 
 ### Buffs of the same family
 
@@ -3978,6 +3979,8 @@ weapon or armour (4447, 8828) with an identified shell on it, the powder and sta
       to change the wings of the current specialist?"; Cancel keeps the item
 - [ ] Confirm: the character gets angel wings, "Your specialist wings have been changed."
       appears and the item is gone
+- [ ] Use Angel Wings again on that specialist: "Angel Wings are already being used." appears without a question and
+      the item stays; Devil Wings (1686) say the same of themselves
 - [ ] Untransform and transform again, and relog: the wings stay
 - [ ] A second player who walks into the map, or logs in next to you, sees your specialist,
       its upgrade glow, its wings and your fairy
@@ -4335,7 +4338,8 @@ Re-run the parser first: it marks card 1424 and the last champion level that sti
       shows and a buff icon with 10 minutes appears
 - [ ] Use another one: the time left goes up by 10 minutes, and never past two hours
 - [ ] A Heat Resistance Potion (5930) gives the same ten minutes of the same buff
-- [ ] Strong Ice Flower Oil (5916) fills the buff to two hours; at two hours a further oil is kept
+- [ ] Strong Ice Flower Oil (5916) fills the buff to two hours; at two hours a further oil is kept, with
+      "This item can no longer be used as the maximum duration has been reached."
 - [ ] With the character window (`p`) open, use an oil: melee, ranged and magic defence each
       rise by 5% straight away, without changing map
 - [ ] Hit a monster with the oil on and off: the damage is about 5% higher with it
@@ -4916,8 +4920,9 @@ WHERE "ItemVNum" IN (4115, 1012)
       (`/mnt/project-files/hardcoded-tables/reset-release.sh`, key 3 then click the weapon): it asks
       "Would you like to use Release Scroll?", Confirm says "This equipment level can be changed.",
       one scroll is used up and the weapon can be upgraded again
-- [ ] Drop it on equipment that isn't fixed: "Can only be used for fixed level weapons and
-      equipment." and the scroll stays
+- [ ] Drop it on a fixed weapon you wear: the same question, and the worn weapon is released
+- [ ] Drop it on equipment that isn't fixed, or on a specialist card: "Can only be used for fixed level
+      weapons and equipment." and the scroll stays
 - [ ] Lead a raid team at a raid gate (`/mnt/project-files/item-effects/reset-teamstone.sh`: Buddy
       uses the Mother Cuby seal on Jelly Entrance and invites Tester on Chicken Farm Path) and use a
       Team Stone: every member, the leader included, is moved to a random spot on the gate's map
@@ -5180,8 +5185,8 @@ and the items in the Etc bag.
 - [ ] Partner Medicine (2159) on a partner: the eating effect, the partner says "Boosts the body's
       power!" in a bubble, then it goes up one level; its loyalty stays as it was
 - [ ] The same food on a pet five or fewer levels below you: "Cannot be raised any more with food."
-      and the food stays. Partner Medicine on a partner less than five levels below you: "No! If
-      you have the same level as your partner, they will look down on you." and the medicine stays
+      and the food stays. Partner Medicine on a partner less than five levels below you:
+      "Cannot be raised any more with medicine." and the medicine stays
 - [ ] Pet food on a partner, or partner medicine on a pet: nothing happens and the item stays
 - [ ] Your hair does not change when you use any of these
 - [ ] Strange Pet Food (2325) on the level 5 pet: it drops to level 4, the pet window shows the
@@ -6824,6 +6829,8 @@ A male character with the Faux Hawk Undercut and a female one with Choppy Bangs 
 
 ### Hair waxes
 
+- [ ] Use a hair dye (2050-2059) twice: the second time "This colour is already being used." shows and the dye stays. A wax
+      of the style you already have says "This wax is already being used."
 - [ ] As an adventurer, use a Super Hair Gel (2161): "You cannot use this item." shows, the hair and the gel stay
 - [ ] As a male swordsman, use a Choppy Bangs Hair Wax (2537): "The item can only be used by the other gender." shows
       and the wax stays; a Jelly Rolls Hair Wax (2534) changes the hair and is used up
@@ -7499,6 +7506,7 @@ Quests 6100 to 6102 (map 242) and 6119 to 6121 (map 244), "Ancelloan the Creator
 Destroyer", name a map but no spot on it. Only the Shining Dowsing Rod (2457, sold by the Priest of
 Supply on map 243) finds the spot.
 
+- [ ] In your Miniland or a time-space any rod says "Dowsing Rod can only be used on an ordinary map." and stays
 - [ ] An ordinary Dowsing Rod (2155) does nothing there; the Shining one draws the 2 s bar
 - [ ] It points the way like the ordinary one does for a hidden time-space, one rod per search
 - [ ] Finding the spot completes the quest, and the next quest hides its spot somewhere else

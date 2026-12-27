@@ -99,6 +99,28 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        [DataRow(1, Game18NConstString.AngelWingsUsed)]
+        [DataRow(2, Game18NConstString.DevilWingsUsed)]
+        [DataRow(8, Game18NConstString.CantUseTwice)]
+        public async Task WingsAlreadyWornAreRefused(int design, Game18NConstString line)
+        {
+            await new Spec("Wings the specialist already wears stay in the bag, without a question")
+                .Given(ASpecialistUpgradedTo_IsWorn, (byte)1)
+                .And(CharacterIsTransformed)
+                .And(TheItemAndTheSpecialistHaveWings_, design)
+                .WhenAsync(UsingTheWingsWithMode_, (byte)0)
+                .Then(Message_ShouldBeSent, line)
+                .And(WingsCountShouldBe_, 1)
+                .ExecuteAsync();
+        }
+
+        private void TheItemAndTheSpecialistHaveWings_(int design)
+        {
+            _wings.ItemInstance.Item.EffectValue = design;
+            _sp.ItemInstance.Design = (short)design;
+        }
+
         private void WingsInInventory()
         {
             var item = new Item

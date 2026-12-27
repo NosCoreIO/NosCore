@@ -26,15 +26,20 @@ public sealed class DowsingRodHandler(IHiddenTimeSpaceService hiddenTimeSpaceSer
     private const int SearchDelay = 2000;
 
     [UsedImplicitly]
-    public Task Handle(ItemUsedEvent evt)
+    public async Task Handle(ItemUsedEvent evt)
     {
         var character = evt.ClientSession.Character;
         if (!hiddenTimeSpaceService.CanSearch(character, evt.InventoryItem.ItemInstance.Item))
         {
-            return Task.CompletedTask;
+            if (!character.MapInstance.Kind.IsOpenWorld)
+            {
+                await evt.SendMessageAsync(Game18NConstString.DowsingRodOnlyOrdinaryMap);
+            }
+
+            return;
         }
 
-        return character.StartDelayAsync(new DelayPacket
+        await character.StartDelayAsync(new DelayPacket
         {
             Delay = SearchDelay,
             Type = DelayPacketType.Exploration,

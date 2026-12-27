@@ -19,6 +19,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -87,6 +88,21 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task AWornFixedItemIsReleased()
+        {
+            PlaceScroll();
+            PlaceWeapon(isFixed: true, NoscorePocketType.Wear, (short)EquipmentType.MainWeapon);
+
+            await UseAsync(mode: 0, PocketType.Wear, (short)EquipmentType.MainWeapon);
+            Assert.AreEqual(PocketType.Wear, ((UseItemPacket)_session.LastPackets.OfType<QnaiPacket>().Single().YesPacket.NotNull()).TargetType);
+            await UseAsync(mode: 1, PocketType.Wear, (short)EquipmentType.MainWeapon);
+
+            Assert.IsFalse(_weapon.IsFixed);
+            Assert.AreEqual(0, ScrollsLeft());
+            Assert.IsTrue(_session.LastPackets.OfType<EquipPacket>().Any());
+        }
+
+        [TestMethod]
         public async Task DoubleClickingTheScrollAloneDoesNothing()
         {
             PlaceScroll();
@@ -119,7 +135,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _scroll = _session.Character.Hold(scroll, NoscorePocketType.Main, 0);
         }
 
-        private void PlaceWeapon(bool isFixed)
+        private void PlaceWeapon(bool isFixed, NoscorePocketType pocket = NoscorePocketType.Equipment, short slot = WeaponSlot)
         {
             _weapon = new WearableInstance(new Item
             {
@@ -131,7 +147,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Upgrade = 7,
                 IsFixed = isFixed,
             };
-            _session.Character.Hold(_weapon, NoscorePocketType.Equipment, WeaponSlot);
+            _session.Character.Hold(_weapon, pocket, slot);
         }
 
         private int ScrollsLeft() => _session.Character.Inventory.CountItem(_scroll.ItemInstance.ItemVNum);
