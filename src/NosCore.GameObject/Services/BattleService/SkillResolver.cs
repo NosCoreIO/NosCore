@@ -93,13 +93,20 @@ public sealed class SkillResolver : ISkillResolver
 
         var upgrades = character.UpgradesOf(match.Skill);
         var (range, targetRange) = match.Skill.ReachWith(upgrades);
-        return BuildInfo(match.Skill, upgrades.FirstOrDefault(s => s.Effect > 0), castId, WithUpgrades(match.Skill, upgrades)) with
+        var bCards = WithUpgrades(match.Skill, upgrades);
+        return BuildInfo(match.Skill, upgrades.FirstOrDefault(s => s.Effect > 0), castId,
+            match.Skill.IsTattoo() ? AtTattooLevel(bCards, match.Level) : bCards) with
         {
             Range = range,
             TargetRange = targetRange,
             Element = upgrades.LastOrDefault(s => s.Element != 0)?.Element ?? match.Skill.Element,
         };
     }
+
+    // A tattoo names the card of its first level; those of the levels +1 to +9 follow it in Card.dat.
+    private static IReadOnlyList<BCardDto> AtTattooLevel(IReadOnlyList<BCardDto> bCards, byte level) => bCards
+        .Select(b => b.Effect() == BCardEffect.BuffChanceCausing ? b.WithValues(b.FirstData, b.SecondData + level, b.IsLevelScaled) : b)
+        .ToList();
 
     // Every learned upgrade adds its effects to the skill's own, except that a card it causes takes the
     // place of the same card, or one of the same card group, that the skill already causes.
