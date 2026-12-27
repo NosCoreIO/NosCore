@@ -269,6 +269,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // A partner, and a partner card whose one skill is cast on the partner itself and buffs it.
         public const short PartnerVNum = 13;
         public const short PartnerCard = 4005;
+
+        // A player's weapon, and the partner's the blacksmith turns it into.
+        public const short PlayerSword = 4011;
+        public const short PlayerSwordDamageMinimum = 20;
+        public const short PlayerSwordDamageMaximum = 30;
+        public const short PartnerSword = 4012;
+        private const byte PartnerWeaponSubType = 12;
         private const short PartnerMorph = 2333;
         private const byte PartnerSkillSet = 9;
         public const short PartnerSkill = 231;
@@ -780,7 +787,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // Adds one entry to the Arena of Masters.
         public const short MasterArenaTicket = 5934;
 
-        // Upgrades weapons and armour, and does nothing else.
+        // Upgrades weapons and armour and turns them into a partner's, and does nothing else.
         private const short BlacksmithVNum = 18;
         public const short BlacksmithX = 98;
         public const short BlacksmithY = 104;
@@ -788,6 +795,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private const short BlacksmithDialog = 5;
         private const byte BlacksmithShop = 1;
         public const short SoulGem = 1015;
+        public const short RiverSand = 1027;
 
         // Upgrades and perfects specialist cards, through the same upgrade window as the blacksmith.
         private const short AlchemistVNum = 22;
@@ -2160,6 +2168,20 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 VNum = SoulGem, Name = "soulgem", Type = NoscorePocketType.Etc, ItemType = ItemType.Main, Material = MaterialType.SoulGem
             });
+            context.Add(new Item
+            {
+                VNum = RiverSand, Name = "riversand", Type = NoscorePocketType.Main, ItemType = ItemType.Main, Material = MaterialType.RiverSand
+            });
+            context.Add(new Item
+            {
+                VNum = PlayerSword, Name = "playersword", Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon,
+                EquipmentSlot = EquipmentType.MainWeapon, LevelMinimum = 1, DamageMinimum = PlayerSwordDamageMinimum, DamageMaximum = PlayerSwordDamageMaximum
+            });
+            context.Add(new Item
+            {
+                VNum = PartnerSword, Name = "partnersword", Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon,
+                EquipmentSlot = EquipmentType.MainWeapon, ItemSubType = PartnerWeaponSubType
+            });
             context.Add(new NpcTalk { DialogId = BlacksmithDialog, Name = "blacksmith" });
             context.Add(new NpcMonster { NpcMonsterVNum = BlacksmithVNum, Name = "blacksmith", Level = 1, MaxHp = 100 });
             await context.SaveChangesAsync();
@@ -2168,10 +2190,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 MapNpcId = Blacksmith, MapId = Town, MapX = BlacksmithX, MapY = BlacksmithY, VNum = BlacksmithVNum, Dialog = BlacksmithDialog
             });
             context.Add(new Shop { MapNpcId = Blacksmith, MenuType = 0, ShopType = BlacksmithShop });
-            context.Add(new ShopTypeService
-            {
-                ShopTypeServiceId = NextId<ShopTypeService>(context, s => s.ShopTypeServiceId), ShopType = BlacksmithShop, Service = NpcService.EquipmentUpgrade
-            });
+            var service = NextId<ShopTypeService>(context, s => s.ShopTypeServiceId);
+            context.Add(new ShopTypeService { ShopTypeServiceId = service, ShopType = BlacksmithShop, Service = NpcService.EquipmentUpgrade });
+            context.Add(new ShopTypeService { ShopTypeServiceId = (short)(service + 1), ShopType = BlacksmithShop, Service = NpcService.PartnerEquipment });
             await context.SaveChangesAsync();
         }
 

@@ -155,7 +155,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // One server on its own, for a scenario about how a server starts: what it wrote by the
         // time the expected line arrived. It is stopped before this returns.
         public static async Task<IReadOnlyList<string>> StartAloneAsync(string name, string databaseName, string expectedLine,
-            string? home = null)
+            Dictionary<string, string>? variables = null, params string[] arguments)
         {
             var root = RepositoryRoot();
             await using var stack = new ServerStack(FreePort());
@@ -166,13 +166,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 ["WORLD_PORT"] = FreePort().ToString(),
                 ["API_PORT"] = FreePort().ToString(),
             };
-            if (home != null)
+            foreach (var (key, value) in variables ?? [])
             {
-                environment["HOME"] = home;
+                environment[key] = value;
             }
 
             await stack.StartAsync(Path.Combine(root, "build", "net11.0"), name, expectedLine,
-                stack.WriteConfiguration(root, databaseName, 0), environment);
+                stack.WriteConfiguration(root, databaseName, 0), environment, arguments);
             return stack._servers.SelectMany(s => s.Output).ToList();
         }
 
@@ -316,7 +316,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         }
 
         private async Task<ServerProcess> StartAsync(string binaries, string name, string readyLine, string configuration,
-            Dictionary<string, string> environment)
+            Dictionary<string, string> environment, params string[] arguments)
         {
             var assembly = Path.Combine(binaries, name + ".dll");
             if (!File.Exists(assembly))
@@ -335,6 +335,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             start.ArgumentList.Add(assembly);
             start.ArgumentList.Add("--config");
             start.ArgumentList.Add(configuration);
+            foreach (var argument in arguments)
+            {
+                start.ArgumentList.Add(argument);
+            }
+
             foreach (var (key, value) in environment)
             {
                 start.Environment[key] = value;
