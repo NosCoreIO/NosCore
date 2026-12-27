@@ -14,6 +14,8 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Database;
+using NosCore.Database.Entities;
+using Npgsql;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -63,6 +65,29 @@ namespace NosCore.Persistence.Tests
                 .GivenAsync(Migrating)
                 .ThenAsync(EveryEntityIsReadable)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task RollingBackCannotDiscardACharactersFullness()
+        {
+            await Migrating();
+            await _context.InsertExistingColumnsAsync(new Map { MapId = 1, Data = [], Name = "map" });
+            await _context.InsertExistingColumnsAsync(new Account { AccountId = 1, Name = "account", Password = "password" });
+            await _context.InsertExistingColumnsAsync(new Character
+            {
+                CharacterId = 1, AccountId = 1, MapId = 1, Name = "character", Fullness = 16000
+            });
+
+            var migrator = _context.GetService<IMigrator>();
+            var previous = _context.Database.GetMigrations().TakeWhile(m => m != "20261227174138_CharacterFullness").Last();
+            var error = await Assert.ThrowsExactlyAsync<PostgresException>(() => migrator.MigrateAsync(previous));
+
+            Assert.AreEqual("BackUpAndClearFullnessBeforeDowngrade", error.ConstraintName);
+            Assert.AreEqual(16000, await _context.Set<Character>().Select(c => c.Fullness).SingleAsync());
+            await _context.Set<Character>().ExecuteUpdateAsync(c => c.SetProperty(row => row.Fullness, 0));
+            await migrator.MigrateAsync(previous);
+            await Migrating();
+            Assert.AreEqual(0, await _context.Set<Character>().Select(c => c.Fullness).SingleAsync());
         }
 
         private Task Migrating() => _context.GetService<IMigrator>().MigrateAsync();

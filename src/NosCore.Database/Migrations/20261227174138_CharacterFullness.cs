@@ -141,6 +141,12 @@ public partial class _20261227174138_CharacterFullness : Migration
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
+        // PostgreSQL checks every balance under the table lock and drops the check with the column.
+        migrationBuilder.AddCheckConstraint(
+            name: "BackUpAndClearFullnessBeforeDowngrade",
+            table: "Character",
+            sql: "\"Fullness\" = 0");
+
         migrationBuilder.DropColumn(
             name: "Fullness",
             table: "Character");
