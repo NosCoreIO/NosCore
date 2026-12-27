@@ -42,20 +42,10 @@ public sealed class MapOccupantsArrivalStep(ISessionRegistry sessionRegistry, IP
 
             if (!otherCharacter.Invisible)
             {
-                foreach (var mate in otherCharacter.Mates.Values)
+                foreach (var packet in otherCharacter.Mates.Values.SelectMany(mate => mate.Introduce(otherCharacter, partnerSkillCatalog)))
                 {
-                    if (mate.Entity is { } entity)
-                    {
-                        yield return entity.GenerateIn(
-                            mate.SpecialistSkills(otherCharacter.Inventory, partnerSkillCatalog));
-                    }
+                    yield return packet;
                 }
-            }
-
-            if (otherCharacter.Shop != null)
-            {
-                yield return otherCharacter.GeneratePFlag();
-                yield return otherCharacter.GenerateShop(session.Account.Language);
             }
         }
     }

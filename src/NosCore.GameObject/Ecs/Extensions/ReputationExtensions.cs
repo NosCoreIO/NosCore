@@ -11,7 +11,6 @@ using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Algorithm.ReputationService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.Networking;
-using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Packets.Enumerations;
 using NosCore.Data.Enumerations.Buff;
 using System;
@@ -40,6 +39,7 @@ public static class ReputationExtensions
     public static async Task SetReputationAsync(this PlayerComponentBundle player, long reputation)
     {
         var delta = reputation - player.Reputation;
+        var shownBefore = player.ShownIcon;
         player.Update((ref ReputationComponent record) => record = record with
         {
             Reputation = reputation,
@@ -51,7 +51,8 @@ public static class ReputationExtensions
             await player.SendPacketAsync(player.GenerateSayi(delta > 0 ? SayColorType.Green : SayColorType.Red,
                 delta > 0 ? Game18NConstString.ReputationIncreased : Game18NConstString.ReputationReduced, 4, Math.Abs(delta)));
         }
-        await player.MapInstance.SendPacketAsync(player.GenerateIn());
+
+        await player.ShowIconChangeAsync(shownBefore);
     }
 
     // It leaves the month's ranking too, or two players defeating each other in turn would both climb without end.
@@ -76,13 +77,6 @@ public static class ReputationExtensions
     }
 
     // The others on the map only learn of a new reputation or dignity icon from a fresh `in`.
-    public static async Task ShowIconChangeAsync(this PlayerComponentBundle player, ExtendedReputationType shownBefore)
-    {
-        if (player.ShownIcon == shownBefore || player.MapInstance is not { } map || player.Channel is not { } channel)
-        {
-            return;
-        }
-
-        await map.SendPacketAsync(player.GenerateIn(), new EveryoneBut(channel.Id));
-    }
+    public static Task ShowIconChangeAsync(this PlayerComponentBundle player, ExtendedReputationType shownBefore) =>
+        player.ShownIcon == shownBefore ? Task.CompletedTask : player.Look.ShowAgainAsync();
 }

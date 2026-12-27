@@ -400,6 +400,8 @@ namespace NosCore.GameObject.Services.MapChangeService
                 position = position with { MapInstanceId = to.MapInstanceId, PositionX = x, PositionY = y, Direction = Facing.South };
                 ref var state = ref world.Get<NpcStateComponent>(mateEntity);
                 state = state with { MapInstance = to };
+                ref var visual = ref world.Get<VisualComponent>(mateEntity);
+                visual = visual with { IsSitting = false };
                 ref var mateState = ref world.Get<MateStateComponent>(mateEntity);
                 mateState = mateState with { OwnerHandle = owner };
                 // The blow it was winding up stays on the map it left.

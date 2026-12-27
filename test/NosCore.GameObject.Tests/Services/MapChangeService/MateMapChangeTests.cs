@@ -76,7 +76,7 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
                 .ChangeMapInstanceAsync(_session, _destination.MapInstanceId, 1, 1);
 
             Assert.AreEqual(1, _pet.CurrentHp);
-            Assert.AreEqual(getsUp ? 1 : null, _pet.Entity?.GenerateIn().InNonPlayerSubPacket?.InAliveSubPacket?.Hp);
+            Assert.AreEqual(getsUp ? 1 : null, _pet.Entity?.Drawn().InNonPlayerSubPacket?.InAliveSubPacket?.Hp);
             Assert.AreEqual(getsUp, _pet.Entity != null);
             Assert.AreEqual(getsUp ? MateState.WithOwner : MateState.Recovering, _pet.State);
         }

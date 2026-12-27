@@ -116,7 +116,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
 
             // The test localizer answers with the key and the language.
             Assert.AreEqual("[SUPPORTFR]", player.NamePrefix);
-            Assert.AreEqual($"[SUPPORTFR]{player.Name}", player.GenerateIn().Name);
+            Assert.AreEqual($"[SUPPORTFR]{player.Name}", player.Drawn().Name);
         }
 
         [TestMethod]
@@ -125,7 +125,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             var player = await LoadAsync();
 
             Assert.AreEqual(string.Empty, player.NamePrefix);
-            Assert.AreEqual(player.Name, player.GenerateIn().Name);
+            Assert.AreEqual(player.Name, player.Drawn().Name);
         }
 
         [TestMethod]

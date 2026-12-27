@@ -32,6 +32,7 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -243,7 +244,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .Given(CharacterHasHpMpAndDignity_, 1000, 500, (short)0)
                 .And(TheCharacterIsSittingAtAMeal)
                 .WhenAsync(PlayerDiesWithoutKiller)
-                .Then(TheCharacterShouldNotBeSitting)
+                .Then(EveryoneShouldSeeTheCharacterStanding)
                 .And(TheMealShouldBeGone)
                 .ExecuteAsync();
         }
@@ -256,7 +257,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
 
         private void TheMealShouldBeGone() => Assert.IsTrue(_session.Character.Digestion.Food.IsEmpty);
 
-        private void TheCharacterShouldNotBeSitting() => Assert.IsFalse(_session.Character.IsSitting);
+        private void EveryoneShouldSeeTheCharacterStanding() =>
+            Assert.IsFalse(_session.Character.MapInstance.LastPackets.OfType<RestPacket>().Single().IsSitting);
 
         [TestMethod]
         public async Task DyingBelowLevelTenCostsNoDignity()

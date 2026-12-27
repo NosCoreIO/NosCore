@@ -55,6 +55,7 @@ even when its packets are covered here.
 | The place of revival of Act 8: set at Captain Enrico, kept apart from the one of Act 1, reviving there after a death on another map of the act, standing up on open ground beside a wall | `DragonveilRevivalTests` |
 | Protection scrolls: the menu a scroll opens away from an NPC, the protected upgrade spending the scroll or its event copy, none of it at the blacksmith | `UpgradeTests`, `GamblerTests` |
 | Cards that take or give HP over time: what each pulse changes, and how many times a short burn takes HP | `BuffPulseTests` |
+| What others see of a player and their mates: gear, title, icon, hair, class, size, cards, specialist, mount, sitting, hiding, a fall, another channel, a shop and a party, the same for who stood by and who came later | `SeenByOthersTests` |
 | Pet food: Gourmet Pet Food eaten (its line and effects) before the pet levels up, and refused five levels under the owner | `PetTests` |
 
 Everything else in this file has no scenario yet. When a change adds a check here whose
@@ -5570,6 +5571,19 @@ Have a partner in the team wearing a partner specialist card.
 - [ ] With the partner transformed, open its page (P): nothing else changes on the page
 - [ ] Right-click a costume that binds when worn and one that cannot be traded: the first says it can be
       traded until equipped, the second says it cannot be traded
+
+### Seen the same by who stood by and who comes later
+
+`SeenAlikeCheck` compares, after every end-to-end scenario, what two players on one map were told about a third;
+`SeenByOthersTests` changes one thing after another in front of someone who stays and someone who leaves and comes back.
+
+- [ ] Change A's reputation icon (`$SetReputation`), hair, gender and class in turn while B watches: the change shows
+      and no summon circle plays under A. A card's effect, a shop sign or hiding stay as they were
+- [ ] A gains reputation without reaching the next icon: no `in` is written to B
+- [ ] A sits, falls and is revived on the spot: B sees A standing
+- [ ] A opens a raid team with others: no party number shows on them, for B or for someone who arrives later
+- [ ] A makes a pet and a partner sit: B, entering the map, sees both sitting. A leaves the map with them: they arrive standing
+- [ ] A pet, a partner and a monster bear a card with a lasting effect: B, entering the map, sees the effect on each
 
 ### Ordering NosMates
 

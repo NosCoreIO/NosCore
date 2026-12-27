@@ -16,70 +16,11 @@ using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using System;
-using System.Collections.Generic;
 
 namespace NosCore.GameObject.Ecs.Extensions;
 
 public static class PlayerSheetExtensions
 {
-    /// <summary>
-    /// Builds the player's map appearance packet, including faction and visible equipment.
-    /// </summary>
-    public static InPacket GenerateIn(this PlayerComponentBundle player, bool fromAnotherMap = false)
-    {
-        var look = player.Look;
-        return new InPacket
-        {
-            VisualType = VisualType.Player,
-            Name = look.Name,
-            VisualId = player.VisualId,
-            PositionX = player.PositionX,
-            PositionY = player.PositionY,
-            Direction = player.Direction,
-            InCharacterSubPacket = new InCharacterSubPacket
-            {
-                Authority = look.Authority,
-                Gender = look.Gender,
-                HairStyle = look.HairStyle,
-                HairColor = look.HairColor,
-                Class = look.Class,
-                Equipment = look.Equipment,
-                InAliveSubPacket = new InAliveSubPacket
-                {
-                    Hp = player.MaxHp > 0 ? (int)(player.Hp / (float)player.MaxHp * 100) : 100,
-                    Mp = player.MaxMp > 0 ? (int)(player.Mp / (float)player.MaxMp * 100) : 100
-                },
-                IsSitting = player.IsSitting,
-                GroupId = player.Group.Count == 1 ? null : player.Group.GroupId,
-                Fairy = (byte)look.FairyMoveType,
-                FairyElement = (byte)look.FairyElement,
-                FairyBooster = false,
-                FairyMorph = (byte)look.FairyMorph,
-                HideSummonCircle = fromAnotherMap,
-                Morph = look.Morph,
-                WeaponUpgradeRareSubPacket = look.Weapon,
-                ArmorUpgradeRareSubPacket = look.Armor,
-                FamilySubPacket = player.Family is { } family
-                    ? new FamilySubPacket { FamilyId = family.FamilyId, FamilyRank = player.FamilyRank() }
-                    : null,
-                FamilyName = player.Family?.Name,
-                ReputIco = (short)look.Icon,
-                Invisible = look.Invisible,
-                MorphUpgrade = look.MorphUpgrade,
-                Faction = player.ShownFaction(player.Faction),
-                MorphUpgrade2 = (byte)look.MorphDesign,
-                Level = player.Level,
-                FamilyLevel = player.Family?.FamilyLevel ?? 0,
-                FamilyIcons = new List<byte> { 0, 0, 0 },
-                ArenaWinner = false,
-                Compliment = look.Compliment,
-                Size = look.Size,
-                HeroLevel = player.HeroLevel,
-                Title = player.VisibleTitle
-            }
-        };
-    }
-
     // The right-click info card for a player: class, level, family, worn gear, faction and PvP stats.
     public static TcInfoPacket GenerateReqInfo(this PlayerComponentBundle player)
     {

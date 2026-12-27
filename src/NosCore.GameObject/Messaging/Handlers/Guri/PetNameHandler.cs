@@ -19,12 +19,13 @@ using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.MateService;
 
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
     [OnGuri(GuriPacketType.TextInputReply)]
-    public sealed class PetNameHandler(IInventoryService inventoryService)
+    public sealed class PetNameHandler(IInventoryService inventoryService, IPartnerSkillCatalog partnerSkillCatalog)
     {
         // The window the name tag opens, which the client's reply repeats.
         public const uint TextInputArgument = 1;
@@ -58,7 +59,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             if (mate.Entity is { } entity)
             {
                 await owner.MapInstance.SendPacketAsync(entity.GenerateOut());
-                await owner.MapInstance.SendPacketAsync(entity.GenerateIn());
+                await mate.ShowAsync(owner, owner.MapInstance, partnerSkillCatalog);
             }
 
             await owner.SendPacketAsync(mate.GenerateScp());

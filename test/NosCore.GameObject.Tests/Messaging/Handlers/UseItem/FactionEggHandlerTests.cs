@@ -99,7 +99,7 @@ public class FactionEggHandlerTests
         Assert.AreEqual((short)1, _item.ItemInstance.Amount);
         Assert.AreEqual(target, _session.LastPackets.OfType<FsPacket>().Single().Faction);
         Assert.AreEqual(target == FactionType.Angel ? InFactionType.Angel : InFactionType.Demon,
-            _session.Character.GenerateIn().InCharacterSubPacket.NotNull().Faction);
+            _session.Character.Drawn().InCharacterSubPacket.NotNull().Faction);
     }
 
     /// <summary>
@@ -204,8 +204,8 @@ public class FactionEggHandlerTests
         var observer = await World.CreateSessionAsync();
         observer.Character.MapInstance = _session.Character.MapInstance;
         var sessions = new Mock<ISessionGroup>();
-        sessions.Setup(group => group.Broadcast(It.IsAny<IPacket[]>()))
-            .Returns<IPacket[]>(async packets =>
+        sessions.Setup(group => group.Broadcast(It.IsAny<IPacket[]>(), It.IsAny<ISessionMatcher>()))
+            .Returns<IPacket[], ISessionMatcher>(async (packets, _) =>
             {
                 foreach (var packet in packets)
                 {

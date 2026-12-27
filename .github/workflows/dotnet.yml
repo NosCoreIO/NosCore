@@ -95,6 +95,7 @@ env:
     RaidPlaythroughTests.WitchLaurenaCanBePlayedToTheBoss 21
     TradeTests.EachSideOfANewTradeIsShownItsOwnBankAndGold 21
     TimeSpacePlaythroughTests.TimeSpace51CanBePlayedToMissionClear 20
+    SeenByOthersTests.WhatAPlayerWearsAndIsCalledIsSeenAlikeByWhoStandsByAndWhoComesLater 20
     RaidPlaythroughTests.GrenigasCanBePlayedToTheBoss 19
     RaidPlaythroughTests.ZenasCanBePlayedToTheBoss 19
     SheepFarmTests.APlayerWhoSaysYesAndReconnectsIsTakenToTheFarmAndCatchesASheepThere 19
@@ -110,6 +111,8 @@ env:
     NpcShopTests.ThePriceShownToSomeoneOfIllReputeIsThePriceCharged 16
     RaidTeamPlayTests.ARaidThatRunsOutOfTimeSendsEveryoneHomeEmptyHanded 15
     TimeSpacePlaythroughTests.TimeSpace50CanBePlayedToMissionClear 15
+    SeenByOthersTests.APlayersFormAndMatesAreSeenAlikeByWhoStandsByAndWhoComesLater 15
+    SeenByOthersTests.HidingRestingFallingAndLeavingAreSeenAlikeByWhoStandsByAndWhoComesLater 15
     PrivateShopTests.ABuyerWithAFullBagIsRefusedAndNothingMoves 14
     PrivateShopTests.ABuyerWithoutTheGoldIsRefusedAndNothingMoves 14
     PrivateShopTests.ASaleThatWouldTakeTheSellerPastTheMostGoldIsRefused 14
@@ -123,6 +126,7 @@ env:
     PrivateShopTests.BuyingOutOneOfTwoShelvesKeepsTheShopOpenWithTheOther 13
     PrivateShopTests.BuyingPartOfAStackMovesItemsAndGoldAndBothSidesAreStored 13
     TimeSpacePlaythroughTests.TimeSpace59CanBePlayedToMissionClear 13
+    SeenByOthersTests.ShopsAndPartiesAreSeenAlikeByWhoStandsByAndWhoComesLater 13
     AmmunitionTests.ShotsLeftInTheBowAreKeptAcrossSessions 12
     StartupTests.AServerOnADatabaseTheParserNeverFilledSaysSo 12
     TimeSpacePlaythroughTests.TimeSpace61CanBePlayedToMissionClear 12

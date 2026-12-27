@@ -13,8 +13,10 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -75,6 +77,18 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
                 .ToList();
 
             CollectionAssert.AreEqual(new List<SpawnEffectType?> { SpawnEffectType.NoEffect }, effects);
+        }
+
+        [TestMethod]
+        public async Task AnArrivingPlayerSeesTheEffectsAMonsterBears()
+        {
+            var map = MapWithTwoMonsters();
+            var monster = map.GetMonsterById(1) ?? throw new InvalidOperationException();
+            await World.Create<BuffService>().ApplyAsync(monster, new CardDto { CardId = 131, Duration = 600, HasLastingEffect = true }, [], monster);
+
+            var effect = map.GetMapItems(RegionType.EN).OfType<BfePacket>().Single();
+
+            Assert.AreEqual((VisualType.Monster, 1L, (short)131), (effect.VisualType, effect.VisualId, effect.CardId));
         }
 
         [TestMethod]
