@@ -53,6 +53,8 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             new SkillDto { SkillVNum = 209, IsAdventurerSkill = true, Class = 0, LevelMinimum = 1, CastId = 16, SkillType = 1 },
             // The upgrade of 200 the story gives shares its cast id.
             new SkillDto { SkillVNum = 301, IsAdventurerSkill = true, Class = 0, LevelMinimum = 90, CastId = 0, SkillType = 2, UpgradeSkill = 200 },
+            // The upgrade of 201 a teacher sells.
+            new SkillDto { SkillVNum = 302, Class = 0, LevelMinimum = 11, CastId = 1, SkillType = 2, UpgradeSkill = 201, CpCost = 4 },
             // A cheat skill, class 0 like the rest of the bucket.
             new SkillDto { SkillVNum = 211, Class = 0, LevelMinimum = 0, CastId = 10, SkillType = 1 },
             // scrap: the same class 0, but they are passives and monster skills
@@ -235,6 +237,32 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             await _service.LoadSkill(_session.Character);
 
             Assert.IsTrue(_session.Character.Skills.ContainsKey(204));
+        }
+
+        [TestMethod]
+        public async Task AnAdventurerBuysTheUpgradesATeacherSellsAndKeepsThem()
+        {
+            _session.Character.Class = CharacterClassType.Adventurer;
+            _session.Character.JobLevel = 20;
+            await _service.LearnAdventurerSkillsAsync(_session.Character);
+            Assert.IsFalse(_session.Character.Skills.ContainsKey(302), "an upgrade is bought, not taught at a job level");
+
+            Assert.AreEqual(SkillPurchase.Learned, await _service.BuyAsync(_session.Character, Catalog.Single(s => s.SkillVNum == 302)));
+
+            Assert.IsTrue(await _service.SaveAsync(_session.Character));
+            _session.Character.Skills.Clear();
+            await _service.LoadSkill(_session.Character);
+            Assert.IsTrue(_session.Character.Skills.ContainsKey(302));
+        }
+
+        [TestMethod]
+        public async Task AnUpgradeAsksForItsJobLevel()
+        {
+            _session.Character.Class = CharacterClassType.Adventurer;
+            _session.Character.JobLevel = 10;
+            await _service.LearnAdventurerSkillsAsync(_session.Character);
+
+            Assert.AreEqual(SkillPurchase.Refused, await _service.BuyAsync(_session.Character, Catalog.Single(s => s.SkillVNum == 302)));
         }
 
         [TestMethod]
