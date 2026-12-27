@@ -225,6 +225,7 @@ check the table's length too, since inherited tables are often truncated at an o
 
 - **Never commit to `master`.** Branch, PR, CI green, then merge — including one-line
   chores.
+- A merge to `master` is only compiled. The checks of a pull request run on `master` every two hours, and at night with the time-space sweep as well.
 - **Rebase, never merge.** Linear history: `git rebase origin/master`, `--force-with-lease`
   on push. Never merge `master` into a branch — not to pick up a fix, not to resolve a
   conflict, not to make the PR mergeable again. A `Merge remote-tracking branch` or

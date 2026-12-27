@@ -13,6 +13,11 @@ on:
 permissions:
   contents: read
 
+# This run takes over an hour, so a new push to a pull request cancels the one before.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-{1}', github.workflow, github.ref) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest

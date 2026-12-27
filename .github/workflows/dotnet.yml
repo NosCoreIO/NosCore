@@ -5,8 +5,10 @@ on:
     branches: [ master ]
   pull_request:
     branches: [ master ]
-  # Nightly, the only run that plays the time-space sweep.
   schedule:
+    # Every test on master, and its Docker images.
+    - cron: '43 */2 * * *'
+    # Nightly, the only run that plays the time-space sweep.
     - cron: '17 15 * * *'
   # A manual run checks a branch that has no pull request against master, such as one stacked on another.
   workflow_dispatch:
@@ -20,10 +22,11 @@ permissions:
   contents: read
   pull-requests: read
 
-# A new push to a pull request cancels its running checks. Pushes to master queue instead, and a newer
-# one replaces any still waiting, since its run covers every commit before it.
+# A new push to a pull request cancels its running checks. Pushes to master and the runs of one schedule
+# queue instead, and a newer one replaces any still waiting, since it covers every commit before it; what
+# runs always finishes, and the Docker images are published in order.
 concurrency:
-  group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('{0}-{1}-{2}', github.workflow, github.event_name, github.ref) || github.run_id }}
+  group: ${{ github.event_name == 'workflow_dispatch' && github.run_id || format('{0}-{1}-{2}-{3}', github.workflow, github.event_name, github.ref, github.event.schedule) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -181,10 +184,13 @@ env:
 jobs:
   # Runners are the bottleneck, so each shard builds the solution once and runs both its share of
   # the end-to-end scenarios and its unit test projects.
+  # A merge to master is only compiled, which is where two pull requests that passed apart most often
+  # clash; its tests run on the schedule, so that they do not take a fifth of the runners all day.
   tests:
+    if: github.event_name != 'push'
     name: tests (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.sweep) && 90 || 45 }}
+    timeout-minutes: ${{ (github.event.schedule == '17 15 * * *' || inputs.sweep) && 90 || 45 }}
     strategy:
       fail-fast: false
       matrix:
@@ -327,7 +333,7 @@ jobs:
     - name: End-to-end scenarios
       if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.lanes.outputs.e2e == 'true' }}
       env:
-        SWEEP: ${{ github.event_name == 'schedule' || inputs.sweep }}
+        SWEEP: ${{ github.event.schedule == '17 15 * * *' || inputs.sweep }}
         # A stack is five or more .NET processes that mostly wait. These settings save a fifth of their memory and
         # of their processor time, which is what lets E2E_WORKERS of them share a runner.
         DOTNET_gcConcurrent: 0
@@ -385,16 +391,40 @@ jobs:
 
   # The branch protection requires a check named build; it passes only when every lane did.
   # It only reads the shards' result, so it takes the small runner rather than waiting for a full one.
+  # A cancelled run skips it: the run that replaces it cannot start before this one is over.
   build:
-    if: always()
+    if: ${{ !cancelled() && github.event_name != 'push' }}
     needs: [tests]
     runs-on: ubuntu-slim
     steps:
     - name: Every lane passed
       run: test "${{ needs.tests.result }}" = success
 
+  compile:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 11.0.x
+
+    - name: Cache NuGet packages
+      uses: actions/cache@v6
+      with:
+        path: ~/.nuget/packages
+        key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+        restore-keys: |
+          nuget-${{ runner.os }}-
+
+    - name: Build
+      run: dotnet build NosCore.sln
+
   docker:
-    if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+    if: github.event.schedule == '43 */2 * * *'
     needs: [build]
     runs-on: ubuntu-latest
     timeout-minutes: 45

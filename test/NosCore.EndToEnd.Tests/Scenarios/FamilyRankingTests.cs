@@ -86,10 +86,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var wait = MasterCheck + (closes > now ? (closes - now).ToTimeSpan() : TimeSpan.Zero);
             var head = await Harness.AddPlayerAsync("Alice");
             var second = await Harness.AddPlayerAsync("Bob");
-            var winner = await Harness.AddFamilyAsync(
-                f => (f.FamilyLevel, f.MonthlyExperience, f.RankingMonthAt) = (5, 1_000_000, lastMonth), head);
-            var runnerUp = await Harness.AddFamilyAsync(
-                f => (f.FamilyLevel, f.MonthlyExperience, f.RankingMonthAt) = (5, 900_000, lastMonth), second);
+            // Closed for now, so that the master does not name the winner before the players are listening.
+            var winner = await Harness.AddFamilyAsync(f =>
+                (f.FamilyLevel, f.MonthlyExperience, f.RankingMonthAt, f.RankingClosedAt) = (5, 1_000_000, lastMonth, now), head);
+            var runnerUp = await Harness.AddFamilyAsync(f =>
+                (f.FamilyLevel, f.MonthlyExperience, f.RankingMonthAt, f.RankingClosedAt) = (5, 900_000, lastMonth, now), second);
             await using var alice = await Harness.EnterAsync(head);
             await using var bob = await Harness.EnterAsync(second);
             var (won, lost) = (alice.Mark(), bob.Mark());
