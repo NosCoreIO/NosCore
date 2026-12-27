@@ -5378,6 +5378,13 @@ Have such a pet in the team and a second client on the map.
 
 ### Cooked dishes and Full Belly
 
+Run the parser and restart the world before testing. If any of the three Full Belly cards is
+missing, the character keeps the dish. Check the triggers on cards 861 to 863 and repeat the import.
+
+Before rolling back the database, stop the worlds and back up the character balances with their IDs.
+Dropping the Fullness column loses those points. Reapplying the migration starts everyone at zero
+unless you restore the balances before opening the worlds again.
+
 - [ ] Start with an empty gauge. Eat Bacoom Tail Crispy Noodles (2585) while standing. The eating effect plays
       and Full Belly I appears with 460 points. The dish's timed effect ends first. After about 66 seconds the gauge
       reaches zero and Full Belly I goes away.

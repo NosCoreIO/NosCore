@@ -43,6 +43,10 @@ public class CookedDishHandlerTests
         World = await TestWorld.CreateAsync();
         Session = await World.CreateSessionAsync();
         Cards = World.Freeze<Mock<ICardCatalog>>();
+        foreach (var trigger in new[] { CardTrigger.FullBellyI, CardTrigger.FullBellyII, CardTrigger.FullBellyIII })
+        {
+            Cards.Setup(c => c.GetTriggeredCard(trigger)).Returns(new CardDto { Trigger = trigger });
+        }
         Random = World.Freeze<Mock<IRandomProvider>>();
         World.UseReal<IBuffService, BuffService>();
         Buffs = World.Create<IBuffService>();
@@ -130,6 +134,22 @@ public class CookedDishHandlerTests
         TheStackHas_(1);
         Assert.AreEqual(1_600, Session.Character.Hp);
         Assert.IsTrue(Buffs.HasBuff(Session.Character, 881));
+    }
+
+    [TestMethod]
+    [DataRow(CardTrigger.FullBellyI)]
+    [DataRow(CardTrigger.FullBellyII)]
+    [DataRow(CardTrigger.FullBellyIII)]
+    public async Task AnIncompleteCardImportLeavesTheDishInTheBag(CardTrigger missing)
+    {
+        Cards.Setup(c => c.GetTriggeredCard(missing)).Returns((CardDto?)null);
+        TheDishAdds_AtTier_(9_500, 3);
+
+        await Eating();
+
+        TheStackHas_(2);
+        Assert.AreEqual(0, Session.Character.Fullness);
+        Assert.IsFalse(Session.LastPackets.OfType<FoodPacket>().Any());
     }
 
     [TestMethod]

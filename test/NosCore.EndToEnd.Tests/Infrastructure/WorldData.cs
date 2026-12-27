@@ -935,6 +935,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new Item { VNum = FriedStrawberries, Name = "fried strawberries", Type = NoscorePocketType.Etc, ItemType = ItemType.Food });
             context.Add(new BCard { ItemVNum = FriedStrawberries, Type = BCardType.CardType.FairyXpIncrease, SubType = 41, FirstData = 16_000, SecondData = 1 });
             context.Add(new Card { CardId = FullBelly, Name = "full belly", Trigger = CardTrigger.FullBellyI, GroupId = FullBelly });
+            context.Add(new Card { CardId = 862, Name = "full belly II", Trigger = CardTrigger.FullBellyII, GroupId = FullBelly });
+            context.Add(new Card { CardId = 863, Name = "full belly III", Trigger = CardTrigger.FullBellyIII, GroupId = FullBelly });
             context.Add(new Item { VNum = Kebab, Name = "kebab", Type = NoscorePocketType.Etc, ItemType = ItemType.Food, Hp = 300, Mp = 300 });
             // A weapon that may change hands, unlike what an adventurer starts with.
             context.Add(new Item

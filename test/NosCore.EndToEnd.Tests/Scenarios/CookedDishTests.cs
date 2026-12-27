@@ -41,7 +41,12 @@ public class CookedDishTests
         }
 
         await using var back = await Harness.ComeBackAsync(player);
-        await back.ExpectSinceAsync<FoodPacket>(0, p => p.FoodValue == 16_000, "the saved fullness");
+        // Digestion can run between eating and the disconnect save.
+        var saved = (await Harness.StoredAsync(player.CharacterId)).Fullness;
+        Assert.IsTrue(saved is > 0 and <= 16_000);
+        Assert.AreEqual(0, (16_000 - saved) % 14);
+        var arrival = await back.ExpectSinceAsync<FoodPacket>(0, null, "the saved fullness");
+        Assert.AreEqual(saved, arrival.FoodValue);
         await back.ExpectSinceAsync<BfPacket>(0, p => p.Buff?.BuffId == WorldData.FullBelly, "Full Belly I after logging in again");
     }
 }

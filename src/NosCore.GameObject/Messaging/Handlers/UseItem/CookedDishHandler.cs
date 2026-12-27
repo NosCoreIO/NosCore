@@ -48,7 +48,11 @@ public sealed class CookedDishHandler(ICardCatalog cards, IBuffService buffs, IR
             return;
         }
 
-        if (!player.Inventory.TryConsume(meal, 1))
+        // As the meal wears off the player can pass through every lower tier.
+        if (cards.GetTriggeredCard(CardTrigger.FullBellyI) == null
+            || cards.GetTriggeredCard(CardTrigger.FullBellyII) == null
+            || cards.GetTriggeredCard(CardTrigger.FullBellyIII) == null
+            || !player.Inventory.TryConsume(meal, 1))
         {
             return;
         }
