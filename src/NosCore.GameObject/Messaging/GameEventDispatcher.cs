@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using NosCore.Core.Observability;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -37,32 +38,50 @@ namespace NosCore.GameObject.Messaging
 
         public async Task RaiseAsync<TEvent>(TEvent gameEvent) where TEvent : IGameEvent
         {
-            if (gameEvent is IPlayerEvent { PlayerHasLeft: true })
+            if (PlayerIsGone(gameEvent))
             {
                 return;
             }
 
-            var map = MapExecutor.IsInsideAny ? null : gameEvent.Subject?.MapInstance;
-            if (map == null)
+            while ((MapExecutor.IsInsideAny ? null : gameEvent.Subject?.MapInstance) is { } map)
             {
-                await HandleAsync(gameEvent);
-                return;
-            }
-
-            var started = false;
-            try
-            {
-                await map.Executor.RunHandlerAsync(() =>
+                var started = false;
+                try
                 {
-                    started = true;
-                    return HandleAsync(gameEvent);
-                });
+                    await map.Executor.RunHandlerAsync(() =>
+                    {
+                        if (HasMovedOn(gameEvent, map))
+                        {
+                            return Task.CompletedTask;
+                        }
+
+                        started = true;
+                        return PlayerIsGone(gameEvent) ? Task.CompletedTask : HandleAsync(gameEvent);
+                    });
+                }
+                catch (ObjectDisposedException) when (!started)
+                {
+                    if (!HasMovedOn(gameEvent, map))
+                    {
+                        break;
+                    }
+                }
+
+                if (started)
+                {
+                    return;
+                }
             }
-            catch (ObjectDisposedException) when (!started)
-            {
-                await HandleAsync(gameEvent);
-            }
+
+            await HandleAsync(gameEvent);
         }
+
+        private static bool PlayerIsGone<TEvent>(TEvent gameEvent) where TEvent : IGameEvent =>
+            gameEvent is IPlayerEvent { PlayerHasLeft: true };
+
+        // A player who changed map while the event waited for the first one is followed to the next.
+        private static bool HasMovedOn<TEvent>(TEvent gameEvent, MapInstance map) where TEvent : IGameEvent =>
+            gameEvent.Subject is PlayerComponentBundle { HasLeft: false } player && player.MapInstance != map;
 
         private async Task HandleAsync<TEvent>(TEvent gameEvent) where TEvent : IGameEvent
         {

@@ -101,6 +101,26 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ABlowThatTakesAPetOffTheMapStillHitsWhoeverStandsAroundIt()
+        {
+            var map = World.GetBaseMap(TestWorld.TestMapId);
+            var origin = Monster(100);
+            var pet = TestMates.Pet(1);
+            var target = new MateComponentBundle(map.EcsWorld.CreateMate((int)pet.MateTransportId, pet, map, 1, 1, 2), map.EcsWorld);
+            var bystander = Monster(100);
+            SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { TargetRange = 0 });
+            _stats.Setup(s => s.GetStats(origin)).Returns(new CombatStats { SurroundingDamageChance = 100, SurroundingDamageRadius = 2 });
+            _targetResolver.Setup(r => r.ResolveArea(origin, map, 1, 1, It.IsAny<SkillInfo>())).Returns(new IAliveEntity[] { target, bystander });
+            _hitQueue.Setup(q => q.EnqueueAsync(It.Is<HitRequest>(h => h.IsPrimaryTarget)))
+                .Callback(() => map.EcsWorld.DestroyEntity(target.Entity))
+                .ReturnsAsync(new HitOutcome(HitStatus.Landed, LandedDamage, SuPacketHitMode.SuccessAttack, false));
+
+            await _service.Hit(origin, target, new HitArguments { SkillId = 1 });
+
+            _hitQueue.Verify(q => q.EnqueueAsync(It.Is<HitRequest>(h => h.Target == bystander && !h.IsPrimaryTarget)), Times.Once);
+        }
+
+        [TestMethod]
         public async Task AFailedSurroundingDamageRollHitsOnlyTheTarget()
         {
             var (origin, target, bystander) = await SurroundedAsync(chance: 30, roll: 30);

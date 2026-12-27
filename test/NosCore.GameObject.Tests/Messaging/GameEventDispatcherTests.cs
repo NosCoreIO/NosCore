@@ -23,6 +23,8 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Battle;
 using NosCore.GameObject.Messaging.Handlers.Quest;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Shared.I18N;
 using NosCore.Tests.Shared;
 
@@ -132,6 +134,26 @@ namespace NosCore.GameObject.Tests.Messaging
             await _dispatcher.RaiseAsync(new Probe("away", PlayerHasLeft: false, _session.Character));
 
             CollectionAssert.Contains(_handled.Names, "on its map away");
+        }
+
+        [TestMethod]
+        public async Task AnEventFollowsAPlayerWhoChangedMapWhileItWaited()
+        {
+            var left = _session.Character.MapInstance;
+            var entered = World.CreateTimeSpaceRoom();
+            var waiting = new TaskCompletionSource();
+            var moving = MapExecutor.RunExclusiveAsync(left.Executor, entered.Executor, async () =>
+            {
+                await waiting.Task;
+                Assert.IsTrue(MapChangeService.MovePlayer(_session, left, entered, null, null));
+            });
+
+            var raised = _dispatcher.RaiseAsync(new Probe("moved", PlayerHasLeft: false, _session.Character));
+            waiting.SetResult();
+            await moving;
+            await raised;
+
+            CollectionAssert.AreEqual(new List<string> { "first moved", "second moved", "third moved", "on its map moved" }, _handled.Names);
         }
 
         [TestMethod]
