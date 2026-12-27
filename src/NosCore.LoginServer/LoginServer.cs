@@ -33,7 +33,10 @@ namespace NosCore.LoginServer
             var connectTask = channelHubClient.BindUntilConnectedAsync(channel, () => Task.CompletedTask, logger, logLanguage,
                 stoppingToken);
 
-            await Task.WhenAny(connectTask, networkManager.RunServerAsync(stoppingToken));
+            var listenTask = networkManager.RunServerAsync(stoppingToken);
+            // The master is pinged until the server stops, so a listener that failed is only noticed on its own.
+            await await Task.WhenAny(connectTask, listenTask);
+            await Task.WhenAll(connectTask, listenTask);
         }
     }
 }
