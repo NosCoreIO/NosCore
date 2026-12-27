@@ -22,11 +22,11 @@ permissions:
   contents: read
   pull-requests: read
 
-# A new push to a pull request cancels its running checks. Pushes to master queue instead, and a newer
-# one replaces any still waiting, since its run covers every commit before it. Scheduled and manual runs
-# are in no group, so nothing cancels them.
+# A new push to a pull request cancels its running checks. Pushes to master and the runs of one schedule
+# queue instead, and a newer one replaces any still waiting, since it covers every commit before it; what
+# runs always finishes, and the Docker images are published in order.
 concurrency:
-  group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('{0}-{1}-{2}', github.workflow, github.event_name, github.ref) || github.run_id }}
+  group: ${{ github.event_name == 'workflow_dispatch' && github.run_id || format('{0}-{1}-{2}-{3}', github.workflow, github.event_name, github.ref, github.event.schedule) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
