@@ -9766,6 +9766,8 @@ with an Angry Chicken (vnum 340) nearby.
 - [ ] After 50 feathers no more drop and the quest is ready to hand in to the Pyjama Fairy
 - [ ] The count survives a relog
 - [ ] Each pickup also says "Chicken Feathers collected: n/50" in red in the chat
+- [ ] Quests 6783, 7698 and 7700 (level 88 and up, ordinary items on the open map): an item that fell for the quest
+  counts when picked up, for everyone in the party on that map who collects it, and does not go into the bag
 
 ### Quest progress shared in a party
 

@@ -226,6 +226,25 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        [DataRow(QuestType.Collect)]
+        [DataRow(QuestType.CollectInRaid)]
+        public async Task AnItemPickedUpFromTheGroundCountsForACollectQuest(QuestType type)
+        {
+            const short item = 2643;
+            var objective = new QuestObjectiveDto { QuestObjectiveId = Guid.NewGuid(), QuestId = 7698, FirstData = 3176, SecondData = item, ThirdData = 10, FourthData = 10 };
+            var quest = new CharacterQuest
+            {
+                QuestId = 7698,
+                Quest = new GameObject.Services.QuestService.Quest { QuestId = 7698, QuestType = type, QuestObjectives = [objective] }
+            };
+            Session.Character.Quests.TryAdd(Guid.NewGuid(), quest);
+
+            Assert.IsTrue(await Service.CountQuestItemAsync(Session.Character, item, 1, QuestItemSource.Pickup));
+
+            Assert.AreEqual(1, quest.ObjectiveProgress[objective.QuestObjectiveId]);
+        }
+
+        [TestMethod]
         [DataRow((short)6)]
         [DataRow((short)9)]
         public async Task AQuestWithNothingToDoIsDoneWhenTaken(short questId)
