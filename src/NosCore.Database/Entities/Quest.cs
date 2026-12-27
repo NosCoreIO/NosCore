@@ -94,12 +94,12 @@ namespace NosCore.Database.Entities
 
         [Required]
         [MaxLength(255)]
-        [I18NString(typeof(I18NQuest))]
+        [I18NKey(typeof(I18NQuest))]
         public required string Title { get; set; }
 
         [Required]
         [MaxLength(255)]
-        [I18NString(typeof(I18NQuest))]
+        [I18NKey(typeof(I18NQuest))]
         public required string Desc { get; set; }
     }
 }

@@ -21,6 +21,11 @@ namespace NosCore.GameObject.Ecs;
 
 public class MapWorld : IDisposable
 {
+    // Each map has a world of its own and most hold a few dozen entities, so the storage grows in small steps:
+    // Arch's own start at room for 100 of each kind.
+    private const int ChunkBytes = 4096;
+    private const int EntitiesPerChunk = 16;
+
     // Arch registers every world in a static table, so worlds must not be created or
     // disposed concurrently.
     private static readonly Lock WorldTableLock = new();
@@ -47,7 +52,7 @@ public class MapWorld : IDisposable
         _executor = executor;
         lock (WorldTableLock)
         {
-            _world = World.Create();
+            _world = World.Create(ChunkBytes, EntitiesPerChunk);
         }
     }
 

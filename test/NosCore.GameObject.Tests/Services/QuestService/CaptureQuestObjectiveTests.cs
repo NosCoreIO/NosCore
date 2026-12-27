@@ -16,7 +16,6 @@ using Moq;
 using NosCore.Algorithm.CaptureRateService;
 using NosCore.Algorithm.MateExperienceService;
 using NosCore.Core.Services.IdService;
-using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
@@ -72,9 +71,9 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         private CharacterQuest TrackedQuest;
         private readonly Dictionary<short, NpcMonsterDto> Creatures = new()
         {
-            [ChickenVNum] = new NpcMonsterDto { NpcMonsterVNum = ChickenVNum, Level = 1, MaxHp = 100, MaxMp = 10, Name = Named("Chicken"), CanCatch = true, BaseStarRating = 1 },
-            [DanderVNum] = new NpcMonsterDto { NpcMonsterVNum = DanderVNum, Level = 1, MaxHp = 100, MaxMp = 10, Name = Named("Baby Dander"), CanCatch = true },
-            [MothVNum] = new NpcMonsterDto { NpcMonsterVNum = MothVNum, Level = 1, MaxHp = 100, MaxMp = 10, Name = Named("Moth"), BaseStarRating = 2 },
+            [ChickenVNum] = new NpcMonsterDto { NpcMonsterVNum = ChickenVNum, Level = 1, MaxHp = 100, MaxMp = 10, CanCatch = true, BaseStarRating = 1 },
+            [DanderVNum] = new NpcMonsterDto { NpcMonsterVNum = DanderVNum, Level = 1, MaxHp = 100, MaxMp = 10, CanCatch = true },
+            [MothVNum] = new NpcMonsterDto { NpcMonsterVNum = MothVNum, Level = 1, MaxHp = 100, MaxMp = 10, BaseStarRating = 2 },
         };
         private int _nextMonsterId = 9001;
 
@@ -319,13 +318,6 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         {
             var shown = Session.LastPackets.OfType<QstiPacket>().Last().QuestSubPacket.NotNull();
             Assert.AreEqual((current, required), (shown.Objective1Current, shown.Objective1Required));
-        }
-
-        private static I18NString Named(string name)
-        {
-            var text = new I18NString();
-            text[RegionType.EN] = name;
-            return text;
         }
 
         private void CharacterHasQuest_Needing_Of_(QuestType type, int amount, short monsterVNum)

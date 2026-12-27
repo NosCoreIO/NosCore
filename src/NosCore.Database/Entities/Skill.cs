@@ -86,7 +86,7 @@ namespace NosCore.Database.Entities
 
         [Required]
         [MaxLength(255)]
-        [I18NString(typeof(I18NSkill))]
+        [I18NKey(typeof(I18NSkill))]
         public required string Name { get; set; }
 
         public virtual ICollection<NpcMonsterSkill> NpcMonsterSkill { get; set; }

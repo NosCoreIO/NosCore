@@ -35,7 +35,7 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.MapInstanceGenerationService
 {
     public class MapInstanceGeneratorService(List<MapDto> maps, INpcMonsterCatalog npcMonsters,
-            List<NpcTalkDto> npcTalks, List<ShopDto> shopDtos, List<ShopSkillDto> shopSkillDtos, ISkillCatalog skills, List<RecipeDto> recipeDtos, List<RecipeItemDto> recipeItemDtos,
+            IShopNameService shopNames, List<ShopDto> shopDtos, List<ShopSkillDto> shopSkillDtos, ISkillCatalog skills, List<RecipeDto> recipeDtos, List<RecipeItemDto> recipeItemDtos,
             IDao<MapNpcDto, int> mapNpcs,
             IDao<MapMonsterDto, int> mapMonsters, IDao<PortalDto, int> portalDao, IDao<ShopItemDto, int>? shopItems,
             ILoggerFactory loggerFactory, IMapInstanceRegistry mapInstanceRegistry,
@@ -126,6 +126,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             var shopItemsByShop = (shopItems == null ? [] : await shopItems.LoadAllAsync()).ToLookup(si => si.ShopId);
             var portals = (await portalDao.LoadAllAsync()).GroupBy(s => s.SourceMapId).ToDictionary(x => x.Key, x => x.ToList());
 
+            var names = await shopNames.LoadAsync(npcs.Values.SelectMany(npc => npc).ToList());
+
             var mapsdic = maps.ToDictionary(x => x.MapId, x => Guid.NewGuid());
             var act4Maps = mapTypeMaps.Where(m => m.MapTypeId is MapTypeType.Act4 or MapTypeType.Act42)
                 .Select(m => m.MapId).ToHashSet();
@@ -170,15 +172,13 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                             }
 
                             List<ShopItemDto> dtoShopItems = new List<ShopItemDto>();
-                            NpcTalkDto? dialog = null;
                             var shopsOfNpc = shopDtos.Where(o => o.MapNpcId == s.MapNpcId).ToList();
                             if (shopsOfNpc.Count > 0)
                             {
                                 var shopIds = shopsOfNpc.Select(sh => sh.ShopId).ToHashSet();
                                 dtoShopItems = shopIds.SelectMany(id => shopItemsByShop[id]).ToList();
-                                dialog = npcTalks.Find(o => o.DialogId == s.Dialog);
                             }
-                            bundle.Value.InitializeShop(shopsOfNpc, dialog, dtoShopItems, itemProvider, shopSkills);
+                            bundle.Value.InitializeShop(shopsOfNpc, names.GetValueOrDefault(s.MapNpcId) ?? new I18NString(), dtoShopItems, itemProvider, shopSkills);
                             if (recipes.TryGetValue(s.MapNpcId, out var npcRecipes))
                             {
                                 var npcBundle = bundle.Value;

@@ -28,7 +28,7 @@ namespace NosCore.Database.Entities
         public byte MenuType { get; set; }
 
         [MaxLength(255)]
-        [I18NString(typeof(I18NQuest))]
+        [I18NKey(typeof(I18NQuest))]
         public string Name { get; set; } = string.Empty;
 
         [Key]

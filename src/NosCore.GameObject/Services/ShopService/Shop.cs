@@ -19,6 +19,8 @@ namespace NosCore.GameObject.Services.ShopService
     {
         private int? _size;
 
+        public I18NString Name { get; set; } = new();
+
         public ConcurrentDictionary<int, ShopItem> ShopItems { get; set; } = new();
 
         public IReadOnlyList<ShopSkill> ShopSkills { get; set; } = [];

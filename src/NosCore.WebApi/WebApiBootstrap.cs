@@ -114,7 +114,11 @@ namespace NosCore.WebApi
 
             var logger = app.Services.GetRequiredService<ILogger<WebApiBootstrap>>();
             var logLanguage = app.Services.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>();
-            app.Lifetime.ApplicationStarted.Register(() => logger.LogInformation(logLanguage[LogLanguageKey.SUCCESSFULLY_LOADED]));
+            app.Lifetime.ApplicationStarted.Register(() =>
+            {
+                StartupMemory.Release();
+                logger.LogInformation(logLanguage[LogLanguageKey.SUCCESSFULLY_LOADED]);
+            });
             return app;
         }
     }

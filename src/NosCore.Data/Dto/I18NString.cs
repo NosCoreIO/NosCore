@@ -5,6 +5,7 @@
 //
 
 using NosCore.Shared.Enumerations;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -14,17 +15,22 @@ namespace NosCore.Data.Dto
     {
         private const string NoName = "NONAME";
 
-        public I18NString()
+        private static readonly RegionType[] Regions = Enum.GetValues<RegionType>();
+
+        public I18NString() : base(Regions.Length)
         {
-            Add(RegionType.EN, NoName);
-            Add(RegionType.DE, NoName);
-            Add(RegionType.FR, NoName);
-            Add(RegionType.IT, NoName);
-            Add(RegionType.PL, NoName);
-            Add(RegionType.ES, NoName);
-            Add(RegionType.CS, NoName);
-            Add(RegionType.TR, NoName);
-            Add(RegionType.RU, NoName);
+            foreach (var region in Regions)
+            {
+                Add(region, NoName);
+            }
+        }
+
+        public I18NString(IEnumerable<II18NDto> translations) : this()
+        {
+            foreach (var translation in translations)
+            {
+                this[translation.RegionType] = translation.Text;
+            }
         }
 
         public bool HasText => Values.Any(s => s != NoName);

@@ -73,7 +73,7 @@ public static class NpcBundleExtensions
         new() { Type = GuriPacketType.CancelTarget, Argument = (uint)VisualType.Npc, SecondArgument = (uint)npc.VisualId, EntityId = null };
 
     public static void InitializeShop(this NpcComponentBundle bundle,
-        IReadOnlyList<ShopDto> shopDtos, NpcTalkDto? npcTalkDto, List<ShopItemDto> shopItemsDto,
+        IReadOnlyList<ShopDto> shopDtos, I18NString name, List<ShopItemDto> shopItemsDto,
         IItemGenerationService itemProvider, IReadOnlyList<ShopSkill>? shopSkills = null)
     {
         if (shopDtos.Count == 0)
@@ -92,10 +92,7 @@ public static class NpcBundleExtensions
                 shopItemsList[shopItemDto.ShopItemId] = shopItem;
             }
             var shop = GameObjectMapper.ToShop(shopDto);
-            if (string.IsNullOrEmpty(shopDto.NameI18NKey))
-            {
-                shop.Name = npcTalkDto?.Name is { HasText: true } title ? title : bundle.NpcMonster?.Name ?? new I18NString();
-            }
+            shop.Name = name;
             shop.OwnerCharacter = null;
             shop.ShopItems = shopItemsList;
             shop.ShopSkills = shopSkills?.Where(s => s.ShopId == shopDto.ShopId).ToList() ?? [];

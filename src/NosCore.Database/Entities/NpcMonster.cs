@@ -172,7 +172,7 @@ namespace NosCore.Database.Entities
 
         [Required]
         [MaxLength(255)]
-        [I18NString(typeof(I18NNpcMonster))]
+        [I18NKey(typeof(I18NNpcMonster))]
         public required string Name { get; set; }
 
         public bool NoAggresiveIcon { get; set; }
