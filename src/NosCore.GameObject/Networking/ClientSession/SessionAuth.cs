@@ -35,6 +35,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         private string? _remoteAddress;
         private Task? _release;
         private volatile bool _publishedCharacter;
+        private Func<Task>? _pendingDeparture;
 
         [AllowNull]
         public AccountDto Account
@@ -44,8 +45,6 @@ namespace NosCore.GameObject.Networking.ClientSession
         }
 
         public bool HasAccount => _account != null;
-
-        internal bool HasPublishedCharacter => _publishedCharacter;
 
         internal bool HasClaim => _subscribedSessionId != null && Volatile.Read(ref _release) == null;
 
@@ -148,13 +147,14 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         private async Task FinishClaimAsync(Subscriber subscriber, bool restoreAddress)
         {
-            if (subscriber.ConnectedCharacter != null)
-            {
-                _publishedCharacter = true;
-            }
-
             try
             {
+                if (subscriber.ConnectedCharacter != null)
+                {
+                    _publishedCharacter = true;
+                    await ReportPendingDepartureAsync();
+                }
+
                 if (restoreAddress && HasClaim && _remoteAddress is { } remoteAddress)
                 {
                     await authHub.RegisterSessionIpAsync(Account.Name, _ipRegistration, remoteAddress);
@@ -165,6 +165,16 @@ namespace NosCore.GameObject.Networking.ClientSession
                 await ReleaseIfLeavingAsync(subscriber);
             }
         }
+
+        // A channel-wide reclaim can confirm the choice before or after selection fails. The later one reports it once.
+        internal Task AbandonSelectionAsync(Func<Task> reportDeparture)
+        {
+            Interlocked.Exchange(ref _pendingDeparture, reportDeparture);
+            return _publishedCharacter ? ReportPendingDepartureAsync() : Task.CompletedTask;
+        }
+
+        private Task ReportPendingDepartureAsync() =>
+            Interlocked.Exchange(ref _pendingDeparture, null)?.Invoke() ?? Task.CompletedTask;
 
         // A release that ran while the master answered may have taken back less than this claimed.
         private async Task ReleaseIfLeavingAsync(Subscriber subscriber)

@@ -127,27 +127,43 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
-        public async Task ATimeoutAfterTheChannelReclaimedTheCharacterReportsTheDeparture()
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task AChannelReclaimReportsTheDepartureEvenWhenSelectionTimesOutFirst(bool lateReply)
         {
             TheMasterForgotTheSignIn();
-            TheMasterAcceptsTheReclaim_(true);
+            var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>())).Returns(answer.Task);
             World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(false, false, null));
             var timers = World.Clock.ArmedTimers;
             var selection = SelectingCharacterInSlot_(1);
             await World.Clock.WhenArmedAsync(timers).WaitAsync(TimeSpan.FromSeconds(5));
 
-            Assert.IsTrue(await Session.Auth.ReclaimAsync(new Subscriber
+            var reclaim = Session.Auth.ReclaimAsync(new Subscriber
             {
                 Id = Session.SessionId,
                 Name = Session.Account.Name,
                 ConnectedCharacter = Session.PlayedCharacter.NotNull()
-            }));
+            });
+            if (!lateReply)
+            {
+                answer.SetResult(true);
+                Assert.IsTrue(await reclaim);
+            }
+
             World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(true, false, 1));
             World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>()))
                 .ThrowsAsync(new MasterUnavailableException("reclaim", new TimeoutException()));
 
             await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() =>
                 World.Clock.PassUntilAsync(selection).WaitAsync(TimeSpan.FromSeconds(5)));
+
+            await Session.OnDisconnectedAsync();
+            if (lateReply)
+            {
+                answer.SetResult(true);
+                Assert.IsTrue(await reclaim);
+            }
 
             Presence.Verify(h => h.CharacterLeftAsync(It.IsAny<Character>(), Session.SessionId, It.IsAny<Occurrence>()), Times.Once);
             Assert.IsFalse(Session.HasPlayerEntity);

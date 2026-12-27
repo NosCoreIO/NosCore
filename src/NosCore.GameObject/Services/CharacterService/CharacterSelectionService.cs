@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using NosCore.Core.Configuration;
+using NosCore.Core.Observability;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
@@ -73,6 +74,19 @@ namespace NosCore.GameObject.Services.CharacterService
                 ConnectedCharacter = chosen
             };
 
+            async Task ReportDepartureAsync()
+            {
+                try
+                {
+                    await presenceHub.CharacterLeftAsync(chosen, session.SessionId, Occurrence.Now(clock));
+                }
+                catch (Exception ex)
+                {
+                    NosCoreMetrics.RecordFailure(FailureBoundary.Disconnect);
+                    logger.LogWarning(ex, logLanguage[LogLanguageKey.DISCONNECT_STEP_FAILED], nameof(IPresenceHub), session.SessionId);
+                }
+            }
+
             Ecs.PlayerComponentBundle character;
             var loaded = false;
             try
@@ -98,17 +112,9 @@ namespace NosCore.GameObject.Services.CharacterService
             }
             finally
             {
-                // A channel-wide reclaim can also publish this choice. Only a loaded player has a disconnect handler.
-                if (!loaded && session.Auth.HasPublishedCharacter)
+                if (!loaded)
                 {
-                    try
-                    {
-                        await presenceHub.CharacterLeftAsync(chosen, session.SessionId, Occurrence.Now(clock));
-                    }
-                    catch (Exception ex)
-                    {
-                        logger.LogWarning(ex, logLanguage[LogLanguageKey.DISCONNECT_STEP_FAILED], nameof(IPresenceHub), session.SessionId);
-                    }
+                    await session.Auth.AbandonSelectionAsync(ReportDepartureAsync);
                 }
             }
 
