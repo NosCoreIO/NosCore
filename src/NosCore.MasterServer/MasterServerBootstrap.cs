@@ -41,6 +41,7 @@ using NosCore.Algorithm.BazaarFeeService;
 using NosCore.Algorithm.FamilyExperienceService;
 using NosCore.Algorithm.FamilyUpgradeService;
 using NosCore.Algorithm.RarityPointService;
+using NosCore.Algorithm.ShellService;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Services.AbsenceService;
@@ -56,6 +57,7 @@ using NosCore.Shared.Configuration;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.ShellOptionService;
 using Serilog;
 using System;
 using System.Globalization;
@@ -183,6 +185,8 @@ namespace NosCore.MasterServer
             containerBuilder.RegisterType<FamilyUpgradeService>().As<IFamilyUpgradeService>().SingleInstance();
             containerBuilder.RegisterType<FamilyExperienceService>().As<IFamilyExperienceService>().SingleInstance();
             containerBuilder.RegisterType<RarityPointService>().As<IRarityPointService>().SingleInstance();
+            containerBuilder.RegisterType<ChampionShellService>().As<IChampionShellService>().SingleInstance();
+            containerBuilder.RegisterType<ChampionOptionService>().As<IChampionOptionService>().SingleInstance();
             containerBuilder.RegisterType<BazaarFeeService>().As<IBazaarFeeService>().SingleInstance();
             containerBuilder.RegisterType<RandomProvider>().As<IRandomProvider>().SingleInstance();
         }

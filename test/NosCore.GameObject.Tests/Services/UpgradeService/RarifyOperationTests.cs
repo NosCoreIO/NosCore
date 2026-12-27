@@ -9,6 +9,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using NosCore.Algorithm.ShellService;
+using NosCore.GameObject.Services.ShellOptionService;
+using NosCore.Shared.Enumerations;
+using NosCore.Data.Dto;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations;
@@ -68,6 +72,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 new() { UpgradeCostMaterialId = 2, UpgradeCostId = 2, ItemVNum = CellonVNum, Amount = 5 },
                 new() { UpgradeCostMaterialId = 3, UpgradeCostId = 2, ItemVNum = ScrollVNum, Amount = 1 },
             });
+            World.Inject<IChampionOptionService>(new ChampionOptionService(new ChampionShellService(), new RandomProvider()));
             _unprotected = World.Create<RarifyOperation>();
             _protected = World.Create<RarifyProtectedOperation>();
         }
@@ -470,6 +475,58 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task OnlyARandomChampionAmuletChangesTheShellOptions(bool random)
+        {
+            await new Spec("A champion item keeps its shell options unless the worn amulet is a random one")
+                .Given(ChampionWearableAtRarity_, (sbyte)0)
+                .And(TheWearableHasAnOptionNoRollGives)
+                .And(AmuletWith_UsesIsWorn_, ItemEffectType.Heroic, 3)
+                .And(TheAmuletRollsShellOptions_, random)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 100_000L)
+                .And(NextRollWillBe_, 0.0)
+                .WhenAsync(UnprotectedRarifyIsExecuted)
+                .Then(TheOptionShouldBeKept_, !random)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task OnlyARandomChampionScrollChangesTheShellOptions(bool random)
+        {
+            await new Spec("A champion item keeps its shell options unless the scroll is a random one")
+                .Given(ChampionWearableAtRarity_, (sbyte)0)
+                .And(TheWearableHasAnOptionNoRollGives)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 100_000L)
+                .And(AChampionScrollIsUsed, MaterialType.GuaranteedChampionBlessingScroll)
+                .And(TheScrollRollsShellOptions_, random)
+                .And(NextRollWillBe_, 0.0)
+                .WhenAsync(ProtectedRarifyIsExecuted)
+                .Then(TheOptionShouldBeKept_, !random)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFailedBetWithARandomAmuletKeepsTheShellOptions()
+        {
+            await new Spec("A lost bet changes nothing, a random amulet included")
+                .Given(ChampionWearableAtRarity_, (sbyte)5)
+                .And(TheWearableHasAnOptionNoRollGives)
+                .And(AmuletWith_UsesIsWorn_, ItemEffectType.RandomHeroic, 3)
+                .And(TheAmuletRollsShellOptions_, true)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 100_000L)
+                .And(NextRollWillBe_, 0.99)
+                .WhenAsync(UnprotectedRarifyIsExecuted)
+                .Then(TheOptionShouldBeKept_, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AChampionRarityAmuletRaisesChampionGearToRareEight()
         {
             await new Spec("A champion item at rare 7 reaches rare 8 with a Champion Amulet for Increasing Rarity")
@@ -787,6 +844,22 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         {
             PlaceWearable(rare, EquipmentType.Armor);
             _wearable.ItemInstance.Item.IsHeroic = true;
+        }
+
+        private void TheWearableHasAnOptionNoRollGives() => ((WearableInstance)_wearable.ItemInstance).EquipmentOptions =
+            [new EquipmentOptionDto { Level = 1, Type = (byte)ArmorShellOptionType.PvpImmuneToFire, Value = 1 }];
+
+        private void TheAmuletRollsShellOptions_(bool random) => _session.Character.Inventory
+            .LoadBySlotAndType((short)EquipmentType.Amulet, NoscorePocketType.Wear).NotNull().ItemInstance.Item.RollsShellOptions = random;
+
+        private void TheScrollRollsShellOptions_(bool random) =>
+            _session.Character.NpcDialog.NotNull().OpenedBy.NotNull().RollsShellOptions = random;
+
+        private void TheOptionShouldBeKept_(bool kept)
+        {
+            var options = ((WearableInstance)_wearable.ItemInstance).EquipmentOptions.NotNull();
+            Assert.AreEqual(kept, options.Any(o => o.Type == (byte)ArmorShellOptionType.PvpImmuneToFire));
+            Assert.AreNotEqual(0, options.Count);
         }
 
         private void AmuletWith_UsesIsWorn_(ItemEffectType effect, int uses) => WearAmulet(effect, uses, false);

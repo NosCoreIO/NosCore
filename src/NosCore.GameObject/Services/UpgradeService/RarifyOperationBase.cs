@@ -16,7 +16,9 @@ using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.GameObject.Services.ShellUpgradeOptionService;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Networking;
 using NosCore.Packets;
@@ -50,9 +52,10 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // Each gamble spends one of the amulet's uses, and the amulet disappears with its last one.
 // Those amulets only take ordinary gear; the champion amulets are their champion gear counterpart,
 // which also open the rare 8 band. The Champion Blessing Amulets widen the bands like the Blessing
-// Amulet, while Weakened Fernon's Cursed Amulet only protects, like the Protection Amulet. The random
-// one does not re-roll the shell options yet: nothing says which options champion gear rolls. An
+// Amulet, while Weakened Fernon's Cursed Amulet only protects, like the Protection Amulet. An
 // event amulet only takes an item bound to the gambler.
+//
+// Champion gear keeps its shell options, except under a random amulet or scroll, which rolls new ones.
 //
 // An Amulet of Betting Protection carried in the bag, the weapon one for a weapon and the equipment
 // one for armour, takes the loss of an unprotected gamble when no amulet is worn: the item survives and
@@ -63,7 +66,8 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // which it can raise to rare 8; the ordinary one only on other gear, up to rare 7.
 public abstract class RarifyOperationBase(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         IRarityPointService rarityPoints, List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials,
-        IGambleService gamble, IItemCatalog itemCatalog, IShellUpgradeOptionService shellOptions)
+        IGambleService gamble, IItemCatalog itemCatalog, IShellUpgradeOptionService shellOptions,
+        IChampionOptionService championOptions)
     : UpgradeOperation(inventoryService, random, playerActionLog)
 {
     public override NpcService? Service => NpcService.EquipmentRarify;
@@ -281,11 +285,16 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
     protected override void ApplySuccess(UpgradeContext ctx)
     {
         var wearable = (WearableInstance)ctx.Source.ItemInstance;
-        wearable.Rare = ctx.Data<RarifyRollState>().NewRare;
+        var state = ctx.Data<RarifyRollState>();
+        wearable.Rare = state.NewRare;
         // Re-roll the rarity-driven stat bonuses (defence for armor, damage/concentrate for
         // weapons) to match the new rare tier.
         wearable.SetRarityPoint(rarityPoints, Random);
         wearable.ResetShellUpgrades();
+        if (state.RollsShellOptions || EquipmentOptions.Of(wearable).Count == 0)
+        {
+            championOptions.RollFor(wearable);
+        }
     }
 
     protected override void ApplyFailure(ClientSession session, UpgradeContext ctx)
@@ -397,6 +406,9 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
         public InventoryItemInstance? Guard { get; init; }
 
         public ItemDto? ChampionScroll { get; init; }
+
+        public bool RollsShellOptions =>
+            (ChampionScroll ?? (RisingAmulet ?? Amulet)?.ItemInstance.Item)?.RollsShellOptions ?? false;
 
         public bool GuardSpent { get; set; }
 

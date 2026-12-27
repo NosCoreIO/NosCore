@@ -79,6 +79,8 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.IsHeroic, "FLAG", 0, 22, "Heroic item")
                 .Field(x => x.OnlyForBoundItems, chunk => BoundItemsOnly.VNums.Contains(Convert.ToInt16(chunk["VNUM"][0][2])),
                     source: "BoundItemsOnly", description: "Only works on equipment bound to its user's character")
+                .Field(x => x.RollsShellOptions, chunk => ShellOptionRollers.VNums.Contains(Convert.ToInt16(chunk["VNUM"][0][2])),
+                    source: "ShellOptionRollers", description: "A bet with it gives champion gear new shell options")
                 .Field(x => x.OnlyInTalentArena, chunk => TalentArenaItems.VNums.Contains(Convert.ToInt16(chunk["VNUM"][0][2])),
                     source: "TalentArenaItems", description: "Only works during an Arena of Talents match")
                 .Field(x => x.Flag6, "FLAG", 0, 20, "Set on 17 upgrade materials (soul gems, dragon parts, completion stones, guardian angels); the client never reads it")

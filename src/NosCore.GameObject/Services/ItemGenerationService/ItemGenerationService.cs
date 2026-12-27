@@ -18,6 +18,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.ShellOptionService;
 
 namespace NosCore.GameObject.Services.ItemGenerationService
 {
@@ -25,7 +26,8 @@ namespace NosCore.GameObject.Services.ItemGenerationService
         IItemCatalog itemCatalog,
         ILoggerFactory loggerFactory,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-        IRarityPointService rarityPoints, IRandomProvider random, List<TrainedSpecialistDto> trainedSpecialists) : IItemGenerationService
+        IRarityPointService rarityPoints, IRandomProvider random, List<TrainedSpecialistDto> trainedSpecialists,
+        IChampionOptionService championOptions) : IItemGenerationService
     {
         public IItemInstance Convert(IItemInstanceDto k)
         {
@@ -109,6 +111,7 @@ namespace NosCore.GameObject.Services.ItemGenerationService
                             if (wear.Rare > 0)
                             {
                                 wear.SetRarityPoint(rarityPoints, random);
+                                championOptions.RollFor(wear);
                             }
                             if (itemToCreate.Effect is ItemEffectType.RedAmulet or ItemEffectType.BlueAmulet
                                 or ItemEffectType.ReinforcementAmulet or ItemEffectType.Heroic or ItemEffectType.RandomHeroic

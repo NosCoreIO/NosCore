@@ -578,7 +578,7 @@ namespace NosCore.Tests.Shared
 
         public ItemGenerationService CreateItemGenerator(IItemCatalog catalog) =>
             new(catalog, NullLoggerFactory.Instance, LogLanguageLocalizer, new Algorithm.RarityPointService.RarityPointService(),
-                new GameObject.Services.BattleService.RandomProvider(), []);
+                new GameObject.Services.BattleService.RandomProvider(), [], Create<GameObject.Services.ShellOptionService.IChampionOptionService>());
 
         public NpcDialogService NpcDialogService => Create<NpcDialogService>();
 

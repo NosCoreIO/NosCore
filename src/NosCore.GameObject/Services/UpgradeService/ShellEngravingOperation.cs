@@ -28,7 +28,7 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // Rolls the values of a shell's options again; the options and their upgrades stay.
 [UsedImplicitly]
 public sealed class ShellEngravingOperation(IInventoryService inventoryService, IRandomProvider random,
-        IPlayerActionLogService playerActionLog, IShellOptionService shellOptions,
+        IPlayerActionLogService playerActionLog, IShellOptionService shellOptions, IChampionOptionService championOptions,
         IShellUpgradeOptionService shellUpgradeOptions, IItemCatalog itemCatalog)
     : UpgradeOperation(inventoryService, random, playerActionLog), IItemOpenedUpgradeOperation
 {
@@ -55,14 +55,13 @@ public sealed class ShellEngravingOperation(IInventoryService inventoryService, 
 
         Game18NConstString? refusal = !gear.Item.IsHeroic ? Game18NConstString.TheShellEngravingCanOnlyBe
             : gear.IsBoundToAnother(session.Character.CharacterId) ? Game18NConstString.ThatIsSomeoneElseSExclusive
-            : gear.AppliedShellLevel is null ? FailureMessage
             : null;
         return refusal is { } message ? Refuse(I18NPackets.Msgi(MessageType.Default, message)) : null;
     }
 
     protected override UpgradeContext? TryPrepareContext(ClientSession session, UpgradePacket packet) =>
-        LoadShelledGear(session, packet) is { ItemInstance: WearableInstance { AppliedShellLevel: { } shellLevel } } source
-            ? new UpgradeContext(source, null, 0, [MaterialCost.Of(itemCatalog, MaterialType.ShellEngravingPen, 1)], shellLevel)
+        LoadShelledGear(session, packet) is { ItemInstance: WearableInstance } source
+            ? new UpgradeContext(source, null, 0, [MaterialCost.Of(itemCatalog, MaterialType.ShellEngravingPen, 1)])
             : null;
 
     protected override UpgradeOutcome DetermineOutcome(double roll, UpgradeContext ctx) => UpgradeOutcome.Success;
@@ -70,7 +69,7 @@ public sealed class ShellEngravingOperation(IInventoryService inventoryService, 
     protected override void ApplySuccess(UpgradeContext ctx)
     {
         var gear = (WearableInstance)ctx.Source.ItemInstance;
-        gear.ChangeOptions(shellOptions.Reroll(gear, ctx.Data<byte>()));
+        gear.ChangeOptions(gear.AppliedShellLevel is { } shellLevel ? shellOptions.Reroll(gear, shellLevel) : championOptions.Reroll(gear));
     }
 
     protected override void ApplyFailure(ClientSession session, UpgradeContext ctx) { }
