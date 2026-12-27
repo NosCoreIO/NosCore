@@ -169,6 +169,7 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
         {
             var service = World.Create<InstantCombat>();
             Assert.IsTrue(service.TryStart(false));
+            await Eventually.TrueAsync(() => _fighter.LastPackets.OfType<QnamliPacket>().Any());
             _fighter.Character.IsAlive = false;
 
             await service.SignUpAsync(_fighter);
