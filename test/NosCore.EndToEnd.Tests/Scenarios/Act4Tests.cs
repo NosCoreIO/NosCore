@@ -100,7 +100,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var claimed = await other.ClaimAsync(handover, player.Account);
 
-            Assert.IsTrue(await other.ClosedWithinAsync(TimeSpan.FromSeconds(5)), "another session is turned away");
+            await other.ExpectSinceAsync<InfoiPacket>(claimed, p => p.Message == Game18NConstString.PleaseLogAgain,
+                "another session is turned away");
             Assert.IsTrue(await other.NoneSinceAsync<OkPacket>(claimed, null, TimeSpan.Zero));
             var arrival = await client.FollowAsync(handover);
             Assert.IsTrue(arrival.OfType<CMapPacket>().Any(map => map.Id == WorldData.AngelCitadel), "the character still arrives");

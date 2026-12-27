@@ -8,6 +8,7 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.LoginService;
 using NosCore.Packets.ClientPackets.Login;
+using NosCore.Packets.Enumerations;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Login
@@ -18,7 +19,7 @@ namespace NosCore.PacketHandlers.Login
         {
             if (packet.AuthToken is null)
             {
-                return Task.CompletedTask;
+                return clientSession.RefuseLoginAsync(LoginFailType.AccountOrPasswordWrong);
             }
 
             return loginService.LoginAsync(null, packet.Md5String, packet.ClientVersion, clientSession,

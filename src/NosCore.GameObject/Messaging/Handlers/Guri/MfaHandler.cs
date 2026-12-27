@@ -36,7 +36,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             }
 
             var session = evt.ClientSession;
-            if (!session.AwaitsCode || session.Account.MfaSecret == null)
+            if (!session.AwaitsCode || !session.HasAccount || session.Account.MfaSecret == null)
             {
                 return;
             }

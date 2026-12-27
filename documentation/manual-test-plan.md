@@ -9915,8 +9915,14 @@ Run the WebApi, the master, the login server and two world servers (two channels
 ### Launcher login and channel change
 
 - [ ] Log in through the launcher, pick channel 1 from the list: the character list loads
-- [ ] Wait more than a minute on the channel list before picking a channel: the world
-      server disconnects the client instead of showing the character list
+- [ ] Wait more than ten minutes on the channel list before picking a channel: a window says "Please log into the
+      server again." and the client closes about ten seconds later
+- [ ] "Select Server" on the character screen goes back to the server list, and a channel can be picked again
+- [ ] With `ConnectedAccountLimit: 1` and one player on channel 1, log in with a User account: channel 1 is listed in
+      red as "Full". Pick it: a window says "Sorry, this server is closed. Please choose a different one!", stays about
+      ten seconds, then the client says the connection was lost
+- [ ] With `EnforceNewAuth: true` in `login.yml`, sign in with a client started without a launcher: it says
+      the version does not match instead of waiting for an answer
 - [ ] Log out to the login screen and log in again through the launcher: it works, with a
       fresh code from the launcher
 - [ ] In game, `$ChangeChannel 2`: the character arrives on the second channel of the list without
@@ -10011,7 +10017,7 @@ count.
 ### One session per account
 
 - [ ] Log in on channel 1, then log the same account in from a second client and pick
-      channel 2: the second client is disconnected and the first keeps playing
+      channel 2: the first client loses its connection and the second one plays
 - [ ] Close the first client, wait for its character to leave, then log in again: it works
 - [ ] Pick up an item and close the client right away (kill the process). Log back in
       immediately: the item is in the inventory
@@ -10027,11 +10033,14 @@ count.
 - [ ] Sign in as `admin` with the password the parser gave it, from the server's computer or its local network: it
       works. Not verifiable yet from one computer: the same sign-in from an internet address is refused
 - [ ] Set an account's authority to Banned in the database and try to enter the world with
-      it: the world server disconnects it
+      it: a window says "Playing is not allowed." and the client closes about ten seconds later
 - [ ] On a User account, `$SetMaintenance` and the other GM commands do nothing; on a GM
       account they work
 - [ ] `$SetMaintenance 0 1` on a GM account (this channel only), then log a User account in
-      and pick that channel: it is disconnected; a GM account still gets in
+      with a second channel running: the list shows only the other channel, under the number it always has; a GM
+      account sees both and gets in
+- [ ] Set it while a User account is already looking at the list, then pick that channel: a window says the server is
+      undergoing maintenance
 
 ### Scheduled maintenance
 

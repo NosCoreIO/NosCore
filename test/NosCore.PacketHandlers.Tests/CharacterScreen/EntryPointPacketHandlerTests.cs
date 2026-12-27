@@ -21,6 +21,7 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.AuthService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.Networking;
 using NosCore.Networking.SessionRef;
 using NosCore.PacketHandlers.CharacterScreen;
 using NosCore.Shared.Enumerations;
@@ -35,6 +36,7 @@ using System.Linq;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
+using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Tests.CharacterScreen
@@ -81,6 +83,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .WhenAsync(ConnectingWhileTimePassesAsync)
                 .Then(AlreadyConnectedErrorShouldBeLogged)
                 .And(AccountShouldBeNull)
+                .And(TheClientShouldBeTold_, Game18NConstString.AccountIsInUse)
                 .ExecuteAsync();
         }
 
@@ -125,6 +128,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .WhenAsync(ConnectingWithFakeAccount)
                 .Then(InvalidAccountErrorShouldBeLogged)
                 .And(AccountShouldBeNull)
+                .And(TheClientShouldBeTold_, Game18NConstString.PleaseLogAgain)
                 .ExecuteAsync();
         }
 
@@ -157,6 +161,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .WhenAsync(ConnectingWithGfMode)
                 .Then(InvalidPasswordErrorShouldBeLogged)
                 .And(AccountShouldBeNull)
+                .And(TheClientShouldBeTold_, Game18NConstString.PleaseLogAgain)
                 .ExecuteAsync();
         }
 
@@ -169,7 +174,26 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .WhenAsync(ConnectingWithGfMode)
                 .Then(FullChannelShouldBeLogged)
                 .And(AccountShouldBeNull)
+                .And(TheClientShouldBeTold_, Game18NConstString.ServerClosed)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARefusedPlayerHasTimeToReadWhyBeforeTheConnectionEnds()
+        {
+            var closed = new TaskCompletionSource();
+            var channel = new Mock<IChannel>();
+            channel.Setup(c => c.Id).Returns(Guid.NewGuid().ToString());
+            channel.Setup(c => c.DisconnectAsync()).Callback(closed.SetResult).Returns(Task.CompletedTask);
+            Session.RegisterChannel(channel.Object);
+            TheChannelIsFull();
+
+            await ConnectingWithGfMode();
+            World.Clock.AdvanceSeconds(9);
+            Assert.IsFalse(closed.Task.IsCompleted);
+
+            World.Clock.AdvanceSeconds(1);
+            await closed.Task.WaitAsync(TimeSpan.FromSeconds(30));
         }
 
         [TestMethod]
@@ -180,6 +204,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .And(TheChannelIsStopping)
                 .WhenAsync(ConnectingWithGfMode)
                 .Then(AccountShouldBeNull)
+                .And(TheClientShouldBeTold_, Game18NConstString.ServerClosed)
                 .ExecuteAsync();
         }
 
@@ -225,6 +250,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .GivenAsync(AccountAuthorityIs_, AuthorityType.Banned)
                 .WhenAsync(ConnectingWithValidPassword)
                 .Then(AccountShouldBeNull)
+                .And(TheClientShouldBeTold_, Game18NConstString.PlayingNotAllowed)
                 .ExecuteAsync();
         }
 
@@ -235,6 +261,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .GivenAsync(AccountAuthorityIs_, AuthorityType.Unconfirmed)
                 .WhenAsync(ConnectingWithValidPassword)
                 .Then(AccountShouldBeNull)
+                .And(TheClientShouldBeTold_, Game18NConstString.PlayingNotAllowed)
                 .ExecuteAsync();
         }
 
@@ -245,6 +272,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .Given(TheChannelIsInMaintenance)
                 .WhenAsync(ConnectingWithValidPassword)
                 .Then(AccountShouldBeNull)
+                .And(TheClientShouldBeTold_, Game18NConstString.ServerMaintenance)
                 .ExecuteAsync();
         }
 
@@ -266,6 +294,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .GivenAsync(TheAccountIsBanned)
                 .WhenAsync(ConnectingWithValidPassword)
                 .Then(AccountShouldBeNull)
+                .And(TheClientShouldBeTold_, Game18NConstString.PlayingNotAllowed)
                 .ExecuteAsync();
         }
 
@@ -628,6 +657,9 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                     It.IsAny<System.Func<It.IsAnyType, System.Exception?, string>>()),
                 Times.Once);
         }
+
+        private void TheClientShouldBeTold_(Game18NConstString reason) =>
+            PacketAssert.AreEqual(new InfoiPacket { Message = reason }, Session.LastPackets.OfType<InfoiPacket>().Single());
 
         private void AccountShouldBeNull()
         {
