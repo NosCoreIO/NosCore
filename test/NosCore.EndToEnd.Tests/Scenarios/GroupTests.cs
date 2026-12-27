@@ -245,7 +245,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var list = await alice.ExpectSinceAsync(formed, GroupOf(2), "the group of two");
             var place = (list.PinitSubPackets ?? []).OfType<PinitSubPacket>().Single(member => member.VisualId == bob.CharacterId).GroupPosition;
             var bar = await alice.ExpectSinceAsync(formed, BarsOf(bob), "Bob's bars");
-            Assert.AreEqual(1, place, "the one who invited holds the first place");
+            Assert.AreEqual(2, place, "the one who invited holds the first place after a partner and a pet");
             Assert.AreEqual(place, bar.GroupOrder, "his bars are sent for the place the list gave him");
         }
 

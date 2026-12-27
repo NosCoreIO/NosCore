@@ -25,9 +25,6 @@ public sealed class PartyPanelStep(IPartnerSkillCatalog partnerSkillCatalog) : I
         await session.SendPacketsAsync(character.GenerateMateRoster(partnerSkillCatalog));
         await session.SendPacketAsync(character.GenerateScPStc());
 
-        await session.SendPacketAsync(character.GeneratePinit());
-        await session.SendPacketsAsync(character.Group.GeneratePst());
-        await session.SendPacketsAsync(character.Mates.Values
-            .Where(s => s.IsTeamMember).Select(s => s.GeneratePst()));
+        await character.SendPartyPanelAsync();
     }
 }

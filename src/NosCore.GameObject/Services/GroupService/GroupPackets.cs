@@ -8,6 +8,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.ServerPackets.Groups;
+using NosCore.Packets.ServerPackets.Parcel;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -16,30 +17,29 @@ namespace NosCore.GameObject.Services.GroupService;
 
 public static class GroupPackets
 {
-    // Alone, nobody is listed; in a group the players come first. Either way
-    // the recipient's own pets that are out follow.
+    // The recipient's own partner and pet that are out come first, then the members of the group.
     public static PinitPacket GeneratePinit(this PlayerComponentBundle character)
     {
-        var group = character.Group;
-        var entries = group is { Count: > 1 }
-            ? group.GeneratePinit().PinitSubPackets ?? new List<PinitSubPacket?>()
-            : new List<PinitSubPacket?>();
-        entries.AddRange(character.Mates.Values
+        var entries = character.Mates.Values
             .Where(s => s.IsTeamMember)
-            .Select(s => (PinitSubPacket?)s.GenerateSubPinit()));
+            .OrderBy(s => s.MateType)
+            .ThenBy(s => s.MateTransportId)
+            .Select(s => (PinitSubPacket?)s.GenerateSubPinit())
+            .ToList();
+        entries.AddRange(character.Group?.GenerateMemberList() ?? []);
 
         return new PinitPacket { GroupSize = entries.Count, PinitSubPackets = entries };
     }
+
+    // A player's own bars are in the stat window, never on their own party panel.
+    public static IEnumerable<PstPacket> GenerateMemberBars(this PlayerComponentBundle player) =>
+        player.Group?.GeneratePst().Where(bar => bar.VisualId != player.VisualId) ?? [];
 
     // The list empties every bar of the panel, so the bars always follow it.
     public static async Task SendPartyPanelAsync(this PlayerComponentBundle player)
     {
         await player.SendPacketAsync(player.GeneratePinit());
-        if (player.Group is { Count: > 1 } group)
-        {
-            await player.SendPacketsAsync(group.GeneratePst().Where(bar => bar.VisualId != player.VisualId));
-        }
-
+        await player.SendPacketsAsync(player.GenerateMemberBars());
         await player.SendPacketsAsync(player.Mates.Values.Where(m => m.IsTeamMember).Select(m => m.GeneratePst()));
     }
 

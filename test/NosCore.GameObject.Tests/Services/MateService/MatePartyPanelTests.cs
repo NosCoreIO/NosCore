@@ -13,7 +13,6 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.MapChangeService.Arrival;
-using NosCore.GameObject.Services.WorldEntryService;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Shared.Enumerations;
@@ -71,7 +70,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
-        public async Task InAGroupThePetComesAfterThePlayers()
+        public async Task InAGroupThePetComesBeforeThePlayers()
         {
             var other = await World.CreateSessionAsync();
             var group = new Group(GroupType.Group, World.SessionGroupFactory);
@@ -84,8 +83,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             Assert.AreEqual(3, pinit.GroupSize);
             CollectionAssert.AreEqual(
-                new[] { VisualType.Player, VisualType.Player, VisualType.Npc },
-                pinit.PinitSubPackets.NotNull().Select(s => s.NotNull().VisualType).ToArray());
+                new[] { (VisualType.Npc, 1), (VisualType.Player, 2), (VisualType.Player, 3) },
+                pinit.PinitSubPackets.NotNull().Select(s => (s.NotNull().VisualType, s.NotNull().GroupPosition)).ToArray());
         }
 
         [TestMethod]
@@ -124,7 +123,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 sent.Skip(1).Cast<PstPacket>().Select(bar => bar.VisualId).ToArray());
         }
 
-        // Entering the game and arriving on a map send the bars at their own place in a longer burst.
+        // Arriving on a map sends the bars at their own place in a longer burst.
         [TestMethod]
         public void NobodySendsTheListWithoutTheBars()
         {
@@ -135,7 +134,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                     .Any(called => called.DeclaringType == typeof(GroupPackets) && called.Name == nameof(GroupPackets.GeneratePinit)))
                 .Select(type => type.DeclaringType ?? type).Distinct();
 
-            CollectionAssert.AreEquivalent(new[] { typeof(GroupPackets), typeof(PartyPanelStep), typeof(PanelArrivalStep) }, senders.ToList());
+            CollectionAssert.AreEquivalent(new[] { typeof(GroupPackets), typeof(PanelArrivalStep) }, senders.ToList());
         }
     }
 }

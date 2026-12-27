@@ -28,12 +28,14 @@ namespace NosCore.GameObject.Tests.Services.GroupService
     {
         private TestWorld World;
         private ClientSession _member;
+        private ClientSession _other;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             _member = await World.CreateSessionAsync();
+            _other = await World.CreateSessionAsync();
         }
 
         [TestMethod]
@@ -71,11 +73,22 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             Assert.AreEqual(30, bar.MpLoad);
         }
 
+        [TestMethod]
+        public void APlayersOwnBarsAreNotOnTheirPanel()
+        {
+            var group = new Group(GroupType.Group, World.SessionGroupFactory);
+            _member.Character.JoinGroup(group);
+            _other.Character.JoinGroup(group);
+
+            Assert.AreEqual(_other.Character.VisualId, _member.Character.GenerateMemberBars().Single().VisualId);
+        }
+
         private PstPacket Bar()
         {
             var group = new Group(GroupType.Group, World.SessionGroupFactory) { GroupId = new IdService<Group>(1).GetNextId() };
             group.JoinGroup(_member.Character);
-            return group.GeneratePst().Single();
+            group.JoinGroup(_other.Character);
+            return group.GeneratePst().Single(bar => bar.VisualId == _member.Character.VisualId);
         }
 
         private void Buff(short cardId, bool isStatic) =>
