@@ -45,8 +45,8 @@ namespace NosCore.GameObject.Services.QuestService
         // Whether the held quest's objectives are met.
         Task<bool> ValidateQuestAsync(PlayerComponentBundle character, short questId);
 
-        // As AddQuestAsync, but a quest the story hands out again may be taken once more after it was completed.
-        Task<bool> AddStoryQuestAsync(PlayerComponentBundle character, QuestActionType type, short questId);
+        // As AddQuestAsync, but a quest handed out again may be taken once more after it was completed.
+        Task<bool> RetakeQuestAsync(PlayerComponentBundle character, QuestActionType type, short questId);
 
         // Completes the held quest the client says it achieved (qt 1, a go-to quest's place reached) once its
         // handler agrees. False when the character does not hold the quest.

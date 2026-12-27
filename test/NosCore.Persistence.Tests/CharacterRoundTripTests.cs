@@ -29,6 +29,7 @@ using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.FishingService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.MinilandService;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.SkillService;
@@ -85,7 +86,7 @@ namespace NosCore.Persistence.Tests
             World.Inject<ICardCatalog>(new CardCatalog([new CardDto { CardId = CardId }], [], []));
             World.Inject<INpcMonsterCatalog>(new NpcMonsterCatalog([new NpcMonsterDto { NpcMonsterVNum = PetVNum, MaxHp = 1000, MaxMp = 1000 }]));
             World.Inject<IQuestCatalog>(new QuestCatalog([new QuestDto { QuestId = QuestId }],
-                [new QuestObjectiveDto { QuestObjectiveId = ObjectiveId, QuestId = QuestId }]));
+                [new QuestObjectiveDto { QuestObjectiveId = ObjectiveId, QuestId = QuestId }], new NpcTalkButtonCatalog([])));
             World.Inject<IBuffService>(World.Create<BuffService>());
             World.Inject<IStaticBuffService>(World.Create<StaticBuffService>());
             // A training course, which every class keeps.

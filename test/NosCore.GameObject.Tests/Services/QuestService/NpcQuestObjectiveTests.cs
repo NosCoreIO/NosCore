@@ -66,7 +66,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             };
             QuestService = new GameObject.Services.QuestService.QuestService(
                 new List<ScriptDto>(),
-                new GameObject.Services.QuestService.QuestCatalog(new List<QuestDto>(), new List<QuestObjectiveDto>()),
+                new GameObject.Services.QuestService.QuestCatalog(new List<QuestDto>(), new List<QuestObjectiveDto>(), new NpcTalkButtonCatalog([])),
                 NullLogger<GameObject.Services.QuestService.QuestService>.Instance,
                 World.Clock,
                 World.LogLanguageLocalizer,
@@ -91,9 +91,12 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [TestMethod]
         public async Task TalkingToTheNpcPlaysAnUnansweredChoiceAgain()
         {
-            var choice = new Dialog1QuestHandler(
-                [new QuestDto { QuestId = 6146, RequiredQuestId = 6145, OfferedBy = NrunRunnerType.QuestGamblingDebtsPayGold }],
-                new NpcTalkButtonCatalog([new NpcTalkButtonDto { DialogId = 3020, Runner = NrunRunnerType.QuestGamblingDebtsPayGold }]));
+            var buttons = new NpcTalkButtonCatalog([new NpcTalkButtonDto { DialogId = 3020, Runner = NrunRunnerType.QuestGamblingDebtsPayGold }]);
+            var choice = new Dialog1QuestHandler(new QuestCatalog(
+                [
+                    new QuestDto { QuestId = 6145, StartDialogId = 3020 },
+                    new QuestDto { QuestId = 6146, RequiredQuestId = 6145, OfferedBy = NrunRunnerType.QuestGamblingDebtsPayGold },
+                ], [], buttons), buttons);
             var held = new CharacterQuest
             {
                 QuestId = 6145,

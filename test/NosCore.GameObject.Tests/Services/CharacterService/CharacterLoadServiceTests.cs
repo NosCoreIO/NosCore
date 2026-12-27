@@ -5,6 +5,7 @@
 //
 
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Tests.Services.BattleService;
 using NosCore.Database.Mapping;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -345,7 +346,8 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                     new QuestDto { QuestId = StoryQuest },
                     new QuestDto { QuestId = 2000, IsSecondary = true },
                 ],
-                [new QuestObjectiveDto { QuestObjectiveId = KillObjective, QuestId = 1000 }]));
+                [new QuestObjectiveDto { QuestObjectiveId = KillObjective, QuestId = 1000 }],
+                new NpcTalkButtonCatalog([])));
             return await World.Create<CharacterLoadService>().LoadAsync(Session, await OwnRowAsync());
         }
 
