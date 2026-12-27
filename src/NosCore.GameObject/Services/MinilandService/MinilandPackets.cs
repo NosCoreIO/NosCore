@@ -7,6 +7,7 @@
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs;
 using NosCore.Packets.ServerPackets.Miniland;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -14,14 +15,14 @@ namespace NosCore.GameObject.Services.MinilandService;
 
 public static class MinilandPackets
 {
-    public static MlobjlstPacket GenerateMlobjlst(this PlayerComponentBundle player)
+    public static MlobjlstPacket GenerateMlobjlst(this PlayerComponentBundle player,
+        IReadOnlyDictionary<Guid, MapDesignObject> installed)
     {
         var mlobj = new List<MlobjlstSubPacket?>();
         foreach (var item in player.Inventory.Where(s => s.Value.Type == NoscorePocketType.Miniland)
             .OrderBy(s => s.Value.Slot).Select(s => s.Value))
         {
-            var used = player.MapInstance.MapDesignObjects.ContainsKey(item.Id);
-            var mp = used ? player.MapInstance.MapDesignObjects[item.Id] : null;
+            var used = installed.TryGetValue(item.Id, out var mp);
 
             mlobj.Add(new MlobjlstSubPacket
             {
@@ -31,8 +32,8 @@ public static class MinilandPackets
                 {
                     MapX = mp?.MapX ?? 0,
                     MapY = mp?.MapY ?? 0,
-                    Width = item.ItemInstance.Item.Width != 0 ? item.ItemInstance.Item.Width : (byte)1,
-                    Height = item.ItemInstance.Item.Height != 0 ? item.ItemInstance.Item.Height : (byte)1,
+                    Width = item.ItemInstance.Item.Width,
+                    Height = item.ItemInstance.Item.Height,
                     DurabilityPoint = used ? item.ItemInstance.DurabilityPoint : 0,
                     Unknown = 100,
                     Unknown2 = false,

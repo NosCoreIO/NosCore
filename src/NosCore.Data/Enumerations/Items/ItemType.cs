@@ -34,9 +34,9 @@ namespace NosCore.Data.Enumerations.Items
         Ammo = 27,
         Quest2 = 28,
         House = 30,
-        Garden = 31,
+        Terrace = 31,
         Minigame = 32,
-        Terrace = 33,
+        Garden = 33,
         MinilandTheme = 34
     }
 }

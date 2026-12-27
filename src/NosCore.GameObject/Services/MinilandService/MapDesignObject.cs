@@ -8,6 +8,7 @@ using NosCore.Data.Dto;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.ServerPackets.Miniland;
+using System;
 using System.Linq;
 
 namespace NosCore.GameObject.Services.MinilandService
@@ -105,8 +106,8 @@ namespace NosCore.GameObject.Services.MinilandService
                 {
                     MapX = MapX,
                     MapY = MapY,
-                    Width = Width,
-                    Height = Height,
+                    Width = Math.Max(Width, (byte)1),
+                    Height = Math.Max(Height, (byte)1),
                     DurabilityPoint = DurabilityPoint,
                     Unknown2 = false,
                     IsWarehouse = IsWarehouse

@@ -33,6 +33,8 @@ namespace NosCore.GameObject.Services.MinilandService
         void AddMinilandObject(MapDesignObject mapObject, long characterId, InventoryItemInstance minilandobject);
         Task<MapDesignObject?> RemoveMinilandObjectAsync(long characterId, InventoryItemInstance minilandobject);
 
+        IReadOnlyDictionary<Guid, MapDesignObject> GetInstalledObjects(long characterId);
+
         // An installed object stays in the bag but cannot leave it until it is taken down.
         bool IsInstalled(long characterId, InventoryItemInstance item);
         Task SetStateAsync(long characterId, MinilandState state);

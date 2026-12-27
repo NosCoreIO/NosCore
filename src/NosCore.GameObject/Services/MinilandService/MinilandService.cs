@@ -30,6 +30,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Miniland;
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -267,7 +268,7 @@ namespace NosCore.GameObject.Services.MinilandService
                 {
                     case 0:
                         mapObject.MapX = 24;
-                        mapObject.MapY = 7;
+                        mapObject.MapY = 6;
                         break;
 
                     case 1:
@@ -297,9 +298,13 @@ namespace NosCore.GameObject.Services.MinilandService
                 .Max();
 
         public bool IsInstalled(long characterId, InventoryItemInstance item) =>
-            item.Type == NoscorePocketType.Miniland
-            && minilandRegistry.GetByCharacterId(characterId) is { } miniland
-            && mapInstanceAccessorService.GetMapInstance(miniland.MapInstanceId)?.MapDesignObjects.ContainsKey(item.Id) == true;
+            item.Type == NoscorePocketType.Miniland && GetInstalledObjects(characterId).ContainsKey(item.Id);
+
+        public IReadOnlyDictionary<Guid, MapDesignObject> GetInstalledObjects(long characterId) =>
+            minilandRegistry.GetByCharacterId(characterId) is { } miniland
+            && mapInstanceAccessorService.GetMapInstance(miniland.MapInstanceId) is { } map
+                ? map.MapDesignObjects
+                : ImmutableDictionary<Guid, MapDesignObject>.Empty;
 
         public async Task<MapDesignObject?> RemoveMinilandObjectAsync(long characterId, InventoryItemInstance minilandobject)
         {

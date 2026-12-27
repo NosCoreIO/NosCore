@@ -4478,6 +4478,16 @@ Two clients, A and B, in NosVille. A has a Small or Large Signpost (1084, 1085).
 - [ ] An hour after it went up the sign falls and disappears, and A can put up another
 - [ ] A logs out: the sign disappears for B
 
+### Houses and terrace items
+
+One client in its locked Miniland with a Residence (3000), a Tiny Warehouse (3104), a Pink Carpet (3070) and a
+Christmas Tree (3113), nothing installed.
+
+- [ ] Place the carpet on the terrace: "You must build a house first." and it stays in the bag, also once the warehouse
+      stands. The tree goes into the garden without a house
+- [ ] Install the Residence and place the carpet again: it lies in front of the door
+- [ ] The Residence stands against the back of the terrace: in install mode the free cells start right at its door
+
 ### Installed miniland objects stay in the bag
 
 One client with a minigame object installed in its Miniland, and an NPC shop
@@ -6331,7 +6341,8 @@ Two accounts on the same channel. The owner holds a Miniland Bell and a Seed of 
 ### Miniland points
 
 - [ ] Log in and, before entering the miniland, open the Mini-Land window (menu, house icon):
-      the theme, intro, visitors and Make Point are already filled in
+      the theme, intro, visitors and Make Point are already filled in, and what stands in the miniland has a
+      red frame
 - [ ] Place or remove an object in the locked miniland: Make Point keeps showing the production
       points left for the day, not the object's own points
 

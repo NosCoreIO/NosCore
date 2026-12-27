@@ -13,6 +13,7 @@ using NosCore.Packets.ServerPackets.Miniland;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Miniland;
 using NosCore.GameObject.Map;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.WarehouseService;
 using System;
 using System.Linq;
@@ -61,6 +62,12 @@ namespace NosCore.GameObject.Services.MinilandService
                 return;
             }
 
+            if (minilandobject.ItemInstance?.Item?.ItemType == ItemType.Terrace && !HasMainHouse(session.Character.MapInstance))
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MustBuildHouseFirst));
+                return;
+            }
+
             var minilandobj = new MapDesignObject
             {
                 MinilandObjectId = Guid.NewGuid(),
@@ -88,6 +95,9 @@ namespace NosCore.GameObject.Services.MinilandService
             { MinilandPoint = minilandProvider.GetMiniland(session.Character.CharacterId).MinilandPoint, Unknown = 100 });
             await session.SendPacketAsync(minilandobj.GenerateMapDesignObject());
         }
+
+        private static bool HasMainHouse(MapInstance miniland) =>
+            miniland.MapDesignObjects.Values.Any(s => s.InventoryItemInstance?.ItemInstance?.Item is { ItemType: ItemType.House, ItemSubType: 0 });
 
         public async Task UseAsync(ClientSession session, short slot)
         {

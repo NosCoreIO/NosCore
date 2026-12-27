@@ -122,7 +122,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         }
 
         [TestMethod]
-        [DataRow((byte)0, (short)24, (short)7)]
+        [DataRow((byte)0, (short)24, (short)6)]
         [DataRow((byte)1, (short)21, (short)4)]
         [DataRow((byte)2, (short)31, (short)3)]
         public async Task AHouseStandsOnItsOwnPlot(byte subType, short x, short y)
