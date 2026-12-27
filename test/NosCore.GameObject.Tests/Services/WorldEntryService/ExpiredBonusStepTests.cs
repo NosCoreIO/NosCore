@@ -15,6 +15,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.WorldEntryService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 
@@ -45,6 +46,17 @@ namespace NosCore.GameObject.Tests.Services.WorldEntryService
             Assert.AreEqual(StaticBonusType.BackPack, Session.Character.StaticBonusList.Single().StaticBonusType);
             Assert.AreEqual(Game18NConstString.MagicItemExpired, Session.LastPackets.OfType<MsgiPacket>().Single().Message);
             Assert.AreEqual(1, Session.LastPackets.OfType<ExtsPacket>().Count());
+        }
+
+        [TestMethod]
+        public async Task APetBasketThatRanOutLosesItsButton()
+        {
+            Holds(StaticBonusType.PetBasket, daysLeft: -1);
+
+            await World.Create<ExpiredBonusStep>().SendAsync(Session);
+
+            PacketAssert.AreEqual(new IbPacket { Storage = CarriedStorageType.PetBasket, IsAvailable = false },
+                Session.LastPackets.OfType<IbPacket>().Single());
         }
 
         [TestMethod]

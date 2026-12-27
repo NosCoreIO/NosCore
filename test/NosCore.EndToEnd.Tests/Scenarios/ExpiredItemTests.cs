@@ -16,6 +16,7 @@ using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -71,6 +72,30 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await carol.HandledAsync();
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.MagicItemExpired },
                 carol.Received.OfType<MsgiPacket>().Single(p => p.Message == Game18NConstString.MagicItemExpired));
+        }
+
+        [TestMethod]
+        public async Task ThePetBasketsButtonGoesWhenItsTimeRunsOutWhilePlaying()
+        {
+            var now = await Harness.Stack.AdvanceClockAsync(OwnClock, TimeSpan.Zero);
+            var player = await Harness.AddPlayerAsync("Dave");
+            await using (var context = Harness.Database.CreateContext())
+            {
+                context.Add(new StaticBonus
+                {
+                    CharacterId = player.CharacterId, StaticBonusType = StaticBonusType.PetBasket,
+                    DateEnd = Instant.FromDateTimeOffset(now) + Duration.FromMinutes(2)
+                });
+                await context.SaveChangesAsync();
+            }
+
+            await using var dave = await Harness.EnterAsync(player, OwnClock);
+            await dave.ExpectSinceAsync<IbPacket>(0, p => p is { Storage: CarriedStorageType.PetBasket, IsAvailable: true }, "the basket's button");
+            var carried = dave.Mark();
+
+            await Harness.Stack.AdvanceClockAsync(OwnClock, TimeSpan.FromMinutes(3));
+
+            await dave.ExpectSinceAsync<IbPacket>(carried, p => p is { Storage: CarriedStorageType.PetBasket, IsAvailable: false }, "the button gone");
         }
 
         [TestMethod]

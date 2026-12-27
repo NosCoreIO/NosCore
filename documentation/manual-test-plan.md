@@ -6400,6 +6400,8 @@ warehouse (3005) placed in the miniland; `mates.sh` adds a pet and a partner out
       "Would you like to open the warehouse?" and Confirm opens the same 21-slot warehouse
       anywhere
 - [ ] Without the pet basket the icon is not there
+- [ ] When a Pet Basket (10 Days) 1278 runs out while you play, "Your magic items have expired." shows and the pet's
+      icon goes within a minute, without logging out. The partner's icon stays: it only shows the hint from then on
 - [ ] With the partner backpack bought, the partner's icon asks "Do you want to open your
       partner's backpack?" and Confirm opens the Partner's Backpack with 50 slots; deposit and
       withdraw work there too, and its content is separate from the warehouse

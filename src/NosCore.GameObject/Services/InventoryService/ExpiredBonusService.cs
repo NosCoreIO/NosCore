@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Mates;
 
 namespace NosCore.GameObject.Services.InventoryService
 {
@@ -34,6 +35,11 @@ namespace NosCore.GameObject.Services.InventoryService
                     StaticBonusType.AdventurersMedal => Game18NConstString.AdventurerMedalExpired,
                     _ => Game18NConstString.MagicItemExpired,
                 }));
+
+                if (bonus.StaticBonusType == StaticBonusType.PetBasket)
+                {
+                    await player.SendPacketAsync(new IbPacket { Storage = CarriedStorageType.PetBasket, IsAvailable = false });
+                }
             }
 
             await player.SendPacketAsync(player.GenerateExts(inventoryService));
