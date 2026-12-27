@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.CharacterRankingService;
 
-public class CharacterRankingMonitor(ICharacterRankingBuildService buildService, TimeProvider time,
+public class CharacterRankingMonitor(ICharacterRankingBuildService buildService, IRankingMonthCloseService monthClose, TimeProvider time,
         ILogger<CharacterRankingMonitor> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     : BackgroundService
 {
@@ -28,6 +28,7 @@ public class CharacterRankingMonitor(ICharacterRankingBuildService buildService,
             try
             {
                 await buildService.BuildIfDueAsync();
+                await monthClose.CloseIfDueAsync();
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

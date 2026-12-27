@@ -67,7 +67,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
         [TestMethod]
         public async Task ACharacterWithNothingToShowIsNotRanked()
         {
-            await AddAsync("Ann", compliment: 0, reputation: 100, points: 0);
+            await AddAsync("Ann", compliment: 0, reputation: 100, points: 0, pointsLeft: 100);
 
             var rankings = await TheDaysRankingsAsync();
 
@@ -98,9 +98,9 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
 
             var rankings = await TheDaysRankingsAsync();
 
-            Assert.AreEqual(CharacterRankingBuildService.PopularityPlaces, rankings.Popularity.Count);
-            Assert.AreEqual(CharacterRankingBuildService.ReputationPlaces, rankings.Reputation.Count);
-            Assert.AreEqual(CharacterRankingBuildService.CombatPointsPlaces, rankings.CombatPoints.Count);
+            Assert.AreEqual(RankedPlacesService.PopularityPlaces, rankings.Popularity.Count);
+            Assert.AreEqual(RankedPlacesService.ReputationPlaces, rankings.Reputation.Count);
+            Assert.AreEqual(RankedPlacesService.CombatPointsPlaces, rankings.CombatPoints.Count);
             Assert.AreEqual("C120", rankings.Popularity[0].Name);
         }
 

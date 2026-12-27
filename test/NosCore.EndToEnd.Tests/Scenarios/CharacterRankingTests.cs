@@ -13,7 +13,9 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
+using NosCore.Packets.ServerPackets.Parcel;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -55,6 +57,29 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsFalse(reputation.SubPackets?.Any(c => c?.CharacterId == past.CharacterId) ?? false, "an earlier month does not count");
             await reader.ExpectSinceAsync<ClinitPacket>(deleted,
                 p => p.SubPackets?.FirstOrDefault()?.CharacterId == ranked.CharacterId, "the ranking led by the most commended");
+        }
+
+        [TestMethod]
+        public async Task ThePrizesOfTheMonthThatEndedArriveAsAParcel()
+        {
+            // The ranking month starts at 5 AM on the first.
+            var today = (SystemClock.Instance.GetCurrentInstant() - Duration.FromHours(5)).InUtc().Date;
+            var lastMonth = today.With(DateAdjusters.StartOfMonth).PlusDays(-1).AtMidnight().InUtc().ToInstant();
+            await using var winner = await Harness.EnterAsync(await Harness.AddPlayerAsync("Alice", configure: c =>
+            {
+                c.MonthlyReputation = 900_000;
+                c.RankingMonthAt = lastMonth;
+            }));
+            await using (var context = Harness.Database.CreateContext())
+            {
+                await context.Set<CharacterRanking>().Where(r => r.ClosesMonth)
+                    .ExecuteUpdateAsync(r => r.SetProperty(x => x.BuiltAt, lastMonth));
+            }
+
+            var parcel = await winner.ExpectAsync<ParcelPacket>(p => p.Type == ParcelPacketType.Listed, "the prize", MasterCheck);
+
+            Assert.AreEqual((WorldData.ReputationRankingBox, (short)1),
+                (parcel.ParcelAttachment?.AttachmentVNum, parcel.ParcelAttachment?.AttachmentAmount));
         }
 
         private static async Task TheRankingsAreBuiltAsync()

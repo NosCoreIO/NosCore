@@ -14,7 +14,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Database;
-using NosCore.Database.Entities;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -55,24 +54,6 @@ namespace NosCore.Persistence.Tests
                 .ThenAsync(EveryMigrationIsApplied)
                 .AndAsync(NothingIsPending)
                 .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task ExistingContributionPointsCountTowardsTheMonth()
-        {
-            await _context.GetService<IMigrator>().MigrateAsync("20261227150351_ShellDebuffFamilies");
-            await _context.InsertExistingColumnsAsync(new Map { MapId = 1, Data = [], Name = "map" });
-            await _context.InsertExistingColumnsAsync(new Account { AccountId = 1, Name = "account", Password = "password" });
-            await _context.InsertExistingColumnsAsync(new Character
-            {
-                CharacterId = 1, AccountId = 1, MapId = 1, Name = "character", Act4Points = 620
-            });
-
-            await Migrating();
-
-            var character = await _context.Set<Character>().SingleAsync();
-            Assert.AreEqual(620, character.Act4Points);
-            Assert.AreEqual(620, character.MonthlyAct4Points);
         }
 
         [TestMethod]

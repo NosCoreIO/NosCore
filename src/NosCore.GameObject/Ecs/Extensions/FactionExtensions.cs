@@ -33,7 +33,10 @@ public static class FactionExtensions
             }
         }
 
-        character.Update(static (ref Act4RecordComponent record) => record = new Act4RecordComponent { Act4ResetAt = record.Act4ResetAt });
+        character.Act4Points = 0;
+        character.MonthlyAct4Points = 0;
+        character.Act4Kill = 0;
+        character.Act4Dead = 0;
     }
 
     public static void EarnContribution(this PlayerComponentBundle character, int points, Instant now)

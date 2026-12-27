@@ -4669,7 +4669,7 @@ The maximum comes from the parser, so re-run it on an existing database first.
 ### Dignity regained from kills
 
 - [ ] At level 25 with dignity 50, kill a monster above your level: the reputation window still
-      shows 50; kill a second one: it shows 51
+      shows 50; kill a second one: it shows 51, and the chat says "Dignity increased: +1"
 - [ ] With dignity just below a rank boundary, a second player standing nearby sees the dignity icon
       beside your name change on the kill that crosses it, without either of you changing map
 - [ ] At level 20, or against a monster at or below your level, or at dignity 100: kills never move
@@ -6678,6 +6678,9 @@ a Flamberge (`$CreateItem 299 5`), Rainbow Pearls (`$CreateItem 1429 20`) and a 
       Magic Eraser
 - [ ] An armour shell with a defence or resistance option raises that line in the Character window
       the same way
+- [ ] After a parser run, wear armour whose shell reduces the chance of Hand of Death, Blind or Shock by 100%: that
+      effect never lands and others still do. With "all negative effects" at 100% no bad effect lands; at 50% beside
+      50% against Blind, Blind never lands
 - [ ] A weapon shell with an SL option (SL damage, defence, element, energy or all) changes
       nothing until you transform; once transformed, the Character window's attack (or defence,
       element, HP/MP) is higher than with the same card and a weapon without the shell
@@ -7153,11 +7156,16 @@ changed in between only shows the next day, also after a restart.
 - [ ] Popularity List: characters by the compliments of this month, highest first, as rank, level, name and
       count; a hero level shows as `Lv80(+7)`
 - [ ] Rep. Rankings: the same by the reputation gained this month; reputation lost or spent is not taken off
-- [ ] CP Rankings lists the points earned in Glacernon this month, even for a player who spent them all
+- [ ] CP Rankings: the same by the contribution points earned this month; paying a raid entry or dying in Glacernon
+      lowers the points left in the record box, not the points of the month and not the place in the list
 - [ ] Restart one of two channels after a character on the list gained reputation: both channels still show the same
       three lists until the next 5 AM
 - [ ] At 5 AM on the 1st, compliments go back to 0 (record box, and "Popularity rankings have been reset." for a
       player who had some) and both lists start again; the reputation itself stays
+- [ ] Ten minutes later one parcel from the game arrives, also for players who are offline: "Reward Box: Popularity
+      Rankings" for the first 3 of the month that ended, "Reward Box: Reputation Rankings" for the first 100 and
+      "Reward Box: Score Rankings" for the first 10 in contribution points. Restarting the master sends nothing twice.
+      The first month a server closes pays nothing
 - [ ] A character with 0 in a list's value is not in that list
 - [ ] Characters of a game master account are in none of them, however high their values
 - [ ] Above 5 000 000 reputation, the icon next to the name and in the reputation window follows
@@ -7174,11 +7182,7 @@ on the HP bar of the selected target.
 - [ ] The record box shows the character's kills, deaths, popularity, monthly CP and CP left as they stand
       in the `Character` row, right after login and after a relog
 - [ ] Have another player compliment you: Popularity goes up by one at once
-- [ ] Defeat an enemy player in Glacernon. K, monthly CP and CP left go up at once. The victim gains a death
-      and loses one CP if they had any left. Their monthly CP stays the same
-- [ ] With 1700 CP earned and 1700 left, pay 500 to enter a Glacernon raid and 1000 to revive.
-      The record box and the player card show 1700 earned throughout, with 1200 then 200 left.
-      The same values show after a relog
+- [ ] Defeat an enemy player in Glacernon: K, monthly CP and CP left change at once, and the victim's D and points too
 - [ ] Defeat a monster in Glacernon: monthly CP and CP left go up at once, K stays
 - [ ] Another player's card shows the family with the rank, both CP numbers, the Arena of Masters points and,
       on its own line, the number of entries left

@@ -18,7 +18,6 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Ecs;
-using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.BattleService;
@@ -81,7 +80,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             _session.Character.PositionY = Gate.MapY;
             _session.Character.Faction = FactionType.Angel;
             _session.Character.Level = 70;
-            _session.Character.EarnContribution(500, World.Clock.GetCurrentInstant());
+            _session.Character.Act4Points = 500;
             _session.Character.Family = new Family { FamilyId = 3 };
 
             var factionWar = World.Freeze<Mock<IFactionWarService>>();
@@ -251,7 +250,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             Assert.IsTrue(_session.Character.IsAlive);
             Assert.AreEqual(_session.Character.MaxHp, _session.Character.Hp);
             Assert.AreEqual(200, _session.Character.Act4Points);
-            PacketAssert.AreEqual(new ScrPacket { MonthlyCombatPoints = 1700, CombatPointsLeft = 200 },
+            PacketAssert.AreEqual(new ScrPacket { MonthlyCombatPoints = 1200, CombatPointsLeft = 200 },
                 _session.LastPackets.OfType<ScrPacket>().Single());
             VerifySentBack(Times.Never());
         }
@@ -350,7 +349,8 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         private Task ThePlayerFallsWithAsync(int points)
         {
             Assert.IsTrue(GameObject.Services.MapChangeService.MapChangeService.MovePlayer(_session, World.GetBaseMap(0), _room, 1, 1));
-            _session.Character.EarnContribution(points, World.Clock.GetCurrentInstant());
+            _session.Character.Act4Points = points;
+            _session.Character.MonthlyAct4Points = points;
             _session.Character.Hp = 0;
             _session.Character.IsAlive = false;
             return _run.PlayerDownAsync(_session.Character);
