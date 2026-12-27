@@ -631,6 +631,10 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                 if (reached)
                 {
                     await RemoveAsync(target, (short)bCard.SecondData);
+                    if (target is PlayerComponentBundle player && buff.BCards.Any(b => b.Effect() == BCardEffect.MeditationSkillCausingChance))
+                    {
+                        await gameEvents.RaiseAsync(new OfferingCardBrokenEvent(player, cardId));
+                    }
                 }
             }
         }

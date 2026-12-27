@@ -2822,6 +2822,10 @@ As an archer wearing the Scout card (`$CreateItem 4498`), transformed:
 
 - [ ] As an Avenging Angel (4488) cast Magical Fetters (1187) and let a monster hit you: the icon goes with the first
       blow that hurts, a miss leaves it
+- [ ] As that blow ends the Fetters, five icons show beside the character: Flame, Ice, Halo, Darkness and No Element.
+      Cast one: its effect starts and all five go on cooldown for 12 seconds, then any of them can be cast again
+- [ ] Cast Magical Fetters again: the five icons go, and come back with the next blow that hurts
+- [ ] Take the card off and put it on again: the five icons stay away until the Fetters break again
 - [ ] `$Buff 613` (Darkness): you are half hidden (`cl` 2) for six seconds, and an attack of yours or a blow that hurts ends it
 - [ ] While one player is hidden or half hidden, bring a second one onto the map: it receives the first one's `in` and
       then their `cl`, 1 or 2
