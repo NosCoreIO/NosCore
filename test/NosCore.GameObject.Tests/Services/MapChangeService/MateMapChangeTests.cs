@@ -197,6 +197,29 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         }
 
         [TestMethod]
+        public async Task ATeamIsAnnouncedGoneOnceTheMapIsHeldForTheMove()
+        {
+            _start.LastPackets.Clear();
+            var held = new TaskCompletionSource();
+            var letGo = new TaskCompletionSource();
+            var busy = Task.Run(() => _start.Executor.RunAsync(async () =>
+            {
+                held.SetResult();
+                await letGo.Task;
+            }));
+            await held.Task;
+
+            var leaving = Task.Run(ChangeMapAsync);
+            await Task.Delay(200);
+            var goneEarly = _start.LastPackets.OfType<OutPacket>().Any();
+            letGo.SetResult();
+            await Task.WhenAll(busy, leaving);
+
+            Assert.IsFalse(goneEarly);
+            Assert.IsTrue(_start.LastPackets.OfType<OutPacket>().Any(s => s.VisualId == _pet.MateTransportId));
+        }
+
+        [TestMethod]
         public async Task AMateOutsideTheTeamStaysBehind()
         {
             _pet.IsTeamMember = false;

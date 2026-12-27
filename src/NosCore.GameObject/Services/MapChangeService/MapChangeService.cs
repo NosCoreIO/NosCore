@@ -208,10 +208,11 @@ namespace NosCore.GameObject.Services.MapChangeService
 
                 // On entering the game the player is not on a map yet, so there is nothing to leave.
                 var wasOnMap = session.Channel?.Id != null && currentMapInstance.RemoveSession(session.Channel);
+                var gone = new List<IPacket>();
                 if (wasOnMap)
                 {
                     await session.SendPacketAsync(currentMapInstance.GenerateCMap(false));
-                    await currentMapInstance.SendPacketAsync(character.GenerateOut(), new EveryoneBut(session.ConnectedChannel.Id));
+                    gone.Add(character.GenerateOut());
                 }
 
                 await mateRevivalService.GetUpAtHomeAsync(character, newMapInstance);
@@ -225,7 +226,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 {
                     if (placement.Any(p => p.Mate == mate) && mate.Entity is { } entity && entity.World == currentMapInstance.EcsWorld)
                     {
-                        await currentMapInstance.SendPacketAsync(entity.GenerateOut());
+                        gone.Add(entity.GenerateOut());
                         continue;
                     }
 
@@ -238,10 +239,11 @@ namespace NosCore.GameObject.Services.MapChangeService
                 // holding both worlds keeps everything else away for the copy itself.
                 var leaving = currentMapInstance.Executor.IsClosed ? newMapInstance.Executor : currentMapInstance.Executor;
                 var moved = false;
-                await MapExecutor.RunExclusiveAsync(leaving, newMapInstance.Executor, () =>
+                await MapExecutor.RunExclusiveAsync(leaving, newMapInstance.Executor, async () =>
                 {
+                    // Together with the move, or someone arriving in between is shown a player who has gone.
+                    await currentMapInstance.SendPacketsAsync(gone);
                     moved = MovePlayer(session, currentMapInstance, newMapInstance, mapX, mapY, placement, comesBackTo);
-                    return Task.CompletedTask;
                 });
                 if (!moved)
                 {

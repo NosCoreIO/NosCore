@@ -19,19 +19,21 @@ namespace NosCore.GameObject.Services.MapChangeService.Arrival;
 // The players already on the map, with their mates, effects and shops.
 public sealed class MapOccupantsArrivalStep(ISessionRegistry sessionRegistry, IPartnerSkillCatalog partnerSkillCatalog) : IMapArrivalStep
 {
-    public int Order => -100;
+    // Once the arriving player hears the map's broadcasts, so whoever comes or goes meanwhile is not missed.
+    public int Order => 0;
 
     public async Task SendAsync(MapArrival arrival)
     {
         var session = arrival.Session;
         var mapInstanceId = arrival.To.MapInstanceId;
-        // A player leaving destroys their entity on the map's executor, so the others are read there.
-        var others = await arrival.To.Executor.RunAsync(() => Task.FromResult(sessionRegistry
+        // Players leave as the map's own work, so nobody read here has gone by the time they are sent. Someone logging out
+        // was announced gone before their entity goes.
+        await arrival.To.Executor.RunAsync(() => session.SendPacketsAsync(sessionRegistry
             .GetSessions(s => s.HasPlayerEntity && s != session && s.Character.MapInstanceId == mapInstanceId)
             .Characters()
+            .Where(other => !other.IsDisconnecting)
             .SelectMany(DescribeTo)
             .ToList()));
-        await session.SendPacketsAsync(others);
 
         IEnumerable<IPacket> DescribeTo(PlayerComponentBundle otherCharacter)
         {
