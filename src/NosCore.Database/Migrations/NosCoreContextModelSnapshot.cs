@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227150351_ShellDebuffFamilies";
+    public override string LastMigrationId => "20261227154638_RankingMonthPrizes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -572,6 +572,15 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<Instant>("LandOfLifeResetAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<int>("LastMonthAct4Points")
+                    .HasColumnType("integer");
+
+                b.Property<short>("LastMonthCompliment")
+                    .HasColumnType("smallint");
+
+                b.Property<long>("LastMonthReputation")
+                    .HasColumnType("bigint");
+
                 b.Property<Instant?>("LastOnlineAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -610,6 +619,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("MinilandInviteBlocked")
                     .HasColumnType("boolean");
+
+                b.Property<int>("MonthlyAct4Points")
+                    .HasColumnType("integer");
 
                 b.Property<long>("MonthlyReputation")
                     .HasColumnType("bigint");
@@ -826,6 +838,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<Instant>("BuiltAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("ClosesMonth")
+                    .HasColumnType("boolean");
 
                 b.HasKey("CharacterRankingId");
 

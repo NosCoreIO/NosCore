@@ -24,6 +24,9 @@ namespace NosCore.Database.Entities
 
         public Instant BuiltAt { get; set; }
 
+        // A closed month's final places, whose prizes were sent with it. The Messenger shows the daily rankings only.
+        public bool ClosesMonth { get; set; }
+
         public virtual ICollection<CharacterRankingPlace> Places { get; set; }
     }
 }
