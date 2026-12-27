@@ -567,6 +567,8 @@ same damage means only one of the two is being read.
       cooldown allows, between her plain blows
 - [ ] In the last room of the Dark Castra raid, let her big area blow (439) hit you: right after its number a second
       one follows, 70% of the HP the blow left you, and the HP bar drops by both
+- [ ] Let a Mini Castra (600, map 44) hit you with the same blow: your HP bar drops twice, first by the blow and then by 70% of what that left. The number of the share pops up at once, that of the blow when the spell lands.
+      Under a card that blocks the blow whole, neither takes HP
 - [ ] Attack a Hard Pii Pod (47) in NosVille Meadows with the basic attack until it breaks: it never strikes back,
       and only the Piis that come out of it do
 

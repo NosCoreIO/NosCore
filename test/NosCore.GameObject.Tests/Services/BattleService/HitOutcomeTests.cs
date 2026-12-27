@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Battle;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging;
@@ -50,6 +51,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
             _summonedStrikes = World.Freeze<Mock<ISummonedStrikeService>>();
             _onyx = World.Freeze<Mock<IOnyxDragonService>>();
+            World.Inject<IBuffService>(World.Create<BuffService>());
             _service = World.Create<GameObject.Services.BattleService.BattleService>();
         }
 
@@ -86,6 +88,32 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsFalse(map.LastPackets.OfType<DiePacket>().Any());
             _gameEvents.Verify(e => e.RaiseAsync(It.Is<EntityDiedEvent>(d => d.Victim == victim && d.Killer == killer)), Times.Once);
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.HpmpDecreaseRemainingHp, 70, SuPacketHitMode.SuccessAttack, 270, 1000)]
+        [DataRow(BCardEffect.HpmpDecreaseRemainingMp, 20, SuPacketHitMode.SuccessAttack, 900, 800)]
+        [DataRow(BCardEffect.HealingBurningAndCastingDecreaseHp, 500, SuPacketHitMode.SuccessAttack, 400, 1000)]
+        [DataRow(BCardEffect.RecoveryAndDamagePercentHpReduced, 60, SuPacketHitMode.SuccessAttack, 300, 1000)]
+        [DataRow(BCardEffect.HpmpDecreaseRemainingHp, 0, SuPacketHitMode.SuccessAttack, 900, 1000)]
+        [DataRow(BCardEffect.HealingBurningAndCastingRestoreHp, 50, SuPacketHitMode.SuccessAttack, 900, 1000)]
+        [DataRow(BCardEffect.HpmpDecreaseRemainingHp, 70, SuPacketHitMode.Miss, 900, 1000)]
+        public async Task ASkillsOwnLineTakesFromTheBarsAfterItsBlowIsShown(BCardEffect effect, int first, SuPacketHitMode mode, int hp, int mp)
+        {
+            IAliveEntity boss = World.SpawnMonster(100);
+            var victim = (await World.CreateSessionAsync()).Character;
+            (victim.MaxHp, victim.Hp, victim.MaxMp, victim.Mp) = (1050, 900, 1000, 1000);
+            var skill = Skill() with { BCards = [new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = first }] };
+            Lands(boss, victim, skill, new HitOutcome(HitStatus.Landed, 100, mode, false, HpLeft: 900, HpBefore: 1000));
+            var map = World.GetBaseMap(TestWorld.TestMapId);
+            map.LastPackets.Clear();
+
+            await _service.Hit(boss, victim, new HitArguments { SkillId = 1 });
+
+            Assert.AreEqual((hp, mp), (victim.Hp, victim.Mp));
+            var shown = map.LastPackets.Where(p => p is SuPacket or DmPacket).ToList();
+            Assert.AreEqual(900, ((SuPacket)shown[0]).TargetCurrentHp);
+            Assert.AreEqual(hp < 900 ? 900 - hp : 0, shown.OfType<DmPacket>().Sum(p => p.Damages));
         }
 
         [TestMethod]
