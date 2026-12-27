@@ -3172,6 +3172,7 @@ amount is "per level", the level is that of whoever inflicted the card, not the 
 - [ ] A second player on the map sees the same numbers over your character
 - [ ] Bleeding inflicted on a monster shows the numbers over the monster, for a bystander who
       has not selected it too, and leaves it at 1 HP
+- [ ] Illumination (card 621, `$Buff 621`) at 1 HP gives back a fifth of the maximum HP, whatever your level
 - [ ] A card that gives HP on a timer (Recovery Aura, card 34) shows a green number at each
       step and stops at the maximum
 
@@ -3680,6 +3681,10 @@ It gives Teoman's copy on Chicken Farm Path the gambling shop (shop type 4).
       spell."
 - [ ] A successful gamble says "Gamble successful! Rarity level: N" in the chat with the real
       number
+- [ ] The information window of an armour gambled to rarity 7 adds its rarity points to one stat at a time:
+      over the same armour at rarity 0, the melee, ranged and magic defence and the dodge together go up by
+      twice the item level plus 10, with the melee defence up the most and the dodge the least
+- [ ] A level 10 champion weapon of rarity 7 has 205 points more in its damage and hit rate together
 - [ ] After the amulet's last use (three for 282 and 283, two for 498 and 499) the chat says
       "CAUTION: The amulet's protection has expired." and the amulet slot of the character
       window is empty

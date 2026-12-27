@@ -1042,9 +1042,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         {
             var armour = (WearableInstance)_session.Character.Inventory
                 .LoadBySlotAndType(0, NoscorePocketType.Equipment).NotNull().ItemInstance;
-            Assert.AreEqual(points, armour.CloseDefence + armour.DefenceDodge);
-            Assert.AreEqual(armour.CloseDefence, armour.DistanceDefence);
-            Assert.AreEqual(armour.CloseDefence, armour.MagicDefence);
+            Assert.AreEqual(points, armour.CloseDefence + armour.DistanceDefence + armour.MagicDefence + armour.DefenceDodge);
             Assert.AreEqual(armour.DefenceDodge, armour.DistanceDefenceDodge);
         }
 

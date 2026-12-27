@@ -57,6 +57,29 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(76)]
+        [DataRow(97)]
+        public async Task ADividedPercentGivesTheSameShareAtEveryLevel(int level)
+        {
+            var character = _session.Character;
+            character.Level = (byte)level;
+            character.MaxHp = 1000;
+            character.Hp = 100;
+            await _buffs.ApplyPermanentAsync(character, Heat,
+                [new BCardDto
+                {
+                    Type = BCardEffect.RecoveryAndDamagePercentHpRecovered.Type(),
+                    SubType = BCardEffect.RecoveryAndDamagePercentHpRecovered.SubType(),
+                    FirstData = 5, ThirdData = 1, IsLevelScaled = true, IsLevelDivided = true,
+                }]);
+
+            World.Clock.Advance(Duration.FromSeconds(2));
+            await _buffs.TickAsync(character);
+
+            Assert.AreEqual(300, character.Hp);
+        }
+
+        [TestMethod]
         public async Task ThirdDataCountsStepsOfTwoSeconds()
         {
             var character = _session.Character;

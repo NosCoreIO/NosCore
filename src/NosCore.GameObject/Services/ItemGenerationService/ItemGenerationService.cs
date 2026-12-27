@@ -113,11 +113,16 @@ namespace NosCore.GameObject.Services.ItemGenerationService
                                 Upgrade = upgrade,
                                 Design = design
                             };
-                            if (wear.Rare > 0)
+                            if (wear.Rare != 0)
                             {
                                 wear.SetRarityPoint(rarityPoints, random);
+                            }
+
+                            if (wear.Rare > 0)
+                            {
                                 championOptions.RollFor(wear);
                             }
+
                             if (itemToCreate.Effect is ItemEffectType.RedAmulet or ItemEffectType.BlueAmulet
                                 or ItemEffectType.ReinforcementAmulet or ItemEffectType.Heroic or ItemEffectType.RandomHeroic
                                 or ItemEffectType.HeroicProtectionAmulet or ItemEffectType.WeaponReinforcementAmulet
