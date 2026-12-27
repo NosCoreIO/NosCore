@@ -10054,6 +10054,8 @@ Give yourself the quest through its script, or by walking the quest line that le
       2001 is back in the quest window. With the whole chain done, the talk hands out nothing
 - [ ] **Collect from a map object (20)**: harvest what the quest names (quest 3218); each one counts and
       the last one completes the quest
+- [ ] **Inspect (24), several objects**: hold The Stolen Trade Goods quest 5064 in Keru's Camp: its four lines
+      read 0/1. Inspect the First Trade Goods: that line alone turns to 1/1, also after logging in again
 - [ ] **Inspect (24) and Dialog2**: Lost Trade Goods quest 5044 completes on inspecting the Abandoned
       Amakur Merchant Chest in the Port Surroundings, then 5045 on Harbour Guard Tom's report button. The
       same button at another NPC does nothing, and opening Tom without pressing it leaves 5045 open.

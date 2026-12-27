@@ -83,6 +83,4 @@ internal static class NpcObjectiveProgress
         character.GenerateSayi2(SayColorType.Red, Game18NConstString.TalkedTo, NpcArgument, npcVNum);
 
     private const byte NpcArgument = 6;
-
-    public static int Times(QuestObjectiveDto objective) => objective.ThirdData is > 0 and var times ? times : 1;
 }

@@ -22,5 +22,5 @@ public sealed class InspectQuestHandler : IQuestTypeHandler
     public QuestType QuestType => QuestType.Inspect;
 
     public Task<bool> OnNpcTalkedAsync(PlayerComponentBundle character, NpcMonsterDto npc, CharacterQuest quest) =>
-        NpcObjectiveProgress.RecordAsync(character, quest, npc.NpcMonsterVNum, NpcObjectiveProgress.Times);
+        NpcObjectiveProgress.RecordAsync(character, quest, npc.NpcMonsterVNum, quest.RequiredAmount);
 }

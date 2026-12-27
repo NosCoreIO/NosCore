@@ -47,6 +47,8 @@ public static class QuestObjectiveLayout
         // A time-space or raid without a count is cleared once.
         QuestType.TimesSpace or QuestType.WinRaid => objective.SecondData ?? 1,
         QuestType.FlowerQuest => objective.FirstData,
+        // An object without a count is inspected once.
+        QuestType.Inspect => objective.ThirdData is > 0 and var times ? times : 1,
         // A hunt without a low end asks for exactly its high end.
         QuestType.Hunt => objective.SecondData ?? objective.ThirdData ?? 0,
         _ => objective.SecondData ?? 0
