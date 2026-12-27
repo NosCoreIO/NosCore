@@ -12,6 +12,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.Database;
 using NosCore.Database.Entities;
@@ -21,8 +22,11 @@ using NosCore.Shared.Enumerations;
 
 namespace NosCore.QuestCheck;
 
-// What a player can meet, get and enter. A number any instance script holds counts as met and obtainable there, so
-// a quest is only listed when nothing at all mentions what it asks for.
+// One way to get an item, and the items it takes.
+public sealed record ItemSource(int Item, IReadOnlyCollection<int> Takes);
+
+// What a player can meet, get and enter. A number an instance script holds counts as met there, and as obtainable
+// unless it names a room or a creature.
 public sealed partial record QuestWorld(
     HashSet<int> Creatures,
     HashSet<int> Items,
@@ -42,6 +46,7 @@ public sealed partial record QuestWorld(
     {
         var scripts = Directory.GetFiles(instancesFolder, "*.csx").Select(file => (Name: Path.GetFileName(file), Text: File.ReadAllText(file))).ToList();
         var inScripts = scripts.SelectMany(script => Number().Matches(script.Text)).Select(Parse).ToHashSet();
+        var itemsInScripts = scripts.SelectMany(script => ItemNumbers(script.Text)).ToHashSet();
 
         var placed = (await database.Set<MapMonster>().Where(m => !m.IsDisabled).Select(m => (int)m.VNum).ToListAsync())
             .Concat(await database.Set<MapNpc>().Where(n => !n.IsDisabled).Select(n => (int)n.VNum).ToListAsync()).ToHashSet();
@@ -50,7 +55,11 @@ public sealed partial record QuestWorld(
         var summonLines = await database.Set<BCard>()
             .Select(card => new BCardDto { Type = card.Type, SubType = card.SubType, SecondData = card.SecondData }).ToListAsync();
 
-        var recipes = (await database.Set<Recipe>().Select(r => (int)r.ItemVNum).ToListAsync()).ToHashSet();
+        var recipes = await database.Set<Recipe>()
+            .Select(r => new { r.ItemVNum, r.MapNpcId, r.ScrollVNum, Materials = r.RecipeItem.Select(m => (int)m.ItemVNum).ToList() }).ToListAsync();
+        var funnels = await database.Set<Item>().Where(i => i.Effect == ItemEffectType.SuctionFunnel)
+            .Select(i => new { i.VNum, i.EffectValue }).ToListAsync();
+        var boxes = await database.Set<RollGeneratedItem>().Select(r => new { r.OriginalItemVNum, r.ItemGeneratedVNum }).ToListAsync();
         var questItems = await database.Set<QuestObjective>()
             .Where(o => o.Quest.QuestType == QuestType.Collect || o.Quest.QuestType == QuestType.CollectInRaid || o.Quest.QuestType == QuestType.CollectInTs)
             .Select(o => o.SecondData ?? 0).ToListAsync();
@@ -59,12 +68,14 @@ public sealed partial record QuestWorld(
             .Where(row => database.Set<FishingSpot>().Any(spot => spot.FishingGroundId == row.FishingGroundId))
             .Select(row => new { row.ItemVNum, row.IsExtra }).ToListAsync();
 
-        var rewards = await database.Set<QuestReward>()
-            .Where(r => r.RewardType == QuestRewardType.EtcMainItem || r.RewardType == QuestRewardType.WearItem
-                || r.RewardType == QuestRewardType.ClassItem || r.RewardType == QuestRewardType.ConsecutiveItem)
-            .Select(r => new { r.Data, r.SecondData, r.ThirdData, r.FourthData }).ToListAsync();
+        var prizes = await database.Set<QuestQuestReward>()
+            .Where(q => q.QuestReward.RewardType == QuestRewardType.EtcMainItem || q.QuestReward.RewardType == QuestRewardType.WearItem
+                || q.QuestReward.RewardType == QuestRewardType.ClassItem || q.QuestReward.RewardType == QuestRewardType.ConsecutiveItem)
+            .Select(q => new { q.QuestId, q.QuestReward.Data, q.QuestReward.SecondData, q.QuestReward.ThirdData, q.QuestReward.FourthData }).ToListAsync();
+        var prizesByQuest = prizes.ToLookup(q => q.QuestId,
+            q => new[] { q.Data, q.SecondData ?? 0, q.ThirdData ?? 0, q.FourthData ?? 0 });
 
-        return new QuestWorld(
+        var world = new QuestWorld(
             Creatures:
             [
                 .. placed, .. inScripts,
@@ -76,25 +87,60 @@ public sealed partial record QuestWorld(
             ],
             Items:
             [
-                .. inScripts, .. recipes, .. questItems, .. catches.Select(row => (int)row.ItemVNum),
+                .. itemsInScripts, .. questItems, .. catches.Select(row => (int)row.ItemVNum),
                 .. await database.Set<Drop>().Select(d => (int)d.VNum).ToListAsync(),
                 .. await database.Set<ShopItem>().Select(s => (int)s.ItemVNum).ToListAsync(),
-                .. await database.Set<RollGeneratedItem>().Select(r => (int)r.ItemGeneratedVNum).ToListAsync(),
-                .. rewards.SelectMany(r => new[] { r.Data, r.SecondData ?? 0, r.ThirdData ?? 0, r.FourthData ?? 0 }),
                 .. await database.Set<ScriptRunReward>().Select(r => (int)(r.ItemVNum ?? 0)).ToListAsync(),
                 .. await database.Set<MinigameReward>().Select(r => (int)r.ItemVNum).ToListAsync(),
                 .. await database.Set<NpcExchange>().Select(e => (int)e.ItemVNum).ToListAsync(),
                 .. await database.Set<NpcExchange>().Select(e => (int)(e.BonusItemVNum ?? 0)).ToListAsync(),
                 .. await database.Set<InstantCombatDrop>().Select(d => (int)d.ItemVNum).ToListAsync(),
             ],
-            ProducedItems: recipes,
+            ProducedItems: recipes.Select(r => (int)r.ItemVNum).ToHashSet(),
             Fish: catches.Where(row => !row.IsExtra).Select(row => (int)row.ItemVNum).ToHashSet(),
             TimeSpaces: InstanceIds("timespace-"),
             Raids: InstanceIds("raid-"));
 
+        var rules = new QuestRules(world);
+        return world.With(
+        [
+            .. recipes.Select(r => new ItemSource(r.ItemVNum, r.MapNpcId == null && r.ScrollVNum is { } scroll ? [scroll, .. r.Materials] : r.Materials)),
+            .. funnels.Select(funnel => new ItemSource(funnel.EffectValue, [funnel.VNum])),
+            .. boxes.Select(box => new ItemSource(box.ItemGeneratedVNum, [box.OriginalItemVNum])),
+            .. from quest in await LoadQuestsAsync(database)
+               let blockers = rules.BlockersOf(quest)
+               where !blockers.Any(b => b.Kind is Missing.TimeSpace or Missing.Raid or Missing.Rule)
+               let asked = QuestRules.ItemsHandedIn(quest).ToList()
+               from item in prizesByQuest[quest.Id].SelectMany(prize => prize).Distinct()
+               select new ItemSource(item, asked),
+        ]);
+
         HashSet<int> InstanceIds(string prefix) => scripts.Where(script => script.Name.StartsWith(prefix))
             .Select(script => InstanceId().Match(script.Text)).Where(match => match.Success)
             .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)).ToHashSet();
+    }
+
+    // Adds what can be made, unpacked or won, as long as all it takes can be had as well.
+    public QuestWorld With(IReadOnlyCollection<ItemSource> sources)
+    {
+        var items = Items.ToHashSet();
+        int before;
+        do
+        {
+            before = items.Count;
+            items.UnionWith(sources.Where(source => source.Takes.All(items.Contains)).Select(source => source.Item).ToList());
+        }
+        while (items.Count > before);
+
+        return this with { Items = items };
+    }
+
+    public static IEnumerable<int> ItemNumbers(string script)
+    {
+        var placed = RoomOrCreature().Matches(script).Select(match => match.Groups[1].Value).ToHashSet();
+        var others = Constant().Replace(RoomOrCreature().Replace(script, ""),
+            constant => placed.Contains(constant.Groups[1].Value) ? "" : constant.Value);
+        return Number().Matches(others).Select(Parse);
     }
 
     public static async Task<IReadOnlyList<CheckedQuest>> LoadQuestsAsync(NosCoreContext database)
@@ -137,6 +183,12 @@ public sealed partial record QuestWorld(
 
     [GeneratedRegex(@"\b\d+\b")]
     private static partial Regex Number();
+
+    [GeneratedRegex(@"\b\w*(?:Room|Monster|Npc|Pack)\(\s*(\w+)")]
+    private static partial Regex RoomOrCreature();
+
+    [GeneratedRegex(@"const \w+ (\w+) = \d+;")]
+    private static partial Regex Constant();
 
     [GeneratedRegex(@":\s*base\((\d+)")]
     private static partial Regex InstanceId();

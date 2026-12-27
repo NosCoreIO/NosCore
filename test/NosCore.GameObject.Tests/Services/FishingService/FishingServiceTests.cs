@@ -225,6 +225,19 @@ namespace NosCore.GameObject.Tests.Services.FishingService
         }
 
         [TestMethod]
+        public async Task AFishCanBeAsBigAsItsKindGets()
+        {
+            await new Spec("The biggest size of a fish can be caught without anything that makes it bigger")
+                .Given(TheAnglerIsReady)
+                .AndAsync(TheLineIsCast)
+                .AndAsync(TheLineIsWatched)
+                .And(EveryRollIsTheHighest)
+                .WhenAsync(TheLineIsReeledIn)
+                .Then(TheQuestsHearOfA_CmFish, (short)20)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AGroundGivesItsExtrasAndTeachesNothingAtItsHighestLevel()
         {
             await new Spec("A ground's extras come on top of the fish, and at its highest level the card learns nothing more")
@@ -332,6 +345,9 @@ namespace NosCore.GameObject.Tests.Services.FishingService
         }
 
         private Task TheLineIsWatched() => Fishing.TickAsync(Session.Character, World.Clock.GetCurrentInstant());
+
+        private void EveryRollIsTheHighest() =>
+            World.Random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns((int _, int max) => max - 1);
 
         private void TheTimeIsUp() => World.Clock.Advance(TimeInTheWater);
 

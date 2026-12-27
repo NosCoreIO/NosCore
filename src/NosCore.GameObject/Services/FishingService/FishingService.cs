@@ -266,7 +266,7 @@ public sealed class FishingService(IFishingCatalog catalog, INpcCombatCatalog sk
             };
         }
 
-        return (short)(random.Next(fish.MinimumSize, fish.MaximumSize) * Math.Max(0, percent) / 100);
+        return (short)(random.Next(fish.MinimumSize, fish.MaximumSize + 1) * Math.Max(0, percent) / 100);
     }
 
     private IEnumerable<BCardDto> Effects(PlayerComponentBundle character, CastLine line) =>
