@@ -39,12 +39,6 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
             IReadOnlyList<BCardDto>? modeCards = null)
         {
             modeCards ??= [];
-            if (buffService.HasEffect(aliveEntity, BCardEffect.MoveMovementImpossible)
-                || modeCards.Any(c => c.Effect() == BCardEffect.MoveMovementImpossible))
-            {
-                return 0;
-            }
-
             var inRainbowBattle = aliveEntity.MapInstance?.MapInstanceType == MapInstanceType.RainbowBattleInstance;
             var hidden = buffService.IsHidden(aliveEntity);
             var totals = new SpeedTotals(inRainbowBattle, hidden);
@@ -91,6 +85,12 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
         public byte CalculateSpeed(INonPlayableEntity nonPlayableEntity)
         {
             var modeCards = npcCombatCatalog.CurrentModeBCards(nonPlayableEntity);
+            if (buffService.HasEffect(nonPlayableEntity, BCardEffect.MoveMovementImpossible)
+                || modeCards.Any(c => c.Effect() == BCardEffect.MoveMovementImpossible))
+            {
+                return 0;
+            }
+
             var baseSpeed = nonPlayableEntity.NpcMonster.Speed
                 + (nonPlayableEntity is MateComponentBundle { Mate: var mate } ? MateSpeedBonus + mate.SpecialistSpeed + SkinSpeed(mate) : 0);
             return CalculateSpeed(nonPlayableEntity, baseSpeed, speedService.MaxSpeedOnFoot, modeCards);
@@ -101,11 +101,12 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
             : itemCatalog.GetItemsWithEffect(ItemEffectType.ApplySkinPartner)
                 .FirstOrDefault(s => s.EffectValue == mate.VNum && s.Morph == mate.Skin)?.Speed ?? 0;
 
+        // A player held in place keeps their speed: the traces only raise the no-move flag of the condition.
         public byte CalculateSpeed(PlayerComponentBundle characterEntity)
         {
             if (characterEntity.MapInstance?.Kind.WalkingSpeed(speedService.GetSpeed(characterEntity.Class)) is { } walkingSpeed)
             {
-                return buffService.HasEffect(characterEntity, BCardEffect.MoveMovementImpossible) ? (byte)0 : walkingSpeed;
+                return walkingSpeed;
             }
 
             if (characterEntity.IsVehicled)

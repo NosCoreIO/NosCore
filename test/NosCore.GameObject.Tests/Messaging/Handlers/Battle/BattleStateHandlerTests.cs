@@ -69,6 +69,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
 
         private MateComponentBundle Pet => _pet.Entity.NotNull();
 
+        private static void Stun(IAliveEntity target) => target.BuffState().NotNull()[7] = new BuffInstance(7, BuffType.Bad, null,
+            Instant.MinValue, Instant.MaxValue,
+            [
+                new BCardDto { Type = BCardEffect.MoveMovementImpossible.Type(), SubType = BCardEffect.MoveMovementImpossible.SubType() },
+                new BCardDto { Type = BCardEffect.SpecialAttackNoAttack.Type(), SubType = BCardEffect.SpecialAttackNoAttack.SubType() },
+            ]);
+
         [TestMethod]
         public async Task ACharactersSpeedIsRecalculatedAndSentToThem()
         {
@@ -86,12 +93,37 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         [TestMethod]
         public async Task AHoldingOrSilencingBuffIsCarriedOnTheCondition()
         {
-            _buffs.Setup(b => b.HasEffect(Player, BCardEffect.MoveMovementImpossible)).Returns(true);
-            _buffs.Setup(b => b.HasEffect(Player, BCardEffect.SpecialAttackNoAttack)).Returns(true);
+            Stun(Player);
 
             await World.Create<MovementConditionHandler>().Handle(new MovementConditionChangedEvent(Player));
 
             var cond = _session.LastPackets.OfType<CondPacket>().Single();
+            Assert.IsTrue(cond.NoMove);
+            Assert.IsTrue(cond.NoAttack);
+        }
+
+        [TestMethod]
+        public async Task AStunnedPlayerKeepsTheirSpeedOnTheCondition()
+        {
+            _speed.Setup(s => s.CalculateSpeed(It.IsAny<PlayerComponentBundle>())).Returns(17);
+            Stun(Player);
+
+            await World.Create<MovementConditionHandler>().Handle(new MovementConditionChangedEvent(Player));
+
+            PacketAssert.AreEqual(new CondPacket
+            {
+                VisualType = VisualType.Player, VisualId = Player.VisualId, NoAttack = true, NoMove = true, Speed = 17,
+            }, _session.LastPackets.OfType<CondPacket>().Single());
+        }
+
+        // Every other window that repeats the condition, such as a map change, goes through the same line.
+        [TestMethod]
+        public void TheConditionSentElsewhereStillHoldsAStunnedPlayer()
+        {
+            Stun(Player);
+
+            var cond = Player.GenerateCond();
+
             Assert.IsTrue(cond.NoMove);
             Assert.IsTrue(cond.NoAttack);
         }
@@ -115,8 +147,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         [TestMethod]
         public async Task AStunnedMatesOwnerIsToldItCannotMoveOrStrike()
         {
-            _buffs.Setup(b => b.HasEffect(Pet, BCardEffect.MoveMovementImpossible)).Returns(true);
-            _buffs.Setup(b => b.HasEffect(Pet, BCardEffect.SpecialAttackNoAttack)).Returns(true);
+            Stun(Pet);
 
             await World.Create<MovementConditionHandler>().Handle(new MovementConditionChangedEvent(Pet));
 

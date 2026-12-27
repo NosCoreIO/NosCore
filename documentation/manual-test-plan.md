@@ -2135,6 +2135,8 @@ the auto-attack.
       way it does on the live servers and the client stays responsive
 - [ ] While stunned (a Blackout), press a skill: the cast is refused, and once the stun ends
       the next cast goes through without re-selecting the monster
+- [ ] While stunned (a Blackout), click somewhere to walk: you stay where you are, and once the stun ends you walk at
+      your usual speed without having to do anything first
 - [ ] Under Blind (card 37, ranged attacks not allowed) an archer's skills are refused with
       "You cannot use this skill here." in the chat, while an adventurer's punch still lands;
       under Flash Freeze (card 2280, magic attacks not allowed) a mage's attack skills are

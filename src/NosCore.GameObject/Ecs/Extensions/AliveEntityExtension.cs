@@ -200,11 +200,14 @@ namespace NosCore.GameObject.Ecs.Extensions
             {
                 VisualType = aliveEntity.VisualType,
                 VisualId = aliveEntity.VisualId,
-                NoAttack = aliveEntity.NoAttack,
-                NoMove = aliveEntity.NoMove,
+                NoAttack = aliveEntity.NoAttack || aliveEntity.BearsEffect(BCardEffect.SpecialAttackNoAttack),
+                NoMove = aliveEntity.NoMove || aliveEntity.BearsEffect(BCardEffect.MoveMovementImpossible),
                 Speed = aliveEntity.Speed
             };
         }
+
+        private static bool BearsEffect(this IAliveEntity aliveEntity, BCardEffect effect) =>
+            aliveEntity.BuffState()?.Values.Any(buff => buff.BCards.Any(b => b.Effect() == effect)) ?? false;
 
         public static SayPacket GenerateSay(this IAliveEntity aliveEntity, string? message, SayColorType type)
         {
