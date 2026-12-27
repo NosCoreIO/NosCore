@@ -80,15 +80,18 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         [TestMethod]
-        public async Task ASessionLeavingWhileItReclaimsLeavesNothingClaimed()
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task ASessionLeavingWhileItReclaimsLeavesNothingClaimed(bool handOver)
         {
             await new Spec("A session leaving while it reclaims leaves nothing claimed")
                 .GivenAsync(TheSessionHasClaimedItsAccountFrom_, Address)
                 .And(TheMasterTracksWhatItHolds)
                 .And(TheSessionStartsReclaimingItsAccount)
-                .AndAsync(TheSessionLeaves)
+                .AndAsync(TheSessionLeaves_, handOver)
                 .WhenAsync(TheMasterAcceptsTheReclaim)
                 .Then(TheMasterShouldHoldNeitherTheAccountNorItsAddress)
+                .And(BothReleasesShouldReportTheSameMove_, handOver)
                 .ExecuteAsync();
         }
 
@@ -104,7 +107,7 @@ namespace NosCore.GameObject.Tests.Networking
             MasterHoldsTheAddress = true;
             PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>()))
                 .Returns(() => MasterAnswer.Task.ContinueWith(answer => MasterHoldsTheAccount = answer.Result));
-            PubSubHub.Setup(h => h.UnsubscribeAsync(It.IsAny<long>()))
+            PubSubHub.Setup(h => h.UnsubscribeAsync(It.IsAny<long>(), It.IsAny<bool>()))
                 .Callback(() => MasterHoldsTheAccount = false).ReturnsAsync(true);
             AuthHub.Setup(h => h.RegisterSessionIpAsync("alpha", It.IsAny<Guid>(), It.IsAny<string>()))
                 .Callback(() => MasterHoldsTheAddress = true).Returns(Task.CompletedTask);
@@ -115,7 +118,10 @@ namespace NosCore.GameObject.Tests.Networking
         private void TheSessionStartsReclaimingItsAccount() =>
             Reclaim = Auth.ReclaimAsync(new Subscriber { Id = 1, Name = Auth.Account.Name });
 
-        private Task TheSessionLeaves() => Auth.ReleaseAsync();
+        private Task TheSessionLeaves_(bool handOver) => Auth.ReleaseAsync(handOver);
+
+        private void BothReleasesShouldReportTheSameMove_(bool handOver) =>
+            PubSubHub.Verify(h => h.UnsubscribeAsync(1, handOver), Times.Exactly(2));
 
         private async Task TheMasterAcceptsTheReclaim()
         {

@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Services.AuthService
         bool TryReserveChannelChange(string accountName, long channelId, int sessionId, bool mfaValidated,
             IEnumerable<string> connectedAccounts, int limit, Func<bool>? stillPreparing = null);
         bool ConfirmChannelChange(string accountName, long channelId, int sessionId);
-        bool StartChannelChange(string accountName, long sessionId);
+        bool ReleaseChannelChange(string accountName, long sessionId, bool handOver);
         void CancelChannelChange(string accountName, int sessionId);
         WorldEntryGrant? ConsumeChannelChange(string accountName, long channelId, int sessionId);
 

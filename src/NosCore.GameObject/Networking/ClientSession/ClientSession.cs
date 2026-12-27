@@ -333,7 +333,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         public Task HandOverAsync()
         {
             Life.TryFire(SessionTrigger.HandOver);
-            return Auth.ReleaseAsync();
+            return Auth.ReleaseAsync(handOver: true);
         }
 
         public Task HandlePacketsAsync(IEnumerable<IPacket> packetConcatenated, bool isFromNetwork = false)

@@ -114,14 +114,19 @@ namespace NosCore.GameObject.Services.AuthService
                     return false;
                 }
 
-                // If the channel drops before it can unsubscribe, the client can still arrive on this grant.
-                _channelChanges[accountName] = entry with { Confirmed = true, ExpiresAt = clock.GetCurrentInstant() + ChannelChangeLifetime };
+                // The old channel still has to commit and release the account. If it drops instead,
+                // the client can only arrive within the ordinary reconnect window.
+                var now = clock.GetCurrentInstant();
+                _channelChanges[accountName] = entry with
+                {
+                    Confirmed = true, ExpiresAt = now + ChannelChangeLifetime, PrepareUntil = now + PreparationLimit
+                };
                 return true;
             }
         }
 
-        // Saving on the old channel must not spend any of the time the client has to reconnect.
-        public bool StartChannelChange(string accountName, long sessionId)
+        // A lost confirmation reply can roll back the save. Only the old channel knows whether it committed.
+        public bool ReleaseChannelChange(string accountName, long sessionId, bool handOver)
         {
             lock (_reserving)
             {
@@ -131,7 +136,7 @@ namespace NosCore.GameObject.Services.AuthService
                     return false;
                 }
 
-                if (!entry.Confirmed || IsExpired(entry))
+                if (!handOver || !entry.Confirmed || IsExpired(entry))
                 {
                     _channelChanges.Remove(accountName);
                     return false;

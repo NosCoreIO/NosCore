@@ -853,7 +853,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
         private void TheReservationTheSaveAndTheReleaseAreRecorded()
         {
-            World.PubSubHub.Setup(h => h.UnsubscribeAsync(Session.SessionId))
+            World.PubSubHub.Setup(h => h.UnsubscribeAsync(Session.SessionId, true))
                 .Callback(() => Steps.Add(Session.LastPackets.OfType<MzPacket>().Any() ? "release after mz" : "release"))
                 .ReturnsAsync(true);
             AuthHub.Setup(s => s.ReserveChannelChangeAsync(Session.Account.Name, new List<long> { 51 }, It.IsAny<int>(), It.IsAny<bool>(), false))

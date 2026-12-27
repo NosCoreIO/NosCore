@@ -31,7 +31,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         private long? _subscribedSessionId;
         private readonly Guid _ipRegistration = Guid.NewGuid();
         private string? _remoteAddress;
-        private Task? _release;
+        private Task<bool>? _release;
 
         [AllowNull]
         public AccountDto Account
@@ -90,22 +90,22 @@ namespace NosCore.GameObject.Networking.ClientSession
             // A release that ran while the master answered may have taken back less than this claimed.
             if (Volatile.Read(ref _release) is { } release)
             {
-                await release;
+                var handOver = await release;
                 await authHub.UnregisterSessionIpAsync(Account.Name, _ipRegistration);
-                await pubSubHub.UnsubscribeAsync(subscriber.Id);
+                await pubSubHub.UnsubscribeAsync(subscriber.Id, handOver);
             }
 
             return true;
         }
 
         // Runs once; a caller arriving while it runs waits for the same release.
-        public Task ReleaseAsync()
+        public Task ReleaseAsync(bool handOver = false)
         {
-            var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            return Interlocked.CompareExchange(ref _release, pending.Task, null) ?? ReleaseOnceAsync(pending);
+            var pending = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            return Interlocked.CompareExchange(ref _release, pending.Task, null) ?? ReleaseOnceAsync(pending, handOver);
         }
 
-        private async Task ReleaseOnceAsync(TaskCompletionSource done)
+        private async Task ReleaseOnceAsync(TaskCompletionSource<bool> done, bool handOver)
         {
             try
             {
@@ -117,13 +117,13 @@ namespace NosCore.GameObject.Networking.ClientSession
                 if (_subscribedSessionId is { } subscribedSessionId)
                 {
                     _subscribedSessionId = null;
-                    try { await pubSubHub.UnsubscribeAsync(subscribedSessionId); }
+                    try { await pubSubHub.UnsubscribeAsync(subscribedSessionId, handOver); }
                     catch (Exception ex) { CountFailure(); logger.LogWarning(ex, logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], subscribedSessionId); }
                 }
             }
             finally
             {
-                done.TrySetResult();
+                done.TrySetResult(handOver);
             }
         }
 

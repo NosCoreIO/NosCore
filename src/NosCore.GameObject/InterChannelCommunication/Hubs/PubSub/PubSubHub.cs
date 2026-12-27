@@ -42,7 +42,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
         public Task<bool> ReclaimAsync(Subscriber subscriber) =>
             throw new InvalidOperationException("The master server is not a channel");
 
-        public Task<bool> UnsubscribeAsync(long id) =>
+        public Task<bool> UnsubscribeAsync(long id, bool handOver = false) =>
             throw new InvalidOperationException("The master server is not a channel");
 
         public async Task<bool> DisconnectAccountAsync(string accountName)
@@ -107,7 +107,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
 
         private bool ChannelsAreReturning() => masterClientList.ReturnTimeLeft(clock.GetCurrentInstant()) > Duration.Zero;
 
-        public bool Unsubscribe(string channelKey, long id)
+        public bool Unsubscribe(string channelKey, long id, bool handOver = false)
         {
             if (!masterClientList.ConnectedAccounts.TryGetValue(channelKey, out var accounts)
                 || !accounts.TryRemove(id, out var subscriber))
@@ -119,7 +119,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
             {
                 var claim = new AccountClaim(channelKey, id);
                 if (masterClientList.AccountClaims.TryGetValue(subscriber.Name, out var owner) && owner == claim
-                    && authCodeService.StartChannelChange(subscriber.Name, id))
+                    && authCodeService.ReleaseChannelChange(subscriber.Name, id, handOver))
                 {
                     masterClientList.Expect(subscriber.ConnectedCharacter, clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime);
                 }
@@ -143,7 +143,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
             new(hub.Subscribe(request.ChannelKey, request.Subscriber, request.IsReclaim));
 
         public static Reply<bool> Handle(UnsubscribeRequest request, PubSubHub hub) =>
-            new(hub.Unsubscribe(request.ChannelKey, request.Id));
+            new(hub.Unsubscribe(request.ChannelKey, request.Id, request.HandOver));
 
         // The sending channel is a recipient too: a whisper, shout or GM command aimed at someone
         // on the sender's own channel is only delivered through this round trip.
