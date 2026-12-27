@@ -194,6 +194,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        [DataRow(60, 16, 51)]
+        [DataRow(150, 16, 126)]
+        [DataRow(100, 1, 99)]
+        [DataRow(150, 1, 149)]
+        public async Task AReducedMpCostIsRoundedUp(int cost, int percent, int spent)
+        {
+            await new Spec("What is left of a skill's MP cost after a decrease is rounded up")
+                .Given(CharacterIsOnMap)
+                .And(TargetIsOnSameMap)
+                .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)cost, (short)1)
+                .And(CharacterHasMp_, 200)
+                .And(GearDecreasesMpConsumptionBy_, percent)
+                .WhenAsync(UsingSkillOnExistingPlayer)
+                .Then(CharacterMpShouldBe_, 200 - spent)
+                .ExecuteAsync();
+        }
+
         private void GearDecreasesMpConsumptionBy_(int percent) =>
             Gear.Setup(g => g.Resolve(It.IsAny<NosCore.GameObject.Ecs.Interfaces.IAliveEntity>()))
                 .Returns(EquipmentStats.None with { MpConsumptionDecrease = percent });
