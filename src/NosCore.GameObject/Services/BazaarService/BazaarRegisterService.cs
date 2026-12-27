@@ -127,7 +127,7 @@ namespace NosCore.GameObject.Services.BazaarService
             if ((bz == null) || (bz.BazaarItem?.SellerId != session.Character.CharacterId) ||
                 (bz.BazaarItem?.Price == packet.NewPrice))
             {
-                logger.LogError(logLanguage[LogLanguageKey.BAZAAR_MOD_ERROR]);
+                logger.LogWarning(logLanguage[LogLanguageKey.BAZAAR_MOD_ERROR]);
                 return;
             }
 

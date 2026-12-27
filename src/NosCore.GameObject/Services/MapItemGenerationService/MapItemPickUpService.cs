@@ -75,7 +75,7 @@ namespace NosCore.GameObject.Services.MapItemGenerationService
                     return;
 
                 default:
-                    logger.LogError(logLanguage[LogLanguageKey.UNKNOWN_PICKERTYPE]);
+                    logger.LogWarning(logLanguage[LogLanguageKey.UNKNOWN_PICKERTYPE]);
                     return;
             }
 

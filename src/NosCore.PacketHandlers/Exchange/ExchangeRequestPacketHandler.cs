@@ -28,7 +28,7 @@ namespace NosCore.PacketHandlers.Exchange
                 && sessionRegistry.TryGetCharacter(s => (s.VisualId == packet.VisualId)
                     && (s.MapInstanceId == clientSession.Character.MapInstanceId), out _))
             {
-                logger.LogError(logLanguage[LogLanguageKey.CANT_FIND_CHARACTER]);
+                logger.LogWarning(logLanguage[LogLanguageKey.CANT_FIND_CHARACTER]);
                 return Task.CompletedTask;
             }
 
