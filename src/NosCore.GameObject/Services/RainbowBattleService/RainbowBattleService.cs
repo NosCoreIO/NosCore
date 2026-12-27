@@ -224,7 +224,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
             var ready = new Dictionary<long, ClientSession>();
             var levels = new List<(long CharacterId, byte Level, byte HeroLevel)>();
-            await registered.Where(s => engagements.Allows(s, Undertaking.PlayBattle)).ForEachPlayerAsync((session, player) =>
+            var free = await engagements.WhoMayPlayAsync(registered, Undertaking.PlayBattle);
+            await free.ForEachPlayerAsync((session, player) =>
             {
                 levels.Add((player.CharacterId, player.Level, player.HeroLevel));
                 ready[player.CharacterId] = session;
@@ -271,7 +272,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                     player.RainbowBattleTeam = null;
                 }
 
-                return Task.CompletedTask;
+                return engagements.TellWhyNotAsync(session, Undertaking.PlayBattle);
             });
         }
 

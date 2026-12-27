@@ -123,7 +123,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
                 return;
             }
 
-            if (!engagements.Allows(session, Undertaking.JoinIcebreaker) || mapInstance.Sessions.Count >= MaxPlayers)
+            if (!await engagements.MaySignUpAsync(session, Undertaking.JoinIcebreaker) || mapInstance.Sessions.Count >= MaxPlayers)
             {
                 return;
             }

@@ -160,13 +160,14 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         [TestMethod]
         public async Task WhoJoinsARaidTeamAfterSigningUpStaysOut()
         {
-            await new Spec("A player who signs up and then joins a raid team is not taken into the farm")
+            await new Spec("A player who signs up and then joins a raid team is not taken into the farm and hears why")
                 .GivenAsync(TheSignUpOpensAsync)
                 .AndAsync(_SignsUpAsync, _hunter)
                 .AndAsync(_SignsUpAsync, _other)
                 .And(_IsInARaidTeam, _hunter)
                 .WhenAsync(TheSignUpClosesAsync)
                 .Then(_ShouldNotBeAHunter, _hunter)
+                .And(_ShouldBeTold_, _hunter, Game18NConstString.YouCantRegisterWhileYoureOnRaid)
                 .And(_ShouldBeAHunter, _other)
                 .ExecuteAsync();
         }

@@ -110,6 +110,19 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
         }
 
         [TestMethod]
+        public async Task AFallenPlayerKeepsTheirGoldAndHearsWhy()
+        {
+            await new Spec("A player who has just fallen cannot join, pays nothing and is told why")
+                .Given(TheWinnerHas_Gold, 1000L)
+                .AndAsync(TheSignUpOpensAsync)
+                .And(TheWinnerFalls)
+                .WhenAsync(TheWinnerJoinsAsync)
+                .Then(TheWinnerShouldHave_Gold, 1000L)
+                .And(TheWinnerShouldBeTold_, Game18NConstString.CannotRegisterIcebreakerAfterDeath)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task JoiningPaysTheFeeAndEntersTheIcebreaker()
         {
             await new Spec("A player who joins pays the entry fee and is taken into the Icebreaker")
@@ -296,6 +309,8 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
         private void TheVeteranShouldHave_Gold(long gold) => Assert.AreEqual(gold, _veteran.Character.Gold);
 
         private void TheWinnerHasLostDignity() => _winner.Character.Dignity = -50;
+
+        private void TheWinnerFalls() => _winner.Character.IsAlive = false;
 
         private Task TheWinnerJoinsAsync() => _service.JoinAsync(_winner);
 

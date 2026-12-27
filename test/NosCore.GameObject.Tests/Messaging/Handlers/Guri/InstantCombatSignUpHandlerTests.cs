@@ -58,6 +58,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new GuriPacket { Type = type }));
 
         private void ThePlayerShouldBeSignedUp_Times(int times) =>
-            _instantCombat.Verify(s => s.SignUp(_session), Times.Exactly(times));
+            _instantCombat.Verify(s => s.SignUpAsync(_session), Times.Exactly(times));
     }
 }

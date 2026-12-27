@@ -6687,6 +6687,7 @@ A match of either arena with at least two fighters a side, one of them this clie
       bout comes they can walk and attack
 - [ ] The last fall of the match: the character is back on the map they came from, standing and able
       to walk
+- [ ] `$Kill` yourself, then answer yes to the Icebreaker question before reviving: the refusal shows and no gold is taken
 - [ ] Fall in Icebreaker: the character lies down, stands up after about two seconds under the
       frozen effect, and a teammate can click them to free them
 
@@ -7444,6 +7445,8 @@ where its user stands, with no panel. Gate 1, Gate 2 and Gate 3 (vnums 1184-1186
 - [ ] Leaving the run puts you back where you used the gate
 - [ ] Using a gate inside a time-space, raid or miniland says it cannot be used here
 - [ ] A character under level 30 is refused with the level message and keeps the gate
+- [ ] Using a gate, or a time-space stone, while in a raid team says "Team member cannot enter Time-Space Stone." and the
+      character stays outside
 - [ ] Not verifiable yet: the other effect 140 items (partner and specialist time-space stones,
       Tombstone Gate and so on) have no script yet, so they say the time-space does not exist
 
@@ -9157,9 +9160,11 @@ them on a specialist card. The map (2009) and the sheep (monster 9) come from a 
       time-space is not asked
 - [ ] Answering yes opens the wait window with about 29 seconds on it; its cancel button closes it,
       says the registration was withdrawn, and that character stays where it is
-- [ ] Answer yes, then open a raid team before the wait is over: that character is not taken to the farm. The same goes for
-      Dodge Meteor and the Bushi King. Signing up for a second mini-game while waiting for one says "You are already
-      registered for another mini-game."
+- [ ] Answer yes, then open a raid team before the wait is over: that character is not taken to the farm and reads "You
+      cannot register while you are in a raid team." The same goes for Dodge Meteor and the Bushi King. Signing up for a
+      second mini-game while waiting for one says "You are already registered for another mini-game."
+- [ ] Answer yes, then enter a time-space or a Miniland before the wait is over: that character stays there and reads "You
+      cannot enter now." The same goes for Dodge Meteor, the Bushi King, Instant Combat and the Rainbow Battle
 - [ ] When the wait is over every character that said yes stands on the farm on a cell of its own,
       looking like a sheep to itself and to the others, off its specialist card and with no buff left;
       the ranking window is open and empty
@@ -9332,7 +9337,8 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
       channel, wherever they stand
 - [ ] Tei Ken offers "Register for Arena of Talents"; before the event Tei Ken answers in a speech
       bubble "The Arena of Talents is open from 18:00-22:00.", outside the arena it says to register at
-      the arena, and a character in a group is refused
+      the arena, and a character in a party reads "You cannot register if you are in a group."
+- [ ] Ask Tei Ken to register again while registered: "Already registered." shows and the search goes on
 - [ ] Register, then `$Kill` yourself in the arena and leave the revival question open until the match
       starts: you enter the ring on your feet with full HP and MP, and can fight when called
 - [ ] While registered, use a raid seal: "You cannot create groups during registration." shows, no raid team opens and the

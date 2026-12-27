@@ -96,9 +96,9 @@ namespace NosCore.GameObject.Services.InstantCombatService
 
         public bool TryStart(bool withCountdown) => Lobby.TryStart(withCountdown);
 
-        public void SignUp(ClientSession session)
+        public async Task SignUpAsync(ClientSession session)
         {
-            if (!engagements.Allows(session, Undertaking.SignUpForBattle))
+            if (!session.HasPlayerEntity || !await engagements.MaySignUpAsync(session, Undertaking.SignUpForBattle))
             {
                 return;
             }
@@ -197,7 +197,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
             await players.Except(signedUp).ForEachPlayerAsync((session, _) =>
                 session.SendPacketAsync(new EsfPacket { Event = EsfEventType.AsgobasInstantCombat }));
 
-            var joining = signedUp.Where(s => s.IsInGame && engagements.Allows(s, Undertaking.PlayBattle));
+            var joining = await engagements.WhoMayPlayAsync(signedUp.Where(s => s.IsInGame), Undertaking.PlayBattle);
             return GroupIntoRooms(joining, _brackets).ToList();
         }
 
@@ -217,7 +217,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
             {
                 var cell = run.RandomCell(arenaKey, start, ArrivalSpread);
                 await mapChangeService.ChangeMapInstanceAsync(session, arena, cell.X, cell.Y);
-            });
+            }, turnedAway: (session, _) => engagements.TellWhyNotAsync(session, Undertaking.PlayBattle));
 
             return true;
         }

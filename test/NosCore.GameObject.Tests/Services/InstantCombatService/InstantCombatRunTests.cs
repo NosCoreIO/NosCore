@@ -85,7 +85,7 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
             await Eventually.TrueAsync(() => _fighter.LastPackets.OfType<QnamliPacket>().Any());
             if (signUp)
             {
-                service.SignUp(_fighter);
+                await service.SignUpAsync(_fighter);
             }
 
             await TheSignUpClosesAsync(service);
@@ -155,13 +155,40 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
                 .Returns(Task.CompletedTask);
             var service = World.Create<InstantCombat>();
             Assert.IsTrue(service.TryStart(false));
-            service.SignUp(second);
+            await service.SignUpAsync(second);
             await Eventually.TrueAsync(() => _fighter.LastPackets.OfType<QnamliPacket>().Any());
-            service.SignUp(_fighter);
+            await service.SignUpAsync(_fighter);
 
             await TheSignUpClosesAsync(service);
 
             _mapChange.Verify(s => s.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), _map.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AFallenPlayerIsToldWhyTheyCannotSignUp()
+        {
+            var service = World.Create<InstantCombat>();
+            Assert.IsTrue(service.TryStart(false));
+            _fighter.Character.IsAlive = false;
+
+            await service.SignUpAsync(_fighter);
+
+            Assert.IsFalse(service.IsSignedUp(_fighter));
+            Assert.AreEqual(Game18NConstString.CannotEnterNow, _fighter.LastPackets.OfType<MsgiPacket>().Last().Message);
+        }
+
+        [TestMethod]
+        public async Task WhoFallsAfterSigningUpIsToldWhyTheyStayOut()
+        {
+            var service = World.Create<InstantCombat>();
+            Assert.IsTrue(service.TryStart(false));
+            await service.SignUpAsync(_fighter);
+            _fighter.Character.IsAlive = false;
+
+            await TheSignUpClosesAsync(service);
+
+            Assert.IsNull(_run);
+            Assert.ContainsSingle(p => p.Message == Game18NConstString.CannotEnterNow, _fighter.LastPackets.OfType<MsgiPacket>());
         }
 
         [TestMethod]
@@ -173,11 +200,11 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
         }
 
         [TestMethod]
-        public void SigningUpBeforeTheStartDoesNothing()
+        public async Task SigningUpBeforeTheStartDoesNothing()
         {
             var service = World.Create<InstantCombat>();
 
-            service.SignUp(_fighter);
+            await service.SignUpAsync(_fighter);
 
             Assert.IsFalse(service.IsSignedUp(_fighter));
         }
@@ -287,7 +314,7 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
             var service = World.Create<InstantCombat>();
             Assert.IsTrue(service.TryStart(false));
             await Eventually.TrueAsync(() => _fighter.LastPackets.OfType<QnamliPacket>().Any());
-            service.SignUp(_fighter);
+            await service.SignUpAsync(_fighter);
             var characterId = _fighter.Character.CharacterId;
 
             World.SessionRegistry.Unregister(_fighter.ConnectedChannel.Id);

@@ -111,7 +111,18 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 .Given(TheArenaOfTalentsIsOpen)
                 .And(TheFirstTwoAreGrouped)
                 .WhenAsync(_RegistersAsync, 0)
-                .Then(_ShouldBeTold_, 0, Game18NConstString.TeamMembersCantUseArena)
+                .Then(_ShouldBeTold_, 0, Game18NConstString.CantRegisterInGroup)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerRegistersOnce()
+        {
+            await new Spec("A player already searching for teammates cannot register a second time")
+                .Given(TheArenaOfTalentsIsOpen)
+                .AndAsync(_RegistersAsync, 0)
+                .WhenAsync(_RegistersAsync, 0)
+                .Then(_ShouldBeTold_, 0, Game18NConstString.AlreadyRegistered3)
                 .ExecuteAsync();
         }
 

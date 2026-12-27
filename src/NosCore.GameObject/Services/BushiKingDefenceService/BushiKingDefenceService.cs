@@ -323,9 +323,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                 session.SendPacketAsync(new EsfPacket { Event = EsfEventType.BushiKingDefence }));
 
             // Read again: someone may have cancelled while the others were told.
-            var joining = sessionRegistry.GetSessionsOf(Lobby.Entrants)
-                .Where(s => engagements.Allows(s, Undertaking.PlayMiniGame))
-                .ToList();
+            var joining = await engagements.WhoMayPlayAsync(sessionRegistry.GetSessionsOf(Lobby.Entrants), Undertaking.PlayMiniGame);
             var enough = joining.Count >= MinimumPlayers;
             await sessionRegistry.GetSessionsOf(entrants).Where(s => !(enough && joining.Contains(s))).ForEachPlayerAsync(async (session, player) =>
             {
@@ -383,6 +381,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         private async Task TurnedAwayAsync(ClientSession session, PlayerComponentBundle? turnedAway)
         {
             await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
+            await engagements.TellWhyNotAsync(session, Undertaking.PlayMiniGame);
             if (turnedAway is { } player && player.BushiKing != null)
             {
                 player.BushiKing = null;

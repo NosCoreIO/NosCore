@@ -104,8 +104,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await ArenaTests.RegisterAsync(carol, NrunRunnerType.ArenaRegisterTalent);
 
-            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.TeamMembersCantUseArena },
-                await carol.ExpectSinceAsync<MsgiPacket>(registering, p => p.Message == Game18NConstString.TeamMembersCantUseArena,
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CantRegisterInGroup },
+                await carol.ExpectSinceAsync<MsgiPacket>(registering, p => p.Message == Game18NConstString.CantRegisterInGroup,
                     "the refusal"));
             Assert.IsTrue(await carol.NoneSinceAsync<BSInfoPacket>(registering, null, TimeSpan.FromSeconds(1)), "the player was registered");
         }

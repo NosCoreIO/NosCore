@@ -18,10 +18,6 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
     public sealed class InstantCombatSignUpHandler(IInstantCombatService instantCombatService)
     {
         [UsedImplicitly]
-        public Task Handle(GuriPacketReceivedEvent evt)
-        {
-            instantCombatService.SignUp(evt.ClientSession);
-            return Task.CompletedTask;
-        }
+        public Task Handle(GuriPacketReceivedEvent evt) => instantCombatService.SignUpAsync(evt.ClientSession);
     }
 }

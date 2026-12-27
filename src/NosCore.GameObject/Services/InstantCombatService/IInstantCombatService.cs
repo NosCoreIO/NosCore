@@ -16,6 +16,6 @@ namespace NosCore.GameObject.Services.InstantCombatService
         // False when a combat is already running on this channel.
         bool TryStart(bool withCountdown);
 
-        void SignUp(ClientSession session);
+        Task SignUpAsync(ClientSession session);
     }
 }
