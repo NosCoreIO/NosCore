@@ -62,12 +62,12 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
         }
 
         var decrease = Math.Clamp(lastingEffects.Of(character).Gear.MpConsumptionDecrease, 0, 100);
-        mpCost = castTerms.MpCost(character,
-            (skill.Skill.MpCost + character.UpgradesOf(skill.Skill).Sum(u => u.MpCost)) * (100 - decrease) / 100);
+        mpCost = castTerms.MpCost(character, CastTermsService.ShareOfCost(
+            skill.Skill.MpCost + character.UpgradesOf(skill.Skill).Sum(u => u.MpCost), 100 - decrease));
         var freed = catalog.GetSkillBCards(skill.Skill.SkillVNum)
             .Where(b => b.Effect() == BCardEffect.MpCostReducedWhileBuffActive && buffService.HasBuff(character, (short)b.SecondData))
             .Sum(b => b.FirstData);
-        mpCost = mpCost * Math.Max(0, 100 - freed) / 100;
+        mpCost = CastTermsService.ShareOfCost(mpCost, 100 - freed);
 
         if (character.Mp < mpCost - extraVitals.MpCoverage(character, mpCost))
         {

@@ -1088,9 +1088,9 @@ Boss skills declaring 90% should take most of a bar in one hit. Greedy Fafnir's 
 
 Holy Hammer (skill 876) and Holy Cross (skill 895) put it on their target with a 70% chance.
 
+- [ ] It only lands on a monster of the shadow element; one of any other element never shows it
 - [ ] A monster of the shadow element hits you for less while it bears the card, and for its usual damage once
       it ends
-- [ ] The card does not change the damage of a monster of another element
 
 ### Damage bonuses by place — BCard type 131 subtype 11, type 90 subtypes 21 and 41
 
@@ -2466,10 +2466,10 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
       (`/mnt/project-files/bcard-effects/reset-onhit.sh` puts it on Tester next to a hostile Large
       Dander): the monster hits about once every four seconds instead of every second
 - [ ] A monster's own cards land on what it hits: let the Weak Toxi Danders on map 3 (around
-      104, 178) hit you for a minute; about one hit in ten puts Toxic Thorn (card 2, 8 s) on your
-      buff bar
-- [ ] In `timespace-519`, let a Thornwalker hit you: about one hit in sixteen puts Blackout (card
-      7) on you, you cannot attack or move for 5 s, then it goes and you fight on
+      104, 178) hit you for a long while; about one blow in 300, landed or not, puts Toxic Thorn
+      (card 2, 8 s) on your buff bar
+- [ ] In `timespace-519`, a Thornwalker's own Blackout (card 7) is as rare, about one blow in 500: you cannot attack or
+      move for 5 s, then it goes and you fight on
 - [ ] A Lucky Rat, Bull Bushtail or Snowman hitting you never puts its own Sprint on you
 - [ ] As an archer holding a bow and a dagger, learn Poisoned Arrowhead (256) and Poisonous Dagger
       (250) from the skill teacher. Cast Poisoned Arrowhead: Toxic Arrowhead (card 38) shows on your
@@ -6432,7 +6432,7 @@ Add an HP and an MP option to a necklace, ring or bracelet, then wear it.
 - [ ] Sitting with an HP or MP recovery option, each tick refills that many more points than without it
 - [ ] With a critical damage decrease option, a monster's critical hit takes that percentage off its
       critical bonus
-- [ ] With an MP consumption option, every skill costs that percentage less MP
+- [ ] With an MP consumption option, every skill costs that percentage less MP, rounded up: 16 % off 60 MP leaves 51
 - [ ] The same jewel left in the bag changes nothing
 
 ### Shells

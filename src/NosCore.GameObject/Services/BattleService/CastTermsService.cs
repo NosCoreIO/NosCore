@@ -25,8 +25,11 @@ public sealed class CastTermsService(IHeldEffectService heldEffects, IBuffServic
 
     public int MpCost(IAliveEntity caster, int cost) => cost <= 0 || buffService.KeepsMp(caster)
         ? 0
-        : cost * Math.Max(0, 100 + Percent(caster, heldEffects.Of(caster), BCardEffect.CastingManaForSkillsIncreased,
-            BCardEffect.CastingManaForSkillsDecreased)) / 100;
+        : ShareOfCost(cost, 100 + Percent(caster, heldEffects.Of(caster), BCardEffect.CastingManaForSkillsIncreased,
+            BCardEffect.CastingManaForSkillsDecreased));
+
+    // Rounded up: in the packet traces 16 % off a skill of 60 MP leaves 51.
+    public static int ShareOfCost(int cost, int percent) => (cost * Math.Max(0, percent) + 99) / 100;
 
     // Clients are told a cooldown in tenths of a second, rounded up.
     public int CooldownMs(IAliveEntity caster, int milliseconds, AttackKind kind)
