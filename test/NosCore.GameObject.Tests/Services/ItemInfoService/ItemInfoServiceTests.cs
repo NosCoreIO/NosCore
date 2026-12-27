@@ -236,8 +236,8 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
                 ElementRate = 84,
                 Experience = 2000,
                 Price = 500,
-                Unknown2 = 1,
-                Unknown3 = 2,
+                TradeRestriction = TradeRestriction.TradableUntilEquipped,
+                Growth = FairyGrowth.MonstersToNextLevel,
                 ExperienceLeft = 19318,
             }, Info<EInfoFairyPacket>(fairy));
         }
@@ -254,7 +254,7 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
                 ItemVNum = 884,
                 ElementRate = 110,
                 Experience = 88,
-                Unknown3 = 1,
+                Growth = FairyGrowth.HighestLevelReached,
                 ExperienceLeft = 36362,
             }, Info<EInfoFairyPacket>(fairy));
         }
@@ -271,8 +271,8 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
             PacketAssert.AreEqual(new EInfoFairyPacket
             {
                 ItemVNum = 884,
-                Unknown2 = 2,
-                Unknown3 = 1,
+                TradeRestriction = TradeRestriction.NotTradable,
+                Growth = FairyGrowth.HighestLevelReached,
                 ExperienceLeft = 50,
                 BoundCharacterId = 7,
                 IsOvercharged = true,

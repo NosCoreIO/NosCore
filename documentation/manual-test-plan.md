@@ -2824,6 +2824,8 @@ Dagger (250) and Poisoned Arrowhead (256), both Poisonous Plant 2086.
 
 ### Specialist card and skill shop refusals
 
+- [ ] Transform, open the quickbar's second page (the 2 beside it) and kill monsters until the specialist card
+      gains a level that teaches a skill: "You've learned a new skill." shows and the 2 stays lit.
 - [ ] Transform into a specialist, untransform, then drag the card off its slot while the side
       effect runs: "Cannot remove Specialist Card during transformation side effects: N seconds"
       shows and the card stays worn. Once "Transformation side effects are gone" shows, it comes off.
