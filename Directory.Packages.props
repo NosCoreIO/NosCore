@@ -36,11 +36,11 @@
     <PackageVersion Include="NodaTime" Version="3.3.7" />
     <PackageVersion Include="NodaTime.Serialization.SystemTextJson" Version="1.4.0" />
     <PackageVersion Include="NodaTime.Testing" Version="3.3.7" />
-    <PackageVersion Include="NosCore.Algorithm" Version="23.2.0" />
+    <PackageVersion Include="NosCore.Algorithm" Version="23.2.1" />
     <PackageVersion Include="NosCore.Analyzers" Version="2.10.0" />
     <PackageVersion Include="NosCore.Dao" Version="9.0.2" />
     <PackageVersion Include="NosCore.Networking" Version="25.0.0" />
-    <PackageVersion Include="NosCore.Packets" Version="91.0.0" />
+    <PackageVersion Include="NosCore.Packets" Version="92.0.0" />
     <PackageVersion Include="NosCore.PathFinder" Version="4.0.2" />
     <PackageVersion Include="NosCore.Shared" Version="9.1.2" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />

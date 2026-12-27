@@ -737,6 +737,7 @@ namespace NosCore.Parser.Parsers
                 item.Speed = ItemEffectValues.PartnerSkinSpeed;
             }
 
+            item.CombinesOnlyWithItself = SameItemCombinations.VNums.Contains(item.VNum);
             item.Material = ItemMaterials.ByVNum.GetValueOrDefault(item.VNum, MaterialType.None);
 
             // The production objects keep their minigame in the INDEX slot column, three tiers per game;

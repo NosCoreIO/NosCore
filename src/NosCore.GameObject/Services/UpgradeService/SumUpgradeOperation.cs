@@ -65,16 +65,22 @@ public abstract class SumUpgradeOperationBase(IInventoryService inventoryService
 
     protected override Game18NConstString FailureMessage => Game18NConstString.CombinationFailed;
 
+    // The window takes such a pair without a word, and the client has no line for it.
+    protected override IReadOnlyList<IPacket>? TryReject(ClientSession session, UpgradePacket packet) =>
+        LoadSource(session, packet)?.ItemInstance is { } source && LoadTarget(session, packet)?.ItemInstance is { } target
+        && source.ItemVNum != target.ItemVNum && (source.Item.CombinesOnlyWithItself || target.Item.CombinesOnlyWithItself)
+            ? Refuse(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantBeUsed))
+            : null;
+
+    private static InventoryItemInstance? LoadTarget(ClientSession session, UpgradePacket packet) =>
+        packet is { InventoryType2: { } pocket, Slot2: { } slot }
+            ? session.Character.Inventory.LoadBySlotAndType(slot, (NoscorePocketType)pocket)
+            : null;
+
     protected override UpgradeContext? TryPrepareContext(ClientSession session, UpgradePacket packet)
     {
-        if (packet.InventoryType2 is null || packet.Slot2 is null)
-        {
-            return null;
-        }
-
         var source = LoadSource(session, packet);
-        var target = session.Character.Inventory
-            .LoadBySlotAndType(packet.Slot2.Value, (NoscorePocketType)packet.InventoryType2.Value);
+        var target = LoadTarget(session, packet);
 
         if (source?.ItemInstance is not WearableInstance s || target?.ItemInstance is not WearableInstance t)
         {

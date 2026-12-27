@@ -450,9 +450,25 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)4644, true)]
+        [DataRow((short)8915, true)]
+        [DataRow((short)4643, false)]
+        public async Task ItemParser_MarksTheGlovesThatOnlyCombineWithThemselves(short vnum, bool expected)
+        {
+            CreateTestFile(CreateItemData(vnum: vnum));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(expected, _savedItems.Single().CombinesOnlyWithItself);
+        }
+
+        [TestMethod]
         [DataRow((short)1014, MaterialType.CellaPowder)]
         [DataRow((short)2748, MaterialType.DimensiolithShard)]
         [DataRow((short)1364, MaterialType.HigherSpProtectionScroll)]
+        [DataRow((short)9465, MaterialType.DragonCardProtectionScroll)]
+        [DataRow((short)9924, MaterialType.PremiumLowerSpProtectionScroll)]
         [DataRow((short)2516, MaterialType.SmallObsidianOfCompletion)]
         [DataRow((short)2521, MaterialType.TopazOfCompletion)]
         [DataRow((short)2624, MaterialType.OrcHerosJewel)]
