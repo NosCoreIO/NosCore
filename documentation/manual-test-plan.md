@@ -19,7 +19,7 @@ even when its packets are covered here.
 | Login: handover to the world, a wrong password, the character list, the same account twice | `LoginToWorldTests` |
 | The servers refusing to start on a database that is behind its migrations | `StartupTests` |
 | Each server's pre-generated message handlers matching what it handles | `GeneratedHandlersTests` |
-| Character screen: creating, a name that is taken, deleting, the wait before the slot can be used again, a creation that cannot be stored | `CharacterScreenTests` |
+| Character screen: creating, a name that is taken, deleting, the wait before the slot can be used again, a creation that cannot be stored, a client that never starts the game | `CharacterScreenTests` |
 | The map: seeing someone arrive, walk and talk, portals and their delay, the position saved on leaving | `MapTests` |
 | Items: what a character carries on entering, dropping and picking up, an NPC shop selling and buying back | `ItemTests` |
 | Trade: gold changing hands and stored at once, a declined trade | `TradeTests` |
@@ -6716,6 +6716,8 @@ Two characters, A and B, on the same channel, then on different channels.
       again
 - [ ] A sends B a note while B's client is still loading into the world: once B is in, the note is in the mail list
 - [ ] A whispers to B while B's client is still loading into the world: the whisper shows in B's chat once B's map is on screen
+- [ ] Choose a character and freeze the client before the map shows (suspend its process), then wait a minute: the world
+      server logs that the game was never started and closes the connection. A client that enters normally stays connected
 - [ ] A and B in one family, on two channels. Hold B's world server still for ten seconds while A says numbered lines in the
       family chat: once the server goes on, B reads every line, in the order A said them
 - [ ] A and B are friends. A logs out at the moment B enters the world: B's friend list shows A offline

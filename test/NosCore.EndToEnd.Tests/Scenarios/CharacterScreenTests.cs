@@ -39,6 +39,18 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         };
 
         [TestMethod]
+        public async Task AClientThatNeverStartsTheGameIsSentOff()
+        {
+            await using var alice = await Harness.EnterAsync("Alice");
+            await using var bob = await Harness.ComeBackLoadingAsync(await Harness.AddPlayerAsync("Bob"));
+
+            await Harness.Stack.AdvanceClockAsync(0, TimeSpan.FromMinutes(1));
+
+            Assert.IsTrue(await bob.ClosedWithinAsync(TimeSpan.FromSeconds(10)), "the client that never started is still connected");
+            Assert.IsFalse(await alice.ClosedWithinAsync(TimeSpan.FromSeconds(1)), "the player in the world is sent off");
+        }
+
+        [TestMethod]
         public async Task ANewCharacterIsListedAndCanEnterTheWorld()
         {
             var player = await Harness.AddPlayerAsync("Alice");
