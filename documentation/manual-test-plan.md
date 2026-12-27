@@ -4360,6 +4360,9 @@ Needs two characters who are friends, both online on the same channel.
       wing is gone
 - [ ] Without the wings: the client's line saying you have no Wings of Friendship appears in chat
 - [ ] With the friend logged out: the friend-offline message appears and the wings stay
+- [ ] With the friend on another channel, still listed as online: "You cannot go to your friend because you are in
+      different places." appears and the wings stay. The Miniland button beside them says "Your friend's
+      Miniland is not accessible."
 - [ ] Inside an instance (miniland, raid, time-space) yourself, or with the friend inside one: the client says that you
       can only move on a general field, or that your friend is not on one, and the wings stay
 - [ ] At champion level 9, with the friend in Moritius (`$Teleport 2628 60 110`): "You must be champion level 10 or above
@@ -4379,6 +4382,8 @@ Needs two characters who are friends, both online on the same channel.
       whether to accept
 - [ ] The friend accepts: everyone on the channel sees that the two of you are married, and the
       friend list of both shows the other as spouse
+- [ ] The proposer logs out or changes channel before the friend answers: Accept tells the friend that the
+      proposal cannot be accepted, and nobody is married
 - [ ] The friend declines instead: everyone on the channel sees the proposal was declined, and
       nobody is married
 - [ ] Propose to someone who is not a friend, or while already married: the matching client
@@ -6267,6 +6272,12 @@ own message, in the client's language.
 - [ ] A turns friend off; B adds A as a friend: B sees "A has blocked being chosen as a
       friend." and A gets no dialog. Turn it back on and the request goes through
 - [ ] Same with B on a different channel: the friend block still applies
+- [ ] With friend off, A adds B: B is asked and a yes makes them friends
+- [ ] Not friends, and A's friend option back on: B adds A, and A turns friend off with the question still open. A's
+      Confirm still makes them friends
+- [ ] Not friends, and A's friend option back on: A ticks "Reject Friend" in the Messenger's friend list: B's request is refused with the same line and A
+      gets no dialog. Unticked, B's request arrives. The option in the options window stays on throughout. The box stays
+      ticked on another map; after A changes channel or logs in again it is unticked and requests arrive
 - [ ] A turns whisper off; B whispers A: B sees "This person does not want to receive
       whispers." and A receives nothing. Repeat with B on another channel. Turn it back on
       and the whisper arrives
@@ -6449,6 +6460,10 @@ family invite) and the miniland owner (for the miniland invite, with two Seeds o
       Delete one friend and the request goes through
       on A and nothing reaches B. Repeat the whisper with A on another channel
 - [ ] A blacklists B and does the same towards B: still refused, as before
+- [ ] With neither blacklisted, A invites B to a party, the family, a time-space or a trade, or to A's Miniland, then
+      blacklists B with the question still open: B's Confirm does nothing. Clear the blacklist and repeat with B
+      blacklisting A before confirming, and once with B on another channel while A blacklists: a family question
+      answered after coming back does nothing
 - [ ] B removes A from the blacklist: the whisper arrives and every invite opens its dialog
       again
 - [ ] A and C, with no blacklist between them, whisper each other: the message arrives

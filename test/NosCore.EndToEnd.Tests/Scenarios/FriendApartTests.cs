@@ -13,6 +13,7 @@ using NosCore.Data.CommandPackets;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Chat;
+using NosCore.Packets.ClientPackets.Miniland;
 using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -20,6 +21,7 @@ using NosCore.Packets.ServerPackets.Login;
 using NosCore.Packets.ServerPackets.Relations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
+using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -27,7 +29,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class FriendApartTests
     {
-        private static async Task FriendsAsync(Player one, Player other)
+        private static async Task FriendsAsync(Player one, Player other, CharacterRelationType relation = CharacterRelationType.Friend)
         {
             await using var context = Harness.Database.CreateContext();
             foreach (var (from, to) in new[] { (one, other), (other, one) })
@@ -35,7 +37,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 context.Add(new CharacterRelation
                 {
                     CharacterRelationId = Guid.NewGuid(), CharacterId = from.CharacterId, RelatedCharacterId = to.CharacterId,
-                    RelationType = CharacterRelationType.Friend
+                    RelationType = relation
                 });
             }
 
@@ -129,6 +131,39 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.SendAsync(new BtkPacket { CharacterId = bob.CharacterId, CharacterName = "Bob", Message = "over here" });
 
             await bob.ExpectSinceAsync<TalkPacket>(his, p => p.CharacterId == alice.CharacterId && p.Message == "over here", "her message");
+        }
+
+        [TestMethod]
+        public async Task ASpouseOnAnotherChannelIsOutOfReachButNotOffline()
+        {
+            var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.Town, 80, 116);
+            var bobPlayer = await Harness.AddPlayerAsync("Bob", WorldData.Town, 81, 116);
+            await FriendsAsync(alicePlayer, bobPlayer, CharacterRelationType.Spouse);
+            await using var bob = await EnterAsync(bobPlayer, channel: 1);
+            await using var alice = await EnterAsync(alicePlayer);
+            var leaving = alice.Mark();
+
+            await alice.SendAsync(new ClientGuriPacket { Type = GuriPacketType.FriendshipWings, Argument = 1, VisualId = bob.CharacterId });
+            await alice.ExpectSinceAsync<DelayPacket>(leaving, null, "the bar");
+            await Harness.Stack.AdvanceClockAsync(0, TimeSpan.FromSeconds(4));
+            await alice.SendAsync(new ClientGuriPacket { Type = GuriPacketType.FriendshipWings, Argument = 2, VisualId = bob.CharacterId });
+
+            await alice.ExpectSinceAsync<MsgiPacket>(leaving, p => p.Message == Game18NConstString.FriendInDifferentPlace, "why she stays");
+        }
+
+        [TestMethod]
+        public async Task TheMinilandOfAFriendOnAnotherChannelIsNotAccessible()
+        {
+            var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.Town, 80, 116);
+            var bobPlayer = await Harness.AddPlayerAsync("Bob", WorldData.Town, 81, 116);
+            await FriendsAsync(alicePlayer, bobPlayer);
+            await using var bob = await EnterAsync(bobPlayer, channel: 1);
+            await using var alice = await EnterAsync(alicePlayer);
+            var visiting = alice.Mark();
+
+            await alice.SendAsync(new MJoinPacket { Type = VisualType.Player, VisualId = bob.CharacterId });
+
+            await alice.ExpectSinceAsync<InfoiPacket>(visiting, p => p.Message == Game18NConstString.CannotFindOppositeNumber, "why she stays");
         }
 
         [TestMethod]

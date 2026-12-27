@@ -46,7 +46,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 
             var session = evt.ClientSession;
             var character = session.Character;
-            var relation = (await friendHub.GetFriendsAsync(character.CharacterId)).FirstOrDefault(f => f.CharacterId == friendId)?.RelationType;
+            var status = (await friendHub.GetFriendsAsync(character.CharacterId)).FirstOrDefault(f => f.CharacterId == friendId);
+            var relation = status?.RelationType;
             var needsWings = relation != CharacterRelationType.Spouse;
             var wings = needsWings
                 ? character.Inventory.Values.FirstOrDefault(i => i.ItemInstance.Item.Effect == ItemEffectType.FriendshipWings)
@@ -85,7 +86,9 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 
             if (!sessionRegistry.TryGetCharacter(friendId, out var friend))
             {
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YourFriendIsOffline));
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, status?.IsConnected == true
+                    ? Game18NConstString.FriendInDifferentPlace
+                    : Game18NConstString.YourFriendIsOffline));
                 return;
             }
 

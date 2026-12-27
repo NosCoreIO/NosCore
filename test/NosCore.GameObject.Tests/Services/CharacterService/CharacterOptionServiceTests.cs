@@ -100,6 +100,26 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         }
 
         [TestMethod]
+        public async Task TickingRejectFriendTellsTheMasterServerAndLeavesTheOptionAlone()
+        {
+            await new Spec("Ticking reject friend is published to the master server and leaves the stored option as it was")
+                .WhenAsync(TickingRejectFriend)
+                .Then(SubscriberShouldBePublishedWithFriendRequestBlocked)
+                .And(FriendOptionShouldBeOn)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task RejectFriendIsNotTickedWhenTheMasterServerIsAway()
+        {
+            await new Spec("Reject friend stays unticked when the master server cannot be told")
+                .Given(MasterServerDoesNotAnswer)
+                .WhenAsync(TickingRejectFriendFails)
+                .Then(FriendRequestsShouldNotBeRejected)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task RejectedMasterUpdateStillAppliesLocally()
         {
             await new Spec("A whisper option the master server rejects still applies on this channel")
@@ -384,6 +404,14 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
 
         private Task BlockingWhispersIsRefused() =>
             Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => SettingOption_To_(GopPacketType.WhisperBlocked, false));
+
+        private Task TickingRejectFriend() => Service.RejectFriendRequestsAsync(Session, true);
+
+        private Task TickingRejectFriendFails() => Assert.ThrowsExactlyAsync<MasterUnavailableException>(TickingRejectFriend);
+
+        private void FriendOptionShouldBeOn() => Assert.IsFalse(Session.Character.FriendRequestBlocked);
+
+        private void FriendRequestsShouldNotBeRejected() => Assert.IsFalse(Session.Character.RejectsFriendRequests);
 
         private void WhispersShouldBeAllowed() => Assert.IsFalse(Session.Character.WhisperBlocked);
 

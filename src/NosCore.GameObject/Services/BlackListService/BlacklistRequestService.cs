@@ -101,10 +101,11 @@ namespace NosCore.GameObject.Services.BlackListService
                 case LanguageKey.BLACKLIST_ADDED:
                     using (await Group.MembershipLock.AcquireAsync())
                     {
-                        session.Character.GroupRequestCharacterIds.TryRemove(request.CharacterId, out _);
+                        // Someone who changed channel can come back and answer, so this side is withdrawn without them.
+                        session.Character.WithdrawInvitesTo(request.CharacterId);
                         if (sessionRegistry.TryGetCharacter(request.CharacterId, out var other))
                         {
-                            other.GroupRequestCharacterIds.TryRemove(session.Character.CharacterId, out _);
+                            other.WithdrawInvitesTo(session.Character.CharacterId);
                         }
                     }
 

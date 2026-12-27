@@ -29,4 +29,6 @@ public record struct PlayerFlagsComponent(
     bool Invisible,
     CamouflageType Camouflage,
     // The c_mode morph of the costume scroll's monster look, meaningful in the monster form alone.
-    int MonsterMorph = 0);
+    int MonsterMorph = 0,
+    // The friend list's own box: the client opens it unticked at every login, so it is never stored.
+    bool RejectsFriendRequests = false);

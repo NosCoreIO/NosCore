@@ -169,11 +169,27 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
         }
 
         [TestMethod]
-        public async Task AnAnswerWithoutAProposalIsIgnored()
+        [DataRow(1, true)]
+        [DataRow(0, false)]
+        public async Task OnlyAYesToAProposalThatIsGoneIsRefused(int answer, bool told)
         {
+            await AnswerAsync(answer);
+
+            _friendHub.Verify(s => s.MarryAsync(It.IsAny<long>(), It.IsAny<long>()), Times.Never);
+            Assert.AreEqual(told, _beloved.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.CannotAcceptProposal));
+        }
+
+        [TestMethod]
+        public async Task AcceptingAProposerWhoLeftTheGameIsRefused()
+        {
+            Befriend();
+            await ProposeAsync(Give(_proposer, ArrowVNum, ItemEffectType.MarriageProposal), 2);
+            _sessionRegistry.Setup(s => s.GetSessionByCharacterId(_proposerId)).Returns(() => null);
+
             await AnswerAsync(1);
 
             _friendHub.Verify(s => s.MarryAsync(It.IsAny<long>(), It.IsAny<long>()), Times.Never);
+            Assert.IsTrue(_beloved.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.CannotAcceptProposal));
         }
 
         [TestMethod]

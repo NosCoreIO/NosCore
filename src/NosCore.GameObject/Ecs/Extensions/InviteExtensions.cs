@@ -42,4 +42,19 @@ public static class InviteExtensions
         player.LastInvites[key] = now;
         return true;
     }
+
+    // A question the invited player still has open can no longer be answered with a yes.
+    public static void WithdrawInvitesTo(this PlayerComponentBundle inviter, long invitedId)
+    {
+        inviter.GroupRequestCharacterIds.TryRemove(invitedId, out _);
+        inviter.FamilyRequestCharacterIds.TryRemove(invitedId, out _);
+        inviter.MinilandInviteCharacterIds.TryRemove(invitedId, out _);
+        inviter.TimeSpaceInviteRooms.TryRemove(invitedId, out _);
+        inviter.ExchangeRequestCharacterIds.TryRemove(invitedId, out _);
+        inviter.ReturnPointShareCharacterIds.TryRemove(invitedId, out _);
+        if (inviter.Group.LeaderId == inviter.CharacterId)
+        {
+            inviter.Group.Invited.TryRemove(invitedId, out _);
+        }
+    }
 }

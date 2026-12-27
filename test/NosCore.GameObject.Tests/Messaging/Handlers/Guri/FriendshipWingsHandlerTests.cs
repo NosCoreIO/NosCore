@@ -171,12 +171,26 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         [TestMethod]
         public async Task AnOfflineFriendKeepsTheWings()
         {
-            await new Spec("When the friend is not on this channel the player is told and keeps the wings")
+            await new Spec("When the friend is not in the game the player is told and keeps the wings")
+                .Given(CharacterHasWings)
+                .And(TheOtherCharacterIsAnOfflineFriend)
+                .AndAsync(TheBarHasRun)
+                .WhenAsync(SendingArgument_, 2)
+                .Then(YourFriendIsOfflineShouldBeShown)
+                .And(WingsCountShouldBe_, 1)
+                .And(NoMapChangeShouldHappen)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFriendOnAnotherChannelIsNotCalledOffline()
+        {
+            await new Spec("When the friend plays on another channel the player is told so and keeps the wings")
                 .Given(CharacterHasWings)
                 .And(TheOtherCharacterIsAFriend)
                 .AndAsync(TheBarHasRun)
                 .WhenAsync(SendingArgument_, 2)
-                .Then(YourFriendIsOfflineShouldBeShown)
+                .Then(TheFriendIsInADifferentPlaceShouldBeShown)
                 .And(WingsCountShouldBe_, 1)
                 .And(NoMapChangeShouldHappen)
                 .ExecuteAsync();
@@ -361,13 +375,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private void TheOtherCharacterIsTheSpouse() => TheOtherCharacterIs(CharacterRelationType.Spouse);
 
-        private void TheOtherCharacterIs(CharacterRelationType relation)
+        private void TheOtherCharacterIs(CharacterRelationType relation, bool isConnected = true)
         {
             var selfId = _session.Character.CharacterId;
             var friendId = _friend.Character.CharacterId;
             _friendHub.Setup(s => s.GetFriendsAsync(selfId)).ReturnsAsync(new List<CharacterRelationStatus>
             {
-                new() { CharacterId = friendId, RelationType = relation, IsConnected = true }
+                new() { CharacterId = friendId, RelationType = relation, IsConnected = isConnected }
             });
         }
 
@@ -409,6 +423,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private void NoFriendshipWingsShouldBeSaid() =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.NoFriendshipWings));
+
+        private void TheOtherCharacterIsAnOfflineFriend() => TheOtherCharacterIs(CharacterRelationType.Friend, isConnected: false);
+
+        private void TheFriendIsInADifferentPlaceShouldBeShown() =>
+            Assert.AreEqual(Game18NConstString.FriendInDifferentPlace, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
 
         private void YourFriendIsOfflineShouldBeShown() =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.YourFriendIsOffline));

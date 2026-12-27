@@ -21,6 +21,7 @@ using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
 using SpecLight;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -146,6 +147,52 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
                 .Then(TheCharacterIsTold_, Game18NConstString.MaximumBlacklistReached)
                 .And(TheBlacklistShouldNotBeReloaded)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task BlacklistingSomeoneWithdrawsEveryOpenInvite(bool theOneWhoAskedBlacklists)
+        {
+            await TargetIsOnline();
+            var (inviter, invited) = theOneWhoAskedBlacklists
+                ? (Session.Character, TargetSession.Character)
+                : (TargetSession.Character, Session.Character);
+            const long somebodyElse = 99;
+            foreach (var id in new[] { invited.CharacterId, somebodyElse })
+            {
+                inviter.GroupRequestCharacterIds[id] = new(inviter, invited);
+                inviter.FamilyRequestCharacterIds[id] = 1;
+                inviter.MinilandInviteCharacterIds[id] = id;
+                inviter.TimeSpaceInviteRooms[id] = Guid.NewGuid();
+                inviter.ExchangeRequestCharacterIds[id] = World.Clock.GetCurrentInstant();
+                inviter.ReturnPointShareCharacterIds[id] = id;
+                inviter.Group.Invited[id] = 0;
+            }
+
+            await BlacklistingTargetCharacter();
+
+            foreach (var open in new IEnumerable<long>[]
+                     {
+                         inviter.GroupRequestCharacterIds.Keys, inviter.FamilyRequestCharacterIds.Keys, inviter.MinilandInviteCharacterIds.Keys,
+                         inviter.TimeSpaceInviteRooms.Keys, inviter.ExchangeRequestCharacterIds.Keys, inviter.ReturnPointShareCharacterIds.Keys,
+                         inviter.Group.Invited.Keys
+                     })
+            {
+                CollectionAssert.AreEqual(new[] { somebodyElse }, open.ToArray());
+            }
+        }
+
+        [TestMethod]
+        public async Task BlacklistingSomeoneWhoChangedChannelWithdrawsTheirInvite()
+        {
+            await TargetIsOnline();
+            Session.Character.FamilyRequestCharacterIds[TargetSession.Character.CharacterId] = 1;
+            World.SessionRegistry.Unregister(TargetSession.ConnectedChannel.Id);
+
+            await BlacklistingTargetCharacter();
+
+            Assert.IsTrue(Session.Character.FamilyRequestCharacterIds.IsEmpty);
         }
 
         [TestMethod]

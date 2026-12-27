@@ -64,7 +64,8 @@ namespace NosCore.PacketHandlers.Tests.Miniland
         {
             await new Spec("Join non connected player should fail")
                 .WhenAsync(JoiningNonConnectedPlayer)
-                .Then(MapShouldNotChange)
+                .Then(TheMinilandShouldNotBeAccessible)
+                .And(MapShouldNotChange)
                 .ExecuteAsync();
         }
 
@@ -118,13 +119,14 @@ namespace NosCore.PacketHandlers.Tests.Miniland
         [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
-        public async Task JoiningAnOwnerWhoIsLeavingTheGameDoesNothing(bool invited)
+        public async Task JoiningAnOwnerWhoIsLeavingTheGameIsRefused(bool invited)
         {
-            await new Spec("Joining the miniland of an owner who is just leaving the game changes nothing")
+            await new Spec("Joining the miniland of an owner who is just leaving the game is refused")
                 .Given(TargetIsFriend)
                 .And(TheVisitorIsInvited_, invited)
                 .WhenAsync(JoiningTargetMiniland)
-                .Then(MapShouldNotChange)
+                .Then(TheMinilandShouldNotBeAccessible)
+                .And(MapShouldNotChange)
                 .ExecuteAsync();
         }
 
@@ -373,6 +375,9 @@ namespace NosCore.PacketHandlers.Tests.Miniland
         {
             MapChangeService.Verify(x => x.ChangeMapInstanceAsync(Session, World.MinilandId, 5, 8), Times.Once);
         }
+
+        private void TheMinilandShouldNotBeAccessible() =>
+            Assert.AreEqual(Game18NConstString.CannotFindOppositeNumber, Session.LastPackets.OfType<InfoiPacket>().Single().Message);
 
         private void ShouldReceiveMinilandLockedMessage()
         {
