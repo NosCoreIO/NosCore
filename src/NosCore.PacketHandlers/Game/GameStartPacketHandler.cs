@@ -36,7 +36,7 @@ namespace NosCore.PacketHandlers.Game
 
             var character = session.Character;
             if (character.Hp > 0 && character.MapInstance is { } map
-                && await channelService.TryMoveToHostAsync(session, map, character.MapX, character.MapY))
+                && (await channelService.TryMoveToHostAsync(session, map, character.MapX, character.MapY) || session.IsClosing))
             {
                 return;
             }

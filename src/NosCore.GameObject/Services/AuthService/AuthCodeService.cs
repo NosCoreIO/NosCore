@@ -22,6 +22,8 @@ namespace NosCore.GameObject.Services.AuthService
         public static readonly Duration ReadyForAuthLifetime = Duration.FromMinutes(10);
 
         public static readonly Duration ChannelChangeLifetime = Duration.FromSeconds(15);
+        // A slow save can outlast the reconnect window. A lost cancellation must still give the place back.
+        private static readonly Duration PreparationLimit = Duration.FromMinutes(2);
 
         private readonly ConcurrentDictionary<string, Expiring<string>> _authCodes = new();
         private readonly ConcurrentDictionary<string, Expiring<ReadyEntry>> _readyForAuth = new();
@@ -77,7 +79,7 @@ namespace NosCore.GameObject.Services.AuthService
             {
                 foreach (var (account, change) in _channelChanges)
                 {
-                    if (IsExpired(change.ExpiresAt) && change.StillPreparing?.Invoke() != true)
+                    if (IsExpired(change))
                     {
                         _channelChanges.Remove(account);
                     }
@@ -91,11 +93,15 @@ namespace NosCore.GameObject.Services.AuthService
                     return false;
                 }
 
+                var now = clock.GetCurrentInstant();
                 _channelChanges[accountName] = new ChannelChangeEntry(channelId, sessionId, mfaValidated,
-                    clock.GetCurrentInstant() + ChannelChangeLifetime, stillPreparing);
+                    now + ChannelChangeLifetime, now + PreparationLimit, stillPreparing);
                 return true;
             }
         }
+
+        private bool IsExpired(ChannelChangeEntry entry) => IsExpired(entry.ExpiresAt)
+            && (IsExpired(entry.PrepareUntil) || entry.StillPreparing?.Invoke() != true);
 
         // A reservation whose reply never reached the old channel must not turn a logout into a move.
         public bool ConfirmChannelChange(string accountName, long channelId, int sessionId)
@@ -103,12 +109,13 @@ namespace NosCore.GameObject.Services.AuthService
             lock (_reserving)
             {
                 if (!_channelChanges.TryGetValue(accountName, out var entry) || entry.ChannelId != channelId
-                    || entry.SessionId != sessionId || entry.StillPreparing?.Invoke() != true)
+                    || entry.SessionId != sessionId || entry.StillPreparing?.Invoke() != true || IsExpired(entry.PrepareUntil))
                 {
                     return false;
                 }
 
-                _channelChanges[accountName] = entry with { Confirmed = true };
+                // If the channel drops before it can unsubscribe, the client can still arrive on this grant.
+                _channelChanges[accountName] = entry with { Confirmed = true, ExpiresAt = clock.GetCurrentInstant() + ChannelChangeLifetime };
                 return true;
             }
         }
@@ -124,7 +131,7 @@ namespace NosCore.GameObject.Services.AuthService
                     return false;
                 }
 
-                if (!entry.Confirmed)
+                if (!entry.Confirmed || IsExpired(entry))
                 {
                     _channelChanges.Remove(accountName);
                     return false;
@@ -151,13 +158,14 @@ namespace NosCore.GameObject.Services.AuthService
             lock (_reserving)
             {
                 if (!_channelChanges.TryGetValue(accountName, out var entry) || entry.ChannelId != channelId
-                    || entry.SessionId != sessionId || entry.StillPreparing != null || entry.Redeemed || IsExpired(entry.ExpiresAt))
+                    || entry.SessionId != sessionId || entry.Redeemed || IsExpired(entry.ExpiresAt)
+                    || (entry.StillPreparing != null && (!entry.Confirmed || entry.StillPreparing())))
                 {
                     return null;
                 }
 
                 // Keep the place while the player goes from redeeming the grant to subscribing.
-                _channelChanges[accountName] = entry with { Redeemed = true };
+                _channelChanges[accountName] = entry with { StillPreparing = null, Redeemed = true };
                 return new WorldEntryGrant(entry.MfaValidated);
             }
         }
@@ -221,6 +229,6 @@ namespace NosCore.GameObject.Services.AuthService
         private sealed record ReadyEntry(long SessionId, bool MfaValidated);
 
         private sealed record ChannelChangeEntry(long ChannelId, int SessionId, bool MfaValidated, Instant ExpiresAt,
-            Func<bool>? StillPreparing, bool Confirmed = false, bool Redeemed = false);
+            Instant PrepareUntil, Func<bool>? StillPreparing, bool Confirmed = false, bool Redeemed = false);
     }
 }

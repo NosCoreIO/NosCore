@@ -56,8 +56,8 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             ChannelHub = World.Freeze<Mock<IChannelHub>>();
             SaveService = World.Freeze<Mock<ISaveService>>();
 
-            SaveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>()))
-                .ReturnsAsync(true);
+            SaveService.Setup(s => s.SaveForChannelChangeAsync(It.IsAny<ClientSession>(), It.IsAny<Func<Task<bool>>>()))
+                .Returns((ClientSession _, Func<Task<bool>> confirm) => confirm());
             AuthHub.Setup(s => s.ReserveChannelChangeAsync(It.IsAny<string>(), It.IsAny<List<long>>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
                 .ReturnsAsync((string _, List<long> channels, int _, bool _, bool _) => channels[0]);
             AuthHub.Setup(s => s.ConfirmChannelChangeAsync(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<int>()))
@@ -416,7 +416,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         private void ARewardIsBeingPaid()
         {
             Session.Departure.WaitFor(_reward.Task);
-            SaveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>()))
+            SaveService.Setup(s => s.SaveForChannelChangeAsync(It.IsAny<ClientSession>(), It.IsAny<Func<Task<bool>>>()))
                 .Callback(() => _paidWhenSaved = _reward.Task.IsCompleted).ReturnsAsync(true);
         }
 
@@ -592,14 +592,13 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             if (byShip)
             {
                 await SailingToTheAngelCitadel();
-                ThePlayerShouldHaveStayed();
             }
             else
             {
                 await EnteringGlacernon();
-                Assert.IsTrue(Moved, "the map change must not continue on this channel");
             }
 
+            ThePlayerShouldHaveStayed();
             CharacterShouldNotBeSaved();
             TheReservationShouldBeCancelled();
         }
@@ -697,7 +696,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
         private void TheSavedPlaceIsRecorded()
         {
-            SaveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>()))
+            SaveService.Setup(s => s.SaveForChannelChangeAsync(It.IsAny<ClientSession>(), It.IsAny<Func<Task<bool>>>()))
                 .Callback(() => SavedPlace = (Session.Character.MapId, Session.Character.MapX, Session.Character.MapY))
                 .ReturnsAsync(true);
         }
@@ -707,7 +706,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
         private void TheSaveFailsAfterAStepToAnotherSpot()
         {
-            SaveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>()))
+            SaveService.Setup(s => s.SaveForChannelChangeAsync(It.IsAny<ClientSession>(), It.IsAny<Func<Task<bool>>>()))
                 .Callback(ThePlayerStepsToAnotherSpotInPortAlveus)
                 .ReturnsAsync(false);
         }
@@ -764,7 +763,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
         private void TheSaveIsSlow()
         {
-            SaveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>()))
+            SaveService.Setup(s => s.SaveForChannelChangeAsync(It.IsAny<ClientSession>(), It.IsAny<Func<Task<bool>>>()))
                 .Returns(() =>
                 {
                     SaveStarted.TrySetResult();
@@ -860,9 +859,9 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             AuthHub.Setup(s => s.ReserveChannelChangeAsync(Session.Account.Name, new List<long> { 51 }, It.IsAny<int>(), It.IsAny<bool>(), false))
                 .Callback(() => Steps.Add("reserve"))
                 .ReturnsAsync(51);
-            SaveService.Setup(s => s.SaveAsync(Session))
+            SaveService.Setup(s => s.SaveForChannelChangeAsync(Session, It.IsAny<Func<Task<bool>>>()))
                 .Callback(() => Steps.Add("save"))
-                .ReturnsAsync(true);
+                .Returns((ClientSession _, Func<Task<bool>> confirm) => confirm());
             AuthHub.Setup(h => h.ConfirmChannelChangeAsync(Session.Account.Name, 51, Session.SessionId))
                 .Callback(() => Steps.Add("confirm"))
                 .ReturnsAsync(true);
@@ -880,7 +879,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         private void TheSaveFails()
         {
             SaveSucceeds = false;
-            SaveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(false);
+            SaveService.Setup(s => s.SaveForChannelChangeAsync(It.IsAny<ClientSession>(), It.IsAny<Func<Task<bool>>>())).ReturnsAsync(false);
         }
 
         private void TheCharacterShouldStillStandInPortAlveus()
@@ -1101,7 +1100,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
         private void CharacterShouldBeSaved()
         {
-            SaveService.Verify(s => s.SaveAsync(Session), Times.Once);
+            SaveService.Verify(s => s.SaveForChannelChangeAsync(Session, It.IsAny<Func<Task<bool>>>()), Times.Once);
         }
 
         private void ChannelChangeShouldBeAwaitedOnTargetChannel()
@@ -1117,7 +1116,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
         private void CharacterShouldNotBeSaved()
         {
-            SaveService.Verify(s => s.SaveAsync(It.IsAny<ClientSession>()), Times.Never);
+            SaveService.Verify(s => s.SaveForChannelChangeAsync(It.IsAny<ClientSession>(), It.IsAny<Func<Task<bool>>>()), Times.Never);
         }
     }
 }

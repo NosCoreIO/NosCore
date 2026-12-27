@@ -264,6 +264,21 @@ namespace NosCore.PacketHandlers.Tests.Game
         }
 
         [TestMethod]
+        public async Task GameStartStopsWhenTheConnectionClosesDuringTheMove()
+        {
+            CharacterIsReadyToStart();
+            var character = Session.Character;
+            var (map, x, y) = (character.MapInstance, character.MapX, character.MapY);
+            ChannelService.Setup(s => s.TryMoveToHostAsync(Session, map, x, y))
+                .Callback(() => Session.Life.TryFire(SessionTrigger.Close)).ReturnsAsync(false);
+
+            await ExecutingGameStart();
+
+            MapChangeShouldNotBeCalled();
+            QuestScriptShouldNotRun();
+        }
+
+        [TestMethod]
         public async Task GameStartOnAMapAnotherChannelHostsStopsAfterTheMove()
         {
             await new Spec("Game start on a map another channel hosts stops after the move")

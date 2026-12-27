@@ -81,9 +81,8 @@ namespace NosCore.GameObject.Services.ChannelService
                 hosts = [here];
             }
 
-            // A closing session cannot enter the map here either, even when the transfer fell through.
-            return hosts.Count > 0 && (await MoveAsync(clientSession, hosts, map.IsAct4 ? ItModeType.ToAct4 : ItModeType.ToPortAlveus,
-                new HomeCell(map.Map.MapId, mapX, mapY)) || clientSession.IsClosing);
+            return hosts.Count > 0 && await MoveAsync(clientSession, hosts, map.IsAct4 ? ItModeType.ToAct4 : ItModeType.ToPortAlveus,
+                new HomeCell(map.Map.MapId, mapX, mapY));
         }
 
         // The client drops its Act 4 mode, faction bar and enemy marks included, only when it enters a
@@ -167,8 +166,8 @@ namespace NosCore.GameObject.Services.ChannelService
                 clientSession.Character.HeadedTo = destination;
                 try
                 {
-                    saved = await MapExecutor.StepAwayAsync(() => saveService.SaveAsync(clientSession))
-                        && await authHttpClient.ConfirmChannelChangeAsync(clientSession.Account.Name, server.Id, clientSession.SessionId);
+                    saved = await MapExecutor.StepAwayAsync(() => saveService.SaveForChannelChangeAsync(clientSession,
+                        () => authHttpClient.ConfirmChannelChangeAsync(clientSession.Account.Name, server.Id, clientSession.SessionId)));
                 }
                 finally
                 {

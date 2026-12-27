@@ -148,6 +148,8 @@ namespace NosCore.Tests.Shared
             saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
             saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>(), It.IsAny<Func<Task<bool>>>()))
                 .Returns((ClientSession _, Func<Task<bool>> alongside) => alongside());
+            saves.Setup(s => s.SaveForChannelChangeAsync(It.IsAny<ClientSession>(), It.IsAny<Func<Task<bool>>>()))
+                .Returns((ClientSession _, Func<Task<bool>> confirm) => confirm());
             saves.Setup(s => s.SaveTogetherAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<PlayerComponentBundle>())).ReturnsAsync(true);
             Fixture.Inject(saves.Object);
 

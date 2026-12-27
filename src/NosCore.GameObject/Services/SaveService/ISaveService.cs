@@ -20,6 +20,9 @@ namespace NosCore.GameObject.Services.SaveService
         // is. When it answers false the whole save is rolled back.
         Task<bool> SaveAsync(ClientSession session, Func<Task<bool>> alongside);
 
+        // Confirm after writing the character, while a refused move can still roll back the whole save.
+        Task<bool> SaveForChannelChangeAsync(ClientSession session, Func<Task<bool>> confirm);
+
         // Stores both characters in one transaction, for what one gave the other. The caller holds both players' turns.
         Task<bool> SaveTogetherAsync(PlayerComponentBundle first, PlayerComponentBundle second);
     }

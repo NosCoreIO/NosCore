@@ -276,7 +276,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             var attempts = new List<int>();
             var saving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var finish = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            _save.Setup(s => s.SaveAsync(fighter)).Returns(async () =>
+            async Task<bool> RecordSaveAsync()
             {
                 attempts.Add(fighter.Character.TalentSurrender);
                 if (attempts.Count > 1)
@@ -291,7 +291,11 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
 
                 saving.SetResult();
                 return await finish.Task;
-            });
+            }
+
+            _save.Setup(s => s.SaveAsync(fighter)).Returns(RecordSaveAsync);
+            _save.Setup(s => s.SaveForChannelChangeAsync(fighter, It.IsAny<Func<Task<bool>>>()))
+                .Returns(async (ClientSession _, Func<Task<bool>> confirm) => await RecordSaveAsync() && await confirm());
 
             // A move from map work holds no packet lock, so the disconnect reaches the steps while the save waits.
             var channels = World.Create<GameObject.Services.ChannelService.ChannelService>();
