@@ -29,6 +29,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class CharacterScreenTests
     {
+        private const int OwnClock = 1;
+
         private static CharNewPacket NewCharacter(string name, byte slot = 1) => new()
         {
             Name = name,
@@ -41,10 +43,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AClientThatNeverStartsTheGameIsSentOff()
         {
-            await using var alice = await Harness.EnterAsync("Alice");
-            await using var bob = await Harness.ComeBackLoadingAsync(await Harness.AddPlayerAsync("Bob"));
+            await using var alice = await Harness.EnterAsync(await Harness.AddPlayerAsync("Alice"), channel: OwnClock);
+            await using var bob = await Harness.ComeBackLoadingAsync(await Harness.AddPlayerAsync("Bob"), OwnClock);
 
-            await Harness.Stack.AdvanceClockAsync(0, TimeSpan.FromMinutes(1));
+            await Harness.Stack.AdvanceClockAsync(OwnClock, TimeSpan.FromMinutes(1));
 
             Assert.IsTrue(await bob.ClosedWithinAsync(TimeSpan.FromSeconds(10)), "the client that never started is still connected");
             Assert.IsFalse(await alice.ClosedWithinAsync(TimeSpan.FromSeconds(1)), "the player in the world is sent off");
