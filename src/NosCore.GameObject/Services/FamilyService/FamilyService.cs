@@ -15,6 +15,8 @@ using NosCore.Data.Enumerations.Family;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.CharacterService;
+using NosCore.Shared.Enumerations;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -87,12 +89,8 @@ namespace NosCore.GameObject.Services.FamilyService
             familyHub.RemoveMemberAsync(familyId, actorId, characterId);
 
         // Names are only unique per server, so the family's own members are searched.
-        public async Task<CharacterDto?> FindMemberAsync(Family family, string name)
-        {
-            var ids = family.Members.Select(s => s.CharacterId).ToHashSet();
-            return await MapExecutor.StepAwayAsync(() =>
-                characterDao.FirstOrDefaultAsync(s => s.Name == name && s.State == CharacterState.Active && ids.Contains(s.CharacterId)));
-        }
+        public async Task<CharacterDto?> FindMemberAsync(Family family, string name, RegionType reader) =>
+            (await GetMemberCharactersAsync(family)).Where(s => s.State == CharacterState.Active).FindNamed(s => s.Name, name, reader);
 
         public async Task<IReadOnlyList<CharacterDto>> GetMemberCharactersAsync(Family family)
         {

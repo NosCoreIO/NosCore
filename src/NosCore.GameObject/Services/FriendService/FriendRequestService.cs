@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Services.FriendService
 
         public Task InviteAsync(ClientSession session, string characterName)
         {
-            if (!sessionRegistry.TryGetCharacter(s => s.Name == characterName, out var target))
+            if (!sessionRegistry.TryGetCharacterNamed(characterName, session.Account.Language, out var target))
             {
                 return session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.UnknownCharacter));
             }

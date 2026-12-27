@@ -84,6 +84,19 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         }
 
         [TestMethod]
+        [DataRow("Łukasz")]
+        [DataRow("Příliš")]
+        [DataRow("Işığ")]
+        [DataRow("Éloïse")]
+        public async Task ANameMayUseTheLettersOfEveryClientLanguage(string name)
+        {
+            await new Spec("A name may use the letters of every client language")
+                .WhenAsync(RenamingCharacterTo_, name)
+                .ThenAsync(TheCharacterShouldBeNamed_, name)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task RenamingToAnInvalidNameShouldFail()
         {
             await new Spec("Renaming to a name with a space is refused as invalid")
@@ -173,6 +186,9 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         private Task RenamingCharacter() => RenamingCharacterTo_(NewCharacterName);
 
         private Task RenamingCharacterTo_(string name) => Service.RenameAsync(Session, 1, name);
+
+        private async Task TheCharacterShouldBeNamed_(string name) =>
+            Assert.IsNotNull(await World.CharacterDao.FirstOrDefaultAsync(s => s.Name == name));
 
         private Task RenamingCharacterInWrongSlot() => Service.RenameAsync(Session, 2, NewCharacterName);
 

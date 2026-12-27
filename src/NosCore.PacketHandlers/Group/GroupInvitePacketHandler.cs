@@ -20,7 +20,7 @@ namespace NosCore.PacketHandlers.Group
     {
         public override async Task ExecuteAsync(GroupInvitePacket packet, ClientSession session)
         {
-            if (!sessionRegistry.TryGetCharacter(s => s.Name == packet.CharacterName, out var target))
+            if (!sessionRegistry.TryGetCharacterNamed(packet.CharacterName, session.Account.Language, out var target))
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.UnknownCharacter));
                 return;

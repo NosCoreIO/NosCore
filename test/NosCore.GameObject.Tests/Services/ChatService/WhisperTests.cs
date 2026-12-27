@@ -152,6 +152,17 @@ namespace NosCore.GameObject.Tests.Services.ChatService
         }
 
         [TestMethod]
+        public async Task AWhisperReachesThePlayerWhoseNameTheClientShowsWithItsOwnLetters()
+        {
+            await new Spec("A whisper reaches the player whose name the client shows with its own letters")
+                .Given(CharacterIsOnMap)
+                .And(APlayerIsOnlineAs_, "Łukasz")
+                .WhenAsync(WhisperingTo_, "Lukasz")
+                .Then(MessageShouldBeSentTo_, "Łukasz")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task WhisperingToPlayerWhoBlocksWhispersShouldBeRefused()
         {
             await new Spec("Whispering to a player who blocks whispers should be refused")
@@ -344,7 +355,9 @@ namespace NosCore.GameObject.Tests.Services.ChatService
             Session.Character.MapInstance = World.GetBaseMap(1);
         }
 
-        private void TargetIsOnline()
+        private void TargetIsOnline() => APlayerIsOnlineAs_(TargetSession.Character.Name);
+
+        private void APlayerIsOnlineAs_(string name)
         {
             PubSubHub.Setup(x => x.GetSubscribersAsync())
                 .Returns(Task.FromResult(new List<Subscriber>
@@ -354,7 +367,7 @@ namespace NosCore.GameObject.Tests.Services.ChatService
                         ConnectedCharacter = new Data.WebApi.Character
                         {
                             Id = TargetSession.Character.CharacterId,
-                            Name = TargetSession.Character.Name
+                            Name = name
                         }
                     }
                 }));
@@ -414,10 +427,13 @@ namespace NosCore.GameObject.Tests.Services.ChatService
             await Chat.WhisperAsync(Session, "NonExistentPlayer Hello there!");
         }
 
-        private async Task WhisperingToTarget()
-        {
-            await Chat.WhisperAsync(Session, $"{TargetSession.Character.Name} Hello there!");
-        }
+        private Task WhisperingToTarget() => WhisperingTo_(TargetSession.Character.Name);
+
+        private Task WhisperingTo_(string name) => Chat.WhisperAsync(Session, $"{name} Hello there!");
+
+        private void MessageShouldBeSentTo_(string name) =>
+            PubSubHub.Verify(x => x.SendMessageAsync(It.Is<NosCore.GameObject.InterChannelCommunication.Messages.PostedPacket>(
+                p => p.ReceiverCharacter != null && p.ReceiverCharacter.Name == name)), Times.Once);
 
         private async Task WhisperingLongMessageToTarget()
         {

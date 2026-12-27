@@ -39,7 +39,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            var target = await familyService.FindMemberAsync(family, characterName);
+            var target = await familyService.FindMemberAsync(family, characterName, session.Account.Language);
             if (target == null || await ChangeAuthorityAsync(session, target.CharacterId, authority) == FamilyAuthorityChange.NotInFamily)
             {
                 await session.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.CanNotFind, 1, characterName));
@@ -112,7 +112,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return null;
             }
 
-            var character = await familyService.FindMemberAsync(family, characterName);
+            var character = await familyService.FindMemberAsync(family, characterName, session.Account.Language);
             var member = family.Members.FirstOrDefault(s => s.CharacterId == character?.CharacterId);
             if (member == null)
             {
@@ -305,7 +305,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            var target = await familyService.FindMemberAsync(family, characterName);
+            var target = await familyService.FindMemberAsync(family, characterName, session.Account.Language);
             var membership = target == null ? null : family.Members.FirstOrDefault(s => s.CharacterId == target.CharacterId);
             if (membership == null)
             {

@@ -234,7 +234,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            if (!sessionRegistry.TryGetCharacter(s => s.Name == characterName, out var target))
+            if (!sessionRegistry.TryGetCharacterNamed(characterName, session.Account.Language, out var target))
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerIsNotLoggedIn));
                 return;
