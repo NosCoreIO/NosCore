@@ -746,6 +746,55 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
+        public async Task TeammatesAreToldWhenAFallenFighterLeavesTheMatch()
+        {
+            await TheMatchIsMadeAsync();
+            await TheFightersAreCalledAsync();
+            var fallen = FirstOf(ArenaTeamType.Zenas);
+            var teammate = Side(ArenaTeamType.Zenas).First(p => p != fallen);
+            await TheFirstOf_IsKnockedOutAsync(ArenaTeamType.Zenas);
+            fallen.Character.MapInstanceId = Guid.NewGuid();
+
+            await Host.TickAsync(_run.NotNull());
+            await Host.TickAsync(_run.NotNull());
+
+            var told = teammate.LastPackets.OfType<Msgi2Packet>().Where(p => p.Message == Game18NConstString.LeftArenaTeam).ToList();
+            Assert.AreEqual(1, told.Count);
+            Assert.AreEqual(0, fallen.Character.TalentSurrender);
+        }
+
+        [TestMethod]
+        public async Task AFighterWhoCouldNotGetInKeepsTheirEntry()
+        {
+            var shutOut = _players[0];
+            _mapChange.Setup(m => m.ChangeMapInstanceAsync(shutOut, It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()))
+                .Returns(() =>
+                {
+                    shutOut.Character.MapInstanceId = Guid.NewGuid();
+                    return Task.CompletedTask;
+                });
+
+            Assert.IsTrue(_service.TryStart());
+            foreach (var session in _players)
+            {
+                await _service.RegisterAsync(session, null);
+            }
+
+            for (var i = 0; i < 300 && _run == null; i++)
+            {
+                World.Clock.AdvanceSeconds(1);
+                await Task.Delay(10);
+            }
+
+            await UntilAsync(() => _players.Skip(1).All(p => p.LastPackets.OfType<SayiPacket>()
+                .Any(s => s.Message is Game18NConstString.Zenas or Game18NConstString.Erenia)));
+
+            Assert.AreEqual(TalentArenaEntries.PerDay, shutOut.Character.TalentEntriesLeft);
+            Assert.IsFalse(_buffs.HasBuff(shutOut.Character, WeakTeam.CardId));
+            Assert.IsTrue(_players.Skip(1).All(p => p.Character.TalentEntriesLeft == TalentArenaEntries.PerDay - 1));
+        }
+
+        [TestMethod]
         public async Task ASpectatorSeesHowTheMatchEnded()
         {
             await TheBoutIsOpenAsync();

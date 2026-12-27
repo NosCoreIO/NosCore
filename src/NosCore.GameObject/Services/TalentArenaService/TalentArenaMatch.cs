@@ -72,9 +72,19 @@ namespace NosCore.GameObject.Services.TalentArenaService
         public async Task EnterAsync(ScriptedInstanceRun run)
         {
             var ring = run.Rooms[definition.Rooms[0].Key];
-            foreach (var fighter in _fighters.Where(f => Session(f.CharacterId)?.PlayerIs(p => p.MapInstance?.MapInstanceType == MapInstanceType.ArenaInstance) != true))
+            var present = _fighters.Select(f => Session(f.CharacterId)).OfType<ClientSession>().Characters()
+                .Where(p => p.MapInstance?.MapInstanceType == MapInstanceType.ArenaInstance)
+                .ToDictionary(p => p.CharacterId, p => p.Name);
+            foreach (var fighter in _fighters)
             {
-                fighter.TryFire(FighterTrigger.Leave);
+                if (present.TryGetValue(fighter.CharacterId, out var name))
+                {
+                    fighter.Name = name;
+                }
+                else
+                {
+                    fighter.TryFire(FighterTrigger.Leave);
+                }
             }
 
             var entering = _fighters.Where(f => f.State != FighterState.Left).ToList();
@@ -87,7 +97,6 @@ namespace NosCore.GameObject.Services.TalentArenaService
             await entering.Select(f => Session(f.CharacterId)).OfType<ClientSession>().ForEachPlayerAsync(async (session, player) =>
             {
                 var fighter = entering.First(f => f.CharacterId == player.CharacterId);
-                fighter.Name = player.Name;
                 if (kind == ArenaKind.Masters)
                 {
                     player.MasterTicket = Math.Max(0, player.MasterTicket - 1);
@@ -128,6 +137,21 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     await session.SendPacketsAsync(player.GenerateMateRoster(partnerSkillCatalog));
                     await petSkillBarService.RefreshAsync(player);
                     await mateBlessingService.BlessAsync(player);
+                }
+
+                // The ring closes when whoever came first leaves again, and then nobody else gets in.
+                if (player.MapInstanceId != ring)
+                {
+                    if (kind == ArenaKind.Masters)
+                    {
+                        player.MasterTicket++;
+                    }
+                    else
+                    {
+                        player.TalentEntriesLeft++;
+                    }
+
+                    return;
                 }
 
                 await CombineAsync(fighter, player);
@@ -299,11 +323,15 @@ namespace NosCore.GameObject.Services.TalentArenaService
         public async Task TickAsync(ScriptedInstanceRun run)
         {
             await _falls.ShowStandingUpAsync(run);
-            foreach (var fighter in _fighters.Where(f => !f.IsOut))
+            foreach (var fighter in _fighters.Where(f => f.State != FighterState.Left))
             {
                 if (Session(fighter.CharacterId) is { } session && run.Rooms.Values.Contains(session.Character.MapInstanceId))
                 {
-                    await CombineAsync(fighter, session.Character);
+                    if (!fighter.IsOut)
+                    {
+                        await CombineAsync(fighter, session.Character);
+                    }
+
                     continue;
                 }
 

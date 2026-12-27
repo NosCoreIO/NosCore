@@ -41,6 +41,9 @@ public sealed class TalentArenaFighter
         _life.Configure(FighterState.Fighting)
             .Permit(FighterTrigger.Fall, FighterState.Defeated)
             .Permit(FighterTrigger.Leave, FighterState.Left);
+
+        _life.Configure(FighterState.Defeated)
+            .Permit(FighterTrigger.Leave, FighterState.Left);
     }
 
     public TalentArenaSeat Seat { get; }
