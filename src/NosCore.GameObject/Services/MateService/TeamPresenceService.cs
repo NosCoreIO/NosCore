@@ -19,6 +19,7 @@ using NosCore.Packets.ServerPackets.Mates;
 namespace NosCore.GameObject.Services.MateService
 {
     public sealed class TeamPresenceService(IPetSkillBarService petSkillBarService, IPartnerSkillCatalog partnerSkillCatalog,
+            IMateBlessingService mateBlessingService,
             IGameEventDispatcher gameEvents, IClock clock)
         : ITeamPresenceService, ISingletonService
     {
@@ -66,6 +67,13 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             await petSkillBarService.RefreshAsync(owner);
+        }
+
+        public async Task ShowTeamAsync(PlayerComponentBundle owner)
+        {
+            await owner.SendPartyPanelAsync();
+            await petSkillBarService.RefreshAsync(owner);
+            await mateBlessingService.BlessAsync(owner);
         }
 
         public async Task SetHidingAsync(PlayerComponentBundle player, CamouflageType hiding)

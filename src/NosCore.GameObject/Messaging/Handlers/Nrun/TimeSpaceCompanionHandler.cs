@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     public sealed class TimeSpaceCompanionHandler(IScriptedInstanceService scriptedInstanceService,
         IMateService mateService, INpcMonsterCatalog npcMonsters,
         IPartnerSkillCatalog partnerSkillCatalog, ILoyaltyService loyaltyService, IGameEventDispatcher gameEvents,
-        IPartnerStarterGearService starterGear) : INrunEventHandler
+        IPartnerStarterGearService starterGear, ITeamPresenceService teamPresence) : INrunEventHandler
     {
         private const byte JoinedAction = 3;
         private const int JoinedEffect = 198;
@@ -110,7 +110,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             });
             if (joins)
             {
-                await player.SendPartyPanelAsync();
+                await teamPresence.ShowTeamAsync(player);
             }
 
             await player.SendPacketsAsync(player.GenerateMateRoster(partnerSkillCatalog));

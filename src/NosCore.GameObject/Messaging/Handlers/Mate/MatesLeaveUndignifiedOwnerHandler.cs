@@ -18,7 +18,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Mate
 {
     [UsedImplicitly]
     public sealed class MatesLeaveUndignifiedOwnerHandler(IPartnerSpecialistService partnerSpecialistService,
-        IPetSkillBarService petSkillBarService, IMateBlessingService mateBlessingService,
+        ITeamPresenceService teamPresence, IMateBlessingService mateBlessingService,
         IPartnerSkillCatalog partnerSkillCatalog)
     {
         [UsedImplicitly]
@@ -41,9 +41,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Mate
 
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.DignityTooLawForNosmate));
             await owner.SendPacketsAsync(owner.GenerateMateSheets(partnerSkillCatalog));
-            await owner.SendPartyPanelAsync();
-            await petSkillBarService.RefreshAsync(owner);
-            await mateBlessingService.BlessAsync(owner);
+            await teamPresence.ShowTeamAsync(owner);
         }
     }
 }

@@ -37,7 +37,7 @@ namespace NosCore.GameObject.Services.BattleService
     public sealed class CaptureService(IMateService mateService,
         IGameEventDispatcher gameEvents, IClock clock, IRandomProvider random, IHeuristic distanceCalculator,
         IPartnerSkillCatalog partnerSkillCatalog, ICaptureRateService captureRateService,
-        ILoyaltyService loyaltyService) : ICaptureService
+        ILoyaltyService loyaltyService, ITeamPresenceService teamPresence) : ICaptureService
     {
         private const int CaptureHpThresholdPercent = 50;
         private const int CaughtEffect = 197;
@@ -183,7 +183,7 @@ namespace NosCore.GameObject.Services.BattleService
             if (mate.IsTeamMember)
             {
                 await mate.SpawnAsync(owner, monster.MapInstance, monster.PositionX, monster.PositionY, partnerSkillCatalog);
-                await owner.SendPartyPanelAsync();
+                await teamPresence.ShowTeamAsync(owner);
                 await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
             }
 
