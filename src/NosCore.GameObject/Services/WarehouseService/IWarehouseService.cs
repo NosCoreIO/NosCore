@@ -7,7 +7,6 @@
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Miniland;
 using NosCore.Data.WebApi;
-using NosCore.GameObject.Services.ItemGenerationService.Item;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -16,8 +15,6 @@ namespace NosCore.GameObject.Services.WarehouseService
 {
     public interface IWarehouseService
     {
-        int GetMaxSlots(WarehouseType warehouseType);
-
         // Brings what an account's characters still store in miniland warehouses of their own into the shared one.
         // What finds no free slot below size stays where it is until there is room.
         Task<bool> ShareAsync(long characterId, int size);
@@ -28,8 +25,6 @@ namespace NosCore.GameObject.Services.WarehouseService
 
         Task<WarehouseItem?> GetItemBySlotAsync(long ownerId, WarehouseType warehouseType, short slot);
 
-        Task<short?> GetFreeSlotAsync(long ownerId, WarehouseType warehouseType);
-
         Task<bool> WithdrawItemAsync(Guid id);
 
         // Named by the item rather than by its row, since two rows swap their items when a player swaps two slots.
@@ -37,8 +32,6 @@ namespace NosCore.GameObject.Services.WarehouseService
 
         // Writes in the caller's transaction, so the item leaves the bag and reaches the warehouse together.
         Task<bool> DepositItemAsync(long ownerId, WarehouseType warehouseType, ItemInstanceDto? itemInstance, short slot);
-
-        Task<bool> DepositItemAsync(long ownerId, WarehouseType warehouseType, IItemInstance itemInstance);
 
         Task<bool> MoveItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot);
 

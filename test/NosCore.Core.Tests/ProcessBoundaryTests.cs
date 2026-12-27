@@ -48,7 +48,7 @@ namespace NosCore.Core.Tests
         }
 
         private async Task TheProcessFails() =>
-            _exitCode = await ProcessBoundary.RunAsync(() => throw new InvalidOperationException("the database is not reachable"), _stderr);
+            _exitCode = await ProcessBoundary.RunAsync<TimeoutException>(() => throw new InvalidOperationException("the database is not reachable"), _stderr);
 
         private async Task TheProcessFailsWithAnExplainedFailure() =>
             _exitCode = await ProcessBoundary.RunAsync<TimeoutException>(() => throw new TimeoutException("Start the database, then the server."), _stderr);
@@ -56,7 +56,7 @@ namespace NosCore.Core.Tests
         private void StderrShouldBeOnlyTheMessage() =>
             Assert.AreEqual("Start the database, then the server.", _stderr.ToString().Trim());
 
-        private async Task TheProcessEndsNormally() => _exitCode = await ProcessBoundary.RunAsync(() => Task.CompletedTask, _stderr);
+        private async Task TheProcessEndsNormally() => _exitCode = await ProcessBoundary.RunAsync<TimeoutException>(() => Task.CompletedTask, _stderr);
 
         private void TheExitCodeShouldBe_(int code) => Assert.AreEqual(code, _exitCode);
 

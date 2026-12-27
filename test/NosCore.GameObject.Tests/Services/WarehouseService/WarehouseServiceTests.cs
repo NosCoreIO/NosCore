@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Algorithm.FamilyUpgradeService;
 using NosCore.Database.Mapping;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -58,20 +57,11 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
                 ItemInstanceDao,
                 CharacterDao,
                 new DaoTransactionScope(ContextBuilder),
-                new ItemCatalog(World.ItemList), new FamilyUpgradeService());
+                new ItemCatalog(World.ItemList));
 
             var session = await World.CreateSessionAsync();
             OwnerId = session.Character.CharacterId;
             await CharacterAsync(OwnerId, session.Account.AccountId);
-        }
-
-        [TestMethod]
-        public void GetMaxSlotsShouldReturnCorrectValue()
-        {
-            new Spec("Get max slots should return correct value")
-                .Then(PersonalWarehouseShouldHave68Slots)
-                .And(FamilyWarehouseShouldHave49Slots)
-                .Execute();
         }
 
         [TestMethod]
@@ -129,14 +119,6 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
                 .GivenAsync(ItemIsInWarehouse)
                 .WhenAsync(MovingItemToSameSlot)
                 .Then(MoveShouldFail)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task GetFreeSlotShouldReturnAvailableSlot()
-        {
-            await new Spec("Get free slot should return available slot")
-                .ThenAsync(FreeSlotShouldBeAvailable)
                 .ExecuteAsync();
         }
 
@@ -536,17 +518,6 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
             Assert.AreEqual<short?>(10, await AmountAtAsync(3));
         }
 
-        [TestMethod]
-        public async Task AFullFamilyWarehouseHasNoFreeSlot()
-        {
-            for (short slot = 0; slot < Service.GetMaxSlots(WarehouseType.FamilyWareHouse); slot++)
-            {
-                await StoreStackAsync(1, slot);
-            }
-
-            Assert.IsNull(await Service.GetFreeSlotAsync(OwnerId, WarehouseType.FamilyWareHouse));
-        }
-
         private async Task<ItemInstanceDto> SavedInstanceAsync(short amount)
         {
             var instance = new ItemInstanceDto { Id = Guid.NewGuid(), ItemVNum = 1012, Amount = amount };
@@ -579,16 +550,6 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
         private bool WithdrawResult;
         private bool MoveResult;
         private Guid WarehouseItemId;
-
-        private void PersonalWarehouseShouldHave68Slots()
-        {
-            Assert.AreEqual(68, Service.GetMaxSlots(WarehouseType.Warehouse));
-        }
-
-        private void FamilyWarehouseShouldHave49Slots()
-        {
-            Assert.AreEqual(49, Service.GetMaxSlots(WarehouseType.FamilyWareHouse));
-        }
 
         private async Task DepositingItem()
         {
@@ -666,13 +627,6 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
         private void MoveShouldFail()
         {
             Assert.IsFalse(MoveResult);
-        }
-
-        private async Task FreeSlotShouldBeAvailable()
-        {
-            var freeSlot = await Service.GetFreeSlotAsync(OwnerId, WarehouseType.Warehouse);
-            Assert.IsNotNull(freeSlot);
-            Assert.AreEqual((short)0, freeSlot.Value);
         }
     }
 }

@@ -148,8 +148,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
                 World.Create<HuntQuestHandler>(),
             });
             return World.Create<OnCharacterMovedHandler>()
-                .Handle(new CharacterMovedEvent(_session.Character, _session.Character.MapX, _session.Character.MapY,
-                    _session.Character.MapId));
+                .Handle(new CharacterMovedEvent(_session.Character));
         }
 
         private void TheQuestIsCompleted_Times(int times) =>

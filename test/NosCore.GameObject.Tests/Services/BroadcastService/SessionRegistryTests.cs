@@ -102,26 +102,6 @@ namespace NosCore.GameObject.Tests.Services.BroadcastService
         }
 
         [TestMethod]
-        public async Task GetSessionsByMapInstanceShouldFilterByMapInstance()
-        {
-            await new Spec("Get sessions by map instance should filter by map instance")
-                .Given(SessionsWithDifferentMapsAreRegistered)
-                .When(GettingSessionsByMapInstance)
-                .Then(OnlyMatchingSessionsShouldBeReturned)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task GetConnectedAccountsShouldReturnSubscriberList()
-        {
-            await new Spec("Get connected accounts should return subscriber list")
-                .Given(SessionIsRegistered)
-                .When(GettingConnectedAccounts)
-                .Then(SubscriberListShouldBeReturned)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task AnEntrantAdmittedButNotYetRegisteredHoldsItsPlace()
         {
             await new Spec("An entrant admitted but not yet registered holds its place in a channel of one")
@@ -211,13 +191,10 @@ namespace NosCore.GameObject.Tests.Services.BroadcastService
         private const string TestChannelId2 = "channel-2";
         private const long TestCharacterId = 100;
         private readonly Guid TestMapInstanceId = Guid.NewGuid();
-        private readonly Guid TestMapInstanceId2 = Guid.NewGuid();
         private IReadOnlyCollection<SessionInfo> Leaving = [];
         private Mock<IPacketSender> MockSender;
         private IPacketSender? ResultSender;
         private int SessionCount;
-        private int FilteredSessionCount;
-        private int SubscriberCount;
         private bool OtherAdmitted;
 
         private void TheFirstEntrantIsAdmitted() => Assert.IsTrue(Registry.TryAdmit(TestChannelId, 1));
@@ -276,15 +253,6 @@ namespace NosCore.GameObject.Tests.Services.BroadcastService
             Registry.Register(new SessionInfo { ChannelId = TestChannelId2, SessionId = 2, Sender = MockSender.Object, AccountName = "Account2", Disconnect = () => Task.CompletedTask });
         }
 
-        private void SessionsWithDifferentMapsAreRegistered()
-        {
-            MockSender = new Mock<IPacketSender>();
-            Registry.Register(new SessionInfo { ChannelId = TestChannelId, SessionId = 1, Sender = MockSender.Object, AccountName = "Account1", Disconnect = () => Task.CompletedTask });
-            Registry.Register(new SessionInfo { ChannelId = TestChannelId2, SessionId = 2, Sender = MockSender.Object, AccountName = "Account2", Disconnect = () => Task.CompletedTask });
-            Registry.UpdateCharacter(TestChannelId, TestCharacterId, TestMapInstanceId);
-            Registry.UpdateCharacter(TestChannelId2, TestCharacterId + 1, TestMapInstanceId2);
-        }
-
         private void UnregisteringSession()
         {
             Registry.Unregister(TestChannelId);
@@ -305,26 +273,14 @@ namespace NosCore.GameObject.Tests.Services.BroadcastService
             SessionCount = Registry.GetAllSessions().Count();
         }
 
-        private void GettingSessionsByMapInstance()
-        {
-            FilteredSessionCount = Registry.GetSessionsByMapInstance(TestMapInstanceId).Count();
-        }
-
-        private void GettingConnectedAccounts()
-        {
-            SubscriberCount = Registry.GetConnectedAccounts().Count;
-        }
-
         private void SessionShouldBeRetrievable()
         {
-            var sender = Registry.GetSenderByChannelId(TestChannelId);
-            Assert.IsNotNull(sender);
+            Assert.AreEqual(TestChannelId, Registry.GetAllSessions().Single().ChannelId);
         }
 
         private void SessionShouldNotExist()
         {
-            var sender = Registry.GetSenderByChannelId(TestChannelId);
-            Assert.IsNull(sender);
+            Assert.IsFalse(Registry.GetAllSessions().Any());
         }
 
         private void CharacterShouldBeAssociated()
@@ -341,16 +297,6 @@ namespace NosCore.GameObject.Tests.Services.BroadcastService
         private void AllSessionsShouldBeReturned()
         {
             Assert.AreEqual(2, SessionCount);
-        }
-
-        private void OnlyMatchingSessionsShouldBeReturned()
-        {
-            Assert.AreEqual(1, FilteredSessionCount);
-        }
-
-        private void SubscriberListShouldBeReturned()
-        {
-            Assert.AreEqual(1, SubscriberCount);
         }
     }
 }

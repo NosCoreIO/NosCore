@@ -151,7 +151,7 @@ namespace NosCore.GameObject.Services.BattleService
             // No catch animation here: the quest's progress, the message and the cancel end the cast.
             if (goesToQuest)
             {
-                await gameEvents.RaiseAsync(new EntityCapturedEvent(monster, owner, BecamePet: false));
+                await gameEvents.RaiseAsync(new EntityCapturedEvent(monster, owner));
                 await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CaptureSuccessfulQuest));
                 await owner.SendPacketAsync(Cancel(skill.SkillVnum));
                 await monster.MapInstance.SendPacketAsync(monster.GenerateOut());
@@ -178,7 +178,7 @@ namespace NosCore.GameObject.Services.BattleService
             });
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default,
                 taming == null ? Game18NConstString.CaptureSuccessful : Game18NConstString.TamingSuccessful));
-            await gameEvents.RaiseAsync(new EntityCapturedEvent(monster, owner, BecamePet: true, Tamed: taming != null));
+            await gameEvents.RaiseAsync(new EntityCapturedEvent(monster, owner, Tamed: taming != null));
             await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
             if (mate.IsTeamMember)
             {

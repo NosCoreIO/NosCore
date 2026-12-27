@@ -23,14 +23,8 @@ namespace NosCore
         public static void LogDebug(this ILogger logger, LocalizedString message, params object?[] args) =>
             Write(logger, LogLevel.Debug, null, message, args);
 
-        public static void LogDebug(this ILogger logger, Exception? exception, LocalizedString message, params object?[] args) =>
-            Write(logger, LogLevel.Debug, exception, message, args);
-
         public static void LogInformation(this ILogger logger, LocalizedString message, params object?[] args) =>
             Write(logger, LogLevel.Information, null, message, args);
-
-        public static void LogInformation(this ILogger logger, Exception? exception, LocalizedString message, params object?[] args) =>
-            Write(logger, LogLevel.Information, exception, message, args);
 
         public static void LogWarning(this ILogger logger, LocalizedString message, params object?[] args) =>
             Write(logger, LogLevel.Warning, null, message, args);
@@ -43,12 +37,6 @@ namespace NosCore
 
         public static void LogError(this ILogger logger, Exception? exception, LocalizedString message, params object?[] args) =>
             Write(logger, LogLevel.Error, exception, message, args);
-
-        public static void LogCritical(this ILogger logger, LocalizedString message, params object?[] args) =>
-            Write(logger, LogLevel.Critical, null, message, args);
-
-        public static void LogCritical(this ILogger logger, Exception? exception, LocalizedString message, params object?[] args) =>
-            Write(logger, LogLevel.Critical, exception, message, args);
 
         // A localizer mock that was never set up hands over null; it is logged without an id, as the string overloads did.
         private static void Write(ILogger logger, LogLevel level, Exception? exception, LocalizedString? message, object?[] args) =>

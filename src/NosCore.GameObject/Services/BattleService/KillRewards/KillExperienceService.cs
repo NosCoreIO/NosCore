@@ -174,7 +174,7 @@ public sealed class KillExperienceService(
             credited = split;
         }
 
-        await gameEvents.RaiseAsync(new MonsterKillCreditedEvent(player, mob, credited, bonus));
+        await gameEvents.RaiseAsync(new MonsterKillCreditedEvent(player, mob, credited));
     }
 
     private int SpecialistExperienceBonus(PlayerComponentBundle player) =>

@@ -18,8 +18,6 @@ namespace NosCore.GameObject.Services.InventoryService
     {
         public static IEnumerable<InventoryItemInstance> GetAll(this Inventory inventory) => inventory.Items.Select(s => s.Value);
 
-        public static InventoryItemInstance LoadByItemInstanceId(this Inventory inventory, Guid id) => inventory.Items[id];
-
         // Null when the slot is empty or, against the inventory's own rules, holds several items. The slot is an
         // int so that a literal slot number does not also match the EquipmentType overload.
         public static InventoryItemInstance? LoadBySlotAndType(this Inventory inventory, int slot, NoscorePocketType type)

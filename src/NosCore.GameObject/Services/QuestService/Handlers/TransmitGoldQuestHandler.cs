@@ -22,8 +22,6 @@ namespace NosCore.GameObject.Services.QuestService.Handlers;
 [UsedImplicitly]
 public sealed class TransmitGoldQuestHandler : IQuestTypeHandler
 {
-    private const byte NpcArgument = 6;
-
     public const long GoldUnit = 10_000;
 
     public QuestType QuestType => QuestType.TransmitGold;
