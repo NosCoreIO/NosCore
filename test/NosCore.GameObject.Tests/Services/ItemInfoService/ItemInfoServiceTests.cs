@@ -28,6 +28,7 @@ using NosCore.Algorithm.SpExperienceService;
 using NosCore.Algorithm.SpecialistPointService;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.Enumerations;
+using NosCore.Algorithm.FairyExperienceService;
 using NosCore.Algorithm.MateExperienceService;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Tests.Shared;
@@ -51,7 +52,7 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
             var pointService = new SpecialistPointService();
             _service = new GameObject.Services.ItemInfoService.ItemInfoService(_skills,
                 new SpExperienceService(), pointService, new SpecialistCardService(pointService),
-                _holders.Object, _beads.Object, RuneMock.Effects(), ShellMock.Upgrades(), _partnerCards.Object, new MateExperienceService(), _clock);
+                _holders.Object, _beads.Object, new FairyExperienceService(), RuneMock.Effects(), ShellMock.Upgrades(), _partnerCards.Object, new MateExperienceService(), _clock);
         }
 
         private static WearableInstance Wearable(Item item) =>
@@ -219,19 +220,42 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
         }
 
         [TestMethod]
-        public void AFairyShowsItsElementAndRate()
+        public void AFairyShowsItsElementRateAndExperience()
         {
             var fairy = Wearable(new Item
             {
-                VNum = 884, ItemType = ItemType.Jewelery, EquipmentSlot = EquipmentType.Fairy, Element = ElementType.Fire, ElementRate = 30
+                VNum = 884, ItemType = ItemType.Jewelery, EquipmentSlot = EquipmentType.Fairy, Element = ElementType.Fire, ElementRate = 30, MaxElementRate = 110, RequireBinding = true, IsTradable = true, Price = 500
             });
-            fairy.ElementRate = 4;
+            fairy.ElementRate = 54;
+            fairy.Xp = 2000;
 
             PacketAssert.AreEqual(new EInfoFairyPacket
             {
                 ItemVNum = 884,
                 Element = ElementType.Fire,
-                ElementRate = 34,
+                ElementRate = 84,
+                Experience = 2000,
+                Price = 500,
+                Unknown2 = 1,
+                Unknown3 = 2,
+                ExperienceLeft = 19318,
+            }, Info<EInfoFairyPacket>(fairy));
+        }
+
+        [TestMethod]
+        public void AFairyAtTheHighestLevelStillShowsItsExperience()
+        {
+            var fairy = Wearable(new Item { VNum = 884, ItemType = ItemType.Jewelery, EquipmentSlot = EquipmentType.Fairy, ElementRate = 80, MaxElementRate = 110, IsTradable = true });
+            fairy.ElementRate = 30;
+            fairy.Xp = 88;
+
+            PacketAssert.AreEqual(new EInfoFairyPacket
+            {
+                ItemVNum = 884,
+                ElementRate = 110,
+                Experience = 88,
+                Unknown3 = 1,
+                ExperienceLeft = 36362,
             }, Info<EInfoFairyPacket>(fairy));
         }
 
@@ -247,6 +271,9 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
             PacketAssert.AreEqual(new EInfoFairyPacket
             {
                 ItemVNum = 884,
+                Unknown2 = 2,
+                Unknown3 = 1,
+                ExperienceLeft = 50,
                 BoundCharacterId = 7,
                 IsOvercharged = true,
                 OptionCount = 2,

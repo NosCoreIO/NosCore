@@ -137,6 +137,31 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void APercentageCountsOnlyWhatTheCharacterHasByItself()
+        {
+            _service.Refresh(_session.Character);
+            var (hp, mp) = (_session.Character.MaxHp, _session.Character.MaxMp);
+            var lasting = new Mock<ILastingEffectService>();
+            lasting.Setup(l => l.Of(It.IsAny<IAliveEntity>())).Returns(new LastingEffects(
+                EquipmentStats.None with { Hp = 1000, Mp = 500, SpecialistHp = 200, SpecialistMp = 300, SpecialistHpMpPercent = 10 },
+                [
+                    Line(BCardEffect.MaxHpmpMaximumHpIncreased, 400, skillVNum: 38),
+                    Line(BCardEffect.MaxHpmpMaximumHpIncreased, 2000),
+                    Line(BCardEffect.RecoveryMaxHpIncreased, 20),
+                ]));
+            var buffs = new Mock<IBuffService>();
+            buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(new List<BuffInstance>());
+
+            new VitalityService(new HpService(), new MpService(), lasting.Object, buffs.Object).Refresh(_session.Character);
+
+            var own = (hp + 400 + 200) * 110 / 100;
+            Assert.AreEqual((own * 120 / 100 + 1000 + 2000, (mp + 300) * 110 / 100 + 500), (_session.Character.MaxHp, _session.Character.MaxMp));
+        }
+
+        private static BCardDto Line(BCardEffect effect, short value, short? skillVNum = null) =>
+            new() { Type = effect.Type(), SubType = effect.SubType(), FirstData = value, SkillVNum = skillVNum };
+
+        [TestMethod]
         public void APieceWithoutHpChangesNothing()
         {
             _service.Refresh(_session.Character);

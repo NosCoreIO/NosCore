@@ -62,7 +62,9 @@ public readonly record struct EquipmentStats(
     bool FairyWorn = false,
     // Percentage taken off every skill's MP cost.
     int MpConsumptionDecrease = 0,
-    // Applied to the whole maximum, gear included, rather than added to it.
+    // Points the card adds to the character's own maximum, and the percentage it then raises that by, before anything else counts.
+    int SpecialistHp = 0,
+    int SpecialistMp = 0,
     int SpecialistHpMpPercent = 0,
     IReadOnlyList<BattleService.Model.RaceDamage>? RaceDamage = null,
     int MapBossDamagePercent = 0,

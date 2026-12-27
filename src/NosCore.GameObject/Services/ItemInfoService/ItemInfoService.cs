@@ -8,6 +8,7 @@ using NosCore.GameObject.Services.FairyOptionService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NosCore.Algorithm.FairyExperienceService;
 using NosCore.Algorithm.MateExperienceService;
 using NosCore.Algorithm.SpExperienceService;
 using NosCore.Algorithm.SpecialistPointService;
@@ -39,6 +40,7 @@ public sealed class ItemInfoService(
     ISpecialistCardService specialistCardService,
     ISpecialistHolderService specialistHolderService,
     IFairyBeadService fairyBeadService,
+    IFairyExperienceService fairyExperienceService,
     IRuneEffectService runeEffects,
     IShellUpgradeOptionService shellUpgradeOptions,
     IPartnerSkillCatalog partnerSkillCatalog,
@@ -326,15 +328,22 @@ public sealed class ItemInfoService(
         };
     }
 
-    private static EInfoFairyPacket GenerateFairyInfo(WearableInstance fairy)
+    private EInfoFairyPacket GenerateFairyInfo(WearableInstance fairy)
     {
         var options = fairy.GenerateFairyOptions();
+        var experience = fairy.Xp ?? 0;
         return new EInfoFairyPacket
         {
             ItemVNum = fairy.ItemVNum,
             IsLimited = fairy.IsLimited,
             Element = fairy.Item.Element,
-            ElementRate = (short)(fairy.Item.ElementRate + (fairy.ElementRate ?? 0)),
+            ElementRate = (short)fairy.FairyLevel,
+            Experience = experience,
+            Price = fairy.Item.Price,
+            Unknown2 = (byte)TradeRestriction(fairy),
+            // 2 shows the monsters left to the next level, 1 that the highest level is reached.
+            Unknown3 = (byte)(fairy.CanGrow ? 2 : 1),
+            ExperienceLeft = Math.Max(0, fairyExperienceService.GetFairyExperience((byte)fairy.FairyLevel) - experience),
             BoundCharacterId = fairy.BoundCharacterId ?? 0,
             IsRestored = fairy.IsRestored,
             IsOvercharged = fairy.IsOvercharged,

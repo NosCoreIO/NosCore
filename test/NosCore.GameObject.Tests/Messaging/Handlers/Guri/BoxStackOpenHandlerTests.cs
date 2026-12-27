@@ -20,6 +20,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
 using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
@@ -72,11 +73,38 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         [TestMethod]
         public async Task TheSecondOpenerOpensTheChosenCountToo()
         {
-            await new Spec("The raid inventory window sends guri 301 for a stack in the raid pocket and opens the chosen count")
+            await new Spec("The raid inventory window sends guri 301 for a stack in the raid pocket and opens the chosen count, with a bar before each further box")
                 .Given(CharacterHas_RaidPocketBoxes, 5)
                 .WhenAsync(Opening_BoxesWithType_, "3", GuriPacketType.UseBoxItemStack)
+                .And(RaidPocketBoxesUsedShouldBe_, 1)
+                .AndAsync(TheBarFor_MoreRuns, 2)
+                .AndAsync(TheBarFor_MoreRuns, 1)
+                .And(NoBarShouldBeShown)
                 .Then(RaidPocketBoxesUsedShouldBe_, 3)
                 .And(BoxCountShouldBe_, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheNextRaidBoxWaitsForItsBar()
+        {
+            await new Spec("A raid box whose bar has not run its length stays closed")
+                .Given(CharacterHas_RaidPocketBoxes, 5)
+                .WhenAsync(Opening_BoxesWithType_, "3", GuriPacketType.UseBoxItemStack)
+                .AndAsync(Opening_BoxesWithType_, "2", GuriPacketType.UseBoxItemStack)
+                .Then(RaidPocketBoxesUsedShouldBe_, 1)
+                .And(BoxCountShouldBe_, 4)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARaidStackThatRunsOutShowsNoMoreBars()
+        {
+            await new Spec("Asking for more raid boxes than there are ends with the last one")
+                .Given(CharacterHas_RaidPocketBoxes, 1)
+                .WhenAsync(Opening_BoxesWithType_, "3", GuriPacketType.UseBoxItemStack)
+                .Then(RaidPocketBoxesUsedShouldBe_, 1)
+                .And(NoBarShouldBeShown)
                 .ExecuteAsync();
         }
 
@@ -194,6 +222,19 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 Data = vnum,
                 Value = count,
             }));
+
+        private Task TheBarFor_MoreRuns(int left)
+        {
+            var bar = _session.LastPackets.OfType<DelayPacket>().Single();
+            Assert.AreEqual((300, DelayPacketType.OpenChest), (bar.Delay, bar.Type));
+            var next = (ClientGuriPacket)bar.Packet.NotNull();
+            Assert.AreEqual(((int?)304, (long?)BoxSlot, (long?)BoxVNum, (string?)left.ToString()), (next.Argument, next.VisualId, next.Data, next.Value));
+            _session.LastPackets.Clear();
+            World.Clock.AdvanceSeconds(1);
+            return _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_session, next));
+        }
+
+        private void NoBarShouldBeShown() => Assert.IsFalse(_session.LastPackets.OfType<DelayPacket>().Any());
 
         private void BoxesUsedShouldBe_(int count) =>
             _gameEvents.Verify(e => e.RaiseAsync(It.Is<ItemUsedEvent>(u => u.InventoryItem.Slot == BoxSlot

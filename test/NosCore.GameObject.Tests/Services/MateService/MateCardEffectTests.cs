@@ -71,6 +71,17 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public async Task APercentageCountsOnTheLevelsOwnHpOnly()
+        {
+            await new Spec("10 % more HP and 100 more HP: the percentage leaves the 100 out")
+                .GivenAsync(ThePetHolds_Of_, BCardEffect.RecoveryMaxHpIncreased, 10)
+                .AndAsync(AnotherCardGives_MoreHp, 100)
+                .WhenAsync(TheMapTicks)
+                .Then(ThePetsMaximumHpShouldBe_, 171 + 100)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ALevelGainedUnderACardRefillsToTheRaisedMaximum()
         {
             await new Spec("A pet that gains a level under a card that raises its maximum HP is full, and stays so")
@@ -176,6 +187,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
         private Task ThePetHolds_Of_(BCardEffect effect, int value) => _buffs.ApplyAsync(Pet, new CardDto { CardId = CardId, Duration = 600 },
             [new BCardDto { CardId = CardId, Type = effect.Type(), SubType = effect.SubType(), FirstData = value, ThirdData = effect == BCardEffect.HealingBurningAndCastingDecreaseHp ? 1 : 0 }], _owner.Character);
+
+        private Task AnotherCardGives_MoreHp(int points) => _buffs.ApplyAsync(Pet, new CardDto { CardId = CardId + 1, Duration = 600 },
+            [new BCardDto { CardId = CardId + 1, Type = BCardEffect.MaxHpmpMaximumHpIncreased.Type(), SubType = BCardEffect.MaxHpmpMaximumHpIncreased.SubType(), FirstData = points }], _owner.Character);
 
         private void ItsSkillGivesACardOf_Percent(int percent) => World.Freeze<Mock<IBattleService>>()
             .Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()))
