@@ -21,13 +21,14 @@ using FamilyMemberRank = NosCore.Data.Enumerations.Family.FamilyMemberRank;
 
 namespace NosCore.PacketHandlers.Tests.Family
 {
-    // The rules are tested on FamilyManagementService; these check that each packet reaches it.
+    // The rules are tested on FamilyManagementService and FamilyFoundationService; these check that each packet reaches it.
     [TestClass]
     public class FamilyManagementHandlerTests
     {
         private TestWorld World;
         private ClientSession Session;
         private Mock<IFamilyManagementService> Management;
+        private Mock<IFamilyFoundationService> Foundation;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -35,6 +36,7 @@ namespace NosCore.PacketHandlers.Tests.Family
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             Management = World.Freeze<Mock<IFamilyManagementService>>();
+            Foundation = World.Freeze<Mock<IFamilyFoundationService>>();
         }
 
         [TestMethod]
@@ -43,8 +45,8 @@ namespace NosCore.PacketHandlers.Tests.Family
             await World.Create<FamilyStartOrDisbandHandler>()
                 .HandleAsync(Session, null, new NrunPacket { Runner = NrunRunnerType.FamilyStartOrDisband, Type = 0 });
 
-            Management.Verify(s => s.OfferCreationAsync(Session), Times.Once);
-            Management.Verify(s => s.OfferDisbandAsync(Session), Times.Never);
+            Foundation.Verify(s => s.OfferCreationAsync(Session), Times.Once);
+            Foundation.Verify(s => s.OfferDisbandAsync(Session), Times.Never);
         }
 
         [TestMethod]
@@ -53,8 +55,8 @@ namespace NosCore.PacketHandlers.Tests.Family
             await World.Create<FamilyStartOrDisbandHandler>()
                 .HandleAsync(Session, null, new NrunPacket { Runner = NrunRunnerType.FamilyStartOrDisband, Type = 1 });
 
-            Management.Verify(s => s.OfferDisbandAsync(Session), Times.Once);
-            Management.Verify(s => s.OfferCreationAsync(Session), Times.Never);
+            Foundation.Verify(s => s.OfferDisbandAsync(Session), Times.Once);
+            Foundation.Verify(s => s.OfferCreationAsync(Session), Times.Never);
         }
 
         [TestMethod]
@@ -63,7 +65,7 @@ namespace NosCore.PacketHandlers.Tests.Family
             await World.Create<CreateFamilyPacketHandler>()
                 .ExecuteAsync(new CreateFamilyPacket { FamilyName = "Testers" }, Session);
 
-            Management.Verify(s => s.CreateAsync(Session, "Testers"), Times.Once);
+            Foundation.Verify(s => s.CreateAsync(Session, "Testers"), Times.Once);
         }
 
         [TestMethod]
@@ -71,7 +73,7 @@ namespace NosCore.PacketHandlers.Tests.Family
         {
             await World.Create<FamilyDisbandPacketHandler>().ExecuteAsync(new Packets.ClientPackets.Families.FamilyDismissPacket(), Session);
 
-            Management.Verify(s => s.DisbandAsync(Session), Times.Once);
+            Foundation.Verify(s => s.DisbandAsync(Session), Times.Once);
         }
 
         [TestMethod]

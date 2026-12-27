@@ -12,10 +12,10 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Family
 {
-    public class FamilyDisbandPacketHandler(IFamilyManagementService familyManagementService)
+    public class FamilyDisbandPacketHandler(IFamilyFoundationService familyFoundationService)
         : PacketHandler<FamilyDismissPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(FamilyDismissPacket packet, ClientSession session) =>
-            familyManagementService.DisbandAsync(session);
+            familyFoundationService.DisbandAsync(session);
     }
 }

@@ -12,10 +12,10 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Family
 {
-    public class CreateFamilyPacketHandler(IFamilyManagementService familyManagementService)
+    public class CreateFamilyPacketHandler(IFamilyFoundationService familyFoundationService)
         : PacketHandler<CreateFamilyPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(CreateFamilyPacket packet, ClientSession session) =>
-            familyManagementService.CreateAsync(session, packet.FamilyName);
+            familyFoundationService.CreateAsync(session, packet.FamilyName);
     }
 }

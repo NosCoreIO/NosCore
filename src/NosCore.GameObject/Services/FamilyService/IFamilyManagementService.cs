@@ -30,14 +30,6 @@ namespace NosCore.GameObject.Services.FamilyService
         // Every character online; while the master does not answer, those playing on this server.
         Task<IReadOnlySet<long>> GetOnlineAsync();
 
-        Task OfferCreationAsync(ClientSession session);
-
-        Task CreateAsync(ClientSession session, string? name);
-
-        Task OfferDisbandAsync(ClientSession session);
-
-        Task DisbandAsync(ClientSession session);
-
         Task SetNoticeAsync(ClientSession session, string? message);
 
         Task SetDailyMessageAsync(ClientSession session, string? message);
