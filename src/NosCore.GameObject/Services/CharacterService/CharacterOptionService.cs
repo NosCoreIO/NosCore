@@ -80,21 +80,7 @@ namespace NosCore.GameObject.Services.CharacterService
             // Friend requests and whispers are checked on the master server, so it needs the new state.
             if (option is GopPacketType.FriendRequestBlocked or GopPacketType.WhisperBlocked)
             {
-                bool published;
-                try
-                {
-                    published = await PublishAsync(session);
-                }
-                catch (MasterUnavailableException)
-                {
-                    character.SetOption(option, before);
-                    throw;
-                }
-
-                if (!published)
-                {
-                    logger.LogWarning(logLanguage[LogLanguageKey.GAME_OPTION_REJECTED], option, character.CharacterId);
-                }
+                await TellMasterAsync(session, option, () => session.Character.SetOption(option, before));
             }
 
             if (Messages.TryGetValue(option, out var message))
@@ -103,6 +89,32 @@ namespace NosCore.GameObject.Services.CharacterService
             }
 
             await session.SendPacketAsync(character.GenerateStat());
+        }
+
+        public Task RejectFriendRequestsAsync(ClientSession session, bool rejects)
+        {
+            var before = session.Character.RejectsFriendRequests;
+            session.Character.RejectsFriendRequests = rejects;
+            return TellMasterAsync(session, GopPacketType.FriendRequestBlocked, () => session.Character.RejectsFriendRequests = before);
+        }
+
+        private async Task TellMasterAsync(ClientSession session, GopPacketType option, Action undo)
+        {
+            bool published;
+            try
+            {
+                published = await PublishAsync(session);
+            }
+            catch (MasterUnavailableException)
+            {
+                undo();
+                throw;
+            }
+
+            if (!published)
+            {
+                logger.LogWarning(logLanguage[LogLanguageKey.GAME_OPTION_REJECTED], option, session.Character.CharacterId);
+            }
         }
 
         private Task<bool> PublishAsync(ClientSession session) =>

@@ -372,6 +372,29 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task SomeoneWhoTicksRejectFriendIsNotAskedUntilTheyUntickIt()
+        {
+            await using var alice = await ArriveAsync("Alice", WorldData.Market, 60, 52);
+            await using var bob = await ArriveAsync("Bob", WorldData.Market, 61, 52);
+            await using var carol = await ArriveAsync("Carol", WorldData.Market, 62, 52);
+            await bob.SendAsync(new FoptPacket { RejectFriendRequests = true });
+            await bob.HandledAsync();
+            var asking = alice.Mark();
+            var request = bob.Mark();
+
+            await alice.SendAsync(Request(FinsPacketType.Requested, bob));
+
+            await alice.ExpectSinceAsync<Infoi2Packet>(asking, p => p.Message == Game18NConstString.HAsFriendRequestBlocked && p.ArgumentType == 1
+                && Equals(p.Game18NArguments[0], NameOf(bob)), "the notice that he refuses requests");
+            Assert.IsTrue(await bob.NoneSinceAsync(request, Asked(alice), TimeSpan.FromSeconds(1)), "he is not asked");
+
+            await bob.SendAsync(new FoptPacket { RejectFriendRequests = false });
+            await bob.HandledAsync();
+            await carol.SendAsync(Request(FinsPacketType.Requested, bob));
+            await bob.ExpectSinceAsync(request, Asked(carol), "Carol's request");
+        }
+
+        [TestMethod]
         public async Task SomeoneWithFiftyFriendsCannotAskForAnother()
         {
             var asker = await Harness.AddPlayerAsync("Alice", WorldData.Market, 60, 56);

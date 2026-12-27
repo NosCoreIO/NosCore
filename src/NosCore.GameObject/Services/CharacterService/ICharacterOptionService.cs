@@ -14,5 +14,7 @@ namespace NosCore.GameObject.Services.CharacterService
     {
         // isActive is the state of the option window's box, as the client sends it.
         Task SetAsync(ClientSession session, GopPacketType option, bool isActive);
+
+        Task RejectFriendRequestsAsync(ClientSession session, bool rejects);
     }
 }

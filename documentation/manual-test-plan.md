@@ -6258,8 +6258,8 @@ own message, in the client's language.
 - [ ] Not friends, and A's friend option back on: B adds A, and A turns friend off with the question still open. A's
       Confirm still makes them friends
 - [ ] Not friends, and A's friend option back on: A ticks "Reject Friend" in the Messenger's friend list: B's request is refused with the same line and A
-      gets no dialog. Unticked, B's request arrives. The option in the options window stays on throughout, and after A
-      logs in again the box is unticked and requests arrive
+      gets no dialog. Unticked, B's request arrives. The option in the options window stays on throughout. The box stays
+      ticked on another map; after A changes channel or logs in again it is unticked and requests arrive
 - [ ] A turns whisper off; B whispers A: B sees "This person does not want to receive
       whispers." and A receives nothing. Repeat with B on another channel. Turn it back on
       and the whisper arrives

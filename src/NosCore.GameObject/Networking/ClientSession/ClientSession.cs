@@ -79,7 +79,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             {
                 Id = player.CharacterId,
                 Name = player.Name,
-                FriendRequestBlocked = player.FriendRequestBlocked,
+                FriendRequestBlocked = player.FriendRequestBlocked || player.RejectsFriendRequests,
                 WhisperBlocked = player.WhisperBlocked
             }
             : ChosenCharacter;
