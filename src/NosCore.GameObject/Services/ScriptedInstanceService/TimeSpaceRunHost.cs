@@ -307,9 +307,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         }
 
         // Whoever leaves a started run takes one of its lives along. That is no failure of theirs, even when it ends the run.
-        public void GiveUp(ScriptedInstanceRun run, PlayerComponentBundle quitter)
+        public void GiveUp(ScriptedInstanceRun run, long quitterId)
         {
-            _quitters.Add(quitter.CharacterId);
+            _quitters.Add(quitterId);
             if (!TakeLife())
             {
                 run.MemberGaveUp();
