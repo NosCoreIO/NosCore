@@ -4063,7 +4063,8 @@ Re-run the parser first: the Tattoo Safeguard Scroll (5815, 9466) gets its effec
       level from dropping." and the "+N" stays
 - [ ] With the window open and the last scroll gone (dropped), upgrading shows "You don't have any
       Tattoo Safeguard Scrolls." and nothing is spent
-- [ ] Not verifiable yet: tattoo effects by level are not wired
+- [ ] Cast a +0 tattoo, upgrade it and cast it again: the card on the buff bar is the one of the new level, and its
+      tooltip shows higher values
 
 The loa switch items (9578-9580, 9583-9585) get their effects from the parser too.
 
