@@ -40,11 +40,10 @@ public class CastraRaid : BossRaidScript
         Reward(4686, 1, randomRare: true);
         HelperReward(2320, 1);
         Reputation(1500);
-        HudValue(25);
         Loot(13261, 5000, 6000);
 
         var field = Room(2501, 0, 1);
-        var hall = Room(2502, 0, 0);
+        var hall = BossRoom(2502, 0, 0);
         var (way, _) = field.Connect(new Spot(173, 14), hall, new Spot(21, 58));
 
         field.ClearedAfterTargets(22)
@@ -86,8 +85,7 @@ public class CastraRaid : BossRaidScript
             field.Lever(new Spot(167, 155), LeverOff, LeverOn).OnUse(pulled => pulled.Spawn(FifthLeverCall)),
             field.Lever(new Spot(159, 54), LeverOff, LeverOn).OnUse(pulled => pulled.Spawn(SixthLeverCall)));
 
-        hall.ClearedAfter(1, DarkCastra)
-            .Spawn(Monster(DarkCastra).At(21, 12).Boss())
+        hall.Spawn(Monster(DarkCastra).At(21, 12).Boss())
             .Spawn(Pack(294, (25, 15), (23, 15), (21, 15), (19, 15), (17, 15)))
             .Spawn(Pack(850, (20, 45), (17, 41)));
     }

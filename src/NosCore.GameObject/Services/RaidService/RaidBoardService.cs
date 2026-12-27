@@ -30,9 +30,13 @@ namespace NosCore.GameObject.Services.RaidService
         Task UnlistAsync(ClientSession leader);
 
         Task JoinListedAsync(ClientSession joiner, string leaderName);
+
+        // Who is in the listed team the player clicked.
+        Task ShowTeamAsync(ClientSession session, string leaderName);
     }
 
-    public sealed class RaidBoardService(ISessionRegistry sessionRegistry, IIdService<Group> groupIdService, IRaidTeamService raidTeams)
+    public sealed class RaidBoardService(ISessionRegistry sessionRegistry, IIdService<Group> groupIdService, IRaidTeamService raidTeams,
+        IRaidTeamBroadcastService teamBroadcast)
         : IRaidBoardService
     {
         // The third field of a raid team's call for members, as traces show it for a normal and a hardcore raid.
@@ -91,8 +95,7 @@ namespace NosCore.GameObject.Services.RaidService
         // A listed team takes anyone who asks from the board, without an invitation.
         public async Task JoinListedAsync(ClientSession joiner, string leaderName)
         {
-            var leader = sessionRegistry.GetSession(s => s.HasPlayerEntity && s.Character.Name == leaderName);
-            if (leader == null)
+            if (LeaderNamed(leaderName) is not { } leader)
             {
                 await MessageAsync(joiner, Game18NConstString.RaidDoesNotExist);
                 return;
@@ -100,6 +103,18 @@ namespace NosCore.GameObject.Services.RaidService
 
             await raidTeams.AdmitAsync(joiner, leader, team => team.Listed);
         }
+
+        public async Task ShowTeamAsync(ClientSession session, string leaderName)
+        {
+            if (LeaderNamed(leaderName) is { } leader && leader.TryGetCharacter(out var player)
+                && player.Group is { Listed: true, Raid: not null, RaidRun: null } team && team.LeaderId == player.CharacterId)
+            {
+                await session.SendPacketAsync(teamBroadcast.ListedTeam(team));
+            }
+        }
+
+        private ClientSession? LeaderNamed(string name) =>
+            sessionRegistry.GetSession(s => s.HasPlayerEntity && s.Character.Name == name);
 
         // Everyone outside the team is asked once whether to join; yes opens the raid board.
         private async Task CallForMembersAsync(ClientSession leader, Group team)

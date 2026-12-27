@@ -13,6 +13,7 @@ namespace NosCore.Instances.Abstractions
     // A seal raid, won when its boss falls and lost when its clock runs out.
     public abstract class BossRaidScript : RoomScript
     {
+        private const byte UsualHudValue = 25;
         private const int LootSpread = 10;
         private const int GoldPiles = 30;
         private const short Gold = 1046;
@@ -32,7 +33,11 @@ namespace NosCore.Instances.Abstractions
         {
             _boss = boss;
             Builder.WithBoss(boss);
+            Builder.WithRaidHudValue(UsualHudValue);
         }
+
+        // The room the boss waits in: its counter shows the one monster left to hunt.
+        protected IRoom BossRoom(short mapVNum, byte x, byte y) => Room(mapVNum, x, y).ClearedAfter(1, _boss);
 
         protected void Teams(byte minimum, byte maximum) => Builder.ForTeams(minimum, maximum);
 
@@ -44,7 +49,7 @@ namespace NosCore.Instances.Abstractions
         protected void WinsPerDay(byte wins, Game18NConstString? named = null, short? resetBy = null) =>
             Builder.LimitedToWinsPerDay(wins, named, resetBy);
 
-        // The last number of the raid's raidbf and raidmbf.
+        // The last number of the raid's raidbf and raidmbf. At 0 the client draws the counters over the team list.
         protected void HudValue(byte value) => Builder.WithRaidHudValue(value);
 
         // What a raid helper, a winner above the recommended level, receives instead of the reward.

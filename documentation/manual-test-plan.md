@@ -8553,6 +8553,8 @@ confirms "Do you want to create the raid map?".
       in A's team, gets no icon
 - [ ] A registers the team (`rl 1`): D, outside any team, sends `rl 0` and gets A's team with A's
       name, level and class, the raid and the member count
+- [ ] D clicks A's team on the board: the client asks the server who is in it (`rd 6 A`) and gets the raid, its
+      levels and every member (`rdlstv`); no decoding error in the server log
 - [ ] D asks to join from the board (`rl 3 A`): D joins without an invitation and every panel adds D
 - [ ] A removes the team from the board: "Removed from the raid list." appears and D's board
       no longer shows it; B trying the same is told only the leader can
@@ -8561,6 +8563,8 @@ confirms "Do you want to create the raid map?".
 - [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Castra, Chicken King, Robber Gang, Glacerus, Lord Draco,
       Grenigas, Zenas and Erenia gates show without touching the `Script` column, even when the packet trace never
       went past the Castra or Chicken King gate
+- [ ] In every raid the counters stand between the team's title and its members, never over them, and the boss's
+      room counts one monster to hunt: 00/01 in the Glacerus, Grenigas and Zenas rooms as well
 - [ ] Each Cuby in the field shows the raid-target mark the client draws over monsters the counter
       waits for; the Piis and hamsters do not
 - [ ] Each Cuby killed and each counted lever pulled shows "New goal" to every member and takes one

@@ -32,6 +32,9 @@ namespace NosCore.GameObject.Services.RaidService
 
         IPacket TeamWindow(Group team);
 
+        // The same members, for a player who clicked the team on the raid board.
+        IPacket ListedTeam(Group team);
+
         IEnumerable<IPacket> MemberStats(Group team);
 
         Task TellAsync(Group team, long? except, Game18NConstString message, string? name);
@@ -67,6 +70,8 @@ namespace NosCore.GameObject.Services.RaidService
 
         public IPacket TeamWindow(Group team) =>
             Draw(team, members => RaidPackets.TeamWindow(team.Raid, members, (team.RaidRun?.Host as RaidRunHost)?.Falls));
+
+        public IPacket ListedTeam(Group team) => Draw(team, members => RaidPackets.ListedTeam(team.Raid, members));
 
         public IEnumerable<IPacket> MemberStats(Group team) =>
             Draw(team, members => RaidPackets.MemberStats(team.Raid, members).ToList());
