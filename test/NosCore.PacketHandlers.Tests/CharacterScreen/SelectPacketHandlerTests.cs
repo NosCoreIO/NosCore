@@ -21,6 +21,11 @@ using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.Core;
+using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -54,11 +59,89 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             Session = World.SignInAgain(Session);
+            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(true, false, 1));
             World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
             Assert.IsTrue(await Session.Auth.ClaimAsync(Session.SessionId, Session.Account));
             var mates = World.Freeze<Mock<NosCore.GameObject.Services.MateService.IMateService>>();
             mates.Setup(s => s.LoadAsync(It.IsAny<long>(), It.IsAny<NosCore.GameObject.Services.InventoryService.Inventory>(), It.IsAny<int>())).ReturnsAsync(new List<Mate>());
             SelectPacketHandler = World.Create<SelectPacketHandler>();
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task SelectingWhileTheChannelIsBindingAgainPublishesTheCharacterAfterBind(bool missedHeartbeat)
+        {
+            const string key = "world-1";
+            var clients = new MasterClientList();
+            var channels = new ChannelHub(NullLogger<ChannelHub>.Instance, clients, TestLocalizers.Log, World.Clock);
+            var subscriptions = new PubSubHub(clients, new Mock<Wolverine.IMessageBus>().Object, new MessagingConfiguration(), World.Clock);
+            var channel = new Channel { ClientName = key, Host = "127.0.0.1", Port = 1337, ClientType = ServerType.WorldServer };
+            await channels.Bind(key, channel);
+            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(() => channels.PingChannel(key));
+            World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>()))
+                .ReturnsAsync((Subscriber player) => subscriptions.Subscribe(key, player));
+            World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>()))
+                .ReturnsAsync((Subscriber player) => subscriptions.Subscribe(key, player, isReclaim: true));
+            Assert.IsTrue(await Session.Auth.ClaimAsync(Session.SessionId, Session.Account));
+            channels.RemoveChannel(key);
+            if (missedHeartbeat)
+            {
+                var master = new MasterBus(new Mock<Wolverine.IMessageBus>().Object, new MasterLink { IsLost = true });
+                World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>()))
+                    .Returns((Subscriber player) => master.RequestAsync<bool>(new SubscribeRequest(key, player)));
+            }
+
+            var timers = World.Clock.ArmedTimers;
+            var selection = SelectingCharacterInSlot_(1);
+            await World.Clock.WhenArmedAsync(timers).WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.IsFalse(selection.IsCompleted);
+            await channels.Bind(key, channel);
+            await World.Clock.PassUntilAsync(selection).WaitAsync(TimeSpan.FromSeconds(5));
+
+            OnlyOkShouldBeSent();
+            Assert.IsTrue(clients.IsOnline(Session.Character.CharacterId));
+        }
+
+        [TestMethod]
+        public async Task ATimeoutAfterSendingTheSubscriptionDoesNotSendItAgain()
+        {
+            World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>()))
+                .ThrowsAsync(new MasterUnavailableException(nameof(SubscribeRequest), new TimeoutException()));
+
+            await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => SelectingCharacterInSlot_(1));
+
+            World.PubSubHub.Verify(h => h.ReclaimAsync(It.IsAny<Subscriber>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task ReleasingTheClaimDuringTheWaitStopsTheReclaim()
+        {
+            TheMasterForgotTheSignIn();
+            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(false, false, null));
+            var timers = World.Clock.ArmedTimers;
+            var selection = SelectingCharacterInSlot_(1);
+            await World.Clock.WhenArmedAsync(timers).WaitAsync(TimeSpan.FromSeconds(5));
+
+            await Session.Auth.ReleaseAsync();
+            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(true, false, 1));
+            await World.Clock.PassUntilAsync(selection).WaitAsync(TimeSpan.FromSeconds(5));
+
+            CharacterShouldNotBeSelected();
+            World.PubSubHub.Verify(h => h.ReclaimAsync(It.IsAny<Subscriber>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task AChannelThatNeverBindsCannotHoldTheCharacterScreenOpen()
+        {
+            TheMasterForgotTheSignIn();
+            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(false, false, null));
+
+            await World.Clock.PassUntilAsync(SelectingCharacterInSlot_(1)).WaitAsync(TimeSpan.FromSeconds(5));
+
+            CharacterShouldNotBeSelected();
+            TheClientShouldBeDisconnected_(true);
+            World.PubSubHub.Verify(h => h.ReclaimAsync(It.IsAny<Subscriber>()), Times.Never);
         }
 
         [TestMethod]

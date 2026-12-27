@@ -9,6 +9,8 @@ using NosCore.Core.Observability;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
+using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.Shared.I18N;
@@ -72,20 +74,49 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         // A master restart can fall between the claim and the world registering this session.
         // The channel then missed it when it reclaimed its players.
-        public async Task<bool> PublishCharacterAsync(Subscriber subscriber)
+        public async Task<bool> PublishCharacterAsync(Subscriber subscriber, IChannelHub channelHub, TimeProvider time)
         {
             if (!HasClaim)
             {
                 return false;
             }
 
-            if (!await pubSubHub.SubscribeAsync(subscriber))
+            bool published;
+            try
             {
-                return await ReclaimAsync(subscriber) && HasClaim;
+                published = await pubSubHub.SubscribeAsync(subscriber);
+            }
+            catch (MasterUnavailableException ex) when (ex.InnerException == null)
+            {
+                // A missed heartbeat stopped the request locally. A timeout after sending it still propagates.
+                published = false;
             }
 
-            await ReleaseIfLeavingAsync(subscriber);
-            return HasClaim;
+            if (published)
+            {
+                await ReleaseIfLeavingAsync(subscriber);
+                return HasClaim;
+            }
+
+            // The master can answer before the world registers again. Allow the channel loop
+            // one retry and a ping. Once registered, a refused reclaim means the account was taken.
+            var started = time.GetTimestamp();
+            while (HasClaim)
+            {
+                if ((await channelHub.Ping()).IsRegistered)
+                {
+                    return await ReclaimAsync(subscriber) && HasClaim;
+                }
+
+                if (time.GetElapsedTime(started) >= ChannelHubExtensions.LongestRetryDelay + ChannelHubExtensions.PingInterval)
+                {
+                    break;
+                }
+
+                await Task.Delay(ChannelHubExtensions.PingInterval, time);
+            }
+
+            return false;
         }
 
         // Claims the account again, with the address the mall checks, on a master that no longer

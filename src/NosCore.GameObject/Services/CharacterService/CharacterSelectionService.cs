@@ -12,6 +12,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
+using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Networking;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
@@ -29,7 +30,7 @@ namespace NosCore.GameObject.Services.CharacterService
     public class CharacterSelectionService(IDao<CharacterDto, long> characterDao, ILogger<CharacterSelectionService> logger,
             IOptions<WorldConfiguration> configuration, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             ICharacterLoadService characterLoadService,
-            ICharacterInitializationService characterInitializationService, TimeProvider time)
+            ICharacterInitializationService characterInitializationService, IChannelHub channelHub, TimeProvider time)
         : ICharacterSelectionService
     {
         // A client asks for the game within a second of its choice, and what is sent to it until then is held in memory.
@@ -66,7 +67,7 @@ namespace NosCore.GameObject.Services.CharacterService
                 Language = session.Account.Language,
                 ConnectedCharacter = session.ChosenCharacter
             };
-            if (!await session.Auth.PublishCharacterAsync(subscriber))
+            if (!await session.Auth.PublishCharacterAsync(subscriber, channelHub, time))
             {
                 if (!session.IsClosing)
                 {
