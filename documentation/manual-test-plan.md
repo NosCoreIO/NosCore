@@ -549,7 +549,8 @@ same damage means only one of the two is being read.
 
 - [ ] Kill the same wandering monster (a Dander on NosVille's fields) several times and watch it
       come back: each time on a random open cell up to five cells from its spawn point on each
-      axis (the same cell twice is possible), then it drifts back toward that point as it wanders
+      axis (the same cell twice is possible), then it drifts back toward that point as it wanders. It never
+      comes back on the far side of a wall or fence, where it would be cut off from that point
 - [ ] Kill a monster that never moves (a Mandra or a training dummy) several times: it comes back
       on exactly the same cell every time
 - [ ] On Fernon Outpost (map 5) stand at (91, 160) beside the big tree: the Koaren Sword Fighter

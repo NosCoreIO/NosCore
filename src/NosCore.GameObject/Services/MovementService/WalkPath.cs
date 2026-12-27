@@ -18,9 +18,10 @@ public static class WalkPath
     public static int Steps(short fromX, short fromY, short toX, short toY) =>
         Math.Max(Math.Abs(toX - fromX), Math.Abs(toY - fromY));
 
-    public static bool Exists(short fromX, short fromY, short toX, short toY, Func<short, short, bool> isWalkable)
+    public static bool Exists(short fromX, short fromY, short toX, short toY, Func<short, short, bool> isWalkable,
+        int detour = Detour)
     {
-        var maxSteps = Steps(fromX, fromY, toX, toY) + Detour;
+        var maxSteps = Steps(fromX, fromY, toX, toY) + detour;
         var visited = new HashSet<(short, short)> { (fromX, fromY) };
         var frontier = new List<(short X, short Y)> { (fromX, fromY) };
 

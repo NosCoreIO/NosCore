@@ -91,7 +91,7 @@ namespace NosCore.GameObject.Tests.Maps
                 {
                     if (x != Home || y != Home)
                     {
-                        map.Data[4 + y * 21 + x] = 1;
+                        Block(map, x, y);
                     }
                 }
             }
@@ -102,5 +102,37 @@ namespace NosCore.GameObject.Tests.Maps
                 Assert.AreEqual(((short)Home, (short)Home), map.RespawnCell(Home, Home, random));
             }
         }
+
+        [TestMethod]
+        public void AWalkerNeverCutsTheCornerOfAWall()
+        {
+            var map = OpenMap();
+            Block(map, Home + 1, Home + 1);
+            var random = new RandomProvider();
+            for (var i = 0; i < 2000; i++)
+            {
+                short x = Home, y = Home;
+                Assert.IsTrue(map.TryWanderStep(ref x, ref y, Home, Home, random));
+                Assert.AreNotEqual(((short)(Home + 2), (short)(Home + 2)), (x, y));
+            }
+        }
+
+        [TestMethod]
+        public void AWalkerNeverComesBackBehindAWall()
+        {
+            var map = OpenMap();
+            for (var y = 0; y < 21; y++)
+            {
+                Block(map, Home + 2, y);
+            }
+
+            var random = new RandomProvider();
+            for (var i = 0; i < 2000; i++)
+            {
+                Assert.IsTrue(map.RespawnCell(Home, Home, random).X < Home + 2);
+            }
+        }
+
+        private static void Block(GameObject.Map.Map map, int x, int y) => map.Data[4 + y * 21 + x] = 1;
     }
 }
