@@ -252,14 +252,35 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
-        public async Task ATimeoutAfterSendingTheSubscriptionDoesNotSendItAgain()
+        public async Task LosingTheReplyAfterTheCharacterAppearsOnlineReportsTheDepartureWithoutRetrying()
         {
-            World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>()))
-                .ThrowsAsync(new MasterUnavailableException(nameof(SubscribeRequest), new TimeoutException()));
+            const string key = "world-1";
+            World.Inject(new MasterClientList());
+            World.Inject(new MessagingConfiguration());
+            var subscriptions = World.Create<PubSubHub>();
+            await World.Create<ChannelHub>().Bind(key, new Channel
+            {
+                ClientName = key, Host = "127.0.0.1", Port = 1337, ClientType = ServerType.WorldServer
+            });
+            Assert.IsTrue(subscriptions.Subscribe(key, new Subscriber { Id = Session.SessionId, Name = Session.Account.Name }, isReclaim: true));
+            var timeout = new MasterUnavailableException(nameof(SubscribeRequest), new TimeoutException());
+            long seen = 0;
+            World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).Returns(async (Subscriber player) =>
+            {
+                Assert.IsTrue(subscriptions.Subscribe(key, player));
+                // A friend's catch-up can read this list before the reply times out.
+                seen = (await subscriptions.GetOnlineCharacterIdsAsync()).Single();
+                throw timeout;
+            });
+            World.PubSubHub.Setup(h => h.UnsubscribeAsync(Session.SessionId))
+                .ReturnsAsync(() => subscriptions.Unsubscribe(key, Session.SessionId));
 
-            await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => SelectingCharacterInSlot_(1));
+            var failure = await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => SelectingCharacterInSlot_(1));
 
-            Presence.Verify(h => h.CharacterLeftAsync(It.IsAny<Character>(), Session.SessionId, It.IsAny<Occurrence>()), Times.Never);
+            Assert.AreSame(timeout, failure);
+            Assert.IsEmpty(await subscriptions.GetOnlineCharacterIdsAsync());
+            Presence.Verify(h => h.CharacterLeftAsync(It.Is<Character>(c => c.Id == seen), Session.SessionId, It.IsAny<Occurrence>()), Times.Once);
+            World.PubSubHub.Verify(h => h.SubscribeAsync(It.Is<Subscriber>(p => p.ConnectedCharacter != null)), Times.Once);
             World.PubSubHub.Verify(h => h.ReclaimAsync(It.IsAny<Subscriber>()), Times.Never);
         }
 

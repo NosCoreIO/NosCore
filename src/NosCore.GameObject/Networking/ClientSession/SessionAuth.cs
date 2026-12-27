@@ -87,7 +87,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             bool published;
             try
             {
-                published = await pubSubHub.SubscribeAsync(subscriber);
+                published = await SendSubscriptionAsync(subscriber, reclaim: false);
             }
             catch (MasterUnavailableException ex) when (ex.InnerException == null)
             {
@@ -114,7 +114,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             {
                 if (await channelHub.IsRegisteredAsync())
                 {
-                    return HasClaim && await SendReclaimAsync(subscriber);
+                    return HasClaim && await SendSubscriptionAsync(subscriber, reclaim: true);
                 }
 
                 if (time.GetElapsedTime(started) >= rebindWait)
@@ -140,7 +140,7 @@ namespace NosCore.GameObject.Networking.ClientSession
                     return true;
                 }
 
-                if (!await SendReclaimAsync(subscriber))
+                if (!await SendSubscriptionAsync(subscriber, reclaim: true))
                 {
                     return false;
                 }
@@ -157,11 +157,13 @@ namespace NosCore.GameObject.Networking.ClientSession
             }
         }
 
-        private async Task<bool> SendReclaimAsync(Subscriber subscriber)
+        private async Task<bool> SendSubscriptionAsync(Subscriber subscriber, bool reclaim)
         {
             try
             {
-                return await pubSubHub.ReclaimAsync(subscriber);
+                return reclaim
+                    ? await pubSubHub.ReclaimAsync(subscriber)
+                    : await pubSubHub.SubscribeAsync(subscriber);
             }
             catch (MasterUnavailableException ex) when (ex.InnerException is TimeoutException)
             {
