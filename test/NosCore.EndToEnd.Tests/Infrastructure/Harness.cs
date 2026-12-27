@@ -62,8 +62,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             return await WorldData.AddPlayerAsync(context, unique, mapId, x, y, configure, authority);
         }
 
-        public static TestClient Client(Player player, string password = WorldData.Password, int channel = 0) =>
-            new(Stack.Host, Stack.LoginPort, player.Account, password, channel);
+        public static TestClient Client(Player player, string password = WorldData.Password, int channel = 0, BadLine? line = null) =>
+            new(Stack.Host, Stack.LoginPort, player.Account, password, channel) { Line = line };
 
         // A new character, already in the world.
         public static async Task<TestClient> EnterAsync(string name, short mapId = WorldData.Town, short x = 80, short y = 116,

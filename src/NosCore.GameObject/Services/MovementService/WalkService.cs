@@ -61,8 +61,9 @@ public sealed class WalkService(IClock clock) : IWalkService
         }
 
         var cells = WalkPath.Steps(walker.PositionX, walker.PositionY, x, y);
-        var owed = WalkAllowance.OwedAfter(owedBefore, elapsed.TotalMilliseconds, WalkAllowance.Cost(cells, speed));
-        return WalkAllowance.IsAffordable(owed, speed)
+        var cost = WalkAllowance.Cost(cells, speed);
+        var owed = WalkAllowance.OwedAfter(owedBefore, elapsed.TotalMilliseconds, cost);
+        return WalkAllowance.IsAffordable(owed, cost, speed, walker.MapInstance.PlayersCompete)
             && WalkPath.Exists(walker.PositionX, walker.PositionY, x, y, isWalkable)
                 ? owed
                 : null;

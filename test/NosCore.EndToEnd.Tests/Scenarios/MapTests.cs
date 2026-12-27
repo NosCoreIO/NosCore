@@ -69,6 +69,31 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task AWalkGoesOnAfterTheConnectionHung()
+        {
+            await using var bob = await Harness.EnterAsync("Bob", x: 82, y: 116);
+            await using var line = new BadLine(TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(300));
+            var walker = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
+            await using var alice = Harness.Client(walker, line: line);
+            await alice.EnterWorldAsync(walker.Slot);
+            const int cells = 4;
+            var walked = alice.Mark();
+
+            line.Stall(TimeSpan.FromSeconds(3));
+            short x = 80;
+            for (var stretch = 0; stretch < 5; stretch++)
+            {
+                x = (short)(x == 80 ? 80 + cells : 80);
+                await alice.WalkAsync(x, 116);
+                await Task.Delay(cells * 2500 / alice.Speed);
+            }
+
+            await bob.ExpectSinceAsync<MovePacket>(0, p => p.VisualEntityId == alice.CharacterId && p.MapX == x, "Alice where her walk ends");
+            Assert.IsTrue(await alice.NoneSinceAsync<TpPacket>(walked, p => p.VisualId == alice.CharacterId, TimeSpan.FromSeconds(1)),
+                "Alice was put back on an earlier cell");
+        }
+
+        [TestMethod]
         public async Task WhatIsSaidIsHeardByTheOthersOnly()
         {
             await using var bob = await Harness.EnterAsync("Bob", x: 82, y: 116);

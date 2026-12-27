@@ -73,6 +73,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             _channel = channel;
         }
 
+        // The connection to the world servers, when it is not the plain one.
+        public BadLine? Line { get; init; }
+
         public long CharacterId { get; private set; }
 
         // The speed the server last gave this character, on entering or since.
@@ -233,12 +236,30 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         private async Task OpenWorldAsync(string host, int port)
         {
-            var world = _world = new TcpClient { NoDelay = true };
-            await InTimeAsync(token => world.ConnectAsync(host, port, token), "The world server took no connection");
+            var world = _world = await ConnectWorldAsync(host, port);
             await InTimeAsync(token => world.GetStream().WriteAsync(ClientCipher.EncodeSession(_counter++, _session), token),
                 "The world server took no session");
             _reading = Task.Run(ReadLoopAsync);
             await Task.Delay(200);
+        }
+
+        private async Task<TcpClient> ConnectWorldAsync(string host, int port)
+        {
+            TcpClient? world = null;
+            await InTimeAsync(async token => world = await ConnectAsync(token), "The world server took no connection");
+            return world ?? throw new InvalidOperationException("Not connected to a world server");
+
+            async Task<TcpClient> ConnectAsync(CancellationToken token)
+            {
+                if (Line != null)
+                {
+                    return await Line.ConnectAsync(host, port, token);
+                }
+
+                var plain = new TcpClient { NoDelay = true };
+                await plain.ConnectAsync(host, port, token);
+                return plain;
+            }
         }
 
         private async Task ArriveAsync()

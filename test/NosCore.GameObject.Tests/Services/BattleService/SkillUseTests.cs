@@ -623,6 +623,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await new Spec("A second cast reporting a cell the character could not have walked to yet keeps the earlier cell")
                 .Given(CharacterIsOnMap)
                 .And(TargetIsOnSameMap)
+                .And(PlayersFightOnTheMap)
                 .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)0, (short)1)
                 .And(SkillHasRange_, (byte)10)
                 .And(CharacterIsAt_WithSpeed_, (short)0, (byte)10)
@@ -632,6 +633,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Then(CharacterShouldBeAt_, (short)5)
                 .ExecuteAsync();
         }
+
+        private void PlayersFightOnTheMap() => Session.Character.MapInstance.IsPvp = true;
 
         [TestMethod]
         public async Task ReportedCellsAtWalkingPaceAreTaken()

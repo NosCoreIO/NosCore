@@ -326,8 +326,9 @@ confirms it. The server log line `walk dropped` names every refused packet.
 - [ ] Walk along and around walls, through doorways and round corners: nothing is refused
 - [ ] In the Mine Plains (map 3), stand at (165, 127) and click the ground at (166, 135): the character slips
       between the two blocked corners at (164, 129) and (165, 130) and is not pulled back
-- [ ] On a laggy connection (throttle the client's network), walk for a while: an occasional
-      snap-back is acceptable, a steady stream of them is not
+- [ ] On a laggy connection (throttle the client's network), walk for a while: no snap-back, not even
+      after the connection hung for three seconds. Where players fight or compete, a pause longer
+      than half a second may put the character back
 - [ ] Cast skills while walking: the casts land and the character is not pulled back
 - [ ] Not verifiable from a stock client: packets sent faster than the character walks, or to a
       cell behind a wall, are refused and the client is put back on the server's cell

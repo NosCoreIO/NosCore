@@ -11,5 +11,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
     public sealed class IceBreakerKind : InstanceKind
     {
         public override MapInstanceType Type => MapInstanceType.IceBreakerInstance;
+
+        public override bool PlayersCompete => true;
     }
 }

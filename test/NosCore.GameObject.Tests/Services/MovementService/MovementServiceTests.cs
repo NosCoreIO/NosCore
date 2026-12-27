@@ -303,12 +303,52 @@ namespace NosCore.GameObject.Tests.Services.MovementService
         }
 
         [TestMethod]
+        public async Task WalksHeldBackByAHungConnectionAreAllAccepted()
+        {
+            await new Spec("Walks of three seconds that arrive together after the connection hung are all accepted")
+                .Given(CharacterIsAt_WithSpeed_, (short)0, (short)0, (byte)10)
+                .WhenAsync(WalkingTo_, (short)5, (short)0)
+                .AndAsync(WalkingTo_, (short)5, (short)5)
+                .AndAsync(WalkingTo_, (short)0, (short)5)
+                .Then(CharacterShouldBeAt_, (short)0, (short)5)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WalksHeldBackByAHungConnectionAreRefusedWherePlayersFight()
+        {
+            await new Spec("Where players fight each other, walks of three seconds that arrive together are cut short")
+                .Given(CharacterIsAt_WithSpeed_, (short)0, (short)0, (byte)10)
+                .And(PlayersFightOnTheMap)
+                .WhenAsync(WalkingTo_, (short)5, (short)0)
+                .AndAsync(WalkingTo_, (short)5, (short)5)
+                .AndAsync(WalkingTo_, (short)0, (short)5)
+                .Then(TheLastWalkShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        private void PlayersFightOnTheMap() => Session.Character.MapInstance.IsPvp = true;
+
+        [TestMethod]
+        public async Task ALongStretchAtAnOldLowerSpeedIsRefusedWithoutDisconnecting()
+        {
+            await new Spec("A stretch too long for the lower speed it claims, as after a refused walk, only puts the character back")
+                .Given(CharacterIsAt_WithSpeed_, (short)0, (short)0, (byte)20)
+                .WhenAsync(WalkAsync, (short)7, (short)0, (short)8, (byte)1)
+                .Then(CharacterShouldBeAt_, (short)0, (short)0)
+                .And(TheLastWalkShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task PacketsFasterThanTheCharacterCanWalkAreRefused()
         {
-            await new Spec("A second walk packet arriving before the first stretch could have been walked is refused")
+            await new Spec("Walk packets that arrive together are refused beyond what a hung connection can have held back")
                 .Given(CharacterIsAt_WithSpeed_, (short)0, (short)0, (byte)4)
                 .WhenAsync(WalkingTo_, (short)3, (short)0)
                 .AndAsync(WalkingTo_, (short)6, (short)0)
+                .AndAsync(WalkingTo_, (short)3, (short)0)
+                .AndAsync(WalkingTo_, (short)0, (short)0)
                 .Then(CharacterShouldBeAt_, (short)3, (short)0)
                 .And(TheLastWalkShouldBeRefused)
                 .ExecuteAsync();

@@ -70,6 +70,9 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
         // Whether the players may use the items they carry, mounts included.
         public virtual bool AllowsItems => true;
 
+        // Whether players are up against each other here, so that getting ahead is at their cost.
+        public virtual bool PlayersCompete => false;
+
         // Whether the players' pets and partners wait elsewhere.
         public virtual bool KeepsTeamAway => false;
 

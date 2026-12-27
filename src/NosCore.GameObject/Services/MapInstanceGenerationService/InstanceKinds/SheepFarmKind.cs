@@ -12,6 +12,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
     {
         public override MapInstanceType Type => MapInstanceType.SheepFarmInstance;
 
+        public override bool PlayersCompete => true;
+
         public override byte? WalkingSpeed(byte classSpeed) => 5;
     }
 }
