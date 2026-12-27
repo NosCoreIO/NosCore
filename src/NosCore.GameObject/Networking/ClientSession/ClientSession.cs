@@ -125,6 +125,13 @@ namespace NosCore.GameObject.Networking.ClientSession
             return packetHandlerRegistry.GetRefusals(packetType);
         }
 
+        // The password was right and the second factor is still to come: the session holds nothing yet.
+        public void AwaitCode(AccountDto accountDto)
+        {
+            Account = accountDto;
+            Life.TryFire(SessionTrigger.AskForCode);
+        }
+
         public bool InitializeAccount(AccountDto accountDto)
         {
             Account = accountDto;
@@ -142,7 +149,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             }
 
             IsAuthenticated = true;
-            Life.TryFire(accountDto.MfaSecret != null && !Auth.MfaValidated ? SessionTrigger.AskForCode : SessionTrigger.SignIn);
+            Life.TryFire(SessionTrigger.SignIn);
             if (Channel?.RemoteAddress is { } remoteAddress)
             {
                 Auth.RegisterIp(remoteAddress);

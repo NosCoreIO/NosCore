@@ -9,6 +9,7 @@ using NosCore.Dao;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Core.Encryption;
@@ -52,6 +53,7 @@ namespace NosCore.WebApi.Tests.ApiTests
 
         private AuthController CreateController(IAuthHub authHub) =>
             new(new JwtSigning(), World.AccountDao, Logger.Object, new Sha512Hasher(), World.LogLanguageLocalizer, authHub,
+                new PasswordSignInService(World.AccountDao, World.Create<IDaoTransactionScope>(), authHub, NullLogger<PasswordSignInService>.Instance, World.LogLanguageLocalizer),
                 World.Create<IDaoTransactionScope>(), World.Clock);
 
         [TestMethod]
@@ -67,14 +69,13 @@ namespace NosCore.WebApi.Tests.ApiTests
 
         private void APlaySessionBanks_GoldDuringThePasswordCheck(long gold)
         {
-            var authHub = new Mock<IAuthHub>();
-            authHub.Setup(s => s.RedeemPasswordAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()))
-                .Returns(async (string _, string _, bool matches) =>
+            var authHub = new Mock<IAuthHub>().WithoutGuessLimit();
+            authHub.Setup(s => s.ClearPasswordGuessesAsync(It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(async () =>
                 {
                     var stored = (await World.AccountDao.FirstOrDefaultAsync(a => a.AccountId == Session.Account.AccountId)).NotNull();
                     stored.BankMoney = gold;
                     await World.AccountDao.TryInsertOrUpdateAsync(stored).OrThrowAsync();
-                    return matches;
                 });
             Controller = CreateController(authHub.Object);
         }

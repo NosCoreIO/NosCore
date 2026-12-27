@@ -47,7 +47,8 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(AuthorityType.GameMaster, _accounts.Single(s => s.Name == "admin").Authority);
             Assert.AreEqual(AuthorityType.User, _accounts.Single(s => s.Name == "test").Authority);
             var password = new Sha512Hasher().Hash("test");
-            Assert.IsTrue(_accounts.All(s => s.Password == password));
+            Assert.IsTrue(_accounts.All(s => StoredPassword.IsProtected(s.Password.NotNull())));
+            Assert.IsTrue(_accounts.All(s => StoredPassword.Matches(s.Password, password)));
         }
 
         [TestMethod]

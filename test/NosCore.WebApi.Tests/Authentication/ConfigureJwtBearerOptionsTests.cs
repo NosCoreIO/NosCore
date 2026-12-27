@@ -113,8 +113,10 @@ namespace NosCore.WebApi.Tests.Authentication
 
         private async Task ATokenIsIssuedAsync()
         {
+            var authHub = new AuthHub(new AuthCodeService(World.Clock), new MasterClientList(), World.Clock);
+            World.Inject<IAuthHub>(authHub);
             var controller = new AuthController(Signing, World.AccountDao, new Mock<ILogger<AuthController>>().Object,
-                new Sha512Hasher(), World.LogLanguageLocalizer, new AuthHub(new AuthCodeService(World.Clock), new MasterClientList(), World.Clock), World.Create<IDaoTransactionScope>(), World.Clock);
+                new Sha512Hasher(), World.LogLanguageLocalizer, authHub, World.Create<PasswordSignInService>(), World.Create<IDaoTransactionScope>(), World.Clock);
             var result = (OkObjectResult)await controller.ConnectUserAsync(new ApiSession
             {
                 Identity = Session.Account.Name,

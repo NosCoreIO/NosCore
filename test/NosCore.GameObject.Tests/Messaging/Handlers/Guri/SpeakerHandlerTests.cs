@@ -55,6 +55,16 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         [TestMethod]
+        public async Task ACodeGivenBeforeTheCharacterListIsNotASpeakerMessage()
+        {
+            await new Spec("A code given before the character list is not a speaker message")
+                .Given(TheSpeakerHasNoCharacterYet)
+                .WhenAsync(AnswerIsReceived)
+                .Then(ListenerShouldNotHearIt)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ListenerBlockingHeroChatDoesNotHearTheSpeaker()
         {
             await new Spec("A player who blocks hero chat does not hear the speaker")
@@ -244,6 +254,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             inventoryItem.Type = NoscorePocketType.Etc;
             _speaker.Character.Inventory[inventoryItem.ItemInstanceId] = inventoryItem;
         }
+
+        private void TheSpeakerHasNoCharacterYet() => _speaker = World.Reconnect(_speaker);
 
         private void ListenerBlocksHeroChat() => _listener.Character.HeroChatBlocked = true;
 

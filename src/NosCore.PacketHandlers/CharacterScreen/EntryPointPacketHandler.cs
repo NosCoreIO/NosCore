@@ -15,6 +15,6 @@ namespace NosCore.PacketHandlers.CharacterScreen
     public class EntryPointPacketHandler(IWorldEntryService worldEntry) : PacketHandler<EntryPointPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(EntryPointPacket packet, ClientSession clientSession) =>
-            worldEntry.EnterAsync(clientSession, packet.Name, packet.Password);
+            worldEntry.EnterAsync(clientSession, packet.Name);
     }
 }

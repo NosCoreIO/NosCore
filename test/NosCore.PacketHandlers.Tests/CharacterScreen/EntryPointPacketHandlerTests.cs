@@ -129,16 +129,6 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
-        public async Task ConnectionWithInvalidPasswordShouldFail()
-        {
-            await new Spec("Connection with invalid password should fail")
-                .WhenAsync(ConnectingWithInvalidPassword)
-                .Then(InvalidPasswordErrorShouldBeLogged)
-                .And(AccountShouldBeNull)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task ConnectionWithValidPasswordShouldSucceed()
         {
             await new Spec("Connection with valid password should succeed")
@@ -287,6 +277,30 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .WhenAsync(ConnectingWithValidPassword)
                 .ThenAsync(GuriPacketShouldBeSent)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task NothingIsClaimedBeforeTheSecondFactorIsGiven()
+        {
+            await new Spec("Someone with the password alone neither ends the owner's session nor takes over its saves")
+                .GivenAsync(AccountHasMfaEnabled)
+                .WhenAsync(ConnectingWithValidPassword)
+                .Then(TheAccountShouldNotBeClaimed)
+                .AndAsync(TheOwnersSavesAreStillTaken)
+                .ExecuteAsync();
+        }
+
+        private void TheAccountShouldNotBeClaimed()
+        {
+            Assert.IsTrue(Session.AwaitsCode);
+            PubSubHub.Verify(o => o.SubscribeAsync(It.IsAny<Subscriber>()), Times.Never);
+            PubSubHub.Verify(o => o.DisconnectAccountAsync(It.IsAny<string>()), Times.Never);
+        }
+
+        private async Task TheOwnersSavesAreStillTaken()
+        {
+            var stored = await World.AccountDao.FirstOrDefaultAsync(a => a.Name == AccountName);
+            Assert.IsNull(stored.NotNull().PlaySessionId);
         }
 
         [TestMethod]
@@ -555,16 +569,6 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             {
                 Name = AccountName,
                 Password = "test"
-            };
-            await EntryPointPacketHandler.ExecuteAsync(packet, Session);
-        }
-
-        private async Task ConnectingWithInvalidPassword()
-        {
-            var packet = new EntryPointPacket
-            {
-                Name = AccountName,
-                Password = "wrongpassword"
             };
             await EntryPointPacketHandler.ExecuteAsync(packet, Session);
         }

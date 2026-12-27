@@ -107,8 +107,14 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
             return Task.CompletedTask;
         }
 
-        public Task<bool> RedeemPasswordAsync(string accountName, string address, bool matches) =>
-            Task.FromResult(authCodeService.RedeemPassword(accountName, address, matches));
+        public Task<bool> TryPasswordGuessAsync(string accountName, string address) =>
+            Task.FromResult(authCodeService.TryPasswordGuess(accountName, address));
+
+        public Task ClearPasswordGuessesAsync(string accountName, string address)
+        {
+            authCodeService.ClearPasswordGuesses(accountName, address);
+            return Task.CompletedTask;
+        }
 
         public Task<bool> RedeemMfaCodeAsync(string accountName, long? timeSlice) =>
             Task.FromResult(authCodeService.RedeemMfaCode(accountName, timeSlice));

@@ -29,6 +29,7 @@ using NosCore.Database.Hosting;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Services.AuthService;
 using NosCore.GameObject.Services.PlayerActionLogService;
 using NosCore.Shared.Authentication;
 using NosCore.Shared.Configuration;
@@ -42,6 +43,9 @@ namespace NosCore.WebApi
 {
     public class WebApiBootstrap
     {
+        // Every request here is a short form, and anyone may send one.
+        private const long LargestRequest = 64 * 1024;
+
         public static async Task Main(string[] args)
         {
             await ProcessBoundary.RunAsync<StartupRefusedException>(() => BuildApp(args).RunOrGenerateHandlersAsync(args, "API_PORT"), false);
@@ -63,7 +67,11 @@ namespace NosCore.WebApi
                 ?? throw new InvalidOperationException("The ApiConfiguration section could not be read.");
             var model = DatabaseReadiness.EnsureUpToDate(loginConfiguration.Database.ConnectionString);
 
-            builder.WebHost.ConfigureKestrel(options => options.ListenAnyIP(loginConfiguration.Port));
+            builder.WebHost.ConfigureKestrel(options =>
+            {
+                options.ListenAnyIP(loginConfiguration.Port);
+                options.Limits.MaxRequestBodySize = LargestRequest;
+            });
             builder.Services.AddNosCoreContext(loginConfiguration.Database.ConnectionString, model);
             builder.Services.AddOptions<LoginConfiguration>().Bind(conf).ValidateDataAnnotations();
             builder.Services.AddOptions<ServerConfiguration>().Bind(conf).ValidateDataAnnotations();
@@ -91,6 +99,7 @@ namespace NosCore.WebApi
                     // otherwise codes stored here never reach the LoginServer
                     // process that has to validate them.
                     containerBuilder.RegisterType<AuthHubClient>().AsImplementedInterfaces();
+                    containerBuilder.RegisterType<PasswordSignInService>().AsImplementedInterfaces();
                     containerBuilder.RegisterType<PlayerActionLogSearch>().AsImplementedInterfaces();
                     containerBuilder.RegisterModule(new PersistenceModule { LoadsStaticList = static _ => false });
 

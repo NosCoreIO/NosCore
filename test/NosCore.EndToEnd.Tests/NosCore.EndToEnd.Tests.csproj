@@ -14,12 +14,14 @@
     <PackageReference Include="MSTest.TestFramework" />
     <PackageReference Include="NosCore.Algorithm" />
     <PackageReference Include="NosCore.Packets" />
+    <PackageReference Include="Otp.NET" />
   </ItemGroup>
 
   <ItemGroup>
     <Compile Include="..\NosCore.Tests.Shared\PacketAssert.cs" Link="Infrastructure\PacketAssert.cs" />
     <Compile Include="..\NosCore.Tests.Shared\ClientLadders.cs" Link="Infrastructure\ClientLadders.cs" />
     <Compile Include="..\NosCore.Tests.Shared\PostgresServer.cs" Link="Infrastructure\PostgresServer.cs" />
+    <Compile Include="..\NosCore.Tests.Shared\TestMfa.cs" Link="Infrastructure\TestMfa.cs" />
   </ItemGroup>
 
   <ItemGroup>

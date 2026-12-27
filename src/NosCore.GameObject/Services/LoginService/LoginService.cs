@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Services.LoginService
             IAuthHub authHttpClient,
             IPubSubHub pubSubHub, IChannelHub channelHub,
             IDao<CharacterDto, long> characterDao, ISessionRefHolder sessionRefHolder,
-            IPenaltyService penaltyService, IDaoTransactionScope transactionScope, TimeProvider time)
+            IPenaltyService penaltyService, IPasswordSignInService passwordSignIn, IDaoTransactionScope transactionScope, TimeProvider time)
         : ILoginService
     {
         public async Task LoginAsync(string? username, string? md5String, ClientVersionSubPacket? clientVersion,
@@ -63,11 +63,12 @@ namespace NosCore.GameObject.Services.LoginService
                     username = await authHttpClient.GetAwaitingConnectionAsync(null, passwordToken, clientSession.SessionId);
                 }
 
-                var acc = await accountDao.FirstOrDefaultAsync(s => s.Name == username);
+                var acc = useApiAuth
+                    ? await accountDao.FirstOrDefaultAsync(s => s.Name == username)
+                    : await passwordSignIn.SignInAsync(username, clientSession.Channel?.RemoteAddress,
+                        account => account.MatchesPasswordHash(passwordToken));
 
-                if ((acc == null)
-                    || (!useApiAuth && !await authHttpClient.RedeemPasswordAsync(acc.Name,
-                        clientSession.Channel?.RemoteAddress ?? string.Empty, acc.MatchesPasswordHash(passwordToken))))
+                if (acc == null)
                 {
                     await clientSession.SendPacketAsync(new FailcPacket
                     {
@@ -97,12 +98,14 @@ namespace NosCore.GameObject.Services.LoginService
                         var connectedAccount = await pubSubHub.GetSubscribersAsync();
                         var comChannels = await channelHub.GetCommunicationChannels();
                         var servers = comChannels.Where(x => x.IsListed()).OrderBy(x => x.ServerId).ThenBy(x => x.Id).ToList();
-                        if (connectedAccount.Any(x => x.Name == acc.Name))
+                        // With the code still to come, the world takes the account over once it was right.
+                        var codeToCome = !useApiAuth && acc.HasMfa();
+                        if (!codeToCome && connectedAccount.Any(x => x.Name == acc.Name))
                         {
                             connectedAccount = await TakeOverAsync(acc.Name);
                         }
 
-                        if (connectedAccount.Any(x => x.Name == acc.Name))
+                        if (!codeToCome && connectedAccount.Any(x => x.Name == acc.Name))
                         {
                             await clientSession.SendPacketAsync(new FailcPacket
                             {

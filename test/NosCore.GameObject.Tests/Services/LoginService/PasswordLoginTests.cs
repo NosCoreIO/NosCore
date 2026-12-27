@@ -17,6 +17,7 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.AuthService;
 using NosCore.GameObject.Services.LoginService;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Networking;
@@ -54,6 +55,7 @@ namespace NosCore.GameObject.Tests.Services.LoginService
             Password = new Sha512Hasher().Hash("test").ToUpperInvariant();
             Session = await World.CreateSessionAsync();
             AuthHttpClient = new Mock<IAuthHub>().WithoutGuessLimit();
+            World.Inject(AuthHttpClient.Object);
             PubSubHub = World.PubSubHub;
             LoginConfiguration = Options.Create(new LoginConfiguration { Database = new() });
             SessionRefHolder = new SessionRefHolder();
@@ -62,7 +64,7 @@ namespace NosCore.GameObject.Tests.Services.LoginService
             Login = new NosCore.GameObject.Services.LoginService.LoginService(LoginConfiguration,
                     World.AccountDao,
                     AuthHttpClient.Object, PubSubHub.Object, ChannelHub.Object, World.CharacterDao, SessionRefHolder,
-                    World.Create<NosCore.GameObject.Services.PenaltyService.PenaltyService>(), World.Create<IDaoTransactionScope>(), World.Clock);
+                    World.Create<NosCore.GameObject.Services.PenaltyService.PenaltyService>(), World.Create<PasswordSignInService>(), World.Create<IDaoTransactionScope>(), World.Clock);
         }
 
         [TestMethod]
@@ -137,7 +139,7 @@ namespace NosCore.GameObject.Tests.Services.LoginService
             AuthHttpClient.Verify(s => s.SetAwaitingWorldEntryAsync(Session.Account.Name, Session.SessionId), Times.Once);
 
         private void TheGuessesAreSpent() =>
-            AuthHttpClient.Setup(s => s.RedeemPasswordAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()))
+            AuthHttpClient.Setup(s => s.TryPasswordGuessAsync(It.IsAny<string>(), It.IsAny<string>()))
                 .ReturnsAsync(false);
 
         [TestMethod]
@@ -183,6 +185,25 @@ namespace NosCore.GameObject.Tests.Services.LoginService
                 .Then(ShouldReceiveNsTestPacket)
                 .And(TheAccountsSessionShouldBeAskedToClose)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APasswordAloneDoesNotEndTheSessionOfAnAccountWithASecondFactor()
+        {
+            await new Spec("A password alone does not end the session of an account with a second factor")
+                .Given(AccountIsAlreadyConnected)
+                .AndAsync(TheAccountHasASecondFactorAsync)
+                .WhenAsync(LoggingInCorrectlyAsync)
+                .Then(ShouldReceiveNsTestPacket)
+                .And(NoSessionShouldBeAskedToClose)
+                .ExecuteAsync();
+        }
+
+        private async Task TheAccountHasASecondFactorAsync()
+        {
+            var stored = (await World.AccountDao.FirstOrDefaultAsync(a => a.AccountId == Session.Account.AccountId)).NotNull();
+            stored.MfaSecret = TestMfa.CreateSecret();
+            await World.AccountDao.TryInsertOrUpdateAsync(stored).OrThrowAsync();
         }
 
         [TestMethod]
@@ -314,12 +335,8 @@ namespace NosCore.GameObject.Tests.Services.LoginService
         }
 
         private void ASessionBanks_GoldDuringThePasswordCheck(long gold) =>
-            AuthHttpClient.Setup(s => s.RedeemPasswordAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()))
-                .Returns(async (string _, string _, bool matches) =>
-                {
-                    await StoreBankAsync(gold);
-                    return matches;
-                });
+            AuthHttpClient.Setup(s => s.ClearPasswordGuessesAsync(It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(() => StoreBankAsync(gold));
 
         private async Task StoreBankAsync(long gold)
         {

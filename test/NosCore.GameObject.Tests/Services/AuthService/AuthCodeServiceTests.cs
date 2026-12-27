@@ -103,7 +103,7 @@ namespace NosCore.GameObject.Tests.Services.AuthService
         {
             for (var i = 0; i < GuessLimit.WrongAnswersPerWindow; i++)
             {
-                Service.RedeemPassword(TestAccountName, address, false);
+                Service.TryPasswordGuess(TestAccountName, address);
             }
         }
 
@@ -111,12 +111,18 @@ namespace NosCore.GameObject.Tests.Services.AuthService
         {
             for (var i = 1; i < GuessLimit.WrongAnswersPerWindow; i++)
             {
-                Service.RedeemPassword(TestAccountName, address, false);
+                Service.TryPasswordGuess(TestAccountName, address);
             }
         }
 
-        private void TheRightPasswordIsTriedFrom_(string address) =>
-            Redeemed = Service.RedeemPassword(TestAccountName, address, true);
+        private void TheRightPasswordIsTriedFrom_(string address)
+        {
+            Redeemed = Service.TryPasswordGuess(TestAccountName, address);
+            if (Redeemed)
+            {
+                Service.ClearPasswordGuesses(TestAccountName, address);
+            }
+        }
 
         private void TheGuessWindowPasses() => Clock.Advance(GuessLimit.Window);
 

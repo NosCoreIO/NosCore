@@ -11,7 +11,10 @@ namespace NosCore.GameObject.Services.AuthService
 {
     public interface IWorldEntryService
     {
-        Task EnterAsync(ClientSession session, string accountName, string? password);
+        Task EnterAsync(ClientSession session, string accountName);
+
+        // The player gave the right second-factor code.
+        Task EnterWithCodeAsync(ClientSession session);
 
         Task ChangeChannelAsync(ClientSession session, string accountName, byte slot);
     }

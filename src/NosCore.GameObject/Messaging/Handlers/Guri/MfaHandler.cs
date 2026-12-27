@@ -21,8 +21,8 @@ using NosCore.GameObject.Services.AuthService;
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
-    [OnGuri(GuriPacketType.TextInput)]
-    public sealed class MfaHandler(ICharacterListService characterList, IAuthHub authHub, IClock clock)
+    [OnGuri(GuriPacketType.TextInputReply)]
+    public sealed class MfaHandler(IWorldEntryService worldEntry, IAuthHub authHub, IClock clock)
     {
         public const int MaxAttempts = 3;
 
@@ -43,9 +43,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 
             if (await authHub.RedeemMfaCodeAsync(session.Account.Name, MfaCode.SliceOf(session.Account.MfaSecret, packet.Value, clock.GetCurrentInstant())))
             {
-                session.Auth.MfaValidated = true;
-                session.Life.TryFire(SessionTrigger.SignIn);
-                await characterList.SendAsync(session);
+                await worldEntry.EnterWithCodeAsync(session);
                 return;
             }
 

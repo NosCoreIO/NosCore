@@ -183,7 +183,7 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
             return true;
         }
 
-        var isMfa = packet is GuriPacket guri && guri.Type == GuriPacketType.TextInput && guri.Argument == 3 && guri.VisualId == 0;
+        var isMfa = session.AwaitsCode && packet is GuriPacket guri && guri.Type == GuriPacketType.TextInputReply && guri.Argument == 3 && guri.VisualId == 0;
         if (session.AwaitsCode && !isMfa)
         {
             logger.LogWarning(logLanguage[LogLanguageKey.PACKET_REFUSED_BEFORE_MFA], packet.Header);

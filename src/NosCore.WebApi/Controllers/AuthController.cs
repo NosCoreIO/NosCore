@@ -32,7 +32,7 @@ namespace NosCore.WebApi.Controllers
     [Route("api/[controller]")]
     public class AuthController(JwtSigning signing, IDao<AccountDto, long> accountDao,
             ILogger<AuthController> logger, IHasher hasher, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-            IAuthHub authHub, IDaoTransactionScope transactionScope, IClock clock)
+            IAuthHub authHub, IPasswordSignInService passwordSignIn, IDaoTransactionScope transactionScope, IClock clock)
         : Controller
     {
         [AllowAnonymous]
@@ -47,16 +47,15 @@ namespace NosCore.WebApi.Controllers
                 return BadRequest(logLanguage[LogLanguageKey.AUTH_ERROR]);
             }
 
-            var account = await accountDao.FirstOrDefaultAsync(s => s.Name == session.Identity);
-            var address = HttpContext?.Connection.RemoteIpAddress?.ToString() ?? string.Empty;
-            if (account == null
-                || !await authHub.RedeemPasswordAsync(account.Name, address, account.MatchesPassword(hasher, session.Password)))
+            var account = await passwordSignIn.SignInAsync(session.Identity, HttpContext?.Connection.RemoteIpAddress?.ToString(),
+                a => a.MatchesPassword(hasher, session.Password));
+            if (account == null)
             {
                 return BadRequest(logLanguage[LogLanguageKey.AUTH_INCORRECT]);
             }
 
-            if (!string.IsNullOrEmpty(account.MfaSecret)
-                && !await authHub.RedeemMfaCodeAsync(account.Name, MfaCode.SliceOf(account.MfaSecret, session.Mfa, clock.GetCurrentInstant())))
+            if (account.MfaSecret is { Length: > 0 } secret
+                && !await authHub.RedeemMfaCodeAsync(account.Name, MfaCode.SliceOf(secret, session.Mfa, clock.GetCurrentInstant())))
             {
                 return BadRequest(logLanguage[LogLanguageKey.MFA_INCORRECT]);
             }
@@ -116,12 +115,7 @@ namespace NosCore.WebApi.Controllers
         public async Task<IActionResult> HasMfaEnabled(string? username)
         {
             var account = await accountDao.FirstOrDefaultAsync(s => s.Name == username);
-            if (account == null || account.MfaSecret == null)
-            {
-                return Ok(false);
-            }
-
-            return Ok(true);
+            return Ok(account?.HasMfa() == true);
         }
 
     }
