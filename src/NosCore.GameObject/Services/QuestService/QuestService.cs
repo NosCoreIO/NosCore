@@ -280,14 +280,13 @@ namespace NosCore.GameObject.Services.QuestService
             };
             added.RollAmounts(random);
             character.Quests.TryAdd(added.Id, added);
+            await character.SendPacketAsync(character.GenerateQuestPacket(added));
             if (questTypeHandlers.FirstOrDefault(h => h.QuestType == quest.QuestType)?.CompletesWhenTaken(quest) == true)
             {
-                await character.SendPacketAsync(character.GenerateQuestPacket());
                 await CompleteQuestAsync(character, added);
                 return true;
             }
 
-            await character.SendPacketAsync(character.GenerateQuestPacket(added));
             if (quest.TargetMap != null)
             {
                 await character.SendPacketAsync(quest.GenerateTargetPacket());

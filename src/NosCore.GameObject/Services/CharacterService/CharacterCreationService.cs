@@ -60,6 +60,10 @@ namespace NosCore.GameObject.Services.CharacterService
 
         private readonly WorldConfiguration _worldConfiguration = worldConfiguration.Value;
 
+        // The creation screen offers two hairstyles and the first ten colours; every other one is bought with an item.
+        private static bool IsOfferedHair(CharacterCreationRequest request) =>
+            request.HairStyle <= HairStyleType.HairStyleB && request.HairColor <= HairColorType.PinkRed;
+
         private static List<TItem> ResolvePack<TItem>(
             Dictionary<string, Dictionary<StarterOrigin, List<TItem>>> packs,
             CharacterClassType @class,
@@ -196,7 +200,7 @@ namespace NosCore.GameObject.Services.CharacterService
 
         public async Task CreateAsync(ClientSession clientSession, CharacterCreationRequest packet)
         {
-            if (!clientSession.IsOnCharacterScreen)
+            if (!clientSession.IsOnCharacterScreen || !IsOfferedHair(packet))
             {
                 return;
             }

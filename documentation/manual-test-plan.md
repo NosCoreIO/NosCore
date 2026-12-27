@@ -8631,6 +8631,8 @@ confirms "Do you want to create the raid map?".
 - [ ] A registers the team (`rl 1`): D, outside any team, gets a notification icon; opening it asks
       "Following player seeks members for the Mother Cuby Raid: A", and yes opens the raid board. B,
       in A's team, gets no icon
+- [ ] A takes the team off the board and registers it again within ten seconds: D gets no second icon. Done again after
+      ten seconds, D is asked again
 - [ ] A registers the team (`rl 1`): D, outside any team, sends `rl 0` and gets A's team with A's
       name, level and class, the raid and the member count
 - [ ] D clicks A's team on the board: the client asks the server who is in it (`rd 6 A`) and gets the raid, its
@@ -9760,6 +9762,8 @@ A level 80 character with quests 5000-5005 done talks to Harbour Guard Tom (NPC 
 - [ ] A level 90 character with quest 6707 open talks to its NPC (3087): "Quest complete!" shows and the
   next quest, 6708 (0/0), is ticked in the quest window at once. Its quest button asks "Do you want to
   collect your reward?" and Confirm pays both prizes
+- [ ] A level 90 Swordsman with quest 4852 open talks to Doctor Dimensio (1654): "Quest complete!" shows and the
+  opening talk of quest 4853 opens ("Dr Dimensio, I'm so sorry"), though that quest is already ticked in the quest window
 - [ ] Finishing quest 6333 hands out 6336: 6334 and 6335, which have no goal and no reward, end by
   themselves on the way
 - [ ] Quest 6166 ("Talk to Ragnar.") ends on talking to NPC 2603
@@ -9814,6 +9818,11 @@ Run the WebApi, the master, the login server and two world servers (two channels
       appears and nothing else is missing
 - [ ] A second client already on the map sees the character appear once, without it
       disappearing first
+
+### The hair picked for a new character
+
+- [ ] Create a character with each of the two hairstyles and with the first and the last of the ten colours: all are
+      created with the hair that was picked
 
 ### A character creation that fails
 
