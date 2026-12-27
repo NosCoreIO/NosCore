@@ -57,6 +57,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private int _counter = Random.Shared.Next(1000, 30000);
         private int _cursor;
         private bool _disconnected;
+        private bool _left;
         private readonly ExchangeRecorder? _recorder = ExchangeRecorder.Create();
 
         private readonly int _channel;
@@ -521,6 +522,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         public async ValueTask DisposeAsync()
         {
+            if (_left)
+            {
+                return;
+            }
+
+            _left = true;
             await ReportLeavingAsync();
             _closing.Cancel();
             _world?.Dispose();

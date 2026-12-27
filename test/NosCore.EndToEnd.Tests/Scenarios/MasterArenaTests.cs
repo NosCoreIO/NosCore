@@ -147,6 +147,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                         Text = BsInfoText.SearchOpposingTeam,
                     }, await party[i].ExpectSinceAsync<BSInfoPacket>(registering[i], null, "the search window"));
                 }
+
+                // The search ends for the whole party when one of them leaves the world.
+                await party[0].DisposeAsync();
+                foreach (var (member, mark) in party.Zip(registering).Skip(1))
+                {
+                    await member.ExpectSinceAsync<BSInfoPacket>(mark, p => p.Mode == BsInfoMode.Close, "the search over");
+                }
             }
             finally
             {
