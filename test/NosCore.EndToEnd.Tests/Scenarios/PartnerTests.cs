@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Character;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Inventory;
@@ -94,6 +95,41 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.SendAsync(new PsopPacket { PetSlot = 0, SkillSlot = 0, Option = 0 });
             PacketAssert.AreEqual(Told(Game18NConstString.PartnerHasSkill),
                 await alice.ExpectSinceAsync<MsgiPacket>(again, p => p.Message == Game18NConstString.PartnerHasSkill));
+        }
+
+        // Three partners need no extra slot, so the fourth is the first one a Partner Slot Expansion makes room for.
+        [TestMethod]
+        public async Task TheFourthPartnerKeepsItsWeaponAcrossALogin()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 59, 59, c => c.MaxPartnerCount = 4);
+            await using (var context = Harness.Database.CreateContext())
+            {
+                for (var place = 1; place <= 4; place++)
+                {
+                    context.Add(new Mate
+                    {
+                        CharacterId = player.CharacterId, VNum = WorldData.PartnerVNum, MateType = MateType.Partner, Level = 1, Loyalty = 1000,
+                        Hp = short.MaxValue, Mp = short.MaxValue, IsTeamMember = place == 4, IsSummonable = true
+                    });
+                    await context.SaveChangesAsync();
+                }
+            }
+
+            await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.PartnerSword, Amount = 1 }, NoscorePocketType.Equipment);
+            await using (var alice = Harness.Client(player))
+            {
+                await alice.EnterWorldAsync(player.Slot);
+                var wearing = alice.Mark();
+
+                await alice.SendAsync(new WearPacket { InventorySlot = 0, PartnerSlot = 4 });
+
+                await alice.ExpectSinceAsync<ScnPacket>(wearing, HoldsTheSword, "the fourth partner with its weapon");
+            }
+
+            await using var back = await Harness.ComeBackAsync(player);
+            await back.ExpectSinceAsync<ScnPacket>(0, HoldsTheSword, "the weapon still on the fourth partner");
+
+            static bool HoldsTheSword(ScnPacket p) => p is { PetId: 3, WeaponInstanceDetails.ItemId: WorldData.PartnerSword };
         }
 
         // The client sends wear_pc for a partner card double-clicked in the card inventory while the partner is

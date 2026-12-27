@@ -18,8 +18,9 @@ namespace NosCore.GameObject.Services.InventoryService
             type == NoscorePocketType.Wear ? PocketType.Wear : (PocketType)type;
 
         // Worn by the character or by one of its partners rather than carried in a bag.
-        public static bool IsWorn(this NoscorePocketType type) => type is NoscorePocketType.Wear
-            or NoscorePocketType.FirstPartnerInventory or NoscorePocketType.SecondPartnerInventory
-            or NoscorePocketType.ThirdPartnerInventory;
+        public static bool IsWorn(this NoscorePocketType type) => type == NoscorePocketType.Wear || type.IsWornByPartner();
+
+        public static bool IsWornByPartner(this NoscorePocketType type) =>
+            type is >= NoscorePocketType.FirstPartnerInventory and <= NoscorePocketType.TwelfthPartnerInventory;
     }
 }

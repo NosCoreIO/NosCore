@@ -54,7 +54,7 @@ namespace NosCore.GameObject.Services.MateService
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
                 IsTeamMember = joins
-            }, monster, owner.Mates.Values, owner.Inventory);
+            }, monster, owner.Mates.Values, owner.Inventory, owner.Family?.MateHpPercent ?? 0);
             owner.Mates[mate.MateTransportId] = mate;
             if (joins && !owner.KeepsTeamAway())
             {
@@ -68,7 +68,7 @@ namespace NosCore.GameObject.Services.MateService
             return true;
         }
 
-        public async Task<List<Mate>> LoadAsync(long characterId, Inventory ownerInventory)
+        public async Task<List<Mate>> LoadAsync(long characterId, Inventory ownerInventory, int familyHpPercent = 0)
         {
             var rows = await mateDao.Where(s => s.CharacterId == characterId).ToListAsync();
             var mates = new List<Mate>();
@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Services.MateService
                     continue;
                 }
 
-                mates.Add(Build(row, npcMonster, ownerInventory));
+                mates.Add(Build(row, npcMonster, ownerInventory, familyHpPercent));
             }
 
             foreach (var group in mates.GroupBy(s => s.MateType))
@@ -109,19 +109,20 @@ namespace NosCore.GameObject.Services.MateService
             return mates;
         }
 
-        public Mate Adopt(MateDto row, NpcMonsterDto npcMonster, IEnumerable<Mate> existing, Inventory ownerInventory)
+        public Mate Adopt(MateDto row, NpcMonsterDto npcMonster, IEnumerable<Mate> existing, Inventory ownerInventory, int familyHpPercent = 0)
         {
-            var mate = Build(row, npcMonster, ownerInventory);
+            var mate = Build(row, npcMonster, ownerInventory, familyHpPercent);
             mate.PetSlot = (byte)existing.Count(s => s.MateType == row.MateType);
             mate.Refill();
             return mate;
         }
 
-        private Mate Build(MateDto row, NpcMonsterDto npcMonster, Inventory ownerInventory)
+        private Mate Build(MateDto row, NpcMonsterDto npcMonster, Inventory ownerInventory, int familyHpPercent)
         {
             var mate = new Mate
             {
                 NpcMonster = npcMonster,
+                FamilyHpPercent = familyHpPercent,
                 GearEffects = wearer => wearer.GearMadeFrom(ownerInventory).SelectMany(cardCatalog.GetItemBCards)
             };
             GameObjectMapper.CopyTo(row, mate);

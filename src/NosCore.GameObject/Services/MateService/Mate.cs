@@ -11,6 +11,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Packets.Enumerations;
@@ -43,7 +44,7 @@ namespace NosCore.GameObject.Services.MateService
         public short Morph => SpecialistMorph ?? (Skin != 0 ? Skin : (short)-1);
 
         public NoscorePocketType? EquipmentPocket =>
-            MateType == MateType.Partner && PetSlot < 3
+            MateType == MateType.Partner && PetSlot < MateSlotExtensions.MaxPartnerSlots
                 ? (NoscorePocketType)((byte)NoscorePocketType.FirstPartnerInventory + PetSlot)
                 : null;
 
@@ -81,6 +82,9 @@ namespace NosCore.GameObject.Services.MateService
 
         /// <inheritdoc cref="LevelMaxHp" />
         public int LevelMaxMp { get; set; }
+
+        /// <summary>What the owner's family adds to its maximum HP, on top of everything else.</summary>
+        public int FamilyHpPercent { get; set; }
 
         // While the mate is out its entity holds the live health; the mate keeps it while it is not.
         public int CurrentHp => Entity?.Hp ?? Hp;

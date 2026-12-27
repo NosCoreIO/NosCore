@@ -117,6 +117,25 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        [DataRow((byte)4, NoscorePocketType.FourthPartnerInventory)]
+        [DataRow((byte)12, NoscorePocketType.TwelfthPartnerInventory)]
+        public async Task APartnerInAnExtraSlotWearsItsGearAndTakesItOff(byte partnerSlot, NoscorePocketType pocket)
+        {
+            _partner.PetSlot = (byte)(partnerSlot - 1);
+            InEquipment(PartnerWeapon, 0);
+
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, partnerSlot);
+
+            var worn = _session.Character.Inventory.LoadBySlotAndType(EquipmentType.MainWeapon, pocket);
+            Assert.AreEqual(PartnerWeapon, worn?.ItemInstance.ItemVNum);
+            Assert.IsNotNull(_session.LastPackets.OfType<ScnPacket>().Single().WeaponInstanceDetails);
+
+            await _service.RemoveAsync(_session.Character, EquipmentType.MainWeapon, partnerSlot);
+
+            Assert.IsNotNull(_session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Equipment));
+        }
+
+        [TestMethod]
         public async Task APieceMadeFromGearAboveThePartnersLevelIsRefused()
         {
             InEquipment(PartnerWeapon, 0);

@@ -13,11 +13,11 @@ namespace NosCore.GameObject.Services.CharacterService.Parts;
 
 public class FamilyPart(IFamilyService familyService) : ICharacterPart
 {
-    public int Order => 900;
+    public int Order => 650;
 
     public async Task LoadAsync(PlayerComponentBundle player)
     {
-        player.Family = await familyService.GetFamilyAsync(player.CharacterId);
+        player.SetFamily(await familyService.GetFamilyAsync(player.CharacterId));
         if (player.FamilyFactionToFollow(joined: false) is { } faction)
         {
             player.SetFaction(faction);

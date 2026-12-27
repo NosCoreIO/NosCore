@@ -165,10 +165,7 @@ public static class InventoryPackets
                     });
                     break;
 
-                case NoscorePocketType.Wear:
-                case NoscorePocketType.FirstPartnerInventory:
-                case NoscorePocketType.SecondPartnerInventory:
-                case NoscorePocketType.ThirdPartnerInventory:
+                case var type when type.IsWorn():
                     break;
                 default:
                     logger.LogInformation(

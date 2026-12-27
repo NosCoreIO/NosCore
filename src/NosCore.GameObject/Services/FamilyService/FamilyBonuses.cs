@@ -27,13 +27,13 @@ namespace NosCore.GameObject.Services.FamilyService
         {
             var won = family.WonBonuses();
             family.Bonuses = won.ToDictionary(s => s.Bonus.GetValueOrDefault(), s => s.BonusLevel);
-            family.MateBonusBCards = family.BoughtBoost(upgrades, FamilyUpgradeType.AttackAndDefence) is { Percent: > 0 } boost
+            var boosted = family.BoughtBoost(upgrades, FamilyUpgradeType.AttackAndDefence) is { Percent: > 0 } boost
                 ? AttackAndDefenceBCards(boost.Percent).ToList()
                 : [];
-            family.BonusBCards = won
-                .SelectMany(s => s.BonusItemVNum is { } item ? cardCatalog.GetItemBCards(item) : [])
-                .Concat(family.MateBonusBCards)
-                .ToList();
+            var wonCards = won.ToLookup(s => s.Bonus == FamilyBonus.NosMateResistanceAndHp,
+                s => s.BonusItemVNum is { } item ? cardCatalog.GetItemBCards(item) : []);
+            family.MateBonusBCards = [.. boosted, .. wonCards[true].SelectMany(cards => cards)];
+            family.BonusBCards = [.. wonCards[false].SelectMany(cards => cards), .. boosted];
             family.TeleportCostReductionPercent = family.BoughtBoost(upgrades, FamilyUpgradeType.TeleportCost)?.Percent ?? 0;
             family.FoodRecoveryPercent = family.BoughtBoost(upgrades, FamilyUpgradeType.FoodAndSnacks)?.Percent ?? 0;
             family.PotionRecoveryPercent = family.BoughtBoost(upgrades, FamilyUpgradeType.Potions)?.Percent ?? 0;
@@ -85,10 +85,20 @@ namespace NosCore.GameObject.Services.FamilyService
         private static BCardDto Card(BCardEffect effect, int value) =>
             new() { Type = effect.Type(), SubType = effect.SubType(), FirstData = value };
 
+        /// <summary>Puts the player in the family, or in none: the maximum HP of the NosMates goes with it.</summary>
+        public static void SetFamily(this PlayerComponentBundle player, Family? family)
+        {
+            player.Family = family;
+            foreach (var mate in player.Mates.Values)
+            {
+                mate.FamilyHpPercent = family?.MateHpPercent ?? 0;
+            }
+        }
+
         public static IReadOnlyList<BCardDto> FamilyBonusBCards(this PlayerComponentBundle player) =>
             player.Family?.BonusBCards ?? [];
 
-        /// <summary>The attack and defence boost bought in the family shop covers the members' NosMates too.</summary>
+        /// <summary>The attack and defence boost bought in the family shop covers the members' NosMates too, and one quest bonus is for them alone.</summary>
         public static IReadOnlyList<BCardDto> FamilyBonusBCards(this MateComponentBundle mate, ISessionRegistry sessions) =>
             sessions.GetSessionByCharacterId(mate.OwnerId) is { } session && session.TryGetCharacter(out var owner)
                 ? owner.Family?.MateBonusBCards ?? []

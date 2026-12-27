@@ -12,7 +12,9 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.FamilyService;
+using NosCore.GameObject.Services.MateService;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
@@ -70,6 +72,32 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var with = World.Create<BattleStatsProvider>().GetStats(_pet);
 
             Assert.AreEqual(without.DamageDealtPercent, with.DamageDealtPercent);
+        }
+
+        [TestMethod]
+        public void TheNosMateHpBonusComesOnTopOfTheCardsAndLeavesWithTheFamily()
+        {
+            _pet.Mate.LevelMaxHp = 60020;
+            var raised = new BuffInstance(1, BuffType.Good, null, default, default, [Card(BCardEffect.MaxHpmpIncreasesMaximumHp, 10)]);
+
+            _session.Character.SetFamily(new Family { MateBonusBCards = [Card(BCardEffect.MaxHpmpIncreasesMaximumHp, 10)] });
+            var inTheFamily = MateVitalityService.MaximaOf(_pet.Mate, [raised]);
+            _session.Character.SetFamily(null);
+
+            Assert.AreEqual((60020 * 11 / 10 * 11 / 10, 66022), (inTheFamily.Hp, MateVitalityService.MaximaOf(_pet.Mate, [raised]).Hp));
+        }
+
+        [TestMethod]
+        [DataRow(72627, 10, 6600)]
+        [DataRow(79889, 10, 7260)]
+        [DataRow(66543, 0, 6650)]
+        public void ABlowThatTakesAShareOfTheMaximumHpLeavesOutWhatTheFamilyAdds(int maxHp, int familyPercent, int taken)
+        {
+            _pet.MaxHp = maxHp;
+            _pet.Mate.FamilyHpPercent = familyPercent;
+            Assert.IsTrue(BCardVitals.TryGet(BCardEffect.RecoveryAndDamagePercentHpReduced, out var share));
+
+            Assert.AreEqual(taken, share.AmountOnce(Card(BCardEffect.RecoveryAndDamagePercentHpReduced, 10), _pet, null));
         }
 
         private static BCardDto Card(BCardEffect effect, int value) =>

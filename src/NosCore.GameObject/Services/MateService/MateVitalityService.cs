@@ -58,7 +58,8 @@ public sealed class MateVitalityService(IBuffService buffService, IPartnerSkillC
             BCardEffectDispatch.ApplyVitality(new BCardLineContext<VitalityTotals>(totals, card, mate.Level));
         }
 
-        return (Raised(mate.LevelMaxHp, totals.Hp, totals.HpPercent), Raised(mate.LevelMaxMp, totals.Mp, totals.MpPercent));
+        var maxHp = Raised(mate.LevelMaxHp, totals.Hp, totals.HpPercent);
+        return (Raised(maxHp, 0, mate.FamilyHpPercent), Raised(mate.LevelMaxMp, totals.Mp, totals.MpPercent));
     }
 
     private static int Raised(int maximum, int points, int percent) =>

@@ -8,6 +8,7 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 
 namespace NosCore.GameObject.Services.BattleService;
@@ -66,13 +67,19 @@ public static class BCardVitals
         var percent = BattleStatsProvider.ScaleByLevel(bCard, target.Level);
         return vital switch
         {
-            // The traces take whole hundredths of the maximum: 10% of 78682 is 7860.
-            { Basis: VitalBasis.Maximum, Gain: false } => (long)(max / 100) * percent,
+            // The traces take whole hundredths of the maximum: 10% of 78682 is 7860. The family's share of a NosMate's
+            // maximum HP does not count: 10% of 72627, raised from 66025, is 6600.
+            { Basis: VitalBasis.Maximum, Gain: false } => (long)(WithoutFamilyShare(max, vital.Bar, target) / 100) * percent,
             { Basis: VitalBasis.Maximum } => (long)max * percent / 100,
             { Basis: VitalBasis.Missing } => (long)(max - current) * percent / 100,
             _ => (long)current * percent / 100,
         };
     }
+
+    private static int WithoutFamilyShare(int max, VitalBar bar, IAliveEntity target) =>
+        bar == VitalBar.Hp && target is MateComponentBundle { Mate.FamilyHpPercent: var percent }
+            ? (int)(max * 100L / (100 + percent))
+            : max;
 }
 
 // What several lines add to and take from each bar, each read against the bars as they stood.
