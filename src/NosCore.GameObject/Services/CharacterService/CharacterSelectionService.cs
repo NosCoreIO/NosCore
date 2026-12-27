@@ -72,7 +72,20 @@ namespace NosCore.GameObject.Services.CharacterService
                 Language = session.Account.Language,
                 ConnectedCharacter = chosen
             };
-            if (!await session.Auth.PublishCharacterAsync(subscriber, channelHub, time))
+
+            async Task ReportDepartureAsync()
+            {
+                try
+                {
+                    await presenceHub.CharacterLeftAsync(chosen, session.SessionId, Occurrence.Now(clock));
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(ex, logLanguage[LogLanguageKey.DISCONNECT_STEP_FAILED], nameof(IPresenceHub), session.SessionId);
+                }
+            }
+
+            if (!await session.Auth.PublishCharacterAsync(subscriber, channelHub, time, ReportDepartureAsync))
             {
                 if (!session.IsClosing)
                 {
@@ -85,11 +98,20 @@ namespace NosCore.GameObject.Services.CharacterService
             // Disconnect may still be waiting for this packet's lock. Without a loaded player it won't report the departure.
             if (session.IsClosing || session.Channel?.IsClosed == true || !session.Auth.HasClaim)
             {
-                await presenceHub.CharacterLeftAsync(chosen, session.SessionId, Occurrence.Now(clock));
+                await ReportDepartureAsync();
                 return;
             }
 
-            var character = await characterLoadService.LoadAsync(session, characterDto);
+            Ecs.PlayerComponentBundle character;
+            try
+            {
+                character = await characterLoadService.LoadAsync(session, characterDto);
+            }
+            catch
+            {
+                await ReportDepartureAsync();
+                throw;
+            }
 
             await characterInitializationService.InitializeAsync(character);
 

@@ -23,6 +23,7 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Core;
 using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PresenceHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
@@ -53,12 +54,14 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         private SelectPacketHandler SelectPacketHandler;
         private ClientSession Session;
         private Mock<IPresenceHub> Presence;
+        private Mock<IAuthHub> Auth;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
+            Auth = World.Freeze<Mock<IAuthHub>>();
             Session = World.SignInAgain(Session);
             World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(true, false, 1));
             World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
@@ -124,6 +127,22 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
+        public async Task ATimedOutAddressAfterPublicationReportsTheDeparture()
+        {
+            TheMasterForgotTheSignIn();
+            TheMasterAcceptsTheReclaim_(true);
+            var timeout = new MasterUnavailableException("address", new TimeoutException());
+            Auth.Setup(h => h.RegisterSessionIpAsync(Session.Account.Name, It.IsAny<Guid>(), It.IsAny<string>()))
+                .ThrowsAsync(timeout);
+
+            var failure = await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => SelectingCharacterInSlot_(1));
+
+            Assert.AreSame(timeout, failure);
+            Presence.Verify(h => h.CharacterLeftAsync(It.IsAny<Character>(), Session.SessionId, It.IsAny<Occurrence>()), Times.Once);
+            Assert.IsFalse(Session.HasPlayerEntity);
+        }
+
+        [TestMethod]
         public async Task ATimeoutAfterSendingTheSubscriptionDoesNotSendItAgain()
         {
             World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>()))
@@ -131,6 +150,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
 
             await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => SelectingCharacterInSlot_(1));
 
+            Presence.Verify(h => h.CharacterLeftAsync(It.IsAny<Character>(), Session.SessionId, It.IsAny<Occurrence>()), Times.Never);
             World.PubSubHub.Verify(h => h.ReclaimAsync(It.IsAny<Subscriber>()), Times.Never);
         }
 
@@ -316,6 +336,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
 
             await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>
                 World.Create<SelectPacketHandler>().ExecuteAsync(new SelectPacket { Slot = 1 }, Session));
+            Presence.Verify(h => h.CharacterLeftAsync(It.IsAny<Character>(), Session.SessionId, It.IsAny<Occurrence>()), Times.Once);
         }
 
         [TestMethod]

@@ -830,7 +830,7 @@ namespace NosCore.Tests.Shared
                     ActionLog.Object, Create<ISerializer>()),
                 disconnectHandlers ?? new List<ISessionDisconnectHandler>(),
                 SessionRegistry,
-                new Mock<GameObject.InterChannelCommunication.Hubs.AuthHub.IAuthHub>().Object,
+                Create<GameObject.InterChannelCommunication.Hubs.AuthHub.IAuthHub>(),
                 packetLimiter ?? _packetLimiter)
             {
                 SessionId = id

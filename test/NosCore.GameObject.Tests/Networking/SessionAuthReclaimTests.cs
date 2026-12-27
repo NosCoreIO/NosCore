@@ -161,10 +161,12 @@ namespace NosCore.GameObject.Tests.Networking
             }
 
             var subscriber = new Subscriber { Id = 1, Name = Auth.Account.Name };
-            var failure = await Assert.ThrowsExactlyAsync<MasterUnavailableException>(
-                () => Auth.PublishCharacterAsync(subscriber, channel.Object, TimeProvider.System));
+            var departures = 0;
+            var failure = await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() =>
+                Auth.PublishCharacterAsync(subscriber, channel.Object, TimeProvider.System, () => Task.FromResult(++departures)));
 
             Assert.AreSame(timeout, failure);
+            Assert.AreEqual(1, departures);
             PubSubHub.Verify(h => h.UnsubscribeAsync(1), Times.Exactly(2));
         }
 

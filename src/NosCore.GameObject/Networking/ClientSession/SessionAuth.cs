@@ -74,7 +74,8 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         // A master restart can fall between the claim and the world registering this session.
         // The channel then missed it when it reclaimed its players.
-        public async Task<bool> PublishCharacterAsync(Subscriber subscriber, IChannelHub channelHub, TimeProvider time)
+        public async Task<bool> PublishCharacterAsync(Subscriber subscriber, IChannelHub channelHub, TimeProvider time,
+            Func<Task> reportDeparture)
         {
             if (!HasClaim)
             {
@@ -92,12 +93,26 @@ namespace NosCore.GameObject.Networking.ClientSession
                 published = false;
             }
 
-            if (published)
+            if (!published && !await ReclaimAfterBindingAsync(subscriber, channelHub, time))
             {
-                await ReleaseIfLeavingAsync(subscriber);
-                return true;
+                return false;
             }
 
+            // Friends can already see this character, even while the address update is in flight.
+            try
+            {
+                await FinishClaimAsync(subscriber, restoreAddress: !published);
+                return true;
+            }
+            catch
+            {
+                await reportDeparture();
+                throw;
+            }
+        }
+
+        private async Task<bool> ReclaimAfterBindingAsync(Subscriber subscriber, IChannelHub channelHub, TimeProvider time)
+        {
             // The new master may answer while the channel still waits on the old heartbeat.
             // Allow that call to time out, a retry and one ping to observe the new binding.
             var rebindWait = MasterBus.Timeout + ChannelHubExtensions.LongestRetryDelay + ChannelHubExtensions.PingInterval;
@@ -106,7 +121,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             {
                 if ((await channelHub.Ping()).IsRegistered)
                 {
-                    return HasClaim && await RestoreClaimAsync(subscriber);
+                    return HasClaim && await pubSubHub.ReclaimAsync(subscriber);
                 }
 
                 if (time.GetElapsedTime(started) >= rebindWait)
@@ -122,19 +137,27 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         // Claims the account again, with the address the mall checks, on a master that no longer
         // knows them. False when the account went to another session meanwhile.
-        public Task<bool> ReclaimAsync(Subscriber subscriber) =>
-            HasClaim ? RestoreClaimAsync(subscriber) : Task.FromResult(true);
-
-        private async Task<bool> RestoreClaimAsync(Subscriber subscriber)
+        public async Task<bool> ReclaimAsync(Subscriber subscriber)
         {
+            if (!HasClaim)
+            {
+                return true;
+            }
+
             if (!await pubSubHub.ReclaimAsync(subscriber))
             {
                 return false;
             }
 
+            await FinishClaimAsync(subscriber, restoreAddress: true);
+            return true;
+        }
+
+        private async Task FinishClaimAsync(Subscriber subscriber, bool restoreAddress)
+        {
             try
             {
-                if (HasClaim && _remoteAddress is { } remoteAddress)
+                if (restoreAddress && HasClaim && _remoteAddress is { } remoteAddress)
                 {
                     await authHub.RegisterSessionIpAsync(Account.Name, _ipRegistration, remoteAddress);
                 }
@@ -143,8 +166,6 @@ namespace NosCore.GameObject.Networking.ClientSession
             {
                 await ReleaseIfLeavingAsync(subscriber);
             }
-
-            return true;
         }
 
         // A release that ran while the master answered may have taken back less than this claimed.
