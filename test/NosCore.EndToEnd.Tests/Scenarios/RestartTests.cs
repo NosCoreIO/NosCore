@@ -44,6 +44,7 @@ using NosCore.Packets.ServerPackets.Relations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
+using GListPacket = NosCore.Packets.ClientPackets.Families.GListPacket;
 using MallPacket = NosCore.Packets.ClientPackets.UI.MallPacket;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
@@ -318,6 +319,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.ExpectSinceAsync<LevelUpPacket>(cast, p => p.CharacterId == bob.CharacterId, "the level-up");
             await Task.Delay(TimeSpan.FromSeconds(1));
             Assert.AreEqual(0, await FamilyExperienceAsync(database, family), "nothing is added without the master");
+            var opened = alice.Mark();
+            await alice.SendAsync(new GListPacket { Type = GListPacketType.MemberList });
+            await alice.ExpectSinceAsync<GmbrPacket>(opened,
+                p => (p.Members ?? []).OfType<GmbrSubPacket>().Any(m => m.CharacterId == member.CharacterId && m.IsConnected),
+                "the family window without the master", ComingBack);
 
             var restarted = alice.Mark();
             await stack.StartMasterAgainAsync();
@@ -661,32 +667,42 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var __ = stack;
             var gameMaster = await AddPlayerAsync(database, "Gm", AuthorityType.GameMaster);
             var player = await AddPlayerAsync(database, "Bob");
+            var secondGameMaster = await AddPlayerAsync(database, "Gm", AuthorityType.GameMaster);
+            var choosing = await AddPlayerAsync(database, "Carol");
             await using var gm = Client(stack, gameMaster);
             await gm.EnterWorldAsync(gameMaster.Slot);
+            await using var secondGm = Client(stack, secondGameMaster);
+            await secondGm.EnterWorldAsync(secondGameMaster.Slot);
             await using var bob = Client(stack, player, Second);
             await bob.EnterWorldAsync(player.Slot);
+            await using var carol = Client(stack, choosing, Second);
+            await carol.ConnectAsync();
             await stack.KillMasterAsync();
 
+            // A ban waits for the master before the next command of the same game master is read.
             await gm.SendAsync(new BanPacket { Name = player.Name, Days = 1, Reason = "Cheating" });
-            await BanIsStoredAsync(database);
+            await secondGm.SendAsync(new BanPacket { Name = choosing.Name, Days = 1, Reason = "Cheating" });
+
+            await BansAreStoredAsync(database, 2);
 
             await stack.StartMasterAgainAsync();
 
             Assert.IsTrue(await bob.ClosedWithinAsync(ComingBack), "the banned player is sent off");
+            Assert.IsTrue(await carol.ClosedWithinAsync(ComingBack), "and so is the one still choosing a character");
         }
 
-        private static async Task BanIsStoredAsync(TestDatabase database)
+        private static async Task BansAreStoredAsync(TestDatabase database, int amount)
         {
             var waited = Stopwatch.StartNew();
             while (true)
             {
                 await using var context = database.CreateContext();
-                if (await context.Set<PenaltyLog>().AnyAsync(p => p.Penalty == PenaltyType.Banned))
+                if (await context.Set<PenaltyLog>().CountAsync(p => p.Penalty == PenaltyType.Banned) == amount)
                 {
                     return;
                 }
 
-                Assert.IsTrue(waited.Elapsed < TimeSpan.FromSeconds(10), "the ban is stored");
+                Assert.IsTrue(waited.Elapsed < TimeSpan.FromSeconds(10), "the bans are stored");
                 await Task.Delay(200);
             }
         }

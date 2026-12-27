@@ -17,6 +17,7 @@ using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using NosCore.Packets.ServerPackets.MiniMap;
@@ -76,6 +77,22 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var heard = bob.Since(loading).ToList();
             Assert.IsLessThan(heard.FindIndex(p => p is SpeakPacket), heard.FindIndex(p => p is AtPacket), "the whisper follows the map");
+        }
+
+        [TestMethod]
+        public async Task AShoutDoesNotReachTheCharacterScreen()
+        {
+            var master = await Harness.AddPlayerAsync("Gm", authority: AuthorityType.GameMaster);
+            await using var gm = await Harness.EnterAsync(master);
+            await using var alice = await Harness.EnterAsync("Alice");
+            await using var bob = Harness.Client(await Harness.AddPlayerAsync("Bob"));
+            await bob.ConnectAsync();
+            var (hers, his) = (alice.Mark(), bob.Mark());
+
+            await gm.SendAsync(new ShoutPacket { Message = "Good evening" });
+
+            await alice.ExpectSinceAsync<Sayi2Packet>(hers, p => p.Game18NArguments.Contains("Good evening"), "the shout");
+            Assert.IsTrue(await bob.NoneSinceAsync<IPacket>(his, null, TimeSpan.FromSeconds(1)), "nothing is said on the character screen");
         }
 
         [TestMethod]
