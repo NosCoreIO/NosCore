@@ -177,7 +177,7 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         public async Task ATeamMateForgetsWhatItWasFightingOnTheOldMap()
         {
             _pet.Entity.NotNull().Update(new GameObject.Ecs.ComponentChange<AggroComponent>((ref AggroComponent aggro) =>
-                aggro = aggro with { TargetVisualId = 42, IsDistracted = true }));
+                aggro = aggro with { TargetVisualId = 42, WeighsAgainAt = Instant.MaxValue }));
 
             await ChangeMapAsync();
 
