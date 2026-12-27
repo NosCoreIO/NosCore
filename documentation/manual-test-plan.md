@@ -7552,6 +7552,8 @@ A Bold Warrior: Part 3 (`timespace-15`) on a character without partner 317.
       disappears from the room
 - [ ] The companion stands beside you at once, at level 24 and in your team, and follows you out of the time-space. With
       another partner already out it waits in the Miniland instead
+- [ ] Take it along while riding a mount: it is in the party list but not on the map, and comes out with your pet when you
+      get down
 - [ ] Its page in the character window shows a partner bow and armour already worn: attack 124~156, hit rate 196, defences
       66/77/63 and dodge 140. Take both off: the attack becomes one number (60~60) without a critical chance
 - [ ] Win a level with it: attack, hit rate, defences and dodge all go up (126~158 and hit rate 200 at level 25)
