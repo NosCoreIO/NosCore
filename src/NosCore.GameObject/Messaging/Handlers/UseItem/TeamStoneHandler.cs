@@ -15,6 +15,7 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
@@ -26,7 +27,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.TeamStone)]
     public sealed class TeamStoneHandler(IInventoryService inventoryService, ISessionRegistry sessionRegistry, IMapChangeService mapChangeService,
-        IScriptedInstanceService scriptedInstanceService, IRandomProvider random)
+        IScriptedInstanceService scriptedInstanceService, IRandomProvider random, IEngagementService engagements)
     {
         private const int CellAttempts = 100;
 
@@ -50,7 +51,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 .ToList();
             await members.ForEachPlayerAsync(async (member, _) =>
             {
-                if (mapInstance.Map.RandomWalkableCell(random, CellAttempts) is not { } cell)
+                if (!engagements.Allows(member, Undertaking.BeCalledToRaidGate)
+                    || mapInstance.Map.RandomWalkableCell(random, CellAttempts) is not { } cell)
                 {
                     return;
                 }

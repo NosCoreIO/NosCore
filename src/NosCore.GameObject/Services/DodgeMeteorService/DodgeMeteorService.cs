@@ -19,6 +19,7 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.EventService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -69,7 +70,8 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
         IHeuristic distanceCalculator,
         IRandomProvider random,
         IClock clock,
-        ILogger<DodgeMeteorService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time)
+        ILogger<DodgeMeteorService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time,
+        ISignUpService signUps, IEngagementService engagements)
         : IDodgeMeteorService, ISingletonService
     {
         public const string Script = "dodge-meteor";
@@ -139,7 +141,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
         private ActivityLobby<long, Dodgers>? _lobby;
 
         private ActivityLobby<long, Dodgers> Lobby => LazyInitializer.EnsureInitialized(ref _lobby,
-            () => new ActivityLobby<long, Dodgers>(new Activity(this), time));
+            () => new ActivityLobby<long, Dodgers>(new Activity(this), time, signUps));
 
         public bool IsRunning => Lobby.IsRunning;
 
@@ -159,8 +161,8 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
 
         public async Task SignUpAsync(ClientSession session)
         {
-            if (!session.HasPlayerEntity || session.Character.MapInstance?.Kind.IsOpenWorld != true
-                || !session.Character.IsAlive || await session.RefusesRaidTeamAsync()
+            if (!session.HasPlayerEntity || Lobby.IsSignedUp(session.Character.CharacterId)
+                || !await engagements.MaySignUpAsync(session, Undertaking.SignUpForMiniGame)
                 || !Lobby.TrySignUp(session.Character.CharacterId, session.Character.CharacterId))
             {
                 return;
@@ -197,6 +199,8 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
         private sealed class Activity(DodgeMeteorService service) : ILobbyActivity<long, Dodgers>
         {
             public TimeSpan SignUpTime => DodgeMeteorService.SignUpTime;
+
+            public Engagement SignedUpAs => Engagement.SignedUpForMiniGame;
 
             public Task<bool> PrepareAsync() => service.PrepareAsync();
 
@@ -247,7 +251,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
 
             // Read again: someone may have cancelled while the others were told.
             var joining = sessionRegistry.GetSessionsOf(Lobby.Entrants)
-                .Where(s => s.CanJoin())
+                .Where(s => engagements.Allows(s, Undertaking.PlayMiniGame))
                 .ToList();
             var enough = joining.Count >= MinimumPlayers;
             await sessionRegistry.GetSessionsOf(entrants).Where(s => !(enough && joining.Contains(s))).ForEachPlayerAsync(async (session, player) =>
@@ -277,7 +281,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
                 return false;
             }
 
-            await run.TakeInAndStartAsync(players, async (session, player) =>
+            await run.TakeInAndStartAsync(session => engagements.Allows(session, Undertaking.PlayMiniGame), players, async (session, player) =>
             {
                 if (player.UseSp)
                 {

@@ -16,6 +16,7 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.EventService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FamilyService;
@@ -57,6 +58,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
         IFamilyContributionService familyContributionService,
         IOptions<WorldConfiguration> worldConfiguration,
         ILogger<InstantCombatService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time,
+        ISignUpService signUps, IEngagementService engagements,
         IPenaltyService penaltyService, IItemDeliveryService itemDelivery, IRandomProvider random) : IInstantCombatService, ISingletonService
     {
         public const int PlayersPerRoom = 50;
@@ -86,7 +88,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
         private ActivityLobby<long, InstantCombatRoom>? _lobby;
 
         private ActivityLobby<long, InstantCombatRoom> Lobby => LazyInitializer.EnsureInitialized(ref _lobby,
-            () => new ActivityLobby<long, InstantCombatRoom>(new Activity(this), time));
+            () => new ActivityLobby<long, InstantCombatRoom>(new Activity(this), time, signUps));
 
         public bool IsRunning => Lobby.IsRunning;
 
@@ -96,7 +98,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
 
         public void SignUp(ClientSession session)
         {
-            if (!session.HasPlayerEntity || session.Character.MapInstance?.Kind.IsOpenWorld != true)
+            if (!engagements.Allows(session, Undertaking.SignUpForBattle))
             {
                 return;
             }
@@ -123,6 +125,8 @@ namespace NosCore.GameObject.Services.InstantCombatService
         private sealed class Activity(InstantCombatService service) : ILobbyActivity<long, InstantCombatRoom>
         {
             public TimeSpan SignUpTime => InstantCombatService.SignUpTime;
+
+            public Engagement SignedUpAs => Engagement.SignedUpForBattle;
 
             public Task<bool> PrepareAsync() => service.PrepareAsync();
 
@@ -193,7 +197,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
             await players.Except(signedUp).ForEachPlayerAsync((session, _) =>
                 session.SendPacketAsync(new EsfPacket { Event = EsfEventType.AsgobasInstantCombat }));
 
-            var joining = signedUp.Where(s => s.IsInGame && s.CanJoin());
+            var joining = signedUp.Where(s => s.IsInGame && engagements.Allows(s, Undertaking.PlayBattle));
             return GroupIntoRooms(joining, _brackets).ToList();
         }
 
@@ -209,7 +213,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
             var arenaKey = script.Definition.Rooms[0].Key;
             var arena = run.Rooms[arenaKey];
             var start = new Spot(script.Definition.StartX, script.Definition.StartY);
-            await run.TakeInAndStartAsync(room.Players, async (session, _) =>
+            await run.TakeInAndStartAsync(session => engagements.Allows(session, Undertaking.PlayBattle), room.Players, async (session, _) =>
             {
                 var cell = run.RandomCell(arenaKey, start, ArrivalSpread);
                 await mapChangeService.ChangeMapInstanceAsync(session, arena, cell.X, cell.Y);

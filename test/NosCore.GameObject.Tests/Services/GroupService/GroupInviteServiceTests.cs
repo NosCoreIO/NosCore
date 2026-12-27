@@ -15,6 +15,7 @@ using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Packets.Enumerations;
@@ -186,7 +187,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
                 .ExecuteAsync();
         }
 
-        private void Session_ClosesTheirShop(int session) => Sessions[session].Character.Shop = null;
+        private void Session_ClosesTheirShop(int session) => Sessions[session].Character.CloseShop(Sessions[session].Character.Shop ?? new());
 
         private void BothSessionsShouldBeInTheSameParty() =>
             Assert.AreSame(Sessions[0].Character.Group, Sessions[1].Character.Group);
@@ -552,7 +553,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             Sessions[2].Character.JoinGroup(team);
         }
 
-        private void Session_HasAShopOpen(int session) => Sessions[session].Character.Shop = new NosCore.GameObject.Services.ShopService.Shop();
+        private void Session_HasAShopOpen(int session) => Sessions[session].Character.TryOpenShop(new NosCore.GameObject.Services.ShopService.Shop());
 
         private void Session1And2AreInATeam()
         {

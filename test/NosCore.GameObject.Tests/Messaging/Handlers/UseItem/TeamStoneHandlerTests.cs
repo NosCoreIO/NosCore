@@ -15,6 +15,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
@@ -69,6 +70,31 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _mapChange.Verify(m => m.ChangeMapInstanceAsync(_member, gateMap, It.IsAny<int?>(), It.IsAny<int?>()), Times.Once);
             _mapChange.Verify(m => m.ChangeMapInstanceAsync(_leader, gateMap, It.IsAny<int?>(), It.IsAny<int?>()), Times.Once);
             Assert.AreEqual(0, StonesLeft());
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task AMemberInAnInstanceOrFallenStaysWhereTheyAre(bool fallen)
+        {
+            MapHasRaidGate(true);
+            FormGroup(GroupType.Team);
+            PlaceStone();
+            if (fallen)
+            {
+                _member.Character.IsAlive = false;
+            }
+            else
+            {
+                var timeSpace = World.GetBaseMap(1);
+                timeSpace.MapInstanceType = MapInstanceType.TimeSpaceInstance;
+                _member.Character.MapInstance = timeSpace;
+            }
+
+            await UseAsync();
+
+            _mapChange.Verify(m => m.ChangeMapInstanceAsync(_member, It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()), Times.Never);
+            _mapChange.Verify(m => m.ChangeMapInstanceAsync(_leader, It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()), Times.Once);
         }
 
         [TestMethod]

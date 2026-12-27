@@ -22,9 +22,6 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
         bool IsMastersOpen { get; }
 
-        // Waiting for a match of either arena, or being taken into one.
-        bool IsRegistered(long characterId);
-
         // False when the Arena of Masters is already open on this channel.
         bool TryStartMasters();
 
