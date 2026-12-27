@@ -142,6 +142,65 @@ namespace NosCore.GameObject.Services.EngagementService
                 or Engagement.InParty => Ruling.Allowed,
         });
 
+        // Alone, with a stone, through an entrance or into a run a friend is in.
+        public static readonly Undertaking EnterTimeSpace = new(engagement => engagement switch
+        {
+            Engagement.InInstance or Engagement.InMiniland or Engagement.InArena or Engagement.KeepingShop
+                or Engagement.Trading => Ruling.RefusedWith(Game18NConstString.CanNotBeUsedHere),
+            Engagement.Fallen => Ruling.Refused,
+            Engagement.InRaidTeam or Engagement.FightingArenaMatch or Engagement.WaitingForArenaMatch
+                or Engagement.SignedUpForMiniGame or Engagement.SignedUpForBattle or Engagement.InParty => Ruling.Allowed,
+        });
+
+        // The line is for whoever invites.
+        public static readonly Undertaking BeInvitedToTimeSpace = new(engagement => engagement switch
+        {
+            Engagement.InInstance or Engagement.InMiniland or Engagement.InArena =>
+                Ruling.RefusedWith(Game18NConstString.PlayerCanNotBeInvited),
+            Engagement.Fallen or Engagement.InRaidTeam or Engagement.KeepingShop or Engagement.Trading
+                or Engagement.FightingArenaMatch or Engagement.WaitingForArenaMatch or Engagement.SignedUpForMiniGame
+                or Engagement.SignedUpForBattle or Engagement.InParty => Ruling.Allowed,
+        });
+
+        public static readonly Undertaking BoardShip = new(engagement => engagement switch
+        {
+            Engagement.InInstance or Engagement.InMiniland or Engagement.InArena or Engagement.Fallen
+                or Engagement.KeepingShop or Engagement.Trading => Ruling.Refused,
+            Engagement.InRaidTeam or Engagement.FightingArenaMatch or Engagement.WaitingForArenaMatch
+                or Engagement.SignedUpForMiniGame or Engagement.SignedUpForBattle or Engagement.InParty => Ruling.Allowed,
+        });
+
+        public static readonly Undertaking Trade = new(engagement => engagement switch
+        {
+            Engagement.InRaidTeam => Ruling.RefusedWith(Game18NConstString.RaidMembersCannotTrade),
+            Engagement.KeepingShop => Ruling.RefusedWith(Game18NConstString.CanNotTradeShopOwners),
+            Engagement.Trading => Ruling.RefusedWith(Game18NConstString.AlreadyTrading),
+            Engagement.InInstance or Engagement.InMiniland or Engagement.InArena or Engagement.Fallen
+                or Engagement.FightingArenaMatch or Engagement.WaitingForArenaMatch or Engagement.SignedUpForMiniGame
+                or Engagement.SignedUpForBattle or Engagement.InParty => Ruling.Allowed,
+        });
+
+        // The lines are for whoever wants to trade with the player.
+        public static readonly Undertaking BeTradedWith = new(engagement => engagement switch
+        {
+            Engagement.InRaidTeam => Ruling.RefusedWith(Game18NConstString.CantTradeRaidMember),
+            Engagement.KeepingShop => Ruling.RefusedWith(Game18NConstString.CanNotTradeShopOwners),
+            Engagement.Trading => Ruling.RefusedWith(Game18NConstString.TradingWithSomeoneElse),
+            Engagement.InInstance or Engagement.InMiniland or Engagement.InArena or Engagement.Fallen
+                or Engagement.FightingArenaMatch or Engagement.WaitingForArenaMatch or Engagement.SignedUpForMiniGame
+                or Engagement.SignedUpForBattle or Engagement.InParty => Ruling.Allowed,
+        });
+
+        // Which maps allow a shop is up to the map.
+        public static readonly Undertaking OpenShop = new(engagement => engagement switch
+        {
+            Engagement.InRaidTeam => Ruling.RefusedWith(Game18NConstString.TeammateCanNotOpenShop),
+            Engagement.Fallen or Engagement.KeepingShop or Engagement.Trading => Ruling.Refused,
+            Engagement.InInstance or Engagement.InMiniland or Engagement.InArena or Engagement.FightingArenaMatch
+                or Engagement.WaitingForArenaMatch or Engagement.SignedUpForMiniGame or Engagement.SignedUpForBattle
+                or Engagement.InParty => Ruling.Allowed,
+        });
+
         public Ruling While(Engagement engagement) => rule(engagement);
     }
 }

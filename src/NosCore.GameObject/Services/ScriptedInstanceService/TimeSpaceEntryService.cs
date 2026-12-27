@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Messaging;
 using NosCore.Algorithm.DignityService;
 using NosCore.Core.I18N;
@@ -36,7 +37,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             IMapChangeService mapChangeService, ISessionRegistry sessionRegistry,
             ITimeSpaceRecordService timeSpaceRecordService, IDignityService dignityService, IItemCatalog itemCatalog,
             IGameLanguageLocalizer gameLanguageLocalizer, IGameEventDispatcher gameEvents,
-            IBlacklistCacheService blacklistCache, IClock clock)
+            IBlacklistCacheService blacklistCache, IClock clock, IEngagementService engagements)
         : ITimeSpaceEntryService
     {
         // What the No of the join question sends back, so the window opens without asking again.
@@ -100,6 +101,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public async Task EnterAsync(ClientSession session, ScriptedInstance entrance, bool loserMode = false,
             bool recordChallenge = false, Func<Task>? onEntering = null)
         {
+            if (!await MayEnterAsync(session))
+            {
+                return;
+            }
+
             var character = session.Character;
             if (!await scriptedInstanceService.LoadAsync(entrance))
             {
@@ -157,6 +163,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             if (run == null || entrance.Definition is not { } definition)
             {
                 await TellAsync(session, Game18NConstString.TimespaceDoesNotExist);
+                return;
+            }
+
+            if (!await MayEnterAsync(session))
+            {
+                await scriptedInstanceService.DisposeIfEmptyAsync(run);
                 return;
             }
 
@@ -228,7 +240,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            if (target.CharacterId == character.CharacterId || !target.MapInstance.Kind.IsOpenWorld)
+            if (target.CharacterId == character.CharacterId || !engagements.Allows(target, Undertaking.BeInvitedToTimeSpace))
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerCanNotBeInvited));
                 return;
@@ -273,9 +285,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return true;
             }
 
-            if (!character.MapInstance.Kind.IsOpenWorld || character.InExchangeOrShop)
+            if (!await MayEnterAsync(session))
             {
-                await TellAsync(session, Game18NConstString.CanNotBeUsedHere);
                 return true;
             }
 
@@ -303,6 +314,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         private async Task EnterRunAsync(ClientSession session, ScriptedInstance entrance, ScriptedInstanceRun run)
         {
+            if (!await MayEnterAsync(session))
+            {
+                return;
+            }
+
             var character = session.Character;
             if (entrance.Definition is not { Rooms: [var first, ..] } definition)
             {
@@ -363,11 +379,6 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public Task EnterWithStoneAsync(ClientSession session, InventoryItemInstance stone)
         {
             var character = session.Character;
-            if (!character.MapInstance.Kind.IsOpenWorld)
-            {
-                return TellAsync(session, Game18NConstString.CanNotBeUsedHere);
-            }
-
             var item = stone.ItemInstance.Item;
             return EnterAsync(session, new ScriptedInstance
             {
@@ -378,6 +389,22 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 Script = $"timespace-{item.EffectValue:00}",
                 StoneVNum = item.VNum
             });
+        }
+
+        private async Task<bool> MayEnterAsync(ClientSession session)
+        {
+            if (!session.TryGetCharacter(out var player))
+            {
+                return false;
+            }
+
+            var refusal = engagements.RefusalFor(player, Undertaking.EnterTimeSpace);
+            if (refusal?.Line is { } line)
+            {
+                await TellAsync(session, line);
+            }
+
+            return refusal == null;
         }
 
         private async Task RefuseMissingItemAsync(ClientSession session, InstanceGift missing)

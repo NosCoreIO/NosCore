@@ -21,6 +21,7 @@ using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.EngagementService;
+using NosCore.GameObject.Services.ExchangeService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.LobbyService;
 using NosCore.GameObject.Services.MapChangeService;
@@ -136,7 +137,8 @@ namespace NosCore.GameObject.Tests.Services.EngagementService
         public void WhoeverTakesAPlayerInAsksWhatTheyAreBusyWith()
         {
             string[] takesIn = [nameof(ActivityLobby<int, int>.TrySignUp), nameof(PlayerGroupExtensions.JoinGroup),
-                nameof(ScriptedInstanceRun.TakeInAndStartAsync)];
+                nameof(ScriptedInstanceRun.TakeInAndStartAsync), nameof(IExchangeService.OpenExchange),
+                nameof(PlayerOccupation.TryOpenShop), "TakeAboardAsync", nameof(ScriptedInstanceEntryExtensions.TakeRequiredItemsAsync)];
             string[] asks = [nameof(IEngagementService.RefusalFor), nameof(IEngagementService.Allows), nameof(SignUpRules.MaySignUpAsync)];
             var callers = new[] { typeof(Undertaking).Assembly, typeof(NrunPacketHandler).Assembly }
                 .SelectMany(assembly => assembly.GetTypes())

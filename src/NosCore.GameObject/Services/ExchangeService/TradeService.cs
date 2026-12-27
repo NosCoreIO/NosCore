@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.EngagementService;
 using Microsoft.Extensions.Logging;
 using NodaTime;
 using NosCore.Algorithm.BankService;
@@ -39,7 +40,7 @@ namespace NosCore.GameObject.Services.ExchangeService
     public class TradeService(IExchangeService exchangeService, ILogger<TradeService> logger,
             IBlacklistCacheService blacklistCache, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             ISessionRegistry sessionRegistry, ITransferService transferService, IClock clock, IBankService bankService,
-            IPlayerActionLogService playerActionLog)
+            IPlayerActionLogService playerActionLog, IEngagementService engagements)
         : ITradeService
     {
         private static readonly HashSet<PocketType> TradablePockets =
@@ -50,21 +51,14 @@ namespace NosCore.GameObject.Services.ExchangeService
         public async Task RequestAsync(ClientSession clientSession, long? targetId)
         {
             var hasTarget = FindTarget(clientSession, targetId, out var target);
-            if (clientSession.Character.InExchange)
-            {
-                await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.AlreadyTrading));
-                return;
-            }
-
             if (hasTarget && target.VisualId == clientSession.Character.VisualId)
             {
                 await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.WantTradeYourself));
                 return;
             }
 
-            if (hasTarget && target.InExchange)
+            if (await RefusesTradeAsync(clientSession, hasTarget ? target : null))
             {
-                await clientSession.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.TradingWithSomeoneElse, 1, target.Name));
                 return;
             }
 
@@ -74,21 +68,9 @@ namespace NosCore.GameObject.Services.ExchangeService
                 return;
             }
 
-            if (RaidRefusal(clientSession.Character, target) is { } raidRefusal)
-            {
-                await clientSession.SendPacketAsync(I18NPackets.Infoi(raidRefusal));
-                return;
-            }
-
             if (await blacklistCache.HasBlacklistedAsync(clientSession.Character.VisualId, target.VisualId))
             {
                 await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.AlreadyBlacklisted));
-                return;
-            }
-
-            if (clientSession.Character.InShop || target.InShop)
-            {
-                await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotTradeShopOwners));
                 return;
             }
 
@@ -150,9 +132,13 @@ namespace NosCore.GameObject.Services.ExchangeService
             }
 
             if (clientSession.Character.ExchangeBlocked || target.ExchangeBlocked
-                || RaidRefusal(clientSession.Character, target) != null
                 || await blacklistCache.HasBlacklistedAsync(clientSession.Character.VisualId, target.VisualId)
                 || await blacklistCache.HasBlacklistedAsync(target.VisualId, clientSession.Character.VisualId))
+            {
+                return;
+            }
+
+            if (await RefusesTradeAsync(clientSession, target))
             {
                 return;
             }
@@ -365,11 +351,24 @@ namespace NosCore.GameObject.Services.ExchangeService
             return true;
         }
 
-        // A raid team is a group of another type; its members trade with no one, inside the team or out.
-        private static Game18NConstString? RaidRefusal(PlayerComponentBundle requester, PlayerComponentBundle target) =>
-            requester.Group.Type != GroupType.Group ? Game18NConstString.RaidMembersCannotTrade
-            : target.Group.Type != GroupType.Group ? Game18NConstString.CantTradeRaidMember
-            : null;
+        // True, and the asker told why, when either side is busy with something that rules a trade out.
+        private async Task<bool> RefusesTradeAsync(ClientSession asker, PlayerComponentBundle? partner)
+        {
+            if ((engagements.RefusalFor(asker.Character, Undertaking.Trade)
+                    ?? (partner is { } other ? engagements.RefusalFor(other, Undertaking.BeTradedWith) : null)) is not { } refusal)
+            {
+                return false;
+            }
+
+            if (refusal.Line is { } line)
+            {
+                await asker.SendPacketAsync(line == Game18NConstString.TradingWithSomeoneElse
+                    ? I18NPackets.Infoi2(line, 1, partner?.Name ?? "")
+                    : I18NPackets.Infoi(line));
+            }
+
+            return true;
+        }
 
         private bool FindTarget(ClientSession clientSession, long? visualId, out PlayerComponentBundle target) =>
             sessionRegistry.TryGetCharacter(s =>
