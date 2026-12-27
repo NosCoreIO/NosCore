@@ -2782,7 +2782,7 @@ Dagger (250) and Poisoned Arrowhead (256), both Poisonous Plant 2086.
       price, and the skill window shows only 312 next to Basic Slash. The CP shown goes back up by 311's cost.
 - [ ] As an Adventurer at job level 20 (`$SetJobLevel 20`), open the skill shop of Calvin Coach in
       NosVille (100, 47) and learn Strengthen Slingshot (302): its price and 4 CP are taken, it shows beside
-      Slingshot in the skill window and is still there after logging in again. At job level 10 it answers "You can't learn that."
+      Slingshot in the skill window and is still there after logging in again. At job level 10 it is refused.
 - [ ] Learn an upgrade of another kind of the same skill (a different upgrade type): no question, both stay.
 - [ ] At a skill teacher, pick a learned skill in the Skill Info window's Skill tab and press Skill
       refund, then Yes: after the 5 second bar the skill leaves the window, the remaining CP rises by
