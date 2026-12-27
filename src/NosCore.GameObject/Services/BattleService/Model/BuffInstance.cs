@@ -86,8 +86,8 @@ public sealed record BuffInstance(
 
     public byte Level { get; init; }
 
-    // The odd number of ticks keeps a beat from falling on the very instant a card starts or ends, so a card
-    // pulses once for each whole step it lasts.
+    // An odd number of ticks is never a whole millisecond, so on a clock moved by hand no beat falls on the very
+    // instant a card ends, where it would be lost.
     public static Instant RhythmOf(long bearerId) =>
         Instant.FromUnixTimeTicks((bearerId * RhythmSpread % (PulseStep * RhythmSteps).BclCompatibleTicks) | 1);
 
