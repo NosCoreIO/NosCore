@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Tests.Services.BattleService;
 using NosCore.Database.Mapping;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -81,7 +82,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             _staticBuffs.Setup(s => s.SaveAsync(It.IsAny<PlayerComponentBundle>())).ReturnsAsync(true);
             World.Freeze<Mock<ISkillService>>().Setup(s => s.SaveAsync(It.IsAny<PlayerComponentBundle>())).ReturnsAsync(true);
             var mates = World.Freeze<Mock<IMateService>>();
-            mates.Setup(s => s.LoadAsync(It.IsAny<long>())).ReturnsAsync(new List<Mate>());
+            mates.Setup(s => s.LoadAsync(It.IsAny<long>(), It.IsAny<Inventory>())).ReturnsAsync(new List<Mate>());
             mates.Setup(s => s.SaveAsync(It.IsAny<long>(), It.IsAny<IEnumerable<Mate>>())).ReturnsAsync(true);
         }
 

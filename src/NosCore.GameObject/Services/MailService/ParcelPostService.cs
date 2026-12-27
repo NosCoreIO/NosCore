@@ -24,6 +24,7 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.Mapping;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.SaveService;
 using NosCore.Shared.I18N;
 
@@ -43,7 +44,8 @@ namespace NosCore.GameObject.Services.MailService
         public IReadOnlyCollection<HeldParcel> Held => _held.Values.ToList();
 
         public async Task<int> CountAsync(long characterId) =>
-            await mailDao.Where(m => m.ReceiverId == characterId && !m.IsSenderCopy && m.ItemInstanceId != null).CountAsync()
+            await MapExecutor.StepAwayAsync(() =>
+                mailDao.Where(m => m.ReceiverId == characterId && !m.IsSenderCopy && m.ItemInstanceId != null).CountAsync())
             + _held.Values.Count(h => h.CharacterId == characterId && h.StoredMailId == null);
 
         // The parcel carries a stored copy of the item itself, so its options and what it holds come back with it.
@@ -63,8 +65,8 @@ namespace NosCore.GameObject.Services.MailService
 
         public async Task<bool> TrySendAsync(PlayerComponentBundle player, IItemInstance item, string sender, Func<Task<bool>> settle)
         {
-            var held = await StoreAsync(Pack(player, item, item.Amount, sender),
-                store => InATransactionAsync(async () => await store() && await settle()));
+            var held = await MapExecutor.StepAwayAsync(() => StoreAsync(Pack(player, item, item.Amount, sender),
+                store => InATransactionAsync(async () => await store() && await settle())));
             if (held.StoredMailId is not { } mailId)
             {
                 return false;
@@ -81,7 +83,8 @@ namespace NosCore.GameObject.Services.MailService
             Exception? failure = null;
             try
             {
-                held = await StoreAsync(held, session == null ? InATransactionAsync : store => saveService.SaveAsync(session, store));
+                held = await MapExecutor.StepAwayAsync(() =>
+                    StoreAsync(held, session == null ? InATransactionAsync : store => saveService.SaveAsync(session, store)));
             }
             catch (Exception e)
             {

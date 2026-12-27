@@ -17,11 +17,10 @@ public sealed class TalentArenaFighter
 {
     private readonly StateMachine<FighterState, FighterTrigger> _life = new(FighterState.Waiting);
 
-    public TalentArenaFighter(TalentArenaSeat seat, ArenaTeamType team, byte order)
+    public TalentArenaFighter(TalentArenaSeat seat, ArenaTeamType team)
     {
         Seat = seat;
         Team = team;
-        Order = order;
 
         _life.Configure(FighterState.Waiting)
             .Permit(FighterTrigger.Call, FighterState.Called)
@@ -50,7 +49,8 @@ public sealed class TalentArenaFighter
 
     public ArenaTeamType Team { get; }
 
-    public byte Order { get; }
+    // Null until the fighter stands on an order tile or the draw gives them a place.
+    public byte? Order { get; set; }
 
     public FighterState State => _life.State;
 

@@ -44,7 +44,7 @@ namespace NosCore.WebApi
     {
         public static async Task Main(string[] args)
         {
-            await ProcessBoundary.RunAsync<DatabaseNotReadyException>(() => BuildApp(args).RunOrGenerateHandlersAsync(args), false);
+            await ProcessBoundary.RunAsync<StartupRefusedException>(() => BuildApp(args).RunOrGenerateHandlersAsync(args, "API_PORT"), false);
         }
 
         private static WebApplication BuildApp(string[] args)
@@ -67,7 +67,7 @@ namespace NosCore.WebApi
             builder.Services.AddNosCoreContext(loginConfiguration.Database.ConnectionString, model);
             builder.Services.AddOptions<LoginConfiguration>().Bind(conf).ValidateDataAnnotations();
             builder.Services.AddOptions<ServerConfiguration>().Bind(conf).ValidateDataAnnotations();
-            builder.Services.AddOptions<WebApiConfiguration>().Bind(conf.GetSection(nameof(ApiConfiguration.MasterCommunication))).ValidateDataAnnotations();
+            builder.Services.AddOptions<HashingConfiguration>().Bind(conf);
             builder.Services.AddRequestLimit(conf);
             builder.Services.AddI18NLogs();
             builder.Services.AddTranslations();

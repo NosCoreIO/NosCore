@@ -12,6 +12,7 @@ using NosCore.Data.Enumerations;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Drops;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.Enumerations;
@@ -54,11 +55,40 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.ExpectSinceAsync(opened, Slot(PocketType.Etc, 0, WorldData.Seed, WorldData.BoxSeeds), "the seeds in the bag");
             await alice.ExpectSinceAsync(opened, Slot(PocketType.Etc, 1, WorldData.Pebble, WorldData.BoxPebbles), "the pebbles in the bag");
-            PacketAssert.AreEqual(new RdiPacket { ItemVNum = WorldData.Seed, Amount = WorldData.BoxSeeds },
-                await alice.ExpectSinceAsync<RdiPacket>(opened, p => p.ItemVNum == WorldData.Seed, "the seeds announced"));
-            PacketAssert.AreEqual(new RdiPacket { ItemVNum = WorldData.Pebble, Amount = WorldData.BoxPebbles },
-                await alice.ExpectSinceAsync<RdiPacket>(opened, p => p.ItemVNum == WorldData.Pebble, "the pebbles announced"));
+            foreach (var (vNum, amount) in new[] { (WorldData.Seed, WorldData.BoxSeeds), (WorldData.Pebble, WorldData.BoxPebbles) })
+            {
+                var line = new SayiPacket
+                {
+                    VisualType = VisualType.Player, VisualId = alice.CharacterId, Type = SayColorType.Red,
+                    Message = Game18NConstString.ReceivedThisItem, ArgumentType = 2, Game18NArguments = { vNum, amount }
+                };
+                await alice.ExpectSinceAsync<SayiPacket>(opened, p => PacketAssert.Matches(line, p), "the reward in the chat");
+            }
             await alice.ExpectSinceAsync(opened, EmptySlot(PocketType.Main, 0), "the box gone from the bag");
+        }
+
+        [TestMethod]
+        public async Task TheLastRaidBoxAsksAndOpensOnYes()
+        {
+            var player = await Harness.AddPlayerAsync("Alice");
+            await Harness.GiveAsync(player, WorldData.RaidBox, 1, pocket: NoscorePocketType.Raid);
+            await using var alice = await Harness.EnterAsync(player);
+
+            var used = alice.Mark();
+            await alice.SendAsync(new UseItemPacket
+            {
+                VisualType = VisualType.Player, VisualId = alice.CharacterId, Type = PocketType.Raid, Slot = 0, Mode = 0, Parameter = 0
+            });
+            var question = await alice.ExpectSinceAsync<QnaiPacket>(used, p => p.Question == Game18NConstString.OpenChestQuestion,
+                "the question before the box opens");
+            await alice.SendAsync(question.YesPacket ?? throw new AssertFailedException("the question carries no answer"));
+
+            await alice.ExpectSinceAsync(used, Slot(PocketType.Etc, 0, WorldData.Seed, WorldData.BoxSeeds), "the seeds in the bag");
+            PacketAssert.AreEqual(new RdiPacket { ItemVNum = WorldData.Seed, Amount = WorldData.BoxSeeds },
+                await alice.ExpectSinceAsync<RdiPacket>(used, p => p.ItemVNum == WorldData.Seed, "the seeds in the reward window"));
+            await alice.ExpectSinceAsync<SayiPacket>(used, p => p is { Type: SayColorType.Red, Message: Game18NConstString.ReceivedItem },
+                "the seeds in the chat");
+            await alice.ExpectSinceAsync(used, EmptySlot(PocketType.Raid, 0), "the box gone from the raid pocket");
         }
 
         [TestMethod]
@@ -71,7 +101,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.ExpectSinceAsync(opened, Slot(PocketType.Equipment, 0, WorldData.AdventurerBlade, 0), "the adventurer's blade");
             await alice.ExpectSinceAsync(opened, EmptySlot(PocketType.Main, 0), "the box gone from the bag");
-            Assert.IsTrue(await alice.NoneSinceAsync<RdiPacket>(opened, p => p.ItemVNum == WorldData.SwordsmanBlade, TimeSpan.FromSeconds(1)),
+            Assert.IsTrue(await alice.NoneSinceAsync(opened, Slot(PocketType.Equipment, 1, WorldData.SwordsmanBlade, 0), TimeSpan.FromSeconds(1)),
                 "no swordsman's blade");
         }
 

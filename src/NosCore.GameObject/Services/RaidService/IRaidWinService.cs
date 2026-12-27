@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Instances.Abstractions;
+using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.RaidService
 {
@@ -23,7 +24,7 @@ namespace NosCore.GameObject.Services.RaidService
         // Tells each member out of wins for the day, and returns whether any was.
         Task<bool> RefuseSpentMembersAsync(IReadOnlyCollection<ClientSession> members, ScriptedInstanceDefinition definition);
 
-        Task TellWinsLeftAsync(PlayerComponentBundle member, ScriptedInstanceDefinition definition);
+        Task TellWinsLeftAsync(PlayerComponentBundle member, ScriptedInstanceDefinition definition, SayColorType color);
 
         // Gives the character today's wins of the raids back, and returns whether any had been used.
         Task<bool> ResetWinsAsync(PlayerComponentBundle player, IEnumerable<ScriptedInstanceDefinition> raids);

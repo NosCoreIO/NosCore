@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System;
 using System.Linq;
 using NosCore.GameObject.Ecs.Extensions;
@@ -20,8 +21,9 @@ public sealed class TeleportHandler : IScriptVerbHandler<TeleportVerb>
         var room = run.Room(verb.Room);
         run.OnRoomLater(room, async () =>
         {
-            foreach (var player in run.PlayersOf(room)
-                .Where(p => Math.Max(Math.Abs(p.PositionX - verb.From.X), Math.Abs(p.PositionY - verb.From.Y)) <= verb.Radius).ToList())
+            var inside = run.PlayersOf(room)
+                .Where(p => Math.Max(Math.Abs(p.PositionX - verb.From.X), Math.Abs(p.PositionY - verb.From.Y)) <= verb.Radius).ToList();
+            await inside.ForEachPlayerAsync(async player =>
             {
                 await player.TeleportAsync(verb.To.X, verb.To.Y);
                 var mates = player.Mates.Values.Where(m => m.IsTeamMember && m.Entity is { } entity && entity.MapInstance == room);
@@ -32,7 +34,7 @@ public sealed class TeleportHandler : IScriptVerbHandler<TeleportVerb>
                         await entity.TeleportAsync(mateX, mateY);
                     }
                 }
-            }
+            });
         });
     }
 }

@@ -76,6 +76,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                 new ItemDto { VNum = Tools, Type = NoscorePocketType.Main, ItemType = ItemType.Production, Effect = ItemEffectType.OpenProduction }
             ]);
             _itemProvider = World.GenerateItemProvider();
+            World.UseReal<IChampionProductionService, ChampionProductionService>();
             World.Inject(new List<RecipeDto>
             {
                 new() { RecipeId = 1, ScrollVNum = Scroll, ItemVNum = ScrollProduct, Amount = 1 },

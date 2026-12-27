@@ -399,13 +399,18 @@ namespace NosCore.GameObject.Services.FamilyService
                 return null;
             }
 
-            foreach (var founder in founders)
+            PlayerComponentBundle? waiting = null;
+            await founders.ForEachPlayerAsync(async founder =>
             {
-                if (await familyService.IsWaitingAsync(founder.CharacterId))
+                if (waiting == null && await familyService.IsWaitingAsync(founder.CharacterId))
                 {
-                    await session.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.CannotFoundFamily, 1, founder.Name));
-                    return null;
+                    waiting = founder;
                 }
+            });
+            if (waiting is { } barred)
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.CannotFoundFamily, 1, barred.Name));
+                return null;
             }
 
             return founders;

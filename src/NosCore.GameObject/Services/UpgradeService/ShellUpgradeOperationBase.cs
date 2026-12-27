@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -30,6 +31,8 @@ public abstract class ShellUpgradeOperationBase(IInventoryService inventoryServi
         IShellUpgradeOptionService shellUpgradeOptions, IItemCatalog itemCatalog)
     : UpgradeOperation(inventoryService, random, playerActionLog)
 {
+    protected override Improvement Improvement => Improvement.UpgradeShell;
+
     private const byte ItemArgument = 2;
 
     private static readonly (MaterialType Type, ShellUpgradeMaterial Used)[] Materials =
@@ -65,9 +68,7 @@ public abstract class ShellUpgradeOperationBase(IInventoryService inventoryServi
             return null;
         }
 
-        Game18NConstString? refusal = !gear.Item.IsHeroic ? Game18NConstString.TheShellUpgradeCanOnlyBe
-            : gear.IsBoundToAnother(session.Character.CharacterId) ? Game18NConstString.ThatIsSomeoneElseSExclusive
-            : gear.ShellLevel() >= shellUpgradeOptions.GetMaxLevel(gear) ? Game18NConstString.TheShellCannotBeUpgradedAs
+        Game18NConstString? refusal = gear.ShellLevel() >= shellUpgradeOptions.GetMaxLevel(gear) ? Game18NConstString.TheShellCannotBeUpgradedAs
             : shellUpgradeOptions.GetOpenOptions(gear).Count == 0 ? Game18NConstString.ShellUpgradeNotPossible
             : null;
         return refusal is { } message ? Refuse(I18NPackets.Msgi(MessageType.Default, message)) : null;

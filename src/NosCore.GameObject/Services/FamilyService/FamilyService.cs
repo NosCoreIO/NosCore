@@ -18,6 +18,7 @@ using NosCore.GameObject.Services.BattleService;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 
 namespace NosCore.GameObject.Services.FamilyService
 {
@@ -29,7 +30,9 @@ namespace NosCore.GameObject.Services.FamilyService
         List<FamilyQuestDto> familyQuests, IFamilyHub familyHub, IClock clock, ICardCatalog cardCatalog,
         List<FamilyUpgradeDto> familyUpgrades, IFamilyUpgradeService capacities) : IFamilyService
     {
-        public async Task<Family?> GetFamilyAsync(long characterId)
+        public Task<Family?> GetFamilyAsync(long characterId) => MapExecutor.StepAwayAsync(() => ReadFamilyAsync(characterId));
+
+        private async Task<Family?> ReadFamilyAsync(long characterId)
         {
             var membership = await familyCharacterDao
                 .FirstOrDefaultAsync(s => s.CharacterId == characterId);
@@ -64,7 +67,7 @@ namespace NosCore.GameObject.Services.FamilyService
         }
 
         public async Task<bool> IsNameTakenAsync(string name) =>
-            await familyDao.FirstOrDefaultAsync(s => s.Name == name) != null;
+            await MapExecutor.StepAwayAsync(() => familyDao.FirstOrDefaultAsync(s => s.Name == name)) != null;
 
         public Task<long?> CreateAsync(string name, byte maxSize, long headId, IEnumerable<long> deputyIds) =>
             familyHub.CreateAsync(name, maxSize, headId, deputyIds.ToList());
@@ -77,7 +80,7 @@ namespace NosCore.GameObject.Services.FamilyService
         public async Task<bool> IsWaitingAsync(long characterId)
         {
             var now = clock.GetCurrentInstant();
-            return await familyWaitDao.FirstOrDefaultAsync(s => s.CharacterId == characterId && s.EndsAt > now) != null;
+            return await MapExecutor.StepAwayAsync(() => familyWaitDao.FirstOrDefaultAsync(s => s.CharacterId == characterId && s.EndsAt > now)) != null;
         }
 
         public Task<bool> RemoveMemberAsync(long familyId, long actorId, long characterId) =>
@@ -87,13 +90,14 @@ namespace NosCore.GameObject.Services.FamilyService
         public async Task<CharacterDto?> FindMemberAsync(Family family, string name)
         {
             var ids = family.Members.Select(s => s.CharacterId).ToHashSet();
-            return await characterDao.FirstOrDefaultAsync(s => s.Name == name && s.State == CharacterState.Active && ids.Contains(s.CharacterId));
+            return await MapExecutor.StepAwayAsync(() =>
+                characterDao.FirstOrDefaultAsync(s => s.Name == name && s.State == CharacterState.Active && ids.Contains(s.CharacterId)));
         }
 
         public async Task<IReadOnlyList<CharacterDto>> GetMemberCharactersAsync(Family family)
         {
             var ids = family.Members.Select(s => s.CharacterId).ToHashSet();
-            return await characterDao.Where(s => ids.Contains(s.CharacterId)).ToListAsync();
+            return await MapExecutor.StepAwayAsync(() => characterDao.Where(s => ids.Contains(s.CharacterId)).ToListAsync());
         }
 
         public async Task<FamilyAuthorityChange> ChangeAuthorityAsync(Family family, long actorId, long targetId, FamilyAuthority authority)

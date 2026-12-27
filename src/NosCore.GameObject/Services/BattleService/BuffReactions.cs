@@ -315,6 +315,11 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
         && (caster.VisualType, caster.VisualId) != (recipient.VisualType, recipient.VisualId)
         && randomProvider.RollsPercent(SendBackChance);
 
+    // Type 42 subtype 51: in the packet traces a card that silences the shadow element never lands on a monster without it.
+    private bool LacksTheElement(IAliveEntity target, CardDto card) =>
+        target is MonsterComponentBundle { NpcMonster: { } monster } && monster.Element != (byte)ElementType.Dark
+        && cardCatalog.GetCardBCards(card.CardId).Any(bCard => bCard.Effect() == BCardEffect.NoCharacteristicValueDarkElementNullified);
+
     private static bool TakesNoBadEffect(IAliveEntity entity) => entity is INonPlayableEntity { NpcMonster.CantDebuff: true };
 
     // Type 131 subtype 2: a blackout lasts FirstData seconds less, and one that has nothing left does not land.
@@ -441,7 +446,7 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
             return false;
         }
 
-        if (TakesNoBadEffect(target))
+        if (TakesNoBadEffect(target) || LacksTheElement(target, card))
         {
             return true;
         }

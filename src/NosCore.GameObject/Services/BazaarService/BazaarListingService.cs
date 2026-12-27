@@ -13,6 +13,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ShellOptionService;
 
 namespace NosCore.GameObject.Services.BazaarService;
@@ -26,7 +27,7 @@ public class BazaarListingService(IDao<BazaarItemDto, long> bazaarItemDao, IDao<
     private const int MaxListingsWithMedal = 100;
 
     public async Task<bool> IsAtLimitAsync(long sellerId, bool hasMedal) =>
-        await bazaarItemDao.Where(s => s.SellerId == sellerId).CountAsync() >= (hasMedal ? MaxListingsWithMedal : MaxListings);
+        await MapExecutor.StepAwayAsync(() => bazaarItemDao.Where(s => s.SellerId == sellerId).CountAsync()) >= (hasMedal ? MaxListingsWithMedal : MaxListings);
 
     public async Task<bool> AddAsync(BazaarItemDto listing, IItemInstance item, Guid copiedFrom) =>
         await StoreCopyAsync(item, copiedFrom) && await bazaarItemDao.TryInsertOrUpdateAsync(listing) != null;
@@ -75,7 +76,10 @@ public class BazaarListingService(IDao<BazaarItemDto, long> bazaarItemDao, IDao<
                 : null;
     }
 
-    public async Task<bool> ChangePriceAsync(long id, long sellerId, long price)
+    public Task<bool> ChangePriceAsync(long id, long sellerId, long price) =>
+        MapExecutor.StepAwayAsync(() => StorePriceAsync(id, sellerId, price));
+
+    private async Task<bool> StorePriceAsync(long id, long sellerId, long price)
     {
         await using var transaction = transactionScope.Begin();
         if (price < 0 || await FindAsync(id) is not var (listing, item) || listing.SellerId != sellerId || listing.Amount != item.Amount)

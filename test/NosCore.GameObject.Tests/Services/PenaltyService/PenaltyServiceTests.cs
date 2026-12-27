@@ -112,6 +112,26 @@ namespace NosCore.GameObject.Tests.Services.PenaltyService
         }
 
         [TestMethod]
+        public async Task WorkThatKeepsItsMapDoesNotWaitForAnExpiredSnapshot()
+        {
+            var map = World.GetBaseMap(TestWorld.TestMapId);
+            Assert.IsFalse(await _service.IsRunningAsync(AccountId, PenaltyType.BlockExp));
+            await GiveAsync(PenaltyType.BlockExp, Duration.FromHours(1));
+            World.Clock.Advance(PenaltyServiceImpl.SnapshotLifetime);
+
+            Assert.IsFalse(await OnTheMapAsync(), "the last snapshot still counts");
+
+            for (var tries = 0; tries < 100 && !await OnTheMapAsync(); tries++)
+            {
+                await Task.Delay(20);
+            }
+
+            Assert.IsTrue(await OnTheMapAsync(), "the one read meanwhile counts next");
+
+            Task<bool> OnTheMapAsync() => map.Executor.RunAsync(() => _service.IsRunningAsync(AccountId, PenaltyType.BlockExp));
+        }
+
+        [TestMethod]
         public async Task APenaltyGivenOrLiftedHereIsSeenAtOnce()
         {
             Assert.IsFalse(await _service.IsRunningAsync(AccountId, PenaltyType.BlockRep));

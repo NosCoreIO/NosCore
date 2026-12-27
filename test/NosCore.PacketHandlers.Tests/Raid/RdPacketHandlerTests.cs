@@ -25,6 +25,7 @@ namespace NosCore.PacketHandlers.Tests.Raid
 
         private TestWorld World;
         private Mock<IRaidTeamService> _raids;
+        private Mock<IRaidBoardService> _board;
         private ClientSession _session;
         private RdPacketHandler _handler;
 
@@ -33,6 +34,7 @@ namespace NosCore.PacketHandlers.Tests.Raid
         {
             World = await TestWorld.CreateAsync();
             _raids = World.Freeze<Mock<IRaidTeamService>>();
+            _board = World.Freeze<Mock<IRaidBoardService>>();
             _session = await World.CreateSessionAsync();
             _handler = World.Create<RdPacketHandler>();
         }
@@ -77,6 +79,17 @@ namespace NosCore.PacketHandlers.Tests.Raid
                 .Then(TheRaidServiceWasAskedTo_, "confirm kick")
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ClickingATeamOnTheBoardAsksForItsMembers()
+        {
+            await new Spec("Clicking a team on the raid board asks who is in it")
+                .WhenAsync(TheSessionSends_, new RdPacket { Type = RdPacketType.ShowListedTeam, LeaderName = "Leader" })
+                .Then(TheBoardShowsTheTeamOf_, "Leader")
+                .ExecuteAsync();
+        }
+
+        private void TheBoardShowsTheTeamOf_(string leader) => _board.Verify(s => s.ShowTeamAsync(_session, leader), Times.Once);
 
         private void TheSessionLeadsARaidTeam() => _session.Character.Group.Raid = new ScriptedInstance();
 

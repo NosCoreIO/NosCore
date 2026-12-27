@@ -185,6 +185,8 @@ public readonly record struct CombatStats(
     int ElementalAttack = 0,
     // Type 42: this entity's hits carry no element.
     bool ElementNullified = false,
+    // The three above for each element, since a monster's skill can have another element than the monster.
+    ElementBoosts ElementBoosts = default,
     // Set on monsters and NPCs: unlike Race, a NosMate does not carry it. IsNpc tells the NPCs apart.
     bool IsMonster = false,
     bool IsNpc = false,

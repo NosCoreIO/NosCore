@@ -18,7 +18,7 @@ using NosCore.Tests.Shared;
 namespace NosCore.GameObject.Tests.Services.BattleService
 {
     [TestClass]
-    public class CastTimesTests
+    public class CastTermsServiceTests
     {
         private TestWorld World;
 
@@ -33,7 +33,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var buffs = new Mock<IBuffService>();
             buffs.Setup(b => b.GetActiveBuffs(caster))
                 .Returns([new BuffInstance(572, BuffType.Bad, null, Instant.MinValue, Instant.MaxValue, bCards)]);
-            return CastTimes.Milliseconds(caster, castTime, kind, buffs.Object);
+            return new CastTermsService(Mock.Of<IHeldEffectService>(), buffs.Object).CastTimeMs(caster, castTime, kind);
         }
 
         [TestMethod]

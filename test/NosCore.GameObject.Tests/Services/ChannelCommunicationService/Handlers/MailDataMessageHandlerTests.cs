@@ -58,6 +58,28 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
         }
 
         [TestMethod]
+        public async Task AMailForAPlayerStillLoadingInIsListedOnceTheyAreIn()
+        {
+            await new Spec("A mail for a player who is still loading in is listed and announced once their map is on screen")
+                .GivenAsync(ThePlayerIsStillLoadingIn)
+                .And(CharacterIsRegistered)
+                .WhenAsync(HandlingMailDataWithItem)
+                .Then(ShouldNotSendAnyPacket)
+                .AndAsync(ThePlayersMapIsOnScreen)
+                .And(TheParcelShouldBeListedAndAnnouncedOnce)
+                .ExecuteAsync();
+        }
+
+        private async Task ThePlayerIsStillLoadingIn() => Session = await World.CreateSessionAsync(isLoadingIn: true);
+
+        private Task ThePlayersMapIsOnScreen()
+        {
+            Session.Life.TryFire(SessionTrigger.StartGame);
+            Session.Life.TryFire(SessionTrigger.ShowMap);
+            return Session.ArriveAsync();
+        }
+
+        [TestMethod]
         public async Task HandleShouldDoNothingWhenCharacterNotFound()
         {
             await new Spec("Handle should do nothing when character not found")

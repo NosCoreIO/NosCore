@@ -138,6 +138,13 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
+            // The right to take may have been lost while the history was read.
+            if (session.Character.Family is not { } current || current.FamilyId != family.FamilyId || !CanTake(session, current))
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotQualifiedForWarehouse));
+                return;
+            }
+
             var taken = await transfer.WithdrawAsync(session, Slots(family), warehouseSlot, amount);
             if (taken != null)
             {

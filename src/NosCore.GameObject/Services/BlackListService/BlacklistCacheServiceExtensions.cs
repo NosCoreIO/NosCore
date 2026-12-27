@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Networking;
 using System;
@@ -28,13 +29,15 @@ public static class BlacklistCacheServiceExtensions
         ISessionRegistry sessionRegistry, Guid mapInstanceId, long speakerId)
     {
         var listeners = new List<(IChannel Channel, long CharacterId)>();
-        foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(mapInstanceId))
+        await sessionRegistry.GetClientSessionsByMapInstance(mapInstanceId).ForEachPlayerAsync((session, player) =>
         {
-            if (session.Channel is { } channel && session.Character.CharacterId != speakerId)
+            if (session.Channel is { } channel && player.CharacterId != speakerId)
             {
-                listeners.Add((channel, session.Character.CharacterId));
+                listeners.Add((channel, player.CharacterId));
             }
-        }
+
+            return Task.CompletedTask;
+        });
 
         var blacklists = await Task.WhenAll(listeners.Select(l => blacklistCache.GetBlacklistedAsync(l.CharacterId)));
         return listeners

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using System;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -48,8 +49,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var item = evt.InventoryItem.ItemInstance.Item;
             var stone = item.Effect == ItemEffectType.DivineSoulstone ? Divine : Plain;
             if (target.ItemInstance is not SpecialistInstance { Item.EquipmentSlot: EquipmentType.Sp } card
-                || card.Upgrade >= stone.Upgrade || card.Item.ItemSubType == LifestyleSubType
-                || card.Rare == SpecialistCardOperation.DestroyedSoulRare || !IsFor(item, card.Item))
+                || card.Upgrade >= stone.Upgrade || card.Item.ItemSubType == LifestyleSubType || !IsFor(item, card.Item)
+                || Improvement.UseSoulstone.RefusalFor(card, session.Character.CharacterId) != null)
             {
                 await evt.SendMessageAsync(stone.Refusal);
                 return;

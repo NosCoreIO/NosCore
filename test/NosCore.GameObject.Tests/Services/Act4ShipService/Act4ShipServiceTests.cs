@@ -5,6 +5,7 @@
 //
 
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -288,6 +289,37 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task APassengerWhoLeavesAsTheShipSailsKeepsTheFare()
+        {
+            await new Spec("A passenger already disconnecting as the ship sails is neither charged nor moved")
+                .Given(BoardingIsOpen)
+                .And(TheShipCanSail)
+                .And(AnActFourChannelIsUp)
+                .AndAsync(Boarding)
+                .WhenAsync(TheCrossingEndsWhileThePlayerDisconnects)
+                .Then(TheGoldShouldBe_, Fare)
+                .And(ThePlayerShouldNotBeMovedToTheActFourChannel)
+                .ExecuteAsync();
+        }
+
+        private async Task TheCrossingEndsWhileThePlayerDisconnects()
+        {
+            Task crossing;
+            using (await _session.PacketLock.AcquireAsync())
+            {
+                using (ExecutionContext.SuppressFlow())
+                {
+                    crossing = Task.Run(() => TheCrossingEnds_(EndStateType.Success));
+                }
+
+                await Task.WhenAny(crossing, Task.Delay(200));
+                _session.Life.TryFire(SessionTrigger.Close);
+            }
+
+            await crossing.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+
         private void ThePlayerIsDead() => _session.Character.IsAlive = false;
 
         private void ThePlayerIsADemon() => _session.Character.Faction = FactionType.Demon;
@@ -382,6 +414,10 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
         private void ThePlayerShouldBeMovedToTheActFourChannel() =>
             _channels.Verify(s => s.MoveToMapAsync(_session, It.IsAny<ChannelInfo>(), ItModeType.ShipToAct4, 130,
                 It.IsAny<short>(), It.IsAny<short>()), Times.Once);
+
+        private void ThePlayerShouldNotBeMovedToTheActFourChannel() =>
+            _channels.Verify(s => s.MoveToMapAsync(It.IsAny<ClientSession>(), It.IsAny<ChannelInfo>(), It.IsAny<ItModeType>(),
+                It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>()), Times.Never);
 
         private void BoardingIsOpen() => Assert.IsTrue(_service.TryStart());
 

@@ -13,8 +13,6 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.Networking.SessionGroup;
-using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -32,7 +30,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private ClientSession Caster;
         private ClientSession Ally;
         private BuffService Buffs;
-        private readonly List<IPacket> Broadcast = new();
         private readonly List<BCardDto> SkillCards = new();
 
         [TestInitialize]
@@ -41,14 +38,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World = await TestWorld.CreateAsync();
             Caster = await World.CreateSessionAsync();
             Ally = await World.CreateSessionAsync();
-            var mapSessions = new Mock<ISessionGroup>();
-            mapSessions.Setup(s => s.Broadcast(It.IsAny<IPacket[]>()))
-                .Callback<IPacket[]>(packets => Broadcast.AddRange(packets))
-                .Returns(Task.CompletedTask);
-            mapSessions.Setup(s => s.Broadcast(It.IsAny<IPacket[]>(), It.IsAny<ISessionMatcher>()))
-                .Callback<IPacket[], ISessionMatcher>((packets, _) => Broadcast.AddRange(packets))
-                .Returns(Task.CompletedTask);
-            Caster.Character.MapInstance.Sessions = mapSessions.Object;
 
             var cards = World.Freeze<Mock<ICardCatalog>>();
             foreach (var card in new[]
@@ -140,7 +129,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 VisualId = Caster.Character.VisualId,
                 Buff = new BfPacket.BuffElementSubPacket { ChargeValue = 0, BuffId = SpiritCardId, Duration = 300 },
                 BuffLevel = level,
-            }, Broadcast.OfType<BfPacket>().Single());
+            }, Caster.LastPackets.OfType<BfPacket>().Single(p => p.VisualId == Caster.Character.VisualId));
 
         private static BCardDto Declares(BCardEffect effect, int percent, short cardId) => new()
         {

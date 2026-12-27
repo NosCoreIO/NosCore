@@ -208,7 +208,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
         private void ThePetShouldBeFullWith_MoreThanItsOwn(int more)
         {
-            Assert.AreEqual(_pet.MaxHp + more, Pet.MaxHp);
+            Assert.AreEqual(_pet.LevelMaxHp + more, Pet.MaxHp);
             Assert.AreEqual(Pet.MaxHp, Pet.Hp);
         }
 

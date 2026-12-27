@@ -59,7 +59,6 @@ namespace NosCore.Tests.Shared.AutoFixture
             this.Inject(Options.Create(new WorldConfiguration
             {
                 Database = new(),
-                MasterCommunication = new(),
                 ConnectedAccountLimit = 100,
                 BackpackSize = 2,
                 MaxItemAmount = 999,

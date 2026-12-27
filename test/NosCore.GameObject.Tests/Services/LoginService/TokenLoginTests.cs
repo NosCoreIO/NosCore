@@ -48,7 +48,6 @@ namespace NosCore.GameObject.Tests.Services.LoginService
         private readonly IOptions<LoginConfiguration> LoginConfiguration = Options.Create(new LoginConfiguration
         {
             Database = new(),
-            MasterCommunication = new WebApiConfiguration()
         });
 
         private NosCore.GameObject.Services.LoginService.LoginService Login;

@@ -8,7 +8,7 @@ using System;
 
 namespace NosCore.GameObject.InterChannelCommunication.Messages
 {
-    public class FamilyChatData : IMessage
+    public class FamilyChatData : IOrderedMessage
     {
         public long FamilyId { get; set; }
 
@@ -19,6 +19,8 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
         public Guid SenderMapInstanceId { get; set; }
 
         public string Message { get; set; } = string.Empty;
+
+        public string Subject => $"family-talk:{FamilyId}";
 
         public Guid Id { get; set; } = Guid.NewGuid();
     }

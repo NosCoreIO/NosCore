@@ -116,6 +116,29 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
+        public async Task ALoneRaidLeaderCannotRegister()
+        {
+            await new Spec("A player who leads a raid team without members yet cannot register for the Arena of Talents")
+                .Given(TheArenaOfTalentsIsOpen)
+                .And(TheyFormARaidTeam_, new[] { 0 })
+                .WhenAsync(_RegistersAsync, 0)
+                .Then(_ShouldBeTold_, 0, Game18NConstString.TeamMembersCantUseArena)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARaidTeamOfThreeIsNoMastersParty()
+        {
+            await new Spec("A raid team of three cannot register for the Arena of Masters")
+                .Given(TheArenaOfMastersIsOpen)
+                .And(TheyFormARaidTeam_, new[] { 0, 1, 2 })
+                .And(EveryoneHasATicketBut_, -1)
+                .WhenAsync(_RegistersForTheArenaOfMastersAsync, 0)
+                .Then(_ShouldBeTold_, 0, Game18NConstString.TeamMembersCantUseArena)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ARegisteredPlayerSearchesForTeammates()
         {
             await new Spec("A player who registers starts a five minute search for teammates")
@@ -130,6 +153,24 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 })
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task APlayerLeavingTheGameDoesNotCloseTheArena()
+        {
+            await new Spec("A registered player who is just leaving the game does not end the search of the others")
+                .GivenAsync(TheArenaHasOpenedAsync, (Func<bool>)_service.TryStart)
+                .AndAsync(_RegistersAsync, 0)
+                .AndAsync(_RegistersAsync, 1)
+                .And(_LeavesTheGame, 2)
+                .And(_LeavesTheGame, 0)
+                .WhenAsync(TicksAsync, 2)
+                .Then(TheArenaShouldStillBeOpen)
+                .ExecuteAsync();
+        }
+
+        private void _LeavesTheGame(int player) => Player(player).ClearPlayerEntity();
+
+        private void TheArenaShouldStillBeOpen() => Assert.IsFalse(_service.TryStart());
 
         [TestMethod]
         public async Task RegisteringTwiceOpensOneSearch()
@@ -396,6 +437,15 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         private void TheFirstTwoAreGrouped() => Group(_first, _second);
+
+        private void TheyFormARaidTeam_(int[] members)
+        {
+            var team = new Group(GroupType.Team, World.SessionGroupFactory);
+            foreach (var member in members)
+            {
+                Player(member).Character.JoinGroup(team);
+            }
+        }
 
         private void TheThreeAreGrouped() => Group(_first, _second, _third);
 

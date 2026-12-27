@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
@@ -136,6 +137,24 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         private void ATalkStopsTheRoom() => _map.OnlyPlayersAct = true;
+
+        [TestMethod]
+        public async Task ACardThatLengthensTheRangeOfAttacksDoesItForAPet()
+        {
+            await new Spec("A pet that holds a card for a longer attack range strikes a monster it does not reach without it")
+                .Given(AMonsterAt_, (short)9, (short)5)
+                .AndAsync(ThePetHoldsACardOf_CellsMore, 2)
+                .WhenAsync(ThePetAttacks)
+                .Then(TheAttackShouldBe_, true)
+                .ExecuteAsync();
+        }
+
+        private Task ThePetHoldsACardOf_CellsMore(int cells) => World.UseReal<IBuffService, BuffService>().Create<IBuffService>()
+            .ApplyAsync(_pet, new CardDto { CardId = 74, Duration = 600 }, [new BCardDto
+            {
+                CardId = 74, Type = BCardEffect.FearSkillAttackRangedIncreased.Type(),
+                SubType = BCardEffect.FearSkillAttackRangedIncreased.SubType(), FirstData = cells
+            }], _session.Character);
 
         [TestMethod]
         public async Task AMonsterOutOfReachIsRefused()

@@ -54,6 +54,14 @@ public static class ReputationExtensions
         await player.MapInstance.SendPacketAsync(player.GenerateIn());
     }
 
+    // It leaves the month's ranking too, or two players defeating each other in turn would both climb without end.
+    public static void LoseReputationToKiller(this PlayerComponentBundle player, long amount) =>
+        player.Update((ref ReputationComponent record) => record = record with
+        {
+            Reputation = record.Reputation - amount,
+            MonthlyReputation = Math.Max(0, record.MonthlyReputation - amount),
+        });
+
     // Type 85 subtypes 21 and 22 on worn gear change the reputation a PvP death costs by a percentage.
     public static long PvpDeathReputationLoss(this PlayerComponentBundle player, IReputationService reputationService,
         IEquipmentStatsService equipmentStatsService)

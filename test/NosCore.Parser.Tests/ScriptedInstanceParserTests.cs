@@ -29,6 +29,7 @@ namespace NosCore.Parser.Tests
         private Mock<IDao<ScriptedInstanceDto, short>> _instanceDao;
         private List<ScriptedInstanceDto> _saved;
         private List<ScriptedInstanceDto> _existing;
+        private List<short> _deleted;
         private List<MapDto> _maps;
         private ScriptedInstanceParser _parser;
 
@@ -37,6 +38,7 @@ namespace NosCore.Parser.Tests
         {
             _saved = [];
             _existing = [];
+            _deleted = [];
 
             _mapDao = DaoMock.Create<MapDto, short>();
             _maps =
@@ -51,6 +53,9 @@ namespace NosCore.Parser.Tests
             _instanceDao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<ScriptedInstanceDto>>()))
                 .Callback<IEnumerable<ScriptedInstanceDto>>(rows => _saved.AddRange(rows))
                 .ReturnsAsync(true);
+            _instanceDao.Setup(s => s.TryDeleteAsync(It.IsAny<IEnumerable<short>>()))
+                .Callback<IEnumerable<short>>(ids => _deleted.AddRange(ids))
+                .ReturnsAsync([]);
 
             _parser = new ScriptedInstanceParser(new Mock<ILogger<ScriptedInstanceParser>>().Object,
                 _mapDao.Object, _instanceDao.Object,
@@ -218,6 +223,29 @@ namespace NosCore.Parser.Tests
 
             Assert.AreEqual(7, refreshed.ScriptedInstanceId);
             Assert.AreEqual("<Definition>...</Definition>", refreshed.Script);
+        }
+
+        [TestMethod]
+        public async Task AStoredEntranceTheCaptureNoLongerYieldsIsRemovedAsync()
+        {
+            _existing.Add(new ScriptedInstanceDto { ScriptedInstanceId = 7, MapId = 1, PositionX = 134, PositionY = 36 });
+            _existing.Add(new ScriptedInstanceDto { ScriptedInstanceId = 8, MapId = 2, PositionX = 134, PositionY = 36, Type = ScriptedInstanceType.Raid });
+
+            await _parser.InsertScriptedInstancesAsync(Capture(
+                Captured.Arrival(1, 79, 108),
+                Captured.Waypoint(134, 36, (WpPortalType)4, 1, 99)));
+
+            CollectionAssert.AreEqual(new short[] { 8 }, _deleted);
+        }
+
+        [TestMethod]
+        public async Task WithoutACaptureTheStoredEntrancesStayAsync()
+        {
+            _existing.Add(new ScriptedInstanceDto { ScriptedInstanceId = 7, MapId = 1, PositionX = 134, PositionY = 36 });
+
+            await _parser.InsertScriptedInstancesAsync(Capture());
+
+            Assert.IsEmpty(_deleted);
         }
 
         [TestMethod]

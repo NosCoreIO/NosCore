@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using System.Collections.Generic;
 using System.Linq;
 using JetBrains.Annotations;
@@ -30,6 +31,8 @@ public sealed class CostumeFusionOperation(IInventoryService inventoryService, I
         List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials)
     : UpgradeOperation(inventoryService, random, playerActionLog), IItemOpenedUpgradeOperation
 {
+    protected override Improvement Improvement => Improvement.FuseCostumes;
+
     public override UpgradePacketType Kind => UpgradePacketType.FusionItem;
 
     public override NpcDialogWindow Window => NpcDialogWindow.UpgradeScroll;
@@ -42,27 +45,8 @@ public sealed class CostumeFusionOperation(IInventoryService inventoryService, I
 
     protected override Game18NConstString FailureMessage => default;
 
-    protected override IReadOnlyList<IPacket>? TryReject(ClientSession session, UpgradePacket packet)
-    {
-        if (LoadPair(session, packet) is not var (effects, design))
-        {
-            return [new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow }];
-        }
-
-        Game18NConstString? rejection =
-            effects.AppearanceVNum is not null || design.AppearanceVNum is not null
-                ? Game18NConstString.CannotUseItemWithChangedAppearance
-                : effects.Item.ItemValidTime != 0 || design.Item.ItemValidTime != 0
-                    ? Game18NConstString.BothMaterialsMustBePermanent
-                    : effects.BoundCharacterId is null || design.BoundCharacterId is null
-                        ? Game18NConstString.BothMaterialsMustBeBound
-                        : null;
-        return rejection is null ? null : new IPacket[]
-        {
-            I18NPackets.Msgi(MessageType.Default, rejection.Value),
-            new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow },
-        };
-    }
+    protected override IReadOnlyList<IPacket>? TryReject(ClientSession session, UpgradePacket packet) =>
+        MayFuse(session, packet) ? null : [new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow }];
 
     protected override UpgradeContext? TryPrepareContext(ClientSession session, UpgradePacket packet)
     {
@@ -100,29 +84,12 @@ public sealed class CostumeFusionOperation(IInventoryService inventoryService, I
     }
 
     // Two different costumes of the same kind, worn by the same sex, both limited or neither.
-    private static (WearableInstance Effects, WearableInstance Design)? LoadPair(ClientSession session,
-        UpgradePacket packet)
-    {
-        if (packet.InventoryType2 is not { } designPocket || packet.Slot2 is not { } designSlot)
-        {
-            return null;
-        }
-
-        var inventory = session.Character.Inventory;
-        var effects = LoadSource(session, packet);
-        var design = inventory.LoadBySlotAndType(designSlot, (NoscorePocketType)designPocket);
-        if (effects?.ItemInstance is not WearableInstance e || design?.ItemInstance is not WearableInstance d
-            || effects.Type != NoscorePocketType.Equipment || design.Type != NoscorePocketType.Equipment
-            || effects.ItemInstanceId == design.ItemInstanceId
-            || e.Item.ItemType != ItemType.Fashion
-            || e.Item.EquipmentSlot is not (EquipmentType.CostumeSuit or EquipmentType.CostumeHat)
-            || e.Item.EquipmentSlot != d.Item.EquipmentSlot
-            || e.Item.Sex != d.Item.Sex
-            || e.IsLimited != d.IsLimited)
-        {
-            return null;
-        }
-
-        return (e, d);
-    }
+    private static bool MayFuse(ClientSession session, UpgradePacket packet) =>
+        LoadSource(session, packet) is { Type: NoscorePocketType.Equipment, ItemInstance: WearableInstance { Item: var effects } } source
+        && LoadTarget(session, packet) is { Type: NoscorePocketType.Equipment, ItemInstance: WearableInstance { Item: var design } } target
+        && source.ItemInstanceId != target.ItemInstanceId
+        && effects is { ItemType: ItemType.Fashion, EquipmentSlot: EquipmentType.CostumeSuit or EquipmentType.CostumeHat }
+        && effects.EquipmentSlot == design.EquipmentSlot
+        && effects.Sex == design.Sex
+        && source.ItemInstance.IsLimited == target.ItemInstance.IsLimited;
 }

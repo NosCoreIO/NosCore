@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.EngagementService;
 using NodaTime;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
@@ -34,8 +35,8 @@ namespace NosCore.GameObject.Services.Act5ShipService
         IMapInstanceAccessorService mapInstanceAccessorService,
         IRandomProvider random,
         IMapSpotCatalog mapSpots,
-        IClock clock)
-        : ScriptedShipService<Instant>(scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock),
+        IClock clock, IEngagementService engagements)
+        : ScriptedShipService<Instant>(scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock, engagements),
             IAct5ShipService, ISingletonService
     {
         public const string Script = "act5-ship";
@@ -50,7 +51,7 @@ namespace NosCore.GameObject.Services.Act5ShipService
         public async Task BoardAsync(ClientSession session)
         {
             var character = session.Character;
-            if (character.MapInstance?.Kind.IsOpenWorld != true || !character.IsAlive)
+            if (!Engagements.Allows(session, Undertaking.BoardShip))
             {
                 return;
             }
@@ -68,7 +69,7 @@ namespace NosCore.GameObject.Services.Act5ShipService
                 Sailings.TryRemove(sailed, out _);
             }
 
-            if (!await BoardAsync(session, departure, departure - BoardingOpensFor))
+            if (!await TakeAboardAsync(session, departure, departure - BoardingOpensFor))
             {
                 return;
             }

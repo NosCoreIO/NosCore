@@ -6,6 +6,7 @@
 
 using System.Linq;
 using JetBrains.Annotations;
+using NosCore.GameObject.Networking.ClientSession;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService.Verbs.Dialogs;
 
@@ -28,12 +29,6 @@ public sealed class DialogHandler : IScriptVerbHandler<DialogVerb>
             room.OnlyPlayersAct = verb.StandStill;
         }
 
-        run.Queue(async () =>
-        {
-            foreach (var player in run.PlayersOf(room).ToList())
-            {
-                await run.ShowDialogAsync(player, verb.Room, verb.Dialog);
-            }
-        });
+        run.Queue(() => run.SessionsIn(verb.Room).ForEachPlayerAsync((_, player) => run.ShowDialogAsync(player, verb.Room, verb.Dialog)));
     }
 }

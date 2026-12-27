@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations;
@@ -29,8 +30,8 @@ namespace NosCore.PacketHandlers.Upgrades
             var character = session.Character;
             var inventory = character.Inventory;
             if (inventory.LoadBySlotAndType(packet.Slot, NoscorePocketType.Equipment)?.ItemInstance is not WearableInstance fairy
-                || !fairy.IsFairy() || fairy.IsBoundToAnother(character.CharacterId)
-                || fairy.OptionsNewestFirst() is not { } options || options.Any(o => o.IsLocked)
+                || !fairy.IsFairy() || Improvement.LockFairyEffect.RefusalFor(fairy, character.CharacterId) != null
+                || fairy.OptionsNewestFirst() is not { } options
                 || options.ElementAtOrDefault(packet.OptionIndex) is not { } picked
                 || inventory.Values.FirstOrDefault(i => i.ItemInstance.Item.Effect == ItemEffectType.FairyEffectLock) is not { } effectLock)
             {

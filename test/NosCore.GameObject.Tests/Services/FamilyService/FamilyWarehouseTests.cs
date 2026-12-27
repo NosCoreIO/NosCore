@@ -465,6 +465,21 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public async Task ARightLostWhileTheHistoryIsReadTakesNothingOut()
+        {
+            JoinFamily(FamilyAuthority.Member, 21, FamilyAuthorityType.ALL);
+            Store(1012, 5, 3);
+            _log.Setup(s => s.GetWarehouseRemovalsSinceAsync(FamilyId, It.IsAny<Instant>()))
+                .Callback(() => JoinFamily(FamilyAuthority.Member, 21))
+                .ReturnsAsync([]);
+
+            await Service().WithdrawAsync(_session, 3, 5);
+
+            Assert.AreEqual(Game18NConstString.NotQualifiedForWarehouse, LastInfo(_session));
+            Assert.AreEqual(1, _stored.Count);
+        }
+
+        [TestMethod]
         public async Task AFamilyWithTwoHundredRemovalsTodayRefusesItsMembers()
         {
             JoinFamily(FamilyAuthority.Assistant, 21);

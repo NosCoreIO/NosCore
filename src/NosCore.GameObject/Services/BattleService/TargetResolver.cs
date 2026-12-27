@@ -12,6 +12,7 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -69,9 +70,9 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
     }
 
     public IReadOnlyList<IAliveEntity> ResolveAroundBody(IAliveEntity holder, MapInstance mapInstance, int range) =>
-        Everyone(mapInstance).Where(other => !IsSame(holder, other) && !IsQuestGiver(other)
-            && Hostility.CanBeStruck(holder, other)
-            && WithinRange(holder.PositionX, holder.PositionY, other.PositionX, other.PositionY, range)).ToList();
+        Everyone(mapInstance).Where(other => WithinRange(holder.PositionX, holder.PositionY, other.PositionX, other.PositionY, range)
+            && !IsSame(holder, other) && !IsQuestGiver(other)
+            && Hostility.CanBeStruck(holder, other)).ToList();
 
     public IReadOnlyList<IAliveEntity> ResolveAlliesAround(IAliveEntity holder, MapInstance mapInstance, int range) =>
         FriendsAround(holder, mapInstance, range).Where(friend => friend is PlayerComponentBundle or MonsterComponentBundle).ToList();
@@ -140,7 +141,7 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
 
             var player = session.Character;
             yield return player;
-            foreach (var mate in player.Mates.Values)
+            foreach (var mate in player.Mates.EnumerateValues())
             {
                 if (mate.Entity is { } entity && ReferenceEquals(entity.MapInstance, mapInstance))
                 {
@@ -153,10 +154,17 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
     private void CollectInArea(IAliveEntity attacker, MapInstance mapInstance, HashSet<(short X, short Y)>? cells,
         short cx, short cy, int range, IAliveEntity? primaryTarget, List<IAliveEntity> results)
     {
-        results.AddRange(Everyone(mapInstance).Where(entity => !IsSame(entity, attacker)
+        if (!Hostility.CanCast(attacker))
+        {
+            return;
+        }
+
+        // Where it stands comes first: most of a crowded map is out of reach.
+        results.AddRange(Everyone(mapInstance).Where(entity => IsHit(cells, cx, cy, entity, range)
+            && !IsSame(entity, attacker)
             && (primaryTarget == null || !IsSame(entity, primaryTarget))
             && !IsQuestGiver(entity)
-            && Hostility.CanAttack(attacker, entity) && IsHit(cells, cx, cy, entity, range)));
+            && Hostility.CanBeStruck(attacker, entity)));
     }
 
     // Struck only by an attack aimed at it: an area skill on the wave it called must not cost the player the next one.

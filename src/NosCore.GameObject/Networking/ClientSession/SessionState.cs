@@ -16,8 +16,17 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         ChoosingCharacter,
 
-        // The character is chosen and loads; the client has not started the game yet.
+        // The character is chosen and the server reads it.
+        LoadingCharacter,
+
+        // The character is ready; the client loads and has not started the game yet.
         EnteringGame,
+
+        // The client has started the game and its map is not on screen yet.
+        Arriving,
+
+        // The map is on screen: the player is in the game, and what others send waits for the lists sent on entering.
+        ReceivingLists,
 
         InGame,
 

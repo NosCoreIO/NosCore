@@ -38,7 +38,8 @@ namespace NosCore.GameObject.Services.ProductionService
 {
     public class ProductionService(IInventoryService inventoryService, IItemGenerationService itemProvider, IHeuristic distanceCalculator,
             List<RecipeDto> recipes, List<RecipeItemDto> recipeItems, IGameEventDispatcher gameEvents, IQuestService questService,
-            IItemCatalog itemCatalog, IHiddenTimeSpaceService hiddenTimeSpaceService, IRandomProvider random, IDropRarityService dropRarity)
+            IItemCatalog itemCatalog, IHiddenTimeSpaceService hiddenTimeSpaceService, IChampionProductionService championProduction,
+            IRandomProvider random, IDropRarityService dropRarity)
         : IProductionService, ISingletonService
     {
         private const int MaxDistance = 5;
@@ -77,14 +78,18 @@ namespace NosCore.GameObject.Services.ProductionService
                 new WopenPacket { Type = WindowType.Production2, Argument = (byte)scrollSlot, Argument2 = scrollVNum });
         }
 
-        private static Task OpenAsync(ClientSession session, IEnumerable<Recipe> recipes, WindowType window) =>
+        private Task OpenAsync(ClientSession session, List<Recipe> recipes, WindowType window) =>
             OpenAsync(session, recipes, new WopenPacket { Type = window });
 
-        private static Task OpenAsync(ClientSession session, IEnumerable<Recipe> recipes, WopenPacket window)
+        private Task OpenAsync(ClientSession session, List<Recipe> recipes, WopenPacket window)
         {
             return session.SendPacketsAsync(new IPacket[]
             {
-                new MlistPacket { ItemVNums = Listed(recipes) },
+                new MlistPacket
+                {
+                    ItemVNums = Listed(recipes),
+                    Buttons = recipes.Any(RemakesChampionGear) ? MlistButtons.KeepOrRandomOptions : null
+                },
                 window
             });
         }
@@ -120,7 +125,7 @@ namespace NosCore.GameObject.Services.ProductionService
                 .ToList();
 
         public async Task ProduceAsync(ClientSession session, short itemVNum, short? equipmentSlot = null,
-            bool? useLimitedMaterials = null)
+            bool? useLimitedMaterials = null, PdtseOption option = PdtseOption.None)
         {
             var character = session.Character;
             var recipe = FindRecipe(session, itemVNum);
@@ -134,6 +139,15 @@ namespace NosCore.GameObject.Services.ProductionService
             if (consumed == null)
             {
                 await RefuseAsync(session, Game18NConstString.NotEnoughIngredients);
+                return;
+            }
+
+            var sacrificed = RemakesChampionGear(recipe)
+                ? consumed.Select(c => c.Source.ItemInstance).First(s => championProduction.IsChampionGear(s.Item))
+                : null;
+            if (sacrificed != null && !championProduction.HasOptions(sacrificed))
+            {
+                await RefuseAsync(session, Game18NConstString.EquipmentMustHaveOptionsForProduction);
                 return;
             }
 
@@ -161,7 +175,9 @@ namespace NosCore.GameObject.Services.ProductionService
             var rarity = rollsRarity
                 ? dropRarity.GetReputationShopRarity(random.Next(0, dropRarity.ReputationShopRollRange))
                 : (sbyte)0;
-            var product = itemProvider.Create(recipe.ItemVNum, recipe.Amount, rarity);
+            var product = sacrificed == null
+                ? itemProvider.Create(recipe.ItemVNum, recipe.Amount, rarity)
+                : championProduction.Create(recipe.ItemVNum, recipe.Amount, sacrificed, option == PdtseOption.KeepOptions);
             product.IsLimited = consumed.Any(c => c.Source.ItemInstance.IsLimited);
             var produced = inventoryService.ConsumeAndAdd(character, consumed,
                 [InventoryItemInstance.Create(product, character.CharacterId)]);
@@ -254,6 +270,10 @@ namespace NosCore.GameObject.Services.ProductionService
             || (itemCatalog.GetItem(materialVNum) is { AnyShellMaximumRarity: > 0 } anyShell
                 && item.Item.ItemType == ItemType.Shell
                 && item.Rare >= anyShell.AnyShellMinimumRarity && item.Rare <= anyShell.AnyShellMaximumRarity);
+
+        private bool RemakesChampionGear(Recipe recipe) =>
+            championProduction.IsChampionGear(itemCatalog.GetItem(recipe.ItemVNum))
+            && recipe.Items.Any(s => championProduction.IsChampionGear(itemCatalog.GetItem(s.ItemVNum)));
 
         private bool TakesAnyShell(Recipe recipe) =>
             recipe.Items.Any(s => itemCatalog.GetItem(s.ItemVNum) is { AnyShellMaximumRarity: > 0 });

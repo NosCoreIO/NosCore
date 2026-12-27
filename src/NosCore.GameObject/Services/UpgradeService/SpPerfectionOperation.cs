@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using NosCore.Data.Enumerations.Interaction;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -88,6 +89,8 @@ public abstract class SpPerfectionOperationBase(IInventoryService inventoryServi
     IItemCatalog itemCatalog)
     : SpecialistCardOperation(inventoryService, random, playerActionLog)
 {
+    protected override Improvement Improvement => Improvement.PerfectSpecialist;
+
     private const int StatFaces = 16;
 
     // The client reads the first argument as a message text and the second as a number.
@@ -100,11 +103,7 @@ public abstract class SpPerfectionOperationBase(IInventoryService inventoryServi
     protected override Game18NConstString FailureMessage => Game18NConstString.PerfectingSpecialistFailed;
 
     protected override Game18NConstString? Rejection(ClientSession session, SpecialistInstance card) =>
-        card.Rare == DestroyedSoulRare
-            ? Game18NConstString.CantUseBecauseSoulDestroyed
-            : card.SpStoneUpgrade >= spPerfectionService.MaxPerfection
-                ? Game18NConstString.MaximumUpgradeReached
-                : null;
+        card.SpStoneUpgrade >= spPerfectionService.MaxPerfection ? Game18NConstString.MaximumUpgradeReached : null;
 
     protected override UpgradeContext? TryPrepareContext(ClientSession session, UpgradePacket packet)
     {
