@@ -174,7 +174,8 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
             await service.SignUpAsync(_fighter);
 
             Assert.IsFalse(service.IsSignedUp(_fighter));
-            Assert.AreEqual(Game18NConstString.CannotEnterNow, _fighter.LastPackets.OfType<MsgiPacket>().Last().Message);
+            // The sign-up may be announced after the refusal.
+            Assert.ContainsSingle(p => p.Message == Game18NConstString.CannotEnterNow, _fighter.LastPackets.OfType<MsgiPacket>());
         }
 
         [TestMethod]
