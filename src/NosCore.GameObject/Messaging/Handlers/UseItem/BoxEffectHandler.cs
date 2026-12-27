@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
@@ -21,6 +22,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
+using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
@@ -29,12 +31,32 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [OnItemEffect(ItemEffectType.ClassBox)]
     public sealed class BoxEffectHandler(IInventoryService inventoryService, IItemGenerationService itemProvider, IBoxRollService boxRoll)
     {
+        // The first field of a guri that opens a box, as the client's own "how many to open?" window writes it.
+        private const int BoxOpening = 304;
+
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
             var source = evt.InventoryItem;
             var session = evt.ClientSession;
             var character = session.Character;
+            var wasAsked = evt.Packet.Mode != 0;
+            if (source.Type == NoscorePocketType.Raid && !wasAsked)
+            {
+                await session.SendPacketAsync(new QnaiPacket
+                {
+                    YesPacket = new ClientGuriPacket
+                    {
+                        Type = GuriPacketType.UseBoxItemStack,
+                        Argument = BoxOpening,
+                        VisualId = source.Slot,
+                        Data = source.ItemInstance.ItemVNum,
+                    },
+                    Question = Game18NConstString.OpenChestQuestion,
+                });
+                return;
+            }
+
             var boxRare = source.ItemInstance.Rare;
             if (await boxRoll.RollAsync(source.ItemInstance, character) is not { } chosen)
             {
@@ -74,13 +96,21 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
             foreach (var row in chosen)
             {
-                await session.SendPacketAsync(new RdiPacket
+                if (wasAsked)
                 {
-                    ItemVNum = row.ItemGeneratedVNum,
-                    Amount = row.ItemGeneratedAmount,
-                });
-                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
-                    2, row.ItemGeneratedVNum.ToString(), row.ItemGeneratedAmount));
+                    await session.SendPacketAsync(new RdiPacket
+                    {
+                        ItemVNum = row.ItemGeneratedVNum,
+                        Amount = row.ItemGeneratedAmount,
+                    });
+                    await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.ReceivedItem,
+                        2, row.ItemGeneratedVNum.ToString()));
+                }
+                else
+                {
+                    await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.ReceivedThisItem,
+                        2, row.ItemGeneratedVNum.ToString(), row.ItemGeneratedAmount));
+                }
             }
 
             await session.SendPacketAsync(inventory.LoadBySlotAndType(source.Slot, source.Type)

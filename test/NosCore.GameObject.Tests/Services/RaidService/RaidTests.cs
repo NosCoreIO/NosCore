@@ -343,7 +343,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .AndAsync(TheLeaderUnlistsTheTeamAsync)
                 .WhenAsync(Player_OpensTheBoardAsync, 1)
                 .Then(Player_SeesAnEmptyBoard, 1)
-                .And(TheLeaderWasTold_, Game18NConstString.RemovedFromRaidList)
+                .And(Player_WasInformed_, 0, Game18NConstString.RemovedFromRaidList)
                 .ExecuteAsync();
         }
 
@@ -391,12 +391,22 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task UsingTheSealTellsTheLeaderInTheChatAndOnTheScreen()
+        {
+            await new Spec("The player whose seal opens the team reads that they lead it in yellow in the chat and in the middle of the screen")
+                .WhenAsync(Player_UsesTheSealAsync, 0)
+                .Then(Player_Reads_In_, 0, Game18NConstString.YouAreRaidLeader, SayColorType.Yellow)
+                .And(Player_WasTold_, 0, Game18NConstString.YouAreRaidLeader)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task OnlyTheLeaderOpensTheRaidFromTheGate()
         {
             await new Spec("A member who is not the leader is told the leader must lead the raid")
                 .GivenAsync(ATeamOf_Async, 2)
                 .WhenAsync(Player_StepsOnTheGateAsync, 1)
-                .Then(Player_WasTold_, 1, Game18NConstString.LeaderMustLeadRaid)
+                .Then(Player_Says_, 1, Game18NConstString.LeaderMustLeadRaid)
                 .ExecuteAsync();
         }
 
@@ -405,7 +415,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             await new Spec("Stepping on the gate without a raid team says a team comes first")
                 .WhenAsync(Player_StepsOnTheGateAsync, 3)
-                .Then(Player_WasTold_, 3, Game18NConstString.CreateTeamFirst)
+                .Then(Player_Says_, 3, Game18NConstString.CreateTeamFirst)
                 .ExecuteAsync();
         }
 
@@ -833,7 +843,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .Given(TheRaidAllows_WinsADay, WinsPerDay)
                 .AndAsync(AStartedRaidOf_Async, 2)
                 .WhenAsync(TheBossDiesAsync)
-                .Then(Player_WasToldTheyHave_WinsLeft, 0, (byte)(WinsPerDay - 1))
+                .Then(Player_WasToldTheyHave_WinsLeftIn_, 0, (byte)(WinsPerDay - 1), SayColorType.Yellow)
                 .ExecuteAsync();
         }
 
@@ -2611,6 +2621,13 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private void Player_WasTold_(int player, Game18NConstString message) =>
             Assert.IsTrue(_players[player].LastPackets.OfType<MsgiPacket>().Any(s => s.Message == message));
 
+        private void Player_Says_(int player, Game18NConstString message) =>
+            Player_Reads_In_(player, message, SayColorType.BubbleOnly);
+
+        private void Player_Reads_In_(int player, Game18NConstString message, SayColorType color) =>
+            PacketAssert.AreEqual(_players[player].Character.GenerateSayi(color, message),
+                _players[player].LastPackets.OfType<SayiPacket>().Last(s => s.Message == message));
+
         private void Player_SeesTheRefusal_(int player, Game18NConstString message) =>
             PacketAssert.AreEqual(_players[player].Character.GenerateSayi(SayColorType.Green, message),
                 _players[player].LastPackets.OfType<SayiPacket>().Last());
@@ -2897,9 +2914,25 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
             await _teams.DisbandAsync(Leader);
 
-            Player_WasTold_(1, Game18NConstString.TeamDisbanded);
+            Player_Reads_In_(0, Game18NConstString.TeamDisbanded, SayColorType.Red);
+            Player_Reads_In_(1, Game18NConstString.TeamDisbanded, SayColorType.Red);
+            Assert.IsFalse(Leader.LastPackets.OfType<InfoiPacket>().Any());
             Assert.AreEqual(0, team.Count);
             Assert.IsNull(_players[1].Character.Group.Raid);
+        }
+
+        [TestMethod]
+        public async Task DisbandingAListedTeamTakesItOffTheBoardFirst()
+        {
+            await ATeamOf_Async(2);
+            await TheLeaderListsTheTeamAsync();
+
+            await _teams.DisbandAsync(Leader);
+
+            PacketAssert.AreEqual(new ServerRlPacket { Mode = (byte)RlPacketType.WantToUnregister, Teams = [] },
+                Leader.LastPackets.OfType<ServerRlPacket>().Last());
+            Player_WasInformed_(0, Game18NConstString.RemovedFromRaidList);
+            Assert.IsFalse(_players[1].LastPackets.OfType<InfoiPacket>().Any(s => s.Message == Game18NConstString.RemovedFromRaidList));
         }
 
         [TestMethod]
@@ -3089,11 +3122,14 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         private void Player_WasToldTheyHave_WinsLeft(int player, byte left) =>
+            Player_WasToldTheyHave_WinsLeftIn_(player, left, SayColorType.Red);
+
+        private void Player_WasToldTheyHave_WinsLeftIn_(int player, byte left, SayColorType color) =>
             PacketAssert.AreEqual(new SayiPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = _players[player].Character.CharacterId,
-                Type = SayColorType.Yellow,
+                Type = color,
                 Message = Game18NConstString.DailyEntriesLimitInfo,
                 ArgumentType = 8,
                 Game18NArguments = { Boss, left }

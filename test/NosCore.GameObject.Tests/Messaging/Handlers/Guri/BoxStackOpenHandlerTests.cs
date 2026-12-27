@@ -92,6 +92,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         [TestMethod]
+        public async Task TheYesToTheQuestionOpensOneRaidBox()
+        {
+            await new Spec("The answer to the server's own question names no count and opens one box")
+                .Given(CharacterHas_RaidPocketBoxes, 1)
+                .WhenAsync(Opening_BoxesWithType_, (string?)null, GuriPacketType.UseBoxItemStack)
+                .Then(RaidPocketBoxesUsedShouldBe_, 1)
+                .And(BoxCountShouldBe_, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ACountAboveTheStackStopsWhenItRunsOut()
         {
             await new Spec("Asking for more boxes than the stack holds opens the whole stack and stops")
@@ -170,11 +181,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private Task Opening_Boxes(string count) => Opening_BoxesOfVnum_(count, BoxVNum);
 
-        private Task Opening_BoxesWithType_(string count, GuriPacketType type) => Open(count, BoxVNum, type);
+        private Task Opening_BoxesWithType_(string? count, GuriPacketType type) => Open(count, BoxVNum, type);
 
         private Task Opening_BoxesOfVnum_(string count, long vnum) => Open(count, vnum, GuriPacketType.UseBoxItem);
 
-        private Task Open(string count, long vnum, GuriPacketType type) =>
+        private Task Open(string? count, long vnum, GuriPacketType type) =>
             _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
             {
                 Type = type,
