@@ -168,6 +168,22 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task TakingTheCardOffCallsTheFalconBack()
+        {
+            await new Spec("A falcon sent after a target stops pursuing it once its master is no longer transformed")
+                .Given(CharacterHasSpEquipped)
+                .And(TheFalconPursuesAMonster)
+                .WhenAsync(RemovingSp)
+                .Then(TheFalconPursuesNobody)
+                .ExecuteAsync();
+        }
+
+        private void TheFalconPursuesAMonster() => Session.Character.SendFalconAfter(
+            Session.Character.MapInstance.SpawnMonster(new NosCore.Data.StaticEntities.NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 1000 }, 5, 5, false));
+
+        private void TheFalconPursuesNobody() => Assert.AreEqual(0, Session.Character.FalconTargetId);
+
         private void ACardSkillWithA_SecondCooldownWasCastJustNow(int seconds) =>
             Session.Character.Skills[1000] = new NosCore.GameObject.Services.BattleService.CharacterSkill
             {

@@ -58,6 +58,7 @@ namespace NosCore.GameObject.Services.TransformationService
             var character = session.Character;
             character.TransformBack();
             character.OfferingCardId = 0;
+            character.CallFalconBack();
             if (!character.IsVehicled)
             {
                 character.Morph = 0;
@@ -109,9 +110,8 @@ namespace NosCore.GameObject.Services.TransformationService
         private async Task EndCooldownAsync(ClientSession session, Instant removedAt, short seconds)
         {
             await Task.Delay(TimeSpan.FromSeconds(seconds), time);
-            var character = session.Character;
             // Wearing or removing the card again since then started a cooldown of its own.
-            if (character.LastSp != removedAt)
+            if (!session.TryGetCharacter(out var character) || character.LastSp != removedAt)
             {
                 return;
             }
