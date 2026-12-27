@@ -164,12 +164,6 @@ namespace NosCore.GameObject.Networking.ClientSession
             var completed = false;
             try
             {
-                if (subscriber.ConnectedCharacter != null)
-                {
-                    _characterMayBeVisible = true;
-                    await ReportPendingDepartureAsync();
-                }
-
                 if (restoreAddress && HasClaim && _remoteAddress is { } remoteAddress)
                 {
                     await authHub.RegisterSessionIpAsync(Account.Name, _ipRegistration, remoteAddress);
@@ -180,14 +174,24 @@ namespace NosCore.GameObject.Networking.ClientSession
             finally
             {
                 await ReleaseIfLeavingAsync(subscriber, binding && completed);
+                if (subscriber.ConnectedCharacter != null)
+                {
+                    _characterMayBeVisible = true;
+                    await ReportPendingDepartureAsync();
+                }
             }
         }
 
         // A channel-wide reclaim can confirm the choice before or after selection fails. The later one reports it once.
-        internal Task AbandonSelectionAsync(Func<Task> reportDeparture)
+        internal async Task AbandonSelectionAsync(Func<Task> reportDeparture)
         {
+            // A catch-up must no longer see the player online when friends hear of the departure.
+            await ReleaseAsync();
             Interlocked.Exchange(ref _pendingDeparture, reportDeparture);
-            return _characterMayBeVisible ? ReportPendingDepartureAsync() : Task.CompletedTask;
+            if (_characterMayBeVisible)
+            {
+                await ReportPendingDepartureAsync();
+            }
         }
 
         private Task ReportPendingDepartureAsync() =>

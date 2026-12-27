@@ -186,6 +186,46 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
+        public async Task FriendsHearAboutTheDepartureAfterTheReclaimedCharacterIsGone()
+        {
+            TheMasterForgotTheSignIn();
+            var online = false;
+            World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>())).ReturnsAsync(() =>
+            {
+                online = true;
+                Mock.Get(Session.ConnectedChannel).SetupGet(c => c.IsClosed).Returns(true);
+                return true;
+            });
+            var cleanup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var cleaning = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Auth.Setup(h => h.UnregisterSessionIpAsync(Session.Account.Name, It.IsAny<Guid>())).Returns(() =>
+            {
+                cleaning.SetResult();
+                return cleanup.Task;
+            });
+            World.PubSubHub.Setup(h => h.UnsubscribeAsync(Session.SessionId)).Callback(() => online = false).ReturnsAsync(true);
+            bool? onlineAtDeparture = null;
+            Presence.Setup(h => h.CharacterLeftAsync(It.IsAny<Character>(), Session.SessionId, It.IsAny<Occurrence>()))
+                .Callback(() => onlineAtDeparture = online).Returns(Task.CompletedTask);
+
+            var selection = SelectingCharacterInSlot_(1);
+            var disconnect = Session.OnDisconnectedAsync();
+            await cleaning.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            try
+            {
+                Assert.IsTrue(online);
+                Assert.IsNull(onlineAtDeparture);
+            }
+            finally
+            {
+                cleanup.SetResult();
+                await Task.WhenAll(selection, disconnect).WaitAsync(TimeSpan.FromSeconds(5));
+            }
+
+            Assert.AreEqual(false, onlineAtDeparture);
+        }
+
+        [TestMethod]
         public async Task ATimedOutAddressAfterPublicationReportsTheDeparture()
         {
             TheMasterForgotTheSignIn();
