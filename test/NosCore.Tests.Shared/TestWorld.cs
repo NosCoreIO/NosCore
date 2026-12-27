@@ -26,6 +26,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.I18N;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
@@ -181,6 +182,9 @@ namespace NosCore.Tests.Shared
             BazaarItemDao = Dao<BazaarItem, BazaarItemDto, long>();
             MallDeliveryDao = Dao<MallDelivery, MallDeliveryDto, Guid>();
             PlayerActionLogDao = Dao<PlayerActionLog, PlayerActionLogDto, long>();
+            Dao<I18NQuest, I18NQuestDto, int>();
+            Dao<I18NNpcMonsterTalk, I18NNpcMonsterTalkDto, int>();
+            Dao<I18NNpcMonster, I18NNpcMonsterDto, int>();
 
             Fixture.Inject(ItemList);
             Fixture.Inject(Ladders);
@@ -198,6 +202,8 @@ namespace NosCore.Tests.Shared
             Fixture.UseReal<GameObject.Services.QuestService.IQuestCatalog, GameObject.Services.QuestService.QuestCatalog>();
             Fixture.UseReal<GameObject.Services.SkillService.ISkillCatalog, GameObject.Services.SkillService.SkillCatalog>();
             Fixture.Inject(new List<MountMapSpeedDto>());
+            Fixture.Inject(new List<NpcTalkDto>());
+            Fixture.UseReal<GameObject.Services.ShopService.IShopNameService, GameObject.Services.ShopService.ShopNameService>();
             Fixture.Inject(new List<EquipmentSetDto>());
             Fixture.Inject(new List<EquipmentSetPieceDto>());
             Fixture.Inject(new List<ActPartDto>());

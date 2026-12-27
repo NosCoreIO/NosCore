@@ -45,7 +45,6 @@ namespace NosCore.GameObject.Tests.Services.PathfindingService
             {
                 MapId = id,
                 Data = data,
-                Name = new NosCore.Data.Dto.I18NString(),
             };
         }
     }

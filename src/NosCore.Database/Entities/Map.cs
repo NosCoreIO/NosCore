@@ -67,7 +67,7 @@ namespace NosCore.Database.Entities
 
         [Required]
         [MaxLength(255)]
-        [I18NString(typeof(I18NMapIdData))]
+        [I18NKey(typeof(I18NMapIdData))]
         public required string Name { get; set; }
 
         public virtual ICollection<Portal> Portal { get; set; }

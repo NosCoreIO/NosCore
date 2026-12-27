@@ -7,6 +7,7 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using NosCore.Core;
+using NosCore.Core.Hosting;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.Helpers;
 using NosCore.Shared.I18N;
@@ -22,6 +23,7 @@ namespace NosCore.MasterServer
     {
         protected override Task ExecuteAsync(CancellationToken stoppingToken)
         {
+            StartupMemory.Release();
             logger.LogInformation(logLanguage[LogLanguageKey.SUCCESSFULLY_LOADED]);
             ConsoleHelper.AppendTitle($@" - Port : {masterConfiguration.Value.Port}");
 

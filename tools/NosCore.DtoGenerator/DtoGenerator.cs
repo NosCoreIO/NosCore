@@ -126,6 +126,10 @@ namespace NosCore.DtoGenerator
                             propertyList += $"       public I18NString {prop.Identifier} {{ get; set; }} = new I18NString();";
                             propertyList += $"       public {prop.Type} {prop.Identifier}I18NKey {{ get; set; }}";
                         }
+                        else if (prop.AttributeLists.SelectMany(o => o.Attributes).Any(o => o.Name.ToString() == "I18NKey"))
+                        {
+                            propertyList += $"       public {prop.Type} {prop.Identifier}I18NKey {{ get; set; }}";
+                        }
                         else
                         {
 

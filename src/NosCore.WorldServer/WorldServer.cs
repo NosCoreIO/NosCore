@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NosCore.Core;
 using NosCore.Core.Configuration;
+using NosCore.Core.Hosting;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
@@ -47,6 +48,7 @@ namespace NosCore.WorldServer
                 await baseCampService.RestoreAsync();
             }
 
+            StartupMemory.Release();
             logger.LogInformation(logLanguage[LogLanguageKey.SUCCESSFULLY_LOADED]);
 
             ConsoleHelper.AppendTitle($@" - Port : {worldConfiguration.Value.Port}");

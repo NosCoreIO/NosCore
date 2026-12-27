@@ -5,7 +5,6 @@
 //
 
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Arch.Core;
 using NodaTime;
@@ -55,7 +54,7 @@ public static class MapWorldSpawns
                 new TimingComponent(now, now, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue),
                 new NpcStateComponent(npcMonster, mapInstance, null, isDisabled),
                 new NpcShopComponent(null),
-                new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
+                BuffStateComponent.None,
                 new AggroComponent(VisualType.Object, 0, Instant.MinValue),
                 new ChasePathComponent(null),
                 new SkillCooldownComponent(new Dictionary<short, Instant>(), Instant.MinValue),
@@ -108,7 +107,7 @@ public static class MapWorldSpawns
                 new NpcStateComponent(npcMonster, mapInstance, dialog, isDisabled),
                 new NpcShopComponent(shop),
                 new RecipesComponent(null),
-                new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
+                BuffStateComponent.None,
                 new AggroComponent(VisualType.Object, 0, Instant.MinValue),
                 new ChasePathComponent(null),
                 new SkillCooldownComponent(new Dictionary<short, Instant>(), Instant.MinValue),
@@ -150,7 +149,7 @@ public static class MapWorldSpawns
                 new TimingComponent(now, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue),
                 new NpcStateComponent(mate.NpcMonster, mapInstance, null, false),
                 new NpcShopComponent(null),
-                new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
+                BuffStateComponent.None,
                 new AggroComponent(VisualType.Object, 0, Instant.MinValue),
                 new ChasePathComponent(null),
                 new SkillCooldownComponent(mate.SkillsReadyAt, Instant.MinValue),
@@ -212,7 +211,7 @@ public static class MapWorldSpawns
                 new SpComponent(0, 0, 0),
                 new NameComponent(spawn.Character.Name ?? string.Empty, spawn.NamePrefix),
                 new CombatComponent(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-                new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
+                BuffStateComponent.None,
                 new PlayerComponent(spawn.Account.AccountId, characterId, authority >= AuthorityType.GameMaster, spawn.Character.ServerId),
                 new PlayerFlagsComponent(false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, authority, FormState.Self, false, CamouflageType.Shown),
                 new TimingComponent(now, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue),

@@ -24,6 +24,11 @@ namespace NosCore.GameObject.Mapping;
 [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Source, UseDeepCloning = true)]
 public static partial class GameObjectMapper
 {
+    // Nothing writes to a map's grid or to a loaded text, so the copies share them with their row.
+    private static byte[] Share(byte[] grid) => grid;
+
+    private static I18NString Share(I18NString text) => text;
+
     public static partial Map.Map ToMap(MapDto row);
 
     public static partial Portal ToPortal(PortalDto row);

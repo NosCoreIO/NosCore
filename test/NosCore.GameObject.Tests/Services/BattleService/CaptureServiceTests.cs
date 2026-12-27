@@ -17,7 +17,6 @@ using Moq;
 using NosCore.Algorithm.MateExperienceService;
 using NosCore.Dao.Interfaces;
 using NosCore.Core.Services.IdService;
-using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
@@ -68,9 +67,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _session = await World.CreateSessionAsync();
             _session.Character.Level = 10;
             var map = _session.Character.MapInstance;
-            var name = new I18NString();
-            name[RegionType.EN] = "Chicken";
-            var creature = new NpcMonsterDto { NpcMonsterVNum = 333, Level = 1, MaxHp = 100, MaxMp = 10, Name = name, CanCatch = true };
+            var creature = new NpcMonsterDto { NpcMonsterVNum = 333, Level = 1, MaxHp = 100, MaxMp = 10, CanCatch = true };
             _monster = new MonsterComponentBundle(
                 map.EcsWorld.CreateMonster(9001, creature, map, 12, 14, 2, 12, 14, false, true, false), map.EcsWorld);
             _monster.Hp = 40;
@@ -421,7 +418,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             _session.Character.Level = 1;
             var map = _session.Character.MapInstance;
-            var strong = new NpcMonsterDto { NpcMonsterVNum = 334, Level = 5, MaxHp = 100, Name = _monster.NpcMonster.Name, CanCatch = true };
+            var strong = new NpcMonsterDto { NpcMonsterVNum = 334, Level = 5, MaxHp = 100, CanCatch = true };
             var monster = new MonsterComponentBundle(
                 map.EcsWorld.CreateMonster(9003, strong, map, 13, 14, 2, 13, 14, false, true, false), map.EcsWorld);
             monster.Hp = 10;
@@ -483,7 +480,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task AMonsterJustAboveHalfHealthIsRefused()
         {
             var map = _session.Character.MapInstance;
-            var creature = new NpcMonsterDto { NpcMonsterVNum = 335, Level = 1, MaxHp = 1001, Name = _monster.NpcMonster.Name, CanCatch = true };
+            var creature = new NpcMonsterDto { NpcMonsterVNum = 335, Level = 1, MaxHp = 1001, CanCatch = true };
             var monster = new MonsterComponentBundle(
                 map.EcsWorld.CreateMonster(9004, creature, map, 13, 14, 2, 13, 14, false, true, false), map.EcsWorld);
             monster.Hp = 501;

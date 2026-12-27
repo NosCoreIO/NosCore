@@ -128,19 +128,16 @@ Columns of the imported tables no server code reads, other than to copy the row.
 
 | Table | Columns |
 |---|---|
-| Act | Scene, Title |
-| Card | Name |
+| Act | Scene |
 | Item | CellonLvl, Concentrate, DarkElement, FireElement, Flag1, Flag2, Flag3, Flag4, Flag6, Flag7, Flag8, HpRegeneration, IsConsumable, IsMinilandActionable, LightElement, MoreHp, MoreMp, MpRegeneration, PvpDefence, PvpStrength, ReduceOposantResistance, WaitDelay, WaterElement |
-| Map | Name |
 | MapType | MapTypeName |
 | NpcMonster | CanOnlyBeDmgedByJajamaruLastSkill, CantTargetInfo, CellMinRange, DashSpeed, GiveDamagePercentage, HasDash, HasMode, IsPercent, IsPercentileDmg, IsValhallaPartner, Limiter, OnDefenseOnlyOnce, SpriteSize, TakeDamages, VisibleOnMinimapAsGreenDot |
 | NpcMonsterSkill | Force |
 | NpcTalkButton | NextDialogId |
-| Quest | AutoFinish, Desc, SpecialData, Title |
+| Quest | AutoFinish, SpecialData |
 | QuestReward | Design, Upgrade |
 | ReputationLevel | MaxReputation |
 | RespawnMapType | Name |
 | Script | Argument2, Argument3, StringArgument |
 | ScriptedInstance | Label |
 | ShopItem | Color, Rare, Upgrade |
-| Skill | Name |

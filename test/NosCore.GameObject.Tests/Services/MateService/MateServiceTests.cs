@@ -51,14 +51,11 @@ namespace NosCore.GameObject.Tests.Services.MateService
         private const short PartnerVNum = 317;
         private const long CharacterId = 42;
 
-        private static NpcMonsterDto Creature(short vNum, string name, int maxHp, int maxMp)
+        private static NpcMonsterDto Creature(short vNum, int maxHp, int maxMp)
         {
-            var i18N = new I18NString();
-            i18N[RegionType.EN] = name;
             return new NpcMonsterDto
             {
                 NpcMonsterVNum = vNum,
-                Name = i18N,
                 Level = 1,
                 MaxHp = maxHp,
                 MaxMp = maxMp
@@ -94,7 +91,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             {
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, Level = 1 },
                 new MateDto { MateId = 2, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, Level = 1 }
-            }, Creature(ChickenVNum, "Chicken", 157, 10));
+            }, Creature(ChickenVNum, 157, 10));
 
             var mates = await service.LoadAsync(CharacterId, new Inventory());
 
@@ -109,7 +106,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         public async Task AMateThatWasDownWhenItsOwnerLeftStandsAgainWithOneHpAsync()
         {
             var service = Build([new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, Level = 1, Hp = 0, IsTeamMember = true }],
-                Creature(ChickenVNum, "Chicken", 157, 10));
+                Creature(ChickenVNum, 157, 10));
 
             var mate = (await service.LoadAsync(CharacterId, new Inventory())).Single();
 
@@ -125,7 +122,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner },
                 new MateDto { MateId = 2, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet },
                 new MateDto { MateId = 3, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet }
-            }, Creature(ChickenVNum, "Chicken", 157, 10), Creature(PartnerVNum, "Bob", 870, 200));
+            }, Creature(ChickenVNum, 157, 10), Creature(PartnerVNum, 870, 200));
 
             var mates = await service.LoadAsync(CharacterId, new Inventory());
 
@@ -141,7 +138,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var service = Build(new[]
             {
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = 9999, MateType = MateType.Pet }
-            }, Creature(ChickenVNum, "Chicken", 157, 10));
+            }, Creature(ChickenVNum, 157, 10));
 
             Assert.AreEqual(0, (await service.LoadAsync(CharacterId, new Inventory())).Count);
         }
@@ -153,7 +150,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             {
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet },
                 new MateDto { MateId = 2, CharacterId = CharacterId + 1, VNum = ChickenVNum, MateType = MateType.Pet }
-            }, Creature(ChickenVNum, "Chicken", 157, 10));
+            }, Creature(ChickenVNum, 157, 10));
 
             var mates = await service.LoadAsync(CharacterId, new Inventory());
 
@@ -168,7 +165,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             {
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet },
                 new MateDto { MateId = 2, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner }
-            }, Creature(ChickenVNum, "Chicken", 157, 10), Creature(PartnerVNum, "Bob", 870, 200));
+            }, Creature(ChickenVNum, 157, 10), Creature(PartnerVNum, 870, 200));
 
             var packets = MateServiceImpl
                 .GenerateScPackets(await service.LoadAsync(CharacterId, new Inventory()), new Inventory(),
@@ -185,7 +182,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             {
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, IsTeamMember = true },
                 new MateDto { MateId = 2, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner }
-            }, Creature(ChickenVNum, "Joyeux Mouton", 157, 10), Creature(PartnerVNum, "Bob", 870, 200));
+            }, Creature(ChickenVNum, 157, 10), Creature(PartnerVNum, 870, 200));
 
             var mates = await service.LoadAsync(CharacterId, new Inventory());
             var pet = mates.Single(s => s.MateType == MateType.Pet);
@@ -205,7 +202,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet },
                 new MateDto { MateId = 2, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner },
                 new MateDto { MateId = 3, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner }
-            }, Creature(ChickenVNum, "Chicken", 157, 10), Creature(PartnerVNum, "Bob", 870, 200));
+            }, Creature(ChickenVNum, 157, 10), Creature(PartnerVNum, 870, 200));
 
             var mates = await service.LoadAsync(CharacterId, new Inventory());
             var secondPartner = mates.Last(s => s.MateType == MateType.Partner);
@@ -225,7 +222,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, Skin = 2000 },
                 new MateDto { MateId = 2, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner },
                 new MateDto { MateId = 3, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner, Skin = 2001 }
-            }, Creature(ChickenVNum, "Chicken", 157, 10), Creature(PartnerVNum, "Bob", 870, 200));
+            }, Creature(ChickenVNum, 157, 10), Creature(PartnerVNum, 870, 200));
 
             var mates = await service.LoadAsync(CharacterId, new Inventory());
 
@@ -241,7 +238,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             {
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet },
                 new MateDto { MateId = 2, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner }
-            }, Creature(ChickenVNum, "Chicken", 157, 10), Creature(PartnerVNum, "Bob", 870, 200));
+            }, Creature(ChickenVNum, 157, 10), Creature(PartnerVNum, 870, 200));
 
             var mates = await service.LoadAsync(CharacterId, new Inventory());
 
@@ -255,7 +252,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var service = Build(new[]
             {
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, Name = "Poule" }
-            }, Creature(ChickenVNum, "Chicken", 157, 10));
+            }, Creature(ChickenVNum, 157, 10));
 
             Assert.AreEqual("Poule", (await service.LoadAsync(CharacterId, new Inventory()))[0].GenerateScp().Name);
         }
@@ -266,7 +263,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var service = Build(new[]
             {
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, Level = 3 }
-            }, Creature(ChickenVNum, "Chicken", 157, 10));
+            }, Creature(ChickenVNum, 157, 10));
 
             var packet = (await service.LoadAsync(CharacterId, new Inventory()))[0].GenerateScp();
 
@@ -279,7 +276,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var service = Build(new[]
             {
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet }
-            }, Creature(ChickenVNum, "Chicken", 156, 10));
+            }, Creature(ChickenVNum, 156, 10));
 
             var mate = (await service.LoadAsync(CharacterId, new Inventory()))[0];
             mate.Hp = mate.MaxHp / 2;
@@ -300,7 +297,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var service = Build(new[]
             {
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet }
-            }, Creature(ChickenVNum, "Chicken", 157, 10));
+            }, Creature(ChickenVNum, 157, 10));
 
             var entity = await OutAsync((await service.LoadAsync(CharacterId, new Inventory()))[0]);
             entity.Faction = NosCore.Packets.Enumerations.FactionType.Demon;
@@ -318,7 +315,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             {
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet },
                 new MateDto { MateId = 2, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner }
-            }, Creature(ChickenVNum, "Chicken", 157, 10), Creature(PartnerVNum, "Bob", 870, 200));
+            }, Creature(ChickenVNum, 157, 10), Creature(PartnerVNum, 870, 200));
 
             var mates = await service.LoadAsync(CharacterId, new Inventory());
 
@@ -334,7 +331,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var service = Build(new[]
             {
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner }
-            }, Creature(PartnerVNum, "Bob", 870, 200));
+            }, Creature(PartnerVNum, 870, 200));
             var mate = (await service.LoadAsync(CharacterId, new Inventory()))[0];
             mate.Hp = mate.MaxHp / 2;
 
@@ -355,7 +352,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, IsTeamMember = true },
                 new MateDto { MateId = 2, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, IsTeamMember = true },
                 new MateDto { MateId = 3, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner, IsTeamMember = true }
-            }, Creature(ChickenVNum, "Chicken", 157, 10), Creature(PartnerVNum, "Bob", 870, 200));
+            }, Creature(ChickenVNum, 157, 10), Creature(PartnerVNum, 870, 200));
 
             var mates = await service.LoadAsync(CharacterId, new Inventory());
 
@@ -373,7 +370,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             {
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, IsTeamMember = true },
                 new MateDto { MateId = 2, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, IsTeamMember = true }
-            }, Creature(ChickenVNum, "Chicken", 157, 10));
+            }, Creature(ChickenVNum, 157, 10));
 
             Assert.AreEqual(2, (await service.LoadAsync(CharacterId, new Inventory())).Count);
         }
@@ -396,7 +393,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             {
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, IsTeamMember = true },
                 new MateDto { MateId = 2, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner, IsTeamMember = true }
-            }, Creature(ChickenVNum, "Chicken", 157, 10), Creature(PartnerVNum, "Bob", 870, 200));
+            }, Creature(ChickenVNum, 157, 10), Creature(PartnerVNum, 870, 200));
 
             var mates = await service.LoadAsync(CharacterId, new Inventory());
             var placed = MatePlacement.Arrange(4, 4, OpenGround(), mates);
@@ -421,7 +418,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var service = Build(new[]
             {
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, IsTeamMember = true }
-            }, Creature(ChickenVNum, "Chicken", 157, 10));
+            }, Creature(ChickenVNum, 157, 10));
 
             var mates = await service.LoadAsync(CharacterId, new Inventory());
             var (_, x, y) = MatePlacement.Arrange(0, 0, walled, mates)[0];
@@ -435,7 +432,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var service = Build(new[]
             {
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, IsTeamMember = true, Name = "Joyeux Mouton" }
-            }, Creature(ChickenVNum, "Chicken", 157, 10));
+            }, Creature(ChickenVNum, 157, 10));
 
             var mate = (await service.LoadAsync(CharacterId, new Inventory()))[0];
 
@@ -450,7 +447,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var service = Build(new[]
             {
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner, IsTeamMember = true }
-            }, Creature(PartnerVNum, "Bob", 870, 200));
+            }, Creature(PartnerVNum, 870, 200));
             var partner = (await service.LoadAsync(CharacterId, new Inventory()))[0];
             var card = new SpecialistInstance(new Item { VNum = 4324, ItemType = ItemType.Specialist, EquipmentSlot = EquipmentType.Sp });
             var worn = InventoryItemInstance.Create(card, CharacterId);
@@ -470,9 +467,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
         [TestMethod]
         public async Task AMatesWindowShowsItsAttackTypeAsync()
         {
-            var magicPet = Creature(ChickenVNum, "Joyeux Mouton", 157, 10);
+            var magicPet = Creature(ChickenVNum, 157, 10);
             magicPet.AttackClass = 2;
-            var archer = Creature(PartnerVNum, "Bob", 870, 200);
+            var archer = Creature(PartnerVNum, 870, 200);
             archer.AttackClass = 1;
             var service = Build(new[]
             {
@@ -499,7 +496,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             var mate = service.Adopt(
                 new MateDto { MateId = 9, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, Level = 1 },
-                Creature(ChickenVNum, "Chicken", 156, 10), existing, new Inventory());
+                Creature(ChickenVNum, 156, 10), existing, new Inventory());
 
             Assert.AreEqual(2, mate.PetSlot, "pets and partners are numbered separately");
             Assert.AreEqual(9, mate.MateId, "the row id is what a later save updates");
@@ -512,7 +509,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             var mate = service.Adopt(
                 new MateDto { MateId = 9, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, Level = 1 },
-                Creature(ChickenVNum, "Chicken", 156, 10), System.Array.Empty<Mate>(), new Inventory());
+                Creature(ChickenVNum, 156, 10), System.Array.Empty<Mate>(), new Inventory());
 
             Assert.IsTrue(mate.MateTransportId >= 2000000);
             Assert.AreEqual(ChickenVNum, mate.NpcMonster.NpcMonsterVNum);
@@ -526,7 +523,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             var mate = service.Adopt(
                 new MateDto { MateId = 9, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, Level = 90, Hp = 156, Mp = 10 },
-                Creature(ChickenVNum, "Chicken", 156, 10), System.Array.Empty<Mate>(), new Inventory());
+                Creature(ChickenVNum, 156, 10), System.Array.Empty<Mate>(), new Inventory());
 
             Assert.IsTrue(mate.MaxHp > 156, "a level 90 mate outgrows its kind's base HP");
             Assert.AreEqual(mate.MaxHp, mate.Hp);

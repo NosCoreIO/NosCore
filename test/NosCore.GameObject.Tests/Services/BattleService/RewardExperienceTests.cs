@@ -33,7 +33,6 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
-using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
@@ -45,7 +44,6 @@ using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapItemGenerationService;
-using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Tests.TestSupport;
 using NosCore.Tests.Shared;
 using NosCore.Packets.ServerPackets.Visibility;
@@ -75,7 +73,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var map = _session.Character.MapInstance;
             var creature = new NpcMonsterDto
             {
-                NpcMonsterVNum = 333, Level = 30, MaxHp = 100, Xp = 1000, JobXp = 100, HeroXp = 200, Name = new I18NString(),
+                NpcMonsterVNum = 333, Level = 30, MaxHp = 100, Xp = 1000, JobXp = 100, HeroXp = 200,
             };
             _monster = new MonsterComponentBundle(
                 map.EcsWorld.CreateMonster(9001, creature, map, 12, 14, 2, 12, 14, false, true, false), map.EcsWorld);
@@ -284,7 +282,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var map = _session.Character.MapInstance;
             var creature = new NpcMonsterDto
             {
-                NpcMonsterVNum = 24, Level = 1, MaxHp = 100, Xp = 60, JobXp = 120, Name = new I18NString(),
+                NpcMonsterVNum = 24, Level = 1, MaxHp = 100, Xp = 60, JobXp = 120,
             };
             _monster = new MonsterComponentBundle(
                 map.EcsWorld.CreateMonster(9002, creature, map, 12, 14, 2, 12, 14, false, true, false), map.EcsWorld);

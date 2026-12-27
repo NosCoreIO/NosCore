@@ -67,7 +67,6 @@ namespace NosCore.PacketHandlers.Tests.Game
                     Level = 35,
                     MaxHp = 1360,
                     MaxMp = 630,
-                    Name = new I18NString(),
                 },
             };
 
@@ -234,7 +233,6 @@ namespace NosCore.PacketHandlers.Tests.Game
                         Level = 71,
                         MaxHp = 21450,
                         MaxMp = 1863,
-                        Name = new I18NString(),
                     }
                 }));
         }
@@ -261,7 +259,6 @@ namespace NosCore.PacketHandlers.Tests.Game
                         Level = 2,
                         MaxHp = 175,
                         MaxMp = 15,
-                        Name = new I18NString(),
                     }
                 }));
         }

@@ -5,7 +5,6 @@
 //
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using NosCore.Data.Dto;
 
 namespace NosCore.GameObject.Tests.Maps
 {
@@ -24,7 +23,6 @@ namespace NosCore.GameObject.Tests.Maps
             var map = new GameObject.Map.Map
             {
                 Data = new byte[4 + 4 * 4] { 4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
-                Name = new I18NString(),
             };
 
             Assert.AreEqual(expected, map.IsWalkable(x, y));
