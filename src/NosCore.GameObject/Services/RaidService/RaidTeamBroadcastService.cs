@@ -9,10 +9,8 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.GroupService;
-using NosCore.Packets;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
-using NosCore.Packets.ServerPackets.UI;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -97,13 +95,8 @@ namespace NosCore.GameObject.Services.RaidService
         }
 
         public Task TellAsync(Group team, long? except, Game18NConstString message, string? name) =>
-            Others(team, except).ForEachPlayerAsync((member, _) => member.SendPacketAsync(new Msgi2Packet
-            {
-                Type = MessageType.Default,
-                Message = message,
-                ArgumentType = 1,
-                Game18NArguments = new Game18NArguments(1) { name ?? string.Empty }
-            }));
+            Others(team, except).ForEachPlayerAsync((member, _) =>
+                member.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, message, 1, name ?? string.Empty)));
 
         public Task ChatAsync(Group team, long? except, Game18NConstString message, string name) =>
             Others(team, except).ForEachPlayerAsync((member, character) =>

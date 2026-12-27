@@ -70,11 +70,6 @@ namespace NosCore.GameObject.Services.FamilyService
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FamilyLevelIncreased, 4, (long)familyLevel));
             }
 
-            if (character.Family?.FamilyId == data.FamilyId && character.Family is { } family)
-            {
-                await SendUnlockedAchievementsAsync(session, family, data.CompletedQuestIds);
-            }
-
             var membershipChanged = data.CharacterIds.Contains(character.CharacterId);
             if (!membershipChanged && data.ReachedFamilyLevel == null)
             {
@@ -90,20 +85,6 @@ namespace NosCore.GameObject.Services.FamilyService
             var gidx = character.GenerateGidx();
             var watchers = sessionRegistry.GetSessions(s => s.HasPlayerEntity && s.Character.MapInstanceId == character.MapInstanceId);
             await Task.WhenAll(watchers.Select(watcher => watcher.SendPacketAsync(gidx)));
-        }
-
-        private async Task SendUnlockedAchievementsAsync(ClientSession session, Family family, List<short> completedQuestIds)
-        {
-            foreach (var quest in family.Quests)
-            {
-                if (quest.Quest.Kind != FamilyQuestKind.Achievement || !completedQuestIds.Contains(quest.Quest.QuestId))
-                {
-                    continue;
-                }
-
-                await session.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.FamilyUnlockAchievement,
-                    5, family.Name, (long)quest.Quest.NameItemVNum));
-            }
         }
     }
 }
