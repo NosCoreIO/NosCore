@@ -5,6 +5,7 @@
 //
 
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -172,7 +173,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.TickAsync();
         }
 
-        private ScriptedInstanceRun Run(IInstanceScript script, TimeSpan? timeout = null) =>
+        private ScriptedInstanceRun Run(IInstanceScript script, TimeSpan? timeout = null, ILogger? logger = null) =>
             new(_host ?? World.CreateTimeSpaceRunHost(new ScriptedInstance { ScriptedInstanceId = 1, MapId = 1, PositionX = 5, PositionY = 6, LevelMinimum = 1, Logic = script }),
                 script,
                 new Dictionary<int, MapInstance> { [1] = _first, [2] = _second },
@@ -186,7 +187,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                     new NpcMonsterDto { NpcMonsterVNum = LevelTwentySevenMonster, MaxHp = 10, IsHostile = true, Level = 27 },
                     new NpcMonsterDto { NpcMonsterVNum = LevelThirtyThreeMonster, MaxHp = 10, IsHostile = true, Level = 33 }]),
                 new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(), World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(),
-                NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer,
+                logger ?? NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer,
                 timeout ?? TimeSpan.FromSeconds(30), World.ScriptVerbs);
 
         [TestMethod]
@@ -2338,6 +2339,23 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var joined = player.LastPackets.OfType<CtlPacket>().Single();
             Assert.AreEqual(escort.VisualId, joined.PetId);
             Assert.AreEqual(player.Character.CharacterId, escort.GenerateIn().InNonPlayerSubPacket?.Owner);
+        }
+
+        [TestMethod]
+        public async Task ATickAfterTheEscortsRoomClosedIsNoFailureAsync()
+        {
+            var logger = new Mock<ILogger>();
+            var run = Run(new Script
+            {
+                Enter = r => r.SummonNpcs(1, new NpcSpawn(Grunt, new Spot(2, 2), IsEscort: true))
+            }, logger: logger.Object);
+            await run.StartAsync();
+            Assert.IsTrue(_first.EnumerateNpcs().Single().IsEscort);
+            await _first.DisposeAsync();
+
+            await run.TickAsync();
+
+            Assert.IsEmpty(logger.Invocations.Where(i => i.Arguments.Contains(LogLevel.Error)).SelectMany(i => i.Arguments.OfType<Exception>()));
         }
 
         [TestMethod]
