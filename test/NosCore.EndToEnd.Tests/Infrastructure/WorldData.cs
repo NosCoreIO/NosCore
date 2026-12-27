@@ -270,7 +270,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short PartnerVNum = 13;
         public const short PartnerCard = 4005;
 
-        // A player's weapon, and the partner's the blacksmith turns it into.
+        // A player's weapon that cannot be traded, and the partner's the blacksmith turns it into, which can.
         public const short PlayerSword = 4011;
         public const short PlayerSwordDamageMinimum = 20;
         public const short PlayerSwordDamageMaximum = 30;
@@ -2180,7 +2180,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new Item
             {
                 VNum = PartnerSword, Name = "partnersword", Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon,
-                EquipmentSlot = EquipmentType.MainWeapon, ItemSubType = PartnerWeaponSubType
+                EquipmentSlot = EquipmentType.MainWeapon, ItemSubType = PartnerWeaponSubType, IsDroppable = true, IsSoldable = true, IsTradable = true
             });
             context.Add(new NpcTalk { DialogId = BlacksmithDialog, Name = "blacksmith" });
             context.Add(new NpcMonster { NpcMonsterVNum = BlacksmithVNum, Name = "blacksmith", Level = 1, MaxHp = 100 });

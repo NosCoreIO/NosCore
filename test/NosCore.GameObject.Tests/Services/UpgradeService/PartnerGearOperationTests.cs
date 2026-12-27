@@ -33,6 +33,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
     public class PartnerGearOperationTests
     {
         private const short Sword = 18;
+        private const short StarterSword = 4756;
         private const short Crossbow = 73;
         private const short ChampionArmour = 4633;
         private const short PartnerSword = 990;
@@ -52,6 +53,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             var items = new List<ItemDto>
             {
                 Gear(Sword, EquipmentType.MainWeapon, AttackType.Melee, 1, level: 20),
+                Gear(StarterSword, EquipmentType.MainWeapon, AttackType.Melee, 4, level: 20, changesHands: false),
                 Gear(Crossbow, EquipmentType.SecondaryWeapon, AttackType.Ranged, 2, level: 30),
                 Gear(ChampionArmour, EquipmentType.Armor, AttackType.Melee, 3, level: 65, isHeroic: true),
                 Gear(PartnerSword, EquipmentType.MainWeapon, AttackType.Melee, 12),
@@ -122,6 +124,20 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
+        [DataRow(Sword, true)]
+        [DataRow(StarterSword, false)]
+        public async Task AnExchangedPieceIsTradedSoldAndDroppedOnlyWhereItsGearWas(short vnum, bool allowed)
+        {
+            var sword = Hold(vnum);
+            await ExchangeAsync();
+            Assert.AreEqual(PartnerSword, sword.ItemVNum);
+
+            var loaded = _items.Convert(sword);
+
+            Assert.AreEqual((allowed, allowed, allowed), (loaded.CanChangeHands(), loaded.IsSoldable(), loaded.IsDroppable()));
+        }
+
+        [TestMethod]
         public async Task GearWithOptionsIsRefused()
         {
             var sword = Hold(Sword);
@@ -181,11 +197,13 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 UpgradeType = UpgradePacketType.ItemToPart, InventoryType = PocketType.Equipment, Slot = 0,
             });
 
-        private static Item Gear(short vnum, EquipmentType slot, AttackType attackType, byte subType, byte level = 0, bool isHeroic = false) => new()
+        private static Item Gear(short vnum, EquipmentType slot, AttackType attackType, byte subType, byte level = 0, bool isHeroic = false,
+            bool changesHands = true) => new()
         {
             VNum = vnum, Type = NoscorePocketType.Equipment, EquipmentSlot = slot, AttackType = attackType, ItemSubType = subType,
             ItemType = slot == EquipmentType.Armor ? ItemType.Armor : ItemType.Weapon, LevelMinimum = level, IsHeroic = isHeroic,
             DamageMinimum = (short)(level > 0 ? 40 : 0), DamageMaximum = (short)(level > 0 ? 60 : 0), CloseDefence = (short)(level > 0 ? 30 : 0),
+            IsTradable = changesHands, IsSoldable = changesHands, IsDroppable = changesHands,
         };
     }
 }

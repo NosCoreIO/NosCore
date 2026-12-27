@@ -13,11 +13,13 @@ using NosCore.Algorithm.PartnerGearExchangeService;
 using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Exchanges;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Exchanges;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Npcs;
@@ -234,6 +236,35 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 Type = EquipmentInfoType.PartnerEquipment, Slot = 1, MateSlot = (byte)EquipmentType.MainWeapon
             });
             return await owner.ExpectSinceAsync<EInfoWeaponPacket>(asked, null, "the partner's sword's window");
+        }
+
+        [TestMethod]
+        public async Task AnUntradableSwordMadeIntoAPartnersStaysUntradable()
+        {
+            var player = await SmithingAsync(withMaterials: false);
+            await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.PlayerSword, Amount = 1 }, NoscorePocketType.Equipment, slot: 1);
+            await Harness.GiveAsync(player, WorldData.RiverSand, 99, pocket: NoscorePocketType.Main);
+            await using var alice = await Harness.EnterAsync(player);
+            await using var bob = await Harness.EnterAsync("Bob", WorldData.Town, WorldData.BlacksmithX, WorldData.BlacksmithY + 2);
+            await OpenTheUpgradeWindowAsync(alice);
+            await alice.SendAsync(new UpgradePacket
+            {
+                UpgradeType = UpgradePacketType.ItemToPart, InventoryType = PocketType.Equipment, Slot = 1
+            });
+            await alice.ExpectAsync<PdtiPacket>(p => p.Vnum == WorldData.PartnerSword, "the partner's sword");
+
+            await alice.SendAsync(new ExchangeRequestPacket { RequestType = RequestExchangeType.Requested, VisualId = bob.CharacterId });
+            await bob.ExpectAsync<Dlgi2Packet>();
+            await bob.SendAsync(new ExchangeRequestPacket { RequestType = RequestExchangeType.List, VisualId = alice.CharacterId });
+            await bob.ExpectAsync<ServerExcListPacket>();
+            var offered = bob.Mark();
+            await alice.SendAsync(new ExcListPacket
+            {
+                Gold = 0, BankGold = 0, SubPackets = [new ExcListSubPacket { Slot = 1, PocketType = PocketType.Equipment, Amount = 1 }]
+            });
+
+            await bob.ExpectSinceAsync<ExcClosePacket>(offered, p => p.Type == ExchangeResultType.Failure, "the trade ending");
+            Assert.IsTrue(await bob.NoneSinceAsync<ServerExcListPacket>(offered, null, TimeSpan.Zero), "the sword was shown on offer");
         }
 
         private static readonly UpgradePacket UpgradeTheBladeProtected = new()

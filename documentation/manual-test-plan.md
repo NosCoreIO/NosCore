@@ -1701,6 +1701,8 @@ At a Teoman Topp with "Partner Equipment" on his shop's buttons, with River Sand
 - [ ] With that armour on and the partner at full HP, mount and dismount, then log out and in: it is still
       full each time
 - [ ] Log out and in with the piece in the bag and on the partner: its details stay the same
+- [ ] Turn a weapon that cannot be traded (the Martial Artist Starter Pack's, 4756): the partner's weapon cannot be
+      put in a trade, a private shop, the NosBazaar or the family warehouse, sold to an NPC or dropped either
 
 ### Pet food and the NosMate Summoning Book
 
