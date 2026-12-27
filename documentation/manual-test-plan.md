@@ -6742,6 +6742,8 @@ Same setup as above. "K" is kills, "D" is deaths and "CK" is the current kill st
 - [ ] Form a party inside the arena: the party line appears at once for both; leave it, or disconnect: it
       goes away at once for the one left behind
 - [ ] Walk out of the arena: the board closes
+- [ ] Join or leave a family while standing in the Family Arena: the battle record at the bottom right gains or loses its
+      family line at once
 - [ ] Not verifiable yet: the Family Arena board label (type 2) has not been checked in the client
 
 ### Revival protection
@@ -9445,6 +9447,11 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
       bubble "The Arena of Talents is open from 18:00-22:00.", outside the arena it says to register at
       the arena, and a character in a party reads "You cannot register if you are in a group."
 - [ ] Ask Tei Ken to register again while registered: "Already registered." shows and the search goes on
+- [ ] Registering writes "May participate in the Arena of Talents 5 more times." in the chat; the number goes down by one
+      with each match entered (cancelling a search costs nothing) and is back to 5 the next day
+- [ ] With no entry left, Tei Ken answers "You can only register 5 times a day."; using an Arena of Talents Ticket
+      (`$CreateItem 5933`) says "The number of entries to the Arena of Talents has been increased by 1. (Remaining: 1)"
+      and registering works again
 - [ ] Register, then `$Kill` yourself in the arena and leave the revival question open until the match
       starts: you enter the ring on your feet with full HP and MP, and can fight when called
 - [ ] While registered, use a raid seal: "You cannot create groups during registration." shows, no raid team opens and the
@@ -9457,6 +9464,9 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
       Arena" loading screen into their own copy of map 2015, on their team's bench
 - [ ] A fighter who cast a buff (or wore a debuff) before the match comes in with no buff icon left;
       an item blessing such as a Guardian Angel's Blessing keeps its icon
+- [ ] A team of three different classes carries the Strong Combination card for the whole match, a team of three of
+      the same class the Weak Combination card, and any other team neither; the Arena of Masters does the same
+- [ ] A fighter who disconnects or leaves the match is announced to their teammates only: "X has left the team arena."
 - [ ] After the match a fighter buffed during it is back where they registered with no buff icon
       left, while a spectator keeps the buffs they had
 - [ ] The HUD shows "Arena of Talents" with Zenas 0 vs 0 Erenia, both teams' fighters (own team on
@@ -9499,7 +9509,8 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
 - [ ] With no match running, "Enter as Spectator (Normal)" says there is no battle at the moment;
       a player waiting for a match is told they cannot watch while registered
 - [ ] When a fighter falls the spectator's camera moves to the next one, and at the end of the
-      match the spectator is back beside Tei Ken with the arena windows closed
+      match the spectator sees the result window from Zenas' side, then is back beside Tei Ken with the arena
+      windows closed
 - [ ] When a team has nobody left the result window shows WIN/LOSE with won rounds and lives;
       winners get 1 Gold Medal, losers 3 Silver Medals, each with a chat line
 - [ ] Afterwards, right-clicking a fighter's HP bar at the top of the screen shows the match under

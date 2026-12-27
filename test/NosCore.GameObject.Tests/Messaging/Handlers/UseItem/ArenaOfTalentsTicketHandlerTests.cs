@@ -1,0 +1,87 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
+using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Messaging.Handlers.UseItem;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Services.TalentArenaService;
+using NosCore.Tests.Shared;
+
+namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
+{
+    [TestClass]
+    public class ArenaOfTalentsTicketHandlerTests
+    {
+        private TestWorld World;
+        private ClientSession _session;
+        private ArenaOfTalentsTicketHandler _handler;
+        private InventoryItemInstance _ticket;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            _session = await World.CreateSessionAsync();
+            _handler = World.Create<ArenaOfTalentsTicketHandler>();
+        }
+
+        [TestMethod]
+        public async Task UsingATicketAddsAnEntryForTheDayAndUsesItUp()
+        {
+            PlaceTicket(ItemEffectType.ArenaOfTalentsTicket, amount: 2);
+            _session.Character.TalentEntriesResetAt = World.Clock.GetCurrentInstant();
+            _session.Character.TalentEntriesLeft = 0;
+
+            await UseAsync();
+
+            Assert.AreEqual(1, _session.Character.TalentEntriesLeft);
+            Assert.AreEqual(1, TicketsLeft());
+            PacketAssert.AreEqual(new MsgiPacket
+            {
+                Type = MessageType.Default,
+                Message = Game18NConstString.ArenaTalenEntriesIncreased,
+                ArgumentType = 4,
+                Game18NArguments = { 1 },
+            }, _session.LastPackets.OfType<MsgiPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task ATicketUsedOnANewDayComesOnTopOfThatDaysEntries()
+        {
+            PlaceTicket(ItemEffectType.ArenaOfTalentsTicket, amount: 1);
+            _session.Character.TalentEntriesResetAt = World.Clock.GetCurrentInstant() - Duration.FromDays(2);
+            _session.Character.TalentEntriesLeft = 0;
+
+            await UseAsync();
+
+            Assert.AreEqual(TalentArenaEntries.PerDay + 1, _session.Character.TalentEntriesLeft);
+        }
+
+        private void PlaceTicket(ItemEffectType effect, short amount)
+        {
+            var ticket = new ItemInstance(new Item { VNum = 1, Type = NoscorePocketType.Main, ItemType = ItemType.Special, Effect = effect })
+            {
+                Amount = amount,
+            };
+            _ticket = _session.Character.Hold(ticket, NoscorePocketType.Main, 0);
+        }
+
+        private int TicketsLeft() => _session.Character.Inventory.CountItem(_ticket.ItemInstance.ItemVNum);
+
+        private Task UseAsync() =>
+            _handler.HandleRoutedAsync(ItemUse.By(_session, _ticket));
+    }
+}

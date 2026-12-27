@@ -38,6 +38,7 @@ using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 using TalentArena = NosCore.GameObject.Services.TalentArenaService.TalentArenaService;
@@ -47,6 +48,8 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
     [TestClass]
     public class TalentArenaMatchTests
     {
+        private static readonly CardDto WeakTeam = new() { CardId = 490, Duration = 3000 };
+        private static readonly CardDto StrongTeam = new() { CardId = 491, Duration = 3000 };
         private const short GiftVNum = 1012;
         private const short ConsolationVNum = 1013;
 
@@ -104,6 +107,10 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             _buffs = World.Create<BuffService>();
             World.Inject<IBuffService>(_buffs);
             World.Inject<ITalentArenaMatchCatalog>(_catalog);
+            var cards = World.Freeze<Mock<ICardCatalog>>();
+            cards.Setup(c => c.GetTriggeredCard(CardTrigger.ArenaTeamOfThreeClasses)).Returns(StrongTeam);
+            cards.Setup(c => c.GetTriggeredCard(CardTrigger.ArenaTeamOfOneClass)).Returns(WeakTeam);
+            cards.Setup(c => c.GetCardBCards(It.IsAny<short>())).Returns([]);
             World.UseReal<ITalentArenaMatchProvider, TalentArenaMatchProvider>();
             _service = World.Create<TalentArena>();
 
@@ -691,6 +698,64 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
 
             Assert.AreSame(chooser, FirstOf(ArenaTeamType.Zenas));
             Assert.AreEqual(TaStType.Call, chooser.LastPackets.OfType<TaStPacket>().Last().Type);
+        }
+
+        [TestMethod]
+        public async Task ATeamOfThreeClassesIsStrongAndATeamOfOneClassIsWeak()
+        {
+            foreach (var session in _players)
+            {
+                session.Character.Class = CharacterClassType.Archer;
+            }
+
+            _players[1].Character.Class = CharacterClassType.Swordsman;
+            _players[2].Character.Class = CharacterClassType.Mage;
+
+            await TheMatchIsMadeAsync();
+
+            Assert.IsTrue(_players.Take(3).All(p => _buffs.HasBuff(p.Character, StrongTeam.CardId)));
+            Assert.IsTrue(_players.Skip(3).All(p => _buffs.HasBuff(p.Character, WeakTeam.CardId)));
+
+            await _buffs.RemoveAsync(_players[0].Character, StrongTeam.CardId);
+            await Host.TickAsync(_run.NotNull());
+
+            Assert.IsTrue(_buffs.HasBuff(_players[0].Character, StrongTeam.CardId));
+        }
+
+        [TestMethod]
+        public async Task EnteringTakesOneOfTheEntriesOfTheDay()
+        {
+            await TheMatchIsMadeAsync();
+
+            Assert.IsTrue(_players.All(p => p.Character.TalentEntriesLeft == TalentArenaEntries.PerDay - 1));
+        }
+
+        [TestMethod]
+        public async Task TeammatesAreToldWhoLeftTheMatch()
+        {
+            await TheMatchIsMadeAsync();
+            var leaver = Side(ArenaTeamType.Zenas)[0];
+            var teammate = Side(ArenaTeamType.Zenas)[1];
+            var opponent = Side(ArenaTeamType.Erenia)[0];
+            leaver.Character.MapInstanceId = Guid.NewGuid();
+
+            await Host.TickAsync(_run.NotNull());
+
+            Assert.AreEqual(1, teammate.LastPackets.OfType<Msgi2Packet>().Count(p => p.Message == Game18NConstString.LeftArenaTeam));
+            Assert.IsFalse(opponent.LastPackets.OfType<Msgi2Packet>().Any(p => p.Message == Game18NConstString.LeftArenaTeam));
+        }
+
+        [TestMethod]
+        public async Task ASpectatorSeesHowTheMatchEnded()
+        {
+            await TheBoutIsOpenAsync();
+            var spectator = await ASpectatorInTheArenaAsync();
+            await _service.WatchAsync(spectator, (string?)null);
+            await FlushAsync();
+
+            await Host.EndedAsync(_run.NotNull(), EndStateType.Success);
+
+            Assert.AreEqual(ArenaTeamType.Zenas, spectator.LastPackets.OfType<TaFPacket>().Single().TeamType);
         }
 
         private async Task TheBoutIsOpenAsync()

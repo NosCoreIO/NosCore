@@ -49,6 +49,9 @@ public sealed class TalentArenaFighter
 
     public ArenaTeamType Team { get; }
 
+    // Kept from the entry on, for the teammates who are told about a fighter already gone.
+    public string Name { get; set; } = string.Empty;
+
     // Null until the fighter stands on an order tile or the draw gives them a place.
     public byte? Order { get; set; }
 

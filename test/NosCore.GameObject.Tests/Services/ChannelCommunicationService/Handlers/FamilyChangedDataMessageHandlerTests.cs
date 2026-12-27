@@ -4,6 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.Map;
+using NosCore.GameObject.Services.ArenaService;
+using NosCore.GameObject.Tests.Services.ArenaService;
+using NosCore.Packets.ServerPackets.Arena;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.GameObject.Services.BattleService;
@@ -69,7 +73,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
                 new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object, World.Clock);
             _handler = new FamilyChangedDataMessageChannelCommunicationMessageHandler(registry.Object,
                 new FamilyNewsService(registry.Object, _familyService.Object, management, World.Create<BattleStatsProvider>(),
-                    World.Create<GameObject.Services.FactionService.FactionService>()), management);
+                    World.Create<GameObject.Services.FactionService.FactionService>(), World.Create<ArenaBoardService>()), management);
             foreach (var session in sessions)
             {
                 session.LastPackets.Clear();
@@ -86,6 +90,20 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             var tag = _bystander.LastPackets.OfType<GidxPacket>().Single();
             Assert.AreEqual(_joiner.Character.VisualId, tag.VisualId);
             Assert.AreEqual(42, tag.FamilyId);
+        }
+
+        [TestMethod]
+        public async Task TheFamilyArenaBoardFollowsANewMember()
+        {
+            var arena = World.GetBaseMap(0);
+            arena.Map = ArenaTestMap.Create();
+            arena.Map.Arena = ArenaType.Family;
+            arena.MapInstanceType = MapInstanceType.ArenaInstance;
+            _joiner.Character.MapInstance = arena;
+
+            await _handler.Handle(new FamilyChangedData { FamilyId = 42, CharacterIds = { _joiner.Character.CharacterId } });
+
+            Assert.AreEqual(AscrPacketType.Family, _joiner.LastPackets.OfType<AscrPacket>().Single().Type);
         }
 
         [TestMethod]
