@@ -40,7 +40,7 @@ namespace NosCore.Parser.Tests
                 InNonPlayerSubPacket = new InNonPlayerSubPacket { Dialog = dialog, IsSitting = sitting }
             };
 
-        public static InPacket Monster(short vnum, long id, short x, short y, byte direction = 2, short dialog = 0) =>
+        public static InPacket Monster(short vnum, long id, short x, short y, byte direction = 2, short dialog = 0, int hp = 100) =>
             new()
             {
                 VisualType = VisualType.Monster,
@@ -49,7 +49,7 @@ namespace NosCore.Parser.Tests
                 PositionX = x,
                 PositionY = y,
                 Direction = direction,
-                InNonPlayerSubPacket = new InNonPlayerSubPacket { Dialog = dialog }
+                InNonPlayerSubPacket = new InNonPlayerSubPacket { Dialog = dialog, InAliveSubPacket = new InAliveSubPacket { Hp = hp, Mp = 100 } }
             };
 
         public static MovePacket NpcWalk(long id, short x, short y) =>

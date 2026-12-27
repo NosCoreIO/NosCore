@@ -63,13 +63,15 @@ public static class BCardVitals
         }
 
         var (max, current) = vital.Bar == VitalBar.Hp ? (target.MaxHp, target.Hp) : (target.MaxMp, target.Mp);
-        var share = vital.Basis switch
+        var percent = BattleStatsProvider.ScaleByLevel(bCard, target.Level);
+        return vital switch
         {
-            VitalBasis.Maximum => max,
-            VitalBasis.Missing => max - current,
-            _ => current,
+            // The traces take whole hundredths of the maximum: 10% of 78682 is 7860.
+            { Basis: VitalBasis.Maximum, Gain: false } => (long)(max / 100) * percent,
+            { Basis: VitalBasis.Maximum } => (long)max * percent / 100,
+            { Basis: VitalBasis.Missing } => (long)(max - current) * percent / 100,
+            _ => (long)current * percent / 100,
         };
-        return (long)share * BattleStatsProvider.ScaleByLevel(bCard, target.Level) / 100;
     }
 }
 

@@ -1135,6 +1135,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [DataRow((short)100, (byte)0, 30, (short)3, 0, DisplayName = "In reach of the blow")]
         [DataRow((short)100, (byte)0, 30, (short)7, 1, DisplayName = "Out of reach of the blow")]
         [DataRow((short)70, (byte)0, 30, (short)3, 0, DisplayName = "In reach, usually cast")]
+        [DataRow((short)60, (byte)0, 30, (short)3, 1, DisplayName = "In reach, often cast")]
         [DataRow((short)25, (byte)0, 30, (short)3, 1, DisplayName = "In reach, seldom cast")]
         [DataRow((short)100, (byte)1, 30, (short)3, 1, DisplayName = "In reach, area skill")]
         [DataRow((short)100, (byte)0, 0, (short)3, 1, DisplayName = "In reach, no cooldown")]

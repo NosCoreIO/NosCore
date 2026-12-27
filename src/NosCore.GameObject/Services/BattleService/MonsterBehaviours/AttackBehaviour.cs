@@ -262,8 +262,8 @@ public sealed class AttackBehaviour(
         && reach > basic.SkillRange
         && distance <= basic.SkillRange;
 
-    // In the traces skills cast 70% of the time or more are kept and those cast 25% or less are not.
-    private const short UsualCastChance = 50;
+    // In the traces skills cast 70% of the time or more are kept and those cast 60% or less are not.
+    private const short UsualCastChance = 70;
 
     // A monster of the highest readiness strikes the moment its cooldown ends. The others often stand
     // still for a second or more first. No trace shows how long one of readiness 0 waits, so those do not.

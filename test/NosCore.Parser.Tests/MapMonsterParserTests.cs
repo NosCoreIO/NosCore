@@ -135,6 +135,26 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow(44, 100, 11, 55, DisplayName = "Hurt first, unhurt later")]
+        [DataRow(100, 44, 65, 36, DisplayName = "Unhurt first, hurt later")]
+        [DataRow(44, 80, 90, 90, DisplayName = "Hurt twice, unhurt last")]
+        [DataRow(100, 100, 65, 36, DisplayName = "Always unhurt")]
+        public async Task AMonsterStandsWhereItWasFirstSeenUnhurt(int firstHp, int laterHp, int x, int y)
+        {
+            var parser = new MapMonsterParser(_mapMonsterDaoMock.Object, _npcMonsterDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object);
+            await parser.InsertMapMonsterAsync(
+            [
+                Captured.Arrival(1),
+                Captured.Monster(1, 1001, 65, 36, hp: firstHp),
+                Captured.Monster(1, 1001, 11, 55, hp: laterHp),
+                Captured.Monster(1, 1001, 90, 90)
+            ]);
+
+            var placed = _savedMonsters.Single();
+            Assert.AreEqual((x, y), ((int)placed.MapX, (int)placed.MapY));
+        }
+
+        [TestMethod]
         public async Task MapMonsterParser_SkipsUnknownMonsterVNum()
         {
             var packets = new List<IPacket>

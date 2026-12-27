@@ -8,6 +8,7 @@ using NosCore.GameObject.Ecs.Components;
 using NosCore.Data.Enumerations.Battle;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
@@ -409,6 +410,7 @@ public sealed class HitQueue(
         if (!killed && request.Skill.BCards.Count > 0)
         {
             await buffService.InflictCardsAsync(target, request.Origin, request.Skill.BCards);
+            await buffService.ChangeBarsBySkillAsync(target, request.Origin, [.. request.Skill.BCards.Where(TakesFromABar)], onCaster: false);
         }
 
         if (!killed && blow.PowerCards.Count > 0)
@@ -447,6 +449,8 @@ public sealed class HitQueue(
     {
         public int Dealt => Math.Max(0, HpBefore - NewHp);
     }
+
+    private static bool TakesFromABar(BCardDto bCard) => BCardVitals.TryGet(bCard.Effect(), out var vital) && !vital.Gain;
 
     // Type 37 subtype 31, "Decreases the opponent's HP by %s%%": such a blow takes whole hundredths of the
     // target's maximum HP and nothing else, whatever the attack, the defence or a critical would make of it.
