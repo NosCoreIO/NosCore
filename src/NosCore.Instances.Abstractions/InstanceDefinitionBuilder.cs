@@ -41,6 +41,7 @@ namespace NosCore.Instances.Abstractions
         private decimal _goldPerKill;
         private long? _recordCost;
         private int _reputation;
+        private int _consolationReputation;
         private int _familyExperience;
         private byte _lives;
         private bool _killsAllMonsters;
@@ -242,6 +243,12 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
+        public InstanceDefinitionBuilder WithConsolationReputation(int reputation)
+        {
+            _consolationReputation = reputation;
+            return this;
+        }
+
         // What a raid helper, a winner above the recommended level, receives instead of the reward, once a day
         // per raid and only when at least three winners were of the recommended level.
         public InstanceDefinitionBuilder WithHelperReward(short vNum, short amount)
@@ -321,6 +328,7 @@ namespace NosCore.Instances.Abstractions
                 GoldPerKill = _goldPerKill,
                 RecordCost = _recordCost,
                 Reputation = _reputation,
+                ConsolationReputation = _consolationReputation,
                 FamilyExperience = _familyExperience,
                 Lives = _lives,
                 MonsterLevels = _monsterLevels,

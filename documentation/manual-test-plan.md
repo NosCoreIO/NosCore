@@ -9142,8 +9142,8 @@ set `ForTeams(2, 30)` in `instances/rainbow-battle.csx` and restart the world se
       they came from with the team window closed, and the battle goes on for the others, whose team
       window no longer lists them; a teammate who disconnects goes off the list the same way
 - [ ] "The battle ends in 30 seconds." shows at 6:30; at 7:00 "Red Team won", "Blue Team won" or
-      "Draw" shows, winners read "You won the Rainbow Battle!" and get 3 Rainbow Coins, the others
-      read "You lost the Rainbow Battle." and get 1; 10 seconds later everyone is back where they
+      "Draw" shows, winners read "You won the Rainbow Battle!" and get 3 Rainbow Coins and 1,000
+      reputation, the others read "You lost the Rainbow Battle." and get 1 and 500; 10 seconds later everyone is back where they
       came from with the team window closed
 - [ ] Move `rainbow-battle.csx` out of `instances/` and run `$Event RainbowBattle`: no sign-up
       appears and the world server logs no error
@@ -9395,7 +9395,7 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
 - [ ] When a fighter falls the spectator's camera moves to the next one, and at the end of the
       match the spectator is back beside Tei Ken with the arena windows closed
 - [ ] When a team has nobody left the result window shows WIN/LOSE with won rounds and lives;
-      winners get 1 Gold Medal, losers 3 Silver Medals, each with a chat line
+      winners get 1 Gold Medal and 200 reputation, losers 3 Silver Medals and 20, each with a chat line
 - [ ] Afterwards, right-clicking a fighter's HP bar at the top of the screen shows the match under
       "Highscore: Arena of Talents" (one more won or lost); a draw changes neither, and a fighter
       who left the match map or disconnected during the match counts one more surrendered
@@ -10143,6 +10143,8 @@ Use a character that has never logged in before, or one whose points were spent 
 - [ ] Wearing armour whose shell has "Reduced production point consumption: 20%", each reward
       takes 80 points instead of 100, and 80 points are enough to start a game without the
       "no production points" question
+- [ ] Wearing armour whose shell has "Receive 50% more minigame rewards", a reward of 2 gives 3 and a reward of 1
+      still gives 1; the box a visitor earns for the owner is unchanged
 - [ ] Spend some points, wait past midnight while still logged in: within a minute the
       points are back to 2000 and the daily visit count is 0
 - [ ] Spend some points, log out and back in the same day: the points are unchanged; log in

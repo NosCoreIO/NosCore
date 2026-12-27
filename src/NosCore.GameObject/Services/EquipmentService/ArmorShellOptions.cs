@@ -35,6 +35,8 @@ public static class ArmorShellOptions
                 + options.Where(o => o.ArmorShell() == ArmorShellOptionType.IncreasedMpRecoveryWhileResting).Sum(o => o.Value),
             FoodRecoveryPercent = stats.FoodRecoveryPercent
                 + options.Where(o => o.ArmorShell() == ArmorShellOptionType.IncreasedItemRecovery).Sum(o => o.Value),
+            MinigameRewardPercent = stats.MinigameRewardPercent
+                + options.Where(o => o.ArmorShell() == ArmorShellOptionType.IncreasedMinigameRewards).Sum(o => o.Value),
         };
     }
 
@@ -63,6 +65,7 @@ public static class ArmorShellOptions
         ArmorShellOptionType.ReducedBlackout => new(DebuffFamily.Blackout, 2, option.Value),
         ArmorShellOptionType.ReducedAllBlackouts => new(DebuffFamily.Blackout, byte.MaxValue, option.Value),
         ArmorShellOptionType.ReducedFreeze => new(DebuffFamily.Freeze, 2, option.Value),
+        ArmorShellOptionType.ReducedAllNegativeEffects => new(null, byte.MaxValue, option.Value),
         _ => null,
     };
 

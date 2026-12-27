@@ -21,7 +21,9 @@ public class TalentArena : InstanceScript
             .WithSide(new Spot(125, 37), new Spot(120, 39), new Spot(87, 39),
                 new Spot(120, 43), new Spot(120, 39), new Spot(120, 35))
             .WithReward(2800, 1)
+            .WithReputation(200)
             .WithConsolation(2801, 3)
+            .WithConsolationReputation(20)
             .Build();
     }
 

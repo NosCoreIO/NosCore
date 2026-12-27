@@ -28,7 +28,7 @@ public static class ReputationExtensions
     public static async Task<bool> GainReputationAsync(this PlayerComponentBundle player, IPenaltyService penaltyService,
         long amount)
     {
-        if (!await player.MayGainReputationAsync(penaltyService))
+        if (amount <= 0 || !await player.MayGainReputationAsync(penaltyService))
         {
             return false;
         }
