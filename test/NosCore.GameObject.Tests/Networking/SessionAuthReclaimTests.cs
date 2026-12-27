@@ -15,6 +15,7 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Shared.I18N;
 using SpecLight;
 
@@ -94,6 +95,27 @@ namespace NosCore.GameObject.Tests.Networking
                 .Then(TheMasterShouldHoldNeitherTheAccountNorItsAddress)
                 .And(TheClaimShouldBeReleasedForTheMove_, handOver)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheMapKeepsRunningWhileAHandoverWaitsForAReclaim()
+        {
+            await TheSessionHasClaimedItsAccountFrom_(Address);
+            TheMasterTracksWhatItHolds();
+            TheSessionStartsReclaimingItsAccount();
+            var map = new MapExecutor();
+            Release = map.RunHandlerAsync(() => Auth.ReleaseAsync(handOver: true));
+            try
+            {
+                await map.RunAsync(() => Task.CompletedTask).WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.IsFalse(Release.IsCompleted);
+            }
+            finally
+            {
+                await TheMasterAcceptsTheReclaim();
+            }
+
+            TheMasterShouldHoldNeitherTheAccountNorItsAddress();
         }
 
         private async Task TheSessionHasClaimedItsAccountFrom_(string address)

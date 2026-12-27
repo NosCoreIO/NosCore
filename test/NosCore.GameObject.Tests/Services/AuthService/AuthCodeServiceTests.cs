@@ -244,7 +244,7 @@ namespace NosCore.GameObject.Tests.Services.AuthService
         {
             await new Spec("Channel change grants entry on the target channel")
                 .Given(AccountIsChangingChannelWithoutMfa)
-                .When(ConsumingChannelChangeOnTarget)
+                .WhenAsync(ConsumingChannelChangeOnTarget)
                 .Then(EntryShouldBeGrantedWithoutMfa)
                 .ExecuteAsync();
         }
@@ -254,7 +254,7 @@ namespace NosCore.GameObject.Tests.Services.AuthService
         {
             await new Spec("Channel change is refused from another session")
                 .Given(AccountIsChangingChannelWithoutMfa)
-                .When(ConsumingChannelChangeFromAnotherSession)
+                .WhenAsync(ConsumingChannelChangeFromAnotherSession)
                 .Then(EntryShouldBeRefused)
                 .ExecuteAsync();
         }
@@ -264,7 +264,7 @@ namespace NosCore.GameObject.Tests.Services.AuthService
         {
             await new Spec("Channel change is refused on another channel")
                 .Given(AccountIsChangingChannelWithoutMfa)
-                .When(ConsumingChannelChangeOnAnotherChannel)
+                .WhenAsync(ConsumingChannelChangeOnAnotherChannel)
                 .Then(EntryShouldBeRefused)
                 .ExecuteAsync();
         }
@@ -274,8 +274,8 @@ namespace NosCore.GameObject.Tests.Services.AuthService
         {
             await new Spec("Channel change can only be consumed once")
                 .Given(AccountIsChangingChannelWithoutMfa)
-                .And(ChannelChangeWasConsumed)
-                .When(ConsumingChannelChangeOnTarget)
+                .AndAsync(ChannelChangeWasConsumed)
+                .WhenAsync(ConsumingChannelChangeOnTarget)
                 .Then(EntryShouldBeRefused)
                 .ExecuteAsync();
         }
@@ -286,7 +286,7 @@ namespace NosCore.GameObject.Tests.Services.AuthService
             await new Spec("Expired channel change is refused")
                 .Given(AccountIsChangingChannelWithoutMfa)
                 .And(ChannelChangeLifetimeElapses)
-                .When(ConsumingChannelChangeOnTarget)
+                .WhenAsync(ConsumingChannelChangeOnTarget)
                 .Then(EntryShouldBeRefused)
                 .ExecuteAsync();
         }
@@ -330,17 +330,17 @@ namespace NosCore.GameObject.Tests.Services.AuthService
         private void AccountIsChangingChannelWithoutMfa() =>
             Service.TryReserveChannelChange(TestAccountName, TestChannelId, (int)TestSessionId, false, [], 1);
 
-        private void ChannelChangeWasConsumed() => Service.ConsumeChannelChange(TestAccountName, TestChannelId, (int)TestSessionId);
+        private Task ChannelChangeWasConsumed() => Service.ConsumeChannelChangeAsync(TestAccountName, TestChannelId, (int)TestSessionId);
 
         private void ChannelChangeLifetimeElapses() => Clock.Advance(AuthCodeService.ChannelChangeLifetime);
 
-        private void ConsumingChannelChangeOnTarget() => Grant = Service.ConsumeChannelChange(TestAccountName, TestChannelId, (int)TestSessionId);
+        private async Task ConsumingChannelChangeOnTarget() => Grant = await Service.ConsumeChannelChangeAsync(TestAccountName, TestChannelId, (int)TestSessionId);
 
-        private void ConsumingChannelChangeFromAnotherSession() =>
-            Grant = Service.ConsumeChannelChange(TestAccountName, TestChannelId, (int)TestSessionId + 2);
+        private async Task ConsumingChannelChangeFromAnotherSession() =>
+            Grant = await Service.ConsumeChannelChangeAsync(TestAccountName, TestChannelId, (int)TestSessionId + 2);
 
-        private void ConsumingChannelChangeOnAnotherChannel() =>
-            Grant = Service.ConsumeChannelChange(TestAccountName, TestChannelId + 1, (int)TestSessionId);
+        private async Task ConsumingChannelChangeOnAnotherChannel() =>
+            Grant = await Service.ConsumeChannelChangeAsync(TestAccountName, TestChannelId + 1, (int)TestSessionId);
 
         private void ConsumedAccountShouldBeTheStoredOne() => Assert.AreEqual(TestAccountName, ConsumedAccountName);
 

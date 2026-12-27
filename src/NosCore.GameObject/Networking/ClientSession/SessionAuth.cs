@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Shared.I18N;
 using System;
 using System.Diagnostics.CodeAnalysis;
@@ -152,7 +153,7 @@ namespace NosCore.GameObject.Networking.ClientSession
                 // the old channel back in charge after we have sent the redirect.
                 if (handOver)
                 {
-                    await _claims;
+                    await MapExecutor.StepAwayAsync(() => _claims);
                 }
 
                 Volatile.Write(ref _release, done.Task);

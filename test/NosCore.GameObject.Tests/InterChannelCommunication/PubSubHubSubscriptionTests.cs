@@ -92,6 +92,31 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task AnArrivalThatOvertakesTheReleaseWaitsForItsOutcome(bool handOver)
+        {
+            Clients.Channels[Channel2].ConnectedAccountLimit = 1;
+            Session_OnChannel_ChoseCharacter_(2, Channel1, 42);
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync("Alice", [2], 2, true, false));
+            Assert.IsTrue(await Auth.ConfirmChannelChangeAsync(Channel1, "Alice", 2, 2));
+            Assert.IsNull(await Auth.RedeemChannelChangeAsync(Channel1, "Alice", 2));
+            Assert.IsNull(await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 3));
+
+            var arrival = Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2);
+            Assert.IsFalse(arrival.IsCompleted);
+            Assert.IsTrue(Hub.Unsubscribe(Channel1, 2, handOver));
+
+            var grant = await arrival;
+            Assert.AreEqual(handOver, grant != null);
+            if (handOver)
+            {
+                Assert.IsTrue(grant?.MfaValidated);
+            }
+            Assert.IsNull(await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2));
+        }
+
+        [TestMethod]
         public async Task ASlowDepartureLeavesTheFullTimeToReconnect()
         {
             Clients.Channels[Channel2].ConnectedAccountLimit = 1;

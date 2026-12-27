@@ -10,6 +10,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.AuthService
 {
@@ -119,7 +120,8 @@ namespace NosCore.GameObject.Services.AuthService
                 var now = clock.GetCurrentInstant();
                 _channelChanges[accountName] = entry with
                 {
-                    Confirmed = true, ExpiresAt = now + ChannelChangeLifetime, PrepareUntil = now + PreparationLimit
+                    ReleaseSignal = entry.ReleaseSignal ?? new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously),
+                    ExpiresAt = now + ChannelChangeLifetime, PrepareUntil = now + PreparationLimit
                 };
                 return true;
             }
@@ -136,7 +138,8 @@ namespace NosCore.GameObject.Services.AuthService
                     return false;
                 }
 
-                if (!handOver || !entry.Confirmed || IsExpired(entry))
+                entry.ReleaseSignal?.TrySetResult();
+                if (!handOver || entry.ReleaseSignal == null || IsExpired(entry))
                 {
                     _channelChanges.Remove(accountName);
                     return false;
@@ -153,26 +156,62 @@ namespace NosCore.GameObject.Services.AuthService
             {
                 if (_channelChanges.TryGetValue(accountName, out var entry) && entry.SessionId == sessionId)
                 {
+                    entry.ReleaseSignal?.TrySetResult();
                     _channelChanges.Remove(accountName);
                 }
             }
         }
 
-        public WorldEntryGrant? ConsumeChannelChange(string accountName, long channelId, int sessionId)
+        public async Task<WorldEntryGrant?> ConsumeChannelChangeAsync(string accountName, long channelId, int sessionId)
         {
+            TaskCompletionSource release;
             lock (_reserving)
             {
                 if (!_channelChanges.TryGetValue(accountName, out var entry) || entry.ChannelId != channelId
-                    || entry.SessionId != sessionId || entry.Redeemed || IsExpired(entry.ExpiresAt)
-                    || (entry.StillPreparing != null && (!entry.Confirmed || entry.StillPreparing())))
+                    || entry.SessionId != sessionId)
                 {
                     return null;
                 }
 
-                // Keep the place while the player goes from redeeming the grant to subscribing.
-                _channelChanges[accountName] = entry with { StillPreparing = null, Redeemed = true };
-                return new WorldEntryGrant(entry.MfaValidated);
+                if (entry.StillPreparing == null)
+                {
+                    return Redeem(accountName, entry);
+                }
+
+                if (entry.ReleaseSignal == null || IsExpired(entry.PrepareUntil))
+                {
+                    return null;
+                }
+
+                if (!entry.StillPreparing())
+                {
+                    return Redeem(accountName, entry);
+                }
+
+                release = entry.ReleaseSignal;
             }
+
+            // A timed-out unsubscribe can reach the master just after the client.
+            // Wait outside the lock and only accept the same confirmed reservation.
+            await Task.WhenAny(release.Task, Task.Delay(TimeSpan.FromSeconds(2)));
+
+            lock (_reserving)
+            {
+                return _channelChanges.TryGetValue(accountName, out var entry) && entry.ReleaseSignal == release
+                    && entry.StillPreparing?.Invoke() != true ? Redeem(accountName, entry) : null;
+            }
+        }
+
+        private WorldEntryGrant? Redeem(string accountName, ChannelChangeEntry entry)
+        {
+            if (entry.Redeemed || IsExpired(entry.ExpiresAt))
+            {
+                return null;
+            }
+
+            // Keep the place until the destination subscribes.
+            _channelChanges[accountName] = entry with { StillPreparing = null, Redeemed = true };
+            return new WorldEntryGrant(entry.MfaValidated);
         }
 
         public bool TryPasswordGuess(string accountName, string address) => _passwordGuesses.TryGuess(GuessKey(accountName, address));
@@ -234,6 +273,6 @@ namespace NosCore.GameObject.Services.AuthService
         private sealed record ReadyEntry(long SessionId, bool MfaValidated);
 
         private sealed record ChannelChangeEntry(long ChannelId, int SessionId, bool MfaValidated, Instant ExpiresAt,
-            Instant PrepareUntil, Func<bool>? StillPreparing, bool Confirmed = false, bool Redeemed = false);
+            Instant PrepareUntil, Func<bool>? StillPreparing, TaskCompletionSource? ReleaseSignal = null, bool Redeemed = false);
     }
 }

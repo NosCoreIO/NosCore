@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.AuthService
 {
@@ -23,7 +24,7 @@ namespace NosCore.GameObject.Services.AuthService
         bool ConfirmChannelChange(string accountName, long channelId, int sessionId);
         bool ReleaseChannelChange(string accountName, long sessionId, bool handOver);
         void CancelChannelChange(string accountName, int sessionId);
-        WorldEntryGrant? ConsumeChannelChange(string accountName, long channelId, int sessionId);
+        Task<WorldEntryGrant?> ConsumeChannelChangeAsync(string accountName, long channelId, int sessionId);
 
         bool TryPasswordGuess(string accountName, string address);
         void ClearPasswordGuesses(string accountName, string address);

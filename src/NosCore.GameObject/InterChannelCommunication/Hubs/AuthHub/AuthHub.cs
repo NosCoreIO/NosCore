@@ -93,9 +93,9 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
 
         public Task<WorldEntryGrant?> RedeemChannelChangeAsync(string channelKey, string accountName, int sessionId)
         {
-            return Task.FromResult(masterClientList.Channels.TryGetValue(channelKey, out var channel)
-                ? authCodeService.ConsumeChannelChange(accountName, channel.Id, sessionId)
-                : null);
+            return masterClientList.Channels.TryGetValue(channelKey, out var channel)
+                ? authCodeService.ConsumeChannelChangeAsync(accountName, channel.Id, sessionId)
+                : Task.FromResult<WorldEntryGrant?>(null);
         }
 
         private static string? HexStringToString(string hexString)
