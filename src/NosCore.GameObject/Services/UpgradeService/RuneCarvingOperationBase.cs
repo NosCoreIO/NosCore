@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -36,6 +37,8 @@ public abstract class RuneCarvingOperationBase(IInventoryService inventoryServic
         IRuneEffectService runeEffects, IItemCatalog itemCatalog)
     : UpgradeOperation(inventoryService, random, playerActionLog)
 {
+    protected override Improvement Improvement => Improvement.CarveRune;
+
     private const byte ItemArgument = 2;
 
     private static readonly (MaterialType Type, RuneCarvingMaterial Used)[] Materials =
@@ -82,21 +85,15 @@ public abstract class RuneCarvingOperationBase(IInventoryService inventoryServic
             return null;
         }
 
-        if (gear.IsBoundToAnother(session.Character.CharacterId))
-        {
-            return Refuse(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotCarveNotYourWeapon));
-        }
-
-        if (gear.IsRuneDamaged)
-        {
-            return Refuse(ItemMessage(Game18NConstString.WeaponIsDamaged,
-                itemCatalog.GetItemWithEffect(ItemEffectType.RuneRepairAnvil)?.VNum ?? 0));
-        }
-
         return gear.RuneLevel() >= runeCarvingService.MaxLevel
-            ? Refuse(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotCarveAnyMoreRunesAsItIsAlreadyTheHighestLevel))
+            ? Refuse(session, Game18NConstString.CannotCarveAnyMoreRunesAsItIsAlreadyTheHighestLevel)
             : null;
     }
+
+    protected override IReadOnlyList<IPacket> Refuse(ClientSession session, Game18NConstString line) =>
+        line == Game18NConstString.WeaponIsDamaged
+            ? Refuse(ItemMessage(line, itemCatalog.GetItemWithEffect(ItemEffectType.RuneRepairAnvil)?.VNum ?? 0))
+            : base.Refuse(session, line);
 
     protected override UpgradeContext? TryPrepareContext(ClientSession session, UpgradePacket packet)
     {
@@ -222,9 +219,9 @@ public abstract class RuneCarvingOperationBase(IInventoryService inventoryServic
             return [];
         }
 
-        if (gear.IsBoundToAnother(session.Character.CharacterId))
+        if (Refuse(session, Improvement.RemoveRunes, source) is { } refusal)
         {
-            return Refuse(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotCarveNotYourWeapon));
+            return refusal;
         }
 
         if (gear.RuneLevel() == 0)

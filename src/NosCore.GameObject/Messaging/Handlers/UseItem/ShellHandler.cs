@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -50,17 +51,32 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             var shellOptions = shell.EquipmentOptions ?? [];
-            var message = shellOptions.Count == 0 ? Game18NConstString.CantInsertUnidentifiedShells
-                : equipment.Item.ItemType != (shell.Item.ItemSubType == WeaponShell ? ItemType.Weapon : ItemType.Armor)
-                    ? Game18NConstString.IncorrectEquipmentAndOptionType
-                    : equipment.BoundCharacterId is { } owner && owner != character.CharacterId
-                        ? Game18NConstString.ItemBoundToAnotherPlayer
-                        : equipment.Rare < shell.Rare ? Game18NConstString.ItemRarityTooLow
-                            : equipment.Item.LevelMinimum < shell.Upgrade ? Game18NConstString.NoItemInsertionLevelTooLow
-                                : (Game18NConstString?)null;
-            if (message is { } rejection)
+            if (shellOptions.Count == 0)
             {
-                await SendAsync(evt, rejection);
+                await evt.SendMessageAsync(Game18NConstString.CantInsertUnidentifiedShells);
+                return;
+            }
+
+            if (equipment.Item.ItemType != (shell.Item.ItemSubType == WeaponShell ? ItemType.Weapon : ItemType.Armor))
+            {
+                await evt.SendMessageAsync(Game18NConstString.IncorrectEquipmentAndOptionType);
+                return;
+            }
+
+            if (await evt.RefusesAsync(Improvement.ApplyShell, equipment))
+            {
+                return;
+            }
+
+            if (equipment.Rare < shell.Rare)
+            {
+                await evt.SendMessageAsync(Game18NConstString.ItemRarityTooLow);
+                return;
+            }
+
+            if (equipment.Item.LevelMinimum < shell.Upgrade)
+            {
+                await evt.SendMessageAsync(Game18NConstString.NoItemInsertionLevelTooLow);
                 return;
             }
 
@@ -88,7 +104,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             if (replacing && random.NextDouble() >= ReplaceChance)
             {
                 await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
-                await SendAsync(evt, Game18NConstString.ShellBroken);
+                await evt.SendMessageAsync(Game18NConstString.ShellBroken);
                 return;
             }
 
@@ -98,14 +114,11 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             equipment.ShellRarity = (byte)shell.Rare;
             equipment.AppliedShellLevel = shell.Upgrade;
             equipment.ResetShellUpgrades();
-            await SendAsync(evt, replacing ? Game18NConstString.OptionChanged : Game18NConstString.OptionHasBeenAdded);
+            await evt.SendMessageAsync(replacing ? Game18NConstString.OptionChanged : Game18NConstString.OptionHasBeenAdded);
             if (targetType.ToNoscorePocketType() == NoscorePocketType.Wear)
             {
                 await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
             }
         }
-
-        private static Task SendAsync(ItemUsedEvent evt, Game18NConstString message) =>
-            evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
     }
 }

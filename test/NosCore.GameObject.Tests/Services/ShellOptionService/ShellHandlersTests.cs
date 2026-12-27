@@ -272,6 +272,21 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
         }
 
         [TestMethod]
+        public async Task APartnersWeaponTakesNoShell()
+        {
+            await new Spec("A shell cannot go on a partner's weapon, whatever its level")
+                .Given(AWeaponShellOfRarity_, (short)5)
+                .And(TheShellIsIdentified)
+                .And(A_OfRarity_AndLevel_, ItemType.Weapon, (short)5, (byte)70)
+                .And(TheEquipmentIsAPartners)
+                .WhenAsync(DroppingTheShellWithMode_, (short)1)
+                .Then(Message_ShouldBeSent, Game18NConstString.CantShellPartnerItems)
+                .And(TheEquipmentShouldHave_Options, 0)
+                .And(TheShellShouldStillBeInTheBag)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task EquipmentBoundToAnotherPlayerIsRefused()
         {
             await new Spec("A shell cannot go on equipment bound to someone else")
@@ -412,6 +427,12 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
 
         private void A_OfRarity_AndLevel_(ItemType type, short rare, byte level) =>
             _equipment = ShellTestBench.Equipment(_session, 0, type, rare, level);
+
+        private void TheEquipmentIsAPartners()
+        {
+            _equipment.ItemInstance.Item.EquipmentSlot = EquipmentType.MainWeapon;
+            _equipment.ItemInstance.Item.ItemSubType = 12;
+        }
 
         private void TheEquipmentIsWorn() => _equipment.Type = NoscorePocketType.Wear;
 

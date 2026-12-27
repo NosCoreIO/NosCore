@@ -41,7 +41,9 @@ namespace NosCore.GameObject.Services.ItemGenerationService.Item
         }
 
         public static bool CanChangeHands(this IItemInstance item) =>
-            item.Allows(i => i.IsTradable) && !item.IsBound() && !item.IsActivated();
+            item.IsTradable() && !item.IsBound() && !item.IsActivated();
+
+        public static bool IsTradable(this IItemInstance item) => item.Allows(i => i.IsTradable);
 
         public static bool IsSoldable(this IItemInstance item) => item.Allows(i => i.IsSoldable);
 
