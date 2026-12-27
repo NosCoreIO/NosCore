@@ -28,12 +28,12 @@ using SpecLight;
 namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 {
     [TestClass]
-    public class PetBasketHandlerTests
+    public class PetBasketTests
     {
         private TestWorld World;
         private const short PetBasketVNum = 1907;
         private ClientSession _session;
-        private PetBasketHandler _handler;
+        private StorageUpgradeHandler _handler;
         private InventoryItemInstance _item;
 
         [TestInitialize]
@@ -41,7 +41,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            _handler = World.Create<PetBasketHandler>();
+            _handler = World.Create<StorageUpgradeHandler>();
         }
 
         [TestMethod]

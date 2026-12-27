@@ -7,7 +7,6 @@
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NodaTime;
-using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
@@ -37,13 +36,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            character.StaticBonusList.Add(new StaticBonusDto
-            {
-                CharacterId = character.CharacterId,
-                ItemVNum = item.VNum,
-                DateEnd = clock.GetCurrentInstant().Plus(Duration.FromDays(item.EffectValue)),
-                StaticBonusType = StaticBonusType.CuarryBankVip
-            });
+            character.AddStaticBonus(StaticBonusType.CuarryBankVip, item, clock.GetCurrentInstant().Plus(Duration.FromDays(item.EffectValue)));
             await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.EffectActivated, 2, item.VNum.ToString()));
 
             await character.UseUpOneAsync(inventoryService, itemInstance);

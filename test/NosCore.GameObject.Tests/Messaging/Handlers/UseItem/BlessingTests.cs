@@ -30,7 +30,7 @@ using NosCore.Tests.Shared;
 namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 {
     [TestClass]
-    public class BlessingHandlerTests
+    public class BlessingTests
     {
         private TestWorld World;
         private const short BlessingVNum = 1286;
@@ -45,7 +45,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private ClientSession _session;
         private BuffService _buffs;
-        private BlessingHandler _handler;
+        private TimedCardHandler _handler;
         private InventoryItemInstance _blessing;
 
         [TestInitialize]
@@ -64,7 +64,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             cards.Setup(c => c.GetCardBCards(GuardianAngelCardId)).Returns(Array.Empty<BCardDto>());
             _buffs = World.Create<BuffService>();
             World.Inject<IBuffService>(_buffs);
-            _handler = World.Create<BlessingHandler>();
+            _handler = World.Create<TimedCardHandler>();
         }
 
         private Instant Now => World.Clock.GetCurrentInstant();

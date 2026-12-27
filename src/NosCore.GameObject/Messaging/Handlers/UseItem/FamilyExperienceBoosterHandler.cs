@@ -8,7 +8,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NodaTime;
-using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
@@ -41,13 +40,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
             else
             {
-                character.StaticBonusList.Add(new StaticBonusDto
-                {
-                    CharacterId = character.CharacterId,
-                    ItemVNum = item.VNum,
-                    DateEnd = clock.GetCurrentInstant().Plus(duration),
-                    StaticBonusType = StaticBonusType.FamilyExperienceBooster
-                });
+                character.AddStaticBonus(StaticBonusType.FamilyExperienceBooster, item, clock.GetCurrentInstant().Plus(duration));
             }
 
             await character.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.EffectActivated, 2, item.VNum.ToString()));

@@ -6,7 +6,6 @@
 
 using System.Threading.Tasks;
 using JetBrains.Annotations;
-using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
@@ -21,8 +20,11 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.AncelloansBlessing)]
+    [OnItemEffect(ItemEffectType.GuardianAngelsBlessing)]
+    [OnItemEffect(ItemEffectType.TimedCard)]
     [OnItemEffect(ItemEffectType.FairyBooster)]
-    public sealed class FairyBoosterHandler(IInventoryService inventoryService, IBuffService buffService, ICardCatalog cardCatalog)
+    public sealed class TimedCardHandler(IInventoryService inventoryService, IBuffService buffService, ICardCatalog cardCatalog)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -41,7 +43,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            if (character.Inventory.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear) == null)
+            if (item.Effect == ItemEffectType.FairyBooster
+                && character.Inventory.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear) == null)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NoFairyWithYou));
                 return;
@@ -49,9 +52,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
 
-            // A static buff's TIME column counts 0.6 s steps, so 6001 is an hour.
-            await buffService.ApplyStaticAsync(character, card, cardCatalog.GetCardBCards(card.CardId),
-                Duration.FromMilliseconds(card.Duration * 600L), item.VNum);
+            await buffService.ApplyStaticAsync(character, card, cardCatalog.GetCardBCards(card.CardId), card.StaticDuration(), item.VNum);
             await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.EffectActivated, 2, item.VNum.ToString()));
         }
     }

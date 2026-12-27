@@ -29,7 +29,7 @@ using NosCore.Tests.Shared;
 namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 {
     [TestClass]
-    public class FairyBoosterHandlerTests
+    public class FairyBoosterTests
     {
         private TestWorld World;
         private const short BoosterVNum = 1296;
@@ -37,7 +37,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private ClientSession _session;
         private const short BoostCardId = 131;
         private BuffService _buffs;
-        private FairyBoosterHandler _handler;
+        private TimedCardHandler _handler;
         private InventoryItemInstance _booster;
 
         [TestInitialize]
@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             cards.Setup(c => c.GetCardBCards(BoostCardId)).Returns(new List<BCardDto>());
             _buffs = World.Create<BuffService>();
             World.Inject<IBuffService>(_buffs);
-            _handler = World.Create<FairyBoosterHandler>();
+            _handler = World.Create<TimedCardHandler>();
         }
 
         [TestMethod]
@@ -86,7 +86,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         public async Task AnotherEffectIsLeftToItsOwnHandler()
         {
             WearFairy();
-            GiveBoosters(ItemEffectType.AncelloansBlessing, 1);
+            GiveBoosters(ItemEffectType.Teleport, 1);
 
             await UseAsync();
 

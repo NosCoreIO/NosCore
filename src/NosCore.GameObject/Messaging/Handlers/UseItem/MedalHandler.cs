@@ -10,7 +10,6 @@ using JetBrains.Annotations;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using NosCore.Core.Configuration;
-using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
@@ -75,13 +74,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            character.StaticBonusList.Add(new StaticBonusDto
-            {
-                CharacterId = character.CharacterId,
-                ItemVNum = item.VNum,
-                DateEnd = clock.GetCurrentInstant().Plus(days),
-                StaticBonusType = bonus
-            });
+            character.AddStaticBonus(bonus, item, clock.GetCurrentInstant().Plus(days));
             await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             await session.SendPacketAsync(bonus switch
             {
