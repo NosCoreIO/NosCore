@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 
 // The rooms, the start point, the boss portal, the levers, the monsters and the loot follow packet traces of
@@ -14,6 +15,14 @@ public class GinsengRaid : BossRaidScript
 
     private static readonly Spot[] CountingLevers =
         [new(113, 145), new(24, 158), new(83, 113), new(109, 80), new(126, 14), new(142, 168), new(177, 103)];
+
+    // The levers that send whoever stands by them elsewhere in the field, with the cell they send to.
+    private static readonly Dictionary<Spot, Spot> SendsTo = new()
+    {
+        [new(113, 145)] = new(24, 172),
+        [new(121, 129)] = new(123, 14),
+        [new(142, 168)] = new(158, 117)
+    };
 
     private static readonly Spot[] DecoyLevers =
     [
@@ -84,10 +93,10 @@ public class GinsengRaid : BossRaidScript
             .Spawn(Pack(950, (90, 141), (78, 141), (177, 86), (177, 70), (177, 133), (177, 110), (129, 103), (126, 33), (120, 89), (108, 86)))
             .Spawn(Pack(951, (177, 93), (177, 78), (177, 125), (177, 117)))
             .Spawn(MarkedMandras.Select(cell => Monster(GiantMandra).At(cell.X, cell.Y).Target()).ToArray());
-        QuietGate(field, way, CountingLevers.Select(cell => field.Lever(cell, LeverOff, LeverOn)).ToArray());
+        QuietGate(field, way, CountingLevers.Select(cell => Sending(cell, field.Lever(cell, LeverOff, LeverOn))).ToArray());
         foreach (var cell in DecoyLevers)
         {
-            field.Decoy(cell, LeverOff, LeverOn);
+            Sending(cell, field.Decoy(cell, LeverOff, LeverOn));
         }
 
         farm.Spawn(Monster(Ginseng).At(31, 37).Boss())
@@ -100,6 +109,9 @@ public class GinsengRaid : BossRaidScript
                     .Spawn(n == 0 ? FirstWave : LaterWave)),
                 from: TimeSpan.FromMinutes(1)));
     }
+
+    private static IButton Sending(Spot at, IButton lever) =>
+        SendsTo.TryGetValue(at, out var to) ? lever.OnUse(pulled => pulled.Teleport(at, LeverReach, to)) : lever;
 }
 
 return new GinsengRaid();

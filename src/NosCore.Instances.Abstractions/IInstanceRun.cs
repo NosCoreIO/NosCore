@@ -195,15 +195,16 @@ namespace NosCore.Instances.Abstractions
         // Lays one item on that cell for anyone to pick up.
         void PlaceItem(int room, short vNum, Spot at);
 
-        // Moves the players standing within radius of the spot, with their pets and partners, to a cell of the same room.
-        void Teleport(int room, Spot from, short radius, Spot to);
+        // Moves the players closer than reach to the spot, in a straight line, with their pets and partners, to a cell of
+        // the same room.
+        void Teleport(int room, Spot from, short reach, Spot to);
 
         // Moves that many of the room's players still on their feet, picked at random, to a cell of the same room,
         // alone: their pets and partners stay where they are. Fewer move when fewer are standing. Each player moved
         // says the line, when one is given.
         void TeleportRandomPlayers(int room, short count, Spot to, Game18NConstString? says = null);
 
-        // Moves the players of one room still on their feet, with their pets and partners, to a cell of another room.
+        // Moves the players of one room, the fallen too, with their pets and partners, to a cell of another room.
         void BringEveryone(int fromRoom, int toRoom, Spot to);
 
         // Every living monster of that kind in the room speaks the line.

@@ -2,8 +2,8 @@ using System.Linq;
 
 // The rooms, the start point, the monsters, the levers, the portals and the loot follow packet traces of the
 // raid. The eleven Cubies and the three levers open the way to Mother Cuby. The field's trace is one fast run,
-// so the Cubies' half-HP calls and the reach of the teleport levers are not confirmed by it. The one trace of a
-// whole fight with her ends after 85 seconds and two waves, so the waves after those repeat the second.
+// so the Cubies' half-HP calls are not confirmed by it. The one trace of a whole fight with her ends after 85
+// seconds and two waves, so the waves after those repeat the second.
 public class MotherCubyRaid : BossRaidScript
 {
     private const short MotherCuby = 282;
@@ -11,9 +11,6 @@ public class MotherCubyRaid : BossRaidScript
     private const short WeakRedJelly = 167;
     private const short LeverOff = 1135;
     private const short LeverOn = 1136;
-    private const short TeleportLeverOff = 1137;
-    private const short TeleportLeverOn = 1138;
-    private const short TeleportReach = 4;
     // A square left alone would otherwise fill with a wave every 30 seconds for the whole raid.
     private const int MostMonstersInSquare = 100;
 
@@ -85,10 +82,6 @@ public class MotherCubyRaid : BossRaidScript
     // A Cuby the counter waits for, which calls its pack once half its HP is gone.
     private static IMonster CubyCalling(short x, short y, IMonster[] called) =>
         Monster(Cuby).At(x, y).Target().OnHpBelow(50, hurt => hurt.Spawn(called));
-
-    // Sends whoever stands by it elsewhere in the field as it is pulled.
-    private static void TeleportLever(IRoom field, Spot at, Spot to) =>
-        field.Lever(at, TeleportLeverOff, TeleportLeverOn).OnUse(used => used.Teleport(at, TeleportReach, to));
 }
 
 return new MotherCubyRaid();

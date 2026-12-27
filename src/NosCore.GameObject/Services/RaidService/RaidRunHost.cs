@@ -198,8 +198,8 @@ namespace NosCore.GameObject.Services.RaidService
             }
         }
 
-        public Task MoveAsync(ClientSession session, MapInstance room, short x, short y) =>
-            mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
+        public Task MoveAsync(ClientSession session, MapInstance from, MapInstance room, short x, short y) =>
+            mapChangeService.ChangeMapInstanceFromAsync(session, from.MapInstanceId, room.MapInstanceId, x, y);
 
         // Each member is brought back where they fell twice; a third fall takes them out of the team. A fall the
         // team has no life left for loses the raid.
