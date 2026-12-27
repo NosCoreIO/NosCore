@@ -35,9 +35,20 @@ namespace NosCore.PacketHandlers.Movement
                 return;
             }
 
-            if (result == PortalResult.Ready && wayOut != null && await scriptedInstanceService.ConfirmStartAsync(session, wayOut))
+            if (result == PortalResult.Ready && wayOut != null && await scriptedInstanceService.ConfirmStartAsync(session, wayOut, () => LetThroughAsync(session)))
             {
                 await movementService.UsePortalAsync(session);
+            }
+        }
+
+        private async Task LetThroughAsync(ClientSession session)
+        {
+            using (await session.PacketLock.AcquireUnlessHeldAsync())
+            {
+                if (session.HasPlayerEntity)
+                {
+                    await movementService.UsePortalAsync(session);
+                }
             }
         }
     }

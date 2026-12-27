@@ -1565,7 +1565,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             joined.LastPackets.Clear();
 
             Assert.IsTrue(await run.AskToStartAsync(joined), "the way out is held");
-            Assert.IsFalse(await run.ConfirmStartAsync(joined), "only the opener starts the run");
+            Assert.IsFalse(await run.ConfirmStartAsync(joined, () => Task.CompletedTask), "only the opener starts the run");
 
             PacketAssert.AreEqual(joined.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CannotMoveBeforeStart),
                 joined.LastPackets.OfType<SayiPacket>().Single());
@@ -1581,7 +1581,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.EnteredAsync(opener, _first.MapInstanceId);
             await run.EnteredAsync(joined, _first.MapInstanceId);
 
-            Assert.IsTrue(await run.ConfirmStartAsync(opener));
+            Assert.IsTrue(await run.ConfirmStartAsync(opener, () => Task.CompletedTask));
 
             Assert.IsFalse(await run.AskToStartAsync(joined), "nothing holds the way out any more");
             Assert.IsTrue(_first.LastPackets.OfType<EventPacket>().Any(p => p.Type == EventPacketType.TSTimer),
@@ -1602,7 +1602,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             }
 
             Assert.AreEqual(11, _first.EnumerateMonsters().Single().MaxHp, "nothing is settled while others may still join");
-            await run.ConfirmStartAsync(sessions[0]);
+            await run.ConfirmStartAsync(sessions[0], () => Task.CompletedTask);
             run.Summon(2, new MonsterSpawn(Sturdy, new Spot(2, 2)));
             await run.TickAsync();
 
@@ -1619,7 +1619,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var run = Run(new Script(TwoRooms));
             await run.EnteredAsync(sessions[0], _first.MapInstanceId);
             await run.EnteredAsync(sessions[1], _first.MapInstanceId);
-            await run.ConfirmStartAsync(sessions[0]);
+            await run.ConfirmStartAsync(sessions[0], () => Task.CompletedTask);
 
             Move(sessions[1], Room());
             run.PlayerLeft(sessions[1].Character.CharacterId);
@@ -1640,7 +1640,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var helper = _first.SummonMonster(new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10 }, 3, 3, true);
             helper.World.AddComponent(helper.Entity, new SummonerComponent(caller.Entity, false, null));
 
-            await run.ConfirmStartAsync(sessions[0]);
+            await run.ConfirmStartAsync(sessions[0], () => Task.CompletedTask);
 
             Assert.AreEqual((16, 10), (caller.MaxHp, helper.MaxHp));
         }
@@ -1724,11 +1724,70 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             using (await session.PacketLock.AcquireAsync())
             {
-                await _first.Executor.RunHandlerAsync(async () => confirmed = await run.ConfirmStartAsync(session))
+                await _first.Executor.RunHandlerAsync(async () => confirmed = await run.ConfirmStartAsync(session, () => Task.CompletedTask))
                     .WaitAsync(TimeSpan.FromSeconds(5));
             }
 
             Assert.IsTrue(confirmed);
+        }
+
+        // Handles a packet that reaches the run while it is busy and that other work makes go on without its turn.
+        private async Task HandleWhileTheRunIsBusyAsync(ScriptedInstanceRun run, ClientSession session, Func<Task> handle)
+        {
+            var runIsFree = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var busy = run.RunHostAsync(() => runIsFree.Task);
+            Task others;
+            using (await session.PacketLock.AcquireAsync())
+            {
+                using (ExecutionContext.SuppressFlow())
+                {
+                    others = Task.Run(async () =>
+                    {
+                        using (await session.PacketLock.AcquireAsync())
+                        {
+                        }
+                    });
+                }
+
+                await _first.Executor.RunHandlerAsync(handle).WaitAsync(TimeSpan.FromSeconds(5));
+            }
+
+            runIsFree.SetResult();
+            await Task.WhenAll(busy, others).WaitAsync(TimeSpan.FromSeconds(5));
+            await run.TickAsync();
+        }
+
+        [TestMethod]
+        public async Task ADoorPressedWhileAStartedRunIsBusyIsNotHeldAsync()
+        {
+            var session = await PlayerInFirstRoomAsync();
+            var run = Run(new Script(TwoRooms));
+            await run.StartAsync();
+            await run.ConfirmStartAsync(session, () => Task.CompletedTask);
+            var asked = true;
+
+            await HandleWhileTheRunIsBusyAsync(run, session, async () => asked = await run.AskToStartAsync(session));
+
+            Assert.IsFalse(asked);
+        }
+
+        [TestMethod]
+        public async Task AYesToABusyRunLetsItsPlayerThroughOnceItStartsAsync()
+        {
+            var session = await PlayerInFirstRoomAsync();
+            var run = Run(new Script(TwoRooms));
+            await run.StartAsync();
+            var confirmed = true;
+            var letThrough = 0;
+
+            await HandleWhileTheRunIsBusyAsync(run, session, async () => confirmed = await run.ConfirmStartAsync(session, () =>
+            {
+                letThrough++;
+                return Task.CompletedTask;
+            }));
+
+            Assert.IsFalse(confirmed);
+            Assert.AreEqual(1, letThrough);
         }
 
         [TestMethod]
@@ -1739,7 +1798,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.StartAsync();
 
             Assert.IsFalse(await run.AskToStartAsync(session));
-            Assert.IsFalse(await run.ConfirmStartAsync(session));
+            Assert.IsFalse(await run.ConfirmStartAsync(session, () => Task.CompletedTask));
         }
 
         [TestMethod]
@@ -1792,7 +1851,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var run = Run(new Script(TwoRooms));
             await run.EnteredAsync(session, _first.MapInstanceId);
 
-            Assert.IsTrue(await run.ConfirmStartAsync(session));
+            Assert.IsTrue(await run.ConfirmStartAsync(session, () => Task.CompletedTask));
 
             Assert.IsFalse(await run.AskToStartAsync(session));
             PacketAssert.AreEqual(new RsfnPacket { MapIndexX = 2, MapIndexY = 9, IsUnvisited = false },
@@ -1807,9 +1866,9 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var run = Run(new Script(TwoRooms) { Enter = r => r.StartClock(TimeSpan.FromSeconds(60)) });
             await run.StartAsync();
 
-            Assert.IsTrue(await run.ConfirmStartAsync(first));
+            Assert.IsTrue(await run.ConfirmStartAsync(first, () => Task.CompletedTask));
             World.Clock.AdvanceSeconds(10);
-            Assert.IsTrue(await run.ConfirmStartAsync(second), "the second answer lets its player through");
+            Assert.IsTrue(await run.ConfirmStartAsync(second, () => Task.CompletedTask), "the second answer lets its player through");
 
             World.Clock.AdvanceSeconds(50);
             await run.TickAsync();
@@ -1837,7 +1896,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             }
 
             _first.LastPackets.Clear();
-            await run.ConfirmStartAsync(session);
+            await run.ConfirmStartAsync(session, () => Task.CompletedTask);
 
             PacketAssert.AreEqual(new EventPacket
             {
@@ -1906,7 +1965,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.TickAsync();
             Assert.IsNull(run.EndState);
 
-            await run.ConfirmStartAsync(session);
+            await run.ConfirmStartAsync(session, () => Task.CompletedTask);
             World.Clock.AdvanceSeconds(59);
             await run.TickAsync();
             Assert.IsNull(run.EndState);

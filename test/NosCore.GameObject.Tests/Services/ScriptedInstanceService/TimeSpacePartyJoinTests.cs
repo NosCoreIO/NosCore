@@ -336,7 +336,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private async Task TheLeaderStartsTheRun()
         {
             await _run.StartAsync();
-            Assert.IsTrue(await _run.ConfirmStartAsync(_leader));
+            Assert.IsTrue(await _run.ConfirmStartAsync(_leader, () => Task.CompletedTask));
         }
 
         private void TheMemberShouldBeToldTheMissionHasStarted() =>

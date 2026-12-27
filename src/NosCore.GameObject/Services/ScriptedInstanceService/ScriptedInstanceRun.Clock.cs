@@ -76,6 +76,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // and stays. Every yes from the first room lets its player through; only the first starts the clock.
         public async Task<bool> AskToStartAsync(ClientSession session)
         {
+            // A started run never asks again, so its doors do not wait for its turn.
+            if (!AwaitsStart)
+            {
+                return false;
+            }
+
             // Stays true when the packet could not wait for its turn: the question still comes, and nobody walks past it.
             var asked = true;
             await RunAsync(() =>
@@ -105,46 +111,61 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return asked;
         }
 
-        public async Task<bool> ConfirmStartAsync(ClientSession session)
+        // True when the caller is to let the player through. A yes that could not wait for its turn answers false,
+        // and the run lets its player through itself once it has started.
+        public async Task<bool> ConfirmStartAsync(ClientSession session, Func<Task> letThrough)
         {
             var confirmed = false;
             await RunAsync(() =>
             {
-                if (!_host.AsksToStart || IsOver || !session.HasPlayerEntity
-                    || RoomOf(session.Character.MapInstance.MapInstanceId) is not { } room || room != FirstRoom
-                    || (AwaitsStart && !MayStart(session)))
+                confirmed = Confirm(session);
+                return Task.CompletedTask;
+            }, () =>
+            {
+                if (Confirm(session))
                 {
-                    return Task.CompletedTask;
-                }
-
-                confirmed = true;
-                var starts = _life.TryFire(RunTrigger.Confirm);
-                if (starts)
-                {
-                    CountStarters();
-                }
-
-                if (starts && _clockPausedAt is { } heldSince && _clockEndsAt is { } endsAt)
-                {
-                    var now = _clock.GetCurrentInstant();
-                    _clockEndsAt = endsAt.Plus(now - heldSince);
-                    _clockPausedAt = _openDialogs.Count > 0 ? now : null;
-                    BroadcastClock();
-                    if (HeldForTalk)
-                    {
-                        FreezeClock();
-                    }
-                }
-
-                if (_host.DrawsRoomMap && _script.Definition.Rooms.FirstOrDefault(r => r.Key == room) is { } first)
-                {
-                    var cell = GenerateRoom(first, IsUncleared(room));
-                    _pending.Add(() => session.SendPacketAsync(cell));
+                    _pending.Add(letThrough);
                 }
 
                 return Task.CompletedTask;
             });
             return confirmed;
+        }
+
+        private bool Confirm(ClientSession session)
+        {
+            if (!_host.AsksToStart || IsOver || !session.HasPlayerEntity
+                || RoomOf(session.Character.MapInstance.MapInstanceId) is not { } room || room != FirstRoom
+                || (AwaitsStart && !MayStart(session)))
+            {
+                return false;
+            }
+
+            var starts = _life.TryFire(RunTrigger.Confirm);
+            if (starts)
+            {
+                CountStarters();
+            }
+
+            if (starts && _clockPausedAt is { } heldSince && _clockEndsAt is { } endsAt)
+            {
+                var now = _clock.GetCurrentInstant();
+                _clockEndsAt = endsAt.Plus(now - heldSince);
+                _clockPausedAt = _openDialogs.Count > 0 ? now : null;
+                BroadcastClock();
+                if (HeldForTalk)
+                {
+                    FreezeClock();
+                }
+            }
+
+            if (_host.DrawsRoomMap && _script.Definition.Rooms.FirstOrDefault(r => r.Key == room) is { } first)
+            {
+                var cell = GenerateRoom(first, IsUncleared(room));
+                _pending.Add(() => session.SendPacketAsync(cell));
+            }
+
+            return true;
         }
 
         // The player who opened the run starts it; once they have left it, whoever is still there may.

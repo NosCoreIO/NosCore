@@ -54,6 +54,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // Past the room's red clock, so that what it runs at its end has run when the wait is over.
         private static readonly TimeSpan PastTheRedClock = TimeSpan.FromMilliseconds(100);
         private static readonly TimeSpan RedClockStopWait = TimeSpan.FromSeconds(30);
+        // A run answers a closed talk or a used object on its next one-second tick, and counts a room as cleared on the
+        // first tick 1.5 s after its last fall.
+        private static readonly TimeSpan AnswerTime = TimeSpan.FromSeconds(1);
+        private static readonly TimeSpan ClearTime = TimeSpan.FromSeconds(2.5);
+        private static readonly TimeSpan AnswerSent = TimeSpan.FromSeconds(1);
+        private TimeSpan? _answered;
+        private int _askedAt;
         private const int RetraceAfter = 6;
         // A skill with a cast time has its ct sent as soon as its use is handled.
         private static readonly TimeSpan CastAnnounced = TimeSpan.FromSeconds(1);
@@ -142,6 +149,33 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private Task WaitOutAsync(string what, TimeSpan since, TimeSpan needed) =>
             since == TimeSpan.MinValue || _elapsed - since >= needed ? Task.CompletedTask : AdvanceAsync(what, needed - (_elapsed - since));
 
+        private void ExpectAnswer(TimeSpan within)
+        {
+            _answered = _elapsed + within;
+            _askedAt = client.Mark();
+        }
+
+        // A player sees what their last act brought before they pick a door.
+        private async Task<bool> SeeAnswerAsync()
+        {
+            if (_answered is not { } answered)
+            {
+                return false;
+            }
+
+            _answered = null;
+            if (answered > _elapsed)
+            {
+                await AdvanceAsync("answers", answered - _elapsed);
+            }
+
+            // The tick runs on the world's own time and may bring nothing, so it gets a moment of real time.
+            await client.WaitSinceAsync<IPacket>(_askedAt, p => p is GpPacket or RsfnPacket or NpcReqPacket or ScorePacket
+                || p is InPacket { VisualType: VisualType.Monster }, AnswerSent);
+            await SettleAsync();
+            return true;
+        }
+
         // Starts the run and lets its clock run out, then waits to be sent back to the stone.
         public async Task LetTimeOutAsync(short stoneX, short stoneY)
         {
@@ -216,6 +250,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 }
             }
 
+            if (_talks.Count > 0)
+            {
+                ExpectAnswer(AnswerTime);
+            }
+
             _talks.Clear();
             _questions.Clear();
             await SettleAsync();
@@ -288,6 +327,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     else
                     {
                         Kills++;
+                        if (_monsters.Count == 0)
+                        {
+                            ExpectAnswer(ClearTime);
+                        }
                     }
 
                     continue;
@@ -311,6 +354,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     }
 
                     _log.Add($"used {thing.VNum}");
+                    ExpectAnswer(AnswerTime);
                     await SettleAsync();
                     continue;
                 }
@@ -328,6 +372,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     await WalkNextToAsync(drop.PositionX, drop.PositionY);
                     await client.SendAsync(new GetPacket { PickerType = VisualType.Player, PickerId = client.CharacterId, VisualId = drop.VisualId });
                     await SettleAsync();
+                    continue;
+                }
+
+                if (await SeeAnswerAsync())
+                {
                     continue;
                 }
 
