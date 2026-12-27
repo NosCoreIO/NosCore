@@ -67,8 +67,8 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             {
                 var built = InstanceDefinitionBuilder.Named(0, TalentArena.Script, TalentArena.Script)
                     .WithRoom(TestWorld.TestMapId, out _)
-                    .WithSide(new Spot(2, 2), new Spot(2, 6), new Spot(5, 5))
-                    .WithSide(new Spot(9, 2), new Spot(9, 6), new Spot(6, 5))
+                    .WithSide(new Spot(2, 2), new Spot(2, 6), new Spot(5, 5), new Spot(3, 1), new Spot(3, 3), new Spot(3, 5))
+                    .WithSide(new Spot(9, 2), new Spot(9, 6), new Spot(6, 5), new Spot(8, 5), new Spot(8, 3), new Spot(8, 1))
                     .Build();
                 Definition = built with
                 {
@@ -654,6 +654,28 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             Assert.IsFalse(stranger.LastPackets.OfType<TeamArenaClosePacket>().Any());
         }
 
+        [TestMethod]
+        public async Task AFighterOnTheFirstTileFightsFirst()
+        {
+            await TheMatchIsMadeAsync();
+            var chooser = Side(ArenaTeamType.Zenas)[2];
+            var opponent = Side(ArenaTeamType.Erenia)[0];
+            await Host.CountdownAsync(_run.NotNull(), _arena, TimeSpan.FromMinutes(1));
+            (chooser.Character.PositionX, chooser.Character.PositionY) = (3, 1);
+
+            await Host.TickAsync(_run.NotNull());
+
+            Assert.IsTrue(chooser.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.ChoseSequenceOfPartecipantsOrItWillBeRandom));
+            Assert.AreEqual(chooser.Character.CharacterId, chooser.LastPackets.OfType<TaPPacket>().Last().Fighters.NotNull()[0]?.CharacterId);
+            Assert.IsTrue(opponent.LastPackets.OfType<TaPPacket>().Last().Fighters.NotNull().All(f => f?.CharacterId == null),
+                "the other team saw the choice");
+
+            await TheFightersAreCalledAsync();
+
+            Assert.AreSame(chooser, FirstOf(ArenaTeamType.Zenas));
+            Assert.AreEqual(TaStType.Call, chooser.LastPackets.OfType<TaStPacket>().Last().Type);
+        }
+
         private async Task TheBoutIsOpenAsync()
         {
             await TheMatchIsMadeAsync();
@@ -662,7 +684,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         private List<ClientSession> Bench(ArenaTeamType team) =>
-            Side(team).OrderBy(p => p.LastPackets.OfType<TaPnPacket>().Last().Position).Skip(1).ToList();
+            Side(team).OrderBy(Place).Skip(1).ToList();
 
         private async Task<ClientSession> ASpectatorInTheArenaAsync()
         {
@@ -736,8 +758,11 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         private List<ClientSession> Side(ArenaTeamType team) =>
             _players.Where(p => p.Character.TalentArenaTeam == team).ToList();
 
+        // Nobody has a place before the first bout.
+        private static byte Place(ClientSession fighter) => fighter.LastPackets.OfType<TaPnPacket>().LastOrDefault()?.Position ?? 0;
+
         private ClientSession FirstOf(ArenaTeamType team) =>
-            Side(team).OrderBy(p => p.LastPackets.OfType<TaPnPacket>().Last().Position).First();
+            Side(team).OrderBy(Place).First();
 
         private async Task TheFightersAreCalledAsync()
         {
@@ -761,10 +786,11 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
 
         private async Task EveryZenasFighterIsKnockedOutAsync()
         {
-            foreach (var fighter in Side(ArenaTeamType.Zenas).OrderBy(p => p.LastPackets.OfType<TaPnPacket>().Last().Position))
+            for (var bout = 0; bout < 3; bout++)
             {
                 Assert.IsTrue(Host.CallFighters(_run.NotNull(), _arena));
                 await FlushAsync();
+                var fighter = Side(ArenaTeamType.Zenas).OrderBy(Place).ElementAt(bout);
                 fighter.Character.Hp = 0;
                 fighter.Character.IsAlive = false;
                 await Host.PlayerDownAsync(_run.NotNull(), fighter.Character);

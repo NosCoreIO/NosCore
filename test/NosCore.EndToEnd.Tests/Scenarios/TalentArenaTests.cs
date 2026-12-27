@@ -13,6 +13,7 @@ using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Instance;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Arena;
+using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -133,8 +134,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await alice.ExpectSinceAsync<MsgiPacket>(asked, p => p.Message == Game18NConstString.CanNotWatchWhileRegistered, "the refusal"));
         }
 
-        // Six players registered one after the other make two teams of three, in registration order, and
-        // the first of each team opens the match in the ring.
+        // Six players registered one after the other make two teams of three, in registration order. The first team
+        // stands on its order tiles, so the caller opens the match in the ring and Fighter1 comes second.
         private static async Task<TestClient[]> InAMatchAsync(Func<TestClient, Task>? callerBeforeRegistering = null)
         {
             var fighters = new TestClient[6];
@@ -160,12 +161,21 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 }
 
                 var caller = fighters[0];
-                for (var tick = 0; tick < 40 && await caller.NoneSinceAsync<TaStPacket>(registered[0], p => p.Type == TaStType.Call,
-                         TimeSpan.FromMilliseconds(300)); tick++)
+                for (var tick = 0; tick < 40 && await caller.NoneSinceAsync<MsgiPacket>(registered[0],
+                         p => p.Message == Game18NConstString.ChoseSequenceOfPartecipantsOrItWillBeRandom, TimeSpan.FromMilliseconds(300)); tick++)
                 {
                     await Harness.Stack.AdvanceClockAsync(ArenaTests.OwnClock, TimeSpan.FromSeconds(1));
                 }
 
+                var choosing = caller.Mark();
+                for (var i = 0; i < OrderTiles.Length; i++)
+                {
+                    await fighters[i].WalkAsync(OrderTiles[i].X, OrderTiles[i].Y);
+                }
+
+                await caller.ExpectSinceAsync<TaPPacket>(choosing, p => p.Fighters is { } team
+                    && team.Take(3).Select(f => f?.CharacterId).SequenceEqual(fighters.Take(3).Select(f => (long?)f.CharacterId)), "the order chosen");
+                await Harness.Stack.AdvanceClockAsync(ArenaTests.OwnClock, Preparation);
                 await caller.ExpectSinceAsync<TaStPacket>(registered[0], p => p.Type == TaStType.Call, "the first bout");
                 for (var second = 0; second <= BoutCountdownSeconds; second++)
                 {
@@ -187,6 +197,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         private const int BoutCountdownSeconds = 5;
+        private static readonly TimeSpan Preparation = TimeSpan.FromMinutes(1);
+        private static readonly (short X, short Y)[] OrderTiles = [(19, 36), (19, 40), (19, 44)];
 
         private static async Task LeaveAsync(TestClient[] fighters)
         {
@@ -233,6 +245,25 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             {
                 await LeaveAsync(fighters);
             }
+        }
+
+        [TestMethod]
+        public async Task ARegisteredPlayerIsNotInvitedToAParty()
+        {
+            await using var alice = await InTheOpenArenaAsync("Alice");
+            await using var bob = await ArenaTests.InTheArenaAsync("Bob");
+            await ArenaTests.RegisterAsync(alice, NrunRunnerType.ArenaRegisterTalent);
+            await alice.ExpectAsync<BSInfoPacket>(p => p.Mode == BsInfoMode.Open, "the search window");
+            var inviting = alice.Mark();
+            var invited = bob.Mark();
+
+            await alice.SendAsync(new PjoinPacket { RequestType = GroupRequestType.Invited, CharacterId = bob.CharacterId });
+            await bob.SendAsync(new PjoinPacket { RequestType = GroupRequestType.Invited, CharacterId = alice.CharacterId });
+
+            PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.CantPartyDuringQueue },
+                await alice.ExpectSinceAsync<InfoiPacket>(inviting, null, "the refusal"));
+            PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.CannotJoinParty },
+                await bob.ExpectSinceAsync<InfoiPacket>(invited, null, "the refusal"));
         }
 
         [TestMethod]

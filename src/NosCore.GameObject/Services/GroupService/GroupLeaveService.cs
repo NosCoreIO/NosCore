@@ -13,6 +13,7 @@ using NosCore.Core.Services.IdService;
 using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Services.ArenaService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
@@ -22,7 +23,7 @@ using NosCore.Packets.Enumerations;
 namespace NosCore.GameObject.Services.GroupService;
 
 public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISessionRegistry sessionRegistry,
-    ISessionGroupFactory sessionGroupFactory) : IGroupLeaveService, ISingletonService
+    ISessionGroupFactory sessionGroupFactory, IArenaBoardService arenaBoard) : IGroupLeaveService, ISingletonService
 {
     public async Task LeaveAsync(PlayerComponentBundle character)
     {
@@ -64,6 +65,8 @@ public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISession
             await character.SendPartyPanelAsync();
             await character.MapInstance.SendPacketAsync(character.Group.GeneratePidx(character));
         }
+
+        await arenaBoard.RefreshAsync(stillHere.Append(character));
     }
 
     // Under the membership lock, so members leaving or joining at the same moment each see what the others did.

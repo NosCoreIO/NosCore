@@ -860,16 +860,17 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task TheArenaGivesFifteenSecondsBeforeTheFirstBout()
+        public async Task TheArenaGivesAMinuteToChooseTheOrderBeforeTheFirstBout()
         {
             var script = await LoadAsync("talent-arena");
             var run = new RecordingRun();
 
             script.OnFirstEnter(run);
 
-            CollectionAssert.AreEqual(new[] { "countdown(1,15s)" }, run.Calls);
-            Assert.AreEqual(TimeSpan.FromSeconds(15), run.Scheduled.Single().At);
+            CollectionAssert.AreEqual(new[] { "countdown(1,60s)" }, run.Calls);
+            Assert.AreEqual(TimeSpan.FromMinutes(1), run.Scheduled.Single().At);
             Assert.AreEqual(2, script.Definition.Sides.Count);
+            Assert.IsTrue(script.Definition.Sides.All(side => side.OrderTiles.Count == 3));
         }
 
         [TestMethod]
@@ -885,8 +886,8 @@ namespace NosCore.Instances.Tests
                 RunNextStep(run);
             }
 
-            CollectionAssert.AreEqual(new[] { "countdown(1,15s)", "call(1,True)", "countdown(1,305s)", "open(1)" }, run.Calls);
-            Assert.AreEqual(TimeSpan.FromSeconds(20), run.Elapsed);
+            CollectionAssert.AreEqual(new[] { "countdown(1,60s)", "call(1,True)", "countdown(1,305s)", "open(1)" }, run.Calls);
+            Assert.AreEqual(TimeSpan.FromSeconds(65), run.Elapsed);
         }
 
         [TestMethod]
@@ -904,7 +905,7 @@ namespace NosCore.Instances.Tests
             RunNextStep(run);
             RunNextStep(run);
 
-            Assert.AreEqual(TimeSpan.FromSeconds(20), run.Elapsed);
+            Assert.AreEqual(TimeSpan.FromSeconds(65), run.Elapsed);
             Assert.AreEqual("call(1,True)", run.Calls[^2]);
         }
 
@@ -921,7 +922,7 @@ namespace NosCore.Instances.Tests
                 RunNextStep(run);
             }
 
-            Assert.AreEqual(TimeSpan.FromSeconds(15 + 305), run.Elapsed);
+            Assert.AreEqual(TimeSpan.FromSeconds(60 + 305), run.Elapsed);
             RunNextStep(run);
             CollectionAssert.AreEqual(new[] { "call(1,False)", "succeed" }, run.Calls.TakeLast(2).ToList());
         }
@@ -935,7 +936,7 @@ namespace NosCore.Instances.Tests
 
             RunNextStep(run);
 
-            CollectionAssert.AreEqual(new[] { "countdown(1,15s)", "call(1,False)", "succeed" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { "countdown(1,60s)", "call(1,False)", "succeed" }, run.Calls);
             Assert.AreEqual(0, run.Scheduled.Count);
         }
 

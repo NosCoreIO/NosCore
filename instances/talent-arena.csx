@@ -3,7 +3,7 @@
 // has nobody left to send.
 public class TalentArena : InstanceScript
 {
-    private static readonly TimeSpan Preparation = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan Preparation = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan BoutCountdown = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan BoutLength = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan BetweenBouts = TimeSpan.FromSeconds(3);
@@ -16,8 +16,10 @@ public class TalentArena : InstanceScript
         Definition = InstanceDefinitionBuilder.Named(0, "talent-arena", "talent-arena")
             .WithRoom(2015, out _ring)
             .StartingAt(69, 100)
-            .WithSide(new Spot(14, 38), new Spot(19, 40), new Spot(56, 40))
-            .WithSide(new Spot(125, 37), new Spot(120, 39), new Spot(87, 39))
+            .WithSide(new Spot(14, 38), new Spot(19, 40), new Spot(56, 40),
+                new Spot(19, 36), new Spot(19, 40), new Spot(19, 44))
+            .WithSide(new Spot(125, 37), new Spot(120, 39), new Spot(87, 39),
+                new Spot(120, 43), new Spot(120, 39), new Spot(120, 35))
             .WithReward(2800, 1)
             .WithConsolation(2801, 3)
             .Build();
