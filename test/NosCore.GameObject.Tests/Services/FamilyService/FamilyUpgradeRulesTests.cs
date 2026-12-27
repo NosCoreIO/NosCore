@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Algorithm.FamilyUpgradeService;
 using NosCore.Data.Dto;
@@ -57,6 +58,35 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             Assert.IsTrue(Family(1, _capacities.GetWarehouseSize(2)).IsOwned(Warehouse(1, 7), _capacities));
         }
+
+        [TestMethod]
+        [DataRow(FamilyUpgradeType.AttackAndDefence)]
+        [DataRow(FamilyUpgradeType.TeleportCost)]
+        [DataRow(FamilyUpgradeType.FoodAndSnacks)]
+        [DataRow(FamilyUpgradeType.Potions)]
+        public void ABoostIsBoughtOneLevelAtATime(FamilyUpgradeType boost)
+        {
+            var family = Family(10);
+            var levels = Enumerable.Range(0, 3).Select(level => new FamilyUpgradeDto { UpgradeType = boost, UpgradeLevel = (byte)level }).ToList();
+            Assert.IsNull(family.BoughtBoost(levels, boost));
+
+            foreach (var level in levels)
+            {
+                Assert.IsTrue(family.HasPrevious(level, _capacities));
+                Assert.IsFalse(family.IsOwned(level, _capacities));
+                Assert.IsFalse(levels.Any(l => l.UpgradeLevel > level.UpgradeLevel && family.HasPrevious(l, _capacities)));
+
+                family.Apply(level, _capacities);
+
+                Assert.IsTrue(family.IsOwned(level, _capacities));
+                Assert.AreSame(level, family.BoughtBoost(levels, boost));
+            }
+
+            Assert.IsNull(family.BoughtBoost(levels.Select(l => new FamilyUpgradeDto { UpgradeType = Other(boost), UpgradeLevel = l.UpgradeLevel }), Other(boost)));
+        }
+
+        private static FamilyUpgradeType Other(FamilyUpgradeType boost) =>
+            boost == FamilyUpgradeType.Potions ? FamilyUpgradeType.FoodAndSnacks : FamilyUpgradeType.Potions;
 
         [TestMethod]
         public void TheMemberLineIsReadFromTheMemberLimit()

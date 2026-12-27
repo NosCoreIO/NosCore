@@ -525,6 +525,16 @@ namespace NosCore.Tests.Shared
 
         public IItemGenerationService GenerateItemProvider() => Create<ItemGenerationService>();
 
+        /// <summary>Full stacks of <paramref name="vnum"/> in every place left in its pocket.</summary>
+        public void FillPocketWith(PlayerComponentBundle player, short vnum)
+        {
+            var items = GenerateItemProvider();
+            while (InventoryService.AddItemToPocket(player, GameObject.Services.InventoryService.InventoryItemInstance.Create(
+                       items.Create(vnum, WorldConfiguration.Value.MaxItemAmount), player.CharacterId)) is { Count: > 0 })
+            {
+            }
+        }
+
         /// <summary>A standing monster, on the test map unless another is given, for tests that need a real fighter.</summary>
         public MonsterComponentBundle SpawnMonster(int hp = 100, short x = 1, short y = 1, MapInstance? map = null, int maxHp = 100)
         {

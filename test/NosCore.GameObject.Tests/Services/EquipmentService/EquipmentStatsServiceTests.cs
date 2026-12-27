@@ -558,6 +558,34 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         }
 
         [TestMethod]
+        [DataRow(FairyOptionType.MpIncreased, BCardEffect.MaxHpmpMaximumMpIncreased)]
+        [DataRow(FairyOptionType.HpIncreasedPercent, BCardEffect.MaxHpmpIncreasesMaximumHp)]
+        [DataRow(FairyOptionType.MpIncreasedPercent, BCardEffect.MaxHpmpIncreasesMaximumMp)]
+        [DataRow(FairyOptionType.CriticalDamageTakenReduced, BCardEffect.CriticalDamageFromCriticalDecreased)]
+        [DataRow(FairyOptionType.CriticalChanceTakenReduced, BCardEffect.CriticalReceivingDecreased)]
+        [DataRow(FairyOptionType.DefenceIncreased, BCardEffect.DefenceAllIncreased)]
+        [DataRow(FairyOptionType.DefenceIncreasedPercent, BCardEffect.DodgeAndDefencePercentDefenceIncreased)]
+        [DataRow(FairyOptionType.CriticalDamageIncreased, BCardEffect.CriticalDamageIncreased)]
+        [DataRow(FairyOptionType.CriticalChanceIncreased, BCardEffect.CriticalInflictingIncreased)]
+        [DataRow(FairyOptionType.ExperienceIncreased, BCardEffect.ItemExpIncreased)]
+        [DataRow(FairyOptionType.HeroExperienceIncreased, BCardEffect.IncreaseHeroXpReceived)]
+        [DataRow(FairyOptionType.PvpDamageTakenReduced, BCardEffect.LeonaPassiveSkillDefenceIncreasedInPvp)]
+        [DataRow(FairyOptionType.PvpAttackIncreased, BCardEffect.LeonaPassiveSkillAttackIncreasedInPvp)]
+        [DataRow(FairyOptionType.ResistancesIncreased, BCardEffect.ElementResistanceAllIncreased)]
+        [DataRow(FairyOptionType.FairyElementIncreased, BCardEffect.IncreaseFairyElement)]
+        [DataRow(FairyOptionType.AttackIncreased, BCardEffect.AttackPowerAllAttacksIncreased)]
+        [DataRow(FairyOptionType.AttackIncreasedPercent, BCardEffect.IncreaseAllAttack)]
+        [DataRow(FairyOptionType.GoldIncreased, BCardEffect.ItemIncreaseEarnedGold)]
+        public void EachFairyOptionBecomesItsEffect(FairyOptionType option, BCardEffect effect)
+        {
+            AddOption(Wear(EquipmentType.Fairy, FairyVnum), (byte)option, 7);
+
+            var card = _service.Resolve(_session.Character).BCards.NotNull().Single();
+
+            Assert.AreEqual((effect, 7), (card.Effect(), (int)card.FirstData));
+        }
+
+        [TestMethod]
         public void AFairyBoundToSomeoneElseGivesNoneOfItsOptions()
         {
             var fairy = Wear(EquipmentType.Fairy, FairyVnum);

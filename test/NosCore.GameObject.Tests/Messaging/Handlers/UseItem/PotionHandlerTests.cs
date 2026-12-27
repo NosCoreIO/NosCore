@@ -544,6 +544,60 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AFullRecoveryPotionFillsTheTeamsBarsToo()
+        {
+            await new Spec("A potion that restores everything also fills the bars of a standing team mate, but leaves a fallen one down")
+                .Given(AFullRestorePotion_Hp_Mp, true, true)
+                .And(CharacterHas_Hp_Mp, 10, 20)
+                .AndAsync(ATeam_WithHp_OutOf_, MateType.Pet, 400, 1000)
+                .AndAsync(ATeam_WithHp_OutOf_, MateType.Partner, 0, 1000)
+                .And(EveryMatesManaIs_, 3)
+                .WhenAsync(DrinkingThePotion)
+                .Then(Every_ShouldHaveHp_, MateType.Pet, 1000)
+                .And(Every_ShouldHaveMp_, MateType.Pet, 10)
+                .And(Every_ShouldHaveHp_, MateType.Partner, 0)
+                .And(OnlyThePetsBarIsShown)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFullHealthPotionLeavesTheTeamsMana()
+        {
+            await new Spec("A potion that restores all HP leaves a team mate's MP as it was")
+                .Given(AFullRestorePotion_Hp_Mp, true, false)
+                .And(CharacterHas_Hp_Mp, 10, 20)
+                .AndAsync(ATeam_WithHp_OutOf_, MateType.Pet, 400, 1000)
+                .And(EveryMatesManaIs_, 3)
+                .WhenAsync(DrinkingThePotion)
+                .Then(Every_ShouldHaveHp_, MateType.Pet, 1000)
+                .And(Every_ShouldHaveMp_, MateType.Pet, 3)
+                .ExecuteAsync();
+        }
+
+        private void EveryMatesManaIs_(int mp)
+        {
+            foreach (var mate in _session.Character.Mates.Values)
+            {
+                var entity = mate.Entity.NotNull();
+                entity.Mp = mp;
+            }
+        }
+
+        private void Every_ShouldHaveMp_(MateType type, int mp)
+        {
+            foreach (var mate in _session.Character.Mates.Values.Where(m => m.MateType == type))
+            {
+                Assert.AreEqual(mp, mate.Entity.NotNull().Mp);
+            }
+        }
+
+        private void OnlyThePetsBarIsShown()
+        {
+            var pet = _session.Character.Mates.Values.Single(m => m.MateType == MateType.Pet);
+            PacketAssert.AreEqual(pet.GeneratePst(), _session.LastPackets.OfType<PstPacket>().Single());
+        }
+
         private async Task ATeam_WithHp_OutOf_(MateType type, int hp, int maxHp)
         {
             var mate = type == MateType.Pet

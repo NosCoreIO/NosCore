@@ -152,6 +152,27 @@ namespace NosCore.PacketHandlers.Tests.Miniland
                 It.Is<InfoiPacket>(p => p.Message == Game18NConstString.KickOwnerClosedTheMiniland)), Times.Once);
 
         [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task JoiningAFullMinilandIsRefused(bool invited)
+        {
+            await new Spec("Nobody more is let into a miniland that already holds all the visitors it can")
+                .Given(TargetIsFriend)
+                .And(TheVisitorIsInvited_, invited)
+                .And(MinilandIsOpen)
+                .And(TheMinilandIsFull)
+                .WhenAsync(JoiningTargetMiniland)
+                .Then(TheVisitorShouldReadItIsFull)
+                .And(MapShouldNotChange)
+                .ExecuteAsync();
+        }
+
+        private void TheMinilandIsFull() => _miniland.MaxVisitors = 0;
+
+        private void TheVisitorShouldReadItIsFull() =>
+            Assert.AreEqual(Game18NConstString.MinilandFull, Session.LastPackets.OfType<InfoiPacket>().Single().Message);
+
+        [TestMethod]
         public async Task JoinPrivateMinilandAsFriendShouldSucceed()
         {
             await new Spec("Join private miniland as friend should succeed")

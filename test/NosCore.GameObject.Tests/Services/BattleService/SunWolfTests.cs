@@ -159,6 +159,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
 
         [TestMethod]
+        public async Task TheWolfGrowsWithItsOwner() =>
+            await new Spec("When its owner gains a level the wolf gains it too, with the vitals of that level")
+                .GivenAsync(TheSpecialistTransforms)
+                .And(TheOwnerReachesLevel_, (byte)91)
+                .WhenAsync(TheMapTicks)
+                .Then(TheWolfShouldHaveGrownToLevel_, (byte)91)
+                .ExecuteAsync();
+
+        [TestMethod]
         public async Task AWolfItsOwnerLeftBehindGoes() =>
             await new Spec("A wolf whose owner is no longer on the map goes")
                 .GivenAsync(TheSpecialistTransforms)
@@ -501,6 +510,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var wolf = Wolf;
             Assert.IsTrue(System.Math.Abs(wolf.PositionX - entity.PositionX) <= 1 && System.Math.Abs(wolf.PositionY - entity.PositionY) <= 1,
                 $"({wolf.PositionX},{wolf.PositionY}) against ({entity.PositionX},{entity.PositionY})");
+        }
+
+        private void TheOwnerReachesLevel_(byte level)
+        {
+            var player = Player;
+            player.Level = level;
+        }
+
+        private void TheWolfShouldHaveGrownToLevel_(byte level)
+        {
+            Assert.AreEqual(level, Wolf.Level);
+            Assert.IsTrue(Wolf.MaxHp > 40571 && Wolf.MaxMp > 2775);
         }
 
         private void TheWolfShouldHaveThePetsVitalsOfLevelNinety()

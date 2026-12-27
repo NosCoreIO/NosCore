@@ -4,10 +4,13 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 // 
 
+using System.Threading.Tasks;
+using NosCore.Tests.Shared;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
+using NosCore.Dao;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Services.TalentArenaService;
 using NosCore.Shared.Enumerations;
@@ -50,6 +53,28 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 .And(Place_ShouldBe_, 4, (string?)null)
                 .And(TheRankingShouldHave_Places, 16)
                 .Execute();
+        }
+
+        [TestMethod]
+        public async Task PlayersOnlineCountWithTheirUnsavedPointsAndOldSeasonsDoNotCount()
+        {
+            var world = await TestWorld.CreateAsync();
+            var player = (await world.CreateSessionAsync()).Character;
+            player.Class = CharacterClassType.Swordsman;
+            player.MasterPoints = 9;
+            player.MasterArenaResetAt = world.Clock.GetCurrentInstant();
+            var stored = (await world.CharacterDao.FirstOrDefaultAsync(c => c.CharacterId == player.CharacterId)).NotNull();
+            stored.MasterPoints = 2;
+            await world.CharacterDao.TryInsertOrUpdateAsync(stored).OrThrowAsync();
+            var lastSeason = (await world.CreateSessionAsync()).Character;
+            lastSeason.Class = CharacterClassType.Archer;
+            lastSeason.MasterPoints = 20;
+            lastSeason.MasterArenaResetAt = world.Clock.GetCurrentInstant() - Duration.FromDays(40);
+
+            var ranking = await world.Create<MasterArenaRankingService>().GetRankingAsync();
+
+            var listed = ranking.CharacterList.NotNull().Where(c => c?.Name != null).Single().NotNull();
+            Assert.AreEqual((player.Name, (short)9), (listed.Name, listed.Score));
         }
 
         private void A_With_MasterPoints(string name, CharacterClassType type, int points) =>
