@@ -141,7 +141,7 @@ namespace NosCore.Parser.Tests
             await database.Teleporters.TryInsertOrUpdateAsync(new[]
             {
                 new TeleporterDto { MapNpcId = 5, Index = 1, MapId = 20, MapX = 1, MapY = 1 },
-                new TeleporterDto { MapNpcId = 100, Runner = NrunRunnerType.Teleport, Index = 1, MapId = 20, MapX = 8, MapY = 87 },
+                new TeleporterDto { MapNpcId = 100, Runner = NrunRunnerType.Teleport, Index = 1, MapId = 20, MapX = 9, MapY = 92 },
             }).OrThrowAsync();
             await database.Recipes.TryInsertOrUpdateAsync(new[]
             {
@@ -166,7 +166,7 @@ namespace NosCore.Parser.Tests
             await rerun.ImportAsync();
 
             StringAssert.Contains(fresh.Contents(), "material 5 1002 2029 5");
-            StringAssert.Contains(fresh.Contents(), "teleporter 5 Teleport 1 20 8 87");
+            StringAssert.Contains(fresh.Contents(), "teleporter 5 Teleport 1 20 9 92");
             Assert.AreEqual(fresh.Contents(), rerun.Contents());
         }
 

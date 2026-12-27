@@ -53,7 +53,7 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual((short)99, gate.MapY);
             var landing = _saved.Single(s => s.MapSpotType == MapSpotType.Act4ShipLandingDemon);
             Assert.AreEqual((short)131, landing.MapId);
-            Assert.AreEqual((short)5, landing.Size);
+            Assert.AreEqual((short)8, landing.Size);
             var cliff = _saved.Single(s => s.MapSpotType == MapSpotType.SunsetCliff);
             Assert.AreEqual(((short)98, (short)15, (short)24, (short)1), (cliff.MapId, cliff.MapX, cliff.MapY, cliff.Size));
         }

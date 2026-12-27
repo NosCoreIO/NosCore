@@ -333,6 +333,22 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        [DataRow(TeleportEffectValue.DesertWingOfReturn)]
+        [DataRow(TeleportEffectValue.BugleOfReturn)]
+        public async Task InTheDesertTheQuestionNamesTheDesertVillage(TeleportEffectValue effect)
+        {
+            await new Spec("In the desert the question says the way leads back to the desert village")
+                .Given(ItemInInventory_, effect)
+                .And(CharacterIsInTheDesert)
+                .WhenAsync(UsingItemWithMode_, (byte)0)
+                .Then(TheQuestionShouldBe_, Game18NConstString.AmuletMessageToSavePositionAndReturnToDesertVillage)
+                .ExecuteAsync();
+        }
+
+        private void TheQuestionShouldBe_(Game18NConstString expected) =>
+            Assert.AreEqual(expected, _session.LastPackets.OfType<DlgiPacket>().Single().Question);
+
+        [TestMethod]
         public async Task DesertWingInTheDesertSendsToTheDesertRevivalPoint()
         {
             await new Spec("In the desert the desert wing is consumed, saves the spot and warps to the desert place of revival")

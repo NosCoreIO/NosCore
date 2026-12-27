@@ -133,6 +133,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task APassengerWhoFallsOnAShipIsBroughtToTheirSavePoint()
+        {
+            await new Spec("A ship's run leaves the revival to the player's answer")
+                .Given(CharacterIsDeadAtLevel_, (byte)10)
+                .And(CharacterIsAboardAShip)
+                .WhenAsync(SendingRevivalOfType_, RevivalType.AtSavePoint)
+                .Then(MapChangeShouldHaveBeenCalledWith_, (short)1, (short)50, (short)60)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ReviveInPlaceInTheLandOfDeathSpendsASaver()
         {
             await new Spec("Type 0 in the Land of Death spends one Saver and revives on the spot at full HP")
@@ -570,6 +581,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void CharacterHasGold_(long gold)
         {
             _session.Character.Gold = gold;
+        }
+
+        private void CharacterIsAboardAShip()
+        {
+            var ship = new Mock<IInstanceRunHost>();
+            ship.SetupGet(s => s.RevivesItsPlayers).Returns(false);
+            ship.SetupGet(s => s.StartsOnFirstEntry).Returns(true);
+            var map = _session.Character.MapInstance;
+            var run = World.CreateInstanceRun(ship.Object, new RunScript(), new Dictionary<int, GameObject.Services.MapInstanceGenerationService.MapInstance> { [0] = map });
+            _scriptedInstances.Setup(s => s.GetRun(map.MapInstanceId)).Returns(run);
         }
 
         private void CharacterIsInsideAScriptedRun()

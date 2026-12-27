@@ -36,8 +36,9 @@ namespace NosCore.GameObject.Services.MoritiusShipService
         IMapSpotCatalog mapSpots,
         IClock clock,
         IMapEntryService mapEntryService,
-        IEngagementService engagements)
-        : ScriptedShipService<(MoritiusShip Ship, long PassengerId)>(scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock, engagements),
+        IEngagementService engagements,
+        IPlayerRevivalService playerRevivalService)
+        : ScriptedShipService<(MoritiusShip Ship, long PassengerId)>(scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock, engagements, playerRevivalService),
             IMoritiusShipService, ISingletonService
     {
         public const string MukrashScript = "moritius-ship-mukrash";

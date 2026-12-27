@@ -28,6 +28,9 @@ public interface IRespawnService
     // A cell around the catalog default of the MapType group, ignoring any saved point.
     (short MapId, short X, short Y) GetDefaultLocation(RespawnType respawnMapTypeId);
 
+    // A cell a player may stand on around the heart of a town, where a revival, a wing or a free trip leads.
+    (short MapId, short X, short Y) GetCellAround(short mapId, short baseX, short baseY);
+
     // Upserts the character's Respawn row for the MapType group to (mapId, x, y).
     // Returns false, and saves nothing, when the map has no RespawnMapTypeId.
     bool SetRespawnPoint(PlayerComponentBundle character, short mapId, short x, short y);

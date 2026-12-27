@@ -70,6 +70,17 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)13, (short)97)]
+        [DataRow((short)7, (short)88)]
+        public async Task AFreeTripIsStoredAtTheTownsPlaceWhereverItWasRecordedLanding(short landedX, short landedY)
+        {
+            await _parser.InsertTeleportersAsync([Captured.Talk(NrunRunnerType.Teleport, 1, 1899), Captured.Arrival(20, landedX, landedY)]);
+
+            var trip = _saved.First(t => t.MapNpcId == 1899);
+            Assert.AreEqual(((short)20, (short)9, (short)92), (trip.MapId, trip.MapX, trip.MapY));
+        }
+
+        [TestMethod]
         public async Task TheCelestialSpireGuardLeadsToTheGroundFloor()
         {
             await _parser.InsertTeleportersAsync([
@@ -108,8 +119,8 @@ namespace NosCore.Parser.Tests
             var teleporter = _saved.Single(s => s.MapNpcId == 1899);
             Assert.AreEqual(1, teleporter.Index);
             Assert.AreEqual(20, teleporter.MapId);
-            Assert.AreEqual(8, teleporter.MapX);
-            Assert.AreEqual(87, teleporter.MapY);
+            Assert.AreEqual(9, teleporter.MapX);
+            Assert.AreEqual(92, teleporter.MapY);
             Assert.AreEqual(TeleporterType.Teleporter, teleporter.Type);
         }
 
@@ -185,7 +196,7 @@ namespace NosCore.Parser.Tests
             await _parser.InsertTeleportersAsync([Captured.Talk(NrunRunnerType.Teleport, 1, 1899), Captured.Arrival(20, 8, 87)]);
 
             var trip = _saved.Single(s => s.MapNpcId == 1903);
-            Assert.AreEqual(((short)20, (short)8, (short)87), (trip.MapId, trip.MapX, trip.MapY));
+            Assert.AreEqual(((short)20, (short)9, (short)92), (trip.MapId, trip.MapX, trip.MapY));
             Assert.AreEqual(TeleporterType.Teleporter, trip.Type);
             Assert.AreEqual(TeleporterType.TeleporterOnMap, _saved.Single(s => s.MapNpcId == 3963).Type);
         }
@@ -205,10 +216,10 @@ namespace NosCore.Parser.Tests
         {
             await _parser.InsertTeleportersAsync([
                 Captured.Talk(NrunRunnerType.Teleport, 1, 1899), Captured.Arrival(20, 8, 87),
-                Captured.Talk(NrunRunnerType.Teleport, 1, 1899), Captured.Arrival(20, 9, 90),
+                Captured.Talk(NrunRunnerType.Teleport, 1, 1899), Captured.Arrival(145, 9, 90),
             ]);
 
-            Assert.AreEqual(8, _saved.Single(s => s.MapNpcId == 1899).MapX);
+            Assert.AreEqual(20, _saved.Single(s => s.MapNpcId == 1899).MapId);
         }
 
         [TestMethod]
@@ -257,7 +268,7 @@ namespace NosCore.Parser.Tests
 
             var teleporter = _saved.Single(s => s.MapNpcId == 1899);
             Assert.AreEqual((short)7, teleporter.TeleporterId);
-            Assert.AreEqual((short)8, teleporter.MapX);
+            Assert.AreEqual((short)9, teleporter.MapX);
             _teleporterDao.Verify(x => x.TryDeleteAsync(It.Is<IEnumerable<short>>(ids => !ids.Any())), Times.Once);
         }
 
@@ -278,7 +289,7 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task AStoredTeleporterWithAStaleFareTakesItsFareInPlace()
         {
-            _existing.Add(new TeleporterDto { TeleporterId = 7, MapNpcId = 1899, Runner = NrunRunnerType.Teleport, Index = 1, MapId = 20, MapX = 8, MapY = 87, Fare = 1_000 });
+            _existing.Add(new TeleporterDto { TeleporterId = 7, MapNpcId = 1899, Runner = NrunRunnerType.Teleport, Index = 1, MapId = 20, MapX = 9, MapY = 92, Fare = 1_000 });
 
             await _parser.InsertTeleportersAsync([Captured.Npc(330, 1899, 10, 10), Captured.Talk(NrunRunnerType.Teleport, 1, 1899), Captured.Arrival(20, 8, 87)]);
 
@@ -391,7 +402,7 @@ namespace NosCore.Parser.Tests
         private void ADestinationWithoutAMenuIsStoredFor_Option_(int npcId, short index) =>
             _existing.Add(new TeleporterDto
             {
-                TeleporterId = StoredTeleporterId, MapNpcId = npcId, Index = index, MapId = 20, MapX = 8, MapY = 87
+                TeleporterId = StoredTeleporterId, MapNpcId = npcId, Index = index, MapId = 20, MapX = 9, MapY = 92
             });
 
         private Task TheTraceIs_(IPacket[] packets) => _parser.InsertTeleportersAsync(packets);
