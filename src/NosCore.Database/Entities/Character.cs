@@ -58,6 +58,11 @@ namespace NosCore.Database.Entities
 
         public int Act4Points { get; set; }
 
+        // What was earned this month, whatever was spent or lost since: the contribution ranking counts it.
+        public int MonthlyAct4Points { get; set; }
+
+        public int LastMonthAct4Points { get; set; }
+
         public int ArenaWinner { get; set; }
 
         public Guid? CurrentScriptId { get; set; }
@@ -164,6 +169,10 @@ namespace NosCore.Database.Entities
         public Instant Act4ResetAt { get; set; }
 
         public long MonthlyReputation { get; set; }
+
+        public long LastMonthReputation { get; set; }
+
+        public short LastMonthCompliment { get; set; }
 
         public Instant RankingMonthAt { get; set; }
 

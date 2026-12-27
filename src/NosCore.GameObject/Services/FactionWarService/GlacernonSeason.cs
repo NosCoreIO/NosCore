@@ -22,6 +22,14 @@ public static class GlacernonSeason
 {
     public static bool IsCurrent(this CharacterDto character, Instant now) => character.Act4ResetAt >= ServerCalendar.Local.StartOfMonth(now);
 
+    // Whoever has not logged in since the reset still holds last month's points as this month's.
+    public static int LastMonthPoints(this CharacterDto character, Instant now) =>
+        character.IsCurrent(now) ? character.LastMonthAct4Points
+        : character.Act4ResetAt >= StartOfLastMonth(now) ? character.MonthlyAct4Points : 0;
+
+    private static Instant StartOfLastMonth(Instant now) =>
+        ServerCalendar.Local.StartOfMonth(ServerCalendar.Local.StartOfMonth(now) - Duration.Epsilon);
+
     public static bool ResetAct4IfDue(ref Act4RecordComponent record, Instant now)
     {
         if (record.Act4ResetAt >= ServerCalendar.Local.StartOfMonth(now))
@@ -30,7 +38,8 @@ public static class GlacernonSeason
         }
 
         var hadHistory = record.Act4Points != 0 || record.Act4Kill != 0 || record.Act4Dead != 0;
-        record = new Act4RecordComponent(0, 0, 0, now);
+        var earnedLastMonth = record.Act4ResetAt >= StartOfLastMonth(now) ? record.MonthlyAct4Points : 0;
+        record = new Act4RecordComponent(0, 0, 0, now, LastMonthAct4Points: earnedLastMonth);
         return hadHistory;
     }
 
