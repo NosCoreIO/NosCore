@@ -27,6 +27,7 @@ namespace NosCore.Instances.Abstractions
     // is marked for the players as one of those a target locker counts. A monster that Says a line speaks it as it appears.
     // Its OrderedSkills are those it never casts of its own accord, only when Cast or Leap says so. Sounds are played
     // around it by skill, whoever decided the cast. SummonSpread is how far from it the monsters its skills bring in appear.
+    // With Jumps it lands some of its skills on another cell.
     // It faces Direction and appears with Effect. Its Strength is its kind's in the instance unless it is given one. One with FallsAtPercent dies on
     // the hit that leaves it with less than that share of its maximum HP.
     public readonly record struct MonsterSpawn(short VNum, Spot At, bool IsHostile = true,
@@ -35,7 +36,10 @@ namespace NosCore.Instances.Abstractions
         Game18NConstString? Says = null, IReadOnlyList<short>? OrderedSkills = null,
         IReadOnlyDictionary<short, SkillSounds>? Sounds = null, Action<IInstanceRun>? OnKill = null, short? SummonSpread = null,
         byte Direction = 0, SpawnEffectType Effect = SpawnEffectType.Summon,
-        MonsterStrength? Strength = null, byte FallsAtPercent = 0);
+        MonsterStrength? Strength = null, byte FallsAtPercent = 0, SkillJumps? Jumps = null);
+
+    // As one of those skills goes off, the monster jumps to a cell within reach of where it stands and strikes from there.
+    public sealed record SkillJumps(short Reach, IReadOnlyList<short> Skills);
 
     // The sounds a monster's skill comes with: one as the cast begins, one as its blow lands.
     public readonly record struct SkillSounds(int? AtCast = null, int? AtBlow = null);
@@ -208,10 +212,6 @@ namespace NosCore.Instances.Abstractions
         // Every living monster of that kind in the room casts that skill on its next move, whatever its own
         // chance of casting it.
         void Cast(int room, short vNum, short skill);
-
-        // Every living monster of that kind in the room jumps to that cell and strikes around itself with the skill
-        // as it lands.
-        void Jump(int room, short vNum, Spot to, short skill);
 
         // Every living monster of that kind in the room leaves the ground winding that skill up at whoever it is
         // fighting, or at a player of the room when it fights nobody. Until it lands it does nothing else, cannot be

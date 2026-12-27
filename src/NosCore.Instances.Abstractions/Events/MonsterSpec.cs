@@ -34,6 +34,8 @@ namespace NosCore.Instances.Abstractions
 
         private short? SummonSpread { get; init; }
 
+        private SkillJumps? Jumps { get; init; }
+
         private IReadOnlyDictionary<short, SkillSounds>? Sounds { get; init; }
 
         private Action<RoomEvent>? Death { get; init; }
@@ -125,6 +127,13 @@ namespace NosCore.Instances.Abstractions
             return this with { SummonSpread = radius };
         }
 
+        public IMonster JumpsWith(short reach, params short[] skills)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(reach);
+            ArgumentOutOfRangeException.ThrowIfZero(skills.Length, nameof(skills));
+            return this with { Jumps = new SkillJumps(reach, skills) };
+        }
+
         public IMonster Holds(params short[] skills) => this with { HeldSkills = [.. HeldSkills ?? [], .. skills] };
 
         public IMonster Sound(short skill, SkillSounds sounds) =>
@@ -175,7 +184,7 @@ namespace NosCore.Instances.Abstractions
             {
                 yield return new MonsterSpawn(VNum, PlaceIn(run, room, player), OnDeath: death, Dialog: Dialog,
                     OnHit: hit + Once(FirstHit, room), OnKill: Once(FirstKill, room), OnHpBelow: thresholds, IsBoss: IsBoss, OrderedSkills: HeldSkills, Sounds: Sounds, IsTarget: IsTarget,
-                    Says: Line, SummonSpread: SummonSpread, Strength: Strength, FallsAtPercent: FallsAtPercent);
+                    Says: Line, SummonSpread: SummonSpread, Strength: Strength, FallsAtPercent: FallsAtPercent, Jumps: Jumps);
             }
         }
 

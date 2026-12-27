@@ -1,7 +1,7 @@
 // The rooms, the start point, the farm's monsters, levers and portals and the loot follow a packet trace of
 // the raid. The ten Gamecocks and the seven levers open the way to the Chicken King. The fight in his grounds
-// follows that trace too: he jumps every fifteen seconds or so and his landing skills lay the eggs, half of them
-// more than eight cells away; packs of four chicks drop onto a player every eight seconds or so; and every two minutes a formation of
+// follows that trace too: his three strikes are each announced, then he jumps, lands with the blow and lays the eggs,
+// half of them more than eight cells away; packs of four chicks drop onto a player every eight seconds or so; and every two minutes a formation of
 // chicks comes in with a call for reinforcements. The trace is one run, so how far those gaps vary, and which
 // Gamecocks call for help and when, is only what that run showed.
 public class ChickenKingRaid : BossRaidScript
@@ -21,6 +21,7 @@ public class ChickenKingRaid : BossRaidScript
     private const int FarmChickyHp = 900;
     private const int FarmGamecockHp = 3200;
     private const short EggSpread = 11;
+    private const short JumpReach = 7;
     private static readonly short[] Landings = [462, 464, 465];
 
     private static readonly IMonster[][] Reinforcements =
@@ -81,10 +82,8 @@ public class ChickenKingRaid : BossRaidScript
         TeleportLever(farm, new(168, 81), new(156, 100));
         TeleportLever(farm, new(170, 25), new(171, 33));
 
-        grounds.Spawn(Monster(ChickenKing).At(19, 20).Boss().SummonsWithin(EggSpread));
+        grounds.Spawn(Monster(ChickenKing).At(19, 20).Boss().SummonsWithin(EggSpread).JumpsWith(JumpReach, Landings));
         grounds.OnEnter(fight => fight
-            .Every(TimeSpan.FromSeconds(15), from: TimeSpan.FromSeconds(6), spread: TimeSpan.FromSeconds(6), round: jump => jump
-                .Jump(ChickenKing, 7, Landings))
             .Every(TimeSpan.FromSeconds(8), from: TimeSpan.FromSeconds(3), spread: TimeSpan.FromSeconds(7), round: drop => drop
                 .Spawn(Monster(Chick).OnAPlayer(1).Count(4)))
             .Every(TimeSpan.FromMinutes(2), from: TimeSpan.FromMinutes(3), round: (call, n) => call

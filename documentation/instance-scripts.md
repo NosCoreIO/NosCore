@@ -134,6 +134,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `CountOneOf(a, b, …)` | One of those counts, picked on each spawn |
 | `Target()` | One of those a `ClearedAfterTargets` locker counts |
 | `SummonsWithin(radius)` | How far from itself the monsters its own skills bring in may appear |
+| `JumpsWith(reach, skills…)` | As one of those skills goes off, it jumps to a cell within reach of where it stands and strikes from there |
 | `Talk(dialog)` | Clicking it opens that NPC dialog and it can't be attacked, until the room's own `Dialog(dialog)` is closed |
 | `Says(line)` | A client line it speaks over its head as it appears; NPCs take it too |
 | `OnDeath(step)` | When this monster falls. A room's next monsters come by its count of kills instead: `OnKills` |
@@ -194,7 +195,6 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | `IfAnyoneInside(step)` | Only while someone stands in the room |
 | `IfFewerMonstersThan(n, step)` | Only while fewer than that many monsters are alive in the room |
 | `Every(interval, round, from, spread)` | From this event on, a round every interval for the rest of the run, the first one `from` from now (one interval by default); with a `spread`, each gap is drawn within that much either side of the interval; a round's own `After` steps count from that round, and a round written `(r, n) =>` is told its number from 0 |
-| `Jump(vnum, reach, skills, landed)` | The monster jumps to a cell within reach and lands with one of the skills; `landed` gets the landing cell |
 | `Teleport(from, radius, to)` | Moves the players standing within radius of a cell to another cell |
 | `TeleportRandomPlayers(count, to, says)` | Moves that many players of the room, picked at random, alone to the cell, each saying the line |
 | `BringEveryoneFrom(room, to)` | Everyone still on their feet in the other room, with their pets and partners, comes to that cell of this one, as when a team follows its first member through a door |
@@ -350,6 +350,7 @@ A `MonsterSpawn` passed to `Summon` can say more about the monster than its plac
 | `IsBoss` | Shows its HP bar to the team |
 | `IsTarget` | Marks it for the client as a monster the counter waits for; `SetTargetLocker(room, n)` opens the room after `n` of them fall, whatever else dies there |
 | `SummonSpread` | How far from itself the monsters its own skills bring in may appear |
+| `Jumps` | A `SkillJumps(reach, skills)`: as one of those skills goes off, the monster jumps to a cell within reach of where it stands and strikes from there |
 | `Says` | A `Game18NConstString` the monster speaks in a bubble as it appears; an `NpcSpawn` takes the same field |
 | `OrderedSkills` | Skills of its own the monster never picks by itself: it casts one only when `Cast` or `Leap` names it |
 | `Sounds` | By skill, a `SkillSounds(atCast, atBlow)`: the sounds played around the monster as that skill's cast begins and as its blow lands |

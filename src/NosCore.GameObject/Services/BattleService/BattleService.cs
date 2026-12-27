@@ -164,6 +164,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             Land(origin, arguments);
             await TeleportRandomlyAsync(origin, skill);
+            await JumpAsync(origin, skill);
 
             skill = await specialistGauges.PrepareStrikeAsync(origin, skill);
             await buffService.RevealAttackerAsync(origin);
@@ -972,6 +973,21 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             await origin.TeleportAsync(cell.X, cell.Y);
+        }
+
+        private async Task JumpAsync(IAliveEntity origin, SkillInfo skill)
+        {
+            if (origin is not MonsterComponentBundle { Jumps: { } jumps } monster || !jumps.Skills.Contains(skill.SkillVnum))
+            {
+                return;
+            }
+
+            var side = (short)(2 * jumps.Reach + 1);
+            if (monster.MapInstance.Map.RandomWalkableCell(random, (short)(monster.PositionX - jumps.Reach),
+                    (short)(monster.PositionY - jumps.Reach), side, side) is { } cell)
+            {
+                await monster.TeleportAsync(cell.X, cell.Y);
+            }
         }
 
         // A monster marked to disappear after hitting is gone once its attack is over, shown dying
