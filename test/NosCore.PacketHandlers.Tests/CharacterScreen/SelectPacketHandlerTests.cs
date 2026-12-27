@@ -127,9 +127,10 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
-        [DataRow(false)]
-        [DataRow(true)]
-        public async Task AChannelReclaimReportsTheDepartureEvenWhenSelectionFailsFirst(bool lateReply)
+        [DataRow(false, false)]
+        [DataRow(true, false)]
+        [DataRow(true, true)]
+        public async Task FriendsHearOneDepartureAfterSelectionAndChannelRecoveryFinish(bool lateReply, bool selectionAccepted)
         {
             TheMasterForgotTheSignIn();
             var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -152,11 +153,19 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             }
 
             World.ChannelHub.Setup(h => h.IsRegisteredAsync()).ReturnsAsync(true);
-            World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>()))
-                .ThrowsAsync(new MasterUnavailableException("reclaim"));
-
-            await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() =>
-                World.Clock.PassUntilAsync(selection).WaitAsync(TimeSpan.FromSeconds(5)));
+            if (selectionAccepted)
+            {
+                TheMasterAcceptsTheReclaim_(true);
+                Mock.Get(Session.ConnectedChannel).SetupGet(c => c.IsClosed).Returns(true);
+                await World.Clock.PassUntilAsync(selection).WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            else
+            {
+                World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>()))
+                    .ThrowsAsync(new MasterUnavailableException("reclaim"));
+                await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() =>
+                    World.Clock.PassUntilAsync(selection).WaitAsync(TimeSpan.FromSeconds(5)));
+            }
 
             await Session.OnDisconnectedAsync();
             if (lateReply)
@@ -164,6 +173,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 Presence.Verify(h => h.CharacterLeftAsync(It.IsAny<Character>(), Session.SessionId, It.IsAny<Occurrence>()), Times.Never);
                 answer.SetResult(true);
                 Assert.IsTrue(await reclaim);
+                World.PubSubHub.Verify(h => h.UnsubscribeAsync(Session.SessionId), Times.Exactly(2));
             }
 
             Presence.Verify(h => h.CharacterLeftAsync(It.IsAny<Character>(), Session.SessionId, It.IsAny<Occurrence>()), Times.Once);

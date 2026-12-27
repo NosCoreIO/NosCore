@@ -36,6 +36,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         private Task? _release;
         private volatile bool _characterMayBeVisible;
         private Func<Task>? _pendingDeparture;
+        private int _reclaims;
 
         [AllowNull]
         public AccountDto Account
@@ -131,18 +132,29 @@ namespace NosCore.GameObject.Networking.ClientSession
         // knows them. False when the account went to another session meanwhile.
         public async Task<bool> ReclaimAsync(Subscriber subscriber)
         {
-            if (!HasClaim)
+            Interlocked.Increment(ref _reclaims);
+            try
             {
+                if (!HasClaim)
+                {
+                    return true;
+                }
+
+                if (!await SendReclaimAsync(subscriber))
+                {
+                    return false;
+                }
+
+                await FinishClaimAsync(subscriber, restoreAddress: true, binding: true);
                 return true;
             }
-
-            if (!await SendReclaimAsync(subscriber))
+            finally
             {
-                return false;
+                if (Interlocked.Decrement(ref _reclaims) == 0)
+                {
+                    await ReportPendingDepartureAsync();
+                }
             }
-
-            await FinishClaimAsync(subscriber, restoreAddress: true, binding: true);
-            return true;
         }
 
         private async Task<bool> SendReclaimAsync(Subscriber subscriber)
@@ -173,29 +185,31 @@ namespace NosCore.GameObject.Networking.ClientSession
             }
             finally
             {
-                await ReleaseIfLeavingAsync(subscriber, binding && completed);
                 if (subscriber.ConnectedCharacter != null)
                 {
                     _characterMayBeVisible = true;
-                    await ReportPendingDepartureAsync();
                 }
+
+                await ReleaseIfLeavingAsync(subscriber, binding && completed);
             }
         }
 
-        // A channel-wide reclaim can confirm the choice before or after selection fails. The later one reports it once.
+        // A channel-wide reclaim already in flight can publish the same choice again after the first unsubscribe.
         internal async Task AbandonSelectionAsync(Func<Task> reportDeparture)
         {
             // A catch-up must no longer see the player online when friends hear of the departure.
             await ReleaseAsync();
             Interlocked.Exchange(ref _pendingDeparture, reportDeparture);
-            if (_characterMayBeVisible)
+            if (Volatile.Read(ref _reclaims) == 0)
             {
                 await ReportPendingDepartureAsync();
             }
         }
 
         private Task ReportPendingDepartureAsync() =>
-            Interlocked.Exchange(ref _pendingDeparture, null)?.Invoke() ?? Task.CompletedTask;
+            _characterMayBeVisible && Interlocked.Exchange(ref _pendingDeparture, null) is { } report
+                ? report()
+                : Task.CompletedTask;
 
         // A release that ran while the master answered may have taken back less than this claimed.
         private async Task ReleaseIfLeavingAsync(Subscriber subscriber, bool retryBinding)
