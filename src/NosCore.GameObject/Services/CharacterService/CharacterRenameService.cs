@@ -11,6 +11,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.FamilyService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using System.Threading.Tasks;
@@ -18,7 +19,7 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.CharacterService
 {
     public class CharacterRenameService(IDao<CharacterDto, long> characterDao, IOptions<WorldConfiguration> configuration,
-            ICharacterListService characterList)
+            ICharacterListService characterList, IDao<FamilyCharacterDto, long> familyCharacterDao, IFamilyLogService familyLogService)
         : ICharacterRenameService
     {
         public async Task RenameAsync(ClientSession session, byte slot, string? name)
@@ -49,6 +50,7 @@ namespace NosCore.GameObject.Services.CharacterService
                 return;
             }
 
+            var previousName = chara.Name;
             chara.Name = name;
             chara.ShouldRename = false;
             if (await characterDao.TryInsertOrUpdateAsync(chara) == null)
@@ -60,6 +62,11 @@ namespace NosCore.GameObject.Services.CharacterService
                 }
 
                 return;
+            }
+
+            if (previousName != null && await familyCharacterDao.FirstOrDefaultAsync(s => s.CharacterId == chara.CharacterId) is { } membership)
+            {
+                await familyLogService.FollowRenameAsync(membership.FamilyId, previousName, name);
             }
 
             await session.SendPacketAsync(new SuccessPacket());

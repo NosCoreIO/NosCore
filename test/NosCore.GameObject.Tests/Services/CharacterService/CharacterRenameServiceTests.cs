@@ -12,6 +12,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService;
+using NosCore.GameObject.Services.FamilyService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
@@ -154,6 +155,40 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 });
             Service = World.Create<CharacterRenameService>();
         }
+
+        [TestMethod]
+        public async Task TheDaysFamilyLimitsFollowTheNewName()
+        {
+            await new Spec("What a member took from the family warehouse today still counts after a new name")
+                .Given(TheCharacterTookFromTheFamilyWarehouse)
+                .WhenAsync(RenamingCharacter)
+                .Then(TheRemovalIsFiledUnderTheNewName)
+                .ExecuteAsync();
+        }
+
+        private const long FamilyId = 7;
+        private FamilyLogDto Removal = new();
+
+        private void TheCharacterTookFromTheFamilyWarehouse()
+        {
+            Removal = new FamilyLogDto
+            {
+                FamilyLogId = 1, FamilyId = FamilyId, FamilyLogType = Data.Enumerations.Family.FamilyLogType.WareHouseRemoved,
+                FirstArgument = ExistingCharacter.Name, Timestamp = World.Clock.GetCurrentInstant()
+            };
+            var logs = DaoMock.Create<FamilyLogDto, long>();
+            logs.Setup(s => s.Where(It.IsAny<Expression<Func<FamilyLogDto, bool>>>()))
+                .Returns((Expression<Func<FamilyLogDto, bool>> p) => new[] { Removal }.Where(p.Compile()).ToList().AsAsyncQueryable());
+            var members = DaoMock.Create<FamilyCharacterDto, long>();
+            members.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<FamilyCharacterDto, bool>>>()))
+                .ReturnsAsync(new FamilyCharacterDto { FamilyId = FamilyId, CharacterId = ExistingCharacter.CharacterId });
+            World.Inject(logs.Object);
+            World.Inject(members.Object);
+            World.UseReal<IFamilyLogService, FamilyLogService>();
+            Service = World.Create<CharacterRenameService>();
+        }
+
+        private void TheRemovalIsFiledUnderTheNewName() => Assert.AreEqual(NewCharacterName, Removal.FirstArgument);
 
         private async Task ACharacterOnServer_IsNamedTheNewName(byte serverId)
         {

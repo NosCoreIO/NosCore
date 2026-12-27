@@ -4,11 +4,14 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
 using NosCore.GameObject.Messaging.ScheduledJobs;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -36,6 +39,17 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
                 .And(TheCharacterHas_PointsAnd_Entries, 12, 3)
                 .WhenAsync(TheResetJobRuns)
                 .Then(TheCharacterShouldHave_PointsAnd_Entries, 0, 0)
+                .And(TheCharacterIsToldOnce)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACharacterWithNothingToClearIsNotTold()
+        {
+            await new Spec("A character with no master points or entries is reset without a message")
+                .Given(TheCharacterWasLastResetAt, ServerTime.At(2026, 11, 2, 12, 0))
+                .WhenAsync(TheResetJobRuns)
+                .Then(TheCharacterIsNotTold)
                 .ExecuteAsync();
         }
 
@@ -68,6 +82,11 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
             Session.Character.MasterPoints = points;
             Session.Character.MasterTicket = entries;
         }
+
+        private void TheCharacterIsToldOnce() =>
+            Assert.AreEqual(Game18NConstString.ArenaMasterHighscoreAndEntriesReset, Session.LastPackets.OfType<MsgiPacket>().Single().Message);
+
+        private void TheCharacterIsNotTold() => Assert.IsFalse(Session.LastPackets.OfType<MsgiPacket>().Any());
 
         private Task TheResetJobRuns() => World.Create<ResetMasterArenaHandler>().Handle(new ResetMasterArenaMessage());
 

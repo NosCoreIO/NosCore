@@ -8,6 +8,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
 using NosCore.Data.CommandPackets;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
@@ -18,6 +19,7 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Npcs;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Quest;
 using NosCore.Packets.ServerPackets.Specialists;
 using NosCore.Packets.ServerPackets.UI;
@@ -150,6 +152,33 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
         private static bool MissionIs(FmiPacket packet, FamilyQuestState state) =>
             (packet.Entries ?? []).Any(e => e?.QuestId == WorldData.RaidMissionId && e.State == state && (state == FamilyQuestState.Completed || e.Value == 0));
+
+        [TestMethod]
+        public async Task WhoComesBackInANewMonthSeesNothingOfLastMonthsSeasons()
+        {
+            var lastMonth = Instant.FromDateTimeOffset(await Harness.Stack.AdvanceClockAsync(OwnClock, TimeSpan.Zero)) - Duration.FromDays(40);
+            var player = await Harness.AddPlayerAsync("Alice", configure: c =>
+            {
+                c.Act4Points = 500;
+                c.Act4Kill = 20;
+                c.Act4ResetAt = lastMonth;
+                c.MasterPoints = 4;
+                c.MasterArenaResetAt = lastMonth;
+            });
+
+            await using (var alice = await Harness.EnterAsync(player, OwnClock))
+            {
+                await alice.ExpectSinceAsync<MsgiPacket>(0, p => p.Message == Game18NConstString.ContributionAndBattleStatsReset, "the new season in Glacernon");
+                await alice.ExpectSinceAsync<MsgiPacket>(0, p => p.Message == Game18NConstString.ArenaMasterHighscoreAndEntriesReset, "the new season of the arena");
+                await alice.HandledAsync();
+                Assert.IsTrue(alice.Received.OfType<ScrPacket>().All(p => p is { MonthlyCombatPoints: 0, Kills: 0 }), "last month's points were shown");
+            }
+
+            await using var back = await Harness.ComeBackAsync(player, OwnClock);
+            Assert.IsFalse(back.Received.OfType<MsgiPacket>().Any(p => p.Message is Game18NConstString.ContributionAndBattleStatsReset
+                    or Game18NConstString.ArenaMasterHighscoreAndEntriesReset),
+                "the season started twice");
+        }
 
         [TestMethod]
         public async Task TheLandOfLifeStaysShutAfterItsTwoHoursUntilMidnight()

@@ -689,6 +689,7 @@ namespace NosCore.Tests.Shared
                 Slot = 1,
                 AccountId = account.AccountId,
                 MapId = 1,
+                Act4ResetAt = Clock.GetCurrentInstant(),
                 State = CharacterState.Active,
                 Level = 1,
                 JobLevel = 1,

@@ -108,6 +108,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
                 return true;
             }
 
+            await character.StartSeasonIfDueAsync(clock.GetCurrentInstant());
             if (character.Act4Points < war.RaidEntryCost)
             {
                 await RefuseEntryAsync(character);
@@ -337,6 +338,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
             }
 
             run.StoodUp(player.CharacterId);
+            await player.StartSeasonIfDueAsync(clock.GetCurrentInstant());
             if (answer == RevivalType.InPlace && player.TrySpendContribution(war.RaidRevivalCost))
             {
                 await player.SendPacketAsync(player.GenerateScr());

@@ -29,5 +29,8 @@ namespace NosCore.GameObject.Services.FamilyService
         Task<IReadOnlyList<FamilyLogDto>> GetWarehouseRemovalsSinceAsync(long familyId, Instant since);
 
         Task<bool> HasWrittenDailyMessageTodayAsync(long familyId, string characterName);
+
+        /// <summary>The entries the family's daily limits count follow a member to their new name.</summary>
+        Task FollowRenameAsync(long familyId, string previousName, string name);
     }
 }
