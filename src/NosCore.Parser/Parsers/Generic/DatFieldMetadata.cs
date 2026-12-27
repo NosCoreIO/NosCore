@@ -7,8 +7,7 @@
 namespace NosCore.Parser.Parsers.Generic
 {
     // Column-level metadata attached to each `.Field(...)` call in a parser builder.
-    // The doc generator reads these to emit per-section tables and to diff against
-    // the curated `ExpectedColumns` schema, surfacing .dat columns we don't read.
+    // The doc generator reads these to emit per-section tables.
     public sealed record DatFieldMetadata(
         string PropertyName,
         string PropertyTypeName,
@@ -30,11 +29,4 @@ namespace NosCore.Parser.Parsers.Generic
         int Column,
         string Name,
         string? Description);
-
-    // Curated claim about how many columns a section is expected to carry, for gap
-    // detection. `ColumnDescriptions[i]` is the human-readable purpose of column i.
-    public sealed record DatSectionSchema(
-        string Section,
-        int ExpectedColumnCount,
-        string[]? ColumnDescriptions = null);
 }
