@@ -13,7 +13,6 @@
   "BAZAAR_BUY_ERROR": "Dein Item wurde leider nicht gekauft aufgrund eines Fehlers.",
   "BAZAAR_DELETE_ERROR": "Dein Item wurde aufgrund eines Fehlers nicht gelöscht.",
   "CANNOT_TRADE_NOT_TRADABLE_ITEM": "Du kannst ein nicht Tauschbares Item tauschen!",
-  "CANT_CHANGE_SAME_CLASS": "Du kannst nicht zur gleichen Klasse wechseln",
   "CANT_FIND_CHARACTER": "Kann den Charakter nicht finden!",
   "CARDS_PARSED": "{0} Karten geladen!",
   "CHANNEL": "Channel",

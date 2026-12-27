@@ -18,6 +18,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Groups;
@@ -248,8 +249,23 @@ namespace NosCore.GameObject.Ecs.Extensions
             };
         }
 
+        // What someone who starts seeing the mate is sent.
+        public static IEnumerable<IPacket> Introduce(this MateComponentBundle entity, IReadOnlyList<SkillDto?> skills) =>
+            [entity.Appear(skills), .. entity.GenerateMarks(entity.World.Now)];
+
+        public static IEnumerable<IPacket> Introduce(this Mate mate, PlayerComponentBundle owner, IPartnerSkillCatalog partnerSkillCatalog) =>
+            mate.Entity is { } entity ? entity.Introduce(mate.SpecialistSkills(owner.Inventory, partnerSkillCatalog)) : [];
+
+        // A hidden owner's mate would put the owner back on screen, so only they are shown it.
+        public static Task ShowAsync(this Mate mate, PlayerComponentBundle owner, MapInstance mapInstance,
+            IPartnerSkillCatalog partnerSkillCatalog)
+        {
+            var introduction = mate.Introduce(owner, partnerSkillCatalog);
+            return owner.Invisible ? owner.SendPacketsAsync(introduction) : mapInstance.SendPacketsAsync(introduction);
+        }
+
         // The NPC shape every non-player entity shares, filled in with what marks it as someone's mate.
-        public static InPacket GenerateIn(this MateComponentBundle entity, IReadOnlyList<SkillDto?>? skills = null)
+        private static InPacket Appear(this MateComponentBundle entity, IReadOnlyList<SkillDto?> skills)
         {
             var mate = entity.Mate;
             var packet = entity.GenerateIn(SpawnEffectType.NoEffect);
@@ -258,7 +274,6 @@ namespace NosCore.GameObject.Ecs.Extensions
             {
                 npc.GroupEffect = 3;
                 npc.Owner = mate.CharacterId;
-                npc.IsSitting = false;
                 npc.Morph = mate.Morph;
                 npc.PartnerSlot = mate.MateType == MateType.Partner ? mate.PetSlot : null;
                 npc.HasMorph = mate.MateType == MateType.Partner && mate.Morph != -1;
@@ -378,10 +393,8 @@ namespace NosCore.GameObject.Ecs.Extensions
                 return;
             }
 
-            // A hidden owner's pet would put the owner back on screen.
+            await mate.ShowAsync(owner, mapInstance, partnerSkillCatalog);
             var skills = mate.SpecialistSkills(owner.Inventory, partnerSkillCatalog);
-            var spawn = entity.GenerateIn(skills);
-            await (owner.Invisible ? owner.SendPacketAsync(spawn) : mapInstance.SendPacketAsync(spawn));
             if (skills.Count > 0)
             {
                 await owner.ShowPartnerSkillBarAsync(entity, skills);

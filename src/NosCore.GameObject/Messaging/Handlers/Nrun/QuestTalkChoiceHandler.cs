@@ -43,15 +43,14 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
-            if (!character.HasDoneRequiredQuest(quest))
+            if (ChoiceOpensQuest
+                && character.Quests.Values.FirstOrDefault(q => q.QuestId == closed && q.CompletedOn == null) is { } held)
             {
-                if (!ChoiceOpensQuest
-                    || character.Quests.Values.FirstOrDefault(q => q.QuestId == closed && q.CompletedOn == null) is not { } held)
-                {
-                    return;
-                }
-
                 await questService.CompleteQuestAsync(character, held);
+            }
+            else if (!character.HasDoneRequiredQuest(quest))
+            {
+                return;
             }
 
             await questService.AddQuestAsync(character, QuestActionType.Achieve, quest.QuestId);

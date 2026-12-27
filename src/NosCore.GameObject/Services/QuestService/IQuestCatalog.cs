@@ -14,4 +14,7 @@ public interface IQuestCatalog
     QuestDto? GetQuest(int questId);
 
     IReadOnlyList<QuestObjectiveDto> GetObjectives(int questId);
+
+    // The quests a talk of this one lets the player choose between, or none when it asks for no choice.
+    IReadOnlyList<QuestDto> GetChoices(int questId);
 }

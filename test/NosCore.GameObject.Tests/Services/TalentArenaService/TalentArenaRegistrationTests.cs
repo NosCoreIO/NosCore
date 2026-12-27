@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Core.Configuration;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets;
@@ -123,6 +124,21 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 .AndAsync(_RegistersAsync, 0)
                 .WhenAsync(_RegistersAsync, 0)
                 .Then(_ShouldBeTold_, 0, Game18NConstString.AlreadyRegistered3)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWithoutEntriesLeftIsRefusedUntilTheNextDay()
+        {
+            await new Spec("A player who fought all their matches of the day registers again only the day after")
+                .Given(TheArenaOfTalentsIsOpen)
+                .And(_HasNoEntryLeftToday, 0)
+                .WhenAsync(_RegistersAsync, 0)
+                .Then(_ShouldBeTold_, 0, Game18NConstString.RegisterDailyLimit)
+                .And(_ShouldNotBeToldTheyMayTakePart, 0)
+                .When(_LastFoughtTwoDaysAgo, 0)
+                .AndAsync(_RegistersAsync, 0)
+                .Then(_ShouldBeToldTheyMayTakePart, 0)
                 .ExecuteAsync();
         }
 
@@ -514,6 +530,22 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
 
         private static bool Found(ClientSession session) =>
             session.LastPackets.OfType<BSInfoPacket>().Any(p => p.Text == BsInfoText.TeammatesFound);
+
+        private void _HasNoEntryLeftToday(int player)
+        {
+            Player(player).Character.TalentEntriesLeft = 0;
+            Player(player).Character.TalentEntriesResetAt = World.Clock.GetCurrentInstant();
+        }
+
+        private void _LastFoughtTwoDaysAgo(int player) =>
+            Player(player).Character.TalentEntriesResetAt = World.Clock.GetCurrentInstant() - Duration.FromDays(2);
+
+        private void _ShouldBeToldTheyMayTakePart(int player) => Assert.IsTrue(IsToldTheyMayTakePart(player));
+
+        private void _ShouldNotBeToldTheyMayTakePart(int player) => Assert.IsFalse(IsToldTheyMayTakePart(player));
+
+        private bool IsToldTheyMayTakePart(int player) =>
+            Player(player).LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.MayParticipateArenaOfTalent);
 
         private void _ShouldBeTold_(int player, Game18NConstString message) =>
             Assert.IsTrue(Player(player).LastPackets.OfType<MsgiPacket>().Any(p => p.Message == message));

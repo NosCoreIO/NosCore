@@ -323,6 +323,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("c_reg", "no NosBazaar is open")]
         public async Task NothingIsListedWithoutTheBazaarOpen()
         {
             var seller = await SellerAsync(1000, 5);
@@ -513,6 +514,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("c_buy", "the window offers a package whole")]
         public async Task APackageIsOnlySoldWhole()
         {
             var seller = await SellerAsync(1000, 5);

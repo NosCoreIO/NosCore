@@ -14,6 +14,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Family;
@@ -79,6 +80,22 @@ namespace NosCore.GameObject.Tests.Services.PlayerRefreshService
                 .Where(caller => caller.Any(called => called.DeclaringType == typeof(PlayerComponentBundle)
                         && Shown.Any(shown => called.Name == $"set_{shown}"))
                     && !caller.Any(called => called.Name == nameof(IPlayerRefreshService.ShowAsync)))
+                .Select(caller => caller.Key.Name);
+
+            Assert.AreEqual("", string.Join(", ", forgetful));
+        }
+
+        // Without this, the others on the map keep seeing the icon that went with the old dignity or reputation.
+        [TestMethod]
+        public void WhoeverChangesDignityOrReputationShowsTheIcon()
+        {
+            var forgetful = typeof(PlayerComponentBundle).Assembly.GetTypes()
+                .Where(type => type != typeof(PlayerComponentBundle))
+                .SelectMany(type => type.GetMethods(Declared).SelectMany(MethodCalls.In).Select(called => (Caller: Outermost(type), Called: called)))
+                .ToLookup(call => call.Caller, call => call.Called)
+                .Where(caller => caller.Any(called => called.DeclaringType == typeof(PlayerComponentBundle)
+                        && called.Name is $"set_{nameof(PlayerComponentBundle.Dignity)}" or $"set_{nameof(PlayerComponentBundle.Reputation)}")
+                    && !caller.Any(called => called.Name == nameof(ReputationExtensions.ShowIconChangeAsync)))
                 .Select(caller => caller.Key.Name);
 
             Assert.AreEqual("", string.Join(", ", forgetful));

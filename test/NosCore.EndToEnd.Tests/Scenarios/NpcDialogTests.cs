@@ -157,6 +157,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("n_run", "no dialog is open")]
         public async Task AButtonOfADialogThatIsNotOpenDoesNothing()
         {
             var player = await ByTheBrokerAsync("Carol", c =>

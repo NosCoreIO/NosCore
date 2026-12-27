@@ -14,7 +14,6 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.StandingCards;
-using NosCore.Packets.ServerPackets.Player;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -89,17 +88,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService.StandingCards
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task AChangeShowsTheStatsOnce()
-        {
-            await new Spec("The stats are sent when a card changes, and not again while nothing does")
-                .Given(TheCards_AreDue, new[] { WeakCard })
-                .WhenAsync(TheCardsAreRefreshed)
-                .AndAsync(TheCardsAreRefreshed)
-                .Then(TheStatsWereSentOnce)
-                .ExecuteAsync();
-        }
-
         private void TheCards_AreDue(short[] cards) => _due.AddRange(cards);
 
         private Task TheCardsAreRefreshed() => Service.RefreshAsync(Session.Character);
@@ -111,7 +99,5 @@ namespace NosCore.GameObject.Tests.Services.BattleService.StandingCards
 
         private void TheCharacterHoldsOnly_(short[] cards) =>
             CollectionAssert.AreEquivalent(cards, Buffs.GetActiveBuffs(Session.Character).Select(b => b.CardId).ToArray());
-
-        private void TheStatsWereSentOnce() => Assert.AreEqual(1, Session.LastPackets.OfType<ScPacket>().Count());
     }
 }

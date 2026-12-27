@@ -96,7 +96,7 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
         // A scripted run brings back its own players, from the answer to the dialog it asked. The Land of
         // Death is a scripted run too, but its revival (a Saver on the spot or back to the entrance) is below.
         if (character.MapInstance is { } map && map.MapInstanceType != MapInstanceType.LodInstance
-            && scriptedInstanceService.GetRun(map.MapInstanceId) is { Host.RevivesItsPlayers: true } run)
+            && scriptedInstanceService.GetRun(map.MapInstanceId) is { Host.RevivesItsPlayers: true } run && !run.IsVisitedBy(character))
         {
             await run.RevivalAnsweredAsync(character, type);
             return;
@@ -117,7 +117,7 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
     private async Task ReviveAsync(ClientSession session, RevivalType type)
     {
         if (!session.TryGetCharacter(out var character)) return;
-        var inLandOfDeath = character.MapInstance?.MapInstanceType == MapInstanceType.LodInstance;
+        var inLandOfDeath = character is { VisitedRun: null, MapInstance.MapInstanceType: MapInstanceType.LodInstance };
         try
         {
             await (type switch

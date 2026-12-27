@@ -17,6 +17,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
@@ -39,6 +40,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private const short GrahamDialog = 9704;
         private const short RagnarDialog = 9705;
         private const short FriggDialog = 9706;
+        private const short BarniDialog = 9707;
+        private const short GamblingDebtsTalk = 3020;
 
         private TestWorld World;
         private ClientSession Session;
@@ -67,6 +70,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             new() { QuestId = 6167, LevelMin = 80, LevelMax = 99, RequiredQuestId = 6166 },
             new() { QuestId = 6208, LevelMin = 80, LevelMax = 99, RequiredQuestId = 6207,
                 OfferedBy = NrunRunnerType.GetQuestFromFrigg },
+            new() { QuestId = 6134, LevelMin = 50, LevelMax = 99, OfferedBy = NrunRunnerType.GetQuestBarnisSoul, NextQuestId = 6145 },
+            new() { QuestId = 6145, LevelMin = 50, LevelMax = 99, RequiredQuestId = 6134, StartDialogId = GamblingDebtsTalk },
+            new() { QuestId = 6146, LevelMin = 50, LevelMax = 99, RequiredQuestId = 6145,
+                OfferedBy = NrunRunnerType.QuestGamblingDebtsPayGold, NextQuestId = 6147 },
+            new() { QuestId = 6147, LevelMin = 50, LevelMax = 99, RequiredQuestId = 6146 },
+            new() { QuestId = 6152, LevelMin = 50, LevelMax = 99, RequiredQuestId = 6145,
+                OfferedBy = NrunRunnerType.QuestGamblingDebtsAskTeodorTopp },
         ];
 
         [TestInitialize]
@@ -79,6 +89,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             Random = World.Freeze<Mock<IRandomProvider>>();
             Random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns((int min, int max) => max - 1);
             World.Inject(Quests);
+            World.Inject<INpcTalkButtonCatalog>(new NpcTalkButtonCatalog([
+                new NpcTalkButtonDto { DialogId = GamblingDebtsTalk, Runner = NrunRunnerType.QuestGamblingDebtsPayGold },
+                new NpcTalkButtonDto { DialogId = GamblingDebtsTalk, Runner = NrunRunnerType.QuestGamblingDebtsAskTeodorTopp },
+            ]));
             World.UseReal<IQuestCatalog, QuestCatalog>();
             Session.Character.Level = 90;
         }
@@ -284,7 +298,43 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 
             await AskRagnarAsync();
 
-            Offered(6167);
+            Retaken(6167);
+        }
+
+        [TestMethod]
+        public async Task AChoiceGivenUpIsAskedAgain()
+        {
+            HasDone(6134);
+            HasDone(6145);
+
+            await AskBarniAsync();
+
+            Retaken(6145);
+        }
+
+        [TestMethod]
+        public async Task ALineGivenUpAfterAChoiceGoesOnWhereItStopped()
+        {
+            HasDone(6134);
+            HasDone(6145);
+            HasDone(6146);
+
+            await AskBarniAsync();
+
+            Retaken(6147);
+        }
+
+        [TestMethod]
+        public async Task AChoiceMadeIsNotAskedAgain()
+        {
+            HasDone(6134);
+            HasDone(6145);
+            HasDone(6152);
+            Session.Character.Quests.Values.Single(q => q.QuestId == 6152).CompletedOn = null;
+
+            await AskBarniAsync();
+
+            RefusedAsAlreadyDone();
         }
 
         [TestMethod]
@@ -316,10 +366,16 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 
         private void RefusedWith(Game18NConstString reason)
         {
-            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
+            QuestService.VerifyNoOtherCalls();
             PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, reason),
                 Session.LastPackets.OfType<MsgiPacket>().Single());
         }
+
+        private void Retaken(short questId) =>
+            QuestService.Verify(q => q.RetakeQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, questId), Times.Once);
+
+        private Task AskBarniAsync() => World.Create<DialogQuestOfferHandler>()
+            .HandleAsync(Session, NpcWithDialog(10, BarniDialog), new NrunPacket { Runner = NrunRunnerType.GetQuestBarnisSoul });
 
         private Task AskRagnarAsync() => World.Create<DialogQuestOfferHandler>()
             .HandleAsync(Session, NpcWithDialog(9, RagnarDialog), new NrunPacket { Runner = NrunRunnerType.GetQuestFromRagnar });

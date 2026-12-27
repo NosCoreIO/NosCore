@@ -16,6 +16,7 @@ using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.MapInstanceAccessService;
+using NosCore.Packets;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -186,7 +187,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
                 Type = MessageType.Default,
                 Message = Game18NConstString.SomeoneRefusedToSharePointOfReturn,
                 ArgumentType = 1,
-                Game18NArguments = { _sessions[1].Character.Name ?? "" }
+                Game18NArguments = new Game18NArguments(1) { _sessions[1].Character.Name ?? "" }
             }, _sessions[0].LastPackets.OfType<Msgi2Packet>().Single());
             Assert.IsTrue(_sessions[0].Character.ReturnPointShareCharacterIds.IsEmpty);
         }

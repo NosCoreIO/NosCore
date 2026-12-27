@@ -164,11 +164,14 @@ namespace NosCore.GameObject.Services.FamilyService
                 await familyLogService.AddAsync(familyId, FamilyLogType.FamilyLevelUp, gain.FamilyLevel);
             }
 
+            var unlocked = familyQuests.Where(s => s.Kind == FamilyQuestKind.Achievement && gain.CompletedQuestIds.Contains(s.QuestId))
+                .Select(s => s.NameItemVNum).ToList();
             await pubSubHub.AnnounceAsync(new FamilyChangedData
             {
                 FamilyId = familyId,
                 ReachedFamilyLevel = gain.LeveledUp ? gain.FamilyLevel : null,
-                CompletedQuestIds = [.. gain.CompletedQuestIds],
+                UnlockedAchievements = unlocked,
+                FamilyName = unlocked.Count == 0 ? null : (await familyDao.FirstOrDefaultAsync(s => s.FamilyId == familyId))?.Name,
                 Contributions = [.. gain.Contributions]
             });
         }

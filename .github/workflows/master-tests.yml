@@ -1,0 +1,36 @@
+name: Test master
+
+# Starts a full run of dotnet.yml on master once two hours have passed since the last one began. GitHub
+# starts schedules hours late, so every merge asks; the schedule is there for the last merges of a day.
+on:
+  push:
+    branches: [ master ]
+  schedule:
+    - cron: '43 * * * *'
+
+permissions:
+  actions: write
+
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  start:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+    - name: Start the tests when they are due
+      env:
+        GH_TOKEN: ${{ github.token }}
+        WORKFLOW: repos/${{ github.repository }}/actions/workflows/dotnet.yml
+      run: |
+        head=$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)
+        last=$(gh api "$WORKFLOW/runs?branch=master&event=workflow_dispatch&per_page=20" \
+          --jq '[.workflow_runs[] | select(.conclusion != "cancelled")][0] // empty | "\(.status) \(.head_sha) \(.created_at | fromdate)"')
+        read -r status sha began <<< "$last"
+        echo "master is at $head; the last run was: ${last:-none}"
+        if [ -n "$last" ] && [ "$status" != completed ]; then echo "It is not over yet."; exit 0; fi
+        if [ "$sha" = "$head" ]; then echo "It tested this commit."; exit 0; fi
+        if [ $(( $(date +%s) - ${began:-0} )) -lt 7200 ]; then echo "It began less than two hours ago."; exit 0; fi
+        gh api -X POST "$WORKFLOW/dispatches" -f ref=master
+        echo "Started the tests on master."

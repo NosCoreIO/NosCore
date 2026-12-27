@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,11 +22,13 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.MapChangeService.Arrival;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.MiniMap;
+using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.MapChangeService
@@ -243,6 +246,57 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
 
             Assert.AreEqual(42, damaged.Target.Hp);
             Assert.AreEqual(_first.MapInstanceId, damaged.Target.MapInstance.MapInstanceId);
+        }
+
+        [TestMethod]
+        public async Task WhoLeavesWhileAPlayerArrivesIsNotShownToThem()
+        {
+            var leaver = await World.CreateSessionAsync();
+            await World.MapChangeService.ChangeMapInstanceAsync(leaver, _first.MapInstanceId, 1, 1);
+
+            await ArriveWhileAsync(() => World.MapChangeService.ChangeMapInstanceAsync(leaver, _second.MapInstanceId, 1, 1));
+
+            Assert.IsFalse(IsShown(leaver));
+        }
+
+        [TestMethod]
+        public async Task WhoArrivesWhileAPlayerArrivesIsShownToThem()
+        {
+            var other = await World.CreateSessionAsync();
+
+            await ArriveWhileAsync(() => World.MapChangeService.ChangeMapInstanceAsync(other, _first.MapInstanceId, 1, 1));
+
+            Assert.IsTrue(IsShown(other));
+        }
+
+        [TestMethod]
+        public async Task WhoIsLoggingOutIsNotShownToAnArrivingPlayer()
+        {
+            var leaver = await World.CreateSessionAsync();
+            await World.MapChangeService.ChangeMapInstanceAsync(leaver, _first.MapInstanceId, 1, 1);
+            leaver.Character.IsDisconnecting = true;
+
+            await ChangeMapAsync(_first);
+
+            Assert.IsFalse(IsShown(leaver));
+        }
+
+        private bool IsShown(ClientSession other) =>
+            _session.LastPackets.OfType<InPacket>().Any(p => p.VisualId == other.Character.CharacterId);
+
+        private Task ArriveWhileAsync(Func<Task> meanwhile)
+        {
+            World.Inject(World.Create<IEnumerable<IMapArrivalStep>>().Append(new JustBeforeRegistering(meanwhile)));
+            _session.LastPackets.Clear();
+            return World.Create<GameObject.Services.MapChangeService.MapChangeService>()
+                .ChangeMapInstanceAsync(_session, _first.MapInstanceId, 1, 1);
+        }
+
+        private sealed class JustBeforeRegistering(Func<Task> meanwhile) : IMapArrivalStep
+        {
+            public int Order => -1;
+
+            public Task SendAsync(MapArrival arrival) => meanwhile();
         }
 
         [TestMethod]

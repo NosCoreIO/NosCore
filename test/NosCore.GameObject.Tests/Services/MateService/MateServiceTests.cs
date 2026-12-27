@@ -191,7 +191,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             Assert.AreEqual("@", pet.GenerateScp().Name);
             Assert.AreEqual("@", partner.GenerateScn(new Inventory(), CardWithoutSkills()).Name);
             Assert.AreEqual("@", pet.GenerateSubPinit().Name);
-            Assert.AreEqual("@", (await OutAsync(pet)).GenerateIn().InNonPlayerSubPacket.NotNull().Name);
+            Assert.AreEqual("@", (await OutAsync(pet)).Drawn().InNonPlayerSubPacket.NotNull().Name);
         }
 
         [TestMethod]
@@ -208,9 +208,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var secondPartner = mates.Last(s => s.MateType == MateType.Partner);
 
             Assert.IsNull((await OutAsync(mates.Single(s => s.MateType == MateType.Pet)))
-                .GenerateIn().InNonPlayerSubPacket.NotNull().PartnerSlot);
+                .Drawn().InNonPlayerSubPacket.NotNull().PartnerSlot);
             Assert.AreEqual((short)secondPartner.PetSlot, (await OutAsync(secondPartner))
-                .GenerateIn().InNonPlayerSubPacket.NotNull().PartnerSlot);
+                .Drawn().InNonPlayerSubPacket.NotNull().PartnerSlot);
             Assert.AreEqual(1, secondPartner.PetSlot);
         }
 
@@ -226,9 +226,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             var mates = await service.LoadAsync(CharacterId, new Inventory());
 
-            Assert.IsFalse((await OutAsync(mates[0])).GenerateIn().InNonPlayerSubPacket.NotNull().HasMorph);
-            Assert.IsFalse((await OutAsync(mates[1])).GenerateIn().InNonPlayerSubPacket.NotNull().HasMorph);
-            Assert.IsTrue((await OutAsync(mates[2])).GenerateIn().InNonPlayerSubPacket.NotNull().HasMorph);
+            Assert.IsFalse((await OutAsync(mates[0])).Drawn().InNonPlayerSubPacket.NotNull().HasMorph);
+            Assert.IsFalse((await OutAsync(mates[1])).Drawn().InNonPlayerSubPacket.NotNull().HasMorph);
+            Assert.IsTrue((await OutAsync(mates[2])).Drawn().InNonPlayerSubPacket.NotNull().HasMorph);
         }
 
         [TestMethod]
@@ -280,7 +280,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             var mate = (await service.LoadAsync(CharacterId, new Inventory()))[0];
             mate.Hp = mate.MaxHp / 2;
-            var packet = (await OutAsync(mate, 26, 26)).GenerateIn();
+            var packet = (await OutAsync(mate, 26, 26)).Drawn();
 
             Assert.AreEqual(VisualType.Npc, packet.VisualType);
             Assert.AreEqual(CharacterId, packet.InNonPlayerSubPacket.NotNull().Owner);
@@ -302,9 +302,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var entity = await OutAsync((await service.LoadAsync(CharacterId, new Inventory()))[0]);
             entity.Faction = NosCore.Packets.Enumerations.FactionType.Demon;
 
-            Assert.AreEqual(InFactionType.None, entity.GenerateIn().InNonPlayerSubPacket.NotNull().Faction);
+            Assert.AreEqual(InFactionType.None, entity.Drawn().InNonPlayerSubPacket.NotNull().Faction);
             entity.MapInstance.IsAct4 = true;
-            Assert.AreEqual(InFactionType.Demon, entity.GenerateIn().InNonPlayerSubPacket.NotNull().Faction);
+            Assert.AreEqual(InFactionType.Demon, entity.Drawn().InNonPlayerSubPacket.NotNull().Faction);
         }
 
         [TestMethod]
@@ -320,9 +320,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var mates = await service.LoadAsync(CharacterId, new Inventory());
 
             Assert.AreEqual(MateVisualType.Pet, (await OutAsync(mates.Single(s => s.MateType == MateType.Pet)))
-                .GenerateIn().InNonPlayerSubPacket.NotNull().MateType);
+                .Drawn().InNonPlayerSubPacket.NotNull().MateType);
             Assert.AreEqual(MateVisualType.Partner, (await OutAsync(mates.Single(s => s.MateType == MateType.Partner)))
-                .GenerateIn().InNonPlayerSubPacket.NotNull().MateType);
+                .Drawn().InNonPlayerSubPacket.NotNull().MateType);
         }
 
         [TestMethod]
@@ -436,7 +436,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             var mate = (await service.LoadAsync(CharacterId, new Inventory()))[0];
 
-            Assert.AreEqual("Joyeux Mouton", (await OutAsync(mate)).GenerateIn().InNonPlayerSubPacket.NotNull().Name);
+            Assert.AreEqual("Joyeux Mouton", (await OutAsync(mate)).Drawn().InNonPlayerSubPacket.NotNull().Name);
             Assert.AreEqual("Joyeux Mouton", mate.GenerateScp().Name);
             Assert.AreEqual("Joyeux Mouton", mate.GenerateScn(new Inventory(), CardWithoutSkills()).Name);
         }

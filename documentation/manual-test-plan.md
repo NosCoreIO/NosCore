@@ -55,6 +55,7 @@ even when its packets are covered here.
 | The place of revival of Act 8: set at Captain Enrico, kept apart from the one of Act 1, reviving there after a death on another map of the act, standing up on open ground beside a wall | `DragonveilRevivalTests` |
 | Protection scrolls: the menu a scroll opens away from an NPC, the protected upgrade spending the scroll or its event copy, none of it at the blacksmith | `UpgradeTests`, `GamblerTests` |
 | Cards that take or give HP over time: what each pulse changes, and how many times a short burn takes HP | `BuffPulseTests` |
+| What others see of a player and their mates: gear, title, icon, hair, class, size, cards, specialist, mount, sitting, hiding, a fall, another channel, a shop and a party, the same for who stood by and who came later | `SeenByOthersTests` |
 | Pet food: Gourmet Pet Food eaten (its line and effects) before the pet levels up, and refused five levels under the owner | `PetTests` |
 
 Everything else in this file has no scenario yet. When a change adds a check here whose
@@ -95,6 +96,8 @@ compute and will mask a regression.
       gets the server list and its character loads where the first one left it
 - [ ] Change channel: the character still arrives on the new channel, and logging in on the
       account from a second client afterwards disconnects the first one there
+- [ ] With two channels and the Act 4 channel running, go to Glacernon from the second channel and leave it again: you are
+      back on the second channel, and on another one with room when it has filled up meanwhile
 - [ ] On an account with a second factor, type five wrong codes (in the launcher or the game's code
       window, across reconnects): the right code is refused until five minutes have passed, then accepted
 - [ ] Set `ConnectedAccountLimit` to 2 in one channel's `world.yml`, keep one client in the world on it and
@@ -623,6 +626,9 @@ same damage means only one of the two is being read.
 - [ ] In a party, let one member die and leave them unrevived, then kill a monster with another member:
       the dead member's level, job and hero bars do not move; the living members get the same share as
       with the dead member alive
+- [ ] In a party of two of the same level, one with many more champion levels, kill a monster together:
+      the one with more champion levels gains more experience (champion 80 beside champion 10 at level
+      99: 57 % and 43 % of the kill)
 - [ ] In a party, let one member die: their HP bar in the party panel keeps a sliver (1 %) instead of
       emptying, and their MP bar stays where it was
 - [ ] In a time-space, stay in the first room while a party member kills a monster in the next: your bars
@@ -1626,6 +1632,17 @@ Two players on one map, the first with the Czech client.
 - [ ] The help window of the typed commands lists them in the client's language, some as two words. Type
       `$Skupina pozvání <name>`: the client answers that the other player was invited, not that the person is unknown
 
+### A GM visiting a time-space or a raid
+
+A GM account and a player inside a time-space with one life, such as time-space 21 (map 4, cell 121, 26).
+
+- [ ] The GM types `$Teleport <player>` and lands beside them; `$Kill` then asks the GM the open world's
+      revival question, and the player's time-space goes on with no "Mission Fail" window and no dignity lost
+- [ ] The GM answers at the save point and leaves the time-space; the player still plays
+- [ ] The GM comes back and stays until the player wins: only the player gets the score window and the reward,
+      and both are sent back outside
+- [ ] The same in a raid: the lives left on the raid window do not change when the GM falls
+
 ### A party split between a time-space and the field
 
 - [ ] With one member inside a time-space, hunt a monster both have a quest for, from either side: both quest windows
@@ -2054,10 +2071,11 @@ subtle: a card worth 5 is fivefold.
 A value that scales with a level is "so much per level". The data needs a re-import (run the
 parser) after a change to how these are read.
 
-- [ ] Under Resurrection Side Effects (card 44, 2 per level) at level 30, the character window
-      (`p`) shows attack and all three defences 60 lower than without it. A naked adventurer goes
-      from 59~67 attack and 42 / 44 / 42 defence to 0~7 and 0 / 0 / 0: the window never shows a
-      value below zero, while hits taken still grow by what the defence lost below it
+- [ ] Under Resurrection Side Effects (card 44, 2 per level) at level 30, your own hits do about 60 less
+      and the hits you take about 60 more, also when the defence is already below 60
+- [ ] The character window (`p`) counts worn gear, the specialist card, titles, medals and training courses, never
+      a running effect: with `$Buff 44` or `$Buff 153` its attack and defences stay as they were, also after
+      changing a piece of gear, changing map or letting the effect run out
 
 ### The equipped fairy's element — BCard type 96 subtypes 0 and 1
 
@@ -2463,7 +2481,7 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 - [ ] Log in wearing the hat costume 8900 ("All attacks +10%"): the attack shown in the character
       window and in `sc` is a tenth above the value without it, for both the main and the
       secondary weapon
-- [ ] Gear or a buff that raises the attack or defence level counts like that many extra upgrade
+- [ ] Gear that raises the attack or defence level counts like that many extra upgrade
       levels on the weapon or armour
 
 ### Gear experience bonuses
@@ -2809,6 +2827,8 @@ Dagger (250) and Poisoned Arrowhead (256), both Poisonous Plant 2086.
 
 ### Specialist card and skill shop refusals
 
+- [ ] Transform, open the quickbar's second page (the 2 beside it) and kill monsters until the specialist card
+      gains a level that teaches a skill: "You've learned a new skill." shows and the 2 stays lit.
 - [ ] Transform into a specialist, untransform, then drag the card off its slot while the side
       effect runs: "Cannot remove Specialist Card during transformation side effects: N seconds"
       shows and the card stays worn. Once "Transformation side effects are gone" shows, it comes off.
@@ -4393,10 +4413,8 @@ Re-run the parser first: it marks card 1424 and the last champion level that sti
 - [ ] A Heat Resistance Potion (5930) gives the same ten minutes of the same buff
 - [ ] Strong Ice Flower Oil (5916) fills the buff to two hours; at two hours a further oil is kept, with
       "This item can no longer be used as the maximum duration has been reached."
-- [ ] With the character window (`p`) open, use an oil: melee, ranged and magic defence each
-      rise by 5% straight away, without changing map
+- [ ] With the character window (`p`) open, use an oil: the defences shown there stay as they were
 - [ ] Hit a monster with the oil on and off: the damage is about 5% higher with it
-- [ ] When the buff runs out, the window drops back to the old defence
 
 ### Heat of the Burning Sword
 
@@ -4820,6 +4838,9 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
 ### Perfume
 
 - [ ] Double-click a Perfume: the perfume window opens
+- [ ] Put an item bound to another player in it: the window shows the gold and the perfumes. Champion gear asks for
+      100 000 gold at any level, a +1 or +2 fairy for 1 000 gold and 10 perfumes, and confirming takes exactly that
+- [ ] Put in an item bound to nobody: "Can convert the other's exclusive item only." and the slot empties
 - [ ] Put a level 70, rarity 5 weapon bound to another character into the window and confirm:
       80 perfumes and 15 000 gold are taken, the "perfumed" message appears, and the weapon can
       now be worn
@@ -5020,6 +5041,8 @@ NosVille, (150, 109) is a fishing spot and (148, 109) is not. The card needs the
 - [ ] Covert Fishing on a spot hides the angler from monsters; off a spot it is refused with "You can't fish here!".
 - [ ] An archer without arrows can fish.
 - [ ] With the last missing fish of a ground, the chat names the ground's levels ("levels 1-50"), and its title comes by post.
+- [ ] With the last missing fish of all grounds, a player elsewhere sees "Congratulations! <name> is now a Master Angler!"
+      across the screen and in the chat.
 - [ ] The fish log shows how many of each fish were caught and the biggest one, also after signing in again.
 - [ ] With quest 6818 open, only a Silver Piranha (10401) of 20 cm or more counts. Without
       anything that makes it bigger that is about one in sixteen; Cast Line (Pro) doubles every other fish.
@@ -5580,6 +5603,19 @@ Have a partner in the team wearing a partner specialist card.
 - [ ] Right-click a costume that binds when worn and one that cannot be traded: the first says it can be
       traded until equipped, the second says it cannot be traded
 
+### Seen the same by who stood by and who comes later
+
+`SeenAlikeCheck` compares, after every end-to-end scenario, what two players on one map were told about a third;
+`SeenByOthersTests` changes one thing after another in front of someone who stays and someone who leaves and comes back.
+
+- [ ] Change A's reputation icon (`$SetReputation`), hair, gender and class in turn while B watches: the change shows
+      and no summon circle plays under A. A card's effect, a shop sign or hiding stay as they were
+- [ ] A gains reputation without reaching the next icon: no `in` is written to B
+- [ ] A sits, falls and is revived on the spot: B sees A standing
+- [ ] A opens a raid team with others: no party number shows on them, for B or for someone who arrives later
+- [ ] A makes a pet and a partner sit: B, entering the map, sees both sitting. A leaves the map with them: they arrive standing
+- [ ] A pet, a partner and a monster bear a card with a lasting effect: B, entering the map, sees the effect on each
+
 ### Ordering NosMates
 
 Have a pet and a partner out, and a second client on the same map watching.
@@ -5981,6 +6017,8 @@ A parse stores what every production item lists (tools, recipes, parchments, blu
 The Consumables Recipe (1241) makes Attack Potions from itself, 5 Empty Bottles, 5 Magic Potions,
 5 Orichalcum and 5 Apples.
 
+- [ ] Carry scrolls 9564 and 13298, use 13298 and click the Dragon Gem: it asks for one coin (13301), not for the
+      materials of 9564
 - [ ] Double-click the scroll in the Main pocket, away from any NPC: the Combine window opens
       with the scroll's products, and a Produce (Loop) button
 - [ ] Click Attack Potion: the material list shows the scroll, Empty Bottles, Magic Potions,
@@ -6742,6 +6780,8 @@ Same setup as above. "K" is kills, "D" is deaths and "CK" is the current kill st
 - [ ] Form a party inside the arena: the party line appears at once for both; leave it, or disconnect: it
       goes away at once for the one left behind
 - [ ] Walk out of the arena: the board closes
+- [ ] Join or leave a family while standing in the Family Arena: the battle record at the bottom right gains or loses its
+      family line at once
 - [ ] Not verifiable yet: the Family Arena board label (type 2) has not been checked in the client
 
 ### Revival protection
@@ -7360,8 +7400,8 @@ opens the list; its Achievements tab holds them.
       the filter after logging in: "Enter 20 Quotes of the Day" moves to the top with
       "[Progress: 19/20]"
 - [ ] `%Today <text>` with the window open: the 20th quote completes it ("[Completed: <date>]"),
-      "Enter 100 Quotes of the Day" shows 20/100, every member sees "Family Testers unlocked
-      achievement: Enter 20 Quotes of the Day", and its 10 000 FXP takes the family to level 2,
+      "Enter 100 Quotes of the Day" shows 20/100, everyone online sees "Family Testers unlocked
+      achievement: Enter 20 Quotes of the Day", in the family or not, and its 10 000 FXP takes the family to level 2,
       which also completes "Family Level 2 Unlocked" with its own message
 - [ ] Levelling a member up to fill the bar instead also completes "Family Level 2 Unlocked"
 - [ ] Logging in again keeps every completed date and the 20/100 count
@@ -9248,8 +9288,8 @@ set `ForTeams(2, 30)` in `instances/rainbow-battle.csx` and restart the world se
       they came from with the team window closed, and the battle goes on for the others, whose team
       window no longer lists them; a teammate who disconnects goes off the list the same way
 - [ ] "The battle ends in 30 seconds." shows at 6:30; at 7:00 "Red Team won", "Blue Team won" or
-      "Draw" shows, winners read "You won the Rainbow Battle!" and get 3 Rainbow Coins, the others
-      read "You lost the Rainbow Battle." and get 1; 10 seconds later everyone is back where they
+      "Draw" shows, winners read "You won the Rainbow Battle!" and get 3 Rainbow Coins and 1,000
+      reputation, the others read "You lost the Rainbow Battle." and get 1 and 500; 10 seconds later everyone is back where they
       came from with the team window closed
 - [ ] Move `rainbow-battle.csx` out of `instances/` and run `$Event RainbowBattle`: no sign-up
       appears and the world server logs no error
@@ -9445,6 +9485,11 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
       bubble "The Arena of Talents is open from 18:00-22:00.", outside the arena it says to register at
       the arena, and a character in a party reads "You cannot register if you are in a group."
 - [ ] Ask Tei Ken to register again while registered: "Already registered." shows and the search goes on
+- [ ] Registering writes "May participate in the Arena of Talents 5 more times." in the chat; the number goes down by one
+      with each match entered (cancelling a search costs nothing) and is back to 5 the next day
+- [ ] With no entry left, Tei Ken answers "You can only register 5 times a day."; using an Arena of Talents Ticket
+      (`$CreateItem 5933`) says "The number of entries to the Arena of Talents has been increased by 1. (Remaining: 1)"
+      and registering works again
 - [ ] Register, then `$Kill` yourself in the arena and leave the revival question open until the match
       starts: you enter the ring on your feet with full HP and MP, and can fight when called
 - [ ] While registered, use a raid seal: "You cannot create groups during registration." shows, no raid team opens and the
@@ -9457,6 +9502,9 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
       Arena" loading screen into their own copy of map 2015, on their team's bench
 - [ ] A fighter who cast a buff (or wore a debuff) before the match comes in with no buff icon left;
       an item blessing such as a Guardian Angel's Blessing keeps its icon
+- [ ] A team of three different classes carries the Strong Combination card for the whole match, a team of three of
+      the same class the Weak Combination card, and any other team neither; the Arena of Masters does the same
+- [ ] A fighter who disconnects or leaves the match is announced to their teammates only: "X has left the team arena."
 - [ ] After the match a fighter buffed during it is back where they registered with no buff icon
       left, while a spectator keeps the buffs they had
 - [ ] The HUD shows "Arena of Talents" with Zenas 0 vs 0 Erenia, both teams' fighters (own team on
@@ -9499,9 +9547,10 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
 - [ ] With no match running, "Enter as Spectator (Normal)" says there is no battle at the moment;
       a player waiting for a match is told they cannot watch while registered
 - [ ] When a fighter falls the spectator's camera moves to the next one, and at the end of the
-      match the spectator is back beside Tei Ken with the arena windows closed
+      match the spectator sees the result window from Zenas' side, then is back beside Tei Ken with the arena
+      windows closed
 - [ ] When a team has nobody left the result window shows WIN/LOSE with won rounds and lives;
-      winners get 1 Gold Medal, losers 3 Silver Medals, each with a chat line
+      winners get 1 Gold Medal and 200 reputation, losers 3 Silver Medals and 20, each with a chat line
 - [ ] Afterwards, right-clicking a fighter's HP bar at the top of the screen shows the match under
       "Highscore: Arena of Talents" (one more won or lost); a draw changes neither, and a fighter
       who left the match map or disconnected during the match counts one more surrendered
@@ -10197,6 +10246,13 @@ Give yourself the quest through its script, or by walking the quest line that le
 - [ ] Give up a later quest of a chain: with Pyjama card quest 2000 done and 2001 held, give 2001 up in
       the quest window, then touch the Mysterious Soulstone in map 4 and read the talk inside to its end.
       2001 is back in the quest window. With the whole chain done, the talk hands out nothing
+- [ ] Give up a quest that follows an answer: after Gambling Debts (2) (6145), answer Ragnar and give up the
+      quest he hands out, then ask him for Barni's Soul again: Gambling Debts (2) opens its talk once more and
+      either answer can be picked. Give up a later quest of that line instead and he hands that one out.
+- [ ] With High Scores quest 900 done and 930 held, give 930 up and press "Level 1 - 10 Score Quest" again:
+      930 is back in the quest window. With the whole line done, the button says the quest is already done.
+- [ ] Log in again in the middle of Ragnar's line, give his quest up and take it again: it comes back among
+      the side quests, not among the main ones.
 - [ ] **Collect from a map object (20)**: harvest what the quest names (quest 3218); each one counts and
       the last one completes the quest
 - [ ] **Inspect (24), several objects**: hold The Stolen Trade Goods quest 5064 in Keru's Camp: its four lines
@@ -10266,6 +10322,8 @@ Use a character that has never logged in before, or one whose points were spent 
 - [ ] Wearing armour whose shell has "Reduced production point consumption: 20%", each reward
       takes 80 points instead of 100, and 80 points are enough to start a game without the
       "no production points" question
+- [ ] Wearing armour whose shell has "Receive 50% more minigame rewards", a reward of 2 gives 3 and a reward of 1
+      still gives 1; the box a visitor earns for the owner is unchanged
 - [ ] Spend some points, wait past midnight while still logged in: within a minute the
       points are back to 2000 and the daily visit count is 0
 - [ ] Spend some points, log out and back in the same day: the points are unchanged; log in
@@ -10710,6 +10768,15 @@ get their objective. Two members of the same family, one on each team, take part
 - [ ] Spend points, relog the same day: the bar keeps what was left
 - [ ] Fight while transformed: the SP bar moves every 5 seconds rather than every second, and once the
       fight ends it shows what the last seconds used
+
+## Requests refused with a reason
+
+- [ ] Without a family, type `%Notice hello`: a window says only players who joined a family can use it. `%Title`, `%Gender` and
+      `:hello` do the same
+- [ ] As a family member who is not the head, type `%Gender` with either gender: a window says you are not authorised
+- [ ] Get a family invitation, have the inviter log out, then press Yes: a window says you can no longer accept
+- [ ] Look into a player's private shop, have them close it, then buy: the window says the item has already been sold
+- [ ] In a Rainbow Battle, attack a crystal your team already holds, then walk: the character moves on at once
 
 ## Group invitations
 

@@ -60,6 +60,18 @@ namespace NosCore.GameObject.Tests.Services.WorldEntryService
         }
 
         [TestMethod]
+        [DataRow(StaticBonusType.MedalOfErenia, Game18NConstString.MedalEreniaExpired)]
+        [DataRow(StaticBonusType.AdventurersMedal, Game18NConstString.AdventurerMedalExpired)]
+        public async Task AMedalThatRanOutIsNamed(StaticBonusType medal, Game18NConstString line)
+        {
+            Holds(medal, daysLeft: -1);
+
+            await World.Create<ExpiredBonusStep>().SendAsync(Session);
+
+            Assert.AreEqual(line, Session.LastPackets.OfType<MsgiPacket>().Single().Message);
+        }
+
+        [TestMethod]
         public async Task BonusesWithTimeLeftSayNothing()
         {
             Holds(StaticBonusType.BackPack, daysLeft: 3);

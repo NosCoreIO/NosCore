@@ -21,6 +21,7 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Messaging.Handlers.Battle;
 using NosCore.GameObject.Messaging.Handlers.TimeSpace;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
@@ -121,6 +122,73 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .AndAsync(ThePlayerAnswersTheRevival)
                 .Then(ThePlayerShouldBeAlive)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AVisitorIsNotOneOfTheRunsPlayers()
+        {
+            await ATimeSpaceWithRooms();
+            var visitor = await VisitorAsync();
+
+            Assert.AreSame(_session, _run.Players().Single());
+            Assert.AreEqual(1, _run.PlayersIn(1));
+
+            await _run.EnteredAsync(visitor, visitor.Character.MapInstance.MapInstanceId);
+            Assert.AreEqual(0, _run.RoomsVisited);
+            await _run.ConfirmStartAsync(visitor, () => Task.CompletedTask);
+            Assert.IsFalse(_run.IsUnderWay);
+        }
+
+        [TestMethod]
+        public async Task AVisitorFallsAsOnTheOpenWorld()
+        {
+            await ATimeSpaceWith_Lives(1);
+            var visitor = await VisitorAsync();
+
+            await new PlayerRevivalHandler(_bus.Object).Handle(new EntityDiedEvent(visitor.Character, null));
+
+            _bus.Verify(b => b.RaiseAsync(It.Is<PlayerFellEvent>(e => e.FellIn == MapInstanceType.BaseMapInstance)), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AVisitorLeavesWithoutGivingTheRunUp()
+        {
+            await ATimeSpaceWith_Lives(1);
+            await TheRunHasStarted();
+            var visitor = await VisitorAsync();
+
+            await World.Create<InstanceExitService>().LeaveAsync(visitor);
+
+            Assert.IsNull(_run.EndState);
+            Assert.AreEqual((short)0, visitor.Character.Dignity);
+        }
+
+        [TestMethod]
+        public async Task AFallenVisitorStandsUpWhenEveryoneIsSentBack()
+        {
+            await ATimeSpaceWith_Lives(1);
+            var visitor = await VisitorAsync();
+            visitor.Character.IsAlive = false;
+            var sentBack = new List<ClientSession>();
+
+            await _run.ReturnEveryoneAsync(session =>
+            {
+                sentBack.Add(session);
+                return Task.CompletedTask;
+            });
+
+            Assert.IsTrue(visitor.Character.IsAlive);
+            CollectionAssert.AreEquivalent(new[] { _session, visitor }, sentBack);
+        }
+
+        private async Task<ClientSession> VisitorAsync()
+        {
+            var visitor = await World.CreateSessionAsync();
+            var room = _session.Character.MapInstance;
+            GameObject.Services.MapChangeService.MapChangeService.MovePlayer(visitor, visitor.Character.MapInstance, room, null, null);
+            World.SessionRegistry.UpdateCharacter(visitor.Channel?.Id ?? string.Empty, visitor.Character.CharacterId, room.MapInstanceId);
+            visitor.Character.VisitedRun = _run;
+            return visitor;
         }
 
         [TestMethod]

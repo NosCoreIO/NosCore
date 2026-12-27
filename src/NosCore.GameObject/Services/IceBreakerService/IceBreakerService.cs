@@ -309,7 +309,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
             var gold = 0L;
             await character.OnPlayersMapAsync(async () =>
             {
-                character.Dignity = Math.Max(character.Dignity, (short)100);
+                await character.RestoreDignityAsync();
                 gold = await character.EarnGoldAsync(rewardService.GetGold(bracket), worldConfiguration.Value.MaxGoldAmount);
             });
 

@@ -13,6 +13,7 @@ using Moq;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Quest;
@@ -194,7 +195,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private SoundFlowerService Service()
         {
-            World.Inject<IQuestCatalog>(new QuestCatalog(QuestList, []));
+            World.Inject<IQuestCatalog>(new QuestCatalog(QuestList, [], new NpcTalkButtonCatalog([])));
             return World.Create<SoundFlowerService>();
         }
 

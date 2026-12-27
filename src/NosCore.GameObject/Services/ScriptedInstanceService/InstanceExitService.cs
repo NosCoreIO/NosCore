@@ -31,6 +31,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
+            if (run.IsVisitedBy(session.Character))
+            {
+                await run.Host.ReturnAsync(session);
+                return;
+            }
+
             if (session.Character.Group.RaidRun == run)
             {
                 await raidTeams.LeaveAsync(session);
@@ -73,7 +79,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 || scriptedInstanceService.GetRun(room.MapInstanceId) is not
                 {
                     Host: TimeSpaceRunHost { Entrance.Definition: { } definition }, IsUnderWay: false, EndState: null
-                })
+                } run || run.IsVisitedBy(session.Character))
             {
                 return;
             }

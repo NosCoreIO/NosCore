@@ -49,12 +49,12 @@ namespace NosCore.GameObject.Tests.Ecs.Ticks
         private bool IsThePlayer(PlayerComponentBundle player) => player.CharacterId == Session.Character.CharacterId;
 
         [TestMethod]
-        public async Task AnExpiredBuffRefreshesThePlayersStats()
+        public async Task ABuffRunsOutWithoutSendingTheSheet()
         {
             await ABuffRunsOutAsync();
 
             Assert.IsFalse(Buffs.GetActiveBuffs(Session.Character).Any());
-            Assert.AreEqual(1, Session.LastPackets.OfType<ScPacket>().Count());
+            Assert.IsFalse(Session.LastPackets.OfType<ScPacket>().Any());
         }
 
         [TestMethod]
@@ -67,7 +67,6 @@ namespace NosCore.GameObject.Tests.Ecs.Ticks
             await Tick.TickAsync(Session.Character.MapInstance, World.Clock.GetCurrentInstant());
 
             Assert.AreEqual(1, Buffs.GetActiveBuffs(Session.Character).Count);
-            Assert.IsFalse(Session.LastPackets.OfType<ScPacket>().Any());
         }
 
         [TestMethod]

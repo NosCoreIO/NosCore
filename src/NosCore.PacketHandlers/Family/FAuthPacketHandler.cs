@@ -12,9 +12,11 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Family
 {
-    public class FAuthPacketHandler(IFamilyMembershipService familyMembershipService) : PacketHandler<FAuthPacket>, IWorldPacketHandler
+    public class FAuthPacketHandler(IFamilyMembershipService familyMembershipService) : FamilyRequestHandler<FAuthPacket>, IWorldPacketHandler
     {
-        public override Task ExecuteAsync(FAuthPacket packet, ClientSession session) =>
+        protected override bool IsForTheHeadOnly => true;
+
+        protected override Task ExecuteInFamilyAsync(FAuthPacket packet, ClientSession session) =>
             familyMembershipService.ChangeRightAsync(session, packet.MemberType, packet.AuthorityId, packet.Value);
     }
 }

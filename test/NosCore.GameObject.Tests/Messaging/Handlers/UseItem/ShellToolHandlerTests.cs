@@ -65,15 +65,56 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             ToolIsSpent(spent, message);
         }
 
+        [TestMethod]
+        public async Task TheSolventAsksFirstWithTheOptionItWouldLower()
+        {
+            _bench.WithGear([C, B], options: [Option(1, C), Option(2, B)]);
+
+            await UseAsync<ShellSolventHandler>(ItemEffectType.ShellSolvent, mode: 0);
+
+            var question = _bench.Session.LastPackets.OfType<ScCompl2Packet>().Single();
+            Assert.AreEqual((Game18NConstString.DoYouWantToReduceThe, (byte)B, false), (question.Message, question.OptionType, question.IsArmor));
+            PacketAssert.AreEqual(TheConfirmedUse(), question.YesPacket as UseItemPacket);
+            Assert.AreEqual(2, _bench.Gear.ShellLevel());
+        }
+
+        [TestMethod]
+        public async Task ThePurifierAsksFirst()
+        {
+            _bench.WithGear([C, C], options: Option(1, C));
+
+            await UseAsync<ShellPurifierHandler>(ItemEffectType.ShellPurifier, mode: 0);
+
+            PacketAssert.AreEqual(new QnaiPacket { YesPacket = TheConfirmedUse(), Question = Game18NConstString.TheShellUpgradeLevelWillBe },
+                _bench.Session.LastPackets.OfType<QnaiPacket>().Single());
+            Assert.AreEqual(2, _bench.Gear.ShellLevel());
+        }
+
+        [TestMethod]
+        public async Task TheSolventNeedsAnUpgradeToTakeBack()
+        {
+            _bench.WithGear([], options: Option(1, C));
+
+            await UseAsync<ShellSolventHandler>(ItemEffectType.ShellSolvent);
+
+            ToolIsSpent(false, Game18NConstString.ShellUpgradeSolventCannotBeUsed);
+        }
+
+        private UseItemPacket TheConfirmedUse() => new()
+        {
+            VisualType = VisualType.Player, VisualId = _bench.CharacterId, Type = PocketType.Main, Slot = ShellBench.ToolSlot,
+            Mode = 1, Parameter = 0, TargetType = PocketType.Equipment, TargetSlot = ShellBench.GearSlot
+        };
+
         private static EquipmentOptionDto Option(byte level, WeaponShellOptionType type) => new() { Level = level, Type = (byte)type, Value = 100 };
 
-        private async Task UseAsync<T>(ItemEffectType effect) where T : class
+        private async Task UseAsync<T>(ItemEffectType effect, byte mode = 1) where T : class
         {
             var tool = _bench.HoldTool(effect);
             var evt = new ItemUsedEvent(_bench.Session, tool, new UseItemPacket
             {
                 VisualType = VisualType.Player, VisualId = _bench.CharacterId, Type = PocketType.Main, Slot = tool.Slot,
-                Mode = 1, TargetType = PocketType.Equipment, TargetSlot = ShellBench.GearSlot
+                Mode = mode, TargetType = PocketType.Equipment, TargetSlot = ShellBench.GearSlot
             });
             await _bench.World.Create<T>().HandleRoutedAsync(evt);
         }

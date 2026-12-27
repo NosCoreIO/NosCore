@@ -15,6 +15,8 @@ namespace NosCore.Data.Enumerations.Buff
         LowLevelCharacter = 3,
         MissionEnded = 4,
         LowChampionLevelCharacter = 5,
-        BlowAbsorbed = 6
+        BlowAbsorbed = 6,
+        ArenaTeamOfThreeClasses = 7,
+        ArenaTeamOfOneClass = 8
     }
 }

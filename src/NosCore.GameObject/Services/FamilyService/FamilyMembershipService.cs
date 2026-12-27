@@ -13,6 +13,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.PenaltyService;
@@ -113,6 +114,7 @@ namespace NosCore.GameObject.Services.FamilyService
             if (!sessionRegistry.TryGetCharacter(s => s.VisualId == inviterId, out var inviter)
                 || !inviter.FamilyRequestCharacterIds.TryRemove(session.Character.CharacterId, out var invitedFamilyId))
             {
+                await TooLateAsync(session, answer);
                 return;
             }
 
@@ -126,6 +128,7 @@ namespace NosCore.GameObject.Services.FamilyService
             if (family == null || family.FamilyId != invitedFamilyId || !family.CanInvite(inviter.CharacterId)
                 || session.Character.Family != null)
             {
+                await TooLateAsync(session, answer);
                 return;
             }
 
@@ -163,6 +166,17 @@ namespace NosCore.GameObject.Services.FamilyService
                 CharacterIds = { session.Character.CharacterId },
                 JoinedCharacterName = session.Character.Name
             });
+        }
+
+        private static Task TooLateAsync(ClientSession session, FamilyInviteAnswerType answer)
+        {
+            if (answer == FamilyInviteAnswerType.Accept)
+            {
+                return session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.YouCanNoLongerAccept));
+            }
+
+            RequestInProgress.Settle();
+            return Task.CompletedTask;
         }
 
         public async Task DismissAsync(ClientSession session, string? characterName)

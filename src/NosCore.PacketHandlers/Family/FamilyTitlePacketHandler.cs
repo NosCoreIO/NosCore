@@ -13,9 +13,11 @@ using System.Threading.Tasks;
 namespace NosCore.PacketHandlers.Family
 {
     public class FamilyTitlePacketHandler(IFamilyManagementService familyManagementService)
-        : PacketHandler<FamilyTitlePacket>, IWorldPacketHandler
+        : FamilyRequestHandler<FamilyTitlePacket>, IWorldPacketHandler
     {
-        public override Task ExecuteAsync(FamilyTitlePacket packet, ClientSession session) =>
+        protected override bool IsForTheHeadOnly => true;
+
+        protected override Task ExecuteInFamilyAsync(FamilyTitlePacket packet, ClientSession session) =>
             familyManagementService.SetTitleAsync(session, packet.CharacterName, (Data.Enumerations.Family.FamilyMemberRank)packet.Rank);
     }
 }

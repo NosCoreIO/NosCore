@@ -75,6 +75,8 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
                     TeamSizeMaximum = 30,
                     GiftItems = [new InstanceGift(GiftVNum, 3)],
                     ConsolationItems = [new InstanceGift(ConsolationVNum, 1)],
+                    Reputation = 1000,
+                    ConsolationReputation = 500,
                 };
             }
         }
@@ -263,7 +265,25 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
                 .And(_ShouldBeTold_, _blue, Game18NConstString.LostRainbowBattle)
                 .And(_ShouldHold_Of_, _red, (short)3, GiftVNum)
                 .And(_ShouldHold_Of_, _blue, (short)1, ConsolationVNum)
+                .And(_ShouldHaveEarned_Reputation, _red, 1000L)
+                .And(_ShouldHaveEarned_Reputation, _blue, 500L)
                 .And(TheEndShouldBePublished)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheBlueTeamWinsWithMorePoints()
+        {
+            await new Spec("When the blue team scored more, the room is told blue won and only its players get the gift")
+                .GivenAsync(TheBattleStartsAsync)
+                .AndAsync(TheCrystalIsPlacedAsync)
+                .AndAsync(_CapturesTheCrystalAsync, _blue)
+                .AndAsync(_ShouldEventuallyBeTold_, _red, Game18NConstString.EnemyHasCapturedTheFlagX)
+                .AndAsync(AScoringIntervalPassesAsync)
+                .WhenAsync(TheBattleEnds_Async, EndStateType.Success)
+                .Then(TheRoomShouldBeTold_, Game18NConstString.BlueTeamWon)
+                .And(_ShouldHold_Of_, _blueMate, (short)3, GiftVNum)
+                .And(_ShouldHold_Of_, _red, (short)1, ConsolationVNum)
                 .ExecuteAsync();
         }
 
@@ -610,6 +630,9 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         private void _ShouldHold_Of_(ClientSession session, short amount, short vNum) =>
             Assert.AreEqual(amount, (short)session.Character.Inventory.Values
                 .Where(i => i.ItemInstance.ItemVNum == vNum).Sum(i => i.ItemInstance.Amount));
+
+        private void _ShouldHaveEarned_Reputation(ClientSession session, long amount) =>
+            Assert.AreEqual(amount, session.Character.Reputation);
 
         private void TheEndShouldBePublished() =>
             _bus.Verify(b => b.PublishAsync(It.IsAny<RainbowBattleEndedEvent>(), It.IsAny<DeliveryOptions?>()), Times.Once);

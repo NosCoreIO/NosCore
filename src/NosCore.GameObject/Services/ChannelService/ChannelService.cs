@@ -21,6 +21,7 @@ using NosCore.Packets.ServerPackets.Login;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -41,35 +42,37 @@ namespace NosCore.GameObject.Services.ChannelService
                 return false;
             }
 
-            await MoveAsync(clientSession, server, ItModeType.ShipToAct4);
+            await MoveAsync(clientSession, [server], ItModeType.ShipToAct4);
             return true;
         }
 
-        public async Task<ChannelInfo?> GetChannelHostingAsync(bool act4Map)
-        {
-            if (act4Map == worldConfiguration.Value.Act4Channel)
-            {
-                return null;
-            }
+        public async Task<ChannelInfo?> GetAct4ChannelAsync() => (await ChannelsHostingAsync(true)).FirstOrDefault();
 
-            var worlds = (await channelHttpClient.GetCommunicationChannels())
-                .Where(c => c.Type == ServerType.WorldServer && !c.IsMaintenance && c.ServerId == worldConfiguration.Value.ServerId);
-            return act4Map
-                ? worlds.FirstOrDefault(c => c.IsAct4)
-                : worlds.Where(c => !c.IsAct4).OrderBy(c => c.Id).FirstOrDefault();
-        }
+        // Empty when this channel hosts such maps itself, and when the other kind of channel is not running.
+        private async Task<IReadOnlyList<ChannelInfo>> ChannelsHostingAsync(bool act4Map) =>
+            act4Map == worldConfiguration.Value.Act4Channel
+                ? []
+                : (await channelHttpClient.GetCommunicationChannels())
+                    .Where(c => c.Type == ServerType.WorldServer && !c.IsMaintenance && c.ServerId == worldConfiguration.Value.ServerId
+                        && c.IsAct4 == act4Map)
+                    .OrderBy(c => c.Id)
+                    .ToList();
 
         public async Task<bool> TryMoveToHostAsync(ClientSession clientSession, MapInstance map, short mapX, short mapY)
         {
-            if (!map.Kind.IsOpenWorld
-                || (await GetChannelHostingAsync(map.IsAct4) ?? await ThisChannelWhenLeavingAct4Async(clientSession, map))
-                    is not { } host)
+            if (!map.Kind.IsOpenWorld)
             {
                 return false;
             }
 
-            return await MoveToMapAsync(clientSession, host, map.IsAct4 ? ItModeType.ToAct4 : ItModeType.ToPortAlveus,
-                map.Map.MapId, mapX, mapY);
+            var hosts = await ChannelsHostingAsync(map.IsAct4);
+            if (hosts.Count == 0 && await ThisChannelWhenLeavingAct4Async(clientSession, map) is { } here)
+            {
+                hosts = [here];
+            }
+
+            return hosts.Count > 0 && await MoveAsync(clientSession, hosts, map.IsAct4 ? ItModeType.ToAct4 : ItModeType.ToPortAlveus,
+                new HomeCell(map.Map.MapId, mapX, mapY));
         }
 
         // The client drops its Act 4 mode, faction bar and enemy marks included, only when it enters a
@@ -87,11 +90,11 @@ namespace NosCore.GameObject.Services.ChannelService
 
         public Task<bool> MoveToMapAsync(ClientSession clientSession, ChannelInfo server, ItModeType mode,
             short mapId, short mapX, short mapY) =>
-            MoveAsync(clientSession, server, mode, new HomeCell(mapId, mapX, mapY));
+            MoveAsync(clientSession, [server], mode, new HomeCell(mapId, mapX, mapY));
 
         // The destination loads the player from the database, so without a stored save the player
         // would arrive as they were before and stays on this channel instead.
-        private async Task<bool> MoveAsync(ClientSession clientSession, ChannelInfo server, ItModeType mode,
+        private async Task<bool> MoveAsync(ClientSession clientSession, IReadOnlyList<ChannelInfo> servers, ItModeType mode,
             HomeCell? destination = null)
         {
             if (await HoldPacketsAsync(clientSession) is not { } packets)
@@ -112,7 +115,7 @@ namespace NosCore.GameObject.Services.ChannelService
                 try
                 {
                     moved = await MapExecutor.StepAwayAsync(() => clientSession.Departure.StartAsync(SessionPacketLock.DisconnectTimeout))
-                        && await SaveAndHandOverAsync(clientSession, server, mode, destination);
+                        && await SaveAndHandOverAsync(clientSession, servers, mode, destination);
                     return moved;
                 }
                 finally
@@ -125,13 +128,12 @@ namespace NosCore.GameObject.Services.ChannelService
             }
         }
 
-        private async Task<bool> SaveAndHandOverAsync(ClientSession clientSession, ChannelInfo server, ItModeType mode,
+        private async Task<bool> SaveAndHandOverAsync(ClientSession clientSession, IReadOnlyList<ChannelInfo> servers, ItModeType mode,
             HomeCell? destination)
         {
             // Taken before anything is committed: the destination only meets the player once this
             // channel has let them go.
-            if (!await authHttpClient.ReserveChannelChangeAsync(clientSession.Account.Name, server.Id,
-                    clientSession.SessionId, clientSession.Auth.MfaValidated, clientSession.Account.Authority >= AuthorityType.Moderator))
+            if (await ReserveAsync(clientSession, servers, mode) is not { } server)
             {
                 return false;
             }
@@ -178,6 +180,20 @@ namespace NosCore.GameObject.Services.ChannelService
             }
 
             return true;
+        }
+
+        private async Task<ChannelInfo?> ReserveAsync(ClientSession clientSession, IReadOnlyList<ChannelInfo> servers, ItModeType mode)
+        {
+            async Task<ChannelInfo?> OnAsync(bool ignoreLimit)
+            {
+                var reserved = await authHttpClient.ReserveChannelChangeAsync(clientSession.Account.Name, servers.Select(c => c.Id).ToList(),
+                    clientSession.SessionId, clientSession.Auth.MfaValidated, ignoreLimit);
+                return servers.FirstOrDefault(c => c.Id == reserved);
+            }
+
+            var server = await OnAsync(clientSession.Account.Authority >= AuthorityType.Moderator);
+            // Kept on the Act 4 channel, somebody back from Glacernon would have the ordinary maps there to themselves.
+            return server == null && mode == ItModeType.ToPortAlveus ? await OnAsync(true) : server;
         }
 
         // Nothing written after the hand-over is saved, so a packet of the player's must not run

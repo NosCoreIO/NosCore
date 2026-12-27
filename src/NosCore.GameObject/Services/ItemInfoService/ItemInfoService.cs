@@ -340,9 +340,8 @@ public sealed class ItemInfoService(
             ElementRate = (short)fairy.FairyLevel,
             Experience = experience,
             Price = fairy.Item.Price,
-            Unknown2 = (byte)TradeRestriction(fairy),
-            // 2 shows the monsters left to the next level, 1 that the highest level is reached.
-            Unknown3 = (byte)(fairy.CanGrow ? 2 : 1),
+            TradeRestriction = TradeRestriction(fairy),
+            Growth = fairy.CanGrow ? FairyGrowth.MonstersToNextLevel : FairyGrowth.HighestLevelReached,
             ExperienceLeft = Math.Max(0, fairyExperienceService.GetFairyExperience((byte)fairy.FairyLevel) - experience),
             BoundCharacterId = fairy.BoundCharacterId ?? 0,
             IsRestored = fairy.IsRestored,

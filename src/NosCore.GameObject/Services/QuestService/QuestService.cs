@@ -199,17 +199,18 @@ namespace NosCore.GameObject.Services.QuestService
             string.Equals(s.StepType, "q_pay", System.StringComparison.OrdinalIgnoreCase) && s.Argument1 == questId);
 
         public Task<bool> AddQuestAsync(PlayerComponentBundle character, QuestActionType type, short questId) =>
-            AddQuestAsync(character, type, questId, storyRetake: false);
+            AddQuestAsync(character, type, questId, retake: false);
 
-        public Task<bool> AddStoryQuestAsync(PlayerComponentBundle character, QuestActionType type, short questId) =>
-            AddQuestAsync(character, type, questId, storyRetake: true);
+        public Task<bool> RetakeQuestAsync(PlayerComponentBundle character, QuestActionType type, short questId) =>
+            AddQuestAsync(character, type, questId, retake: true);
 
-        // The story hands out some quests more than once, such as the talk with the coach after each lesson.
-        private async Task<bool> AddQuestAsync(PlayerComponentBundle character, QuestActionType type, short questId, bool storyRetake)
+        // The story hands out some quests more than once, such as the talk with the coach after each lesson, and so does
+        // an NPC whose quest ended on a choice the player took back.
+        private async Task<bool> AddQuestAsync(PlayerComponentBundle character, QuestActionType type, short questId, bool retake)
         {
             var charQues = character.Quests.OrderByDescending(s => s.Value.CompletedOn).FirstOrDefault(s => s.Value.QuestId == questId);
             if (!charQues.Equals(new KeyValuePair<Guid, CharacterQuest>()) &&
-                !charQues.Value.Quest.IsRepeatable && !(storyRetake && charQues.Value.CompletedOn != null))
+                !charQues.Value.Quest.IsRepeatable && !(retake && charQues.Value.CompletedOn != null))
             {
                 return false;
             }

@@ -15,6 +15,8 @@ namespace NosCore.PacketHandlers.Warehouse
 {
     public class StashEndPacketHandler : PacketHandler<StashEndPacket>, IWorldPacketHandler
     {
+        public override bool OwesAnAnswer => false;
+
         public override Task ExecuteAsync(StashEndPacket packet, ClientSession clientSession)
         {
             if (clientSession.TryGetCharacter(out var character))

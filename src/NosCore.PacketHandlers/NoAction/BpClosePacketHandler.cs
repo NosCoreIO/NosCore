@@ -13,6 +13,8 @@ namespace NosCore.PacketHandlers.NoAction
 {
     public class BpClosePacketHandler : PacketHandler<BpClosePacket>, IWorldPacketHandler
     {
+        public override bool OwesAnAnswer => false;
+
         public override Task ExecuteAsync(BpClosePacket packet, ClientSession clientSession)
         {
             return Task.CompletedTask;

@@ -17,6 +17,8 @@ namespace NosCore.PacketHandlers.Mates
     public class SuCtlPacketHandler(IMateControlService mateControlService, ISessionRegistry sessionRegistry)
         : PacketHandler<SuCtlPacket>, IWorldPacketHandler
     {
+        public override bool OwesAnAnswer => false;
+
         public override async Task ExecuteAsync(SuCtlPacket packet, ClientSession session)
         {
             foreach (var order in packet.Mates ?? [])

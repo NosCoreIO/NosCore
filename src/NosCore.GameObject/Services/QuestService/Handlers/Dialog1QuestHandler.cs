@@ -19,7 +19,7 @@ namespace NosCore.GameObject.Services.QuestService.Handlers;
 
 // FirstData: the NPC to talk to.
 [UsedImplicitly]
-public sealed class Dialog1QuestHandler(List<QuestDto> quests, INpcTalkButtonCatalog talkButtons) : IQuestTypeHandler
+public sealed class Dialog1QuestHandler(IQuestCatalog quests, INpcTalkButtonCatalog talkButtons) : IQuestTypeHandler
 {
     public QuestType QuestType => QuestType.Dialog1;
 
@@ -27,7 +27,7 @@ public sealed class Dialog1QuestHandler(List<QuestDto> quests, INpcTalkButtonCat
     {
         // A quest that ends on a choice in its opening talk leads nowhere without an answer, so its NPC plays that talk again.
         if (quest.Quest.StartDialogId is { } opening && quest.Quest.QuestObjectives.Any(o => o.FirstData == npc.NpcMonsterVNum)
-            && quests.Any(q => q.RequiredQuestId == quest.QuestId && q.OfferedBy is { } choice && talkButtons.DialogOffers(opening, choice)))
+            && quests.GetChoices(quest.QuestId).Any(c => c.OfferedBy is { } choice && talkButtons.DialogOffers(opening, choice)))
         {
             await character.SendPacketAsync(character.GenerateQuestPacket(quest));
             return false;

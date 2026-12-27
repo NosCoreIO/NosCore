@@ -6,7 +6,6 @@
   "AUTH_ERROR": "Error de autentificación.",
   "AUTH_INCORRECT": "Autentificación incorrecta.",
   "BAD_DROP_AMOUNT": "La cantidad de items soltados es erronea.",
-  "CANT_CHANGE_SAME_CLASS": "No puedes cambiarte a la misma clase.",
   "CANT_FIND_CHARACTER": "¡No se ha podido encontrar a este personaje!",
   "CARDS_PARSED": "¡{0} Cards (Tarjetas de Especialista/SP) Analizadas!",
   "CHANNEL": "Canal",

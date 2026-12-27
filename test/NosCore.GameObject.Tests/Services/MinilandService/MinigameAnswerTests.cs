@@ -101,7 +101,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         private void UseRewards(IMinigameRewardService rewards) =>
             _minigames = new MinigameService(World.InventoryService, _itemProvider, rewards,
                 World.Clock, new ItemCatalog(MinilandItems), World.Create<ItemDeliveryService>(), Effects.Held(World.Create<BuffService>(), _equipment.Object),
-                _minilandProvider, new MinilandPointService(), new ReputationService());
+                _minilandProvider, new MinilandPointService(), new ReputationService(), _equipment.Object);
 
         [TestMethod]
         public async Task PlayMinigameWithoutObjectShouldFail()
@@ -320,6 +320,26 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 .AndAsync(SelectingGift_, 1)
                 .AndAsync(SelectingGift_, 1)
                 .Then(RewardsShouldBeGranted_, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(49, (short)2)]
+        [DataRow(50, (short)3)]
+        [DataRow(99, (short)3)]
+        [DataRow(100, (short)4)]
+        public async Task AnArmourShellRaisesTheRewardInWholeItems(int percent, short amount)
+        {
+            await new Spec("An armour shell raises a minigame reward by its percentage, rounded down to whole items")
+                .Given(MinigameObjectExistsAndPlaced)
+                .And(MinilandHasPoints)
+                .And(TheWornArmourRaisesRewardsBy_, percent)
+                .AndAsync(PlayingMinigame)
+                .And(GameRunsForSeconds_, 60)
+                .AndAsync(Scoring_, 5000)
+                .WhenAsync(SelectingGift_, 1)
+                .Then(TheRewardShownShouldBe_, amount)
+                .And(CharacterShouldHold_Of_, (int)amount, (short)1269)
                 .ExecuteAsync();
         }
 
@@ -898,6 +918,13 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
 
         private void RewardsShouldBeGranted_(int count) =>
             Assert.AreEqual(count, _session.LastPackets.OfType<MloRwPacket>().Count());
+
+        private void TheWornArmourRaisesRewardsBy_(int percent) =>
+            _equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>()))
+                .Returns(EquipmentStats.None with { MinigameRewardPercent = percent });
+
+        private void TheRewardShownShouldBe_(short amount) =>
+            Assert.AreEqual(amount, _session.LastPackets.OfType<MloRwPacket>().Single().Amount);
 
         private void RewardSlotShouldBeShown() =>
             Assert.IsTrue(_session.LastPackets.OfType<IvnPacket>()
