@@ -664,6 +664,7 @@ namespace NosCore.GameObject.Services.BattleService
             TryInterruptWindUp(origin, target, skill, outcome);
             await HitPackets.SendTargetStatAsync(target, sessionRegistry);
             await HitPackets.BroadcastHitAsync(origin, target, skill, outcome, presentation);
+            await TakeFromBarsAsync(origin, target, skill, outcome);
             if (isPrimary)
             {
                 await SkillMovement.ChargeAsync(skill.BCards, origin, target);
@@ -704,6 +705,13 @@ namespace NosCore.GameObject.Services.BattleService
 
             return outcome;
         }
+
+        // What a skill's own lines take besides its blow follows the blow, out of what that left, and spares whoever blocked it.
+        private Task TakeFromBarsAsync(IAliveEntity origin, IAliveEntity target, SkillInfo skill, HitOutcome outcome) =>
+            outcome is { Status: HitStatus.Landed, Killed: false, HitMode: not SuPacketHitMode.Miss }
+                ? buffService.ChangeBarsBySkillAsync(target, origin,
+                    [.. skill.BCards.Where(b => BCardVitals.TryGet(b.Effect(), out var vital) && !vital.Gain)], onCaster: false)
+                : Task.CompletedTask;
 
         // Type 60 subtype 3 on the target: a skill that hits it may be ready again at once.
         private void ForgiveCooldown(IAliveEntity origin, IAliveEntity target, SkillInfo skill, HitOutcome outcome)
