@@ -88,10 +88,11 @@ namespace NosCore.GameObject.Tests.Networking
                 .GivenAsync(TheSessionHasClaimedItsAccountFrom_, Address)
                 .And(TheMasterTracksWhatItHolds)
                 .And(TheSessionStartsReclaimingItsAccount)
-                .AndAsync(TheSessionLeaves_, handOver)
+                .And(TheSessionLeaves_, handOver)
+                .AndAsync(TheDepartingSessionSkipsAnotherReclaim)
                 .WhenAsync(TheMasterAcceptsTheReclaim)
                 .Then(TheMasterShouldHoldNeitherTheAccountNorItsAddress)
-                .And(BothReleasesShouldReportTheSameMove_, handOver)
+                .And(TheClaimShouldBeReleasedForTheMove_, handOver)
                 .ExecuteAsync();
         }
 
@@ -118,15 +119,32 @@ namespace NosCore.GameObject.Tests.Networking
         private void TheSessionStartsReclaimingItsAccount() =>
             Reclaim = Auth.ReclaimAsync(new Subscriber { Id = 1, Name = Auth.Account.Name });
 
-        private Task TheSessionLeaves_(bool handOver) => Auth.ReleaseAsync(handOver);
+        private Task Release = Task.CompletedTask;
 
-        private void BothReleasesShouldReportTheSameMove_(bool handOver) =>
-            PubSubHub.Verify(h => h.UnsubscribeAsync(1, handOver), Times.Exactly(2));
+        private void TheSessionLeaves_(bool handOver)
+        {
+            Release = Auth.ReleaseAsync(handOver);
+            if (handOver)
+            {
+                Assert.IsFalse(Release.IsCompleted);
+                PubSubHub.Verify(h => h.UnsubscribeAsync(1, true), Times.Never);
+            }
+        }
+
+        private async Task TheDepartingSessionSkipsAnotherReclaim()
+        {
+            var skipped = Auth.ReclaimAsync(new Subscriber { Id = 1, Name = Auth.Account.Name });
+            Assert.IsTrue(await skipped.WaitAsync(TimeSpan.FromSeconds(5)));
+            PubSubHub.Verify(h => h.ReclaimAsync(It.IsAny<Subscriber>()), Times.Once);
+        }
+
+        private void TheClaimShouldBeReleasedForTheMove_(bool handOver) =>
+            PubSubHub.Verify(h => h.UnsubscribeAsync(1, handOver), Times.Exactly(handOver ? 1 : 2));
 
         private async Task TheMasterAcceptsTheReclaim()
         {
             MasterAnswer.SetResult(true);
-            await Reclaim;
+            await Task.WhenAll(Reclaim, Release).WaitAsync(TimeSpan.FromSeconds(5));
         }
 
         private void TheMasterShouldHoldNeitherTheAccountNorItsAddress()

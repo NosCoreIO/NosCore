@@ -31,7 +31,12 @@ namespace NosCore.GameObject.Networking.ClientSession
         private long? _subscribedSessionId;
         private readonly Guid _ipRegistration = Guid.NewGuid();
         private string? _remoteAddress;
-        private Task<bool>? _release;
+        // Departure stops new claims. The release starts once the claims a handover
+        // must wait for have finished. Only a regular logout can race their cleanup.
+        private Task? _departure;
+        private Task? _release;
+        private readonly Lock _claimLock = new();
+        private Task _claims = Task.CompletedTask;
 
         [AllowNull]
         public AccountDto Account
@@ -77,6 +82,29 @@ namespace NosCore.GameObject.Networking.ClientSession
                 return true;
             }
 
+            var settled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (_claimLock)
+            {
+                if (_departure != null)
+                {
+                    return true;
+                }
+
+                _claims = _claims.IsCompleted ? settled.Task : Task.WhenAll(_claims, settled.Task);
+            }
+
+            try
+            {
+                return await ReclaimFromMasterAsync(subscriber);
+            }
+            finally
+            {
+                settled.TrySetResult();
+            }
+        }
+
+        private async Task<bool> ReclaimFromMasterAsync(Subscriber subscriber)
+        {
             if (!await pubSubHub.ReclaimAsync(subscriber))
             {
                 return false;
@@ -90,9 +118,9 @@ namespace NosCore.GameObject.Networking.ClientSession
             // A release that ran while the master answered may have taken back less than this claimed.
             if (Volatile.Read(ref _release) is { } release)
             {
-                var handOver = await release;
+                await release;
                 await authHub.UnregisterSessionIpAsync(Account.Name, _ipRegistration);
-                await pubSubHub.UnsubscribeAsync(subscriber.Id, handOver);
+                await pubSubHub.UnsubscribeAsync(subscriber.Id);
             }
 
             return true;
@@ -101,14 +129,34 @@ namespace NosCore.GameObject.Networking.ClientSession
         // Runs once; a caller arriving while it runs waits for the same release.
         public Task ReleaseAsync(bool handOver = false)
         {
-            var pending = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            return Interlocked.CompareExchange(ref _release, pending.Task, null) ?? ReleaseOnceAsync(pending, handOver);
+            TaskCompletionSource pending;
+            lock (_claimLock)
+            {
+                if (_departure != null)
+                {
+                    return _departure;
+                }
+
+                pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                _departure = pending.Task;
+            }
+
+            return ReleaseOnceAsync(pending, handOver);
         }
 
-        private async Task ReleaseOnceAsync(TaskCompletionSource<bool> done, bool handOver)
+        private async Task ReleaseOnceAsync(TaskCompletionSource done, bool handOver)
         {
             try
             {
+                // The client tries the destination only once. A late reclaim must not put
+                // the old channel back in charge after we have sent the redirect.
+                if (handOver)
+                {
+                    await _claims;
+                }
+
+                Volatile.Write(ref _release, done.Task);
+
                 if (_account is { } account)
                 {
                     try { await authHub.UnregisterSessionIpAsync(account.Name, _ipRegistration); }
@@ -123,7 +171,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             }
             finally
             {
-                done.TrySetResult(handOver);
+                done.TrySetResult();
             }
         }
 
