@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Algorithm.SumService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -59,6 +60,8 @@ public abstract class SumUpgradeOperationBase(IInventoryService inventoryService
         IItemCatalog itemCatalog, ISumService sumService)
     : UpgradeOperation(inventoryService, random, playerActionLog)
 {
+    protected override Improvement Improvement => Improvement.CombineResistance;
+
     protected virtual MaterialType? Scroll => null;
 
     protected override Game18NConstString SuccessMessage => Game18NConstString.CombinationSuccessful;
@@ -70,11 +73,6 @@ public abstract class SumUpgradeOperationBase(IInventoryService inventoryService
         LoadSource(session, packet)?.ItemInstance is { } source && LoadTarget(session, packet)?.ItemInstance is { } target
         && source.ItemVNum != target.ItemVNum && (source.Item.CombinesOnlyWithItself || target.Item.CombinesOnlyWithItself)
             ? Refuse(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantBeUsed))
-            : null;
-
-    private static InventoryItemInstance? LoadTarget(ClientSession session, UpgradePacket packet) =>
-        packet is { InventoryType2: { } pocket, Slot2: { } slot }
-            ? session.Character.Inventory.LoadBySlotAndType(slot, (NoscorePocketType)pocket)
             : null;
 
     protected override UpgradeContext? TryPrepareContext(ClientSession session, UpgradePacket packet)

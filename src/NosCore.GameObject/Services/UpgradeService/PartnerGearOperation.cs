@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using System.Collections.Generic;
 using System.Linq;
 using JetBrains.Annotations;
@@ -33,6 +34,8 @@ public sealed class PartnerGearOperation(IInventoryService inventoryService, IRa
         IItemCatalog itemCatalog, IPartnerGearExchangeService exchangeService)
     : UpgradeOperation(inventoryService, random, playerActionLog)
 {
+    protected override Improvement Improvement => Improvement.ExchangeForPartnerGear;
+
     private const short ShownPocketSlot = 27;
 
     public override UpgradePacketType Kind => UpgradePacketType.ItemToPart;
@@ -44,19 +47,6 @@ public sealed class PartnerGearOperation(IInventoryService inventoryService, IRa
     protected override Game18NConstString SuccessMessage => default;
 
     protected override Game18NConstString FailureMessage => default;
-
-    protected override IReadOnlyList<IPacket>? TryReject(ClientSession session, UpgradePacket packet)
-    {
-        if (LoadGear(session, packet)?.ItemInstance is not WearableInstance gear)
-        {
-            return null;
-        }
-
-        Game18NConstString? refusal = gear.EquipmentOptions is { Count: > 0 } ? Game18NConstString.NoOptionsOnPartnerItems
-            : gear.Runes is { Count: > 0 } ? Game18NConstString.YouCantTradeRuneWeaponsForPartnerEquipment
-            : null;
-        return refusal is { } message ? Refuse(I18NPackets.Msgi(MessageType.Default, message)) : null;
-    }
 
     protected override UpgradeContext? TryPrepareContext(ClientSession session, UpgradePacket packet)
     {

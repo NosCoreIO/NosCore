@@ -127,6 +127,14 @@ each `Engagement` they can be busy with. Ask `IEngagementService` before startin
 check of your own. A new `Engagement` does not compile until every undertaking answers for it, `EngagementServiceTests` fails on
 code that puts a player in a group or an event without asking, and `documentation/engagements.verified.md` draws the table.
 
+### Changing a piece of gear
+
+Whatever is done to a piece (an upgrade, a bet, a shell, runes, a fairy's effects) is an `Improvement`, which answers for each
+`GearCondition` the piece can be in: bound to someone else, a partner's, champion, damaged and so on. Ask its `RefusalFor` before
+changing the piece, never with a check of your own; an `UpgradeOperation` names its improvement and is asked for. A new `GearCondition`
+does not compile until every improvement answers for it, `ImprovementTests` fails on code that changes a piece without asking and on a
+new yes or no of an item that nobody reads, and `documentation/improvements.verified.md` draws the table.
+
 ### Giving an item
 
 An item reaches a player through `IItemDeliveryService`. `GiveAsync` is for what was won or paid for: it always arrives,

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using JetBrains.Annotations;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -32,6 +33,8 @@ public sealed class ShellEngravingOperation(IInventoryService inventoryService, 
         IShellUpgradeOptionService shellUpgradeOptions, IItemCatalog itemCatalog)
     : UpgradeOperation(inventoryService, random, playerActionLog), IItemOpenedUpgradeOperation
 {
+    protected override Improvement Improvement => Improvement.EngraveShell;
+
     public override UpgradePacketType Kind => UpgradePacketType.EngraveShell;
 
     public override NpcDialogWindow Window => NpcDialogWindow.UpgradeScroll;
@@ -45,19 +48,6 @@ public sealed class ShellEngravingOperation(IInventoryService inventoryService, 
     protected override bool ClosesWindow => false;
 
     public bool IsOpenedBy(ItemDto item) => item.Effect == ItemEffectType.ShellEngravingPen;
-
-    protected override IReadOnlyList<IPacket>? TryReject(ClientSession session, UpgradePacket packet)
-    {
-        if (LoadShelledGear(session, packet) is not { ItemInstance: WearableInstance gear })
-        {
-            return null;
-        }
-
-        Game18NConstString? refusal = !gear.Item.IsHeroic ? Game18NConstString.TheShellEngravingCanOnlyBe
-            : gear.IsBoundToAnother(session.Character.CharacterId) ? Game18NConstString.ThatIsSomeoneElseSExclusive
-            : null;
-        return refusal is { } message ? Refuse(I18NPackets.Msgi(MessageType.Default, message)) : null;
-    }
 
     protected override UpgradeContext? TryPrepareContext(ClientSession session, UpgradePacket packet) =>
         LoadShelledGear(session, packet) is { ItemInstance: WearableInstance } source

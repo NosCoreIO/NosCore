@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.Data.Enumerations.Items;
@@ -43,6 +44,8 @@ public abstract class EquipmentUpgradeOperationBase(IInventoryService inventoryS
         IFamilyLogService familyLog)
     : UpgradeOperation(inventoryService, random, playerActionLog)
 {
+    protected override Improvement Improvement => Improvement.UpgradeEquipment;
+
     // Every player is told of an item reaching this level or above.
     private const byte AnnouncedFrom = 10;
 

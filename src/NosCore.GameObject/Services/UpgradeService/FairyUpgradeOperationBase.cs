@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -33,6 +34,8 @@ public abstract class FairyUpgradeOperationBase(IInventoryService inventoryServi
         IFairyOptionService fairyOptionService, IItemCatalog itemCatalog)
     : UpgradeOperation(inventoryService, random, playerActionLog)
 {
+    protected override Improvement Improvement => Improvement.UpgradeFairy;
+
     private const byte ItemArgument = 2;
 
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeFairy;
@@ -56,20 +59,13 @@ public abstract class FairyUpgradeOperationBase(IInventoryService inventoryServi
             return null;
         }
 
-        if (fairy.IsBoundToAnother(session.Character.CharacterId))
-        {
-            return Refuse(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FairyBoundToSomeoneElseLevelling));
-        }
-
-        if (fairy.Upgrade >= fairyUpgradeService.MaxLevel)
-        {
-            return Refuse(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ThisFairyAlreadyMax));
-        }
-
-        return fairy.IsOvercharged
-            ? Refuse(ItemMessage(Game18NConstString.FairyOverchargedUseItem, ItemEffectType.FairyOverchargeRemoval))
-            : null;
+        return fairy.Upgrade >= fairyUpgradeService.MaxLevel ? Refuse(session, Game18NConstString.ThisFairyAlreadyMax) : null;
     }
+
+    protected override IReadOnlyList<IPacket> Refuse(ClientSession session, Game18NConstString line) =>
+        line == Game18NConstString.FairyOverchargedUseItem
+            ? Refuse(ItemMessage(line, ItemEffectType.FairyOverchargeRemoval))
+            : base.Refuse(session, line);
 
     protected override UpgradeContext? TryPrepareContext(ClientSession session, UpgradePacket packet)
     {

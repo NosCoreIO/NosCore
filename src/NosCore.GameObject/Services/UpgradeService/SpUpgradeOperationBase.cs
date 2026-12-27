@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using NosCore.GameObject.Services.ItemGenerationService;
 using System.Collections.Generic;
 using System.Linq;
@@ -41,6 +42,8 @@ public abstract class SpUpgradeOperationBase(IInventoryService inventoryService,
     IFamilyLogService familyLog)
     : SpecialistCardOperation(inventoryService, random, playerActionLog)
 {
+    protected override Improvement Improvement => Improvement.UpgradeSpecialist;
+
     // Every player is told of a card reaching this level or above.
     private const byte AnnouncedFrom = 15;
 
@@ -184,11 +187,6 @@ public abstract class SpUpgradeOperationBase(IInventoryService inventoryService,
 
     protected override Game18NConstString? Rejection(ClientSession session, SpecialistInstance card)
     {
-        if (card.Rare == DestroyedSoulRare)
-        {
-            return Game18NConstString.CantUseBecauseSoulDestroyed;
-        }
-
         if (!Accepts(card))
         {
             return Game18NConstString.CardCannotBeUpgraded;

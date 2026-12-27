@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using NosCore.Data.Enumerations.Interaction;
 using System;
 using System.Collections.Generic;
@@ -56,6 +57,8 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
     public abstract UpgradePacketType Kind { get; }
 
+    protected abstract Improvement Improvement { get; }
+
     public virtual NpcDialogWindow Window => NpcDialogWindow.Upgrade;
 
     public virtual NpcService? Service => null;
@@ -64,7 +67,9 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
     public virtual async Task<IReadOnlyList<IPacket>> ExecuteAsync(ClientSession session, UpgradePacket packet)
     {
-        var earlyReject = TryReject(session, packet);
+        var earlyReject = Refuse(session, Improvement, LoadSource(session, packet))
+            ?? Refuse(session, Improvement, LoadTarget(session, packet))
+            ?? TryReject(session, packet);
         if (earlyReject is not null)
         {
             return earlyReject;
@@ -145,7 +150,16 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
         return packets;
     }
 
+    // Null when nothing about the piece stands in the way.
+    protected IReadOnlyList<IPacket>? Refuse(ClientSession session, Improvement improvement, InventoryItemInstance? piece) =>
+        piece != null && improvement.RefusalFor(piece.ItemInstance, session.Character.CharacterId) is { } refusal
+            ? refusal.Line is { } line ? Refuse(session, line) : []
+            : null;
+
     // -- Hooks -----------------------------------------------------------------
+
+    protected virtual IReadOnlyList<IPacket> Refuse(ClientSession session, Game18NConstString line) =>
+        Refuse(I18NPackets.Msgi(MessageType.Default, line));
 
     // Pre-operation validation that needs to emit a player-visible rejection message. Returns
     // null to continue to TryPrepareContext, or a packet list that is returned directly.
@@ -286,6 +300,11 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
     protected static InventoryItemInstance? LoadSource(ClientSession session, UpgradePacket packet) =>
         session.Character.Inventory.LoadBySlotAndType(packet.Slot, (NoscorePocketType)packet.InventoryType);
+
+    protected static InventoryItemInstance? LoadTarget(ClientSession session, UpgradePacket packet) =>
+        packet is { InventoryType2: { } pocket, Slot2: { } slot }
+            ? session.Character.Inventory.LoadBySlotAndType(slot, (NoscorePocketType)pocket)
+            : null;
 
     // A weapon or armour in the Equipment pocket with a shell on it.
     protected static InventoryItemInstance? LoadShelledGear(ClientSession session, UpgradePacket packet) =>

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -42,15 +43,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            if (fairy.IsBoundToAnother(session.Character.CharacterId))
+            if (await evt.RefusesAsync(Improvement.RestoreFairy, fairy))
             {
-                await evt.SendMessageAsync(Game18NConstString.FairyBoundToSomeoneElse);
-                return;
-            }
-
-            if (fairy.IsRestored)
-            {
-                await evt.SendMessageAsync(Game18NConstString.FairyRestorationSetAlreadyUsed);
                 return;
             }
 

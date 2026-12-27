@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Algorithm.GambleService;
 using NosCore.Algorithm.RarityPointService;
@@ -70,6 +71,8 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
         IChampionOptionService championOptions)
     : UpgradeOperation(inventoryService, random, playerActionLog)
 {
+    protected override Improvement Improvement => Improvement.BetOnRarity;
+
     public override NpcService? Service => NpcService.EquipmentRarify;
 
     private const byte IntegerArgument = 4;

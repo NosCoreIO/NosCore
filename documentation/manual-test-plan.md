@@ -1698,6 +1698,8 @@ At a Teoman Topp with "Partner Equipment" on his shop's buttons, with River Sand
 - [ ] Do the same with a crossbow, a robe and a champion armour: they become the ranged weapon, the magic armour and
       the champion armour for partners
 - [ ] Try a weapon with shell options, then one with runes: each is refused with its own line and costs nothing
+- [ ] Use an identified weapon shell on the Weapon for Partner: "You cannot add options to your partner's items." and the
+      shell stays in the bag. Put a champion Weapon for Partner in the Carve Runes window: "Cannot be used."
 - [ ] Give the weapon to a partner of its attack type: the partner's attack goes up by the weapon's. A partner below
       the weapon's level is refused
 - [ ] Turn a weapon with effects of its own (a champion one): the piece's details list them, and they work for the
