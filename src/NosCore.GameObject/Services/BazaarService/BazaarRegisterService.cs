@@ -70,7 +70,7 @@ namespace NosCore.GameObject.Services.BazaarService
                 return;
             }
 
-            if (!bazar.ItemInstance.Item.IsSoldable || bazar.ItemInstance.IsBound() || bazar.ItemInstance.IsActivated()
+            if (!bazar.ItemInstance.IsSoldable() || bazar.ItemInstance.IsBound() || bazar.ItemInstance.IsActivated()
                 || minilandService.IsInstalled(session.Character.CharacterId, bazar))
             {
                 await session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.CantListItem));

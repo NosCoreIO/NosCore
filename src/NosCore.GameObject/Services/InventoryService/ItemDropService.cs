@@ -38,7 +38,7 @@ namespace NosCore.GameObject.Services.InventoryService
             var invitem =
                 clientSession.Character.Inventory.LoadBySlotAndType(slot,
                     (NoscorePocketType)pocketType);
-            if ((invitem?.ItemInstance?.Item?.IsDroppable ?? false)
+            if ((invitem?.ItemInstance?.IsDroppable() ?? false)
                 && !minilandService.IsInstalled(clientSession.Character.CharacterId, invitem))
             {
                 if ((amount > 0) && (amount <= worldConfiguration.Value.MaxItemAmount))

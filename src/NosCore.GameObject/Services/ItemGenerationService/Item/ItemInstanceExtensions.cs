@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using NodaTime;
 using NosCore.Data.Enumerations.Items;
 
@@ -40,6 +41,14 @@ namespace NosCore.GameObject.Services.ItemGenerationService.Item
         }
 
         public static bool CanChangeHands(this IItemInstance item) =>
-            item.Item.IsTradable && !item.IsBound() && !item.IsActivated();
+            item.Allows(i => i.IsTradable) && !item.IsBound() && !item.IsActivated();
+
+        public static bool IsSoldable(this IItemInstance item) => item.Allows(i => i.IsSoldable);
+
+        public static bool IsDroppable(this IItemInstance item) => item.Allows(i => i.IsDroppable);
+
+        // A partner's piece may do no more than the player's gear it was made from.
+        private static bool Allows(this IItemInstance item, Func<Item, bool> rule) =>
+            rule(item.Item) && (item is not WearableInstance { MadeFrom: { } original } || rule(original));
     }
 }
