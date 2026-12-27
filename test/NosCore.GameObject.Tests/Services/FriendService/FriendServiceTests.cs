@@ -165,6 +165,44 @@ namespace NosCore.GameObject.Tests.Services.FriendService
         }
 
         [TestMethod]
+        public async Task SomeoneWhoRefusesRequestsCanStillAskOthers()
+        {
+            await BothPlayersAreOnlineSameChannel();
+            TargetBlocksFriendRequests();
+
+            var asked = await Service.AddFriendAsync(TargetCharacterId, CharacterId, FinsPacketType.Requested);
+
+            Assert.AreEqual(LanguageKey.FRIEND_REQUEST_SENT, asked);
+        }
+
+        [TestMethod]
+        [DataRow(FinsPacketType.Accepted)]
+        [DataRow(FinsPacketType.Requested)]
+        public async Task AnOpenQuestionCanBeAnsweredWithAYesWhileRefusingRequests(FinsPacketType answer)
+        {
+            await BothPlayersAreOnlineSameChannel();
+            TargetBlocksFriendRequests();
+            await Service.AddFriendAsync(TargetCharacterId, CharacterId, FinsPacketType.Requested);
+
+            AddFriendResult = await Service.AddFriendAsync(CharacterId, TargetCharacterId, answer);
+
+            Assert.AreEqual(LanguageKey.FRIEND_ADDED, AddFriendResult);
+            await TwoFriendRelationsShouldExist();
+        }
+
+        [TestMethod]
+        public async Task TurningRequestsOffAfterBeingAskedDoesNotRefuseTheYes()
+        {
+            await BothPlayersAreOnlineSameChannel();
+            await Service.AddFriendAsync(CharacterId, TargetCharacterId, FinsPacketType.Requested);
+            TargetBlocksFriendRequests();
+
+            var answered = await Service.AddFriendAsync(TargetCharacterId, CharacterId, FinsPacketType.Accepted);
+
+            Assert.AreEqual(LanguageKey.FRIEND_ADDED, answered);
+        }
+
+        [TestMethod]
         public async Task AddingAFiftyFirstFriendShouldBeRefused()
         {
             await new Spec("Adding a fifty-first friend should be refused")

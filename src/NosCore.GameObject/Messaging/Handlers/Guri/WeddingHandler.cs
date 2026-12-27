@@ -35,13 +35,19 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 
             var session = evt.ClientSession;
             var character = session.Character;
+            var accepted = packet.Argument == Accept;
             if (!sessionRegistry.TryGetCharacter(proposerId, out var proposer)
                 || !proposer.MarriageProposalCharacterIds.TryRemove(character.CharacterId, out _))
             {
+                if (accepted)
+                {
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotAcceptProposal));
+                }
+
                 return;
             }
 
-            if (packet.Argument != Accept)
+            if (!accepted)
             {
                 await BroadcastAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.ProposalDeclined, 2, character.Name, proposer.Name));
                 return;

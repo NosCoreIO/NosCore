@@ -145,6 +145,7 @@ public class MinilandVisitService(IInventoryService inventoryService, ISessionRe
         // An owner leaving the game loses the miniland while still being found online.
         if (!ownerOnline || minilandRegistry.GetByCharacterId(ownerId) is not { } miniland)
         {
+            await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CannotFindOppositeNumber));
             return;
         }
 

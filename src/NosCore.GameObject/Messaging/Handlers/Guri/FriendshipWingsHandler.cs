@@ -17,6 +17,7 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapEntryService;
+using NosCore.GameObject.Services.SubscriberCacheService;
 using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -29,7 +30,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
     [UsedImplicitly]
     [OnGuri(GuriPacketType.FriendshipWings)]
     public sealed class FriendshipWingsHandler(IInventoryService inventoryService, IFriendHub friendHub, ISessionRegistry sessionRegistry,
-        IMapChangeService mapChangeService, IClock clock, IMapEntryService mapEntryService)
+        IMapChangeService mapChangeService, IClock clock, IMapEntryService mapEntryService, ISubscriberCacheService subscriberCache)
     {
         private const int Request = 1;
         private const int Travel = 2;
@@ -85,7 +86,10 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 
             if (!sessionRegistry.TryGetCharacter(friendId, out var friend))
             {
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YourFriendIsOffline));
+                var onAnotherChannel = await subscriberCache.FindAsync(s => s.ConnectedCharacter?.Id == friendId) != null;
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, onAnotherChannel
+                    ? Game18NConstString.FriendInDifferentPlace
+                    : Game18NConstString.YourFriendIsOffline));
                 return;
             }
 

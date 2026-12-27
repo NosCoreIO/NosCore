@@ -101,10 +101,9 @@ namespace NosCore.GameObject.Services.BlackListService
                 case LanguageKey.BLACKLIST_ADDED:
                     using (await Group.MembershipLock.AcquireAsync())
                     {
-                        session.Character.GroupRequestCharacterIds.TryRemove(request.CharacterId, out _);
                         if (sessionRegistry.TryGetCharacter(request.CharacterId, out var other))
                         {
-                            other.GroupRequestCharacterIds.TryRemove(session.Character.CharacterId, out _);
+                            session.Character.WithdrawInvitesWith(other);
                         }
                     }
 

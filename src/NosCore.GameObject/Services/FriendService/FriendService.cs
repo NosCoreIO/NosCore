@@ -88,14 +88,13 @@ namespace NosCore.GameObject.Services.FriendService
                     return LanguageKey.ALREADY_FRIEND;
                 }
 
-                if (character.ConnectedCharacter?.FriendRequestBlocked == true ||
-                    targetCharacter.ConnectedCharacter?.FriendRequestBlocked == true)
-                {
-                    return LanguageKey.FRIEND_REQUEST_BLOCKED;
-                }
-
                 if (!friendRequest.Any())
                 {
+                    if (targetCharacter.ConnectedCharacter?.FriendRequestBlocked == true)
+                    {
+                        return LanguageKey.FRIEND_REQUEST_BLOCKED;
+                    }
+
                     var alreadyRequested = friendRequestRegistry.GetRequestsForCharacter(characterId)
                         .Any(s => s.Value.SenderId == characterId && s.Value.ReceiverId == secondCharacterId);
                     if (!alreadyRequested)

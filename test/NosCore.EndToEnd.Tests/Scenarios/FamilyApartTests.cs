@@ -13,6 +13,7 @@ using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
 using NosCore.Packets.ClientPackets.Commands;
+using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.ServerPackets.UI;
@@ -58,6 +59,26 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.ExpectAsync(FamilyInfo(family.Name, head.Name, 2, FamilyAuthority.Member), "the family, for its new member");
             await alice.ExpectSinceAsync(joined, FamilyInfo(family.Name, head.Name, 2, FamilyAuthority.Head), "the family with two members");
             Assert.AreEqual(family.FamilyId, (await StoredMembershipAsync(invited.CharacterId))?.FamilyId);
+        }
+
+        [TestMethod]
+        public async Task ABlacklistedPlayerCannotAcceptTheInvitationTheyStillHaveOpen()
+        {
+            var head = await Harness.AddPlayerAsync("Alice", WorldData.Town, 80, 116);
+            await Harness.AddFamilyAsync(head);
+            await using var alice = await Harness.EnterAsync(head);
+            var invited = await Harness.AddPlayerAsync("Bob", WorldData.Meadow, 20, 20);
+            await using var bob = await Harness.EnterAsync(invited);
+            await alice.SendAsync(new FamilyInvitePacket { CharacterName = invited.Name });
+            await bob.ExpectAsync<Dlgi2Packet>(p => p.YesPacket is JoinFamilyPacket, "the invitation");
+            await alice.SendAsync(new BlInsPacket { CharacterId = bob.CharacterId });
+            await alice.ExpectAsync(Told(Game18NConstString.CharacterBlacklisted), "Bob on her blacklist");
+            var answering = bob.Mark();
+
+            await bob.SendAsync(new JoinFamilyPacket { Type = FamilyInviteAnswerType.Accept, CharacterId = alice.CharacterId });
+
+            Assert.IsTrue(await bob.NoneSinceAsync<GInfoPacket>(answering, null, TimeSpan.FromSeconds(1)), "Bob is not shown a family");
+            Assert.IsNull(await StoredMembershipAsync(invited.CharacterId));
         }
 
         [TestMethod]
