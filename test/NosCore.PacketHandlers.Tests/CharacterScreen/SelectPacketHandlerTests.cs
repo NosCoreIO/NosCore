@@ -104,6 +104,22 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
+        public async Task SelectionSurvivesAHeartbeatLostWithTheOldMaster()
+        {
+            TheMasterForgotTheSignIn();
+            TheMasterAcceptsTheReclaim_(true);
+            // The old ping can time out after ten seconds, followed by the first two-second retry.
+            var started = World.Clock.GetTimestamp();
+            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(() =>
+                new PingChannelReply(World.Clock.GetElapsedTime(started) >= TimeSpan.FromSeconds(12), false, 1));
+
+            await World.Clock.PassUntilAsync(SelectingCharacterInSlot_(1)).WaitAsync(TimeSpan.FromSeconds(5));
+
+            OnlyOkShouldBeSent();
+            TheMasterShouldHaveBeenSentThePlayerAgain();
+        }
+
+        [TestMethod]
         public async Task ATimeoutAfterSendingTheSubscriptionDoesNotSendItAgain()
         {
             World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>()))

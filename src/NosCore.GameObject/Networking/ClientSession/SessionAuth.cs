@@ -98,8 +98,9 @@ namespace NosCore.GameObject.Networking.ClientSession
                 return HasClaim;
             }
 
-            // The master can answer before the world registers again. Allow the channel loop
-            // one retry and a ping. Once registered, a refused reclaim means the account was taken.
+            // The new master may answer while the channel still waits on the old heartbeat.
+            // Allow that call to time out, a retry and one ping to observe the new binding.
+            var rebindWait = MasterBus.Timeout + ChannelHubExtensions.LongestRetryDelay + ChannelHubExtensions.PingInterval;
             var started = time.GetTimestamp();
             while (HasClaim)
             {
@@ -108,7 +109,7 @@ namespace NosCore.GameObject.Networking.ClientSession
                     return await ReclaimAsync(subscriber) && HasClaim;
                 }
 
-                if (time.GetElapsedTime(started) >= ChannelHubExtensions.LongestRetryDelay + ChannelHubExtensions.PingInterval)
+                if (time.GetElapsedTime(started) >= rebindWait)
                 {
                     break;
                 }

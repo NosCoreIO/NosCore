@@ -16,7 +16,7 @@ namespace NosCore.GameObject.InterChannelCommunication;
 
 public sealed class MasterBus(IMessageBus bus, MasterLink link)
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+    internal static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
     public async Task<T> RequestAsync<T>(IMasterRequest request) => (await InvokeAsync<Reply<T>>(request)).Value;
 
