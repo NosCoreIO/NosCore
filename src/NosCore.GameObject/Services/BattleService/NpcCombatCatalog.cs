@@ -49,11 +49,12 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
             .GroupBy(d => d.MonsterVNum.GetValueOrDefault())
             .ToDictionary(g => g.Key, g => (IReadOnlyList<DropDto>)g.ToArray());
 
-        var mapDrops = drops.Where(d => !d.MonsterVNum.HasValue && d.MapTypeId.HasValue).ToLookup(d => d.MapTypeId);
-        _dropsByMap = mapTypeMaps
-            .GroupBy(m => m.MapId)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<DropDto>)g.Select(m => m.MapTypeId).Distinct()
-                .SelectMany(type => mapDrops[type]).ToArray());
+        var dropsByMapType = drops.Where(d => !d.MonsterVNum.HasValue && d.MapTypeId.HasValue).ToLookup(d => d.MapTypeId);
+        var ownDropsByMap = drops.Where(d => d.MapId.HasValue).ToLookup(d => d.MapId.GetValueOrDefault());
+        var mapTypesByMap = mapTypeMaps.ToLookup(m => m.MapId, m => m.MapTypeId);
+        _dropsByMap = mapTypesByMap.Select(m => m.Key).Union(ownDropsByMap.Select(m => m.Key))
+            .ToDictionary(map => map, map => (IReadOnlyList<DropDto>)mapTypesByMap[map].Distinct()
+                .SelectMany(type => dropsByMapType[type]).Concat(ownDropsByMap[map]).ToArray());
 
         _bcardsByMob = bCards
             .Where(b => b.NpcMonsterVNum.HasValue && b.Slot != BCardSlots.Mode)

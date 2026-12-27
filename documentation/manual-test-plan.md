@@ -649,6 +649,9 @@ same damage means only one of the two is being read.
       Dragon Gems (2630) now and then. In the Land of Life (2750 and 2751) souls (2283 to 2285), cellons (1023 to 1025),
       Dragon Gems and Runic Dragon Powder (2660) fall too. On the Act 9 maps (264 to 283) and the Act 10 maps (293 to 307, not 299)
       the common loot falls besides each monster's own items
+- [ ] After a re-parse, kill many monsters in the desert (maps 171 to 189, 193, 194, 197 and 198): Sea View Gloves (4038)
+      and Boots (4043) fall now and then. On maps 191, 192, 195 and 196 the Black Stone Leather pair (4039, 4044) falls instead,
+      with crystals (2357 and 2360, or 2359) and, on 191 and 192, pumpkin stones (2367 to 2369)
 
 ### A monster's mana
 

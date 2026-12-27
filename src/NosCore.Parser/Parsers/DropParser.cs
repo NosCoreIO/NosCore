@@ -13,7 +13,7 @@ using System.Linq;
 using System.Threading.Tasks;
 namespace NosCore.Parser.Parsers
 {
-    public class DropParser(IDao<DropDto, short> dropDao) : IImporter
+    public class DropParser(IDao<DropDto, short> dropDao, IDao<MapDto, short> mapDao) : IImporter
     {
         public Task ImportAsync(ImportInput input) => InsertDropAsync();
 
@@ -36,6 +36,22 @@ namespace NosCore.Parser.Parsers
             ]),
             (MapTypeType.Act9, []),
             (MapTypeType.Act10, []),
+        ];
+
+        // Loot of single maps within a map type. No drop of most of these was ever counted, so their chances are estimates.
+        private static readonly (short[] MapIds, (short VNum, int Chance)[] Loot)[] SingleMaps =
+        [
+            ([10, 11, 12, 80], [(1010, 600)]),
+            ([80], [(1237, 100), (1239, 100), (5722, 100)]),
+            ([20, 21, 22], [(1238, 30), (1240, 30)]),
+            (
+                [171, 172, 173, 174, 175, 176, 178, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 193, 194, 197, 198],
+                [(4038, 200), (4043, 200)]
+            ),
+            ([191, 192, 195, 196], [(4039, 200), (4044, 200)]),
+            ([191, 192], [(2360, 1000), (2367, 300), (2368, 300), (2369, 300)]),
+            ([191], [(2357, 1000)]),
+            ([195, 196], [(2359, 1000)]),
         ];
 
         public DropDto GenerateDropDto(short vnum, int amount, short? monsterVNum, int dropChance, MapTypeType mapTypeId)
@@ -97,8 +113,8 @@ namespace NosCore.Parser.Parsers
                 GenerateDropDto(5855, 1, null, 80, MapTypeType.Act2),
  
                 // Act3
-                GenerateDropDto(1004, 1, null, 500, MapTypeType.Act3),
-                GenerateDropDto(1007, 1, null, 500, MapTypeType.Act3),
+                GenerateDropDto(1004, 1, null, 2000, MapTypeType.Act3),
+                GenerateDropDto(1007, 1, null, 2000, MapTypeType.Act3),
                 GenerateDropDto(1012, 1, null, 8000, MapTypeType.Act3),
                 GenerateDropDto(1086, 1, null, 100, MapTypeType.Act3),
                 GenerateDropDto(1078, 1, null, 500, MapTypeType.Act3),
@@ -114,11 +130,11 @@ namespace NosCore.Parser.Parsers
                 GenerateDropDto(2100, 1, null, 100, MapTypeType.Act3),
                 GenerateDropDto(2101, 1, null, 100, MapTypeType.Act3),
                 GenerateDropDto(2102, 1, null, 100, MapTypeType.Act3),
-                GenerateDropDto(2114, 1, null, 4000, MapTypeType.Act3),
-                GenerateDropDto(2115, 1, null, 4000, MapTypeType.Act3),
-                GenerateDropDto(2116, 1, null, 4000, MapTypeType.Act3),
-                GenerateDropDto(2117, 1, null, 4000, MapTypeType.Act3),
-                GenerateDropDto(2118, 1, null, 4000, MapTypeType.Act3),
+                GenerateDropDto(2114, 1, null, 6000, MapTypeType.Act3),
+                GenerateDropDto(2115, 1, null, 6000, MapTypeType.Act3),
+                GenerateDropDto(2116, 1, null, 6000, MapTypeType.Act3),
+                GenerateDropDto(2117, 1, null, 6000, MapTypeType.Act3),
+                GenerateDropDto(2118, 1, null, 6000, MapTypeType.Act3),
                 GenerateDropDto(2129, 1, null, 100, MapTypeType.Act3),
                 GenerateDropDto(2205, 1, null, 300, MapTypeType.Act3),
                 GenerateDropDto(2206, 1, null, 300, MapTypeType.Act3),
@@ -253,13 +269,15 @@ namespace NosCore.Parser.Parsers
                 // Act5
                 GenerateDropDto(1004, 1, null, 2000, MapTypeType.Act51),
                 GenerateDropDto(1007, 1, null, 2000, MapTypeType.Act51),
+                GenerateDropDto(1010, 1, null, 600, MapTypeType.Act51),
                 GenerateDropDto(1012, 1, null, 6000, MapTypeType.Act51),
                 GenerateDropDto(1086, 1, null, 200, MapTypeType.Act51),
-                GenerateDropDto(1114, 1, null, 150, MapTypeType.Act51),
+                GenerateDropDto(1114, 1, null, 1000, MapTypeType.Act51),
                 GenerateDropDto(1872, 1, null, 500, MapTypeType.Act51),
                 GenerateDropDto(1873, 1, null, 500, MapTypeType.Act51),
                 GenerateDropDto(1874, 1, null, 500, MapTypeType.Act51),
                 GenerateDropDto(2099, 1, null, 700, MapTypeType.Act51),
+                GenerateDropDto(2101, 1, null, 700, MapTypeType.Act51),
                 GenerateDropDto(2102, 1, null, 700, MapTypeType.Act51),
                 GenerateDropDto(2114, 1, null, 5000, MapTypeType.Act51),
                 GenerateDropDto(2115, 1, null, 5000, MapTypeType.Act51),
@@ -267,12 +285,14 @@ namespace NosCore.Parser.Parsers
                 GenerateDropDto(2117, 1, null, 5000, MapTypeType.Act51),
                 GenerateDropDto(2118, 1, null, 8000, MapTypeType.Act51),
                 GenerateDropDto(2129, 1, null, 300, MapTypeType.Act51),
+                GenerateDropDto(2205, 1, null, 500, MapTypeType.Act51),
                 GenerateDropDto(2206, 1, null, 500, MapTypeType.Act51),
                 GenerateDropDto(2207, 1, null, 500, MapTypeType.Act51),
                 GenerateDropDto(2282, 1, null, 2500, MapTypeType.Act51),
                 GenerateDropDto(2283, 1, null, 800, MapTypeType.Act51),
                 GenerateDropDto(2284, 1, null, 400, MapTypeType.Act51),
                 GenerateDropDto(2285, 1, null, 200, MapTypeType.Act51),
+                GenerateDropDto(2296, 1, null, 1000, MapTypeType.Act51),
                 GenerateDropDto(2351, 1, null, 800, MapTypeType.Act51),
                 GenerateDropDto(2379, 1, null, 1000, MapTypeType.Act51),
                 GenerateDropDto(5119, 1, null, 30, MapTypeType.Act51),
@@ -320,6 +340,7 @@ namespace NosCore.Parser.Parsers
                 GenerateDropDto(2115, 1, null, 5000, MapTypeType.Act61A),
                 GenerateDropDto(2116, 1, null, 5000, MapTypeType.Act61A),
                 GenerateDropDto(2117, 1, null, 5000, MapTypeType.Act61A),
+                GenerateDropDto(2118, 1, null, 5000, MapTypeType.Act61A),
                 GenerateDropDto(2129, 1, null, 400, MapTypeType.Act61A),
                 GenerateDropDto(2206, 1, null, 400, MapTypeType.Act61A),
                 GenerateDropDto(2282, 1, null, 2000, MapTypeType.Act61A),
@@ -360,6 +381,7 @@ namespace NosCore.Parser.Parsers
                 GenerateDropDto(2115, 1, null, 5000, MapTypeType.Act61D),
                 GenerateDropDto(2116, 1, null, 5000, MapTypeType.Act61D),
                 GenerateDropDto(2117, 1, null, 5000, MapTypeType.Act61D),
+                GenerateDropDto(2118, 1, null, 5000, MapTypeType.Act61D),
                 GenerateDropDto(2129, 1, null, 400, MapTypeType.Act61D),
                 GenerateDropDto(2206, 1, null, 500, MapTypeType.Act61D),
                 GenerateDropDto(2282, 1, null, 2000, MapTypeType.Act61D),
@@ -571,6 +593,11 @@ namespace NosCore.Parser.Parsers
             };
             drops.AddRange(LateActs.SelectMany(late => CommonFieldLoot.Concat(late.OwnLoot)
                 .Select(loot => GenerateDropDto(loot.VNum, loot.Amount, null, loot.Chance, late.MapType))));
+            var knownMaps = (await mapDao.LoadAllAsync()).Select(map => map.MapId).ToHashSet();
+            drops.AddRange(from maps in SingleMaps
+                           from mapId in maps.MapIds.Where(knownMaps.Contains)
+                           from loot in maps.Loot
+                           select new DropDto { VNum = loot.VNum, Amount = 1, DropChance = loot.Chance, MapId = mapId });
             await DropRows.SyncAsync(dropDao, (await dropDao.Where(s => s.MonsterVNum == null).ToListAsync()), drops);
         }
     }

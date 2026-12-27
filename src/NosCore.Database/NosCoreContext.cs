@@ -1071,6 +1071,12 @@ namespace NosCore.Database
                 .HasForeignKey(e => e.MapTypeId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<Map>()
+                .HasMany(e => e.Drops)
+                .WithOne(e => e.Map)
+                .HasForeignKey(e => e.MapId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             modelBuilder.Entity<MapType>()
                 .HasMany(e => e.Drops)
                 .WithOne(e => e.MapType)

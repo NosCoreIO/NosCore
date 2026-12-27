@@ -20,10 +20,10 @@ namespace NosCore.Parser.Parsers
         // larger amount, so the rows of one item pair up in their order.
         public static async Task SyncAsync(IDao<DropDto, short> dropDao, IEnumerable<DropDto> stored, IEnumerable<DropDto> drops)
         {
-            var storedRows = stored.OrderBy(s => s.DropId).ToLookup(s => (s.MonsterVNum, s.MapTypeId, s.VNum));
+            var storedRows = stored.OrderBy(s => s.DropId).ToLookup(s => (s.MonsterVNum, s.MapTypeId, s.MapId, s.VNum));
             var kept = new HashSet<short>();
             var changed = new List<DropDto>();
-            foreach (var group in drops.GroupBy(s => (s.MonsterVNum, s.MapTypeId, s.VNum)))
+            foreach (var group in drops.GroupBy(s => (s.MonsterVNum, s.MapTypeId, s.MapId, s.VNum)))
             {
                 var rows = storedRows[group.Key].ToList();
                 foreach (var (drop, index) in group.Select((drop, index) => (drop, index)))

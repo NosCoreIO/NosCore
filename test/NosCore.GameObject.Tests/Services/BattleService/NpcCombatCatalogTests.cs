@@ -119,6 +119,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void AMapDropsItsOwnItemsBesidesThoseOfItsType()
+        {
+            var catalog = new NpcCombatCatalog(new(),
+                [new() { VNum = 2, MapTypeId = MapTypeType.Act51 }, new() { VNum = 3, MapId = 181 }, new() { VNum = 4, MapId = 5 }],
+                new(),
+                [new() { MapId = 181, MapTypeId = MapTypeType.Act51 }, new() { MapId = 182, MapTypeId = MapTypeType.Act51 }],
+                new());
+
+            CollectionAssert.AreEqual(new short[] { 2, 3 }, catalog.GetMapDrops(181).Select(d => d.VNum).ToArray());
+            CollectionAssert.AreEqual(new short[] { 2 }, catalog.GetMapDrops(182).Select(d => d.VNum).ToArray());
+            CollectionAssert.AreEqual(new short[] { 4 }, catalog.GetMapDrops(5).Select(d => d.VNum).ToArray());
+        }
+
+        [TestMethod]
         public void UnknownVnumsReturnEmptyLists()
         {
             var catalog = new NpcCombatCatalog(new(), new(), new(), new(), new());
