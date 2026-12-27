@@ -145,6 +145,33 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task ALastingCardHurtsItsBearerAtTheSameTimeAsAPassingOne(bool fromAnItem)
+        {
+            var character = _session.Character;
+            character.Hp = character.MaxHp;
+            BCardDto[] loss = [Fixed(HpTaken, 1, steps: 1, perLevel: false)];
+            await _buffs.ApplyAsync(character, Bleeding, loss, null);
+            World.Clock.Advance(Duration.FromMilliseconds(700));
+            await _buffs.TickAsync(character);
+            await (fromAnItem
+                ? _buffs.ApplyStaticAsync(character, Heat, loss, Duration.FromMinutes(1))
+                : _buffs.ApplyPermanentAsync(character, Heat, loss));
+
+            var losses = new List<int>();
+            for (var tick = 0; tick < 100; tick++)
+            {
+                var before = character.Hp;
+                World.Clock.Advance(Duration.FromMilliseconds(100));
+                await _buffs.TickAsync(character);
+                losses.Add(before - character.Hp);
+            }
+
+            CollectionAssert.AreEqual(new[] { 2, 2, 2, 2, 2 }, losses.Where(lost => lost > 0).ToList());
+        }
+
+        [TestMethod]
         public async Task TheFirstLossComesAnywhereInTheFirstStep()
         {
             var bearers = Enumerable.Range(9001, 20).Select(id => Monster(1000, id: id)).ToList();

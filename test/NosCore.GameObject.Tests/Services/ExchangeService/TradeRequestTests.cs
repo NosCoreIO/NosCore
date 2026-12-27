@@ -361,6 +361,19 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
             NoExchangeShouldBeOpened();
         }
 
+        [TestMethod]
+        public async Task AcceptingAPlayerWhoHasJoinedARaidSinceOpensNothing()
+        {
+            TargetAllowsExchange();
+            TheTargetIsInARaidTeam();
+            ExchangeService.Setup(x => x.TakeRequest(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>())).Returns(true);
+
+            await Trade.AcceptAsync(Session, TargetSession.Character.VisualId);
+
+            NoExchangeShouldBeOpened();
+            ShouldBeTold_(Game18NConstString.CantTradeRaidMember);
+        }
+
         private void TheRequesterIsInARaidTeam() =>
             Session.Character.JoinGroup(new Group(GroupType.Team, World.SessionGroupFactory));
 

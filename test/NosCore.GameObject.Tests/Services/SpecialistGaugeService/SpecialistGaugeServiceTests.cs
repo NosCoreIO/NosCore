@@ -507,14 +507,15 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
         }
 
         [TestMethod]
-        [DataRow(true, 0)]
-        [DataRow(false, 40)]
-        public async Task ABalancedFieldMakesHyperGravityFree(bool balanced, int cost)
+        [DataRow(true, 100, 0)]
+        [DataRow(true, 16, 34)]
+        [DataRow(false, 100, 40)]
+        public async Task ABalancedFieldMakesHyperGravityCheaper(bool balanced, int percent, int cost)
         {
-            await new Spec("A skill that names a card costs no MP while its caster holds it")
+            await new Spec("A skill that names a card costs that much less MP, rounded up, while its caster holds it")
                 .GivenAsync(TheCharacterHoldsHighSync_, balanced)
                 .And(TheCharacterHasAThousandMp)
-                .And(TheSkillCarries_, new[] { Card(BCardEffect.MpCostReducedWhileBuffActive, 100, HighSync) })
+                .And(TheSkillCarries_, new[] { Card(BCardEffect.MpCostReducedWhileBuffActive, percent, HighSync) })
                 .Then(TheSkillShouldCost_Mp, cost)
                 .ExecuteAsync();
         }
