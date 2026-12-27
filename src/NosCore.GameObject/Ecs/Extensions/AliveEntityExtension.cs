@@ -316,6 +316,9 @@ namespace NosCore.GameObject.Ecs.Extensions
             };
         }
 
+        public static IEnumerable<IPacket> GenerateShopSign(this PlayerComponentBundle player) =>
+            player.Shop == null ? [] : [player.GenerateShop(player.AccountLanguage), player.GeneratePFlag()];
+
         public static UseItemPacket GenerateUseItem(this IAliveEntity aliveEntity, PocketType type, short slot,
             byte mode, short? parameter, PocketType? targetType = null, short? targetSlot = null)
         {
@@ -408,6 +411,10 @@ namespace NosCore.GameObject.Ecs.Extensions
                 .Select(b => aliveEntity.GenerateShadow(b, true))
                 .OfType<GuriPacket>()
                 .ToList() ?? [];
+
+        // What the cards an entity bears draw on it.
+        public static IEnumerable<IPacket> GenerateMarks(this IAliveEntity aliveEntity, Instant now) =>
+            [.. aliveEntity.GenerateLastingEffects(now), .. aliveEntity.GenerateShadows(now)];
 
         // No time left ends the effect.
         public static BfePacket GenerateBfe(this IAliveEntity aliveEntity, short cardId, Duration remaining) => new()

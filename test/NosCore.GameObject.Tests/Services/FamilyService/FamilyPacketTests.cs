@@ -96,7 +96,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             _session.Character.Family = Lanterns(_session.Character.CharacterId, authority);
 
             Assert.AreEqual(rank, _session.Character.GenerateGidx().FamilyRank);
-            Assert.AreEqual(rank, _session.Character.GenerateIn().InCharacterSubPacket.NotNull().FamilySubPacket.NotNull().FamilyRank);
+            Assert.AreEqual(rank, _session.Character.Drawn().InCharacterSubPacket.NotNull().FamilySubPacket.NotNull().FamilyRank);
             Assert.AreEqual(rank, _session.Character.GenerateCInfo().FamilyRank);
         }
 
@@ -105,7 +105,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             _session.Character.Family = Lanterns(_session.Character.CharacterId);
 
-            var sub = _session.Character.GenerateIn().InCharacterSubPacket.NotNull();
+            var sub = _session.Character.Drawn().InCharacterSubPacket.NotNull();
 
             PacketAssert.AreEqual(new FamilySubPacket { FamilyId = 4021, FamilyRank = Game18NConstString.Member },
                 sub.FamilySubPacket.NotNull());
@@ -117,7 +117,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             _session.Character.Family = null;
 
-            var sub = _session.Character.GenerateIn().InCharacterSubPacket.NotNull();
+            var sub = _session.Character.Drawn().InCharacterSubPacket.NotNull();
 
             Assert.IsNull(sub.FamilySubPacket, "the serializer writes an absent family as -1");
             Assert.IsNull(sub.FamilyName, "the serializer writes a null string as -");

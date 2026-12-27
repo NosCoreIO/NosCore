@@ -31,6 +31,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                 }
 
                 packets.Add(s.GenerateIn(SpawnEffectType.NoEffect));
+                packets.AddRange(s.GenerateMarks(map.EcsWorld.Now));
 
                 if (s.Size != 10)
                 {
@@ -46,6 +47,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                 }
 
                 packets.Add(s.GenerateIn());
+                packets.AddRange(s.GenerateMarks(map.EcsWorld.Now));
 
                 if (s.Shop != null)
                 {

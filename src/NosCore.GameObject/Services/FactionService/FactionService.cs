@@ -29,7 +29,7 @@ public sealed class FactionService(IFactionWarService factionWarService, IPartne
             return;
         }
 
-        await map.SendPacketAsync(character.GenerateIn());
+        await character.Look.ShowAgainAsync();
         if (!map.IsAct4)
         {
             return;

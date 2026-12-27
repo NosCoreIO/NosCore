@@ -114,6 +114,13 @@ Take a lock that other packets wait for inside that same step, never around it. 
 map is held, and `HeldMapCheck` fails the end-to-end scenario that sets it off; `MasterBus` steps away by itself.
 A map's own step and a reward paid on a player's map cannot let go: publish a message (`FamilyMemberLevelledUpEvent`) for what has to wait there.
 
+### Showing a player or a mate again
+
+A player's `in` goes out only through `Look.Introduce`, to whoever starts seeing them, or `Look.ShowAgainAsync`, to those who already do,
+and a mate's through `Introduce` or `ShowAsync`: a plain `in` plays the summon circle and leaves out what a newcomer needs with it.
+Something new that others see on a player joins `PlayerLook.OnceVisible`. `SeenAlikeCheck` fails an end-to-end scenario in which two
+players on one map were told different things about a third.
+
 ### Serving several players
 
 A player can leave while the ones before them are served, and `session.Character` then throws. Go over players with

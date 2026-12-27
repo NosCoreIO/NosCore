@@ -78,6 +78,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         public long CharacterId { get; private set; }
 
+        public bool IsPlaying => CharacterId != 0 && !Volatile.Read(ref _disconnected);
+
         // The speed the server last gave this character, on entering or since.
         public int Speed => Since<CondPacket>(0).LastOrDefault(p => p.VisualType == VisualType.Player && p.VisualId == CharacterId)?.Speed ?? 0;
 
@@ -273,6 +275,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             // a moment later, when it is done with the entry.
             await ExpectAsync<FishPacket>();
             await HandledAsync();
+            SeenAlikeCheck.Arrived(this);
         }
 
         // One step, as the client sends it: the cell, its checksum and the speed the server gave.
@@ -555,6 +558,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
 
             _left = true;
+            SeenAlikeCheck.Gone(this);
             await ReportLeavingAsync();
             _closing.Cancel();
             _world?.Dispose();
@@ -578,6 +582,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             try
             {
                 await HandledAsync();
+                await SeenAlikeCheck.LeavingAsync(this);
                 await ComingBackCheck.LeavingAsync(this, _slot);
             }
             catch (Exception ex) when (ex is TimeoutException or System.IO.IOException or ObjectDisposedException)
