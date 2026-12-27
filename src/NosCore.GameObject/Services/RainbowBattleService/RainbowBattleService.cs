@@ -259,10 +259,10 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 player.Mp = player.MaxMp;
                 var (x, y) = host.BaseCell(room, team);
                 await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
-            }, (session, player) => host.WelcomeAsync(player, teams[session]), session =>
+            }, (session, player) => host.WelcomeAsync(player, teams[session]), (session, turnedAway) =>
             {
                 host.Withdraw(session.Player.SelectedCharacterId, teams[session]);
-                if (session.TryGetCharacter(out var player))
+                if (turnedAway is { } player)
                 {
                     player.RainbowBattleTeam = null;
                 }

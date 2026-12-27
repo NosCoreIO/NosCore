@@ -278,10 +278,10 @@ namespace NosCore.GameObject.Services.SheepFarmService
             return true;
         }
 
-        private async Task TurnedAwayAsync(ClientSession session)
+        private async Task TurnedAwayAsync(ClientSession session, PlayerComponentBundle? turnedAway)
         {
             await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
-            if (session.TryGetCharacter(out var player) && player.SheepFarm != null)
+            if (turnedAway is { } player && player.SheepFarm != null)
             {
                 player.SheepFarm = null;
                 await transformationService.RemoveMonsterFormAsync(session);

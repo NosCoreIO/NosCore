@@ -376,10 +376,10 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
             return true;
         }
 
-        private async Task TurnedAwayAsync(ClientSession session)
+        private async Task TurnedAwayAsync(ClientSession session, PlayerComponentBundle? turnedAway)
         {
             await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
-            if (session.TryGetCharacter(out var player) && player.BushiKing != null)
+            if (turnedAway is { } player && player.BushiKing != null)
             {
                 player.BushiKing = null;
                 await transformationService.RemoveMonsterFormAsync(session);

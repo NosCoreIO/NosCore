@@ -224,10 +224,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }, null);
 
         // The same for players who signed up on the open world: whoever fell, went elsewhere or could not be moved by
-        // their turn is turned away, and only the others arrive.
+        // their turn is turned away, still in that turn and without a player once they left, and only the others arrive.
         public Task TakeInAndStartAsync(IReadOnlyCollection<ClientSession> players,
             Func<ClientSession, PlayerComponentBundle, Task> enter, Func<ClientSession, PlayerComponentBundle, Task>? arrived = null,
-            Func<ClientSession, Task>? turnedAway = null) =>
+            Func<ClientSession, PlayerComponentBundle?, Task>? turnedAway = null) =>
             StartWithAsync(players, async (session, player) =>
             {
                 using var turn = await session.PacketLock.AcquireAsync();
@@ -245,7 +245,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     isInside = canJoin && session.PlayerIs(p => p.MapInstance is { } room && RoomOf(room.MapInstanceId) != null);
                     if (!isInside && turnedAway != null)
                     {
-                        await turnedAway(session);
+                        await turnedAway(session, session.TryGetCharacter(out var current) ? current : null);
                     }
                 }
 

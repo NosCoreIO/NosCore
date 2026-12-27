@@ -298,10 +298,10 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
             return true;
         }
 
-        private async Task TurnedAwayAsync(ClientSession session)
+        private async Task TurnedAwayAsync(ClientSession session, PlayerComponentBundle? turnedAway)
         {
             await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
-            if (session.TryGetCharacter(out var player) && player.DodgeMeteor != null)
+            if (turnedAway is { } player && player.DodgeMeteor != null)
             {
                 player.DodgeMeteor = null;
                 await transformationService.RemoveMonsterFormAsync(session);
