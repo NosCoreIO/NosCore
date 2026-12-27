@@ -73,6 +73,39 @@ namespace NosCore.PacketHandlers.Tests.Shops
         }
 
         [TestMethod]
+        [DataRow(3L)]
+        [DataRow(255L)]
+        [DataRow(4_000_000_001L)]
+        public async Task AStationIdIsNotAnEquipmentButton(long id)
+        {
+            _session.Character.NpcDialog = new NpcDialog(NpcDialogWindow.Shop, VisualType.Npc, 10,
+                _session.Character.MapInstanceId);
+            var packet = PdtsePacket.FinishCooking(1003, id);
+            Assert.IsTrue(packet.IsValid);
+
+            await World.Create<PdtsePacketHandler>().ExecuteAsync(packet, _session);
+
+            _production.VerifyNoOtherCalls();
+        }
+
+        [TestMethod]
+        [DataRow(-1)]
+        [DataRow(0)]
+        public async Task EquipmentStillAcceptsAnAbsentButton(int option)
+        {
+            var packet = new PdtsePacket
+            {
+                Type = PdtsePacketType.Produce, VNum = 1003, PocketOrMarker = 0, Slot = 0,
+                OptionOrStationId = option, UseLimitedMaterials = false
+            };
+
+            await World.Create<PdtsePacketHandler>().ExecuteAsync(packet, _session);
+
+            _production.Verify(s => s.ProduceAsync(_session, 1003, 0, false, PdtseOption.None), Times.Once);
+            _production.VerifyNoOtherCalls();
+        }
+
+        [TestMethod]
         public async Task ChoosingAnItemShowsItsRecipe()
         {
             await SendingAsync(PdtsePacketType.ShowRecipe);

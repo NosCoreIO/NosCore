@@ -21,12 +21,11 @@ namespace NosCore.PacketHandlers.Shops
             return packet.Type switch
             {
                 PdtsePacketType.Produce when packet.StartsCooking => productionService.CookAsync(session, packet.VNum, null),
-                PdtsePacketType.Produce when packet.CookingStationId is { } id
-                    && (packet.Option == PdtseOption.None || session.Character.NpcDialog?.Window == NpcDialogWindow.Cooking)
-                    => productionService.CookAsync(session, packet.VNum, id),
-                PdtsePacketType.Produce when session.Character.NpcDialog?.Window == NpcDialogWindow.Cooking => Task.CompletedTask,
-                PdtsePacketType.Produce => productionService.ProduceAsync(session, packet.VNum, packet.EquipmentSlot,
-                    packet.UseLimitedMaterials, packet.Option),
+                PdtsePacketType.Produce when session.Character.NpcDialog?.Window == NpcDialogWindow.Cooking =>
+                    packet.CookingStationId is { } id ? productionService.CookAsync(session, packet.VNum, id) : Task.CompletedTask,
+                // A station ID is valid on the wire. In an equipment window only a button or the absent value fits.
+                PdtsePacketType.Produce when packet.OptionOrStationId == -1 || packet.OptionOrStationId == (long)packet.Option =>
+                    productionService.ProduceAsync(session, packet.VNum, packet.EquipmentSlot, packet.UseLimitedMaterials, packet.Option),
                 PdtsePacketType.ShowRecipe => productionService.ShowRecipeAsync(session, packet.VNum),
                 PdtsePacketType.ShowExchange => productionService.ShowExchangeAsync(session, packet.VNum),
                 _ => Task.CompletedTask
