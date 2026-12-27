@@ -67,13 +67,16 @@ namespace NosCore.GameObject.Services.CharacterService
                 Language = session.Account.Language,
                 ConnectedCharacter = session.ChosenCharacter
             };
-            if (!await session.Auth.PublishCharacterAsync(subscriber, channelHub, time))
+            var published = await session.Auth.PublishCharacterAsync(subscriber, channelHub, time);
+            // The socket can close while the disconnect handler is still waiting for this packet's lock.
+            if (session.IsClosing || session.Channel?.IsClosed == true)
             {
-                if (!session.IsClosing)
-                {
-                    await session.DisconnectAsync();
-                }
+                return;
+            }
 
+            if (!published)
+            {
+                await session.DisconnectAsync();
                 return;
             }
 

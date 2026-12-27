@@ -132,6 +132,29 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
+        public async Task ClosingTheClientWhileTheChannelBindsStopsCharacterLoading()
+        {
+            TheMasterForgotTheSignIn();
+            TheMasterAcceptsTheReclaim_(true);
+            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(false, false, null));
+            var timers = World.Clock.ArmedTimers;
+            var selection = SelectingCharacterInSlot_(1);
+            await World.Clock.WhenArmedAsync(timers).WaitAsync(TimeSpan.FromSeconds(5));
+
+            Mock.Get(Session.ConnectedChannel).SetupGet(c => c.IsClosed).Returns(true);
+            var disconnect = Session.OnDisconnectedAsync();
+            Assert.IsFalse(disconnect.IsCompleted);
+            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(true, false, 1));
+            await World.Clock.PassUntilAsync(selection).WaitAsync(TimeSpan.FromSeconds(5));
+            await disconnect.WaitAsync(TimeSpan.FromSeconds(5));
+
+            World.Freeze<Mock<IMateService>>().Verify(s => s.LoadAsync(
+                It.IsAny<long>(), It.IsAny<NosCore.GameObject.Services.InventoryService.Inventory>(), It.IsAny<int>()), Times.Never);
+            Assert.IsEmpty(Session.LastPackets.OfType<OkPacket>());
+            Assert.IsFalse(Session.HasPlayerEntity);
+        }
+
+        [TestMethod]
         public async Task ReleasingTheClaimDuringTheWaitStopsTheReclaim()
         {
             TheMasterForgotTheSignIn();
