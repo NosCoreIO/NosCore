@@ -473,7 +473,7 @@ public sealed class BattleStatsProvider(
         }
 
         var (main, secondary) = WeaponKindsOf(stats);
-        return stats with
+        return CarryingTheSkillsElement(stats, skill, totals) with
         {
             SkillAttack = new AttackByKind(totals.AttackAll + totals.AttackMelee, totals.AttackAll + totals.AttackRanged,
                 totals.AttackAll + totals.AttackMagical),
@@ -492,7 +492,6 @@ public sealed class BattleStatsProvider(
             ComboDamageTakenPercent = stats.ComboDamageTakenPercent + totals.ComboDamageTaken,
             NoCloseRangePenalty = stats.NoCloseRangePenalty || totals.NoCloseRangePenalty > 0,
             CannotKill = stats.CannotKill || totals.CannotKill,
-            ElementalAttack = stats.ElementalAttack + totals.ElementalAttack(stats.Element),
             EnemyFireResistance = stats.EnemyFireResistance + totals.FoeAll + totals.FoeFire,
             EnemyWaterResistance = stats.EnemyWaterResistance + totals.FoeAll + totals.FoeWater,
             EnemyLightResistance = stats.EnemyLightResistance + totals.FoeAll + totals.FoeLight,
@@ -504,6 +503,12 @@ public sealed class BattleStatsProvider(
             DefenceIgnoredChance = Both(stats.DefenceIgnoredChance, totals.DefenceIgnoredChance),
         };
     }
+
+    // A monster's skill with an element of its own hits with that element, at the monster's rate.
+    private static CombatStats CarryingTheSkillsElement(CombatStats stats, SkillInfo skill, CardStatTotals totals) =>
+        stats.IsMonster && skill.Element != 0 && skill.Element != stats.Element
+            ? stats with { Element = skill.Element, ElementPercent = 0, ElementNullified = false, ElementalAttack = totals.ElementalAttack(skill.Element) }
+            : stats with { ElementalAttack = stats.ElementalAttack + totals.ElementalAttack(stats.Element) };
 
     private static IReadOnlyList<T>? Both<T>(IReadOnlyList<T>? held, List<T>? added) =>
         held == null || added == null ? held ?? added : [.. held, .. added];

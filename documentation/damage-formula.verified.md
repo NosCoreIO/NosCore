@@ -8,7 +8,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 
 | | Step | What it does | Reads |
 |---|---|---|---|
-| 1 | SkillOwnEffects | Adds what the skill carries for its own hit to the attacker's stats. | Level, Class, Element, IsPlayer, Buffs, SkillBonuses, skill.SkillVnum, skill.BCards, skill.ChargeBCards |
+| 1 | SkillOwnEffects | Adds what the skill carries for its own hit to the attacker's stats. | Level, Class, IsPlayer, Buffs, IsMonster, SkillBonuses, skill.SkillVnum, skill.Element, skill.BCards, skill.ChargeBCards |
 | 2 | PvpShells | Between players, applies both shells to the attack, defence, dodge and resistances. | Defence, DistanceDefence, MagicDefence, DefenceDodge, DistanceDefenceDodge, FireResistance, WaterResistance, LightResistance, DarkResistance, EnemyFireResistance, EnemyWaterResistance, EnemyLightResistance, EnemyDarkResistance, GuaranteedHitChance, PvpDodgePercent, ArmourDefence, ArmourDistanceDefence, ArmourMagicDefence, IsPlayer, ChanceDamage, PvpShell |
 | 3 | WeaponAndDefence | Picks the attack (melee, ranged or magic) and the defence it meets from the skill's type. | Class, MinHit, MaxHit, HitRate, CriticalChance, CriticalRate, MeleeUpgrade, MinDistance, MaxDistance, DistanceRate, DistanceCriticalChance, DistanceCriticalRate, RangedUpgrade, Defence, DistanceDefence, MagicDefence, DefenceDodge, DistanceDefenceDodge, WeaponMinHit, WeaponMaxHit, WeaponMinDistance, WeaponMaxDistance, ArmourDefence, ArmourDistanceDefence, ArmourMagicDefence, IsPlayer, MinMagic, MaxMagic, skill.Type, skill.UsesSecondaryWeapon |
 | 4 | PvpShellDodge | Between players, the armour shell's chance to dodge. It works on magic too. | IsPlayer, PvpShell |
@@ -48,7 +48,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 
 | | Step | What it does | Reads |
 |---|---|---|---|
-| 1 | SkillOwnEffects | Adds what the skill carries for its own hit to the attacker's stats. | Level, Class, Element, IsPlayer, Buffs, SkillBonuses, skill.SkillVnum, skill.BCards, skill.ChargeBCards |
+| 1 | SkillOwnEffects | Adds what the skill carries for its own hit to the attacker's stats. | Level, Class, IsPlayer, Buffs, IsMonster, SkillBonuses, skill.SkillVnum, skill.Element, skill.BCards, skill.ChargeBCards |
 | 2 | WeaponAndDefence | Picks the attack (melee, ranged or magic) and the defence it meets from the skill's type. | Class, MinHit, MaxHit, HitRate, CriticalChance, CriticalRate, MeleeUpgrade, MinDistance, MaxDistance, DistanceRate, DistanceCriticalChance, DistanceCriticalRate, RangedUpgrade, Defence, DistanceDefence, MagicDefence, DefenceDodge, DistanceDefenceDodge, WeaponMinHit, WeaponMaxHit, WeaponMinDistance, WeaponMaxDistance, ArmourDefence, ArmourDistanceDefence, ArmourMagicDefence, IsPlayer, MinMagic, MaxMagic, skill.Type, skill.UsesSecondaryWeapon |
 | 3 | IgnoredDefence | Takes the ignored percentage off the defence. | DefenceIgnoredChance, skill.DefenceIgnoredPercent |
 | 4 | MonsterMiss | Melee and ranged skills can miss, and always do when the attacker cannot hit: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge and one level against the other. | Level, GuaranteedHitChance, GuaranteedDodgeChance, CannotDodge, PhysicalAttacksMiss, skill.Type |

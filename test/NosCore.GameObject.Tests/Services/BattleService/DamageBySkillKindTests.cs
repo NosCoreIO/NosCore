@@ -108,6 +108,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(expected, Hit(monster, Target(), MeleeSkill with { Type = skillType }));
         }
 
+        // A dark monster's fire skill against a target with 20 fire and 50 dark resistance.
+        [TestMethod]
+        [DataRow((byte)1, 200, 100 + 48 + 160)]
+        [DataRow((byte)1, 0, 100 + 48)]
+        [DataRow((byte)2, 200, 100 + 60)]
+        public void AMonstersSkillOfAnotherElementHitsWithItsOwnElementAtTheMonstersRate(byte skillElement, int firePoints, int expected)
+        {
+            var monster = Neutral() with { MinHit = 100, MaxHit = 100, IsMonster = true, Element = 4, ElementRate = 30, ElementalAttack = 70 };
+            var target = Target() with { FireResistance = 20, DarkResistance = 50, IsNpc = true };
+
+            Assert.AreEqual(expected, Hit(monster, target, WithCard(MeleeSkill with { Element = skillElement }, BCardEffect.ElementFireIncreased, firePoints)));
+        }
+
         [TestMethod]
         public void ASkillsOwnAttackIsNotCutWhenItsKindDiffers()
         {
