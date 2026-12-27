@@ -12,6 +12,7 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Networking.ClientSession;
@@ -59,6 +60,8 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 .ReturnsAsync(true);
             AuthHub.Setup(s => s.ReserveChannelChangeAsync(It.IsAny<string>(), It.IsAny<List<long>>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
                 .ReturnsAsync((string _, List<long> channels, int _, bool _, bool _) => channels[0]);
+            AuthHub.Setup(s => s.ConfirmChannelChangeAsync(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<int>()))
+                .ReturnsAsync(true);
 
             World.Inject(new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1337 });
             Service = World.Create<GameObject.Services.ChannelService.ChannelService>();
@@ -362,6 +365,38 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 .And(TheRewardShouldHaveBeenPaidBeforeTheSave)
                 .And(NoMoreCanBeOwed)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerStaysWhenTheMasterLostTheReservationDuringTheSave()
+        {
+            TargetChannelExists();
+            AuthHub.Setup(h => h.ConfirmChannelChangeAsync(Session.Account.Name, It.IsAny<long>(), Session.SessionId))
+                .ReturnsAsync(false);
+
+            await MovingToChannel();
+
+            CharacterShouldBeSaved();
+            NoPacketsShouldBeSent();
+            TheReservationShouldBeCancelled();
+            MoreCanBeOwed();
+            Assert.IsFalse(Session.IsClosing);
+        }
+
+        [TestMethod]
+        public async Task ATimedOutReservationIsCancelledEvenWhenThePlayerStaysConnected()
+        {
+            TargetChannelExists();
+            AuthHub.Setup(h => h.ReserveChannelChangeAsync(Session.Account.Name, It.IsAny<List<long>>(), Session.SessionId,
+                    It.IsAny<bool>(), It.IsAny<bool>()))
+                .ThrowsAsync(new MasterUnavailableException("ReserveChannelChange"));
+
+            await Assert.ThrowsExactlyAsync<MasterUnavailableException>(MovingToChannel);
+
+            TheReservationShouldBeCancelled();
+            CharacterShouldNotBeSaved();
+            MoreCanBeOwed();
+            Assert.IsFalse(Session.IsClosing);
         }
 
         [TestMethod]
@@ -808,7 +843,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         private async Task TheRestShouldRunOnceTheConnectionCloses()
         {
             await Session.OnDisconnectedAsync();
-            CollectionAssert.AreEqual(new List<string> { "reserve", "-2", "-1", "save", "release", "leave group", "refund", "0" }, Steps);
+            CollectionAssert.AreEqual(new List<string> { "reserve", "-2", "-1", "save", "confirm", "release", "leave group", "refund", "0" }, Steps);
         }
 
         private async Task TheSessionClaimedItsAccount()
@@ -828,10 +863,13 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             SaveService.Setup(s => s.SaveAsync(Session))
                 .Callback(() => Steps.Add("save"))
                 .ReturnsAsync(true);
+            AuthHub.Setup(h => h.ConfirmChannelChangeAsync(Session.Account.Name, 51, Session.SessionId))
+                .Callback(() => Steps.Add("confirm"))
+                .ReturnsAsync(true);
         }
 
         private void ThePlaceShouldBeReservedThenSavedThenReleasedBeforeAnyMz() =>
-            CollectionAssert.AreEqual(new List<string> { "reserve", "-2", "-1", "save", "release" }, Steps);
+            CollectionAssert.AreEqual(new List<string> { "reserve", "-2", "-1", "save", "confirm", "release" }, Steps);
 
         private void ThePlayerStandsInPortAlveus()
         {
@@ -854,7 +892,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
         private void TheReservationShouldBeCancelled()
         {
-            AuthHub.Verify(s => s.CancelChannelChangeAsync(Session.Account.Name), Times.Once);
+            AuthHub.Verify(s => s.CancelChannelChangeAsync(Session.Account.Name, Session.SessionId), Times.Once);
             Assert.IsFalse(Session.LastPackets.OfType<ItPacket>().Any());
         }
 

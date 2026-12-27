@@ -97,6 +97,22 @@ namespace NosCore.GameObject.Services.AuthService
             }
         }
 
+        // A reservation whose reply never reached the old channel must not turn a logout into a move.
+        public bool ConfirmChannelChange(string accountName, long channelId, int sessionId)
+        {
+            lock (_reserving)
+            {
+                if (!_channelChanges.TryGetValue(accountName, out var entry) || entry.ChannelId != channelId
+                    || entry.SessionId != sessionId || entry.StillPreparing?.Invoke() != true)
+                {
+                    return false;
+                }
+
+                _channelChanges[accountName] = entry with { Confirmed = true };
+                return true;
+            }
+        }
+
         // Saving on the old channel must not spend any of the time the client has to reconnect.
         public bool StartChannelChange(string accountName, long sessionId)
         {
@@ -108,16 +124,25 @@ namespace NosCore.GameObject.Services.AuthService
                     return false;
                 }
 
+                if (!entry.Confirmed)
+                {
+                    _channelChanges.Remove(accountName);
+                    return false;
+                }
+
                 _channelChanges[accountName] = entry with { StillPreparing = null, ExpiresAt = clock.GetCurrentInstant() + ChannelChangeLifetime };
                 return true;
             }
         }
 
-        public void CancelChannelChange(string accountName)
+        public void CancelChannelChange(string accountName, int sessionId)
         {
             lock (_reserving)
             {
-                _channelChanges.Remove(accountName);
+                if (_channelChanges.TryGetValue(accountName, out var entry) && entry.SessionId == sessionId)
+                {
+                    _channelChanges.Remove(accountName);
+                }
             }
         }
 
@@ -196,6 +221,6 @@ namespace NosCore.GameObject.Services.AuthService
         private sealed record ReadyEntry(long SessionId, bool MfaValidated);
 
         private sealed record ChannelChangeEntry(long ChannelId, int SessionId, bool MfaValidated, Instant ExpiresAt,
-            Func<bool>? StillPreparing, bool Redeemed = false);
+            Func<bool>? StillPreparing, bool Confirmed = false, bool Redeemed = false);
     }
 }

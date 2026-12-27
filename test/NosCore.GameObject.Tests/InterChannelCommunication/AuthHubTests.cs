@@ -238,7 +238,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private async Task AccountReservesChannel2IgnoringTheLimit() =>
             Reserved = await Hub.ReserveChannelChangeAsync(AccountName, [2], 1, true, true) == 2;
 
-        private Task TheMoveIsCancelled() => Hub.CancelChannelChangeAsync(AccountName);
+        private Task TheMoveIsCancelled() => Hub.CancelChannelChangeAsync(AccountName, 1);
 
         private async Task SixteenAccountsReserveChannel2AtOnce()
         {

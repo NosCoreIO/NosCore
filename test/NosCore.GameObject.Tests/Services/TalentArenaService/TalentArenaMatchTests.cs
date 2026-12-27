@@ -271,6 +271,8 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             World.Inject(new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1337 });
             World.Freeze<Mock<IAuthHub>>().Setup(h => h.ReserveChannelChangeAsync(fighter.Account.Name, It.IsAny<List<long>>(),
                 fighter.SessionId, It.IsAny<bool>(), It.IsAny<bool>())).ReturnsAsync(2);
+            World.Freeze<Mock<IAuthHub>>().Setup(h => h.ConfirmChannelChangeAsync(fighter.Account.Name, 2, fighter.SessionId))
+                .ReturnsAsync(true);
             var attempts = new List<int>();
             var saving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var finish = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);

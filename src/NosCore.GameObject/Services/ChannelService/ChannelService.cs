@@ -11,6 +11,7 @@ using NosCore.Core.Configuration;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.Data.Enumerations.I18N;
@@ -166,7 +167,8 @@ namespace NosCore.GameObject.Services.ChannelService
                 clientSession.Character.HeadedTo = destination;
                 try
                 {
-                    saved = await MapExecutor.StepAwayAsync(() => saveService.SaveAsync(clientSession));
+                    saved = await MapExecutor.StepAwayAsync(() => saveService.SaveAsync(clientSession))
+                        && await authHttpClient.ConfirmChannelChangeAsync(clientSession.Account.Name, server.Id, clientSession.SessionId);
                 }
                 finally
                 {
@@ -204,7 +206,7 @@ namespace NosCore.GameObject.Services.ChannelService
                 }
                 else
                 {
-                    await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name);
+                    await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name, clientSession.SessionId);
                 }
             }
         }
@@ -213,9 +215,18 @@ namespace NosCore.GameObject.Services.ChannelService
         {
             async Task<ChannelInfo?> OnAsync(bool ignoreLimit)
             {
-                var reserved = await authHttpClient.ReserveChannelChangeAsync(clientSession.Account.Name, servers.Select(c => c.Id).ToList(),
-                    clientSession.SessionId, clientSession.Auth.MfaValidated, ignoreLimit);
-                return servers.FirstOrDefault(c => c.Id == reserved);
+                try
+                {
+                    var reserved = await authHttpClient.ReserveChannelChangeAsync(clientSession.Account.Name, servers.Select(c => c.Id).ToList(),
+                        clientSession.SessionId, clientSession.Auth.MfaValidated, ignoreLimit);
+                    return servers.FirstOrDefault(c => c.Id == reserved);
+                }
+                catch (MasterUnavailableException)
+                {
+                    // The master may already have set the place aside when its answer was lost.
+                    await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name, clientSession.SessionId);
+                    throw;
+                }
             }
 
             var server = await OnAsync(clientSession.Account.Authority >= AuthorityType.Moderator);

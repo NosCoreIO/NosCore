@@ -23,7 +23,10 @@ public interface IAuthHub
     // Answers the channel, or null when none of them has room.
     Task<long?> ReserveChannelChangeAsync(string accountName, List<long> channelIds, int sessionId, bool mfaValidated, bool ignoreLimit);
 
-    Task CancelChannelChangeAsync(string accountName);
+    [CallerChannel]
+    Task<bool> ConfirmChannelChangeAsync(string accountName, long channelId, int sessionId);
+
+    Task CancelChannelChangeAsync(string accountName, int sessionId);
 
     [CallerChannel]
     Task<WorldEntryGrant?> RedeemChannelChangeAsync(string accountName, int sessionId);

@@ -47,7 +47,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
             long? cameFrom = masterClientList.LeftForGlacernon.TryGetValue(accountName, out var left) ? left : null;
             // A channel returning after a drop can claim the same account and session again.
             Func<bool>? stillPreparing = masterClientList.AccountClaims.TryGetValue(accountName, out var source) && source.SessionId == sessionId
-                ? () => masterClientList.AccountClaims.TryGetValue(accountName, out var current) && ReferenceEquals(current, source)
+                ? () => masterClientList.AccountClaims.TryGetValue(accountName, out var current) && current == source
                 : null;
             var reserved = channelIds.OrderByDescending(id => id == cameFrom)
                 .SelectMany(id => channels[id])
@@ -73,9 +73,18 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
             return Task.FromResult<long?>(reserved.Id);
         }
 
-        public Task CancelChannelChangeAsync(string accountName)
+        public Task<bool> ConfirmChannelChangeAsync(string accountName, long channelId, int sessionId) =>
+            throw new InvalidOperationException("The master server is not a channel");
+
+        public Task<bool> ConfirmChannelChangeAsync(string channelKey, string accountName, long channelId, int sessionId) =>
+            Task.FromResult(masterClientList.AccountClaims.TryGetValue(accountName, out var owner)
+                && owner == new AccountClaim(channelKey, sessionId)
+                && masterClientList.Channels.Values.Any(c => c.Id == channelId)
+                && authCodeService.ConfirmChannelChange(accountName, channelId, sessionId));
+
+        public Task CancelChannelChangeAsync(string accountName, int sessionId)
         {
-            authCodeService.CancelChannelChange(accountName);
+            authCodeService.CancelChannelChange(accountName, sessionId);
             return Task.CompletedTask;
         }
 
