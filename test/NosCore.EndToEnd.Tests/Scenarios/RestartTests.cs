@@ -60,7 +60,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static readonly TimeSpan RefusalComesWithin = TimeSpan.FromSeconds(20);
         private static int _players;
 
-        private static async Task<(TestDatabase Database, ServerStack Stack)> StartStackAsync(Func<NosCoreContext, Task>? prepare = null)
+        private static async Task<(TestDatabase Database, ServerStack Stack)> StartStackAsync(Func<NosCoreContext, Task>? prepare = null,
+            int channels = 2, bool act4 = false)
         {
             _ = Harness.Stack;
             var database = await TestDatabase.TryCreateAsync() ?? throw new InvalidOperationException("PostgreSQL stopped answering.");
@@ -75,7 +76,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     }
                 }
 
-                return (database, await ServerStack.StartAsync(database));
+                return (database, await ServerStack.StartAsync(database, channels, act4));
             }
             catch
             {
@@ -184,7 +185,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 context.Add(new FactionWarSide { Id = Guid.NewGuid(), Faction = FactionType.Angel, Progress = 4200 });
                 context.Add(new FactionWarSide { Id = Guid.NewGuid(), Faction = FactionType.Demon, Mode = Act4WarMode.Guardian });
                 await context.SaveChangesAsync();
-            });
+            }, act4: true);
             await using var _ = database;
             await using var __ = stack;
             Player player, demon;
@@ -264,7 +265,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task APlayerWhoUsesTheBazaarWhileTheMasterIsDownStaysOnline()
         {
-            var (database, stack) = await StartStackAsync();
+            var (database, stack) = await StartStackAsync(channels: 1);
             await using var _ = database;
             await using var __ = stack;
             var player = await AddPlayerAsync(database, "Alice");
@@ -285,7 +286,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await SearchIsRefusedWithinAsync(alice, TimeSpan.FromSeconds(3));
 
             await stack.StartMasterAgainAsync();
-            await ListedAsync(database, stack, 2);
+            await ListedAsync(database, stack, 1);
             await SearchIsAnsweredWithinAsync(alice, ComingBack);
         }
 
@@ -293,7 +294,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task WhatAMemberEarnsWhileTheMasterIsDownReachesTheFamilyOnceItIsBack()
         {
             const int levelThirtyReward = 600;
-            var (database, stack) = await StartStackAsync();
+            var (database, stack) = await StartStackAsync(channels: 1);
             await using var _ = database;
             await using var __ = stack;
             var head = await AddPlayerAsync(database, "Alice");
@@ -334,7 +335,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await stack.KillMasterAsync();
             await stack.StartMasterAgainAsync();
-            await ListedAsync(database, stack, 2);
+            await ListedAsync(database, stack, 1);
             await Task.Delay(TimeSpan.FromSeconds(10));
             Assert.AreEqual(levelThirtyReward, await FamilyExperienceAsync(database, family), "it is added once");
         }
@@ -381,7 +382,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task ANoteKeepsItsNumberWhenTheMasterRestarts()
         {
-            var (database, stack) = await StartStackAsync();
+            var (database, stack) = await StartStackAsync(channels: 1);
             await using var _ = database;
             await using var __ = stack;
             var sender = await AddPlayerAsync(database, "Alice");
@@ -410,7 +411,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await DeleteNoteAsync(bob, numbers[0]);
             await stack.KillMasterAsync();
             await stack.StartMasterAgainAsync();
-            await ListedAsync(database, stack, 2);
+            await ListedAsync(database, stack, 1);
 
             await DeleteNoteAsync(bob, numbers[1]);
 
@@ -499,7 +500,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task APlayerOnAChannelThatCrashedAndCameBackCanEnterItAgain()
         {
-            var (database, stack) = await StartStackAsync();
+            var (database, stack) = await StartStackAsync(channels: 1);
             await using var _ = database;
             await using var __ = stack;
             var player = await AddPlayerAsync(database, "Alice");
@@ -856,7 +857,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AQuestPrizeWonWithAFullBagIsStoredWhileTheMasterIsDown()
         {
-            var (database, stack) = await StartStackAsync();
+            var (database, stack) = await StartStackAsync(channels: 1);
             await using var _ = database;
             await using var __ = stack;
             Player player;
@@ -888,7 +889,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AMallPurchaseDeliveredWhileTheMasterIsDownArrivesOnceItIsBack()
         {
-            var (database, stack) = await StartStackAsync();
+            var (database, stack) = await StartStackAsync(channels: 1);
             await using var _ = database;
             await using var __ = stack;
             var player = await AddPlayerAsync(database, "Alice");

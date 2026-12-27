@@ -9,9 +9,6 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Movement;
-using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.Entities;
-using NosCore.Packets.ServerPackets.Player;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -28,8 +25,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.SendAsync(new PulsePacket { Tick = 120 });
 
             Assert.IsFalse(await alice.ClosedWithinAsync(TimeSpan.FromSeconds(1)), "still connected");
-            await alice.SendAsync(new ReqInfoPacket { ReqType = ReqInfoType.PlayerInfo, TargetVNum = alice.CharacterId });
-            await alice.ExpectAsync<TcInfoPacket>(null, "the server still answers");
+            await alice.HandledAsync();
         }
 
         [TestMethod]

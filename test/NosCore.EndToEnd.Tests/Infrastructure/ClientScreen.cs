@@ -32,7 +32,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private static readonly Dictionary<string, string[]> Passing = new()
         {
             // Mates are numbered afresh at each login, recover on their own, and a partner's card comes off with the logout.
-            ["ScpPacket"] = ["TransportId", "Hp", "Mp"],
+            // A pet still fighting may lose loyalty between the last window and the logout.
+            ["ScpPacket"] = ["TransportId", "Hp", "Mp", "Loyalty"],
             ["ScnPacket"] = ["TransportId", "Hp", "Mp", "MorphId"],
             ["PinitPacket"] = ["VisualId", "Morph", "VNum", "Race", "Field6"],
             ["StatPacket"] = ["Hp", "Mp"],

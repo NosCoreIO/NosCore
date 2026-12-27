@@ -32,7 +32,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class InstantCombatTests
     {
-        private const int Channel = 0;
+        private const int Channel = 1;
         private static readonly TimeSpan SignUp = TimeSpan.FromSeconds(30);
         private static readonly TimeSpan FirstWave = TimeSpan.FromSeconds(24);
 
@@ -122,8 +122,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task ASignedUpPlayerFightsTheWavesGetsThePrizeInTheBagAndIsSentBackWhenTimeRunsOut()
         {
-            await using var second = await Harness.EnterAsync("Second");
-            await using var third = await Harness.EnterAsync("Third");
+            await using var second = await Harness.EnterAsync("Second", channel: Channel);
+            await using var third = await Harness.EnterAsync("Third", channel: Channel);
             await using var client = await AskedToJoinAsync("Fighter");
             foreach (var player in new[] { client, second, third })
             {

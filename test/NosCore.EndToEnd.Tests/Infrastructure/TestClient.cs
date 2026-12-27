@@ -57,6 +57,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private int _counter = Random.Shared.Next(1000, 30000);
         private int _cursor;
         private bool _disconnected;
+        private bool _left;
         private readonly ExchangeRecorder? _recorder = ExchangeRecorder.Create();
 
         private readonly int _channel;
@@ -241,8 +242,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await ExpectAsync<CondPacket>(p => p.VisualType == VisualType.Player, "own speed");
             // The map's packets come first and game_start carries on after them; the fish log right
             // after the title list is the last packet it always sends, so nothing of the login is
-            // left to arrive once it is here.
+            // left to arrive once it is here. The server lets the player into events and the like
+            // a moment later, when it is done with the entry.
             await ExpectAsync<FishPacket>();
+            await HandledAsync();
         }
 
         // One step, as the client sends it: the cell, its checksum and the speed the server gave.
@@ -519,6 +522,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         public async ValueTask DisposeAsync()
         {
+            if (_left)
+            {
+                return;
+            }
+
+            _left = true;
             await ReportLeavingAsync();
             _closing.Cancel();
             _world?.Dispose();

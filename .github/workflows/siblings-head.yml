@@ -16,7 +16,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # Every end-to-end scenario runs one after another here, where a pull request deals them over eight processes.
+    # Every end-to-end scenario runs one after another here, where a pull request deals them over twelve processes.
     timeout-minutes: 150
     services:
       postgres:

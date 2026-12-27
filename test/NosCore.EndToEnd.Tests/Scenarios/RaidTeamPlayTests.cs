@@ -39,6 +39,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class RaidTeamPlayTests
     {
+        private const int OwnClock = 1;
         private const short Glacerus = 2049;
         private const short GlacerusLever = 1000;
         private const short GrottoX = 13;
@@ -109,7 +110,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             {
                 foreach (var player in players)
                 {
-                    clients.Add(await Harness.EnterAsync(player));
+                    clients.Add(await Harness.EnterAsync(player, OwnClock));
                 }
 
                 var leader = clients[0];
@@ -191,7 +192,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static async Task StandUpAsync(TestClient raider)
         {
             var revived = raider.Mark();
-            await Harness.Stack.AdvanceClockAsync(0, Revival);
+            await Harness.Stack.AdvanceClockAsync(OwnClock, Revival);
             await raider.ExpectSinceAsync<RevivePacket>(revived, p => p.VisualId == raider.CharacterId, "the fallen member back on their feet");
         }
 
@@ -232,7 +233,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 "the box of the member with a full bag and a full parcel box, as one parcel more");
             await fallen.ExpectSinceAsync<RevivePacket>(marks[fallen], null, "the fallen member stood up again");
             var back = team.Clients.ToDictionary(c => c, c => c.Mark());
-            await Harness.Stack.AdvanceClockAsync(0, SentBack);
+            await Harness.Stack.AdvanceClockAsync(OwnClock, SentBack);
             foreach (var member in team.Clients)
             {
                 await BackOutsideAsync(member, back[member]);
@@ -303,7 +304,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await team.Leader.ExpectSinceAsync<Msgi2Packet>(heard, p => p.Message == Game18NConstString.TeammateDied, "the team told of the fall");
                 await LivesAsync(team.Leader, heard, (short)(WorldData.RaidTeamMinimum - fall));
                 var revived = faller.Mark();
-                await Harness.Stack.AdvanceClockAsync(0, Revival);
+                await Harness.Stack.AdvanceClockAsync(OwnClock, Revival);
                 await faller.ExpectSinceAsync<RevivePacket>(revived, null, "the fallen member back on their feet");
             }
 
@@ -337,7 +338,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }
 
 
-            await Harness.Stack.AdvanceClockAsync(0, SentBack);
+            await Harness.Stack.AdvanceClockAsync(OwnClock, SentBack);
             foreach (var member in team.Clients)
             {
                 await BackOutsideAsync(member, lost[member]);
@@ -360,7 +361,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await team.Leader.ExpectSinceAsync<Msgi2Packet>(heard, p => p.Message == Game18NConstString.PlayerLeftTeam2, "the team told who left");
                 await LivesAsync(team.Leader, heard, WorldData.RaidTeamMinimum - 1);
 
-                await using var back = await Harness.ComeBackAsync(dropped);
+                await using var back = await Harness.ComeBackAsync(dropped, OwnClock);
                 var cameBack = back.Mark();
                 await back.ExpectSinceAsync<AtPacket>(0, p => p.MapId == WorldData.GlacerusEntrance, "the member back at the raid's entrance");
 
@@ -414,7 +415,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await fallen.ExpectSinceAsync<CMapPacket>(marks[fallen], p => p.IsEntering, "the grotto entered");
 
             var inside = fallen.Mark();
-            await Harness.Stack.AdvanceClockAsync(0, TimeSpan.FromSeconds(31));
+            await Harness.Stack.AdvanceClockAsync(OwnClock, TimeSpan.FromSeconds(31));
             Assert.IsTrue(await fallen.NoneSinceAsync<CMapPacket>(inside, null, TimeSpan.FromSeconds(2)),
                 "the unanswered revival question takes nobody out of the raid");
         }
@@ -424,7 +425,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             await using var team = await TeamAtTheGateAsync("Early", WorldData.RaidTeamMinimum);
             await using var late = await Harness.EnterAsync(await Harness.AddPlayerAsync("Late", WorldData.GlacerusEntrance,
-                WorldData.GlacerusGateX, WorldData.GlacerusGateY, c => c.Level = WorldData.GlacerusLevel));
+                WorldData.GlacerusGateX, WorldData.GlacerusGateY, c => c.Level = WorldData.GlacerusLevel), OwnClock);
             await StartAsync(team);
 
             var asked = team.Leader.Mark();
@@ -471,7 +472,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await team.Clients[^1].DisposeAsync();
                 team.Clients.RemoveAt(team.Clients.Count - 1);
 
-                await using var back = await Harness.ComeBackAsync(dropped);
+                await using var back = await Harness.ComeBackAsync(dropped, OwnClock);
                 await back.ExpectSinceAsync<AtPacket>(0, p => p.MapId == WorldData.GlacerusEntrance, "back at the raid's entrance");
                 var stat = await back.ExpectSinceAsync<StatPacket>(0, null, "the member's bars");
                 Assert.IsTrue(stat.Hp > 0, "the member comes back alive");
@@ -490,7 +491,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await WinAsync(team.Leader, marks[team.Leader]);
             await RewardAsync(team.Leader, marks[team.Leader]);
             var back = team.Clients.ToDictionary(c => c, c => c.Mark());
-            await Harness.Stack.AdvanceClockAsync(0, SentBack);
+            await Harness.Stack.AdvanceClockAsync(OwnClock, SentBack);
             foreach (var member in team.Clients)
             {
                 await BackOutsideAsync(member, back[member]);
@@ -518,7 +519,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 "the fall the team had no life for");
             await Task.Delay(500);
             var back = team.Leader.Mark();
-            await Harness.Stack.AdvanceClockAsync(0, SentBack);
+            await Harness.Stack.AdvanceClockAsync(OwnClock, SentBack);
             await BackOutsideAsync(team.Leader, back);
             // The fallen leader is sent back first and stood up next; a seal used in between is refused.
             await team.Leader.ExpectSinceAsync<RevivePacket>(back, p => p.VisualId == team.Leader.CharacterId, "the leader back on their feet");
@@ -541,9 +542,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await team.Leader.ExpectSinceAsync<ServerEventPacket>(marks[team.Leader], p => p.Type == EventPacketType.TSTimer, "the raid's clock");
 
             var late = team.Clients.ToDictionary(c => c, c => c.Mark());
-            await Harness.Stack.AdvanceClockAsync(0, TimeSpan.FromMinutes(61));
+            await Harness.Stack.AdvanceClockAsync(OwnClock, TimeSpan.FromMinutes(61));
             await Task.Delay(1000);
-            await Harness.Stack.AdvanceClockAsync(0, TimeSpan.FromSeconds(121));
+            await Harness.Stack.AdvanceClockAsync(OwnClock, TimeSpan.FromSeconds(121));
             foreach (var member in team.Clients)
             {
                 await BackOutsideAsync(member, late[member]);
@@ -566,13 +567,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 team.Clients.RemoveAt(team.Clients.Count - 1);
 
                 var back = team.Clients.ToDictionary(c => c, c => c.Mark());
-                await Harness.Stack.AdvanceClockAsync(0, SentBack);
+                await Harness.Stack.AdvanceClockAsync(OwnClock, SentBack);
                 foreach (var member in team.Clients)
                 {
                     await BackOutsideAsync(member, back[member]);
                 }
 
-                await using var returned = await Harness.ComeBackAsync(player);
+                await using var returned = await Harness.ComeBackAsync(player, OwnClock);
                 await returned.ExpectSinceAsync<AtPacket>(0, p => p.MapId == WorldData.GlacerusEntrance, "back at the raid's entrance");
                 await returned.ExpectSinceAsync<InvPacket>(0, p => p.Type == PocketType.Etc
                     && p.IvnSubPackets?.Any(s => s.VNum == WorldData.GlacerusReward) == true, "the box still in the bag");
@@ -593,7 +594,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             {
                 await FallAsync(team.Leader);
                 var revived = team.Leader.Mark();
-                await Harness.Stack.AdvanceClockAsync(0, Revival);
+                await Harness.Stack.AdvanceClockAsync(OwnClock, Revival);
                 await team.Leader.ExpectSinceAsync<RevivePacket>(revived, null, "the leader back on their feet");
             }
 
@@ -623,7 +624,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 team.Clients.Clear();
                 foreach (var player in team.Players)
                 {
-                    var back = await Harness.ComeBackAsync(player);
+                    var back = await Harness.ComeBackAsync(player, OwnClock);
                     team.Clients.Add(back);
                     await back.ExpectSinceAsync<AtPacket>(0, p => p.MapId == WorldData.GlacerusEntrance, "back at the raid's entrance");
                 }
@@ -647,11 +648,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             await using var team = await TeamAtTheGateAsync("Marked", WorldData.RaidTeamMinimum);
             await using var bystander = await Harness.EnterAsync(await Harness.AddPlayerAsync("Bystander", WorldData.GlacerusEntrance,
-                WorldData.GlacerusGateX, WorldData.GlacerusGateY, c => c.Level = WorldData.GlacerusLevel));
+                WorldData.GlacerusGateX, WorldData.GlacerusGateY, c => c.Level = WorldData.GlacerusLevel), OwnClock);
             var member = team.Clients[1];
             var (seenInside, seenOutside) = (member.Mark(), bystander.Mark());
 
-            await Harness.Stack.AdvanceClockAsync(0, BetweenMarks);
+            await Harness.Stack.AdvanceClockAsync(OwnClock, BetweenMarks);
 
             await member.ExpectSinceAsync(seenInside, MarkOver(team.Leader, OwnLeader), "the team's mark over its leader");
             await member.ExpectSinceAsync(seenInside, MarkOver(member, OwnMember), "the team's mark over a member");
@@ -661,7 +662,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await StartAsync(team);
             var inside = member.Mark();
-            await Harness.Stack.AdvanceClockAsync(0, BetweenMarks);
+            await Harness.Stack.AdvanceClockAsync(OwnClock, BetweenMarks);
             await member.ExpectSinceAsync(inside, MarkOver(team.Leader, OwnLeader), "the mark over the leader in the raid");
             Assert.IsTrue(await member.NoneSinceAsync<EffectPacket>(inside, p => p.Id == OwnMember, TimeSpan.FromSeconds(1)),
                 "no mark over the members in the raid");

@@ -22,7 +22,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class MoritiusShipTests
     {
-        private const int Channel = 0;
+        private const int Channel = 1;
 
         [TestMethod]
         public async Task TheShipCountsDownAndLandsItsPassengerAtPortMoritius()

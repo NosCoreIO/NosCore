@@ -7,6 +7,7 @@
 using AutoFixture.Kernel;
 using NosCore.Algorithm.ExperienceService;
 using System;
+using System.Collections.Concurrent;
 using System.Linq;
 using System.Reflection;
 
@@ -20,6 +21,8 @@ namespace NosCore.Tests.Shared.AutoFixture
     {
         private static readonly Assembly AlgorithmAssembly = typeof(IExperienceService).Assembly;
 
+        private static readonly ConcurrentDictionary<Type, Type?> Implementations = new();
+
         public object Create(object request, ISpecimenContext context)
         {
             if (request is not Type { IsInterface: true } type || type.Assembly != AlgorithmAssembly)
@@ -27,8 +30,8 @@ namespace NosCore.Tests.Shared.AutoFixture
                 return new NoSpecimen();
             }
 
-            var implementation = AlgorithmAssembly.GetTypes()
-                .SingleOrDefault(t => t is { IsClass: true, IsAbstract: false } && type.IsAssignableFrom(t));
+            var implementation = Implementations.GetOrAdd(type, service => AlgorithmAssembly.GetTypes()
+                .SingleOrDefault(t => t is { IsClass: true, IsAbstract: false } && service.IsAssignableFrom(t)));
             return implementation is null ? new NoSpecimen() : context.Resolve(implementation);
         }
     }

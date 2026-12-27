@@ -52,10 +52,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const string WorldServer = "NosCore.WorldServer";
         private const string MasterServer = "NosCore.MasterServer";
         private const string LoginServer = "NosCore.LoginServer";
+        private const int RealTimeChannel = 0;
         private const int RecentLines = 200;
         private const string ClockAdvanced = "The clock moved forward to ";
 
-        public static async Task<ServerStack> StartAsync(TestDatabase database, int channels = 2)
+        public static async Task<ServerStack> StartAsync(TestDatabase database, int channels = 2, bool act4 = true)
         {
             var root = RepositoryRoot();
             var binaries = Path.Combine(root, "build", "net11.0");
@@ -72,7 +73,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 stack._master = await stack.StartAsync(binaries, MasterServer, "Successfully Loaded", shared, environment);
 
                 var login = stack.StartAsync(binaries, LoginServer, "Listening Port", shared, environment);
-                var act4 = stack.StartAct4Async(root, binaries, database.Name, environment);
+                var act4Starting = act4 ? stack.StartAct4Async(root, binaries, database.Name, environment) : null;
                 var worlds = new List<Task<ServerProcess>>();
                 for (var channel = 0; channel < channels; channel++)
                 {
@@ -84,7 +85,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
                 stack._channels.AddRange(await Task.WhenAll(worlds));
                 stack._login = await login;
-                stack._act4 = await act4;
+                stack._act4 = act4Starting == null ? null : await act4Starting;
                 await stack.NumberChannelsAsListedAsync(database);
             }
             catch
@@ -245,9 +246,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 .Select(line => $"{server.Name}: {line}"));
 
         // Moves a channel's clock forward, with every timer and countdown on it, and returns the
-        // time the channel reads afterwards.
+        // time the channel reads afterwards. Scenarios on the first channel compare its times with the
+        // real ones and with the master's, whichever scenarios ran before them, so its clock never moves.
         public Task<DateTimeOffset> AdvanceClockAsync(int channel, TimeSpan by) =>
-            AdvanceClockAsync(_channels[channel], $"Channel {channel}", by);
+            channel == RealTimeChannel && by != TimeSpan.Zero
+                ? throw new ArgumentException("The first channel keeps the real time; play this scenario on another.", nameof(channel))
+                : AdvanceClockAsync(_channels[channel], $"Channel {channel}", by);
 
         public Task<DateTimeOffset> AdvanceAct4ClockAsync(TimeSpan by) =>
             AdvanceClockAsync(_act4 ?? throw new InvalidOperationException("The Act 4 channel is not running."), "The Act 4 channel", by);

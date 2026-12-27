@@ -151,8 +151,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task ADropHeldForAMemberWhoLeftThePartyIsNoLongerThePartys()
         {
-            await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 30, 71);
-            await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 31, 71);
+            await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 30, 71, channel: ArenaTests.OwnClock);
+            await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 31, 71, channel: ArenaTests.OwnClock);
             await GroupAsync(alice, bob);
             var (drop, fell) = await KillPreyAsync(alice, 0);
             if (drop.OwnerId != bob.CharacterId)
@@ -164,7 +164,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var left = alice.Mark();
             await bob.SendAsync(new PleavePacket());
             await alice.ExpectSinceAsync<PinitPacket>(left, p => p.GroupSize == 0, "Alice on her own");
-            await Harness.Stack.AdvanceClockAsync(0, TimeSpan.FromSeconds(1));
+            await Harness.Stack.AdvanceClockAsync(ArenaTests.OwnClock, TimeSpan.FromSeconds(1));
             var refused = alice.Mark();
 
             await alice.SendAsync(new GetPacket { PickerType = VisualType.Player, PickerId = alice.CharacterId, VisualId = drop.VisualId, IsDelayed = 0 });
