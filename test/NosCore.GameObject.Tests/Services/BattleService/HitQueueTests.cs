@@ -390,6 +390,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(BCardEffect.HpmpDecreaseRemainingHp, 70, 270, 1000)]
+        [DataRow(BCardEffect.HpmpDecreaseRemainingMp, 20, 900, 800)]
+        [DataRow(BCardEffect.HealingBurningAndCastingDecreaseHp, 500, 400, 1000)]
+        [DataRow(BCardEffect.RecoveryAndDamagePercentHpReduced, 60, 300, 1000)]
+        [DataRow(BCardEffect.HpmpDecreaseRemainingHp, 0, 900, 1000)]
+        [DataRow(BCardEffect.HealingBurningAndCastingRestoreHp, 50, 900, 1000)]
+        public async Task ASkillsOwnLineTakesFromTheBarsAfterItsBlow(BCardEffect effect, int first, int hp, int mp)
+        {
+            var target = (await World.CreateSessionAsync()).Character;
+            (target.MaxHp, target.Hp, target.MaxMp, target.Mp) = (1050, 1000, 1000, 1000);
+            var skill = MakeSkill() with { BCards = [new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = first }] };
+
+            await QueueDealing(100, buffs: World.Create<BuffService>()).EnqueueAsync(Request(Fighter(), target, skill));
+
+            Assert.AreEqual((hp, mp), (target.Hp, target.Mp));
+        }
+
+        [TestMethod]
         [DataRow(30, false)]
         [DataRow(31, true)]
         public async Task AMonsterThatFallsAtAShareOfItsHpDiesOnTheHitThatLeavesItWithLess(int damage, bool falls)
@@ -1003,10 +1021,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             leech.Verify(l => l.ApplyAsync(attacker, 0), Times.Once);
         }
 
-        private static HitRequest Request(IAliveEntity attacker, IAliveEntity target) => new(
+        private static HitRequest Request(IAliveEntity attacker, IAliveEntity target, SkillInfo? skill = null) => new(
             Origin: attacker,
             Target: target,
-            Skill: MakeSkill(),
+            Skill: skill ?? MakeSkill(),
             IsPrimaryTarget: true,
             Completion: new TaskCompletionSource<HitOutcome>(TaskCreationOptions.RunContinuationsAsynchronously),
             Cancellation: CancellationToken.None);

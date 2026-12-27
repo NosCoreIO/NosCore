@@ -565,6 +565,8 @@ same damage means only one of the two is being read.
 - [ ] Stand right beside a Seedle (31): it only strikes. Step three or four cells away: it uses its long-range skill
 - [ ] Stand right beside Belial's Witch Queen (2706) on map 2648: her long-range skill (673) comes about as often as its
       cooldown allows, between her plain blows
+- [ ] In the last room of the Dark Castra raid, let her big area blow (439) hit you: right after its number a second
+      one follows, 70% of the HP the blow left you, and the HP bar drops by both
 - [ ] Attack a Hard Pii Pod (47) in NosVille Meadows with the basic attack until it breaks: it never strikes back,
       and only the Piis that come out of it do
 

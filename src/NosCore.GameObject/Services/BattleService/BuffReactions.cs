@@ -82,7 +82,7 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
         }
     }
 
-    // A support skill's own HP and MP lines act once on whoever it lands on, scaled by the caster's level.
+    // A skill's own HP and MP lines act once on whoever it lands on, scaled by the caster's level.
     public Task ChangeBarsBySkillAsync(IAliveEntity target, IAliveEntity caster, IReadOnlyList<BCardDto> skillBCards, bool onCaster)
     {
         var totals = new VitalTotals();
