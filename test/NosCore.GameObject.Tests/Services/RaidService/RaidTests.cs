@@ -60,6 +60,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using ScriptedInstances = NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.GameObject.Services.RaidService;
+using Wolverine;
 using ReinvitePacket = NosCore.Packets.ServerPackets.Event.ReinvitePacket;
 
 namespace NosCore.GameObject.Tests.Services.RaidService
@@ -178,6 +179,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            _bus = World.Freeze<Mock<IMessageBus>>();
             World.ItemList.Add(new ItemDto { Type = NoscorePocketType.Equipment, VNum = EquipmentBox, ItemType = ItemType.Box });
             for (var i = 0; i < 4; i++)
             {
@@ -966,6 +968,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .AndAsync(TheLeaderStartsAsync)
                 .WhenAsync(TheBossDiesAsync)
                 .Then(Player_WasToldTheHardcoreRaidWasCompleted, 3)
+                .And(TheFamiliesHearOfARaidThatWasHardcore_, true)
                 .ExecuteAsync();
         }
 
@@ -976,6 +979,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .GivenAsync(AStartedRaidOf_Async, 2)
                 .WhenAsync(TheBossDiesAsync)
                 .Then(Player_WasNotToldOfAHardcoreRaid, 3)
+                .And(TheFamiliesHearOfARaidThatWasHardcore_, false)
                 .ExecuteAsync();
         }
 
@@ -1608,6 +1612,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private Group Team => Leader.Character.Group;
 
         private ScriptedInstances.ScriptedInstanceRun? _run;
+        private Mock<IMessageBus> _bus = new();
 
         private async Task Player_UsesTheSealAsync(int player)
         {
@@ -1644,6 +1649,9 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 ArgumentType = 14,
                 Game18NArguments = { Leader.Character.Name, Boss },
             }, _players[player].LastPackets.OfType<Msgi2Packet>().Last(p => p.Message == Game18NConstString.STeamHasCompletedTheHardcore));
+
+        private void TheFamiliesHearOfARaidThatWasHardcore_(bool isHardcore) =>
+            _bus.Verify(b => b.PublishAsync(It.Is<RaidWonEvent>(e => e.IsHardcore == isHardcore), It.IsAny<DeliveryOptions?>()), Times.Once);
 
         private void Player_WasNotToldOfAHardcoreRaid(int player) =>
             Assert.IsFalse(_players[player].LastPackets.OfType<Msgi2Packet>().Any(p => p.Message == Game18NConstString.STeamHasCompletedTheHardcore));
