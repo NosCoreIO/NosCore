@@ -88,7 +88,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             FireResistance = 10, WaterResistance = 10, LightResistance = 10, DarkResistance = 10
         };
 
-        private static readonly PropertyInfo[] Stats = typeof(CombatStats).GetProperties().Where(stat => stat.Name != nameof(CombatStats.Buffs)).ToArray();
+        // The boosts of every element only reach a hit through its own element, whose stats are measured.
+        private static readonly PropertyInfo[] Stats = typeof(CombatStats).GetProperties()
+            .Where(stat => stat.Name is not (nameof(CombatStats.Buffs) or nameof(CombatStats.ElementBoosts))).ToArray();
 
         private TestWorld World;
         private ClientSession Session;

@@ -108,6 +108,37 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsTrue(StatsWith(1000, Card(BCardEffect.SpecialActionsHide, 0)).IsHidden);
         }
 
+        // A dark monster's fire skill: 1000 attack at a rate of 30 is 330 of fire.
+        [TestMethod]
+        [DataRow(BCardEffect.ElementAllDecreased, 130, 200)]
+        [DataRow(BCardEffect.ElementFireDecreased, 130, 200)]
+        [DataRow(BCardEffect.ElementDarkDecreased, 100, 330)]
+        [DataRow(BCardEffect.ElementPercentageDecreaseAllElements, 50, 165)]
+        [DataRow(BCardEffect.ElementPercentageIncreaseFireElement, 20, 396)]
+        [DataRow(BCardEffect.ElementPercentageDecreaseShadowElement, 50, 330)]
+        public void ACardOnTheElementOfAMonstersSkillCountsThoughTheMonsterHasAnother(BCardEffect effect, int points, int expected)
+        {
+            Assert.AreEqual(expected, ElementalShare(StatsWith(1000, Card(effect, points)), 4, 1));
+        }
+
+        [TestMethod]
+        [DataRow((byte)1, (byte)4, 0)]
+        [DataRow((byte)4, (byte)1, 330)]
+        public void ACardThatTakesTheShadowAwayStopsOnlyTheShadowSkillsOfAMonster(byte monsterElement, byte skillElement, int expected)
+        {
+            Assert.AreEqual(expected,
+                ElementalShare(StatsWith(1000, Card(BCardEffect.NoCharacteristicValueDarkElementNullified, 0)), monsterElement, skillElement));
+        }
+
+        private int ElementalShare(CombatStats held, byte monsterElement, byte skillElement)
+        {
+            var monster = Attacker with { IsPlayer = false, IsMonster = true, Element = monsterElement, ElementBoosts = held.ElementBoosts };
+            var target = new CombatStats { Level = 50, Morale = 50, IsNpc = true };
+            var skill = Skill with { Element = skillElement };
+            return Calculator().Calculate(monster with { ElementRate = 30 }, target, skill).Damage
+                - Calculator().Calculate(monster, target, Skill with { Element = 0 }).Damage;
+        }
+
         private static BuffInstance Leveled(BuffType type, byte level) => Buff(type) with { Level = level };
 
         [TestMethod]
