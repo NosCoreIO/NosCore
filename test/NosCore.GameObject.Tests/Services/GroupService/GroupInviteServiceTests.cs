@@ -332,6 +332,18 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         [TestMethod]
+        public async Task AnInvitationCannotBeAcceptedOnceOneOfTheTwoHasBlockedTheOther()
+        {
+            await new Spec("An invitation cannot be accepted once one of the two has blocked the other")
+                .Given(Session1HasGroupRequestFromSession0)
+                .And(Session1BlacklistedSession0)
+                .WhenAsync(Session0AcceptsSession1RequestAsync)
+                .Then(Session0ShouldBeToldOfTheBlacklist)
+                .And(NeitherSessionShouldBeInAParty)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnAngelCannotInviteADemonInGlacernon()
         {
             await new Spec("In Glacernon an angel cannot invite a demon into a party")

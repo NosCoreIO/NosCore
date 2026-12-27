@@ -152,6 +152,13 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
             return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
         }
 
+        // An invitation waits as long as it takes, so either can have blocked the other by now.
+        if (await blacklistCache.IsBlacklistedEitherWayAsync(inviter.VisualId, invited.VisualId))
+        {
+            await invited.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.AlreadyBlacklisted));
+            return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
+        }
+
         // The inviter can stand on another map and may be the one who joins, so the handler gives its own map back
         // for the change: a map's work may not write another map's player.
         var result = await MapExecutor.StepAwayAsync(() => JoinAsync(invited, inviter));

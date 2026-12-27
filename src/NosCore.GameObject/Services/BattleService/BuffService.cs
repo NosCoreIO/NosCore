@@ -77,18 +77,19 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         var durationMs = overrideDuration >= 0 ? overrideDuration : card.Duration * 100;
         // The sixth two-second beat comes one second before the totem goes, even when its mode starts a tick late.
         var totemEnd = TotemEnd(target, card.CardId);
+        var totemStart = totemEnd - HolyTotemModeDuration;
         var sideEffects = card.Delay > 0 ? bCards.Where(b => b.IsSideEffect).ToArray() : [];
         // A card with no duration in the data lasts until something removes it.
         var buff = new BuffInstance(
             CardId: card.CardId,
             BuffType: ClassifyBuffType(card),
             Caster: caster,
-            StartedAt: totemEnd - HolyTotemModeDuration ?? now,
+            StartedAt: totemStart ?? now,
             ExpiresAt: totemEnd ?? (durationMs == 0 && overrideDuration < 0 ? Instant.MaxValue : now.Plus(Duration.FromMilliseconds(durationMs))),
             BCards: sideEffects.Length == 0 ? bCards : bCards.Except(sideEffects).ToArray())
         {
             Level = card.Level,
-            RhythmFrom = BuffInstance.RhythmOf(target.VisualId),
+            RhythmFrom = totemStart ?? BuffInstance.RhythmOf(target.VisualId),
             CasterLevel = casterLevel,
             HasLastingEffect = card.HasLastingEffect,
             PendingSideEffects = sideEffects,
