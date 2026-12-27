@@ -55,7 +55,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Map
             else
             {
                 await session.SendPacketAsync(miniland.GenerateMlinfo());
-                await session.SendPacketAsync(session.Character.GenerateMlobjlst());
+                await session.SendPacketAsync(session.Character.GenerateMlobjlst(
+                    minilandProvider.GetInstalledObjects(session.Character.CharacterId)));
             }
 
             await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.TotalVisitors,

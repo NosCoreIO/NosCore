@@ -475,6 +475,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }
 
             await using var back = await Harness.ComeBackAsync(owner);
+            Assert.IsTrue(FirstObjectIn(back, 0) is { Slot: 0, InUse: true, MlObjSubPacket: { MapX: 10, MapY: 12 } },
+                "the bench is listed as standing before she goes home");
             var home = await GoHomeAsync(back, 71);
 
             Assert.IsTrue(FirstObjectIn(back, home) is { Slot: 0, InUse: true, MlObjSubPacket: { MapX: 10, MapY: 12, Width: 1, Height: 1 } },

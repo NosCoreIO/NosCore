@@ -14,8 +14,8 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.WorldEntryService;
 
-public sealed class InventoryStep(ILogger<InventoryStep> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
-    : IWorldEntryStep
+public sealed class InventoryStep(ILogger<InventoryStep> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
+    IMinilandService minilandProvider) : IWorldEntryStep
 {
     public int Order => 1350;
 
@@ -24,6 +24,7 @@ public sealed class InventoryStep(ILogger<InventoryStep> logger, ILogLanguageLoc
 #pragma warning disable CS0618
         await session.SendPacketsAsync(session.Character.GenerateInv(logger, logLanguage));
 #pragma warning restore CS0618
-        await session.SendPacketAsync(session.Character.GenerateMlobjlst());
+        await session.SendPacketAsync(session.Character.GenerateMlobjlst(
+            minilandProvider.GetInstalledObjects(session.Character.CharacterId)));
     }
 }

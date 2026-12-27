@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -20,6 +22,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
     [TestClass]
     public class MinilandPacketsTests
     {
+        private static readonly Dictionary<Guid, MapDesignObject> NothingInstalled = [];
         private TestWorld World;
         private ClientSession _session;
 
@@ -48,14 +51,14 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 {
                     MapX = 0, MapY = 0, Width = 2, Height = 3, DurabilityPoint = 0, Unknown = 100, Unknown2 = false, IsWarehouse = false
                 }
-            }, _session.Character.GenerateMlobjlst().MlobjlstSubPacket.NotNull().Single().NotNull());
+            }, _session.Character.GenerateMlobjlst(NothingInstalled).MlobjlstSubPacket.NotNull().Single().NotNull());
         }
 
         [TestMethod]
         public void APlacedObjectIsListedInUseWhereItStandsWithItsDurability()
         {
             var chest = Hold(0, new Item { VNum = 3120, Type = NoscorePocketType.Miniland, IsWarehouse = true }, 400);
-            _session.Character.MapInstance.MapDesignObjects[chest.Id] = new MapDesignObject { MapX = 7, MapY = 4 };
+            var installed = new Dictionary<Guid, MapDesignObject> { [chest.Id] = new() { MapX = 7, MapY = 4 } };
 
             PacketAssert.AreEqual(new MlobjlstSubPacket
             {
@@ -63,15 +66,15 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 Slot = 0,
                 MlObjSubPacket = new MlobjSubPacket
                 {
-                    MapX = 7, MapY = 4, Width = 1, Height = 1, DurabilityPoint = 400, Unknown = 100, Unknown2 = false, IsWarehouse = true
+                    MapX = 7, MapY = 4, Width = 0, Height = 0, DurabilityPoint = 400, Unknown = 100, Unknown2 = false, IsWarehouse = true
                 }
-            }, _session.Character.GenerateMlobjlst().MlobjlstSubPacket.NotNull().Single().NotNull());
+            }, _session.Character.GenerateMlobjlst(installed).MlobjlstSubPacket.NotNull().Single().NotNull());
         }
 
         [TestMethod]
-        public void PlacingAnObjectKeepsTheMinilandWideValueOfTheList()
+        public void AnObjectWithoutASizeIsPlacedOnOneCellAndKeepsTheMinilandWideValueOfTheList()
         {
-            var chest = new MapDesignObject { MapX = 7, MapY = 4, Width = 1, Height = 1, Slot = 0 };
+            var chest = new MapDesignObject { MapX = 7, MapY = 4, Width = 0, Height = 0, Slot = 0 };
 
             PacketAssert.AreEqual(new MlobjPacket
             {
@@ -91,7 +94,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             Hold(1, new Item { VNum = 3118, Type = NoscorePocketType.Miniland });
 
             CollectionAssert.AreEqual(new short[] { 1, 5 },
-                _session.Character.GenerateMlobjlst().MlobjlstSubPacket.NotNull().Select(s => s.NotNull().Slot).ToArray());
+                _session.Character.GenerateMlobjlst(NothingInstalled).MlobjlstSubPacket.NotNull().Select(s => s.NotNull().Slot).ToArray());
         }
     }
 }

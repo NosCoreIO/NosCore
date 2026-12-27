@@ -34,6 +34,7 @@ namespace NosCore.Data.Enumerations.Items
         Ammo = 27,
         Quest2 = 28,
         House = 30,
+        // Named the wrong way round: Garden is what stands on the terrace, Terrace what stands in the garden.
         Garden = 31,
         Minigame = 32,
         Terrace = 33,

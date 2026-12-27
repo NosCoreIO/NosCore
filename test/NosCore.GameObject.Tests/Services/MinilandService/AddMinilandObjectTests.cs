@@ -44,7 +44,11 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         private List<ItemDto> MinilandItems => new()
         {
             new Item { Type = NoscorePocketType.Miniland, VNum = 3000, ItemType = ItemType.Minigame, MinilandObjectPoint = 100 },
-            new Item { Type = NoscorePocketType.Miniland, VNum = 3112, ItemType = ItemType.House, IsWarehouse = true, ItemValidTime = 3600 }
+            new Item { Type = NoscorePocketType.Miniland, VNum = 3112, ItemType = ItemType.House, ItemSubType = 2, IsWarehouse = true, ItemValidTime = 3600 },
+            new Item { Type = NoscorePocketType.Miniland, VNum = 3001, ItemType = ItemType.House },
+            new Item { Type = NoscorePocketType.Miniland, VNum = 3002, ItemType = ItemType.House, ItemSubType = 1 },
+            new Item { Type = NoscorePocketType.Miniland, VNum = 3070, ItemType = ItemType.Garden },
+            new Item { Type = NoscorePocketType.Miniland, VNum = 3113, ItemType = ItemType.Terrace }
         };
 
         [TestInitialize]
@@ -144,6 +148,51 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        [DataRow((short)3002)]
+        [DataRow((short)3112)]
+        public async Task ATerraceItemNeedsTheMainHouse(short otherBuilding)
+        {
+            MinilandIsLocked();
+            await PlacingAsync(otherBuilding);
+            _session.LastPackets.Clear();
+
+            await PlacingAsync(3070, 1);
+
+            Assert.IsNull(Installed(_minilandObject));
+            Assert.AreEqual(Game18NConstString.MustBuildHouseFirst, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+        }
+
+        [TestMethod]
+        public async Task ATerraceItemIsPlacedOnceTheMainHouseStands()
+        {
+            MinilandIsLocked();
+            await PlacingAsync(3001);
+
+            await PlacingAsync(3070, 1);
+
+            Assert.IsNotNull(Installed(_minilandObject));
+        }
+
+        [TestMethod]
+        public async Task AGardenItemNeedsNoHouse()
+        {
+            MinilandIsLocked();
+
+            await PlacingAsync(3113);
+
+            Assert.IsNotNull(Installed(_minilandObject));
+        }
+
+        private MapDesignObject? Installed(InventoryItemInstance item) =>
+            _minilandProvider.GetInstalledObjects(_session.Character.CharacterId).GetValueOrDefault(item.Id);
+
+        private async Task PlacingAsync(short vnum, short slot = 0)
+        {
+            MinilandObjectExists_(vnum, slot);
+            await _minilandObjects.AddAsync(_session, slot, 26, 12);
+        }
+
         private void MinilandIsLocked()
         {
             var miniland = _minilandProvider.GetMiniland(_session.Character.CharacterId);
@@ -158,12 +207,12 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
 
         private void MinilandObjectExists() => MinilandObjectExists_(3000);
 
-        private void MinilandObjectExists_(short vnum)
+        private void MinilandObjectExists_(short vnum, short slot = 0)
         {
             var item = _itemProvider.Create(vnum, 1);
             _minilandObject = InventoryItemInstance.Create(item, _session.Character.CharacterId);
             _minilandObject.Type = NoscorePocketType.Miniland;
-            _minilandObject.Slot = 0;
+            _minilandObject.Slot = slot;
             _session.Character.Inventory[_minilandObject.Id] = _minilandObject;
         }
 
