@@ -99,7 +99,7 @@ public class TimeSpace628 : TimeSpaceScript
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var hideoutExit = hideout.Exit(new(23, 11));
-        hideout.Spawn(Npc(389).At(14, 11));
+        hideout.Spawn(Npc(389).At(14, 11).Protected());
         hideout.Spawn(
             Monster(146).At(19, 17),
             Monster(146).At(19, 5),

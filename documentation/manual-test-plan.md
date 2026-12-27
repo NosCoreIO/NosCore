@@ -8434,6 +8434,8 @@ any other time-space whose mission window shows the protect-an-NPC goal.
 - [ ] Let the monsters kill Guard Bob in `timespace-13`: the run goes on for about two seconds, then
       "Failed to protect the NPC" shows and the failure window opens. In a time-space whose script
       does not announce the fall, the failure window opens after the same pause with no line first
+- [ ] The same loss follows the fall of the guard of `timespace-00`, of Korrkoaren or
+      Kenel in the last room of `timespace-31`, and of the Koaren Spy in the last room of `timespace-628`
 - [ ] On entering `timespace-13`, `timespace-22` or `timespace-30`, the mission window shows the
       protect-an-NPC goal; on `timespace-01` it does not
 - [ ] Let the clock run out: the failure window opens ("Failed because time ran out."), then the
