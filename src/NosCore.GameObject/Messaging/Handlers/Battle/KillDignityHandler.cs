@@ -31,7 +31,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
         // player is not known yet (#4979), so none is sent.
         private async Task AwardDignityAsync(PlayerComponentBundle player, byte monsterLevel)
         {
-            if (player.Dignity >= 100 || !dignityService.GivesDignity(player.Level, monsterLevel))
+            if (player.Ladders.MaxDignity is not { } maximum || player.Dignity >= maximum
+                || !dignityService.GivesDignity(player.Level, monsterLevel))
             {
                 return;
             }

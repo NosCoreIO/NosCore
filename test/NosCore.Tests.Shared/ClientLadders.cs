@@ -72,11 +72,11 @@ namespace NosCore.Tests.Shared
             return levels;
         }
 
-        public static List<DignityLevelDto> DignityLevels()
+        public static List<DignityLevelDto> DignityLevels(short? maximum = 100)
         {
             var levels = new List<DignityLevelDto>
             {
-                new() { DignityLevelId = (byte)DignityType.Default, MaxDignity = 100 }
+                new() { DignityLevelId = (byte)DignityType.Default, MaxDignity = maximum }
             };
 
             levels.AddRange(DignityCeilings.Select((ceiling, index) => new DignityLevelDto
