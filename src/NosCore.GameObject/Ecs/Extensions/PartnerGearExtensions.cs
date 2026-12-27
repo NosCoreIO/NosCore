@@ -9,6 +9,7 @@ using System.Linq;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -98,6 +99,12 @@ public static class PartnerGearExtensions
             ? new[] { EquipmentType.MainWeapon, EquipmentType.Armor }
                 .Select(slot => Worn(ownerInventory, pocket, slot)?.MadeFrom?.VNum).OfType<short>()
             : [];
+
+    public static void TakeGearEffects(this Mate mate, Inventory ownerInventory, ICardCatalog cardCatalog)
+    {
+        mate.GearBCards = [.. mate.GearMadeFrom(ownerInventory).SelectMany(cardCatalog.GetItemBCards)];
+        mate.FitToMaxima();
+    }
 
     private static EquipmentStats AddDefences(EquipmentStats stats, WearableInstanceDto piece, Item? item) => stats with
     {

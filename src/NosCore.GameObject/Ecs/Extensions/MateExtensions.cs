@@ -297,8 +297,9 @@ namespace NosCore.GameObject.Ecs.Extensions
         {
             if (mate.Entity is { } entity)
             {
-                mate.Hp = Math.Min(entity.Hp, mate.MaxHp);
-                mate.Mp = Math.Min(entity.Mp, mate.MaxMp);
+                var (maxHp, maxMp) = mate.OwnMaxima;
+                mate.Hp = Math.Min(entity.Hp, maxHp);
+                mate.Mp = Math.Min(entity.Mp, maxMp);
             }
         }
 
@@ -311,8 +312,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 return;
             }
 
-            mate.Hp = mate.MaxHp;
-            mate.Mp = mate.MaxMp;
+            (mate.Hp, mate.Mp) = mate.OwnMaxima;
         }
 
         // A level gained refills the mate, and its entity on the map when it is out.
@@ -334,8 +334,14 @@ namespace NosCore.GameObject.Ecs.Extensions
                 return;
             }
 
-            mate.Hp = Math.Min(mate.Hp, mate.MaxHp);
-            mate.Mp = Math.Min(mate.Mp, mate.MaxMp);
+            mate.FitToMaxima();
+        }
+
+        public static void FitToMaxima(this Mate mate)
+        {
+            var (maxHp, maxMp) = mate.OwnMaxima;
+            mate.Hp = Math.Min(mate.Hp, maxHp);
+            mate.Mp = Math.Min(mate.Mp, maxMp);
         }
 
         private static Ecs.MateComponentBundle? ApplyLevelToEntity(this Mate mate)
@@ -421,7 +427,8 @@ namespace NosCore.GameObject.Ecs.Extensions
             if (mate.Entity is { } entity)
             {
                 mate.CardsHeldWhileWaiting = entity.BuffState()?.Values.ToList() ?? mate.CardsHeldWhileWaiting;
-                mate.SurplusHeldWhileWaiting = (Math.Max(entity.Hp - mate.MaxHp, 0), Math.Max(entity.Mp - mate.MaxMp, 0));
+                var (maxHp, maxMp) = mate.OwnMaxima;
+                mate.SurplusHeldWhileWaiting = (Math.Max(entity.Hp - maxHp, 0), Math.Max(entity.Mp - maxMp, 0));
             }
 
             return mate.DespawnAsync(mapInstance);

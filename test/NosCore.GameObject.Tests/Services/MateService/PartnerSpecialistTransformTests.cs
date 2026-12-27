@@ -92,7 +92,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _buffs = World.Create<BuffService>();
             World.Inject<IBuffService>(_buffs);
             _specialists = World.Create<PartnerSpecialistService>();
-            _equipment = new PartnerEquipmentService(World.InventoryMoves, _specialists, World.Create<PartnerSkillCatalog>(), World.Clock);
+            _equipment = new PartnerEquipmentService(World.InventoryMoves, _specialists, World.Create<PartnerSkillCatalog>(), World.Clock, World.Create<ICardCatalog>());
         }
 
         [TestMethod]

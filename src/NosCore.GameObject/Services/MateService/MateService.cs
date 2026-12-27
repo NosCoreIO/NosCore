@@ -123,8 +123,7 @@ namespace NosCore.GameObject.Services.MateService
             mate.StarRating = Math.Max(mate.StarRating, npcMonster.BaseStarRating);
             mateStatsService.ApplyLevel(mate);
             // One that was down when its owner left stands again, with next to nothing.
-            mate.Hp = Math.Max(1, Math.Min(mate.Hp, mate.MaxHp));
-            mate.Mp = Math.Min(mate.Mp, mate.MaxMp);
+            mate.Hp = Math.Max(1, mate.Hp);
             return mate;
         }
 

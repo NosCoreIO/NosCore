@@ -1696,6 +1696,8 @@ At a Teoman Topp with "Partner Equipment" on his shop's buttons, with River Sand
       the weapon's level is refused
 - [ ] Turn a weapon with effects of its own (a champion one): the piece's details list them, and they work for the
       partner wearing it; one that raises the maximum HP (Armour of Stamina, 98) raises the partner's
+- [ ] With that armour on and the partner at full HP, mount and dismount, then log out and in: it is still
+      full each time
 - [ ] Log out and in with the piece in the bag and on the partner: its details stay the same
 
 ### Pet food and the NosMate Summoning Book

@@ -25,12 +25,16 @@ public interface IMateVitalityService
     Task RefreshAsync(MateComponentBundle mate);
 }
 
-public sealed class MateVitalityService(IBuffService buffService, ILastingEffectService lastingEffects, IPartnerSkillCatalog partnerSkillCatalog)
+public sealed class MateVitalityService(IBuffService buffService, ICardCatalog cardCatalog, IPartnerSkillCatalog partnerSkillCatalog)
     : IMateVitalityService, ISingletonService
 {
     public async Task RefreshAsync(MateComponentBundle mate)
     {
-        mate.Mate.GearBCards = lastingEffects.Of(mate).Gear.BCards ?? [];
+        if (mate.OwnerOnMap() is { } wearer)
+        {
+            mate.Mate.TakeGearEffects(wearer.Inventory, cardCatalog);
+        }
+
         var (maxHp, maxMp) = MaximaOf(mate.Mate, buffService.GetActiveBuffs(mate));
         if (mate.MaxHp == maxHp && mate.MaxMp == maxMp)
         {
