@@ -7310,8 +7310,10 @@ a member.
       champion XP: a level 60 monster 2004 gives 173 instead of 168 (scene:
       `/mnt/project-files/pr-shots/family-champion-xp/scene.sh`, `HEROXP=827` shows 0.10% against 0.11%
       in the Character Info window, key P)
+- [ ] With 9126 ("Increased Damage to Demons (Level 1)") marked, a member's skill of a fixed damage takes 3% more
+      from a demon; 9127 does the same for angels, and 9133 and 9134 give 2% each against high-level dragons
 - [ ] Leaving the family takes the bonuses away
-- [ ] Not verifiable yet: damage to demons, angels and high-level dragons, NosMate and
+- [ ] Not verifiable yet: NosMate and
       Celestial Spire Catacombs bonuses, which NosCore has nothing to apply to
 
 ---
