@@ -351,6 +351,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMonstersSupportSkillWithoutARangeCallsItsHelpersAndStrikesNobody()
+        {
+            var origin = Monster(100);
+            var target = await PlayerAsync(100);
+            var skill = MakeSkill(TargetHitType.SingleTargetHit) with { Kind = SkillKind.Support, Range = 0 };
+            SetupLanding(origin, target, skill);
+
+            Assert.IsTrue(await _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
+
+            _summons.Verify(s => s.SummonAsync(origin, skill.BCards), Times.Once);
+            _hitQueue.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Never);
+        }
+
+        [TestMethod]
         [DataRow(false, 1)]
         [DataRow(true, 2)]
         public async Task ALineThatWaitsForACardOnlyCountsWhileItsCasterHoldsIt(bool held, int expected)

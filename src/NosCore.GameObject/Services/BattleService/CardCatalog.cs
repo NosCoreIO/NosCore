@@ -28,6 +28,7 @@ public sealed class CardCatalog : ICardCatalog, ISingletonService
     private readonly IReadOnlyDictionary<short, CardDto> _cards;
     private readonly IReadOnlyDictionary<short, IReadOnlyList<BCardDto>> _bcardsByCard;
     private readonly IReadOnlyDictionary<short, IReadOnlyList<BCardDto>> _bcardsByItem;
+    private readonly IReadOnlyDictionary<int, short> _offeringCardBySkill;
     private readonly HashSet<(short CardId, ItemEffectType Effect)> _grants;
     private readonly HashSet<short> _wornCards;
     private readonly IReadOnlyDictionary<CardTrigger, CardDto> _triggered;
@@ -47,6 +48,12 @@ public sealed class CardCatalog : ICardCatalog, ISingletonService
             .Where(b => b.CardId.HasValue)
             .GroupBy(b => b.CardId.GetValueOrDefault())
             .ToDictionary(g => g.Key, g => (IReadOnlyList<BCardDto>)g.ToArray());
+
+        _offeringCardBySkill = _bcardsByCard
+            .SelectMany(c => c.Value, (c, line) => (Card: c.Key, Line: line))
+            .Where(c => c.Line.Effect() == BCardEffect.MeditationSkillCausingChance)
+            .GroupBy(c => c.Line.SecondData)
+            .ToDictionary(g => g.Key, g => g.First().Card);
 
         _bcardsByItem = bCards
             .Where(b => b.ItemVNum.HasValue)
@@ -113,6 +120,9 @@ public sealed class CardCatalog : ICardCatalog, ISingletonService
     public CardDto? GetTriggeredCard(CardTrigger trigger) => _triggered.GetValueOrDefault(trigger);
 
     public CardDto? GetWeaponShellCard(WeaponShellOptionType option) => _weaponShellCards.GetValueOrDefault(option);
+
+    public short? GetOfferingCard(short skillVnum) =>
+        _offeringCardBySkill.TryGetValue(skillVnum, out var cardId) ? cardId : null;
 
     public CardDto? GetRunePowerCard(RuneType power, byte runeLevel) => _runePowers.GetValueOrDefault((power, runeLevel));
 

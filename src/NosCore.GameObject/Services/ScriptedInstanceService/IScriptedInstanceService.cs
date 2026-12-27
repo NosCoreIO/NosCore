@@ -61,8 +61,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // confirmed, and they were asked to start it first.
         Task<bool> AskToStartAsync(ClientSession session, Portal wayOut);
 
-        // True when the player answered yes from the run's first room, standing on a way out of it.
-        Task<bool> ConfirmStartAsync(ClientSession session, Portal wayOut);
+        // True when the player answered yes from the run's first room, standing on a way out of it. A yes the run could
+        // only take later answers false, and the run then calls letThrough itself.
+        Task<bool> ConfirmStartAsync(ClientSession session, Portal wayOut, Func<Task> letThrough);
 
         Task<bool> DisposeIfEmptyAsync(ScriptedInstanceRun run);
 

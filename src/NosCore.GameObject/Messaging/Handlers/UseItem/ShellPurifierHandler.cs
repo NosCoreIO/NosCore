@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
@@ -30,10 +31,14 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             var session = evt.ClientSession;
-            if (target.ItemInstance is not WearableInstance { ShellUpgrades.Count: > 0 } gear
-                || gear.IsBoundToAnother(session.Character.CharacterId))
+            if (target.ItemInstance is not WearableInstance { ShellUpgrades.Count: > 0 } gear)
             {
                 await evt.SendMessageAsync(Game18NConstString.TheShellUpgradePurifierCannotBe);
+                return;
+            }
+
+            if (await evt.RefusesAsync(Improvement.PurifyShell, gear))
+            {
                 return;
             }
 

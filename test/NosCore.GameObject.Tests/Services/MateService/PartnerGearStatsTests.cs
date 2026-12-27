@@ -5,21 +5,29 @@
 //
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.SkillService;
+using Moq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
+using NosCore.Algorithm.MateHpService;
+using NosCore.Algorithm.MateMpService;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.CharacterService.Parts;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
+using WearableInstance = NosCore.GameObject.Services.ItemGenerationService.Item.WearableInstance;
 using Item = NosCore.GameObject.Services.ItemGenerationService.Item.Item;
 
 namespace NosCore.GameObject.Tests.Services.MateService
@@ -31,6 +39,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
         private const short Armour = 995;
         private const short Gloves = 996;
         private const short Card = 4818;
+        private const short PlayersArmour = 98;
+        private const int BareHp = 156;
+        private const int ArmourHp = 300;
 
         private TestWorld World;
         private ClientSession _session;
@@ -67,7 +78,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
                     FireResistance = 12, WaterResistance = 9, LightResistance = 9, DarkResistance = 12
                 },
             });
-            _partner = TestMates.Partner(_session.Character.CharacterId);
+            _partner = TestMates.Partner(_session.Character.CharacterId,
+                gear: partner => partner.GearMadeFrom(_session.Character.Inventory).SelectMany(World.Create<ICardCatalog>().GetItemBCards));
             _partner.NpcMonster.Element = (byte)ElementType.Fire;
             _partner.NpcMonster.FireResistance = 3;
             _partner.DamageMinimum = 100;
@@ -103,6 +115,105 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 (after.MinDistance, after.Defence, after.MagicDefence));
             Assert.AreEqual((before.ArmourDefence + 30, before.ArmourDistanceDefence + 25, before.ArmourMagicDefence + 15),
                 (after.ArmourDefence, after.ArmourDistanceDefence, after.ArmourMagicDefence));
+        }
+
+        [TestMethod]
+        public void APieceMadeFromAPlayersGearCountsWithItsValuesAndEffects()
+        {
+            var gear = (WearableInstance)_items.Create(Weapon, 1);
+            gear.MadeFrom = new Item { VNum = 18, DamageMinimum = 200, DamageMaximum = 210 };
+            var effect = new BCardDto { ItemVNum = 18 };
+            World.Freeze<Mock<ICardCatalog>>().Setup(c => c.GetItemBCards(18)).Returns([effect]);
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(gear, _session.Character.CharacterId),
+                NoscorePocketType.FirstPartnerInventory, (short)EquipmentType.MainWeapon);
+
+            Assert.AreEqual((300, 330), (Window().MinimumAttack, Window().MaximumAttack));
+            CollectionAssert.Contains(World.Create<LastingEffectService>().Of(_entity).Lines.ToList(), effect);
+        }
+
+        [TestMethod]
+        public async Task ArmourThatRaisesTheMaximumHpDoesSoForThePartnerWearingIt()
+        {
+            await FullInArmourWorthMoreHpAsync();
+
+            Assert.AreEqual((BareHp + ArmourHp, BareHp + ArmourHp), (_entity.MaxHp, _entity.Hp));
+        }
+
+        [TestMethod]
+        public async Task ThatHpStaysWithThePartnerWhileItsOwnerRides()
+        {
+            await FullInArmourWorthMoreHpAsync();
+
+            await _partner.WaitAwayAsync(_session.Character.MapInstance);
+            await _partner.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5, World.Create<PartnerSkillCatalog>());
+
+            var entity = _partner.Entity.NotNull();
+            Assert.AreEqual((BareHp + ArmourHp, BareHp + ArmourHp), (entity.MaxHp, entity.Hp));
+        }
+
+        [TestMethod]
+        public async Task ThatHpIsBackWhenItsOwnerLogsInAgain()
+        {
+            await FullInArmourWorthMoreHpAsync();
+            World.Inject<INpcMonsterCatalog>(new NpcMonsterCatalog([_partner.NpcMonster]));
+            World.UseReal<IMateStatsService, MateStatsService>().UseReal<IMateHpService, MateHpService>().UseReal<IMateMpService, MateMpService>();
+            var part = new MatePart(World.Create<GameObject.Services.MateService.MateService>());
+
+            await part.SaveAsync(_session.Character);
+            _session.Character.Mates.Clear();
+            await part.LoadAsync(_session.Character);
+
+            var loaded = _session.Character.Mates.Values.Single();
+            Assert.AreEqual(loaded.LevelMaxHp + ArmourHp, loaded.MaxHp);
+            Assert.AreEqual(BareHp + ArmourHp, loaded.Hp);
+        }
+
+        [TestMethod]
+        public async Task ThatHpStaysWithThePartnerWhileItWaitsAtHome()
+        {
+            await FullInArmourWorthMoreHpAsync();
+
+            await _partner.DespawnAsync(_session.Character.MapInstance);
+            Assert.IsTrue(_partner.TryGoHome());
+
+            Assert.AreEqual((BareHp + ArmourHp, BareHp + ArmourHp), (_partner.MaxHp, _partner.CurrentHp));
+        }
+
+        [TestMethod]
+        public async Task APartnerRestedAfterAFallHasTheHpOfItsArmour()
+        {
+            await FullInArmourWorthMoreHpAsync();
+            await _partner.DespawnAsync(_session.Character.MapInstance);
+            Assert.IsTrue(_partner.TryKnockOut(World.Clock.GetCurrentInstant()));
+
+            Assert.IsTrue(_partner.TryRecover());
+
+            Assert.AreEqual((BareHp + ArmourHp, BareHp + ArmourHp), (_partner.MaxHp, _partner.CurrentHp));
+        }
+
+        [TestMethod]
+        public async Task ArmourTakenOffAWaitingPartnerTakesItsHpAlong()
+        {
+            await FullInArmourWorthMoreHpAsync();
+            await _partner.DespawnAsync(_session.Character.MapInstance);
+
+            await World.Create<PartnerEquipmentService>().RemoveAsync(_session.Character, EquipmentType.Armor, 1);
+
+            Assert.AreEqual((BareHp, BareHp), (_partner.MaxHp, _partner.CurrentHp));
+        }
+
+        private async Task FullInArmourWorthMoreHpAsync()
+        {
+            World.Freeze<Mock<ICardCatalog>>().Setup(c => c.GetItemBCards(PlayersArmour)).Returns([new BCardDto
+            {
+                Type = BCardEffect.MaxHpmpMaximumHpIncreased.Type(), SubType = BCardEffect.MaxHpmpMaximumHpIncreased.SubType(), FirstData = ArmourHp
+            }]);
+            var armour = (WearableInstance)_items.Create(Armour, 1);
+            armour.MadeFrom = new Item { VNum = PlayersArmour };
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(armour, _session.Character.CharacterId),
+                NoscorePocketType.FirstPartnerInventory, (short)EquipmentType.Armor);
+            await World.Create<MateVitalityService>().RefreshAsync(_entity);
+            _partner.Refill();
         }
 
         [TestMethod]

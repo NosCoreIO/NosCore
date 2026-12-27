@@ -15,6 +15,7 @@ using NosCore.Algorithm.MateHpService;
 using NosCore.Algorithm.MateMpService;
 using NosCore.Algorithm.MonsterStatService;
 using NosCore.Core;
+using NosCore.Core.Hosting;
 using NosCore.Database;
 using NosCore.Database.Hosting;
 using NosCore.Parser.Parsers;
@@ -24,6 +25,7 @@ using NosCore.Shared.I18N;
 using Serilog;
 using System;
 using System.Globalization;
+using System.IO;
 using System.Threading.Tasks;
 
 namespace NosCore.Parser
@@ -67,7 +69,9 @@ namespace NosCore.Parser
         public static async Task Main(string[] args)
         {
             var cli = ParserCliOptions.Parse(args);
-            await ProcessBoundary.RunAsync<DatabaseNotReadyException>(() => BuildHost(args, cli).RunAsync(), !cli.HasFolder);
+            await ProcessBoundary.RunAsync<StartupRefusedException>(() => cli.HasFolder && !Directory.Exists(cli.Folder)
+                ? throw new StartupRefusedException($"The folder {cli.Folder} does not exist. Give --folder the parser input folder.")
+                : BuildHost(args, cli).RunAsync(), !cli.HasFolder);
         }
 
         private static IHost BuildHost(string[] args, ParserCliOptions cli)

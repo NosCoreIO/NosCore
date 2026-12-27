@@ -232,6 +232,21 @@ so every later scenario on that channel sees the two disagree.
 The servers are shared by the whole run, so a scenario must not depend on being alone on a
 map: assert on packets about its own characters.
 
+### Everyone comes back to the same windows
+
+After every scenario that passes, `ComingBackCheck` logs its players in again and compares what each client shows with
+what it showed when it left: the bag, the skills, the stats, the pets, the quests and so on. A difference fails the
+scenario. It is a window nobody refreshed while the character played, or something that was not stored.
+
+A new packet sent at login is compared by itself. One that rightly differs, such as a line of chat or the players
+around, joins `NotCompared` with its reason; a single field joins `Passing` in `ClientScreen`. Players who leave from
+Act 4, from a server of the scenario's own or without closing their client are not compared, nor is one whose server no
+longer answers. Two groups of windows need a test of their own:
+
+- the family's windows and the quick bar, which are never compared;
+- the skills, stats, speed, level and pet skill bar of a player who leaves mounted or as a specialist, because the
+  logout ends both.
+
 ### Comparing NosCore's replies with the official server's
 
 Captures of the official server hold player names, so they stay on the PC that made them and this

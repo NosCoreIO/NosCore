@@ -269,19 +269,16 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             return KickAsync(_ => true);
         }
 
-        public async Task KickAsync(Func<ClientSession, bool> filter, IPacket? notice = null)
+        public async Task KickAsync(Func<PlayerComponentBundle, bool> filter, IPacket? notice = null)
         {
             var sessions = _sessionRegistry.GetClientSessionsByMapInstance(MapInstanceId)
-                .Where(s => s.HasPlayerEntity && !s.Character.IsDisconnecting && filter(s))
+                .WherePlayer(p => !p.IsDisconnecting && filter(p))
                 .ToList();
 
-            foreach (var session in sessions)
-            {
-                var character = session.Character;
-                await (notice == null
+            await sessions.ForEachPlayerAsync((session, character) =>
+                (notice == null
                     ? _mapChangeService.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY)
-                    : _mapChangeService.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY, notice));
-            }
+                    : _mapChangeService.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY, notice)));
         }
 
         public void LoadMonsters(List<MapMonsterDto> monsters, INpcMonsterCatalog npcMonsters)

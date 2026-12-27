@@ -15,6 +15,8 @@ using Moq;
 using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Messaging.Handlers.Family;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.PlayerRefreshService;
@@ -23,6 +25,8 @@ using NosCore.Packets.Attributes;
 using NosCore.Packets.Interfaces;
 using NosCore.Tests.Shared;
 using VerifyMSTest;
+using DeliveryOptions = Wolverine.DeliveryOptions;
+using IMessageBus = Wolverine.IMessageBus;
 
 namespace NosCore.GameObject.Tests.Services.PlayerRefreshService
 {
@@ -97,6 +101,10 @@ namespace NosCore.GameObject.Tests.Services.PlayerRefreshService
                 .Callback<IPacket[], ISessionMatcher>((packets, _) => others.AddRange(packets)).Returns(Task.CompletedTask);
             player.MapInstance.Sessions = map.Object;
             var hub = world.PubSubHub;
+            world.Freeze<Mock<IMessageBus>>()
+                .Setup(b => b.PublishAsync(It.IsAny<FamilyMemberLevelChangedEvent>(), It.IsAny<DeliveryOptions?>()))
+                .Returns<FamilyMemberLevelChangedEvent, DeliveryOptions?>((changed, _) =>
+                    new ValueTask(world.Create<FamilyMemberLevelChangedHandler>().Handle(changed)));
             session.LastPackets.Clear();
             partner.LastPackets.Clear();
 

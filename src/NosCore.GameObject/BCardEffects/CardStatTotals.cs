@@ -6,6 +6,7 @@
 
 using System.Collections.Generic;
 using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.BCardEffects;
 
@@ -59,7 +60,7 @@ public sealed class CardStatTotals
     public List<SkillBonus>? CriticalFromSkills;
     public List<LowHpTargetDamage>? LowHpTargetDamage;
 
-    // The bearer attacks with one element, so lines for the others add nothing.
+    // A hit carries one element, so lines for the others add nothing.
     public int ElementalAttack(byte element) => ElementAll + element switch
     {
         1 => ElementFire,
@@ -68,4 +69,19 @@ public sealed class CardStatTotals
         4 => ElementDark,
         _ => 0,
     };
+
+    public int ElementPercent(byte element) => ElementPercentAll + element switch
+    {
+        1 => ElementPercentFire,
+        2 => ElementPercentWater,
+        3 => ElementPercentLight,
+        4 => ElementPercentDark,
+        _ => 0,
+    };
+
+    public bool IsNullified(byte element) => ShadowNullified && element == (byte)ElementType.Dark;
+
+    public ElementBoosts ElementBoosts() => new(BoostOf(1), BoostOf(2), BoostOf(3), BoostOf(4));
+
+    private ElementBoost BoostOf(byte element) => new(ElementalAttack(element), ElementPercent(element), IsNullified(element));
 }

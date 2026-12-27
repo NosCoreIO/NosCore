@@ -17,8 +17,9 @@ public interface IOnHitBuffService
     Task TriggerAsync(IAliveEntity attacker, IAliveEntity defender, bool defenderKilled, IReadOnlyList<BCardDto> skillBCards,
         bool usesSecondaryWeapon, ElementType skillElement = ElementType.Neutral);
 
-    // An attack the defender dodged: its cards that answer a dodge roll their card on the defender.
-    Task DodgedAsync(IAliveEntity defender);
+    // An attack the defender dodged: its cards that answer a dodge roll their card on the defender, and a monster's own cards
+    // roll as on a blow that lands.
+    Task DodgedAsync(IAliveEntity attacker, IAliveEntity defender, IReadOnlyList<BCardDto> skillBCards);
 
     // 39/31, "Enemy's attack power becomes your own": a blow absorbed under the card charges the defender's next attack.
     Task AbsorbedAsync(IAliveEntity defender);

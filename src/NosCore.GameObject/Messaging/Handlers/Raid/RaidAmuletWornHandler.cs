@@ -29,7 +29,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Raid
 
             if (await scriptedInstances.GetRaidByAmuletAsync(evt.VNum) is { Definition: { } raid })
             {
-                await raidWins.TellWinsLeftAsync(evt.Character, raid);
+                await raidWins.TellWinsLeftAsync(evt.Character, raid, SayColorType.Yellow);
             }
         }
     }

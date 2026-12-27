@@ -14,11 +14,11 @@ namespace NosCore.Instances.Abstractions
 {
     public record InstanceGift(short VNum, short Amount, byte Design = 0, bool RandomRare = false);
 
-    // Where one side of a bout lines up, waits after a fall, and fights. Fighters line up two
-    // cells apart below Entry in their fighting order.
     public record WornRequirement(short VNum, Game18NConstString Refusal);
 
-    public record BoutSide(Spot Entry, Spot Bench, Spot Ring);
+    // Where one side of a bout lines up, waits after a fall, and fights. Fighters line up two
+    // cells apart below Entry. Standing on an order tile takes that place in the fighting order.
+    public record BoutSide(Spot Entry, Spot Bench, Spot Ring, IReadOnlyList<Spot> OrderTiles);
 
     // The area a side starts in, and comes back to, between two opposite corners.
     public record SideBase(Spot From, Spot To);

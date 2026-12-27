@@ -75,6 +75,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             World.Inject(new List<NpcMonsterSkillDto> { new() { NpcMonsterVNum = 333, SkillVNum = PetSkill } });
             _service = World.UseReal<INpcCombatCatalog, NpcCombatCatalog>()
                 .UseReal<IPetSkillBarService, PetSkillBarService>()
+                .UseReal<ITeamPresenceService, TeamPresenceService>()
                 .Create<MateRevivalService>();
             _session.LastPackets.Clear();
             _session.Character.MapInstance.LastPackets.Clear();
@@ -107,6 +108,16 @@ namespace NosCore.GameObject.Tests.Services.MateService
             await _service.RejoinOwnerAsync(_session.Character, 2, 2);
 
             Assert.IsTrue(_pet.Entity.NotNull().BuffState().NotNull().ContainsKey(cardId));
+        }
+
+        [TestMethod]
+        public async Task AFallenPetThatGoesHomeTakesItsSkillBarAway()
+        {
+            _session.Character.PetAutoRelive = false;
+
+            await _service.KnockOutAsync(_session.Character, _pet);
+
+            PacketAssert.AreEqual(new PetskiPacket { FirstSkillVNum = -2 }, _session.LastPackets.OfType<PetskiPacket>().Last());
         }
 
         [TestMethod]

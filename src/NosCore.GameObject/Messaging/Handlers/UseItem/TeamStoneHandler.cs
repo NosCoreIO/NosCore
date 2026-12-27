@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -14,6 +15,7 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
@@ -25,7 +27,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.TeamStone)]
     public sealed class TeamStoneHandler(IInventoryService inventoryService, ISessionRegistry sessionRegistry, IMapChangeService mapChangeService,
-        IScriptedInstanceService scriptedInstanceService, IRandomProvider random)
+        IScriptedInstanceService scriptedInstanceService, IRandomProvider random, IEngagementService engagements)
     {
         private const int CellAttempts = 100;
 
@@ -46,17 +48,17 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var members = team.MembersInJoiningOrder
                 .Select(m => sessionRegistry.GetSessionByCharacterId(m.VisualId))
                 .OfType<Networking.ClientSession.ClientSession>()
-                .Where(s => s.HasPlayerEntity)
                 .ToList();
-            foreach (var member in members)
+            await members.ForEachPlayerAsync(async (member, _) =>
             {
-                if (mapInstance.Map.RandomWalkableCell(random, CellAttempts) is not { } cell)
+                if (!engagements.Allows(member, Undertaking.BeCalledToRaidGate)
+                    || mapInstance.Map.RandomWalkableCell(random, CellAttempts) is not { } cell)
                 {
-                    continue;
+                    return;
                 }
 
                 await mapChangeService.ChangeMapInstanceAsync(member, mapInstance.MapInstanceId, cell.X, cell.Y);
-            }
+            });
         }
     }
 }

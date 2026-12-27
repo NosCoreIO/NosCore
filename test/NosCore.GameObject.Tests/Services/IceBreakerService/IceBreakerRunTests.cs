@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.PenaltyService;
+using NosCore.Data.Enumerations.Interaction;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -118,6 +120,44 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
                 .And(TheWinnerShouldHaveEnteredTheIcebreaker_Times, 1)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task APlayerTooLateForAnIcebreakerThatHasClosedPaysNothing()
+        {
+            await new Spec("A player who joins just as the empty Icebreaker is closed keeps their gold and is told it has started")
+                .Given(TheWinnerHas_Gold, 1000L)
+                .AndAsync(TheSignUpOpensAsync)
+                .And(TheEmptyIcebreakerIsClosed)
+                .WhenAsync(TheWinnerJoinsAsync)
+                .Then(TheWinnerShouldHave_Gold, 1000L)
+                .And(TheWinnerShouldBeTold_, Game18NConstString.CanNotJoinStartedIceBreaker)
+                .And(TheWinnerShouldHaveEnteredTheIcebreaker_Times, 0)
+                .ExecuteAsync();
+        }
+
+        private void TheEmptyIcebreakerIsClosed() => Assert.IsTrue(_run.NotNull().TryCloseIfEmpty());
+
+        [TestMethod]
+        public async Task EveryoneIsToldTheyGoBackWhenARewardFails()
+        {
+            await new Spec("Players are told they go back to where they started also when a reward could not be given")
+                .Given(RewardsCannotBeGiven)
+                .AndAsync(TheSignUpOpensAsync)
+                .WhenAsync(TheIcebreakerEndsWithAFailureAsync)
+                .Then(TheRoomShouldBeTold_, Game18NConstString.ReturnToStartingPosition)
+                .ExecuteAsync();
+        }
+
+        private void RewardsCannotBeGiven()
+        {
+            World.Freeze<Mock<IPenaltyService>>()
+                .Setup(p => p.IsRunningAsync(It.IsAny<long>(), It.IsAny<PenaltyType>()))
+                .ThrowsAsync(new TimeoutException());
+            _service = World.Create<IceBreaker>();
+        }
+
+        private Task TheIcebreakerEndsWithAFailureAsync() =>
+            Assert.ThrowsExactlyAsync<TimeoutException>(() => TheIcebreakerEnds_Async(EndStateType.Success));
 
         [TestMethod]
         public async Task APlayerShortOfTheFeeStaysOut()

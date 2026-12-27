@@ -89,7 +89,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return false;
             }
 
-            foreach (var carried in PlayersOf(room).ToList())
+            await PlayersOf(room).ForEachPlayerAsync(async carried =>
             {
                 await carried.TeleportAsync(portal.DestinationX, portal.DestinationY);
                 foreach (var mate in carried.Mates.Values.Where(m => m.IsTeamMember))
@@ -99,7 +99,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                         await entity.TeleportAsync(portal.DestinationX, portal.DestinationY);
                     }
                 }
-            }
+            });
 
             return true;
         }

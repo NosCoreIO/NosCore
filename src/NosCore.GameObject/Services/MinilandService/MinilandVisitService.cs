@@ -26,7 +26,7 @@ using NosCore.GameObject.Services.InventoryService;
 namespace NosCore.GameObject.Services.MinilandService;
 
 public class MinilandVisitService(IInventoryService inventoryService, ISessionRegistry sessionRegistry, IMinilandService minilandService,
-        IBlacklistCacheService blacklistCache, IFriendHub friendHub, IMapChangeService mapChangeService, IMapSpotCatalog mapSpots, IClock clock)
+        IMinilandRegistry minilandRegistry, IBlacklistCacheService blacklistCache, IFriendHub friendHub, IMapChangeService mapChangeService, IMapSpotCatalog mapSpots, IClock clock)
     : IMinilandVisitService
 {
     public async Task InviteAsync(ClientSession owner, string characterName)
@@ -112,12 +112,15 @@ public class MinilandVisitService(IInventoryService inventoryService, ISessionRe
     {
         var character = visitor.Character;
         var ownerOnline = sessionRegistry.TryGetCharacter(s => s.VisualId == ownerId, out var owner);
-        var invitations = ownerOnline ? owner.MinilandInviteCharacterIds : null;
 
         // A miniland invitation's Cancel answers with a non-player type: it only drops the invitation.
         if (answer != VisualType.Player)
         {
-            invitations?.TryRemove(character.CharacterId, out _);
+            if (ownerOnline)
+            {
+                owner.MinilandInviteCharacterIds.TryRemove(character.CharacterId, out _);
+            }
+
             return;
         }
 
@@ -139,31 +142,31 @@ public class MinilandVisitService(IInventoryService inventoryService, ISessionRe
             return;
         }
 
-        if (invitations?.ContainsKey(character.CharacterId) == true)
+        // An owner leaving the game loses the miniland while still being found online.
+        if (!ownerOnline || minilandRegistry.GetByCharacterId(ownerId) is not { } miniland)
         {
-            var invitedTo = minilandService.GetMiniland(ownerId);
-            if (invitedTo.State == MinilandState.Lock)
+            return;
+        }
+
+        if (owner.MinilandInviteCharacterIds.ContainsKey(character.CharacterId))
+        {
+            if (miniland.State == MinilandState.Lock)
             {
                 await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandLocked));
                 return;
             }
 
-            if (invitedTo.IsFull(sessionRegistry))
+            if (miniland.IsFull(sessionRegistry))
             {
                 await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandFull));
                 return;
             }
 
-            if (mapSpots.Find(MapSpotType.MinilandArrival) is { } invitedArrival && invitations.TryRemove(character.CharacterId, out _))
+            if (mapSpots.Find(MapSpotType.MinilandArrival) is { } invitedArrival && owner.MinilandInviteCharacterIds.TryRemove(character.CharacterId, out _))
             {
-                await mapChangeService.ChangeMapInstanceAsync(visitor, invitedTo.MapInstanceId, invitedArrival.MapX, invitedArrival.MapY);
+                await mapChangeService.EnterMinilandAsync(visitor, miniland, invitedArrival, () => Task.FromResult(true));
             }
 
-            return;
-        }
-
-        if (!ownerOnline)
-        {
             return;
         }
 
@@ -173,7 +176,6 @@ public class MinilandVisitService(IInventoryService inventoryService, ISessionRe
             return;
         }
 
-        var miniland = minilandService.GetMiniland(ownerId);
         var mayEnter = miniland.State == MinilandState.Open
             || (miniland.State == MinilandState.Private
                 && friendList.Any(f => f.RelationType != CharacterRelationType.Blocked && f.CharacterId == owner.VisualId));
@@ -191,7 +193,7 @@ public class MinilandVisitService(IInventoryService inventoryService, ISessionRe
 
         if (mapSpots.Find(MapSpotType.MinilandArrival) is { } arrival)
         {
-            await mapChangeService.ChangeMapInstanceAsync(visitor, miniland.MapInstanceId, arrival.MapX, arrival.MapY);
+            await mapChangeService.EnterMinilandAsync(visitor, miniland, arrival, () => Task.FromResult(true));
         }
     }
 }

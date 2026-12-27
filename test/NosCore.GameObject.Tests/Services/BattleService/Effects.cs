@@ -34,5 +34,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         public static IHeldEffectService Held(IBuffService buffs, IEquipmentStatsService equipment, IPassiveSkillService? passives = null) =>
             new HeldEffectService(buffs, Lasting(equipment, passives));
+
+        public static ICastTermsService Terms(IBuffService buffs, IEquipmentStatsService equipment) =>
+            new CastTermsService(Held(buffs, equipment), buffs);
     }
 }

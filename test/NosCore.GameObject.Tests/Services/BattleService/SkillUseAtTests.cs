@@ -54,12 +54,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 _battleService.Object,
                 World.SessionRegistry,
                 new SkillCastService(World.InventoryService, World.Clock, Effects.Lasting(_gear.Object), Effects.Held(World.Create<BuffService>(), _gear.Object), World.Create<BuffService>(), new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, Mock.Of<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>(c => c.GetSkillBCards(It.IsAny<short>()) == System.Array.Empty<NosCore.Data.StaticEntities.BCardDto>()),
-                    World.Create<NosCore.GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService>(), new Mock<NosCore.GameObject.Services.ExtraVitalsService.IExtraVitalsService>().Object),
+                    World.Create<NosCore.GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService>(), new Mock<NosCore.GameObject.Services.ExtraVitalsService.IExtraVitalsService>().Object, Effects.Terms(World.Create<BuffService>(), _gear.Object)),
                 World.DistanceCalculator,
                 World.Create<WalkService>(),
-                World.Create<BuffService>(),
                 World.Create<NosCore.GameObject.Services.RainbowBattleService.RainbowBattleFieldService>(),
-                World.Create<NosCore.GameObject.Services.FishingService.IFishingService>());
+                World.Create<NosCore.GameObject.Services.FishingService.IFishingService>(),
+                Effects.Terms(World.Create<BuffService>(), _gear.Object));
         }
 
         [TestMethod]

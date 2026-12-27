@@ -24,6 +24,7 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.Packets.ServerPackets.Player;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
@@ -83,12 +84,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         // A bundle carrying only the three components the buff path reads. MapInstance comes off
         // NpcStateComponent and is left null, so ApplyAsync stores the buff and sends no packet.
-        private IAliveEntity Entity(bool immuneToDebuffs = false) =>
+        private IAliveEntity Entity(bool immuneToDebuffs = false, ElementType element = ElementType.Neutral) =>
             new MonsterComponentBundle(
                 _world.Exclusive(w => w.Create(
+                    new EntityIdentityComponent(1, VisualType.Monster),
                     new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
                     new NpcDataComponent(333, 0, 1, 0, 0, 0),
-                    new NpcStateComponent { NpcMonster = new NpcMonsterDto { CantDebuff = immuneToDebuffs } })),
+                    new NpcStateComponent { NpcMonster = new NpcMonsterDto { CantDebuff = immuneToDebuffs, Element = (byte)element } })),
                 _world);
 
         private void RollGives(int value) => _random.Setup(r => r.Next(0, 100)).Returns(value);
@@ -293,6 +295,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(ElementType.Dark, true)]
+        [DataRow(ElementType.Light, false)]
+        [DataRow(ElementType.Neutral, false)]
+        public async Task ACardThatSilencesTheShadowElementOnlyLandsOnAMonsterThatHasIt(ElementType element, bool lands)
+        {
+            RollGives(0);
+            _catalog.Setup(c => c.GetCardBCards(StunCardId))
+                .Returns([Declares(BCardEffect.NoCharacteristicValueDarkElementNullified, 0, 0)]);
+            _target = Entity(element: element);
+
+            await Inflict(Declares(BCardEffect.BuffChanceCausing, 100, StunCardId));
+
+            Assert.AreEqual(lands, _service.HasBuff(_target, StunCardId));
+        }
+
+        [TestMethod]
         public async Task AMonsterImmuneToDebuffsStillTakesAGoodCard()
         {
             RollGives(0);
@@ -306,6 +324,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private IAliveEntity WoundedEntity(int hp, int maxHp) =>
             new MonsterComponentBundle(
                 _world.Exclusive(w => w.Create(
+                    new EntityIdentityComponent(1, VisualType.Monster),
                     new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
                     new NpcDataComponent(333, 0, 1, 0, 0, 0),
                     new HealthComponent(hp, maxHp, true),

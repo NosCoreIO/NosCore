@@ -71,7 +71,7 @@ namespace NosCore.LoginServer
             services.AddOptions<LoginConfiguration>().Bind(conf).ValidateDataAnnotations();
             services.AddOptions<ServerConfiguration>().Bind(conf).ValidateDataAnnotations();
             services.AddOptions<PacketLimitConfiguration>().Bind(conf.GetSection("PacketLimit")).ValidateDataAnnotations();
-            services.AddOptions<WebApiConfiguration>().Bind(conf.GetSection(nameof(LoginConfiguration.MasterCommunication))).ValidateDataAnnotations();
+            services.AddOptions<HashingConfiguration>().Bind(conf);
 
             Logger.PrintHeader(ConsoleText);
             CultureInfo.DefaultThreadCurrentCulture = new(loginConfiguration.Language.ToString());
@@ -109,7 +109,6 @@ namespace NosCore.LoginServer
                 var conf = c.Resolve<IOptions<LoginConfiguration>>();
                 return new Channel
                 {
-                    MasterCommunication = conf.Value.MasterCommunication,
                     ClientType = ServerType.LoginServer,
                     ClientName = $"{ServerType.LoginServer}",
                     Port = conf.Value.Port,
@@ -126,7 +125,7 @@ namespace NosCore.LoginServer
 
         public static async Task Main(string[] args)
         {
-            await ProcessBoundary.RunAsync<DatabaseNotReadyException>(() => BuildHost(args).RunOrGenerateHandlersAsync(args), true);
+            await ProcessBoundary.RunAsync<StartupRefusedException>(() => BuildHost(args).RunOrGenerateHandlersAsync(args, "LOGIN_PORT"), true);
         }
 
         private static IHost BuildHost(string[] args)

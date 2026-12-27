@@ -673,7 +673,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var wayOut = new Portal { SourceMapInstanceId = room.MapInstanceId, DestinationMapInstanceId = run.Rooms[2] };
 
             Assert.IsTrue(await service.AskToStartAsync(session, wayOut));
-            Assert.IsTrue(await service.ConfirmStartAsync(session, wayOut));
+            Assert.IsTrue(await service.ConfirmStartAsync(session, wayOut, () => Task.CompletedTask));
         }
 
         [TestMethod]
@@ -686,8 +686,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             Assert.IsFalse(await service.AskToStartAsync(session, fromElsewhere));
             Assert.IsFalse(await service.AskToStartAsync(session, outOfTheRun));
-            Assert.IsFalse(await service.ConfirmStartAsync(session, fromElsewhere));
-            Assert.IsFalse(await service.ConfirmStartAsync(session, outOfTheRun));
+            Assert.IsFalse(await service.ConfirmStartAsync(session, fromElsewhere, () => Task.CompletedTask));
+            Assert.IsFalse(await service.ConfirmStartAsync(session, outOfTheRun, () => Task.CompletedTask));
         }
     }
 }

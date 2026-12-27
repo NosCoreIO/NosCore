@@ -28,7 +28,7 @@ namespace NosCore.GameObject.Services.MateService
         Task<bool> StrikeAsync(INonPlayableEntity attacker, MateStrike strike);
     }
 
-    public sealed class MateStrikeService(IClock clock, IBuffService buffService, ILogger<MateStrikeService> logger,
+    public sealed class MateStrikeService(IClock clock, ICastTermsService castTerms, ILogger<MateStrikeService> logger,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IMateStrikeService, ISingletonService
     {
         public async Task<bool> StrikeAsync(INonPlayableEntity attacker, MateStrike strike)
@@ -38,7 +38,7 @@ namespace NosCore.GameObject.Services.MateService
                 return false;
             }
 
-            if (CastTimes.Milliseconds(attacker, strike.CastTime, strike.Kind, buffService) == 0)
+            if (castTerms.CastTimeMs(attacker, strike.CastTime, strike.Kind) == 0)
             {
                 return await strike.Strike();
             }

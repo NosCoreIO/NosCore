@@ -82,11 +82,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.UseRealHandlersOf<MovementConditionChangedEvent>();
             _mateService = new MateServiceImpl(World.MateDao, new NpcMonsterCatalog(new List<NpcMonsterDto> { creature }),
                 new IdService<Mate>(2000000), World.Create<MateStatsService>(), NullLogger<MateServiceImpl>.Instance, TestLocalizers.Log,
-                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService(), World.Create<IGameEventDispatcher>());
+                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService(), World.Create<IGameEventDispatcher>(), World.Create<NosCore.GameObject.Services.MateService.TeamPresenceService>(), World.Create<ICardCatalog>());
             _service = new CaptureService(_mateService,
                 World.Create<IGameEventDispatcher>(), World.Clock, _random.Object,
                 World.DistanceCalculator,
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService(), new LoyaltyService());
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService(), new LoyaltyService(), World.Create<NosCore.GameObject.Services.MateService.TeamPresenceService>());
 
             map.LastPackets.Clear();
             _session.LastPackets.Clear();
@@ -95,6 +95,23 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private bool _counted;
 
         private async Task Catching() => _counted = await _service.TryCaptureAsync(_session.Character, _monster, Capture);
+
+        [TestMethod]
+        public async Task ACaughtPetThatJoinsTheTeamBringsItsSkillBar()
+        {
+            const short petSkill = 1050;
+            World.Inject(new List<SkillDto> { new() { SkillVNum = petSkill, SkillType = 5 } });
+            World.Inject(new List<NpcMonsterSkillDto> { new() { NpcMonsterVNum = 333, SkillVNum = petSkill } });
+            World.UseReal<INpcCombatCatalog, NpcCombatCatalog>()
+                .UseReal<NosCore.GameObject.Services.MateService.IPetSkillBarService, NosCore.GameObject.Services.MateService.PetSkillBarService>();
+            var service = new CaptureService(_mateService, World.Create<IGameEventDispatcher>(), World.Clock, _random.Object,
+                World.DistanceCalculator, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService(),
+                new LoyaltyService(), World.Create<NosCore.GameObject.Services.MateService.TeamPresenceService>());
+
+            await service.TryCaptureAsync(_session.Character, _monster, Capture);
+
+            Assert.AreEqual(petSkill, _session.LastPackets.OfType<PetskiPacket>().Last().FirstSkillVNum);
+        }
 
         private Mate? Caught => _session.Character.Mates.Values.SingleOrDefault(s => s.VNum == 333);
 
@@ -191,7 +208,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 });
             service = new CaptureService(_mateService, events.Object,
                 World.Clock, _random.Object, World.DistanceCalculator,
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService(), new LoyaltyService());
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService(), new LoyaltyService(), World.Create<NosCore.GameObject.Services.MateService.TeamPresenceService>());
 
             await service.TryCaptureAsync(_session.Character, _monster, Capture);
 
@@ -329,7 +346,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Callback(() => sentWhenRaised = _session.LastPackets.Count)
                 .Returns(Task.CompletedTask);
             var service = new CaptureService(_mateService, events.Object, World.Clock, _random.Object,
-                World.DistanceCalculator, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService(), new LoyaltyService());
+                World.DistanceCalculator, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService(), new LoyaltyService(), World.Create<NosCore.GameObject.Services.MateService.TeamPresenceService>());
 
             await service.TryCaptureAsync(_session.Character, _monster, Capture);
 

@@ -19,6 +19,7 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.EventService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -69,7 +70,8 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
         IHeuristic distanceCalculator,
         IRandomProvider random,
         IClock clock,
-        ILogger<DodgeMeteorService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time)
+        ILogger<DodgeMeteorService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time,
+        ISignUpService signUps, IEngagementService engagements)
         : IDodgeMeteorService, ISingletonService
     {
         public const string Script = "dodge-meteor";
@@ -139,7 +141,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
         private ActivityLobby<long, Dodgers>? _lobby;
 
         private ActivityLobby<long, Dodgers> Lobby => LazyInitializer.EnsureInitialized(ref _lobby,
-            () => new ActivityLobby<long, Dodgers>(new Activity(this), time));
+            () => new ActivityLobby<long, Dodgers>(new Activity(this), time, signUps));
 
         public bool IsRunning => Lobby.IsRunning;
 
@@ -159,8 +161,8 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
 
         public async Task SignUpAsync(ClientSession session)
         {
-            if (!session.HasPlayerEntity || session.Character.MapInstance?.Kind.IsOpenWorld != true
-                || !session.Character.IsAlive || await session.RefusesRaidTeamAsync()
+            if (!session.HasPlayerEntity || Lobby.IsSignedUp(session.Character.CharacterId)
+                || !await engagements.MaySignUpAsync(session, Undertaking.SignUpForMiniGame)
                 || !Lobby.TrySignUp(session.Character.CharacterId, session.Character.CharacterId))
             {
                 return;
@@ -198,6 +200,8 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
         {
             public TimeSpan SignUpTime => DodgeMeteorService.SignUpTime;
 
+            public Engagement SignedUpAs => Engagement.SignedUpForMiniGame;
+
             public Task<bool> PrepareAsync() => service.PrepareAsync();
 
             public Task AnnounceAsync(Game18NConstString delay, int amount) => service.AnnounceAsync(delay, amount);
@@ -224,51 +228,44 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
         {
             var line = I18NPackets.Msgi(MessageType.EventCountdown, Game18NConstString.TheDodgeMeteorRaidStartsSoon,
                 DelayThenMessage, (int)delay, amount);
-            foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
-            {
-                await session.SendPacketAsync(line);
-            }
+            await sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ForEachPlayerAsync((session, _) =>
+                session.SendPacketAsync(line));
         }
 
         private async Task<bool> InviteAsync()
         {
-            foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
+            await sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ForEachPlayerAsync(async (session, _) =>
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.EventRegistration,
                     Game18NConstString.CanNowRegisterForTheDodgeMeteorRaid));
                 await session.SendPacketAsync(new DodgeMeteorQuestionPacket());
-            }
+            });
 
             return true;
         }
 
         private async Task<IReadOnlyList<Dodgers>> MatchAsync(IReadOnlyCollection<long> entrants)
         {
-            foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity).ToList())
-            {
-                await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.DodgeMeteor });
-            }
+            await sessionRegistry.GetSessions().ForEachPlayerAsync((session, _) =>
+                session.SendPacketAsync(new EsfPacket { Event = EsfEventType.DodgeMeteor }));
 
             // Read again: someone may have cancelled while the others were told.
             var joining = sessionRegistry.GetSessionsOf(Lobby.Entrants)
-                .Where(CanJoin)
+                .Where(s => engagements.Allows(s, Undertaking.PlayMiniGame))
                 .ToList();
             var enough = joining.Count >= MinimumPlayers;
-            foreach (var session in sessionRegistry.GetSessionsOf(entrants).Where(s => s.HasPlayerEntity && !(enough && joining.Contains(s))))
+            await sessionRegistry.GetSessionsOf(entrants).Where(s => !(enough && joining.Contains(s))).ForEachPlayerAsync(async (session, player) =>
             {
                 if (!enough)
                 {
-                    await session.SendPacketsAsync(session.Character.GenerateRefusal(Game18NConstString.NotEnoughPlayersRegistered));
+                    await session.SendPacketsAsync(player.GenerateRefusal(Game18NConstString.NotEnoughPlayersRegistered));
                 }
 
                 await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
-            }
+            });
 
             return enough ? [joining] : [];
         }
-
-        private static bool CanJoin(ClientSession session) =>
-            session.TryGetCharacter(out var player) && player.IsAlive && player.MapInstance?.Kind.IsOpenWorld == true;
 
         private async Task<bool> LaunchAsync(Dodgers players)
         {
@@ -284,16 +281,8 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
                 return false;
             }
 
-            foreach (var session in players)
+            await run.TakeInAndStartAsync(session => engagements.Allows(session, Undertaking.PlayMiniGame), players, async (session, player) =>
             {
-                // Whoever left, fell or went elsewhere while the others were taken in stays out.
-                using var turn = await session.PacketLock.AcquireAsync();
-                if (!CanJoin(session))
-                {
-                    continue;
-                }
-
-                var player = session.Character;
                 if (player.UseSp)
                 {
                     await transformationService.RemoveSpAsync(session);
@@ -308,15 +297,19 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
                 await transformationService.ChangeMonsterFormAsync(session, PlayerLook);
                 var (x, y) = RandomCell(room);
                 await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
-            }
+            }, (session, _) => session.SendPacketAsync(Waiting(BsInfoMode.Close, 0)), TurnedAwayAsync);
 
-            foreach (var session in players.Where(s => s.HasPlayerEntity))
-            {
-                await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
-            }
-
-            await run.StartAsync();
             return true;
+        }
+
+        private async Task TurnedAwayAsync(ClientSession session, PlayerComponentBundle? turnedAway)
+        {
+            await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
+            if (turnedAway is { } player && player.DodgeMeteor != null)
+            {
+                player.DodgeMeteor = null;
+                await transformationService.RemoveMonsterFormAsync(session);
+            }
         }
 
         private IClock Clock => clock;
@@ -477,13 +470,13 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
             public async Task HudTickAsync(ScriptedInstanceRun run)
             {
                 var now = service.Clock.GetCurrentInstant();
-                foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
+                await run.Players().ForEachPlayerAsync(async (session, player) =>
                 {
-                    if (session.Character.DodgeMeteor is { LeavesAt: { } leavesAt } && now >= leavesAt)
+                    if (player.DodgeMeteor is { LeavesAt: { } leavesAt } && now >= leavesAt)
                     {
                         await service.ReturnAsync(session);
                     }
-                }
+                });
             }
 
             // The raid ends with players still standing only once its last round is over: they have completed it.
@@ -556,10 +549,8 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
             {
                 _open = true;
                 _roundStartedAt = now;
-                foreach (var session in Standing(run))
-                {
-                    await run.BroadcastAsync(session.Character.GenerateCMode());
-                }
+                await Standing(run).ForEachPlayerAsync((_, player) =>
+                    run.BroadcastAsync(player.GenerateCMode()));
 
                 _ = WatchMeteorsAsync(run);
             }
@@ -671,14 +662,14 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
                     {
                         meteor.HasCast = true;
                         var standing = Standing(run);
-                        if (standing.Count > 0)
+                        if (standing.Count > 0 && standing[_aim++ % standing.Count].TryGetCharacter(out var aimedAt))
                         {
                             await room.SendPacketAsync(new CtPacket
                             {
                                 VisualType = VisualType.Monster,
                                 VisualId = monster.VisualId,
                                 TargetVisualType = VisualType.Player,
-                                TargetId = standing[_aim++ % standing.Count].Character.CharacterId,
+                                TargetId = aimedAt.CharacterId,
                                 CastAnimationId = 0,
                                 CastEffect = meteor.Kind.CastEffect,
                                 SkillId = meteor.Kind.Skill,
@@ -693,13 +684,12 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
 
                     _meteors.Remove(meteor);
                     await room.SendPacketAsync(Burst(meteor, monster, true, 100, 0, SuPacketHitMode.NoDamageFail, monster.Hp, monster.MaxHp));
-                    foreach (var session in Standing(run))
+                    await Standing(run).ForEachPlayerAsync(async (session, player) =>
                     {
-                        var player = session.Character;
                         if ((int)service.Distance.GetDistance((player.PositionX, player.PositionY),
                                 (monster.PositionX, monster.PositionY)) > BurstRange)
                         {
-                            continue;
+                            return;
                         }
 
                         var damage = player.MaxHp / 100 * meteor.Kind.DamagePercent;
@@ -717,14 +707,14 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
                         {
                             await OutAsync(player);
                         }
-                    }
+                    });
 
                     await monster.DieByOwnHandAsync(service.Buffs, service.GameEvents);
                 }
             }
 
             private static List<ClientSession> Standing(ScriptedInstanceRun run) =>
-                run.Players().Where(s => s.TryGetCharacter(out var player) && player is { IsAlive: true, DodgeMeteor.LeavesAt: null }).ToList();
+                run.Players().WherePlayer(player => player is { IsAlive: true, DodgeMeteor.LeavesAt: null }).ToList();
 
             private static SuPacket Burst(Falling meteor, IAliveEntity target, bool alive, byte percent, int damage,
                 SuPacketHitMode hit, int hp, int maxHp) => new()

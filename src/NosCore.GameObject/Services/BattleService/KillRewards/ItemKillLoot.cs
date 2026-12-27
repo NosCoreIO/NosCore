@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -124,7 +125,7 @@ public sealed class ItemKillLoot(
         var attackers = kill.Attackers();
         foreach (var drop in RolledDrops(kill))
         {
-            foreach (var attacker in attackers)
+            await attackers.ForEachPlayerAsync(async attacker =>
             {
                 try
                 {
@@ -132,7 +133,7 @@ public sealed class ItemKillLoot(
                     var item = CreateDrop(drop.VNum, (short)drop.Amount);
                     if (!await itemDeliveryService.HasRoomForAsync(attacker, [item]))
                     {
-                        continue;
+                        return;
                     }
 
                     await itemDeliveryService.GiveAsync(attacker, item);
@@ -142,7 +143,7 @@ public sealed class ItemKillLoot(
                 {
                     logger.LogWarning(ex, logLanguage[LogLanguageKey.DROP_SPAWN_FAILED], drop.VNum, kill.Mob.NpcMonsterVNum);
                 }
-            }
+            });
         }
     }
 }

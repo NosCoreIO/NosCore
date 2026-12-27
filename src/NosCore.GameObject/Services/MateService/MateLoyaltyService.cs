@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Algorithm.LoyaltyService;
 using System;
 using System.Linq;
@@ -38,14 +39,8 @@ namespace NosCore.GameObject.Services.MateService
         {
             var now = clock.GetCurrentInstant();
             var inMiniland = minilandRegistry.GetByMapInstanceId(mapInstance.MapInstanceId) != null;
-            foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(mapInstance.MapInstanceId))
+            await sessionRegistry.GetClientSessionsByMapInstance(mapInstance.MapInstanceId).ForEachPlayerAsync(async (_, owner) =>
             {
-                if (!session.HasPlayerEntity)
-                {
-                    continue;
-                }
-
-                var owner = session.Character;
                 foreach (var pet in owner.Mates.Values.Where(m => m.MateType == MateType.Pet && m.NextLoyaltyChangeAt <= now))
                 {
                     pet.NextLoyaltyChangeAt = now.Plus(ChangeInterval);
@@ -59,7 +54,7 @@ namespace NosCore.GameObject.Services.MateService
                         await LoseAsync(owner, pet, loyaltyService.FightLoss);
                     }
                 }
-            }
+            });
         }
 
         private async Task GainAsync(PlayerComponentBundle owner, Mate pet)

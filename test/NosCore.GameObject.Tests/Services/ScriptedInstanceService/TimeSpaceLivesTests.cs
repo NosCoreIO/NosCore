@@ -306,6 +306,36 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task GivingUpCostsTheSameWhileTheRunIsBusyWithThePlayer()
+        {
+            await new Spec("Giving up while the run waits for the player's own packet still takes the seeds and the dignity")
+                .GivenAsync(ATimeSpaceWith_Lives, (byte)2)
+                .And(ThePlayerIsLevel_, (byte)20)
+                .And(ThePlayerCarries_Seeds, (short)7)
+                .AndAsync(TheRunHasStarted)
+                .WhenAsync(ThePlayerLeavesWhileTheRunWaitsForTheirPacket)
+                .Then(ThePlayerShouldCarry_Seeds, 2)
+                .And(ThePlayerShouldHave_Dignity, (short)-20)
+                .And(ThePlayerShouldBeBackWhereTheyEnteredFrom)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task GivingUpWithoutTheSeedsIsRefusedWhileTheRunIsBusyWithThePlayer()
+        {
+            await new Spec("A player short of Seeds of Power cannot slip out while the run waits for their own packet")
+                .GivenAsync(ATimeSpaceWith_Lives, (byte)2)
+                .And(ThePlayerIsLevel_, (byte)20)
+                .And(ThePlayerCarries_Seeds, (short)4)
+                .AndAsync(TheRunHasStarted)
+                .WhenAsync(ThePlayerLeavesWhileTheRunWaitsForTheirPacket)
+                .Then(ThePlayerShouldBeToldSeedsAreMissing)
+                .And(ThePlayerShouldCarry_Seeds, 4)
+                .And(ThePlayerShouldNotBeSentBack)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task LeavingWithNoLifeLeftFailsTheRun()
         {
             await new Spec("Giving up a started time-space with no life left ends it without counting as the quitter's failure")
@@ -772,7 +802,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private async Task NothingShouldComeByParcelAsync() => Assert.IsFalse((await World.MailDao.LoadAllAsync()).Any());
 
-        private async Task ThePlayerConfirmsTheStart() => Assert.IsTrue(await _run.ConfirmStartAsync(_session));
+        private async Task ThePlayerConfirmsTheStart() => Assert.IsTrue(await _run.ConfirmStartAsync(_session, () => Task.CompletedTask));
 
         private void TheRunIsOnADoubledClock() => _run.ClockScale = 2;
 
@@ -938,6 +968,27 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             _session.LastPackets.Clear();
             await World.Create<InstanceExitService>().LeaveAsync(_session);
+        }
+
+        private async Task ThePlayerLeavesWhileTheRunWaitsForTheirPacket()
+        {
+            var leaving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var busy = _run.RunHostAsync(async () =>
+            {
+                await leaving.Task;
+                using (await _session.PacketLock.AcquireAsync())
+                {
+                }
+            });
+
+            using (await _session.PacketLock.AcquireAsync())
+            {
+                leaving.SetResult();
+                await ThePlayerLeaves().WaitAsync(TimeSpan.FromSeconds(10));
+            }
+
+            await busy.WaitAsync(TimeSpan.FromSeconds(10));
+            await _run.TickAsync();
         }
 
         private Task ThePlayerLosesTheConnectionAsync()

@@ -36,7 +36,10 @@ public sealed class LastingEffectService(IEquipmentStatsService equipmentStats, 
             case MateComponentBundle mate:
                 var owner = mate.Owner(sessionRegistry);
                 var gear = mate.Mate.MateType == MateType.Partner && owner is { } partnerOwner
-                    ? mate.Mate.GearStats(partnerOwner.Inventory)
+                    ? mate.Mate.GearStats(partnerOwner.Inventory) with
+                    {
+                        BCards = [.. mate.Mate.GearMadeFrom(partnerOwner.Inventory).SelectMany(cardCatalog.GetItemBCards)]
+                    }
                     : EquipmentStats.None;
                 return new LastingEffects(gear,
                     [.. gear.BCards ?? [], .. MonsterBCards(mate.Mate.VNum), .. mate.FamilyBonusBCards(sessionRegistry), .. owner is { } holder ? OwnerGearBCards(holder) : []]);

@@ -46,6 +46,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private TestWorld World;
         private ClientSession _leader;
         private ClientSession _member;
+        private ClientSession _third;
         private GameObject.Services.ScriptedInstanceService.ScriptedInstance _entrance;
         private Mock<IScriptedInstanceService> _scripted;
         private Mock<IMapChangeService> _mapChange;
@@ -133,6 +134,20 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .Then(TheMemberShouldBeMovedToTheFirstRoom_Times, 1)
                 .And(TheMemberShouldCarry_Seeds, 1)
                 .And(TheMemberShouldBeToldTwoSeedsWereUsed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheAnswerCountsWhicheverMemberInsideItNamesAsync()
+        {
+            await new Spec("With two party members inside, a yes naming either of them joins the run they are in")
+                .Given(TheLeaderIsInARunOf_, TimeSpaceId)
+                .And(TheMemberIsInTheLeadersParty)
+                .AndAsync(AThirdPartyMemberIsInsideToo)
+                .And(TheMemberCarries_Seeds, 4)
+                .WhenAsync(TheMemberJoins)
+                .AndAsync(TheMemberJoinsNamingTheThird)
+                .Then(TheMemberShouldBeMovedToTheFirstRoom_Times, 2)
                 .ExecuteAsync();
         }
 
@@ -321,7 +336,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private async Task TheLeaderStartsTheRun()
         {
             await _run.StartAsync();
-            Assert.IsTrue(await _run.ConfirmStartAsync(_leader));
+            Assert.IsTrue(await _run.ConfirmStartAsync(_leader, () => Task.CompletedTask));
         }
 
         private void TheMemberShouldBeToldTheMissionHasStarted() =>
@@ -333,6 +348,17 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var other = await World.CreateSessionAsync();
             World.SessionRegistry.UpdateCharacter(other.Channel?.Id ?? string.Empty, other.Character.CharacterId, _firstRoom.MapInstanceId);
         }
+
+        private async Task AThirdPartyMemberIsInsideToo()
+        {
+            _third = await World.CreateSessionAsync();
+            _third.Character.JoinGroup(_leader.Character.Group);
+            _third.Character.MapInstance = _firstRoom;
+            World.SessionRegistry.UpdateCharacter(_third.Channel?.Id ?? string.Empty, _third.Character.CharacterId, _firstRoom.MapInstanceId);
+        }
+
+        private Task TheMemberJoinsNamingTheThird() =>
+            World.Create<TimeSpaceEntryService>().JoinAsync(_member, _entrance, _third.Character.VisualId);
 
         private void TheLeaderIsInARunOf_(short timeSpaceId) => TheLeaderIsInARunOf_For_Players(timeSpaceId, 0);
 

@@ -38,13 +38,13 @@ namespace NosCore.Parser
 
                 logger.LogInformation(logLanguage[LogLanguageKey.DONE]);
             }
-            catch (Exception e)
+            catch (FileNotFoundException e)
             {
-                if (e is FileNotFoundException)
-                {
-                    logger.LogError(logLanguage[LogLanguageKey.AT_LEAST_ONE_FILE_MISSING]);
-                }
-
+                logger.LogError(logLanguage[LogLanguageKey.INPUT_FILE_MISSING], e.FileName);
+                Environment.ExitCode = 1;
+            }
+            catch (Exception)
+            {
                 // The host still stops cleanly, so without this a half-filled database looks like a success.
                 Environment.ExitCode = 1;
                 throw;
@@ -60,10 +60,6 @@ namespace NosCore.Parser
 
         private async Task RunNonInteractiveAsync(string folder, CancellationToken stoppingToken)
         {
-            if (!Directory.Exists(folder))
-            {
-                throw new DirectoryNotFoundException($"Folder not found: {folder}");
-            }
             logger.LogInformation(logLanguage[LogLanguageKey.PARSING_FOLDER], folder);
             factory.SetFolder(folder);
             await factory.ImportPacketsAsync();

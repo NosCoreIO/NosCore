@@ -165,7 +165,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             Wear(_defender, BCardEffect.DodgeAndInflictChance, 100, 689);
 
-            await _service.DodgedAsync(_defender.Character);
+            await _service.DodgedAsync(_attacker.Character, _defender.Character, []);
 
             VerifyInflicted(_defender, _defender, 100, 689);
         }
@@ -204,6 +204,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var monster = AThornwalkerCarrying(MonsterCard(BCardRecipient.Enemy));
 
             await _service.TriggerAsync(monster, _defender.Character, false, [], false);
+
+            VerifyMonsterInflicted(monster, Times.Once());
+        }
+
+        [TestMethod]
+        public async Task AMonstersOwnCardIsNotRolledOnMostBlows()
+        {
+            World.Random.Setup(r => r.Next(0, 30)).Returns(1);
+            var monster = AThornwalkerCarrying(MonsterCard(BCardRecipient.Enemy));
+
+            await _service.TriggerAsync(monster, _defender.Character, false, [], false);
+            await _service.DodgedAsync(monster, _defender.Character, []);
+
+            VerifyMonsterInflicted(monster, Times.Never());
+        }
+
+        [TestMethod]
+        public async Task AMonstersOwnCardAlsoRollsOnABlowThatMisses()
+        {
+            var monster = AThornwalkerCarrying(MonsterCard(BCardRecipient.Enemy));
+
+            await _service.DodgedAsync(monster, _defender.Character, []);
 
             VerifyMonsterInflicted(monster, Times.Once());
         }

@@ -237,6 +237,12 @@ need the PostgreSQL from above and report themselves as not run without it.
 
 - **A server stops with "The database is N migrations behind this build".** The schema is
   older than the code. Run the parser again.
+- **"PostgreSQL cannot be used".** The text in brackets is PostgreSQL's own reason. `Failed to connect` means
+  it is not running on `DB_HOST`; `password authentication failed` means `DB_USER` and `DB_PASSWORD` are not
+  the ones it knows.
+- **"Port N cannot be opened".** The server is already running, or another program uses the port. macOS
+  itself holds port 5000 while AirPlay Receiver is on. Stop the other one, or set the variable the message names
+  (`MASTER_PORT`, `LOGIN_PORT`, `WORLD_PORT` or `API_PORT`).
 - **The parser stops with "The database predates the migration baseline".** The migrations were
   squashed into one baseline after this database was last updated. Run the parser of a build from
   before the baseline (commit `7aef79a02` for the first baseline) on it once, then this one.

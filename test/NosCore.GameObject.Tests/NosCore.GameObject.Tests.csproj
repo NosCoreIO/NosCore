@@ -30,6 +30,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\..\configuration\world.yml" Link="configuration\world.yml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\instances\*.csx" Link="instances\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

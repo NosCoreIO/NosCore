@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.GameObject.Ecs.Lifecycles;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -90,6 +92,32 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .And(ARunShouldHaveBeenOpened_Times, 1)
                 .And(ThePlayerShouldBeInTheFirstRoom_, true)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task EnteringFromInsideAnotherInstanceIsRefused()
+        {
+            _session.Character.MapInstance.MapInstanceType = MapInstanceType.TimeSpaceInstance;
+
+            await ThePlayerEnters();
+
+            ARunShouldHaveBeenOpened_Times(0);
+            Assert.AreEqual(Game18NConstString.CanNotBeUsedHere, _session.LastPackets.OfType<SayiPacket>().Single().Message);
+        }
+
+        [TestMethod]
+        public async Task ATradeStartedWhileTheRunIsPreparedKeepsThePlayerOut()
+        {
+            _scriptedInstances.Setup(s => s.InstantiateAsync(_entrance)).ReturnsAsync(() =>
+            {
+                PlayerOccupation.TryStartTrade(_session.Character, _friend.Character);
+                return CreateRun();
+            });
+
+            await ThePlayerEnters();
+
+            ThePlayerShouldBeInTheFirstRoom_(false);
+            _scriptedInstances.Verify(s => s.DisposeIfEmptyAsync(It.IsAny<ScriptedInstanceRun>()), Times.Once);
         }
 
         private void ThePlayerIsInAGroup()

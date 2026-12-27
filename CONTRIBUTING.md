@@ -9,9 +9,9 @@ rather than adding a lock next to it.
 
 | What it serializes | How | Where it lives |
 |---|---|---|
-| The packets of one session | `AsyncLock _handlingPacketLock` | `ClientSession` |
+| The packets of one session | `SessionPacketLock PacketLock` | `ClientSession` |
 | Everything that changes one map: the life-loop tick, the packet handlers of the players on it, hits, vitals, entering and leaving | `MapExecutor`, taken by the packet strategy or reached with `entity.OnMapAsync(...)` | `MapInstance` |
-| Rows several channels share: bazaar listings, warehouses, family rows | the master server is their only writer, and takes a lock around each change | the master-side service (`BazaarService`, `WarehouseService`, `FamilyRecordService`) |
+| Rows several channels share: bazaar listings, warehouses, family rows | the master server is their only writer, and takes a lock around each change | the master-side service (`BazaarRegistry`, `WarehouseService`, `FamilyRecordService`) |
 | An item going from a bag into a warehouse | one database transaction holds the warehouse row and the character (`ISaveService.SaveAsync(session, alongside)`), and the database refuses whichever of two conflicting changes commits last | `WarehouseTransferService` on the channel |
 
 ### Rules
@@ -47,7 +47,7 @@ rather than adding a lock next to it.
 5. **Don't hold a channel-side lock across a call to the master or to another server.** The
    master-side locks in the table are the exception: holding them across the read and the write is
    their purpose. A packet handler's map is given back during every master request by
-   `MessageBusExtensions`; other map work still holds it.
+   `MasterBus`; other map work still holds it.
 6. **Don't acquire two locks at once** unless the order is documented at both call sites.
 
 If a new feature needs cross-cutting coordination (e.g. "all map instances must agree on X"), prefer an event handled by the code that owns the state — not adding a lock that spans subsystems.
@@ -71,12 +71,12 @@ Catch everything only at a boundary. Each boundary logs the exception, counts it
 | `SessionRegistry` broadcasts and the hero chat relay | one listener | `broadcast` |
 | `PlayerRevivalService`, once a dead player leaves the revive prompt unanswered | one return to the save point | `revive_timeout` |
 | A map change that `MapChangeService` starts in the background because it was asked from inside a map's executor | one map change | `map_change` |
-| `ProcessBoundary.RunAsync`, around each server's and the parser's `Main` | the process: it writes the whole exception to stderr (only the message for one that already tells the operator what to do, such as `DatabaseNotReadyException`) and exits with code 1 | not counted |
+| `ProcessBoundary.RunAsync`, around each server's and the parser's `Main` | the process: it writes the whole exception to stderr (only the message for one that already tells the operator what to do, a `StartupRefusedException`) and exits with code 1 | not counted |
 | Hosted service loops, Wolverine handlers | one iteration, one message | not counted yet |
 | `GenericParser`, per chunk of a `.dat` file | one chunk; logged at trace, since a short or malformed chunk is expected | not counted |
-| `BazaarHubOperations.RequestAsync` | one request to the master; after its retries it throws `MasterUnreachableException`, and the caller settles the operation by its id | not counted |
+| `MasterBus`, which turns the timeout of a request into `MasterUnavailableException` | one request to the master; a player's packet handler that meets it leaves the player in the game | not counted |
 
-Everywhere else, catch only an exception the code can handle, by its type (`catch (DbUpdateConcurrencyException)`),
+Everywhere else, catch only an exception the code can handle, by its type (`catch (MasterUnavailableException)`),
 and let the rest reach the boundary. A catch-all deeper down turns a bug into a log line and leaves the
 operation half applied. Where one failure must not stop the work for others, isolate per item (one
 contributor of a kill, one listener of a broadcast), never around the whole loop; and when one step of an
@@ -102,7 +102,7 @@ Cross-cutting reactions ("on monster killed → award XP, update quest progress,
 - **Game events** happen inside one world server: a hit, a death, a step, an item used, a map entered. They implement `IGameEvent` and are raised with `IGameEventDispatcher.RaiseAsync`. Every handler runs before `RaiseAsync` returns, one after another, still under the caller's packet lock and map executor, so a kill is rewarded and counted for quests before the player's next packet is read. An event names its `Subject`, the entity it is about; raised from outside any map's work, its handlers run on that entity's map, the way a packet handler runs on the player's. They may carry entities and sessions. A handler that throws is logged and the others still run.
 - **Integration messages** cross a server or wait for later: master requests, scheduled and recurring jobs, a won raid written to the family. They go through Wolverine (`IMessageBus`) and carry ids and values only, never an entity, a bundle or a session, because by the time they are handled that entity may be gone.
 
-Game events: `AttentionDrawnEvent`, `BuffExpiredEvent`, `CharacterMovedEvent`, `EntityCapturedEvent`, `EntityDamagedEvent`, `EntityDiedEvent`, `FairyLookChangedEvent`, `GuriPacketReceivedEvent`, `HiddenChangedEvent`, `ItemProducedEvent`, `ItemUsedEvent`, `ItemWornEvent`, `ItemsReceivedEvent`, `MapEntityCollectedEvent`, `MapInstanceEnteredEvent`, `MapItemPickedUpEvent`, `MovementConditionChangedEvent`, `MpDepletedEvent`, `NpcTalkedEvent`, `PartyItemPickedUpEvent`, `QuestCompletedEvent`, `ScriptedInstanceSucceededEvent`, `TimeSpaceFailedEvent`. Integration messages among the events: `GlacernonRaidWonEvent`, `RaidWonEvent`, `RainbowBattleEndedEvent`.
+Both live in `Messaging/Events`; a record that implements `IGameEvent` is a game event, and one that does not, such as `RaidWonEvent`, is an integration message.
 
 ### Conventions
 

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.Enumerations;
@@ -30,7 +31,7 @@ namespace NosCore.GameObject.Services.MinilandService
         public IReadOnlyList<PortalDto> Entrances { get; set; } = [];
 
         public bool IsFull(ISessionRegistry sessionRegistry) =>
-            sessionRegistry.GetClientSessionsByMapInstance(MapInstanceId).Count(s => s.Character.CharacterId != OwnerId) >= MaxVisitors;
+            sessionRegistry.GetClientSessionsByMapInstance(MapInstanceId).Characters().Count(p => p.CharacterId != OwnerId) >= MaxVisitors;
 
         public MlvisitPacket GenerateMlvisit() => new()
         {

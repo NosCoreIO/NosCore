@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 
 namespace NosCore.GameObject.Services.FamilyService
 {
@@ -34,7 +35,7 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             // A lost history line does not undo the action it records.
-            _ = await familyLogDao.TryInsertOrUpdateAsync(new FamilyLogDto
+            _ = await MapExecutor.StepAwayAsync(() => familyLogDao.TryInsertOrUpdateAsync(new FamilyLogDto
             {
                 FamilyId = familyId,
                 FamilyLogType = type,
@@ -43,29 +44,29 @@ namespace NosCore.GameObject.Services.FamilyService
                 ThirdArgument = ArgumentAt(arguments, 2),
                 FourthArgument = ArgumentAt(arguments, 3),
                 Timestamp = clock.GetCurrentInstant()
-            });
+            }));
             await pubSubHub.AnnounceAsync(new FamilyHistoryChangedData { FamilyId = familyId });
         }
 
         public async Task<IReadOnlyList<FamilyLogDto>> GetHistoryAsync(long familyId) =>
-            (await familyLogDao.Where(s => s.FamilyId == familyId
+            (await MapExecutor.StepAwayAsync(() => familyLogDao.Where(s => s.FamilyId == familyId
                     && s.FamilyLogType != FamilyLogType.WareHouseAdded
-                    && s.FamilyLogType != FamilyLogType.WareHouseRemoved).ToListAsync())
+                    && s.FamilyLogType != FamilyLogType.WareHouseRemoved).ToListAsync()))
                 .OrderByDescending(s => s.Timestamp)
                 .Take(HistoryLength)
                 .ToList();
 
         public async Task<IReadOnlyList<FamilyLogDto>> GetWarehouseHistoryAsync(long familyId) =>
-            (await familyLogDao.Where(s => s.FamilyId == familyId
-                    && (s.FamilyLogType == FamilyLogType.WareHouseAdded || s.FamilyLogType == FamilyLogType.WareHouseRemoved)).ToListAsync())
+            (await MapExecutor.StepAwayAsync(() => familyLogDao.Where(s => s.FamilyId == familyId
+                    && (s.FamilyLogType == FamilyLogType.WareHouseAdded || s.FamilyLogType == FamilyLogType.WareHouseRemoved)).ToListAsync()))
                 .OrderByDescending(s => s.Timestamp)
                 .Take(WarehouseHistoryLength)
                 .ToList();
 
         public async Task<IReadOnlyList<FamilyLogDto>> GetWarehouseRemovalsSinceAsync(long familyId, Instant since) =>
-            await familyLogDao.Where(s => s.FamilyId == familyId
+            await MapExecutor.StepAwayAsync(() => familyLogDao.Where(s => s.FamilyId == familyId
                 && s.FamilyLogType == FamilyLogType.WareHouseRemoved
-                && s.Timestamp >= since).ToListAsync();
+                && s.Timestamp >= since).ToListAsync());
 
         public async Task AddLevelUpsAsync(long familyId, string characterName, byte previousLevel, byte level)
         {
@@ -94,10 +95,10 @@ namespace NosCore.GameObject.Services.FamilyService
         public async Task<bool> HasWrittenDailyMessageTodayAsync(long familyId, string characterName)
         {
             var since = FamilyDay.StartOf(clock.GetCurrentInstant());
-            return (await familyLogDao.Where(s => s.FamilyId == familyId
+            return (await MapExecutor.StepAwayAsync(() => familyLogDao.Where(s => s.FamilyId == familyId
                     && s.FamilyLogType == FamilyLogType.DailyMessage
                     && s.FirstArgument == characterName
-                    && s.Timestamp >= since).ToListAsync())
+                    && s.Timestamp >= since).ToListAsync()))
                 .Count > 0;
         }
 

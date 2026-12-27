@@ -29,16 +29,16 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 17, 90);
             await using var alice = Harness.Client(player);
             await alice.EnterWorldAsync(player.Slot);
-            var cast = bob.Mark();
+            var (given, taken) = (alice.Mark(), bob.Mark());
 
             await alice.SendAsync(new UseSkillPacket
             {
                 CastId = WorldData.SacrificeSkillCastId, TargetVisualType = VisualType.Player, TargetId = bob.CharacterId
             });
 
-            await bob.ExpectSinceAsync(cast, Buff(alice, WorldData.SacrificeSpiritCard), "the caster's own card on Alice");
-            await bob.ExpectSinceAsync(cast, Buff(bob, WorldData.SacrificeCircleCard), "the circle on Bob");
-            Assert.IsTrue(await bob.NoneSinceAsync(cast, Buff(bob, WorldData.SacrificeSpiritCard), TimeSpan.FromSeconds(1)),
+            await alice.ExpectSinceAsync(given, Buff(alice, WorldData.SacrificeSpiritCard), "the caster's own card on Alice");
+            await bob.ExpectSinceAsync(taken, Buff(bob, WorldData.SacrificeCircleCard), "the circle on Bob");
+            Assert.IsTrue(await bob.NoneSinceAsync(taken, Buff(bob, WorldData.SacrificeSpiritCard), TimeSpan.FromSeconds(1)),
                 "Bob does not take the caster's card");
         }
     }

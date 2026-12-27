@@ -46,28 +46,28 @@ namespace NosCore.GameObject.Services.RaidService
             }
 
             var refused = false;
-            foreach (var member in members)
+            await members.ForEachPlayerAsync(async (_, player) =>
             {
-                if (WinsLeft(member.Character, definition.Id, definition.WinsPerDay) == 0)
+                if (WinsLeft(player, definition.Id, definition.WinsPerDay) == 0)
                 {
                     refused = true;
-                    await SendLimitLineAsync(member.Character, Game18NConstString.RaidEntriesLimitReached, definition, 0);
+                    await SendLimitLineAsync(player, Game18NConstString.RaidEntriesLimitReached, definition, 0);
                     if (definition.WinsResetItem is { } ticket)
                     {
-                        await member.Character.SendPacketAsync(member.Character.GenerateSayi(SayColorType.Yellow,
+                        await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow,
                             Game18NConstString.UseItemToJoinRaid, ItemName, ticket));
                     }
                 }
-            }
+            });
 
             return refused;
         }
 
-        public async Task TellWinsLeftAsync(PlayerComponentBundle member, ScriptedInstanceDefinition definition)
+        public async Task TellWinsLeftAsync(PlayerComponentBundle member, ScriptedInstanceDefinition definition, SayColorType color)
         {
             if (definition is { WinsPerDay: > 0 })
             {
-                await SendWinsLeftAsync(member, definition, WinsLeft(member, definition.Id, definition.WinsPerDay));
+                await SendWinsLeftAsync(member, definition, WinsLeft(member, definition.Id, definition.WinsPerDay), color);
             }
         }
 
@@ -88,18 +88,19 @@ namespace NosCore.GameObject.Services.RaidService
             if (definition is { WinsPerDay: > 0 })
             {
                 await SendWinsLeftAsync(winner.Character, definition,
-                    CountWin(winner.Character, definition.Id, definition.WinsPerDay));
+                    CountWin(winner.Character, definition.Id, definition.WinsPerDay), SayColorType.Yellow);
             }
         }
 
-        private static Task SendWinsLeftAsync(PlayerComponentBundle member, ScriptedInstanceDefinition definition, byte left) =>
-            SendLimitLineAsync(member, Game18NConstString.DailyEntriesLimitInfo, definition, left);
+        private static Task SendWinsLeftAsync(PlayerComponentBundle member, ScriptedInstanceDefinition definition, byte left,
+            SayColorType color) =>
+            SendLimitLineAsync(member, Game18NConstString.DailyEntriesLimitInfo, definition, left, color);
 
         private static Task SendLimitLineAsync(PlayerComponentBundle member, Game18NConstString line,
-            ScriptedInstanceDefinition definition, byte left) => definition switch
+            ScriptedInstanceDefinition definition, byte left, SayColorType color = SayColorType.Yellow) => definition switch
             {
-                { RaidName: { } name } => member.SendPacketAsync(member.GenerateSayi(SayColorType.Yellow, line, RaidByText, (short)name, left)),
-                { BossVNum: { } boss } => member.SendPacketAsync(member.GenerateSayi(SayColorType.Yellow, line, RaidByBoss, boss, left)),
+                { RaidName: { } name } => member.SendPacketAsync(member.GenerateSayi(color, line, RaidByText, (short)name, left)),
+                { BossVNum: { } boss } => member.SendPacketAsync(member.GenerateSayi(color, line, RaidByBoss, boss, left)),
                 _ => Task.CompletedTask
             };
 

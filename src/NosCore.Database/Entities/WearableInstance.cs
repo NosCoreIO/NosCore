@@ -46,6 +46,9 @@ namespace NosCore.Database.Entities
 
         public short? HitRate { get; set; }
 
+        // What a bead or a holder keeps inside, or the gear a partner's weapon or armour was made from.
+        public short? HoldingVNum { get; set; }
+
         public short? Hp { get; set; }
 
         public bool? IsEmpty { get; set; }

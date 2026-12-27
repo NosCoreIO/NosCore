@@ -28,7 +28,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
     [UsedImplicitly]
     public sealed class PetManagementHandler(IMinilandService minilandService, IClock clock,
-            IPartnerSpecialistService partnerSpecialistService, IPetSkillBarService petSkillBarService,
+            IPartnerSpecialistService partnerSpecialistService, ITeamPresenceService teamPresence,
             IMateBlessingService mateBlessingService, IPartnerSkillCatalog partnerSkillCatalog,
             IGameEventDispatcher gameEvents, IRandomProvider random) : INrunEventHandler
     {
@@ -143,9 +143,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             }
 
             await character.SendPacketsAsync(character.GenerateMateSheets(partnerSkillCatalog));
-            await character.SendPartyPanelAsync();
-            await petSkillBarService.RefreshAsync(character);
-            await mateBlessingService.BlessAsync(character);
+            await teamPresence.ShowTeamAsync(character);
         }
 
         private static async Task<bool> CanBringAsync(PlayerComponentBundle character, Services.MateService.Mate mate)

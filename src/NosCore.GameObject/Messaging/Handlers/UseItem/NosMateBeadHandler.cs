@@ -38,7 +38,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     public sealed class NosMateBeadHandler(IMateService mateService,
         IMinilandService minilandService, INpcMonsterCatalog npcMonsters,
         IPartnerSkillCatalog partnerSkillCatalog, IRandomProvider random,
-        ILoyaltyService loyaltyService, IMateBlessingService mateBlessingService)
+        ILoyaltyService loyaltyService, IMateBlessingService mateBlessingService,
+        ITeamPresenceService teamPresence)
     {
         private const byte PartnerSubType = 1;
         private const byte TopStarRating = 6;
@@ -131,7 +132,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             await owner.SendPacketAsync(source.GeneratePocketChange(source.Type.ToPocketType(), source.Slot));
             await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
-            await owner.SendPartyPanelAsync();
+            await teamPresence.ShowTeamAsync(owner);
             await SendAsync(owner, mateType == MateType.Partner ? Game18NConstString.PartnerIsNowInBead : Game18NConstString.PetIsNowInBead);
         }
 
@@ -184,7 +185,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
                 IsTeamMember = false
-            }, monster, owner.Mates.Values);
+            }, monster, owner.Mates.Values, owner.Inventory);
             owner.Mates[mate.MateTransportId] = mate;
             var (x, y) = MatePlacement.MinilandSpot(mate, owner.MapInstance.Map, random);
             await mate.SpawnAsync(owner, owner.MapInstance, x, y, partnerSkillCatalog);

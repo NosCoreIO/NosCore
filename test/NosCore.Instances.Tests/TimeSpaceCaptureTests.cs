@@ -263,22 +263,48 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task GuardsInDangerSecondPlaceOpensItsDoorAsItIsEntered()
+        public async Task GuardsInDangerSecondPlaceKeepsItsDoorShutUntilTheFirstSealIsMoved()
         {
             await LoadAsync("timespace-20");
             var secondPlace = Room(4206, 2, 8);
-            var crystalBall = Room(4203, 2, 7);
-            var fourthPlace = Room(4206, 3, 8);
             var before = _run.Calls.Count;
 
             _script.OnRoomEntered(_run, secondPlace);
-            _script.OnRoomCleared(_run, fourthPlace);
+            _script.OnRoomCleared(_run, secondPlace);
 
-            CollectionAssert.AreEqual(new[]
+            CollectionAssert.AreEqual(new[] { "message(TIMESPACE_SECOND_PLACE_TO_VISIT)" }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task GuardsInDangerLastRoomOpensOnlyOnceEverySealIsMoved()
+        {
+            await LoadAsync("timespace-20");
+            var secondPlace = Room(4206, 2, 8);
+            var thirdPlace = Room(4209, 5, 8);
+            var fourthPlace = Room(4206, 3, 8);
+            var hallway = Room(4212, 3, 10);
+            var firstSeal = Room(4203, 4, 7);
+            var secondSeal = Room(4203, 2, 7);
+            var thirdSeal = Room(4201, 5, 9);
+            var fourthSeal = Room(4203, 3, 7);
+            var guards = Room(5100, 4, 10);
+
+            foreach (var (seal, from, to) in new[]
+                     {
+                         (firstSeal, secondPlace, secondSeal),
+                         (secondSeal, thirdPlace, thirdSeal),
+                         (thirdSeal, fourthPlace, fourthSeal),
+                         (fourthSeal, hallway, guards),
+                     })
             {
-                "message(TIMESPACE_SECOND_PLACE_TO_VISIT)",
-                $"unlock({secondPlace}->{crystalBall})",
-            }, CallsSince(before));
+                var way = $"unlock({from}->{to})";
+                _script.OnRoomEntered(_run, seal);
+                _script.OnRoomCleared(_run, seal);
+                CollectionAssert.DoesNotContain(_run.Calls, way);
+
+                _script.OnButtonUsed(_run, seal, 1);
+                CollectionAssert.Contains(_run.Calls, way);
+            }
         }
 
         [TestMethod]
@@ -817,6 +843,18 @@ namespace NosCore.Instances.Tests
             var npc = _run.SummonedNpcs.Single(n => n.VNum == vNum && n.At == new Spot(x, y));
             Assert.IsTrue(npc.IsEscort);
             Assert.IsTrue(npc.IsProtected);
+        }
+
+        [TestMethod]
+        [DataRow((short)121, (byte)75)]
+        [DataRow((short)314, (byte)78)]
+        [DataRow((short)329, (byte)80)]
+        [DataRow((short)445, (byte)82)]
+        public async Task TheKoarensOfTheLastFightAreAboutAsStrongAsItsBoss(short vNum, byte level)
+        {
+            await LoadAsync("timespace-76");
+
+            Assert.AreEqual(level, _script.Definition.MonsterLevels[vNum].Level);
         }
 
         [TestMethod]
@@ -2410,6 +2448,25 @@ namespace NosCore.Instances.Tests
             CollectionAssert.Contains(calls, $"unlock({arena}->{Room(4500, 4, 3)})");
             CollectionAssert.Contains(calls, $"unlock({arena}->{Room(4501, 4, 5)})");
             CollectionAssert.Contains(calls, $"dialog({arena},6227)");
+        }
+
+        [TestMethod]
+        [DataRow((short)4500, (byte)2, 1)]
+        [DataRow((short)4500, (byte)3, 1)]
+        [DataRow((short)4501, (byte)4, 1)]
+        [DataRow((short)4501, (byte)5, 2)]
+        [DataRow((short)4502, (byte)6, 2)]
+        public async Task TheFinalTrialsArenasAreWonByTheirStrongOnesAndTheRestLeave(short map, byte y, int strongOnes)
+        {
+            await LoadAsync("timespace-45");
+            var arena = Room(map, 4, y);
+
+            CollectionAssert.Contains(_run.Calls, $"monsterLocker({arena},{strongOnes},155)");
+
+            var before = _run.Calls.Count;
+            _script.OnRoomCleared(_run, arena);
+
+            CollectionAssert.Contains(CallsSince(before), $"dismiss({arena})");
         }
 
         [TestMethod]

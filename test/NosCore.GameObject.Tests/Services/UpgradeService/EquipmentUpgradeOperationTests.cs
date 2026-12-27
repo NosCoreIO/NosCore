@@ -44,6 +44,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private const short SmallGemVNum = 1015;
         private const short FullGemVNum = 1016;
         private const short ScrollVNum = 1218;
+        private const short EventScrollVNum = 9458;
         private const short DimensionalForceVNum = 2774;
         private const short ShardVNum = 2748;
 
@@ -441,6 +442,55 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
+        public async Task AnEventScrollIsRefusedOnAnItemThatIsNotBound()
+        {
+            await new Spec("With only event scrolls, an item that is not bound is refused and nothing is spent")
+                .Given(WearableAtUpgrade_, (byte)5)
+                .And(CellonAndGemInInventoryNoScroll)
+                .And(EventScrollsAreCarried)
+                .And(CharacterHasGold_, 1_000_000L)
+                .And(NextRollWillSucceed)
+                .WhenAsync(ProtectedUpgradeIsExecuted)
+                .Then(TheItemShouldHaveToBeBound)
+                .And(WearableUpgradeShouldBe_, (byte)5)
+                .And(ScrollsLeftShouldBe_, 0, 5)
+                .And(CellonRemainingShouldBe_, (short)1000)
+                .And(GoldShouldBe_, 1_000_000L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnEventScrollProtectsABoundItem()
+        {
+            await new Spec("An event scroll is spent on an item bound to the player")
+                .Given(WearableAtUpgrade_, (byte)0)
+                .And(TheItemIsBoundToThePlayer)
+                .And(CellonAndGemInInventoryNoScroll)
+                .And(EventScrollsAreCarried)
+                .And(CharacterHasGold_, 1_000_000L)
+                .And(NextRollWillSucceed)
+                .WhenAsync(ProtectedUpgradeIsExecuted)
+                .Then(WearableUpgradeShouldBe_, (byte)1)
+                .And(ScrollsLeftShouldBe_, 0, 4)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnItemThatIsNotBoundSpendsTheOrdinaryScroll()
+        {
+            await new Spec("With both scrolls in the bag, an item that is not bound spends the ordinary one")
+                .Given(WearableAtUpgrade_, (byte)0)
+                .And(EventScrollsAreCarried)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 1_000_000L)
+                .And(NextRollWillSucceed)
+                .WhenAsync(ProtectedUpgradeIsExecuted)
+                .Then(WearableUpgradeShouldBe_, (byte)1)
+                .And(ScrollsLeftShouldBe_, 4, 5)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task UpgradeFromTenUsesDimensionalForceAndShards()
         {
             await new Spec("At +10 a success spends Dimensional Force and a shard instead of a soul gem")
@@ -583,6 +633,15 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             AddStack(ShardVNum, 10, slot: 5);
         }
 
+        private void EventScrollsAreCarried() =>
+            _session.Character.Hold(new ItemInstance(new Item
+            {
+                VNum = EventScrollVNum, Type = NoscorePocketType.Main, Material = MaterialType.EquipmentProtectionScroll,
+                OnlyForBoundItems = true,
+            }) { Amount = 5 }, NoscorePocketType.Main, 7);
+
+        private void TheItemIsBoundToThePlayer() => _wearable.ItemInstance.BoundCharacterId = _session.Character.CharacterId;
+
         private void MoreCellaPowder() => AddStack(CellonVNum, 2000, slot: 6);
 
         private void CellonAndGemInInventoryNoScroll()
@@ -652,6 +711,15 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void PityGaugeShouldBe_(short expected) =>
             Assert.AreEqual(expected, ((WearableInstance)_wearable.ItemInstance).PityGauge);
+
+        private void TheItemShouldHaveToBeBound() =>
+            Assert.AreEqual(Game18NConstString.CanOnlyBeUsedOnBoundItems, _result.OfType<MsgiPacket>().Single().Message);
+
+        private void ScrollsLeftShouldBe_(int ordinary, int fromEvents)
+        {
+            Assert.AreEqual(ordinary, _session.Character.Inventory.CountItem(ScrollVNum));
+            Assert.AreEqual(fromEvents, _session.Character.Inventory.CountItem(EventScrollVNum));
+        }
 
         private void ScrollShouldHaveBeenConsumed() =>
             Assert.AreEqual(4, _session.Character.Inventory.CountItem(ScrollVNum));

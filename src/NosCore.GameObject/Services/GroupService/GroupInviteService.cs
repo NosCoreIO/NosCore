@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -15,7 +16,9 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.BlackListService;
+using NosCore.GameObject.Services.ArenaService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.Networking;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.Enumerations;
@@ -24,7 +27,8 @@ using NosCore.Packets.ServerPackets.UI;
 namespace NosCore.GameObject.Services.GroupService;
 
 public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blacklistCache, IIdService<Group> groupIdService,
-        ISessionRegistry sessionRegistry, IGroupLootService groupLootService)
+        ISessionRegistry sessionRegistry, IGroupLootService groupLootService, IEngagementService engagements,
+        IArenaBoardService arenaBoard)
     : IGroupInviteService, ISingletonService
 {
     public static readonly Duration InviteLifetime = Duration.FromSeconds(30);
@@ -33,29 +37,14 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
 
     public async Task<GroupInviteRefusal?> CanInviteAsync(PlayerComponentBundle inviter, PlayerComponentBundle invited)
     {
-        if (inviter.Group.Type != GroupType.Group)
-        {
-            return new GroupInviteRefusal(Game18NConstString.CantPartyAsTeamMember);
-        }
-
-        if (invited.Group.Type != GroupType.Group)
-        {
-            return new GroupInviteRefusal(Game18NConstString.PlayerIsRaidMember);
-        }
-
-        if (inviter.Group.Count > 1 && inviter.Group == invited.Group)
+        if (inviter.Group is { Type: GroupType.Group, Count: > 1 } && inviter.Group == invited.Group)
         {
             return new GroupInviteRefusal(Game18NConstString.AlreadyInGroup);
         }
 
-        if (inviter.Shop != null)
+        if (BusyRefusal(inviter, invited) is { } busy)
         {
-            return new GroupInviteRefusal(Game18NConstString.CannotBeMemberWhileShop);
-        }
-
-        if (invited.Shop != null)
-        {
-            return new GroupInviteRefusal(Game18NConstString.CannotAcceptCharacterWhileShop);
+            return new GroupInviteRefusal(busy);
         }
 
         if (inviter.Group.IsGroupFull)
@@ -159,11 +148,10 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
 
     public async Task<GroupAcceptResult> AcceptAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter)
     {
-        if (invited.Shop != null || inviter.Shop != null)
+        // Either of them can have started something since the invite.
+        if (BusyRefusal(invited, inviter) is { } busy)
         {
-            await invited.SendPacketAsync(I18NPackets.Infoi(invited.Shop != null
-                ? Game18NConstString.CannotBeMemberWhileShop
-                : Game18NConstString.CannotAcceptCharacterWhileShop));
+            await invited.SendPacketAsync(I18NPackets.Infoi(busy));
             return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
         }
 
@@ -186,13 +174,9 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
         }
 
         var group = invited.Group;
-        foreach (var member in group.Values.Select(s => s.Item2))
-        {
-            if (sessionRegistry.TryGetCharacter(s => s.VisualId == member.VisualId, out var session))
-            {
-                await session.SendPartyPanelAsync();
-            }
-        }
+        await group.MemberIdsInJoiningOrder.Select(sessionRegistry.GetSessionByCharacterId).OfType<ClientSession>()
+            .ForEachPlayerAsync((_, member) => member.SendPartyPanelAsync());
+        await arenaBoard.RefreshAsync(group.MembersInJoiningOrder);
 
         await invited.MapInstance.SendPacketAsync(group.GeneratePidx(invited));
         return result;
@@ -218,9 +202,8 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
                 return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
             }
 
-            // Either of them can have opened or joined a raid team, or be on the way out, since the invite.
-            if (invited.Group.Type != GroupType.Group || inviter.Group.Type != GroupType.Group
-                || IsLeaving(invited) || IsLeaving(inviter))
+            // Asked again under the lock: either can have started something, or be on the way out.
+            if (BusyRefusal(invited, inviter) != null || IsLeaving(invited) || IsLeaving(inviter))
             {
                 return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
             }
@@ -260,6 +243,12 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
         groupIdService.Items[group.GroupId] = group;
         return result;
     }
+
+    // The line is for the one who acts, whichever of the two is busy.
+    private Game18NConstString? BusyRefusal(PlayerComponentBundle acting, PlayerComponentBundle other) =>
+        (engagements.RefusalFor(acting, Undertaking.FormParty) ?? engagements.RefusalFor(other, Undertaking.BeTakenIntoParty)) is { } refusal
+            ? refusal.Line ?? Game18NConstString.CannotJoinParty
+            : null;
 
     private static bool IsLeaving(PlayerComponentBundle player) => player.HasLeft || player.IsDisconnecting;
 

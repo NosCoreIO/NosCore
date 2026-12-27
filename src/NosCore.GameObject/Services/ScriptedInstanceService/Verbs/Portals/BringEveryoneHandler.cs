@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System.Linq;
 using JetBrains.Annotations;
 
@@ -15,12 +16,7 @@ public sealed class BringEveryoneHandler : IScriptVerbHandler<BringEveryoneVerb>
     public void Handle(ScriptedInstanceRun run, BringEveryoneVerb verb)
     {
         var target = run.Room(verb.ToRoom);
-        run.OnRoomLater(run.Room(verb.FromRoom), async () =>
-        {
-            foreach (var session in run.SessionsIn(verb.FromRoom).Where(s => s.Character.IsAlive))
-            {
-                await run.Host.MoveAsync(session, target, verb.To.X, verb.To.Y);
-            }
-        });
+        run.OnRoomLater(run.Room(verb.FromRoom), () => run.SessionsIn(verb.FromRoom).WherePlayer(p => p.IsAlive)
+            .ForEachPlayerAsync((session, _) => run.Host.MoveAsync(session, target, verb.To.X, verb.To.Y)));
     }
 }

@@ -21,8 +21,8 @@ public sealed class SkillComboService(List<ComboDto> combos, IClock clock) : ISk
 {
     private static readonly Duration LongestPause = Duration.FromSeconds(3);
 
-    // What each combo row adds to the attack. No recording shows a third row, which only two skills have, so it
-    // keeps the second one's.
+    // What the last two combo rows add to the attack. A skill with one row gets the first of them, and the rows
+    // before the last two only change the swing.
     private static readonly int[] RowAttackPercent = [5, 15];
 
     private readonly IReadOnlyDictionary<short, ComboDto[]> _bySkill = combos
@@ -56,7 +56,7 @@ public sealed class SkillComboService(List<ComboDto> combos, IClock clock) : ISk
         {
             AttackAnimation = rows[row].Animation,
             Effect = rows[row].Effect,
-            AttackPercent = skill.AttackPercent + RowAttackPercent[Math.Min(row, RowAttackPercent.Length - 1)],
+            AttackPercent = skill.AttackPercent + RowAttackPercent.ElementAtOrDefault(row - Math.Max(0, rows.Length - RowAttackPercent.Length)),
             FirstOfStreak = skill,
         };
     }

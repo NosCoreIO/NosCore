@@ -361,7 +361,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 .ToList();
             var fighters = names.Select((f, id) =>
             {
-                var fighter = new TalentArenaFighter(new TalentArenaSeat(id, Guid.Empty, 0, 0), f.Team, f.Order);
+                var fighter = new TalentArenaFighter(new TalentArenaSeat(id, Guid.Empty, 0, 0), f.Team) { Order = f.Order };
                 if (_called.Contains(f.Name))
                 {
                     fighter.TryCall(TimeSpan.Zero);

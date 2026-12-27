@@ -7,9 +7,11 @@ using System;
 
 namespace NosCore.GameObject.InterChannelCommunication.Messages
 {
-    public class FamilyHistoryChangedData : IMessage
+    public class FamilyHistoryChangedData : IOrderedMessage
     {
         public long FamilyId { get; set; }
+
+        public string Subject => $"family:{FamilyId}";
 
         public Guid Id { get; set; } = Guid.NewGuid();
     }

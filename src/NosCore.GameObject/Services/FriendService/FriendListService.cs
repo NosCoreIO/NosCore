@@ -9,6 +9,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.Packets.ServerPackets.Relations;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NosCore.Packets.Enumerations;
@@ -20,7 +21,11 @@ namespace NosCore.GameObject.Services.FriendService;
 
 public sealed class FriendListService(IFriendHub friendHub, IPubSubHub pubSubHub) : IFriendListService, ISingletonService
 {
-    public async Task RefreshAsync(PlayerComponentBundle player)
+    public Task RefreshAsync(PlayerComponentBundle player) => RefreshAsync(player, pubSubHub.GetOnlineCharacterIdsAsync);
+
+    public Task RefreshAsync(PlayerComponentBundle player, IReadOnlySet<long> online) => RefreshAsync(player, () => Task.FromResult(online));
+
+    private async Task RefreshAsync(PlayerComponentBundle player, Func<Task<IReadOnlySet<long>>> readOnline)
     {
         var friends = await friendHub.GetFriendsAsync(player.CharacterId);
         if (player.HasLeft)
@@ -32,7 +37,7 @@ public sealed class FriendListService(IFriendHub friendHub, IPubSubHub pubSubHub
         var friendSubPackets = new List<FinitSubPacket?>();
         if (friends.Count > 0)
         {
-            var online = await pubSubHub.GetOnlineCharacterIdsAsync();
+            var online = await readOnline();
 
             friendSubPackets.AddRange(friends.Select(relation => new FinitSubPacket
             {

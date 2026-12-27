@@ -13,7 +13,7 @@ namespace NosCore.Parser.Parsers
     {
         public static readonly IReadOnlySet<short> VNums = new HashSet<short>
         {
-            8541, 8542, 8543, 8544,
+            8541, 8542, 8543, 8544, 9458, 9459, 9460, 9461,
         };
     }
 }

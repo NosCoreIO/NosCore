@@ -17,6 +17,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.PlayerActionLogService;
 using NosCore.Shared.I18N;
 using System;
@@ -43,23 +44,17 @@ public sealed class ParcelClaimService(IBagTransferService bag, IMailHub mailHub
         }
 
         var mailId = parcel.MailDto.MailId;
-        if (await mailDao.FirstOrDefaultAsync(m => m.MailId == mailId) == null)
+        var (isStored, item) = await MapExecutor.StepAwayAsync(() => ReadAsync(mailId, attached.Id));
+        if (!isStored)
         {
             // Claimed before, with a master server that was not told.
             await StopShowingAsync(character.CharacterId, giftId, mailId);
             return ParcelClaim.Nothing;
         }
 
-        var itemInstance = await itemInstanceDao.FirstOrDefaultAsync(s => s.Id == attached.Id);
-        if (itemInstance == null)
+        if (item == null)
         {
             return ParcelClaim.Nothing;
-        }
-
-        var item = itemProvider.Convert(itemInstance);
-        if (item is IItemWithOptions wearable)
-        {
-            wearable.EquipmentOptions = await equipmentOptionDao.Where(o => o.WearableInstanceId == item.Id).ToListAsync();
         }
 
         var amount = item.Amount;
@@ -77,6 +72,27 @@ public sealed class ParcelClaimService(IBagTransferService bag, IMailHub mailHub
         }
 
         return new ParcelClaim(ParcelClaimOutcome.Claimed, placed, item.ItemVNum, amount);
+    }
+
+    private async Task<(bool IsStored, IItemInstance? Item)> ReadAsync(long mailId, Guid itemId)
+    {
+        if (await mailDao.FirstOrDefaultAsync(m => m.MailId == mailId) == null)
+        {
+            return (false, null);
+        }
+
+        if (await itemInstanceDao.FirstOrDefaultAsync(s => s.Id == itemId) is not { } stored)
+        {
+            return (true, null);
+        }
+
+        var item = itemProvider.Convert(stored);
+        if (item is IItemWithOptions wearable)
+        {
+            wearable.EquipmentOptions = await equipmentOptionDao.Where(o => o.WearableInstanceId == item.Id).ToListAsync();
+        }
+
+        return (true, item);
     }
 
     public async Task<bool> DeleteAsync(PlayerComponentBundle character, long giftId) =>

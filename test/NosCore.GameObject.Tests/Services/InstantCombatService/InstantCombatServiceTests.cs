@@ -56,6 +56,17 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
         }
 
         [TestMethod]
+        public async Task APlayerWhoLeftIsInNoRoom()
+        {
+            await new Spec("A player who leaves as the rooms are made does not keep the others out")
+                .GivenAsync(PlayersOfLevels_, new byte[] { 10, 39, 45 })
+                .And(TheFirstPlayerLeaves)
+                .When(GroupingThePlayers)
+                .Then(TheRoomsShouldBe_, "1:39 40:45")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ABracketSplitsPastFiftyPlayers()
         {
             await new Spec("A bracket with more than 50 players opens another room")
@@ -112,6 +123,8 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
                 _players.Add(session);
             }
         }
+
+        private void TheFirstPlayerLeaves() => _players[0].ClearPlayerEntity();
 
         private void GroupingThePlayers() => _rooms = InstantCombat.GroupIntoRooms(_players, Brackets).ToList();
 
