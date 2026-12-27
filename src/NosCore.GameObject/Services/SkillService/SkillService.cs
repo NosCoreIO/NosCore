@@ -131,7 +131,7 @@ namespace NosCore.GameObject.Services.SkillService
         /// <summary>The skills this class can hold.</summary>
         private IEnumerable<SkillDto> Learnable(PlayerComponentBundle character) =>
             character.Class == CharacterClassType.Adventurer
-                ? skills.Where(s => s.IsAdventurerSkill)
+                ? skills.Where(s => s.IsAdventurerSkill || s is { Class: (byte)CharacterClassType.Adventurer, UpgradeSkill: not 0 } && s.IsUpgrade())
                 : skills.Where(s => s.Class == (byte)character.Class);
 
         // Cast ids are numbered per class, so a skill of another class left behind would answer to the same cast.
@@ -157,7 +157,8 @@ namespace NosCore.GameObject.Services.SkillService
             }
 
             var learned = false;
-            foreach (var skill in Learnable(character).Where(s => s.LevelMinimum <= character.JobLevel))
+            // The other upgrades are bought from a teacher.
+            foreach (var skill in skills.Where(s => s.IsAdventurerSkill && s.LevelMinimum <= character.JobLevel))
             {
                 learned |= character.Skills.TryAdd(skill.SkillVNum, NewSkill(character, skill));
             }

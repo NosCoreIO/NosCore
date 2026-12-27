@@ -38,7 +38,7 @@ namespace NosCore.Parser.Parsers
         // with every emote, course, shop action and passive. 209 is Capture, the pet catcher every
         // new character gets. 211 and 212 are excluded on purpose: the file calls them "Ultra Super
         // Cheating Skill" and "Admin Cheating Skill". 300 to 306 are upgrades of the
-        // others; 301 is the only one a player gets, from the opening story.
+        // others; 301 comes with the opening story, the rest are bought from a teacher.
         private static readonly HashSet<short> AdventurerSkills = [200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 301];
 
         // The job levels the game teaches these at, one skill each: later than the level the file asks for.
