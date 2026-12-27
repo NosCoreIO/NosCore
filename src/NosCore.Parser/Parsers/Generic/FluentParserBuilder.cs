@@ -23,7 +23,6 @@ namespace NosCore.Parser.Parsers.Generic
         private readonly Dictionary<string, Action<T, Dictionary<string, string[][]>>> _actionList = new();
         private readonly List<DatFieldMetadata> _fields = new();
         private readonly List<DatSectionNote> _sectionNotes = new();
-        private readonly List<DatSectionSchema> _sectionSchemas = new();
         private readonly List<DatColumnDoc> _columnDocs = new();
         private string _splitter = "\t";
 
@@ -49,7 +48,6 @@ namespace NosCore.Parser.Parsers.Generic
 
         public IReadOnlyList<DatFieldMetadata> Fields => _fields;
         public IReadOnlyList<DatSectionNote> SectionNotes => _sectionNotes;
-        public IReadOnlyList<DatSectionSchema> SectionSchemas => _sectionSchemas;
         public IReadOnlyList<DatColumnDoc> ColumnDocs => _columnDocs;
 
         public FluentParserBuilder<T> WithSplitter(string splitter)
@@ -145,15 +143,6 @@ namespace NosCore.Parser.Parsers.Generic
         public FluentParserBuilder<T> Doc(string section, int column, string name, string? description = null)
         {
             _columnDocs.Add(new DatColumnDoc(section, column, name, description));
-            return this;
-        }
-
-        // Declare how many columns the section is *supposed* to carry. Gap detection
-        // flags any column not covered by a typed `.Field(...)` call.
-        public FluentParserBuilder<T> ExpectedColumns(string section, int count, params string[] columnDescriptions)
-        {
-            _sectionSchemas.Add(new DatSectionSchema(section, count,
-                columnDescriptions is { Length: > 0 } ? columnDescriptions : null));
             return this;
         }
 
