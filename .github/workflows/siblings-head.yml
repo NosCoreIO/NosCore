@@ -37,6 +37,16 @@ jobs:
     - uses: actions/checkout@v7
       with:
         path: NosCore
+    # The servers' connection pools can pass the default of 100, as in dotnet.yml.
+    - name: Raise the PostgreSQL connection limit
+      env:
+        POSTGRES: ${{ job.services.postgres.id }}
+      run: |
+        docker exec "$POSTGRES" psql -U postgres -c "ALTER SYSTEM SET max_connections = 300"
+        docker restart "$POSTGRES"
+        until docker exec "$POSTGRES" pg_isready -U postgres; do sleep 1; done
+        docker exec "$POSTGRES" psql -U postgres -tAc "SHOW max_connections"
+
     - name: Setup .NET
       uses: actions/setup-dotnet@v6
       with:
