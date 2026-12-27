@@ -201,7 +201,7 @@ public class TimeSpace30 : TimeSpaceScript
             Monster(67).At(8, 17),
             Monster(67).At(9, 12));
 
-        room17.Spawn(Npc(122).At(15, 17));
+        room17.Spawn(Npc(122).At(15, 17).Protected());
         room17.OnEnter(r => r.SayToRoom(Game18NConstString.NewGoal).Dialog(6138));
     }
 }

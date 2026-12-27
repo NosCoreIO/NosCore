@@ -32,6 +32,7 @@ using NosCore.Instances.Abstractions;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.ServerPackets.Arena;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
@@ -390,6 +391,22 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             Assert.AreEqual(FirstOf(ArenaTeamType.Erenia).Character.CharacterId,
                 shown.Single(p => p.Side == ArenaSideType.Opponent).CharacterId);
         }
+
+        [TestMethod]
+        public async Task ASpectatorSeesTheOrderTilesTheFightersSee()
+        {
+            await TheMatchIsMadeAsync();
+            var spectator = await ASpectatorInTheArenaAsync();
+
+            await _service.WatchAsync(spectator, (string?)null);
+
+            var tiles = TilesShownTo(Side(ArenaTeamType.Zenas)[0]);
+            Assert.AreEqual(6, tiles.Count);
+            CollectionAssert.AreEqual(tiles, TilesShownTo(spectator));
+        }
+
+        private static List<(ushort, ushort, ushort)> TilesShownTo(ClientSession session) =>
+            session.LastPackets.OfType<GroundEffectPacket>().Select(p => (p.Effect, p.MapX, p.MapY)).ToList();
 
         [TestMethod]
         public async Task WatchingAFighterNotInAnyMatchIsRefused()

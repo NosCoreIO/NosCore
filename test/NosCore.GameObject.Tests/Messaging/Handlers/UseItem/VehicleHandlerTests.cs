@@ -266,6 +266,21 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task APlayerWhoDiesWhileTheScrollsMountsAreReadStaysOnFoot()
+        {
+            TheItemIsAScroll_(0);
+            _rolls.Setup(r => r.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>())).Returns(() =>
+            {
+                _session.Character.IsAlive = false;
+                return new List<RollGeneratedItemDto> { new() { OriginalItemVNum = ScrollVNum, ItemGeneratedVNum = Scooter.VNum } }.AsAsyncQueryable();
+            });
+
+            await UsingTheVehicleWithMode_(1);
+
+            Assert.IsFalse(_session.LastPackets.OfType<DelayPacket>().Any());
+        }
+
+        [TestMethod]
         public async Task AScrollAboveItsLevelCeilingIsRefused()
         {
             await new Spec("A scroll with a level ceiling refuses a character above it")

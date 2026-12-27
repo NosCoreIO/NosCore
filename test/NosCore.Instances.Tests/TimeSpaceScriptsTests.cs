@@ -370,6 +370,31 @@ namespace NosCore.Instances.Tests
             Assert.AreEqual(1, run.SummonedNpcs.Count(n => n.IsProtected));
         }
 
+        // Their windows ask to protect an NPC, but neither their talks nor a trace tells which of several it is.
+        private static readonly string[] ProtectedNpcUnknown = ["timespace-33", "timespace-75", "timespace-77", "timespace-78"];
+
+        [TestMethod]
+        [DynamicData(nameof(TimeSpaces))]
+        public async Task AMissionThatAsksToProtectAnNpcIsLostByItsFall(string name)
+        {
+            var script = await LoadAsync(name);
+            var run = new RecordingRun();
+
+            script.OnFirstEnter(run);
+            foreach (var room in script.Definition.Rooms)
+            {
+                script.OnRoomEntered(run, room.Key);
+            }
+
+            foreach (var (room, dialog) in run.Dialogs.ToList())
+            {
+                script.OnDialogClosed(run, room, dialog);
+            }
+
+            Assert.AreEqual(script.Definition.ProtectsNpc && !ProtectedNpcUnknown.Contains(name),
+                run.SummonedNpcs.Any(n => n.IsProtected));
+        }
+
         [TestMethod]
         public async Task AFallenKovoltBringsAKenkoRaider()
         {

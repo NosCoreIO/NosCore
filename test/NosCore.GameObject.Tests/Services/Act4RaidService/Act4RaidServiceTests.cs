@@ -179,6 +179,22 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         }
 
         [TestMethod]
+        public async Task APlayerWhoDiesWhileTheRaidOpensStaysOutAndPaysNothing()
+        {
+            _instances.Setup(s => s.InstantiateAsync(_script.Object, MapInstanceType.Act4Instance, It.IsAny<IInstanceRunHost>()))
+                .ReturnsAsync((IInstanceScript script, MapInstanceType _, IInstanceRunHost host) =>
+                {
+                    _session.Character.IsAlive = false;
+                    return NewRun(script, host);
+                });
+
+            Assert.IsTrue(await _service.UseGateAsync(_session, confirmed: true));
+
+            Assert.AreEqual(500, _session.Character.Act4Points);
+            NoOneEntered();
+        }
+
+        [TestMethod]
         public async Task TheLastHalfHourIsUrgent()
         {
             _factionWar.Setup(s => s.RaidClosesAt(FactionType.Angel))

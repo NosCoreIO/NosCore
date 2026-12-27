@@ -13,6 +13,7 @@ using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Packets.ServerPackets.Inventory;
@@ -81,6 +82,27 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             Assert.AreEqual(1, Session.Character.Mates.Values.Count(m => m.IsTeamMember));
             Assert.AreEqual(1, Session.Character.Mates.Values.Count(m => m.Entity != null));
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task AMateGivenToARiderOrAHiddenPlayerStaysOffTheMap(bool rides)
+        {
+            if (rides)
+            {
+                Session.Character.Mount();
+            }
+            else
+            {
+                Session.Character.Invisible = true;
+            }
+
+            await GiveAsync(PetVNum, MateType.Pet);
+
+            var mate = Session.Character.Mates.Values.Single();
+            Assert.IsTrue(mate.IsTeamMember);
+            Assert.IsNull(mate.Entity);
         }
 
         [TestMethod]

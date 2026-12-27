@@ -14,6 +14,7 @@ using Moq;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
@@ -163,6 +164,23 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .And(TheMemberShouldCarry_Seeds, 1)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task JoiningWhileTradingIsRefusedAsync()
+        {
+            await new Spec("A join answer from a member who has started a trade since moves nobody and costs nothing")
+                .Given(TheLeaderIsInARunOf_, TimeSpaceId)
+                .And(TheMemberIsInTheLeadersParty)
+                .And(TheMemberCarries_Seeds, 2)
+                .AndAsync(TheMemberIsTrading)
+                .WhenAsync(TheMemberJoins)
+                .Then(TheMemberShouldBeMovedToTheFirstRoom_Times, 0)
+                .And(TheMemberShouldCarry_Seeds, 2)
+                .ExecuteAsync();
+        }
+
+        private async Task TheMemberIsTrading() =>
+            Assert.IsTrue(PlayerOccupation.TryStartTrade(_member.Character, (await World.CreateSessionAsync()).Character));
 
         [TestMethod]
         public async Task JoiningAfterLeavingThePartyIsRefusedAsync()

@@ -9,6 +9,7 @@ using NosCore.Algorithm.RuneCarvingService;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.UpgradeService;
 using NosCore.Packets.ClientPackets.Player;
@@ -110,6 +111,22 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             Assert.IsFalse(_bench.Gear.IsRuneDamaged);
             Assert.AreEqual((99, spared), (_bench.Count(MaterialType.FortuneRuneScroll), _bench.Count(MaterialType.LoaRunicPowder) == 100));
             PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, message, 2, 3000 + (int)MaterialType.FortuneRuneScroll), Message());
+        }
+
+        [TestMethod]
+        public async Task AnEventScrollThatSavesTheMaterialsOfBoundGearIsNamed()
+        {
+            const short eventScroll = 9772;
+            _bench.WithGear(runes: new CarvedRune(RuneType.WeaponAttackIncreased, 6, true)).WithMaterials().Rolling(0.999, 0.4);
+            var scroll = _bench.Session.Character.Inventory.GetAll()
+                .Single(i => i.ItemInstance.Item.Material == MaterialType.FortuneRuneScroll).ItemInstance;
+            scroll.Item.VNum = eventScroll;
+            scroll.ItemVNum = eventScroll;
+            scroll.Item.OnlyForBoundItems = true;
+
+            await SendAsync<FortuneRuneCarvingOperation>(UpgradePacketType.CarveRuneFortune);
+
+            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RuneUpFailButProtectedMaterials, 2, (int)eventScroll), Message());
         }
 
         [TestMethod]

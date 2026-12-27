@@ -202,13 +202,10 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         {
             PlaceCard(upgrade: 5, spLevel: 50);
             AddMaterials();
-            Hold(PremiumScroll, 30, MaterialType.PremiumLowerSpProtectionScroll);
-            if (opened)
+            ThePremiumScrollOpensTheWindow();
+            if (!opened)
             {
-                _session.Character.NpcDialog = new NpcDialog(NpcDialogWindow.Upgrade, null, 0, Guid.Empty, default, OpenedBy: new ItemDto
-                {
-                    VNum = PremiumScroll, Material = MaterialType.PremiumLowerSpProtectionScroll
-                });
+                _session.Character.NpcDialog = null;
             }
 
             Roll(0.10);
@@ -221,6 +218,24 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             Assert.AreEqual(gold, _session.Character.Gold);
             Assert.AreEqual(opened ? 99 : 100, Count(PremiumScroll));
             Assert.AreEqual(opened ? 100 : 99, Count(UpgradeMaterials.VNum(MaterialType.LowerSpProtectionScroll)));
+        }
+
+        [TestMethod]
+        [DataRow(10, 6, true)]
+        [DataRow(9, 6, false)]
+        [DataRow(10, 5, false)]
+        public async Task HalfTheMaterialsAreEnoughUnderAPremiumScroll(int feathers, int moons, bool upgrades)
+        {
+            PlaceCard(upgrade: 5, spLevel: 50);
+            Hold(UpgradeMaterials.VNum(MaterialType.AngelsFeather), 0, amount: (short)feathers);
+            Hold(UpgradeMaterials.VNum(MaterialType.FullMoonCrystal), 1, amount: (short)moons);
+            Hold(UpgradeMaterials.VNum(MaterialType.RedSoul), 2);
+            ThePremiumScrollOpensTheWindow();
+            Roll(0.99);
+
+            await UpgradeAsync(_protected);
+
+            Assert.AreEqual(upgrades ? 6 : 5, _card.Upgrade);
         }
 
         [TestMethod]
@@ -421,8 +436,17 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private const short PremiumScroll = 9497;
         private const short EventFullMoonCrystal = 9131;
 
-        private void Hold(short vnum, short slot, MaterialType material = MaterialType.None) =>
-            _session.Character.Hold(new ItemInstance(new Item { VNum = vnum, Type = NoscorePocketType.Main, Material = material }) { Amount = 100 },
+        private void ThePremiumScrollOpensTheWindow()
+        {
+            Hold(PremiumScroll, 30, MaterialType.PremiumLowerSpProtectionScroll);
+            _session.Character.NpcDialog = new NpcDialog(NpcDialogWindow.Upgrade, null, 0, Guid.Empty, default, OpenedBy: new ItemDto
+            {
+                VNum = PremiumScroll, Material = MaterialType.PremiumLowerSpProtectionScroll
+            });
+        }
+
+        private void Hold(short vnum, short slot, MaterialType material = MaterialType.None, short amount = 100) =>
+            _session.Character.Hold(new ItemInstance(new Item { VNum = vnum, Type = NoscorePocketType.Main, Material = material }) { Amount = amount },
                 NoscorePocketType.Main, slot);
 
         private void Roll(double value) => _random.Setup(r => r.NextDouble()).Returns(value);
