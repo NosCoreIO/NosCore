@@ -24,6 +24,7 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.Packets.ServerPackets.Player;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
@@ -86,6 +87,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private IAliveEntity Entity(bool immuneToDebuffs = false) =>
             new MonsterComponentBundle(
                 _world.Exclusive(w => w.Create(
+                    new EntityIdentityComponent(1, VisualType.Monster),
                     new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
                     new NpcDataComponent(333, 0, 1, 0, 0, 0),
                     new NpcStateComponent { NpcMonster = new NpcMonsterDto { CantDebuff = immuneToDebuffs } })),
@@ -306,6 +308,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private IAliveEntity WoundedEntity(int hp, int maxHp) =>
             new MonsterComponentBundle(
                 _world.Exclusive(w => w.Create(
+                    new EntityIdentityComponent(1, VisualType.Monster),
                     new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
                     new NpcDataComponent(333, 0, 1, 0, 0, 0),
                     new HealthComponent(hp, maxHp, true),

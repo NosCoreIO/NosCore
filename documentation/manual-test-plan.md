@@ -53,6 +53,7 @@ even when its packets are covered here.
 | The ship to Moritius: boarding from the dialog, the countdown and the landing | `MoritiusShipTests` |
 | The place of revival of Act 8: set at Captain Enrico, kept apart from the one of Act 1, reviving there after a death on another map of the act, standing up on open ground beside a wall | `DragonveilRevivalTests` |
 | Protection scrolls: the menu a scroll opens away from an NPC, the protected upgrade spending the scroll or its event copy, none of it at the blacksmith | `UpgradeTests`, `GamblerTests` |
+| Cards that take or give HP over time: what each pulse changes, and how many times a short burn takes HP | `BuffPulseTests` |
 | Pet food: Gourmet Pet Food eaten (its line and effects) before the pet levels up, and refused five levels under the owner | `PetTests` |
 
 Everything else in this file has no scenario yet. When a change adds a check here whose
@@ -3148,6 +3149,10 @@ amount is "per level", the level is that of whoever inflicted the card, not the 
 - [ ] Let a Hell's Guard Dog (level 38, map 10) hit you until the Heavy Bleeding icon appears:
       a red 152 (4 per level of the dog) rises from your character every 2 seconds for 20
       seconds, and the HP bar drops with it
+- [ ] Count the numbers of a whole Heavy Bleeding: ten, the first anywhere in the first two seconds. A 10-second card
+      gives five
+- [ ] Carry two such cards that landed at different moments, each every 2 seconds: one number rises for both
+      together, with the sum of what they take
 - [ ] The bleeding never kills: at 1 HP the numbers stop and the character stays alive
 - [ ] Let a Hellhound (monster 377) hit you again while its Burn (card 64) is on you: the `bf`
       shows the full 20 seconds again and the icon lasts 20 seconds from that hit, while the red

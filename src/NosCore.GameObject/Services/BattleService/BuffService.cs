@@ -79,6 +79,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             BCards: sideEffects.Length == 0 ? bCards : bCards.Except(sideEffects).ToArray())
         {
             Level = card.Level,
+            RhythmFrom = BuffInstance.RhythmOf(target.VisualId),
             CasterLevel = casterLevel,
             HasLastingEffect = card.HasLastingEffect,
             PendingSideEffects = sideEffects,
@@ -176,6 +177,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             Static: true)
         {
             Level = card.Level,
+            RhythmFrom = BuffInstance.RhythmOf(target.VisualId),
         };
 
         await Reactions.RaiseLandedAsync(target, bCards);
@@ -227,6 +229,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             Static: true)
         {
             Level = card.Level,
+            RhythmFrom = BuffInstance.RhythmOf(target.VisualId),
             ItemVNum = itemVNum
         };
 
