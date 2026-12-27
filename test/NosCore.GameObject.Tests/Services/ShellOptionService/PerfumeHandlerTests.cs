@@ -70,6 +70,45 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
         }
 
         [TestMethod]
+        public async Task ChampionGearCostsMoreGold()
+        {
+            await new Spec("Taking over champion gear of level 10 and rarity 1 costs 50 perfumes and 100 000 gold")
+                .Given(AWeaponOfLevel_AndRarity_BoundTo_, (byte)10, (short)1, OtherPlayer)
+                .And(TheWeaponIsChampionGear)
+                .And(_PerfumesInTheInventory, (short)60)
+                .And(_Gold, 100_500L)
+                .WhenAsync(PerfumingTheWeapon)
+                .Then(TheWeaponShouldBeBoundToTheCharacter)
+                .And(PerfumesLeftShouldBe_, 10)
+                .And(GoldLeftShouldBe_, 500L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFairyCostsPerfumeByItsUpgrade()
+        {
+            await new Spec("Taking over a +1 fairy costs 10 perfumes and 1 000 gold")
+                .Given(AFairyUpgradedTo_BoundTo_, (byte)1, OtherPlayer)
+                .And(_PerfumesInTheInventory, (short)60)
+                .And(_Gold, 1_500L)
+                .WhenAsync(PerfumingTheWeapon)
+                .Then(TheWeaponShouldBeBoundToTheCharacter)
+                .And(PerfumesLeftShouldBe_, 50)
+                .And(GoldLeftShouldBe_, 500L)
+                .ExecuteAsync();
+        }
+
+        private void AFairyUpgradedTo_BoundTo_(byte upgrade, long owner)
+        {
+            _equipment = ShellTestBench.Equipment(_session, 0, ItemType.Jewelery, 0, 0);
+            _equipment.ItemInstance.Item.EquipmentSlot = EquipmentType.Fairy;
+            _equipment.ItemInstance.Upgrade = upgrade;
+            _equipment.ItemInstance.BoundCharacterId = owner;
+        }
+
+        private void TheWeaponIsChampionGear() => _equipment.ItemInstance.Item.IsHeroic = true;
+
+        [TestMethod]
         public async Task PerfumeNeedsEnoughBottles()
         {
             await new Spec("Without enough perfume the weapon stays bound to the other player")

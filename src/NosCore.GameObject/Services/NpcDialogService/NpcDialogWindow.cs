@@ -20,6 +20,7 @@ namespace NosCore.GameObject.Services.NpcDialogService
         ArenaEntryQuestion,
         ShopMenu,
         FairyConverter,
-        FairyEffectSelection
+        FairyEffectSelection,
+        ProductionScroll
     }
 }

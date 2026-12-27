@@ -4833,6 +4833,9 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
 ### Perfume
 
 - [ ] Double-click a Perfume: the perfume window opens
+- [ ] Put an item bound to another player in it: the window shows the gold and the perfumes. Champion gear asks for
+      100 000 gold at any level, a +1 or +2 fairy for 1 000 gold and 10 perfumes, and confirming takes exactly that
+- [ ] Put in an item bound to nobody: "Can convert the other's exclusive item only." and the slot empties
 - [ ] Put a level 70, rarity 5 weapon bound to another character into the window and confirm:
       80 perfumes and 15 000 gold are taken, the "perfumed" message appears, and the weapon can
       now be worn
@@ -6009,6 +6012,8 @@ A parse stores what every production item lists (tools, recipes, parchments, blu
 The Consumables Recipe (1241) makes Attack Potions from itself, 5 Empty Bottles, 5 Magic Potions,
 5 Orichalcum and 5 Apples.
 
+- [ ] Carry scrolls 9564 and 13298, use 13298 and click the Dragon Gem: it asks for one coin (13301), not for the
+      materials of 9564
 - [ ] Double-click the scroll in the Main pocket, away from any NPC: the Combine window opens
       with the scroll's products, and a Produce (Loop) button
 - [ ] Click Attack Potion: the material list shows the scroll, Empty Bottles, Magic Potions,
