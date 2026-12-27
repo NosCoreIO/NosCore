@@ -357,7 +357,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
             }
 
             var sides = players.ToDictionary(p => p.Session, p => p.Side);
-            await sides.Keys.ForEachPlayerAsync(async (session, player) =>
+            await run.EnterAndStartAsync(sides.Keys, async (session, player) =>
             {
                 // Whoever left, fell or went elsewhere while the others were taken in stays out.
                 using var turn = await session.PacketLock.AcquireAsync();
@@ -381,12 +381,8 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                 await transformationService.ChangeMonsterFormAsync(session, PlayerLooks[random.Next(0, PlayerLooks.Count)]);
                 var arrival = Arrival(side);
                 await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, arrival.X, arrival.Y);
-            });
+            }, (session, _) => session.SendPacketAsync(Waiting(BsInfoMode.Close, 0)));
 
-            await sides.Keys.ForEachPlayerAsync((session, _) =>
-                session.SendPacketAsync(Waiting(BsInfoMode.Close, 0)));
-
-            await run.StartAsync();
             return true;
         }
 

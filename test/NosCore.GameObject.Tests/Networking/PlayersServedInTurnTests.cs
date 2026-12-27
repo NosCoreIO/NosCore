@@ -14,6 +14,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Messaging.Handlers.Quest;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.PacketHandlers.Group;
 using NosCore.Tests.Shared;
 
@@ -40,15 +41,15 @@ namespace NosCore.GameObject.Tests.Networking
             .SelectMany(type => type.GetMethods(Declared));
 
         [TestMethod]
-        public void NoLoopThatAwaitsGoesOverPlayers()
+        public void NoLoopThatAwaitsOrQueuesWorkGoesOverPlayers()
         {
             var loops = Methods
-                .Where(method => typeof(IAsyncStateMachine).IsAssignableFrom(method.DeclaringType)
+                .Where(method => (typeof(IAsyncStateMachine).IsAssignableFrom(method.DeclaringType) || ReadsThePlayersOfARun(method))
                     && MethodCalls.In(method).Any(call => call.Name == nameof(IEnumerable<>.GetEnumerator)
                         && Elements(call.DeclaringType).Any(HoldsAPlayer)))
                 .Select(Name).ToList();
 
-            Assert.IsEmpty(loops, $"{string.Join(", ", loops)} loops over players and awaits in between. Use "
+            Assert.IsEmpty(loops, $"{string.Join(", ", loops)} loops over players and serves them later. Use "
                 + $"{nameof(ClientSessionExtensions.ForEachPlayerAsync)}, which goes on with the others when one of them leaves.");
         }
 
@@ -66,6 +67,10 @@ namespace NosCore.GameObject.Tests.Networking
             Assert.IsEmpty(queries, $"{string.Join(", ", queries)} reads session.Character in a query. Use "
                 + $"{nameof(ClientSessionExtensions.WherePlayer)} or {nameof(ClientSessionExtensions.Characters)}, which leave out whoever is gone.");
         }
+
+        // A run queues what it does for its players, so there a loop that never awaits is no safer.
+        private static bool ReadsThePlayersOfARun(MethodInfo method) => MethodCalls.In(method)
+            .Any(call => call.DeclaringType == typeof(ScriptedInstanceRun) && call.Name == nameof(ScriptedInstanceRun.Players));
 
         private static bool ReadsTheCharacterOfItsSession(MethodInfo method) =>
             method.Name.Contains(">b__", StringComparison.Ordinal)

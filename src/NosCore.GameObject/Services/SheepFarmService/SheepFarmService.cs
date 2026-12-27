@@ -251,8 +251,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
                 return false;
             }
 
-            var entered = new List<ClientSession>();
-            await players.ForEachPlayerAsync(async (session, player) =>
+            await run.EnterAndStartAsync(players, async (session, player) =>
             {
                 // Whoever left, fell or went elsewhere while the others were taken in stays out.
                 using var turn = await session.PacketLock.AcquireAsync();
@@ -261,7 +260,6 @@ namespace NosCore.GameObject.Services.SheepFarmService
                     return;
                 }
 
-                entered.Add(session);
                 if (player.UseSp)
                 {
                     await transformationService.RemoveSpAsync(session);
@@ -277,15 +275,17 @@ namespace NosCore.GameObject.Services.SheepFarmService
                 await WearTheRaidsLookAsync(session);
                 var (x, y) = RandomCell(room);
                 await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
-            });
-
-            await entered.ForEachPlayerAsync(async (session, _) =>
+            }, async (session, player) =>
             {
+                if (player.SheepFarm == null)
+                {
+                    return;
+                }
+
                 await session.SendPacketAsync(new SrlstPacket { Type = SrlstType.Open });
                 await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
             });
 
-            await run.StartAsync();
             return true;
         }
 

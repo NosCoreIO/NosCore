@@ -213,6 +213,30 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public Task StartAsync() => RunAsync(BeginAsync);
 
+        // Whoever got in plays, also when somebody else's entry failed.
+        public async Task EnterAndStartAsync(IReadOnlyCollection<ClientSession> players,
+            Func<ClientSession, PlayerComponentBundle, Task> enter, Func<ClientSession, PlayerComponentBundle, Task>? arrived = null)
+        {
+            try
+            {
+                try
+                {
+                    await players.ForEachPlayerAsync(enter);
+                }
+                finally
+                {
+                    if (arrived != null)
+                    {
+                        await players.ForEachPlayerAsync(arrived);
+                    }
+                }
+            }
+            finally
+            {
+                await StartAsync();
+            }
+        }
+
         private Task BeginAsync()
         {
             if (!_life.TryFire(RunTrigger.Begin))
@@ -430,8 +454,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             // A room on its own clock is not over when one wave dies: its objective stays up, and it scores when the clock stops.
             if (!isOnClock && _roomObjectives.Remove(room))
             {
-                var inside = SessionsIn(room);
-                _pending.Add(() => inside.ForEachPlayerAsync((session, _) => HideObjectiveAsync(session)));
+                QueueForEach(room, HideObjectiveAsync);
             }
 
             // Added before the script hears of the clear, so a clear that ends the run is shown before its score.

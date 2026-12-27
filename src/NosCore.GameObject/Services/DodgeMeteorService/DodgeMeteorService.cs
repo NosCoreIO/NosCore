@@ -280,7 +280,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
                 return false;
             }
 
-            await players.ForEachPlayerAsync(async (session, player) =>
+            await run.EnterAndStartAsync(players, async (session, player) =>
             {
                 // Whoever left, fell or went elsewhere while the others were taken in stays out.
                 using var turn = await session.PacketLock.AcquireAsync();
@@ -303,12 +303,8 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
                 await transformationService.ChangeMonsterFormAsync(session, PlayerLook);
                 var (x, y) = RandomCell(room);
                 await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
-            });
+            }, (session, _) => session.SendPacketAsync(Waiting(BsInfoMode.Close, 0)));
 
-            await players.ForEachPlayerAsync((session, _) =>
-                session.SendPacketAsync(Waiting(BsInfoMode.Close, 0)));
-
-            await run.StartAsync();
             return true;
         }
 

@@ -176,20 +176,27 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             Grouped(_sessions[0], _sessions[1]);
             var group = leader.Group;
 
+            var read = false;
             var leaving = Task.Run(() =>
             {
-                for (var i = 0; i < 100_000; i++)
+                while (!Volatile.Read(ref read))
                 {
                     group.LeaveGroup(leaver);
                     group.JoinGroup(leaver);
                 }
             });
-            while (!leaving.IsCompleted)
+            try
             {
-                Assert.AreEqual(leader.CharacterId, group.MemberIdsInJoiningOrder.ToList()[0]);
+                for (var i = 0; i < 100_000; i++)
+                {
+                    Assert.AreEqual(leader.CharacterId, group.MemberIdsInJoiningOrder.ToList()[0]);
+                }
             }
-
-            await leaving;
+            finally
+            {
+                Volatile.Write(ref read, true);
+                await leaving;
+            }
         }
 
         [TestMethod]

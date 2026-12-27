@@ -543,11 +543,16 @@ namespace NosCore.GameObject.Services.TalentArenaService
             }
 
             matches.Add(run, match);
-            await match.EnterAsync(run);
-
-            if (!await scriptedInstanceService.DisposeIfEmptyAsync(run))
+            try
             {
-                await run.StartAsync();
+                await match.EnterAsync(run);
+            }
+            finally
+            {
+                if (!await scriptedInstanceService.DisposeIfEmptyAsync(run))
+                {
+                    await run.StartAsync();
+                }
             }
         }
 

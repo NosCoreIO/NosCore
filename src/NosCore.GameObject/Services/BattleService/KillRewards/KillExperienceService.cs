@@ -87,8 +87,13 @@ public sealed class KillExperienceService(
         }
 
         // A member lying dead still counts towards the split but earns nothing from it.
-        await members.Where(m => m.Hp > 0).ForEachPlayerAsync(async member =>
+        await members.ForEachPlayerAsync(async member =>
         {
+            if (member.Hp <= 0)
+            {
+                return;
+            }
+
             var share = partyBonus * experienceShareService.GetExperienceShare(member.Level, levelSum);
             if (member.World != kill.Map.EcsWorld)
             {
