@@ -34,6 +34,7 @@ public static class FactionExtensions
         }
 
         character.Act4Points = 0;
+        character.MonthlyAct4Points = 0;
         character.Act4Kill = 0;
         character.Act4Dead = 0;
     }
@@ -45,7 +46,11 @@ public static class FactionExtensions
             return;
         }
 
-        character.Act4Points += points;
+        character.Update((ref Act4RecordComponent record) => record = record with
+        {
+            Act4Points = record.Act4Points + points,
+            MonthlyAct4Points = record.MonthlyAct4Points + points,
+        });
         character.Update((ref GlacernonStayComponent stay) => stay = new GlacernonStayComponent(now, null));
     }
 

@@ -47,6 +47,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short SunsetTeleport = 2188;
         public const short MinilandMap = 20001;
         public const short Seed = 2024;
+        public const short ReputationRankingBox = 5994;
         public const long SeedPrice = 100;
         public const short Chest = 3000;
         public const short Blade = 4000;
@@ -888,6 +889,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 IsDroppable = true,
                 IsSoldable = true,
                 IsTradable = true
+            });
+            context.Add(new Item
+            {
+                VNum = ReputationRankingBox, Name = "rankingbox", Type = NoscorePocketType.Main, ItemType = ItemType.Box
             });
             // Kept in the miniland pocket, a chest is a warehouse of as many slots as its points.
             context.Add(new Item

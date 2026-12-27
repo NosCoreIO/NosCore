@@ -59,7 +59,7 @@ public static class PlayerSheetExtensions
             Act4Dead = player.Act4Dead,
             Reputation = player.Reputation,
             CombatPointsLeft = player.Act4Points,
-            MonthlyCombatPoints = player.Act4Points,
+            MonthlyCombatPoints = player.MonthlyAct4Points,
             Morph = player.UseSp ? player.Morph : 0,
             TalentWin = player.TalentWin,
             TalentLose = player.TalentLose,
@@ -81,7 +81,7 @@ public static class PlayerSheetExtensions
         Kills = player.Act4Kill,
         Deaths = player.Act4Dead,
         Compliments = player.Compliment,
-        MonthlyCombatPoints = player.Act4Points,
+        MonthlyCombatPoints = player.MonthlyAct4Points,
         CombatPointsLeft = player.Act4Points,
     };
 
