@@ -125,6 +125,14 @@ namespace NosCore.GameObject.Services.Act4ShipService
                 return;
             }
 
+            // Paid and landed under one hold: a disconnect saving in between would keep the fare of a player left ashore.
+            var deck = character.MapInstanceId;
+            using var packets = await session.PacketLock.AcquireUnlessHeldAsync();
+            if (session.IsClosing || !session.PlayerIs(player => player.MapInstanceId == deck))
+            {
+                return;
+            }
+
             var cost = character.FamilyFare(fare.Gold);
             var paid = false;
             try
