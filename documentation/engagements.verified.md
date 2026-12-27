@@ -6,15 +6,15 @@ own line that says why not. The first row that refuses is the one the player hea
 
 | | FormParty | BeTakenIntoParty | OpenRaidTeam | JoinRaidTeam | BeInvitedToRaidTeam | BeCalledToRaidGate | RegisterForArenaOfTalents | RegisterForArenaOfMasters | SignUpForMiniGame | PlayMiniGame | SignUpForBattle | PlayBattle | JoinIcebreaker | EnterTimeSpace | BeInvitedToTimeSpace | BoardShip | Trade | BeTradedWith | OpenShop |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| InInstance | - | - | - | - | - | no | RegisterAtArena | RegisterAtArena | no | no | no | no | no | CanNotBeUsedHere | PlayerCanNotBeInvited | no | - | - | - |
-| InMiniland | - | - | - | - | - | - | RegisterAtArena | RegisterAtArena | no | no | no | no | no | CanNotBeUsedHere | PlayerCanNotBeInvited | no | - | - | - |
-| InArena | - | - | - | - | - | - | - | - | no | no | no | no | no | CanNotBeUsedHere | PlayerCanNotBeInvited | no | - | - | - |
-| Fallen | - | - | - | - | - | no | - | - | no | no | no | no | no | no | - | no | - | - | no |
-| InRaidTeam | CantPartyAsTeamMember | PlayerIsRaidMember | AlreadyTeamMember | AlreadyMemberOfAnotherTeam | AlreadyMemberOfAnotherTeam | - | TeamMembersCantUseArena | TeamMembersCantUseArena | YouCantRegisterWhileYoureOnRaid | no | - | - | - | - | - | - | RaidMembersCannotTrade | CantTradeRaidMember | TeammateCanNotOpenShop |
+| InInstance | - | - | - | - | - | no | RegisterAtArena | RegisterAtArena | CannotEnterNow | CannotEnterNow | CannotEnterNow | CannotEnterNow | CannotEnterNow | CanNotBeUsedHere | PlayerCanNotBeInvited | no | - | - | - |
+| InMiniland | - | - | - | - | - | - | RegisterAtArena | RegisterAtArena | CannotEnterNow | CannotEnterNow | CannotEnterNow | CannotEnterNow | CannotEnterNow | CanNotBeUsedHere | PlayerCanNotBeInvited | no | - | - | - |
+| InArena | - | - | - | - | - | - | - | - | CannotEnterNow | CannotEnterNow | CannotEnterNow | CannotEnterNow | CannotEnterNow | CanNotBeUsedHere | PlayerCanNotBeInvited | no | - | - | - |
+| Fallen | - | - | - | - | - | no | - | - | CannotEnterNow | CannotEnterNow | CannotEnterNow | CannotEnterNow | CannotRegisterIcebreakerAfterDeath | no | - | no | - | - | no |
+| InRaidTeam | CantPartyAsTeamMember | PlayerIsRaidMember | AlreadyTeamMember | AlreadyMemberOfAnotherTeam | AlreadyMemberOfAnotherTeam | - | TeamMembersCantUseArena | TeamMembersCantUseArena | YouCantRegisterWhileYoureOnRaid | YouCantRegisterWhileYoureOnRaid | - | - | - | PartyCantEnterTimeSpace | PlayerCanNotBeInvited | - | RaidMembersCannotTrade | CantTradeRaidMember | TeammateCanNotOpenShop |
 | KeepingShop | CannotBeMemberWhileShop | CannotAcceptCharacterWhileShop | - | - | - | - | - | - | - | - | - | - | - | CanNotBeUsedHere | - | no | CanNotTradeShopOwners | CanNotTradeShopOwners | no |
 | Trading | - | - | - | - | - | - | - | - | - | - | - | - | - | CanNotBeUsedHere | - | no | AlreadyTrading | TradingWithSomeoneElse | no |
-| FightingArenaMatch | NoGroupInBattle | CannotJoinParty | NoGroupInBattle | NoGroupInBattle | CannotJoinParty | - | no | AmongTheUsersThereArePlayersWhoAreAlreadyRegistered | - | - | - | - | - | - | - | - | - | - | - |
-| WaitingForArenaMatch | CantPartyDuringQueue | CannotJoinParty | CantPartyDuringQueue | CantPartyDuringQueue | CannotJoinParty | - | no | AmongTheUsersThereArePlayersWhoAreAlreadyRegistered | - | - | - | - | - | - | - | - | - | - | - |
+| FightingArenaMatch | NoGroupInBattle | CannotJoinParty | NoGroupInBattle | NoGroupInBattle | CannotJoinParty | - | AlreadyRegistered3 | AmongTheUsersThereArePlayersWhoAreAlreadyRegistered | - | - | - | - | - | - | - | - | - | - | - |
+| WaitingForArenaMatch | CantPartyDuringQueue | CannotJoinParty | CantPartyDuringQueue | CantPartyDuringQueue | CannotJoinParty | - | AlreadyRegistered3 | AmongTheUsersThereArePlayersWhoAreAlreadyRegistered | - | - | - | - | - | - | - | - | - | - | - |
 | SignedUpForMiniGame | - | - | - | - | - | - | - | - | YouAreAlreadyRegisteredForAnotherMiniGame | - | - | - | - | - | - | - | - | - | - |
 | SignedUpForBattle | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| InParty | - | - | LeavePartyToFormTeam | PartyMembersNotAllowedToBeTeamMembers | PartyMembersNotAllowedToBeTeamMembers | - | TeamMembersCantUseArena | - | - | - | - | - | - | - | - | - | - | - | - |
+| InParty | - | - | LeavePartyToFormTeam | PartyMembersNotAllowedToBeTeamMembers | PartyMembersNotAllowedToBeTeamMembers | - | CantRegisterInGroup | - | - | - | - | - | - | - | - | - | - | - | - |

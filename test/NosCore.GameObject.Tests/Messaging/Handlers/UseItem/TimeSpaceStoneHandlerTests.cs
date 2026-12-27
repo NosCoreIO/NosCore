@@ -12,16 +12,19 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -125,6 +128,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Type = SayColorType.Yellow,
                 Message = Game18NConstString.CanNotBeUsedHere
             }, _session.LastPackets.OfType<SayiPacket>().Last());
+        }
+
+        [TestMethod]
+        public async Task ARaidTeamMemberCannotUseAGate()
+        {
+            _session.Character.JoinGroup(new Group(GroupType.Team, World.SessionGroupFactory));
+
+            await UseAsync();
+
+            Assert.IsNull(_opened);
+            Assert.AreEqual(Game18NConstString.PartyCantEnterTimeSpace, _session.LastPackets.OfType<SayiPacket>().Last().Message);
         }
 
         [TestMethod]

@@ -297,7 +297,7 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
             _service = World.Create<InstantCombat>();
             Assert.IsTrue(_service.TryStart(false));
             await Eventually.TrueAsync(() => _absent.LastPackets.OfType<QnamliPacket>().Any());
-            _service.SignUp(_joiner);
+            await _service.SignUpAsync(_joiner);
             await Task.Delay(50);
             World.Clock.AdvanceSeconds(7);
             await Eventually.TrueAsync(() => Starts(_absent) == 2);

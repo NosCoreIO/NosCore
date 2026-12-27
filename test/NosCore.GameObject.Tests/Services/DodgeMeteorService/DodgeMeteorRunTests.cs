@@ -189,6 +189,7 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
                 .WhenAsync(TheSignUpClosesOnARaidAsync)
                 .Then(Player_ShouldNotBeInTheRaid, 2)
                 .And(Player_ShouldSeeTheWaitWindow_, 2, BsInfoMode.Close)
+                .And(Player_ShouldBeToldInYellow_, 2, Game18NConstString.CannotEnterNow)
                 .And(Player_ShouldBeInTheRaid, 1)
                 .ExecuteAsync();
         }

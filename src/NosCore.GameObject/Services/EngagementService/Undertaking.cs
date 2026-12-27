@@ -82,8 +82,9 @@ namespace NosCore.GameObject.Services.EngagementService
         public static readonly Undertaking RegisterForArenaOfTalents = new(engagement => engagement switch
         {
             Engagement.InInstance or Engagement.InMiniland => Ruling.RefusedWith(Game18NConstString.RegisterAtArena),
-            Engagement.InRaidTeam or Engagement.InParty => Ruling.RefusedWith(Game18NConstString.TeamMembersCantUseArena),
-            Engagement.FightingArenaMatch or Engagement.WaitingForArenaMatch => Ruling.Refused,
+            Engagement.InRaidTeam => Ruling.RefusedWith(Game18NConstString.TeamMembersCantUseArena),
+            Engagement.InParty => Ruling.RefusedWith(Game18NConstString.CantRegisterInGroup),
+            Engagement.FightingArenaMatch or Engagement.WaitingForArenaMatch => Ruling.RefusedWith(Game18NConstString.AlreadyRegistered3),
             Engagement.InArena or Engagement.Fallen or Engagement.KeepingShop or Engagement.Trading
                 or Engagement.SignedUpForMiniGame or Engagement.SignedUpForBattle => Ruling.Allowed,
         });
@@ -101,7 +102,8 @@ namespace NosCore.GameObject.Services.EngagementService
 
         public static readonly Undertaking SignUpForMiniGame = new(engagement => engagement switch
         {
-            Engagement.InInstance or Engagement.InMiniland or Engagement.InArena or Engagement.Fallen => Ruling.Refused,
+            Engagement.InInstance or Engagement.InMiniland or Engagement.InArena or Engagement.Fallen =>
+                Ruling.RefusedWith(Game18NConstString.CannotEnterNow),
             Engagement.InRaidTeam => Ruling.RefusedWith(Game18NConstString.YouCantRegisterWhileYoureOnRaid),
             Engagement.SignedUpForMiniGame => Ruling.RefusedWith(Game18NConstString.YouAreAlreadyRegisteredForAnotherMiniGame),
             Engagement.KeepingShop or Engagement.Trading or Engagement.FightingArenaMatch or Engagement.WaitingForArenaMatch
@@ -111,15 +113,17 @@ namespace NosCore.GameObject.Services.EngagementService
         // Asked when the sign-up closes and again as each player's turn to be moved comes.
         public static readonly Undertaking PlayMiniGame = new(engagement => engagement switch
         {
-            Engagement.InInstance or Engagement.InMiniland or Engagement.InArena or Engagement.Fallen
-                or Engagement.InRaidTeam => Ruling.Refused,
+            Engagement.InInstance or Engagement.InMiniland or Engagement.InArena or Engagement.Fallen =>
+                Ruling.RefusedWith(Game18NConstString.CannotEnterNow),
+            Engagement.InRaidTeam => Ruling.RefusedWith(Game18NConstString.YouCantRegisterWhileYoureOnRaid),
             Engagement.KeepingShop or Engagement.Trading or Engagement.FightingArenaMatch or Engagement.WaitingForArenaMatch
                 or Engagement.SignedUpForMiniGame or Engagement.SignedUpForBattle or Engagement.InParty => Ruling.Allowed,
         });
 
         public static readonly Undertaking SignUpForBattle = new(engagement => engagement switch
         {
-            Engagement.InInstance or Engagement.InMiniland or Engagement.InArena or Engagement.Fallen => Ruling.Refused,
+            Engagement.InInstance or Engagement.InMiniland or Engagement.InArena or Engagement.Fallen =>
+                Ruling.RefusedWith(Game18NConstString.CannotEnterNow),
             Engagement.InRaidTeam or Engagement.KeepingShop or Engagement.Trading or Engagement.FightingArenaMatch
                 or Engagement.WaitingForArenaMatch or Engagement.SignedUpForMiniGame or Engagement.SignedUpForBattle
                 or Engagement.InParty => Ruling.Allowed,
@@ -128,7 +132,8 @@ namespace NosCore.GameObject.Services.EngagementService
         // Asked when the sign-up closes and again as each player's turn to be moved comes.
         public static readonly Undertaking PlayBattle = new(engagement => engagement switch
         {
-            Engagement.InInstance or Engagement.InMiniland or Engagement.InArena or Engagement.Fallen => Ruling.Refused,
+            Engagement.InInstance or Engagement.InMiniland or Engagement.InArena or Engagement.Fallen =>
+                Ruling.RefusedWith(Game18NConstString.CannotEnterNow),
             Engagement.InRaidTeam or Engagement.KeepingShop or Engagement.Trading or Engagement.FightingArenaMatch
                 or Engagement.WaitingForArenaMatch or Engagement.SignedUpForMiniGame or Engagement.SignedUpForBattle
                 or Engagement.InParty => Ruling.Allowed,
@@ -136,7 +141,9 @@ namespace NosCore.GameObject.Services.EngagementService
 
         public static readonly Undertaking JoinIcebreaker = new(engagement => engagement switch
         {
-            Engagement.InInstance or Engagement.InMiniland or Engagement.InArena or Engagement.Fallen => Ruling.Refused,
+            Engagement.InInstance or Engagement.InMiniland or Engagement.InArena =>
+                Ruling.RefusedWith(Game18NConstString.CannotEnterNow),
+            Engagement.Fallen => Ruling.RefusedWith(Game18NConstString.CannotRegisterIcebreakerAfterDeath),
             Engagement.InRaidTeam or Engagement.KeepingShop or Engagement.Trading or Engagement.FightingArenaMatch
                 or Engagement.WaitingForArenaMatch or Engagement.SignedUpForMiniGame or Engagement.SignedUpForBattle
                 or Engagement.InParty => Ruling.Allowed,
@@ -148,16 +155,17 @@ namespace NosCore.GameObject.Services.EngagementService
             Engagement.InInstance or Engagement.InMiniland or Engagement.InArena or Engagement.KeepingShop
                 or Engagement.Trading => Ruling.RefusedWith(Game18NConstString.CanNotBeUsedHere),
             Engagement.Fallen => Ruling.Refused,
-            Engagement.InRaidTeam or Engagement.FightingArenaMatch or Engagement.WaitingForArenaMatch
-                or Engagement.SignedUpForMiniGame or Engagement.SignedUpForBattle or Engagement.InParty => Ruling.Allowed,
+            Engagement.InRaidTeam => Ruling.RefusedWith(Game18NConstString.PartyCantEnterTimeSpace),
+            Engagement.FightingArenaMatch or Engagement.WaitingForArenaMatch or Engagement.SignedUpForMiniGame
+                or Engagement.SignedUpForBattle or Engagement.InParty => Ruling.Allowed,
         });
 
         // The line is for whoever invites.
         public static readonly Undertaking BeInvitedToTimeSpace = new(engagement => engagement switch
         {
-            Engagement.InInstance or Engagement.InMiniland or Engagement.InArena =>
+            Engagement.InInstance or Engagement.InMiniland or Engagement.InArena or Engagement.InRaidTeam =>
                 Ruling.RefusedWith(Game18NConstString.PlayerCanNotBeInvited),
-            Engagement.Fallen or Engagement.InRaidTeam or Engagement.KeepingShop or Engagement.Trading
+            Engagement.Fallen or Engagement.KeepingShop or Engagement.Trading
                 or Engagement.FightingArenaMatch or Engagement.WaitingForArenaMatch or Engagement.SignedUpForMiniGame
                 or Engagement.SignedUpForBattle or Engagement.InParty => Ruling.Allowed,
         });

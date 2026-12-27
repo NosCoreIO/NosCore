@@ -233,9 +233,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
                 session.SendPacketAsync(new EsfPacket { Event = EsfEventType.SheepFarm }));
 
             // Read again: someone may have cancelled while the others were told.
-            var joining = sessionRegistry.GetSessionsOf(Lobby.Entrants)
-                .Where(s => engagements.Allows(s, Undertaking.PlayMiniGame))
-                .ToList();
+            var joining = await engagements.WhoMayPlayAsync(sessionRegistry.GetSessionsOf(Lobby.Entrants), Undertaking.PlayMiniGame);
             await sessionRegistry.GetSessionsOf(entrants).Except(joining).ForEachPlayerAsync((session, _) =>
                 session.SendPacketAsync(Waiting(BsInfoMode.Close, 0)));
 
@@ -285,6 +283,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
         private async Task TurnedAwayAsync(ClientSession session, PlayerComponentBundle? turnedAway)
         {
             await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
+            await engagements.TellWhyNotAsync(session, Undertaking.PlayMiniGame);
             if (turnedAway is { } player && player.SheepFarm != null)
             {
                 player.SheepFarm = null;
