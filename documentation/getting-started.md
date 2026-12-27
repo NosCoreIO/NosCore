@@ -133,9 +133,12 @@ compare `OwningProcess` with the new process ID. On Linux, `ss -ltnp` lists the 
 and their process IDs for processes you can inspect. Use your configured ports in place
 of the defaults below.
 
-Before starting login, also check that `curl -f http://localhost:5000/health/ready`
-returns HTTP 200 from the master. Check the login listener on 4000 and the world listener
-on 1337. A listening port alone does not confirm registration with the master.
+For both health checks below, use `curl.exe` in Windows PowerShell to avoid its `curl` alias.
+The `-i` option shows the HTTP status line.
+
+Before starting login, check that `curl -fi http://localhost:5000/health/ready` returns
+HTTP 200 from the master. Check the login listener on 4000 and the world listener on 1337.
+A listening port alone does not confirm registration with the master.
 
 To reach Glacernon on a channel of its own, as the game does, start a second world as the Act 4
 channel. It stays out of the channel list; the ship and Glacernon's NPCs move players to it and back.
@@ -157,7 +160,7 @@ ACT4_CHANNEL=true WORLD_PORT=1338 dotnet NosCore.WorldServer.dll
 `dotnet NosCore.WebApi.dll` is only needed for clients that log in through the browser client of step 5 or
 [NosCore.Launcher](https://github.com/NosCoreIO/NosCore.Launcher), which is not released yet.
 Before using WebApi, confirm that the new process owns the API port, then check that
-`curl -f http://localhost:8080/health/ready` returns HTTP 200.
+`curl -fi http://localhost:8080/health/ready` returns HTTP 200.
 
 It also serves the player action log (trades, shops, bazaar, drops, parcels, upgrades, warehouse
 moves and GM commands) to accounts of game master rank and above. Sign in, then send the token:
