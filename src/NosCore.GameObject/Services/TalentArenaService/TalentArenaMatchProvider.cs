@@ -26,11 +26,12 @@ namespace NosCore.GameObject.Services.TalentArenaService
     public sealed class TalentArenaMatchProvider(ISessionRegistry sessionRegistry, IMapChangeService mapChangeService,
         IBuffService buffService, IClock clock, IItemDeliveryService itemDelivery, IItemGenerationService itemGenerationService,
         ITalentArenaMatchCatalog catalog, IPartnerSpecialistService partnerSpecialistService, IPetSkillBarService petSkillBarService,
-        IMateBlessingService mateBlessingService, IPartnerSkillCatalog partnerSkillCatalog, IRandomProvider random) : ITalentArenaMatchProvider, ISingletonService
+        IMateBlessingService mateBlessingService, IPartnerSkillCatalog partnerSkillCatalog, IRandomProvider random,
+        ICardCatalog cardCatalog) : ITalentArenaMatchProvider, ISingletonService
     {
         public TalentArenaMatch For(ScriptedInstanceDefinition definition, ArenaKind kind,
             IReadOnlyList<TalentArenaSeat> zenas, IReadOnlyList<TalentArenaSeat> erenia) =>
             new(definition, kind, zenas, erenia, sessionRegistry, mapChangeService, buffService, clock, itemDelivery,
-                itemGenerationService, catalog, partnerSpecialistService, petSkillBarService, mateBlessingService, partnerSkillCatalog, random);
+                itemGenerationService, catalog, partnerSpecialistService, petSkillBarService, mateBlessingService, partnerSkillCatalog, random, cardCatalog);
     }
 }

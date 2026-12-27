@@ -6,6 +6,7 @@
 
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Services.ArenaService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
@@ -21,7 +22,8 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.FamilyService
 {
     public sealed class FamilyNewsService(ISessionRegistry sessionRegistry, IFamilyService familyService,
-            IFamilyManagementService familyManagementService, IBattleStatsProvider battleStatsProvider, IFactionService factionService)
+            IFamilyManagementService familyManagementService, IBattleStatsProvider battleStatsProvider, IFactionService factionService,
+            IArenaBoardService arenaBoard)
         : IFamilyNewsService
     {
         public async Task TellAsync(ClientSession session, FamilyChangedData data, Lazy<Task<IReadOnlySet<long>>> online)
@@ -90,6 +92,10 @@ namespace NosCore.GameObject.Services.FamilyService
             var gidx = character.GenerateGidx();
             var watchers = sessionRegistry.GetSessions(s => s.HasPlayerEntity && s.Character.MapInstanceId == character.MapInstanceId);
             await Task.WhenAll(watchers.Select(watcher => watcher.SendPacketAsync(gidx)));
+            if (character.Family?.FamilyId != previousId)
+            {
+                await arenaBoard.RefreshAsync([character]);
+            }
         }
 
         private async Task SendUnlockedAchievementsAsync(ClientSession session, Family family, List<short> completedQuestIds)

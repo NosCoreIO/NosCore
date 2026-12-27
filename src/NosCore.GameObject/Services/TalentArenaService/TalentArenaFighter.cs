@@ -41,6 +41,9 @@ public sealed class TalentArenaFighter
         _life.Configure(FighterState.Fighting)
             .Permit(FighterTrigger.Fall, FighterState.Defeated)
             .Permit(FighterTrigger.Leave, FighterState.Left);
+
+        _life.Configure(FighterState.Defeated)
+            .Permit(FighterTrigger.Leave, FighterState.Left);
     }
 
     public TalentArenaSeat Seat { get; }
@@ -48,6 +51,9 @@ public sealed class TalentArenaFighter
     public long CharacterId => Seat.CharacterId;
 
     public ArenaTeamType Team { get; }
+
+    // Kept from the entry on, for the teammates who are told about a fighter already gone.
+    public string Name { get; set; } = string.Empty;
 
     // Null until the fighter stands on an order tile or the draw gives them a place.
     public byte? Order { get; set; }

@@ -158,5 +158,6 @@ stateDiagram-v2
 	Helping --> Left : Leave
 	Fighting --> Defeated : Fall
 	Fighting --> Left : Leave
+	Defeated --> Left : Leave
 [*] --> Waiting
 ```

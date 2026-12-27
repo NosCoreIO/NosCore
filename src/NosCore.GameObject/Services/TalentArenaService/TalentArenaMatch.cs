@@ -4,6 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.Enumerations.Map;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
@@ -43,7 +46,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
         ISessionRegistry sessionRegistry, IMapChangeService mapChangeService, IBuffService buffService, IClock clock,
         IItemDeliveryService itemDelivery, IItemGenerationService itemGenerationService, ITalentArenaMatchCatalog catalog,
         IPartnerSpecialistService partnerSpecialistService, IPetSkillBarService petSkillBarService,
-        IMateBlessingService mateBlessingService, IPartnerSkillCatalog partnerSkillCatalog, IRandomProvider random) : IInstanceRunHost
+        IMateBlessingService mateBlessingService, IPartnerSkillCatalog partnerSkillCatalog, IRandomProvider random,
+        ICardCatalog cardCatalog) : IInstanceRunHost
     {
         private readonly List<TalentArenaFighter> _fighters = zenas.Select(s => new TalentArenaFighter(s, ArenaTeamType.Zenas))
             .Concat(erenia.Select(s => new TalentArenaFighter(s, ArenaTeamType.Erenia))).ToList();
@@ -51,6 +55,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
         private readonly Dictionary<ArenaTeamType, int> _calls = new() { [ArenaTeamType.Zenas] = 0, [ArenaTeamType.Erenia] = 0 };
         private readonly Dictionary<long, (Guid MapInstanceId, short X, short Y)> _spectators = new();
         private readonly FallPlayback _falls = new(clock);
+        private readonly Dictionary<ArenaTeamType, CardDto?> _combinations = [];
         private TalentArenaOrder? _order;
         private TimeSpan _roundEndsAt;
 
@@ -67,17 +72,39 @@ namespace NosCore.GameObject.Services.TalentArenaService
         public async Task EnterAsync(ScriptedInstanceRun run)
         {
             var ring = run.Rooms[definition.Rooms[0].Key];
-            foreach (var fighter in _fighters.Where(f => Session(f.CharacterId) == null))
+            var present = _fighters.Select(f => Session(f.CharacterId)).OfType<ClientSession>().Characters()
+                .Where(p => p.MapInstance?.MapInstanceType == MapInstanceType.ArenaInstance)
+                .ToDictionary(p => p.CharacterId, p => p.Name);
+            foreach (var fighter in _fighters)
             {
-                fighter.TryFire(FighterTrigger.Leave);
+                if (present.TryGetValue(fighter.CharacterId, out var name))
+                {
+                    fighter.Name = name;
+                }
+                else
+                {
+                    fighter.TryFire(FighterTrigger.Leave);
+                }
             }
 
-            await _fighters.Select(f => Session(f.CharacterId)).OfType<ClientSession>().ForEachPlayerAsync(async (session, player) =>
+            var entering = _fighters.Where(f => f.State != FighterState.Left).ToList();
+            foreach (var team in entering.GroupBy(f => f.Team))
             {
-                var fighter = _fighters.First(f => f.CharacterId == player.CharacterId);
+                var combination = TalentArenaTeams.CombinationOf(team.Select(f => Session(f.CharacterId)).OfType<ClientSession>().Characters().Select(p => p.Class).ToList());
+                _combinations[team.Key] = combination == CardTrigger.None ? null : cardCatalog.GetTriggeredCard(combination);
+            }
+
+            await entering.Select(f => Session(f.CharacterId)).OfType<ClientSession>().ForEachPlayerAsync(async (session, player) =>
+            {
+                var fighter = entering.First(f => f.CharacterId == player.CharacterId);
                 if (kind == ArenaKind.Masters)
                 {
                     player.MasterTicket = Math.Max(0, player.MasterTicket - 1);
+                }
+                else
+                {
+                    player.RefillTalentEntriesIfDue(clock.GetCurrentInstant());
+                    player.TalentEntriesLeft = Math.Max(0, player.TalentEntriesLeft - 1);
                 }
 
                 await buffService.ClearAsync(player);
@@ -112,6 +139,22 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     await mateBlessingService.BlessAsync(player);
                 }
 
+                // The ring closes when whoever came first leaves again, and then nobody else gets in.
+                if (player.MapInstanceId != ring)
+                {
+                    if (kind == ArenaKind.Masters)
+                    {
+                        player.MasterTicket++;
+                    }
+                    else
+                    {
+                        player.TalentEntriesLeft++;
+                    }
+
+                    return;
+                }
+
+                await CombineAsync(fighter, player);
                 await session.SendPacketAsync(Scores(TaWindowMode.Open));
                 await session.SendPacketAsync(Lists(fighter.Team, TaWindowMode.Open));
                 await session.SendPacketAsync(new TaSvPacket { IsHidden = false });
@@ -119,6 +162,15 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 await session.SendPacketsAsync(Order.Tiles());
                 await session.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, fighter.Team == ArenaTeamType.Zenas ? Game18NConstString.Zenas : Game18NConstString.Erenia));
             });
+        }
+
+        // The card runs out before a long match does, so it is put back for as long as the fighter is in the match.
+        private async Task CombineAsync(TalentArenaFighter fighter, PlayerComponentBundle player)
+        {
+            if (_combinations.GetValueOrDefault(fighter.Team) is { } card && !buffService.HasBuff(player, card.CardId))
+            {
+                await buffService.ApplyAsync(player, card, cardCatalog.GetCardBCards(card.CardId), player);
+            }
         }
 
         public bool Fights(string name, RegionType reader) => _fighters.Any(f => f.State != FighterState.Left
@@ -271,10 +323,15 @@ namespace NosCore.GameObject.Services.TalentArenaService
         public async Task TickAsync(ScriptedInstanceRun run)
         {
             await _falls.ShowStandingUpAsync(run);
-            foreach (var fighter in _fighters.Where(f => !f.IsOut))
+            foreach (var fighter in _fighters.Where(f => f.State != FighterState.Left))
             {
                 if (Session(fighter.CharacterId) is { } session && run.Rooms.Values.Contains(session.Character.MapInstanceId))
                 {
+                    if (!fighter.IsOut)
+                    {
+                        await CombineAsync(fighter, session.Character);
+                    }
+
                     continue;
                 }
 
@@ -289,6 +346,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 }
 
                 fighter.TryFire(FighterTrigger.Leave);
+                await TellTeamAsync(run, fighter);
             }
 
             if (!Order.IsSettled)
@@ -306,6 +364,11 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 await run.BroadcastAsync(Bars());
             }
         }
+
+        private Task TellTeamAsync(ScriptedInstanceRun run, TalentArenaFighter gone) =>
+            run.Players().ForEachPlayerAsync((session, player) => player.TalentArenaTeam == gone.Team
+                ? session.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.LeftArenaTeam, 1, gone.Name))
+                : Task.CompletedTask);
 
         public async Task CallAsync(ScriptedInstanceRun run, PlayerComponentBundle player, byte calledIndex)
         {
@@ -414,23 +477,18 @@ namespace NosCore.GameObject.Services.TalentArenaService
             {
                 if (_fighters.Find(f => f.CharacterId == player.CharacterId && f.State != FighterState.Left) is not { } fighter)
                 {
+                    if (_spectators.ContainsKey(player.CharacterId))
+                    {
+                        await session.SendPacketAsync(Outcome(ArenaTeamType.Zenas, result));
+                    }
+
                     return;
                 }
 
                 player.InTalentArenaRing = false;
                 await session.SendPacketAsync(Scores(TaWindowMode.Update));
                 await session.SendPacketAsync(Lists(fighter.Team, TaWindowMode.Update));
-                await session.SendPacketAsync(new TaFPacket
-                {
-                    Result = result,
-                    TeamType = fighter.Team,
-                    Won = _wins[fighter.Team],
-                    LivesLeft = Lives(fighter.Team),
-                    CallsLeft = CallsLeft(fighter.Team),
-                    OpponentWon = _wins[TalentArenaRules.Opponent(fighter.Team)],
-                    OpponentLivesLeft = Lives(TalentArenaRules.Opponent(fighter.Team)),
-                    OpponentCallsLeft = CallsLeft(TalentArenaRules.Opponent(fighter.Team)),
-                });
+                await session.SendPacketAsync(Outcome(fighter.Team, result));
                 if (kind == ArenaKind.Masters)
                 {
                     var points = 0;
@@ -452,6 +510,18 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 }
             }));
         }
+
+        private TaFPacket Outcome(ArenaTeamType team, ArenaResultType result) => new()
+        {
+            Result = result,
+            TeamType = team,
+            Won = _wins[team],
+            LivesLeft = Lives(team),
+            CallsLeft = CallsLeft(team),
+            OpponentWon = _wins[TalentArenaRules.Opponent(team)],
+            OpponentLivesLeft = Lives(TalentArenaRules.Opponent(team)),
+            OpponentCallsLeft = CallsLeft(TalentArenaRules.Opponent(team)),
+        };
 
         // Counted as the fighter goes: a player who disconnects is saved right after, and one who comes back
         // may already be fighting another match when this one ends.

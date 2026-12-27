@@ -150,6 +150,13 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     return;
                 }
 
+                player.RefillTalentEntriesIfDue(clock.GetCurrentInstant());
+                if (player.TalentEntriesLeft < 1)
+                {
+                    await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RegisterDailyLimit, 4, TalentArenaEntries.PerDay));
+                    return;
+                }
+
                 if (!Lobby(ArenaKind.Talents).TrySignUp(player.CharacterId, new Registrant(player.CharacterId, player.MapInstanceId, player.PositionX, player.PositionY)
                     {
                         Team = Interlocked.Increment(ref _nextTeam),
@@ -160,6 +167,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 }
 
                 await player.SendPacketAsync(Search(ArenaKind.Talents, BsInfoMode.Open, (short)SearchTime.TotalSeconds, BsInfoText.SearchTeammates));
+                await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.MayParticipateArenaOfTalent, 4, player.TalentEntriesLeft));
             }
             finally
             {
