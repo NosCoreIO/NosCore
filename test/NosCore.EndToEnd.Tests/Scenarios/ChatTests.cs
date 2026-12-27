@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -60,6 +61,48 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var heard = await bob.ExpectAsync<SpeakPacket>();
             StringAssert.Contains(heard.Message, "there you are");
+        }
+
+        [TestMethod]
+        public async Task WhispersArriveInTheOrderTheyWereWritten()
+        {
+            const int lines = 40;
+            var bobPlayer = await Harness.AddPlayerAsync("Bob");
+            await using var bob = await Harness.EnterAsync(bobPlayer);
+            var writers = new List<TestClient>();
+            try
+            {
+                for (var i = 0; i < 4; i++)
+                {
+                    writers.Add(await Harness.EnterAsync("Alice"));
+                }
+
+                var start = bob.Mark();
+                await Task.WhenAll(writers.Select(async writer =>
+                {
+                    for (var line = 0; line < lines; line++)
+                    {
+                        await writer.SendAsync(new WhisperPacket { Message = $"{bobPlayer.Name} {line:00}" });
+                    }
+
+                    await writer.HandledAsync();
+                }));
+
+                foreach (var writer in writers)
+                {
+                    await bob.ExpectSinceAsync<SpeakPacket>(start, p => p.VisualId == writer.CharacterId && p.Message == $"{lines - 1:00}",
+                        "the last whisper");
+                    CollectionAssert.AreEqual(Enumerable.Range(0, lines).Select(line => $"{line:00}").ToList(),
+                        bob.Since(start).OfType<SpeakPacket>().Where(p => p.VisualId == writer.CharacterId).Select(p => p.Message).ToList());
+                }
+            }
+            finally
+            {
+                foreach (var writer in writers)
+                {
+                    await writer.DisposeAsync();
+                }
+            }
         }
 
         [TestMethod]
