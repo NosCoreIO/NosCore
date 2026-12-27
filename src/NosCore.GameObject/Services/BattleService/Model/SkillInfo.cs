@@ -83,6 +83,10 @@ public sealed record SkillInfo(
     // since neither column alone is known to mark every one.
     public bool HitsSeveral => IsAoe || TargetRange > 0;
 
+    // A strike that punishes whoever keeps their distance declares no area: it reaches as far as the skill is cast.
+    public short AreaAroundCaster =>
+        TargetRange == 0 && BCards.Any(b => b.Effect() == BCardEffect.BossMonstersSkillInflictDamageAfter) ? Range : TargetRange;
+
     // A targeted blow that also lands on everything within TargetRange cells of its target; 0 is the target's own cell.
     public bool SplashesAroundTarget => IsSplashAroundTarget(TargetType, HitType);
 

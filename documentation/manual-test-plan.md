@@ -962,6 +962,8 @@ Boss skills declaring 90% should take most of a bar in one hit. Greedy Fafnir's 
 - [ ] Glacerus' skill 1253 takes 50% of maximum HP within 5 cells
 - [ ] Lord Morcos' skill 554 takes 70% of maximum HP from everyone it reaches who stands more
       than 7 cells from him, and only the blow from those closer
+- [ ] Lord Morcos uses skills 553 and 554 while his target shoots at him from afar (up to 25 cells),
+      not only when it stands beside him: run away from him on 553, run to him on 554
 
 ### Monsters that cannot die or cannot kill — BCard type 39 subtypes 11 and 12
 

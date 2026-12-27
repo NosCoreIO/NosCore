@@ -399,11 +399,15 @@ public sealed class AttackBehaviour(
         new() { SkillId = skill.CastId, Skill = skill.Skill, BasicAttack = skill.Skill == null };
 
     // A skill that only hands cards to the caster and its side is cast wherever the target is.
-    // A self skill that strikes around the caster reaches as far as its area.
-    private int Reach(INonPlayableEntity entity, SkillDto skill) =>
-        Math.Max(1, skill.TargetType == SkillReach.SelfSkill && (TargetHitType)skill.HitType != TargetHitType.SingleTargetHit
-            ? castTerms.Area(entity, skill.Kind, skill.TargetRange)
-            : skill.Range + castTerms.RangeBonus(entity));
+    // A self skill that strikes around the caster is cast on a target in its area or in its range, whichever is
+    // wider: in the traces a raid boss casts one of area 5 and range 50 on a target 15 cells away.
+    private int Reach(INonPlayableEntity entity, SkillDto skill)
+    {
+        var range = Math.Max(1, skill.Range + castTerms.RangeBonus(entity));
+        return skill.TargetType == SkillReach.SelfSkill && (TargetHitType)skill.HitType != TargetHitType.SingleTargetHit
+            ? Math.Max(range, castTerms.Area(entity, skill.Kind, skill.TargetRange))
+            : range;
+    }
 
     private bool ReachesAroundItself(ChosenSkill skill) =>
         skill.Skill is { } dto && SkillInfo.IsSupportForItsSide(dto.TargetType, (TargetHitType)dto.HitType, dto.Kind, dto.Range,
