@@ -13,6 +13,7 @@ using NodaTime;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Family;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
@@ -99,10 +100,10 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         [TestMethod]
         public void ABonusNosCoreCannotExpressGivesNoCard()
         {
-            new Spec("Increased Damage to Demons has no BCard on its prize item, so it is won but adds no card")
-                .Given(AFamilyThatCompleted_AtLevel_, FamilyBonus.DamageToDemons, (byte)0)
+            new Spec("Increased Gold in the Celestial Spire Catacombs has no BCard on its prize item, so it is won but adds no card")
+                .Given(AFamilyThatCompleted_AtLevel_, FamilyBonus.CatacombsGold, (byte)0)
                 .When(ReadingTheFamilysBonuses)
-                .Then(TheFamilyShouldHave_AtLevel_, FamilyBonus.DamageToDemons, (byte)0)
+                .Then(TheFamilyShouldHave_AtLevel_, FamilyBonus.CatacombsGold, (byte)0)
                 .And(ThereShouldBeNoBonusCard)
                 .Execute();
         }
@@ -116,6 +117,22 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .WhenAsync(ResolvingAMembersStatsAsync)
                 .Then(TheDodgeShouldBeRaisedBy_, 50)
                 .And(TheWaterResistanceShouldBe_, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMemberHitsTheKindsOfMonsterTheFamilyWonABonusAgainstHarder()
+        {
+            await new Spec("The damage bonuses against demons, angels and high-level dragons count for those monsters, and the two dragon lines add up")
+                .Given(AFamilyThatCompleted_AtLevel_Giving_Of_, FamilyBonus.DamageToDemons, (byte)0, BCardEffect.IncreaseDamageToDemon, 3)
+                .And(AFamilyThatCompleted_AtLevel_Giving_Of_, FamilyBonus.DamageToAngels, (byte)0, BCardEffect.IncreaseDamageToAngel, 3)
+                .And(AFamilyThatCompleted_AtLevel_Giving_Of_, FamilyBonus.DamageToHighLevelDragons, (byte)0, BCardEffect.HugeSnowmanHighLevelDragonDamageIncreased, 2)
+                .And(AFamilyThatCompleted_AtLevel_Giving_Of_, FamilyBonus.DamageToHighLevelDragonsFromAlzanor, (byte)0, BCardEffect.HugeSnowmanHighLevelDragonDamageIncreased, 2)
+                .WhenAsync(ResolvingAMembersStatsAsync)
+                .Then(ABlowOf1000On_OfType_ShouldDeal_, MonsterRace.People, (byte)3, 1030)
+                .And(ABlowOf1000On_OfType_ShouldDeal_, MonsterRace.Celestial, (byte)0, 1030)
+                .And(ABlowOf1000On_OfType_ShouldDeal_, MonsterRace.HighLevel, (byte)MonsterRaceType.Dragon, 1040)
+                .And(ABlowOf1000On_OfType_ShouldDeal_, MonsterRace.LowLevel, (byte)MonsterRaceType.Animal, 1000)
                 .ExecuteAsync();
         }
 
@@ -325,5 +342,8 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         private void TheWaterResistanceShouldBe_(int value) => Assert.AreEqual(Baseline.WaterResistance + value, Stats.WaterResistance);
+
+        private void ABlowOf1000On_OfType_ShouldDeal_(MonsterRace race, byte raceType, int damage) =>
+            Assert.AreEqual(damage, DamageModifiers.ApplyDealtPercent(Stats, new CombatStats { IsMonster = true, Race = race, RaceType = raceType }, 1000));
     }
 }

@@ -265,7 +265,7 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        [DataRow("28\t0")]
+        [DataRow("48\t0")]
         [DataRow("43\t3")]
         public async Task ItemParser_AFamilyBonusWithNothingToApplyHasNoCard(string lineAndLevel)
         {

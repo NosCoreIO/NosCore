@@ -101,7 +101,17 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public void AFamilyBonusWithNoCardsGrantsNothing()
         {
-            Assert.IsFalse(FamilyBonusCards.Of(FamilyBonus.DamageToDemons, 0).Any());
+            Assert.IsFalse(FamilyBonusCards.Of(FamilyBonus.CatacombsGold, 0).Any());
+        }
+
+        [TestMethod]
+        [DataRow(FamilyBonus.DamageToDemons, BCardEffect.IncreaseDamageToDemon, 3)]
+        [DataRow(FamilyBonus.DamageToAngels, BCardEffect.IncreaseDamageToAngel, 3)]
+        [DataRow(FamilyBonus.DamageToHighLevelDragons, BCardEffect.HugeSnowmanHighLevelDragonDamageIncreased, 2)]
+        [DataRow(FamilyBonus.DamageToHighLevelDragonsFromAlzanor, BCardEffect.HugeSnowmanHighLevelDragonDamageIncreased, 2)]
+        public void ADamageBonusNamesTheMonstersItWorksOn(FamilyBonus bonus, BCardEffect effect, int percent)
+        {
+            Assert.AreEqual((effect, percent, 0), FamilyBonusCards.Of(bonus, 0).Single());
         }
 
         [TestMethod]

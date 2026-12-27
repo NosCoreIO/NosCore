@@ -7310,8 +7310,8 @@ Open the family window's Missions button and pick "Daily Challenges" in the filt
       member and a demon logged in by bots in the angel citadel. When the member defeats the demon,
       the mission shows today's date and "(Total: 1)", and the family level bar moves by its 1 000 FXP
 - [ ] A kill between two players of the same faction does not count
-- [ ] Not verifiable yet: Rainbow Battle missions, and the hardcore raid missions and
-      achievements, which have no hardcore raid to count them yet
+- [ ] A Mother Cuby raid opened with the Raid Seal of Hardcore Mother Cuby (13259) moves "[Daily/Hardcore] Complete the
+      Mother Cuby raid 5x" and "Defeat [Hardcore] Mother Cuby 5000x" instead, not the ordinary mission
 
 ### Family bonuses
 
@@ -7328,8 +7328,10 @@ a member.
       champion XP: a level 60 monster 2004 gives 173 instead of 168 (scene:
       `/mnt/project-files/pr-shots/family-champion-xp/scene.sh`, `HEROXP=827` shows 0.10% against 0.11%
       in the Character Info window, key P)
+- [ ] With 9126 ("Increased Damage to Demons (Level 1)") marked, a member's skill of a fixed damage takes 3% more
+      from a demon; 9127 does the same for angels, and 9133 and 9134 give 2% each against high-level dragons
 - [ ] Leaving the family takes the bonuses away
-- [ ] Not verifiable yet: damage to demons, angels and high-level dragons, NosMate and
+- [ ] Not verifiable yet: NosMate and
       Celestial Spire Catacombs bonuses, which NosCore has nothing to apply to
 
 ---
@@ -10575,7 +10577,7 @@ and :30; `$Event Act4Ship` opens boarding at once.
 - [ ] In the citadel (map 130), Hemil Melius > Use Shop shows Price 150.0 and the Bell of Sweet Home at 600 gold (400 elsewhere);
       buying one takes 600 gold. A Dreadful, Unqualified or Useless dignity raises the shop to 160, 170 or 200
 
-## Family Rainbow Battle and heroic raid missions
+## Family Rainbow Battle and hardcore raid missions
 
 Run the parser's quest import first so the Rainbow Battle quests (9004, 9005, 9042-9051) and
 "[Daily/Hardcore] Complete a hardcore raid of your choice without suffering any losses" (9114)
@@ -10586,10 +10588,10 @@ get their objective. Two members of the same family, one on each team, take part
 - [ ] "[Daily] Win 5x Rainbow Battle" and "Win 5x Rainbow Battle" move by 1, for the member on the
       winning team only; a draw moves neither
 - [ ] A player who left the battle before its end counts for nothing
-- [ ] Winning a heroic raid with nobody of the team falling completes 9114 for the family; a second
+- [ ] Winning a raid opened with a hardcore seal with nobody of the team falling completes 9114 for the family; a second
       such win on the same day does not complete it again
-- [ ] A heroic raid won after a member fell, or an ordinary raid won without a fall, leaves 9114 untouched
-- [ ] Felling a heroic raid's boss within five minutes of first stepping into its room completes
+- [ ] A hardcore raid won after a member fell, or an ordinary raid won without a fall, leaves 9114 untouched
+- [ ] Felling a hardcore raid's boss within five minutes of first stepping into its room completes
       "[Daily/Hardcore] Complete a hardcore raid of your choice within 5 minutes of entering the boss room."
       (9113); a boss that takes longer, or an ordinary raid, leaves it untouched
 - [ ] A winner above the Mother Cuby, Ginseng or Dark Castra raid's level range, with at least three

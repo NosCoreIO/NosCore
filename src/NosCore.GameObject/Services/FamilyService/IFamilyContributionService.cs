@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Services.FamilyService
         // Once per family taking part in the run, however many of its members finished it.
         // Helpers are the winners who helped in the raid above its recommended level, once a day per raid.
         Task RaidWonAsync(long familyId, IReadOnlyCollection<long> characterIds, IReadOnlyCollection<long> helperIds, short raidId,
-            bool isHeroic, bool withoutLoss, bool bossInFiveMinutes);
+            bool isHardcore, bool withoutLoss, bool bossInFiveMinutes);
 
         // Every member who stayed to the end completed the battle, a draw included; only the winning team won it.
         Task RainbowBattleEndedAsync(long familyId, IReadOnlyCollection<long> finisherIds, IReadOnlyCollection<long> winnerIds);
