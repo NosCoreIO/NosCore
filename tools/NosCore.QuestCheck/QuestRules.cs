@@ -29,6 +29,11 @@ public sealed class QuestRules(QuestWorld world)
             ? quest.Objectives.SelectMany(objective => BlockersOf(quest.Type, objective)).Distinct().ToList()
             : [new Blocker(Missing.Rule, (int)quest.Type)];
 
+    public static IEnumerable<int> ItemsHandedIn(CheckedQuest quest) =>
+        quest.Type is QuestType.Brings or QuestType.Use or QuestType.Required or QuestType.Needed or QuestType.Wear
+            ? quest.Objectives.Select(objective => objective.ItemVNum(quest.Type)).OfType<int>()
+            : [];
+
     private IEnumerable<Blocker> BlockersOf(QuestType type, QuestObjectiveDto objective)
     {
         switch (type)

@@ -90,6 +90,33 @@ namespace NosCore.QuestCheck.Tests
                 Rules.BlockersOf(new CheckedQuest(1, "Quest 1", QuestType.WinRaid, 1, [], [objective])).Single());
         }
 
+        [TestMethod]
+        public void AnItemOnlyCountsWhenAllItTakesCanBeHad()
+        {
+            var world = new QuestWorld(Creatures: [], Items: [1], ProducedItems: [], Fish: [], TimeSpaces: [], Raids: []);
+
+            var items = world.With([new ItemSource(4, [2, 3]), new ItemSource(2, [1]), new ItemSource(3, [2]), new ItemSource(6, [1, 5])]).Items;
+
+            CollectionAssert.AreEquivalent(new[] { 1, 2, 3, 4 }, items.ToArray());
+        }
+
+        [TestMethod]
+        public void ARoomOrACreatureOfAScriptIsNoItem()
+        {
+            const string script = """
+                const short Guard = 2555;
+                const short Ticket = 5511;
+                var hall = BossRoom(2602, 0, 1);
+                hall.Spawn(Pack(Guard, (77, 235))).Spawn(Monster(2504).Boss());
+                Reward(9845, 1);
+                """;
+
+            var items = QuestWorld.ItemNumbers(script).ToHashSet();
+
+            Assert.IsFalse(items.Overlaps([2555, 2602, 2504]));
+            Assert.IsTrue(items.IsSupersetOf([5511, 9845]));
+        }
+
         private static CheckedQuest Quest(short id, QuestType type, int first, int? second, params short[] next) =>
             new(id, $"Quest {id}", type, 1, next, [new QuestObjectiveDto { FirstData = first, SecondData = second, ThirdData = type == QuestType.WinRaid ? 333 : 1 }]);
     }
