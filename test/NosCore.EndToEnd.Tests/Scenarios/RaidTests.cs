@@ -442,6 +442,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("rd", "only the leader's window kicks")]
         public async Task OnlyTheLeaderCanKick()
         {
             var (leader, member, _) = await TeamOfTwoAsync("Boss", "Rebel");

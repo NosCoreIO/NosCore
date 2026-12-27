@@ -10,7 +10,8 @@ using NosCore.Data.StaticEntities;
 namespace NosCore.GameObject.Services.BattleService.Model;
 
 // Percentage points taken off the chance of a bad card of this family landing, up to the given card level.
-public readonly record struct DebuffFamilyResistance(DebuffFamily Family, byte MaxLevel, int Percent)
+// Without a family it covers every bad card.
+public readonly record struct DebuffFamilyResistance(DebuffFamily? Family, byte MaxLevel, int Percent)
 {
-    public bool Covers(CardDto card) => card.DebuffFamily == Family && card.Level <= MaxLevel;
+    public bool Covers(CardDto card) => (Family == null || card.DebuffFamily == Family) && card.Level <= MaxLevel;
 }

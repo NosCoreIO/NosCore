@@ -16,6 +16,8 @@ namespace NosCore.PacketHandlers.Mates
     public class PtctlPacketHandler(IMateControlService mateControlService)
         : PacketHandler<PtctlPacket>, IWorldPacketHandler
     {
+        public override bool OwesAnAnswer => false;
+
         public override async Task ExecuteAsync(PtctlPacket packet, ClientSession session)
         {
             foreach (var order in (packet.Mates ?? []).Take(packet.Amount))

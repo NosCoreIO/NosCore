@@ -116,6 +116,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("pdtse", "the window closes away from the crafter")]
         public async Task NothingIsMadeAwayFromTheCrafter()
         {
             var player = await CrafterAsync("Alice", x: WorldData.CrafterX + 10);
@@ -176,6 +177,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("pdtse", "the window does not list it")]
         public async Task TheCrafterMakesOnlyWhatHasARecipe()
         {
             var player = await CrafterAsync("Alice");

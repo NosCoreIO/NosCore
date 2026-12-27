@@ -5,6 +5,7 @@
 //
 
 using NosCore.Data.WebApi;
+using NosCore.GameObject.Infrastructure;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using IMessage = NosCore.GameObject.InterChannelCommunication.Messages.IMessage;
@@ -15,8 +16,11 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
     {
         public Task<bool> SendMessageAsync(IMessage message) => SendMessagesAsync([message]);
 
-        public Task<bool> SendMessagesAsync(List<IMessage> messages) =>
-            master.RequestAsync<bool>(new PublishMessagesRequest(messages));
+        public Task<bool> SendMessagesAsync(List<IMessage> messages)
+        {
+            RequestInProgress.Settle();
+            return master.RequestAsync<bool>(new PublishMessagesRequest(messages));
+        }
 
         public Task<List<Subscriber>> GetSubscribersAsync() =>
             master.RequestAsync<List<Subscriber>>(new GetSubscribersRequest());
@@ -30,7 +34,10 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
         public Task<bool> UnsubscribeAsync(long id) =>
             master.RequestAsync<bool>(new UnsubscribeRequest(node.QueueName, id));
 
-        public Task<bool> DisconnectAccountAsync(string accountName) =>
-            master.RequestAsync<bool>(new DisconnectAccountRequest(accountName));
+        public Task<bool> DisconnectAccountAsync(string accountName)
+        {
+            RequestInProgress.Settle();
+            return master.RequestAsync<bool>(new DisconnectAccountRequest(accountName));
+        }
     }
 }

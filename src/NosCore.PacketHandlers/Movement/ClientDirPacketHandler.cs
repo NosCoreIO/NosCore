@@ -20,6 +20,8 @@ namespace NosCore.PacketHandlers.Movement
     public class ClientDirPacketHandler(ILogger<ClientDirPacketHandler> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : PacketHandler<ClientDirPacket>, IWorldPacketHandler
     {
+        public override bool OwesAnAnswer => false;
+
         public override Task ExecuteAsync(ClientDirPacket dirpacket, ClientSession session)
         {
             IAliveEntity entity;

@@ -77,6 +77,8 @@ public readonly record struct EquipmentStats(
     int RestingMpRecovery = 0,
     // Percentage added to what food and snacks heal.
     int FoodRecoveryPercent = 0,
+    // Percentage added to the amount a minigame reward gives its player.
+    int MinigameRewardPercent = 0,
     // A monster's blow never breaks a magic wind-up.
     bool UninterruptedCasting = false,
     IReadOnlyList<BattleService.Model.DebuffFamilyResistance>? DebuffFamilyResistances = null,

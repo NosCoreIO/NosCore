@@ -19,6 +19,9 @@ namespace NosCore.PacketHandlers.Command
     public class EventPacketHandler(IEventService eventService, IGameLanguageLocalizer gameLanguageLocalizer)
         : PacketHandler<EventPacket>, IWorldPacketHandler
     {
+        // A started event announces itself to everyone.
+        public override bool OwesAnAnswer => false;
+
         public override Task ExecuteAsync(EventPacket packet, ClientSession session)
         {
             return eventService.TryStart(packet.EventType, false)

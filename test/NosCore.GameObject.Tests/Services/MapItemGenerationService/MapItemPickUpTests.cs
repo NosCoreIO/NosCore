@@ -113,6 +113,18 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         }
 
         [TestMethod]
+        public async Task AnItemOutOfReachStaysOnTheGround()
+        {
+            await new Spec("An item out of reach stays on the ground and the client's pick-up is cancelled")
+                .GivenAsync(AnItemLiesNextToTheCharacter)
+                .And(TheCharacterStandsFarAway)
+                .WhenAsync(TheCharacterPicksItUp)
+                .Then(TheCharacterHolds_Items, 0)
+                .And(ThePickUpIsCancelled)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ARiderCannotPickUp()
         {
             await new Spec("A mounted character leaves the item on the ground")
@@ -120,6 +132,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
                 .And(TheCharacterIsRiding)
                 .WhenAsync(TheCharacterPicksItUp)
                 .Then(TheCharacterHolds_Items, 0)
+                .And(ThePickUpIsCancelled)
                 .ExecuteAsync();
         }
 
@@ -327,6 +340,8 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         {
             await PickUp.PickUpAsync(Session, new GetPacket { PickerType = VisualType.Player, VisualId = MapItemVisualId });
         }
+
+        private void TheCharacterStandsFarAway() => Session.Character.PositionX += 20;
 
         private void ThePickUpIsCancelled() =>
             PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelPicking, TargetId = MapItemVisualId },

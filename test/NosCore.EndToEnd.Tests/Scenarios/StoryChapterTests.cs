@@ -93,6 +93,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("script", "the run was already paid")]
         public async Task ARunIsPaidOnceEvenAfterSigningInAgain()
         {
             var played = new ScriptClientPacket { Type = QuestActionType.Achieve, FirstArgument = WorldData.Run };

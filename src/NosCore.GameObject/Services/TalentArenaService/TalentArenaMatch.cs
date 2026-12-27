@@ -18,6 +18,7 @@ using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.PenaltyService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
@@ -47,7 +48,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
         IItemDeliveryService itemDelivery, IItemGenerationService itemGenerationService, ITalentArenaMatchCatalog catalog,
         IPartnerSpecialistService partnerSpecialistService, IPetSkillBarService petSkillBarService,
         IMateBlessingService mateBlessingService, IPartnerSkillCatalog partnerSkillCatalog, IRandomProvider random,
-        ICardCatalog cardCatalog) : IInstanceRunHost
+        ICardCatalog cardCatalog, IPenaltyService penaltyService) : IInstanceRunHost
     {
         private readonly List<TalentArenaFighter> _fighters = zenas.Select(s => new TalentArenaFighter(s, ArenaTeamType.Zenas))
             .Concat(erenia.Select(s => new TalentArenaFighter(s, ArenaTeamType.Erenia))).ToList();
@@ -508,6 +509,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 {
                     await RewardAsync(player, gift.VNum, gift.Amount);
                 }
+
+                await player.GainReputationAsync(penaltyService, won ? definition.Reputation : definition.ConsolationReputation);
             }));
         }
 

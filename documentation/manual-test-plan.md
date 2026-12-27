@@ -626,6 +626,9 @@ same damage means only one of the two is being read.
 - [ ] In a party, let one member die and leave them unrevived, then kill a monster with another member:
       the dead member's level, job and hero bars do not move; the living members get the same share as
       with the dead member alive
+- [ ] In a party of two of the same level, one with many more champion levels, kill a monster together:
+      the one with more champion levels gains more experience (champion 80 beside champion 10 at level
+      99: 57 % and 43 % of the kill)
 - [ ] In a party, let one member die: their HP bar in the party panel keeps a sliver (1 %) instead of
       emptying, and their MP bar stays where it was
 - [ ] In a time-space, stay in the first room while a party member kills a monster in the next: your bars
@@ -2824,6 +2827,8 @@ Dagger (250) and Poisoned Arrowhead (256), both Poisonous Plant 2086.
 
 ### Specialist card and skill shop refusals
 
+- [ ] Transform, open the quickbar's second page (the 2 beside it) and kill monsters until the specialist card
+      gains a level that teaches a skill: "You've learned a new skill." shows and the 2 stays lit.
 - [ ] Transform into a specialist, untransform, then drag the card off its slot while the side
       effect runs: "Cannot remove Specialist Card during transformation side effects: N seconds"
       shows and the card stays worn. Once "Transformation side effects are gone" shows, it comes off.
@@ -9288,8 +9293,8 @@ set `ForTeams(2, 30)` in `instances/rainbow-battle.csx` and restart the world se
       they came from with the team window closed, and the battle goes on for the others, whose team
       window no longer lists them; a teammate who disconnects goes off the list the same way
 - [ ] "The battle ends in 30 seconds." shows at 6:30; at 7:00 "Red Team won", "Blue Team won" or
-      "Draw" shows, winners read "You won the Rainbow Battle!" and get 3 Rainbow Coins, the others
-      read "You lost the Rainbow Battle." and get 1; 10 seconds later everyone is back where they
+      "Draw" shows, winners read "You won the Rainbow Battle!" and get 3 Rainbow Coins and 1,000
+      reputation, the others read "You lost the Rainbow Battle." and get 1 and 500; 10 seconds later everyone is back where they
       came from with the team window closed
 - [ ] Move `rainbow-battle.csx` out of `instances/` and run `$Event RainbowBattle`: no sign-up
       appears and the world server logs no error
@@ -9550,7 +9555,7 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
       match the spectator sees the result window from Zenas' side, then is back beside Tei Ken with the arena
       windows closed
 - [ ] When a team has nobody left the result window shows WIN/LOSE with won rounds and lives;
-      winners get 1 Gold Medal, losers 3 Silver Medals, each with a chat line
+      winners get 1 Gold Medal and 200 reputation, losers 3 Silver Medals and 20, each with a chat line
 - [ ] Afterwards, right-clicking a fighter's HP bar at the top of the screen shows the match under
       "Highscore: Arena of Talents" (one more won or lost); a draw changes neither, and a fighter
       who left the match map or disconnected during the match counts one more surrendered
@@ -10322,6 +10327,8 @@ Use a character that has never logged in before, or one whose points were spent 
 - [ ] Wearing armour whose shell has "Reduced production point consumption: 20%", each reward
       takes 80 points instead of 100, and 80 points are enough to start a game without the
       "no production points" question
+- [ ] Wearing armour whose shell has "Receive 50% more minigame rewards", a reward of 2 gives 3 and a reward of 1
+      still gives 1; the box a visitor earns for the owner is unchanged
 - [ ] Spend some points, wait past midnight while still logged in: within a minute the
       points are back to 2000 and the daily visit count is 0
 - [ ] Spend some points, log out and back in the same day: the points are unchanged; log in
@@ -10766,6 +10773,15 @@ get their objective. Two members of the same family, one on each team, take part
 - [ ] Spend points, relog the same day: the bar keeps what was left
 - [ ] Fight while transformed: the SP bar moves every 5 seconds rather than every second, and once the
       fight ends it shows what the last seconds used
+
+## Requests refused with a reason
+
+- [ ] Without a family, type `%Notice hello`: a window says only players who joined a family can use it. `%Title`, `%Gender` and
+      `:hello` do the same
+- [ ] As a family member who is not the head, type `%Gender` with either gender: a window says you are not authorised
+- [ ] Get a family invitation, have the inviter log out, then press Yes: a window says you can no longer accept
+- [ ] Look into a player's private shop, have them close it, then buy: the window says the item has already been sold
+- [ ] In a Rainbow Battle, attack a crystal your team already holds, then walk: the character moves on at once
 
 ## Group invitations
 

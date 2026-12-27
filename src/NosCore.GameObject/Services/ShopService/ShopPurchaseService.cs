@@ -140,7 +140,7 @@ namespace NosCore.GameObject.Services.ShopService
         // The list a buyer looks at is the one sent when they opened it, and others buy from the same shop meanwhile.
         private static async Task TellStockChangedAsync(PlayerComponentBundle buyer, Shop shop, ShopItem? item)
         {
-            if (shop.IsClosed || shop.OwnerCharacter is not { } owner)
+            if (shop.OwnerCharacter is not { } owner)
             {
                 return;
             }
@@ -148,9 +148,12 @@ namespace NosCore.GameObject.Services.ShopService
             await buyer.SendPacketAsync(new SMemoiPacket
             {
                 Type = SMemoType.FailPlayer,
-                Message = item == null ? Game18NConstString.ItemAlreadySold : Game18NConstString.RemainingItemInsuficiant
+                Message = item == null || shop.IsClosed ? Game18NConstString.ItemAlreadySold : Game18NConstString.RemainingItemInsuficiant
             });
-            await buyer.SendPacketAsync(owner.GenerateNInv(shop, 1, 0));
+            if (!shop.IsClosed)
+            {
+                await buyer.SendPacketAsync(owner.GenerateNInv(shop, 1, 0));
+            }
         }
 
         private sbyte RollReputationRarity() =>
@@ -183,6 +186,7 @@ namespace NosCore.GameObject.Services.ShopService
             var item = shop.ShopItems.Values.FirstOrDefault(it => it.Slot == slot);
             if (shop.IsClosed)
             {
+                await TellStockChangedAsync(buyer, shop, item);
                 return;
             }
 

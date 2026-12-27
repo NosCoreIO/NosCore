@@ -36,6 +36,9 @@ namespace NosCore.Core.Observability
         public static readonly Counter<long> PacketsRefused =
             NosCoreTelemetry.Meter.CreateCounter<long>("noscore.packets.refused", "{packet}", "Client packets refused before their handler, by reason");
 
+        public static readonly Counter<long> PacketsUnanswered =
+            NosCoreTelemetry.Meter.CreateCounter<long>("noscore.packets.unanswered", "{packet}", "Client packets whose sender was told nothing, by header");
+
         public static readonly Histogram<double> SaveDuration =
             NosCoreTelemetry.Meter.CreateHistogram<double>("noscore.save.duration", "ms", "Time a character save takes");
 

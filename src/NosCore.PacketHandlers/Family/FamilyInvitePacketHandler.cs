@@ -12,9 +12,9 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Family
 {
-    public class FamilyInvitePacketHandler(IFamilyMembershipService familyMembershipService) : PacketHandler<FamilyInvitePacket>, IWorldPacketHandler
+    public class FamilyInvitePacketHandler(IFamilyMembershipService familyMembershipService) : FamilyRequestHandler<FamilyInvitePacket>, IWorldPacketHandler
     {
-        public override Task ExecuteAsync(FamilyInvitePacket packet, ClientSession session) =>
+        protected override Task ExecuteInFamilyAsync(FamilyInvitePacket packet, ClientSession session) =>
             familyMembershipService.InviteAsync(session, packet.CharacterName);
     }
 }

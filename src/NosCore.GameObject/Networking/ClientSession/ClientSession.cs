@@ -158,10 +158,26 @@ namespace NosCore.GameObject.Networking.ClientSession
             return true;
         }
 
+        public new Task DisconnectAsync()
+        {
+            RequestInProgress.Settle();
+            return base.DisconnectAsync();
+        }
+
         public new Task SendPacketAsync(IPacket? packet) => SendPacketsAsync([packet]);
 
-        public new Task SendPacketsAsync(IEnumerable<IPacket?> packets) =>
-            News.TryHold(this, packets) ? Task.CompletedTask : base.SendPacketsAsync(packets);
+        public new Task SendPacketsAsync(IEnumerable<IPacket?> packets)
+        {
+            var sent = packets as IReadOnlyCollection<IPacket?> ?? packets.ToList();
+            RequestInProgress.Sent(this, sent);
+            return News.TryHold(this, sent) ? Task.CompletedTask : base.SendPacketsAsync(sent);
+        }
+
+        public void ReportUnanswered(IPacket request)
+        {
+            NosCoreMetrics.PacketsUnanswered.Add(1, new KeyValuePair<string, object?>("packet.header", request.Header));
+            _logger.LogInformation(logLanguage[LogLanguageKey.REQUEST_UNANSWERED], request.Header);
+        }
 
         // The player's map and lists are on screen: they hear what was sent to them while they loaded.
         public Task ArriveAsync() => News.ReleaseAsync(this, base.SendPacketsAsync);

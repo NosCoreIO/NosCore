@@ -120,6 +120,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
             await new Spec("Accepting unrequested friend should fail")
                 .WhenAsync(AttemptingToAcceptNonExistentRequest)
                 .Then(NoRelationShouldBeCreated)
+                .And(TheSenderCanNoLongerAccept)
                 .ExecuteAsync();
         }
 
@@ -180,12 +181,12 @@ namespace NosCore.GameObject.Tests.Services.FriendService
         }
 
         [TestMethod]
-        public async Task ARequestToSomeoneNotOnTheChannelIsIgnored()
+        public async Task ARequestToSomeoneNotOnTheChannelSaysTheyAreAway()
         {
-            await new Spec("A friend request to a character not on this channel is ignored")
+            await new Spec("A friend request to a character not on this channel says they are not logged in")
                 .WhenAsync(TheSenderAsksSomeoneNotOnTheChannelAsync)
                 .Then(TheHubIsNotAsked)
-                .And(TheSenderGetsNoMessage)
+                .And(TheSenderIsTold_, Game18NConstString.PlayerIsNotLoggedIn)
                 .ExecuteAsync();
         }
 
@@ -258,12 +259,12 @@ namespace NosCore.GameObject.Tests.Services.FriendService
         }
 
         [TestMethod]
-        public async Task AnAnswerToAPlayerWhoLeftTellsNobody()
+        public async Task ARequestToAPlayerWhoJustLeftSaysTheyAreAway()
         {
-            await new Spec("An answer to a player who left the world tells nobody")
+            await new Spec("A friend request to a player who just left the world says they are not logged in")
                 .Given(TheHubAnswers_, LanguageKey.USER_NOT_CONNECTED)
                 .WhenAsync(TheSenderSendsAFriendRequestAsync)
-                .Then(TheSenderGetsNoMessage)
+                .Then(TheSenderIsTold_, Game18NConstString.PlayerIsNotLoggedIn)
                 .ExecuteAsync();
         }
 
@@ -274,7 +275,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
         }
 
         private Task TheSenderAsksSomeoneNotOnTheChannelAsync() =>
-            FriendRequests.RequestAsync(Session, new FinsPacket { CharacterId = 99999, Type = FinsPacketType.Accepted });
+            FriendRequests.RequestAsync(Session, new FinsPacket { CharacterId = 99999, Type = FinsPacketType.Requested });
 
         private void TheHubIsNotAsked() =>
             FriendHttpClient.Verify(s => s.AddFriendAsync(It.IsAny<FriendShipRequest>()), Times.Never);
@@ -437,5 +438,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
                     finsPacket.CharacterId, finsPacket.Type));
             await FriendRequests.RequestAsync(Session, finsPacket);
         }
+
+        private void TheSenderCanNoLongerAccept() => TheSenderIsTold_(Game18NConstString.YouCanNoLongerAccept);
     }
 }

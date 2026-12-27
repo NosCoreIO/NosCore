@@ -72,6 +72,14 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         }
 
         [TestMethod]
+        public async Task TransformingOpensTheFirstPageOfTheQuickbar()
+        {
+            await _service.LoadSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 10);
+
+            Assert.IsFalse(_session.LastPackets.OfType<SkiPacket>().Single().KeepsQuickbarPage);
+        }
+
+        [TestMethod]
         public async Task SkillsAboveTheCardLevelAreNotGranted()
         {
             await _service.LoadSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 10);
@@ -100,7 +108,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             Assert.IsTrue(learned);
             CollectionAssert.Contains(_session.Character.Skills.Keys.ToList(), (short)902);
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.SkillLearned));
-            Assert.IsTrue(_session.LastPackets.OfType<SkiPacket>().Any());
+            Assert.IsTrue(_session.LastPackets.OfType<SkiPacket>().Single().KeepsQuickbarPage);
         }
 
         [TestMethod]

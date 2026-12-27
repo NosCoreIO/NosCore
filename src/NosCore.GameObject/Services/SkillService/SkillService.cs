@@ -96,7 +96,9 @@ namespace NosCore.GameObject.Services.SkillService
 
             await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.SkillLearned));
             await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SkillLearned));
-            await SendSkillListAsync(character, useSpecialist: true);
+            var skillList = character.GenerateSki(useSpecialist: true);
+            skillList.KeepsQuickbarPage = true;
+            await character.SendPacketAsync(skillList);
             await character.SendPacketsAsync(character.GenerateQuicklist());
             return true;
         }
