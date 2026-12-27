@@ -23,6 +23,7 @@ using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ClientPackets.Specialists;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -318,6 +319,28 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         [TestMethod]
+        public async Task ACastWhileSealedIsCancelled()
+        {
+            await new Spec("A player sealed in Glacernon who casts gets a cancel, or their client would stop walking")
+                .Given(ThePlayerIsInTheGame)
+                .And(TheCharacterIsSealed)
+                .WhenAsync(A_Arrives, nameof(UseSkillPacket))
+                .Then(TheCastShouldBeCancelled)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACastSentJustBeforeAFallIsCancelled()
+        {
+            await new Spec("A cast that arrives after its player fell gets a cancel")
+                .Given(ThePlayerIsInTheGame)
+                .And(TheCharacterIsDead)
+                .WhenAsync(A_Arrives, nameof(UseSkillPacket))
+                .Then(TheCastShouldBeCancelled)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task GameMasterCommandRunsWhileDead()
         {
             await new Spec("Game master command runs while dead")
@@ -467,6 +490,9 @@ namespace NosCore.GameObject.Tests.Networking
             nameof(PulsePacket) => new PulsePacket { Header = "pulse", Tick = 60 },
             _ => throw new ArgumentOutOfRangeException(nameof(name), name, null),
         };
+
+        private void TheCastShouldBeCancelled() =>
+            Assert.AreEqual(CancelPacketType.CancelCast, Session.LastPackets.OfType<CancelPacket>().Single().Type);
 
         private void NoMessageShouldBeSent() => Assert.IsFalse(Session.LastPackets.OfType<MsgiPacket>().Any());
 

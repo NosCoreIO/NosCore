@@ -10327,6 +10327,7 @@ for example map 134. The war is stored every second, so a stopped or killed Act 
       Protection!"
 - [ ] The seal can walk, but not attack, use items or take a portal, does not recover HP or MP, and
       neither players nor monsters can hit it
+- [ ] As the seal, attack the enemy beside you: nothing happens, and the seal still walks on
 - [ ] Fifteen seconds later the demon is back in the demon citadel (map 131) in their own look, still with
       half their HP and MP; an angel who falls goes to map 130
 - [ ] Log out as a seal and back in: the character is in its citadel with 1 HP
