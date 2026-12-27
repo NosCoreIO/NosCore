@@ -82,7 +82,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.UseRealHandlersOf<MovementConditionChangedEvent>();
             _mateService = new MateServiceImpl(World.MateDao, new NpcMonsterCatalog(new List<NpcMonsterDto> { creature }),
                 new IdService<Mate>(2000000), World.Create<MateStatsService>(), NullLogger<MateServiceImpl>.Instance, TestLocalizers.Log,
-                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService(), World.Create<IGameEventDispatcher>(), World.Create<NosCore.GameObject.Services.MateService.TeamPresenceService>());
+                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService(), World.Create<IGameEventDispatcher>(), World.Create<NosCore.GameObject.Services.MateService.TeamPresenceService>(), World.Create<ICardCatalog>());
             _service = new CaptureService(_mateService,
                 World.Create<IGameEventDispatcher>(), World.Clock, _random.Object,
                 World.DistanceCalculator,

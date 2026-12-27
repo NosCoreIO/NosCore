@@ -25,16 +25,11 @@ public interface IMateVitalityService
     Task RefreshAsync(MateComponentBundle mate);
 }
 
-public sealed class MateVitalityService(IBuffService buffService, ICardCatalog cardCatalog, IPartnerSkillCatalog partnerSkillCatalog)
+public sealed class MateVitalityService(IBuffService buffService, IPartnerSkillCatalog partnerSkillCatalog)
     : IMateVitalityService, ISingletonService
 {
     public async Task RefreshAsync(MateComponentBundle mate)
     {
-        if (mate.OwnerOnMap() is { } wearer)
-        {
-            mate.Mate.TakeGearEffects(wearer.Inventory, cardCatalog);
-        }
-
         var (maxHp, maxMp) = MaximaOf(mate.Mate, buffService.GetActiveBuffs(mate));
         if (mate.MaxHp == maxHp && mate.MaxMp == maxMp)
         {
@@ -63,7 +58,7 @@ public sealed class MateVitalityService(IBuffService buffService, ICardCatalog c
             BCardEffectDispatch.ApplyVitality(new BCardLineContext<VitalityTotals>(totals, card, mate.Level));
         }
 
-        return (Raised(mate.MaxHp, totals.Hp, totals.HpPercent), Raised(mate.MaxMp, totals.Mp, totals.MpPercent));
+        return (Raised(mate.LevelMaxHp, totals.Hp, totals.HpPercent), Raised(mate.LevelMaxMp, totals.Mp, totals.MpPercent));
     }
 
     private static int Raised(int maximum, int points, int percent) =>

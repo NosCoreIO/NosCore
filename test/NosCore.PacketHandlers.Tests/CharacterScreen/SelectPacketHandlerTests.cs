@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.InventoryService;
 using NodaTime;
 using NosCore.Dao;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -54,7 +55,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             Session = await World.CreateSessionAsync();
             Session = World.SignInAgain(Session);
             var mates = World.Freeze<Mock<NosCore.GameObject.Services.MateService.IMateService>>();
-            mates.Setup(s => s.LoadAsync(It.IsAny<long>())).ReturnsAsync(new List<Mate>());
+            mates.Setup(s => s.LoadAsync(It.IsAny<long>(), It.IsAny<NosCore.GameObject.Services.InventoryService.Inventory>())).ReturnsAsync(new List<Mate>());
             SelectPacketHandler = World.Create<SelectPacketHandler>();
         }
 
@@ -100,7 +101,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         public async Task ASelectionThatFailsReachesThePacketBoundary()
         {
             World.Freeze<Mock<IMateService>>()
-                .Setup(s => s.LoadAsync(It.IsAny<long>()))
+                .Setup(s => s.LoadAsync(It.IsAny<long>(), It.IsAny<NosCore.GameObject.Services.InventoryService.Inventory>()))
                 .ThrowsAsync(new InvalidOperationException());
 
             await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>

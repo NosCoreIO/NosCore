@@ -87,7 +87,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
                 IsTeamMember = joins
-            }, monster, player.Mates.Values);
+            }, monster, player.Mates.Values, player.Inventory);
             player.Mates[partner.MateTransportId] = partner;
             starterGear.Dress(player, partner);
 

@@ -65,7 +65,7 @@ namespace NosCore.GameObject.Tests.Infrastructure
                 new("Player's life", typeof(PlayerLife), "From the killing blow until the player stands again.", PlayerLife.Of(player).GetInfo()),
                 new("What keeps a player busy", typeof(PlayerOccupation), "Trading and keeping a private shop, one at a time. A blow ends either. Until then the player cannot fight, use items or change gear.", PlayerOccupation.Of(player).GetInfo()),
                 new("Player's form", typeof(PlayerForm), "What a player appears and moves as. On a mount only HP and MP potions, snacks and the mount's own items work.", PlayerForm.Of(player).GetInfo()),
-                new("Pet or partner", typeof(MateLife), "Where a mate stands with its owner.", MateLife.Of(new Mate { NpcMonster = new NpcMonsterDto() }).GetInfo()),
+                new("Pet or partner", typeof(MateLife), "Where a mate stands with its owner.", MateLife.Of(new Mate { NpcMonster = new NpcMonsterDto(), GearEffects = _ => [] }).GetInfo()),
                 new("Raid, or time-space without a question", typeof(RunLife), "A run that starts as soon as somebody walks in.", new RunLife(false).Moves),
                 new("Time-space that asks first", typeof(RunLife), "A run whose opener confirms the start.", new RunLife(true).Moves),
                 new("Talent Arena fighter", typeof(TalentArenaFighter), "One of a match's six fighters.", fighter.Moves),

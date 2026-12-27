@@ -78,7 +78,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
                     FireResistance = 12, WaterResistance = 9, LightResistance = 9, DarkResistance = 12
                 },
             });
-            _partner = TestMates.Partner(_session.Character.CharacterId);
+            _partner = TestMates.Partner(_session.Character.CharacterId,
+                gear: partner => partner.GearMadeFrom(_session.Character.Inventory).SelectMany(World.Create<ICardCatalog>().GetItemBCards));
             _partner.NpcMonster.Element = (byte)ElementType.Fire;
             _partner.NpcMonster.FireResistance = 3;
             _partner.DamageMinimum = 100;
@@ -156,15 +157,49 @@ namespace NosCore.GameObject.Tests.Services.MateService
             await FullInArmourWorthMoreHpAsync();
             World.Inject<INpcMonsterCatalog>(new NpcMonsterCatalog([_partner.NpcMonster]));
             World.UseReal<IMateStatsService, MateStatsService>().UseReal<IMateHpService, MateHpService>().UseReal<IMateMpService, MateMpService>();
-            var part = new MatePart(World.Create<GameObject.Services.MateService.MateService>(), World.Create<ICardCatalog>());
+            var part = new MatePart(World.Create<GameObject.Services.MateService.MateService>());
 
             await part.SaveAsync(_session.Character);
             _session.Character.Mates.Clear();
             await part.LoadAsync(_session.Character);
 
             var loaded = _session.Character.Mates.Values.Single();
-            Assert.AreEqual(loaded.MaxHp + ArmourHp, loaded.CurrentMaxHp);
+            Assert.AreEqual(loaded.LevelMaxHp + ArmourHp, loaded.MaxHp);
             Assert.AreEqual(BareHp + ArmourHp, loaded.Hp);
+        }
+
+        [TestMethod]
+        public async Task ThatHpStaysWithThePartnerWhileItWaitsAtHome()
+        {
+            await FullInArmourWorthMoreHpAsync();
+
+            await _partner.DespawnAsync(_session.Character.MapInstance);
+            Assert.IsTrue(_partner.TryGoHome());
+
+            Assert.AreEqual((BareHp + ArmourHp, BareHp + ArmourHp), (_partner.MaxHp, _partner.CurrentHp));
+        }
+
+        [TestMethod]
+        public async Task APartnerRestedAfterAFallHasTheHpOfItsArmour()
+        {
+            await FullInArmourWorthMoreHpAsync();
+            await _partner.DespawnAsync(_session.Character.MapInstance);
+            Assert.IsTrue(_partner.TryKnockOut(World.Clock.GetCurrentInstant()));
+
+            Assert.IsTrue(_partner.TryRecover());
+
+            Assert.AreEqual((BareHp + ArmourHp, BareHp + ArmourHp), (_partner.MaxHp, _partner.CurrentHp));
+        }
+
+        [TestMethod]
+        public async Task ArmourTakenOffAWaitingPartnerTakesItsHpAlong()
+        {
+            await FullInArmourWorthMoreHpAsync();
+            await _partner.DespawnAsync(_session.Character.MapInstance);
+
+            await World.Create<PartnerEquipmentService>().RemoveAsync(_session.Character, EquipmentType.Armor, 1);
+
+            Assert.AreEqual((BareHp, BareHp), (_partner.MaxHp, _partner.CurrentHp));
         }
 
         private async Task FullInArmourWorthMoreHpAsync()

@@ -307,7 +307,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private async Task<Mate> OutAsync(Mate mate)
         {
             mate.NpcMonster = Fighter(mate.VNum);
-            mate.MaxHp = mate.MaxMp = 5000;
+            mate.LevelMaxHp = mate.LevelMaxMp = 5000;
             Session.Character.Mates[mate.MateTransportId] = mate;
             await mate.SpawnAsync(Session.Character, Map, 1, 1, World.Create<PartnerSkillCatalog>());
             return mate;

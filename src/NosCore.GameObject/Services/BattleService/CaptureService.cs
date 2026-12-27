@@ -169,7 +169,7 @@ namespace NosCore.GameObject.Services.BattleService
                 Hp = monster.NpcMonster.MaxHp,
                 Mp = monster.NpcMonster.MaxMp,
                 IsTeamMember = !owner.Mates.Values.Any(s => s.MateType == MateType.Pet && s.IsTeamMember)
-            }, monster.NpcMonster, owner.Mates.Values);
+            }, monster.NpcMonster, owner.Mates.Values, owner.Inventory);
             owner.Mates[mate.MateTransportId] = mate;
 
             await owner.SendPacketAsync(new CtlPacket

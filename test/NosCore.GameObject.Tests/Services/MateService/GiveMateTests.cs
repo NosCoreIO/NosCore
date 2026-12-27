@@ -47,7 +47,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             World.Inject<INpcMonsterCatalog>(new NpcMonsterCatalog(monsters));
             Mates = new NosCore.GameObject.Services.MateService.MateService(World.MateDao, new NpcMonsterCatalog(monsters), new IdService<Mate>(1),
                 World.Create<MateStatsService>(), NullLogger<NosCore.GameObject.Services.MateService.MateService>.Instance,
-                TestLocalizers.Log, World.Create<PartnerSkillCatalog>(), new LoyaltyService(), World.Create<IGameEventDispatcher>(), World.Create<TeamPresenceService>());
+                TestLocalizers.Log, World.Create<PartnerSkillCatalog>(), new LoyaltyService(), World.Create<IGameEventDispatcher>(), World.Create<TeamPresenceService>(), World.Create<ICardCatalog>());
         }
 
         private Task GiveAsync(short vnum, MateType type, byte level = 1) =>
