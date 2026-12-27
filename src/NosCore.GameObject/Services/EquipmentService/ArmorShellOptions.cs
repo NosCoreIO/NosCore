@@ -65,6 +65,9 @@ public static class ArmorShellOptions
         ArmorShellOptionType.ReducedBlackout => new(DebuffFamily.Blackout, 2, option.Value),
         ArmorShellOptionType.ReducedAllBlackouts => new(DebuffFamily.Blackout, byte.MaxValue, option.Value),
         ArmorShellOptionType.ReducedFreeze => new(DebuffFamily.Freeze, 2, option.Value),
+        ArmorShellOptionType.ReducedHandOfDeath => new(DebuffFamily.HandOfDeath, byte.MaxValue, option.Value),
+        ArmorShellOptionType.ReducedBlind => new(DebuffFamily.Blind, byte.MaxValue, option.Value),
+        ArmorShellOptionType.ReducedShock => new(DebuffFamily.Shock, byte.MaxValue, option.Value),
         ArmorShellOptionType.ReducedAllNegativeEffects => new(null, byte.MaxValue, option.Value),
         _ => null,
     };
