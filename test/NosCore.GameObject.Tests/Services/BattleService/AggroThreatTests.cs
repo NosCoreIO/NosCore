@@ -92,6 +92,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void AMonsterThatStrikesNobodyIsDistractedAgainEveryThreeSeconds()
+        {
+            _aggro.Engage(_monster, Attacker(7));
+            _aggro.TryDistract(_monster);
+
+            _clock.Advance(Duration.FromMilliseconds(2999));
+            var early = _aggro.TryDistract(_monster);
+            _clock.Advance(Duration.FromMilliseconds(1));
+
+            Assert.AreEqual((false, true), (early, _aggro.TryDistract(_monster)));
+        }
+
+        [TestMethod]
         public void TheTargetLapsesAfterSixteenSecondsWithoutABlow()
         {
             _aggro.Engage(_monster, Attacker(7));

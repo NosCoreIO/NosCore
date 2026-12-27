@@ -19,6 +19,9 @@ public sealed class AggroService(IClock clock) : IAggroService
 {
     private static readonly Duration LeashDuration = Duration.FromSeconds(16);
 
+    // Counted in the traces: the longer a mob has struck nobody, the more often it has turned by its next blow.
+    private static readonly Duration WeighsAgainAfter = Duration.FromSeconds(3);
+
     public AggroSnapshot Current(IAliveEntity entity)
     {
         if (!TryReadAggro(entity, out var aggro, out _, out _))
@@ -55,14 +58,17 @@ public sealed class AggroService(IClock clock) : IAggroService
         if (!TryReadAggro(mob, out var aggro, out var world, out var handle)) return;
 
         world.SetComponent(handle, new AggroComponent(target.VisualType, target.VisualId,
-            clock.GetCurrentInstant().Plus(LeashDuration), aggro.IsDistracted));
+            clock.GetCurrentInstant().Plus(LeashDuration), aggro.WeighsAgainAt));
     }
 
     public bool TryDistract(IAliveEntity mob)
     {
-        if (!TryReadAggro(mob, out var aggro, out var world, out var handle) || aggro.IsDistracted) return false;
+        if (!TryReadAggro(mob, out var aggro, out var world, out var handle)) return false;
 
-        world.SetComponent(handle, aggro with { IsDistracted = true });
+        var now = clock.GetCurrentInstant();
+        if (now < aggro.WeighsAgainAt) return false;
+
+        world.SetComponent(handle, aggro with { WeighsAgainAt = now.Plus(WeighsAgainAfter) });
         return true;
     }
 
@@ -76,7 +82,7 @@ public sealed class AggroService(IClock clock) : IAggroService
             return;
         }
 
-        world.SetComponent(handle, aggro with { UntilLeash = now.Plus(LeashDuration), IsDistracted = false });
+        world.SetComponent(handle, aggro with { UntilLeash = now.Plus(LeashDuration), WeighsAgainAt = default });
     }
 
     public void Clear(IAliveEntity mob)

@@ -22,7 +22,8 @@ public interface IAggroService
     // The mob drops whoever it is fighting for this one.
     void TurnOn(IAliveEntity mob, IAliveEntity target);
 
-    // True once between two blows of the mob: the moment it may turn on somebody else who struck it.
+    // The moment the mob may turn on somebody else who struck it: once between two of its blows, and again every few
+    // seconds while it strikes nobody.
     bool TryDistract(IAliveEntity mob);
 
     // A blow the mob lands on its own target keeps the fight going as much as one it takes.

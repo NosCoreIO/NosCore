@@ -849,6 +849,30 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow((short)6, (short)2, MapInstanceType.BaseMapInstance, 39, true)]
+        [DataRow((short)6, (short)2, MapInstanceType.BaseMapInstance, 40, false)]
+        [DataRow((short)6, (short)3, MapInstanceType.BaseMapInstance, 25, false)]
+        [DataRow((short)5, (short)2, MapInstanceType.BaseMapInstance, 25, false)]
+        [DataRow((short)6, (short)2, MapInstanceType.RaidInstance, 89, true)]
+        [DataRow((short)6, (short)2, MapInstanceType.RaidInstance, 90, false)]
+        public async Task AMonsterWhoseTargetIsFarOffTurnsMoreOftenOnWhoeverStrikesItFromBeside(short targetAway, short otherAway,
+            MapInstanceType place, int roll, bool turns)
+        {
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, (short)(1 + targetAway));
+            var other = await World.CreateSessionAsync();
+            other.Character.PositionX = (short)(4 + otherAway);
+            other.Character.PositionY = 1;
+            _map.MapInstanceType = place;
+            _aggro.Engage(monster, _session.Character);
+            RollsAre(roll);
+
+            Hurt(monster, other.Character, 1);
+
+            Assert.AreEqual(turns ? other.Character.VisualId : _session.Character.VisualId, _aggro.Current(monster).TargetVisualId);
+        }
+
+        [TestMethod]
         public async Task HoweverHardAndOftenItIsStruckAMonsterWeighsItOncePerBlowOfItsOwn()
         {
             var monster = SpawnMonster(4, 1);

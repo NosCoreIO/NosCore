@@ -48,12 +48,16 @@ public sealed class MonsterTargetResolver(
 
     private const int BesideIt = 2;
 
+    private const int OutOfItsReach = 5;
+
     // Counted in the traces for each blow a monster strikes after somebody other than its target has
     // struck it. How hard they struck makes no difference.
     private const int TurnsFromBesideIt = 15;
     private const int TurnsFromFurther = 25;
     private const int TurnsFromBesideItInRaid = 33;
     private const int TurnsFromFurtherInRaid = 67;
+    private const int TurnsToBesideItFromOutOfReach = 40;
+    private const int TurnsToBesideItFromOutOfReachInRaid = 90;
 
     public IAliveEntity? CurrentTarget(INonPlayableEntity entity)
     {
@@ -81,7 +85,7 @@ public sealed class MonsterTargetResolver(
             return;
         }
 
-        if (aggroService.TryDistract(entity) && random.RollsPercent(ChanceToTurn(entity, aggro)))
+        if (aggroService.TryDistract(entity) && random.RollsPercent(ChanceToTurn(entity, aggro, attacker)))
         {
             aggroService.TurnOn(entity, attacker);
         }
@@ -136,14 +140,23 @@ public sealed class MonsterTargetResolver(
         }
     }
 
-    private int ChanceToTurn(INonPlayableEntity entity, AggroSnapshot aggro)
+    private int ChanceToTurn(INonPlayableEntity entity, AggroSnapshot aggro, IAliveEntity attacker)
     {
-        var isBesideIt = Resolve(entity, aggro.TargetVisualType, aggro.TargetVisualId) is { } target
-            && distanceCalculator.GetDistance((entity.PositionX, entity.PositionY), (target.PositionX, target.PositionY)) <= BesideIt;
-        return entity.MapInstance?.MapInstanceType is MapInstanceType.RaidInstance or MapInstanceType.FamilyRaidInstance
-            ? isBesideIt ? TurnsFromBesideItInRaid : TurnsFromFurtherInRaid
-            : isBesideIt ? TurnsFromBesideIt : TurnsFromFurther;
+        var inRaid = entity.MapInstance?.MapInstanceType is MapInstanceType.RaidInstance or MapInstanceType.FamilyRaidInstance;
+        var fromTarget = Resolve(entity, aggro.TargetVisualType, aggro.TargetVisualId) is { } target
+            ? DistanceTo(entity, target)
+            : double.MaxValue;
+        if (fromTarget <= BesideIt) return inRaid ? TurnsFromBesideItInRaid : TurnsFromBesideIt;
+        if (fromTarget > OutOfItsReach && DistanceTo(entity, attacker) <= BesideIt)
+        {
+            return inRaid ? TurnsToBesideItFromOutOfReachInRaid : TurnsToBesideItFromOutOfReach;
+        }
+
+        return inRaid ? TurnsFromFurtherInRaid : TurnsFromFurther;
     }
+
+    private double DistanceTo(INonPlayableEntity entity, IAliveEntity other) =>
+        distanceCalculator.GetDistance((entity.PositionX, entity.PositionY), (other.PositionX, other.PositionY));
 
     private bool CanFight(INonPlayableEntity entity, [NotNullWhen(true)] IAliveEntity? target) =>
         target is { IsAlive: true } && !IsHiddenFrom(entity, target);

@@ -427,6 +427,27 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task AMonsterThatCannotReachItsTargetTurnsOnWhoeverStrikesItFromBeside()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 80, 74);
+            await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 81, 80);
+            for (var shot = 0; shot < 10 && !alice.Since<SuPacket>(0).Any(p => HitBy(alice, WorldData.Brute)(p) && p.Damage > 0); shot++)
+            {
+                await alice.SendAsync(Cast(1, WorldData.Brute));
+                await Task.Delay(1500);
+            }
+
+            var struck = bob.Mark();
+            for (var second = 0; second < 60 && !bob.Since<SuPacket>(struck).Any(HitOn(bob, WorldData.Brute)); second++)
+            {
+                await bob.SendAsync(Cast(0, WorldData.Brute));
+                await Task.Delay(1000);
+            }
+
+            Assert.IsTrue(bob.Since<SuPacket>(struck).Any(HitOn(bob, WorldData.Brute)), "the brute striking Bob");
+        }
+
+        [TestMethod]
         public async Task AChargeSlidesItsCasterUpToWhatItStrikes()
         {
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 60, 66, c => c.Class = CharacterClassType.Swordsman);
