@@ -237,9 +237,9 @@ namespace NosCore.Parser.Parsers
             portals = portals.DistinctBy(Way).ToList();
 
             // A stored portal this import no longer yields is removed, such as one stored before its destination had a
-            // map of its own, or one leading to the map it is shown on.
+            // map of its own, or one leading to the map it is shown on, and so is a second copy of the same portal.
             var yielded = portals.Select(Way).ToHashSet();
-            var gone = portalsdb.Where(s => !yielded.Contains(Way(s))).ToList();
+            var gone = portalsdb.GroupBy(Way).SelectMany(same => same.Skip(yielded.Contains(same.Key) ? 1 : 0)).ToList();
             if (gone.Count > 0)
             {
                 await portalDao.TryDeleteAsync(gone.Select(s => s.PortalId).ToList()).OrThrowAsync();

@@ -16,7 +16,8 @@ Nothing here needs configuration: every default in `configuration/` points at `l
   Its default of 100 connections is enough to play alone. With a few dozen players over several
   channels the servers use more, so raise it with
   `sudo -u postgres psql -c "ALTER SYSTEM SET max_connections = 300;"` and restart PostgreSQL.
-- A NosTale client installed, to play with.
+- A NosTale client installed, to play with. The browser client of step 5 downloads its own and also runs on
+  Linux.
 
 ## 1. Get the game data
 
@@ -138,9 +139,9 @@ ACT4_CHANNEL=true WORLD_PORT=1338 dotnet NosCore.WorldServer.dll
 | Login | 4000 | account check and channel list |
 | World | 1337 | one game channel |
 | World (`ACT4_CHANNEL=true`) | 1338 (`WORLD_PORT`) | optional: the Act 4 channel |
-| WebApi | 8080 (`API_PORT`) | optional: account login for the launcher |
+| WebApi | 8080 (`API_PORT`) | optional: account login for the browser client and the launcher |
 
-`dotnet NosCore.WebApi.dll` is only needed for clients that log in through
+`dotnet NosCore.WebApi.dll` is only needed for clients that log in through the browser client of step 5 or
 [NosCore.Launcher](https://github.com/NosCoreIO/NosCore.Launcher), which is not released yet.
 It writes `Successfully Loaded!` once it answers.
 
@@ -149,7 +150,7 @@ moves and GM commands) to accounts of game master rank and above. Sign in, then 
 
 ```bash
 TOKEN=$(curl -s localhost:8080/api/v1/auth/sessions -H 'Content-Type: application/json' \
-  -d '{"identity":"admin","password":"...","gfLang":"EN","locale":"en-GB"}' | jq -r .token)
+  -d '{"identity":"admin","password":"test","gfLang":"EN","locale":"en-GB"}' | jq -r .token)
 curl -s -H "Authorization: Bearer $TOKEN" \
   'localhost:8080/api/v1/player-actions?characterName=Tester&from=2026-12-01T00:00:00Z&type=TradeItemGiven&type=TradeGoldGiven'
 ```
@@ -177,6 +178,12 @@ in the game folder. Started without arguments, that copy opens the account and p
 
 Log in as `admin` / `test`, pick the server and the channel, create a character and press
 Start.
+
+On Linux, or to play in a browser, use [NosCore.ClientLab](https://github.com/NosCoreIO/NosCore.ClientLab). Start
+the web API of step 4 as well, since this client signs in through it, then follow
+[Preparing a game without the window](https://github.com/NosCoreIO/NosCore.ClientLab/blob/main/docs/BROWSER-AUTOMATION.md#preparing-a-game-without-the-window---prepare):
+`--prepare` downloads the client (8 GB) and compiles it for the browser, and `--serve --user admin --password test`
+prints the address to open.
 
 ## With Docker instead
 
@@ -215,8 +222,8 @@ It ends with `Parsing done!`. Then start the servers; `--wait` returns once each
 docker compose up -d --wait
 ```
 
-The same ports as in step 4 are published, the Act 4 channel included, and the accounts are the
-ones of step 3. The database keeps its data in `./postgres17`. `docker compose
+The same ports as in step 4 are published, the Act 4 channel included but not the web API, which has no
+container, and the accounts are the ones of step 3. The database keeps its data in `./postgres17`. `docker compose
 logs -f world` follows a server's log, and `docker compose down` stops them all; the world saves
 its characters on the way out. After pulling, run the `build` and `parser` commands again before
 `up`.
