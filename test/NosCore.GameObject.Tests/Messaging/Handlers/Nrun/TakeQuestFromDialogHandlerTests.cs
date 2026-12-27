@@ -84,7 +84,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             await TakeAsync(6864);
 
-            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, 6864), Times.Once);
+            QuestService.Verify(q => q.RetakeQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, 6864), Times.Once);
         }
 
         [TestMethod]
@@ -93,7 +93,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             await World.Create<TakeQuestFromDialogHandler>()
                 .HandleAsync(Session, QuestGiver, new NrunPacket { Runner = NrunRunnerType.GetXSPQuest, Type = 6864 });
 
-            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, 6864), Times.Once);
+            QuestService.Verify(q => q.RetakeQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, 6864), Times.Once);
         }
 
         [TestMethod]
@@ -102,7 +102,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             await World.Create<TakeQuestFromDialogHandler>()
                 .HandleAsync(Session, QuestGiver, new NrunPacket { Runner = NrunRunnerType.GetXSPQuest, Type = 5007 });
 
-            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
+            QuestService.Verify(q => q.RetakeQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
         }
 
         [TestMethod]
@@ -111,7 +111,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             await World.Create<TakeQuestFromDialogHandler>()
                 .HandleAsync(Session, QuestGiver, new NrunPacket { Runner = NrunRunnerType.GetQuestTheMerlingsCurse, Type = 6807 });
 
-            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, 6807), Times.Once);
+            QuestService.Verify(q => q.RetakeQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, 6807), Times.Once);
         }
 
         [TestMethod]
@@ -126,7 +126,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 
             foreach (short questId in new short[] { 6332, 6839, 7090 })
             {
-                QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, questId), Times.Once);
+                QuestService.Verify(q => q.RetakeQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, questId), Times.Once);
             }
         }
 
@@ -142,7 +142,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             await World.Create<TakeQuestFromDialogHandler>()
                 .HandleAsync(Session, QuestGiver, new NrunPacket { Runner = NrunRunnerType.GetXSPQuest, Type = 6864 });
 
-            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
+            QuestService.Verify(q => q.RetakeQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
             Assert.AreEqual(Game18NConstString.AlreadyCompletingSameQuestType, Session.LastPackets.OfType<SayiPacket>().Single().Message);
         }
 
@@ -153,7 +153,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 
             await TakeChainAsync();
 
-            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, 2002), Times.Once);
+            QuestService.Verify(q => q.RetakeQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, 2002), Times.Once);
             QuestService.VerifyNoOtherCalls();
         }
 
@@ -199,7 +199,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             await TakeAsync(1);
 
-            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
+            QuestService.Verify(q => q.RetakeQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
         }
 
         [TestMethod]
@@ -207,7 +207,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             await TakeAsync(5007);
 
-            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
+            QuestService.Verify(q => q.RetakeQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
         }
 
         [TestMethod]
@@ -222,7 +222,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 
             await TakeAsync(5007);
 
-            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, 5007), Times.Once);
+            QuestService.Verify(q => q.RetakeQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, 5007), Times.Once);
         }
     }
 }

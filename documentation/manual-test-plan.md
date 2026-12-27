@@ -10236,6 +10236,13 @@ Give yourself the quest through its script, or by walking the quest line that le
 - [ ] Give up a later quest of a chain: with Pyjama card quest 2000 done and 2001 held, give 2001 up in
       the quest window, then touch the Mysterious Soulstone in map 4 and read the talk inside to its end.
       2001 is back in the quest window. With the whole chain done, the talk hands out nothing
+- [ ] Give up a quest that follows an answer: after Gambling Debts (2) (6145), answer Ragnar and give up the
+      quest he hands out, then ask him for Barni's Soul again: Gambling Debts (2) opens its talk once more and
+      either answer can be picked. Give up a later quest of that line instead and he hands that one out.
+- [ ] With High Scores quest 900 done and 930 held, give 930 up and press "Level 1 - 10 Score Quest" again:
+      930 is back in the quest window. With the whole line done, the button says the quest is already done.
+- [ ] Log in again in the middle of Ragnar's line, give his quest up and take it again: it comes back among
+      the side quests, not among the main ones.
 - [ ] **Collect from a map object (20)**: harvest what the quest names (quest 3218); each one counts and
       the last one completes the quest
 - [ ] **Inspect (24), several objects**: hold The Stolen Trade Goods quest 5064 in Keru's Camp: its four lines
