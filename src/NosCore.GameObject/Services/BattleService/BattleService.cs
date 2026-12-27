@@ -200,16 +200,16 @@ namespace NosCore.GameObject.Services.BattleService
                     .ToList();
             }
 
+            // Found before the blow lands: a pet it fells is off the map at once.
+            var bystanders = targets.Count == 1 && !skill.HitsSeveral ? SurroundingTargets(origin, target, skill) : [];
+
             // Primary target is always first; we pass IsPrimaryTarget so the queue /
             // packet layer can treat the main hit specially (big animation, SkillEffect).
             await StrikeAllAsync(origin, targets, skill, HitPresentation.StrikeOn(origin, skill), HitPresentation.Area);
 
-            if (targets.Count == 1 && !skill.HitsSeveral)
+            foreach (var bystander in bystanders)
             {
-                foreach (var bystander in SurroundingTargets(origin, target, skill))
-                {
-                    await TryProcessHitAsync(origin, bystander, skill, false, HitPresentation.Area);
-                }
+                await TryProcessHitAsync(origin, bystander, skill, false, HitPresentation.Area);
             }
 
             if (origin is PlayerComponentBundle caster && skill.BCards.Any(b => b.Effect() == BCardEffect.FalconSkillFalconFollowing))
