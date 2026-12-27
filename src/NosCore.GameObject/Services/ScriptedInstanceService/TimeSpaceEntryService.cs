@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Messaging;
 using NosCore.Algorithm.DignityService;
 using NosCore.Core.I18N;
@@ -24,6 +25,7 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
@@ -35,7 +37,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             IMapChangeService mapChangeService, ISessionRegistry sessionRegistry,
             ITimeSpaceRecordService timeSpaceRecordService, IDignityService dignityService, IItemCatalog itemCatalog,
             IGameLanguageLocalizer gameLanguageLocalizer, IGameEventDispatcher gameEvents,
-            IBlacklistCacheService blacklistCache, IClock clock)
+            IBlacklistCacheService blacklistCache, IClock clock, IEngagementService engagements)
         : ITimeSpaceEntryService
     {
         // What the No of the join question sends back, so the window opens without asking again.
@@ -48,7 +50,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            if (offerToJoin && PartyRun(session.Character, entrance) is { Run.AcceptsJoiners: true } partyRun)
+            if (offerToJoin && PartyRuns(session.Character, entrance).FirstOrDefault() is { Run.AcceptsJoiners: true } partyRun)
             {
                 await session.SendPacketAsync(new DlgiPacket
                 {
@@ -99,6 +101,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public async Task EnterAsync(ClientSession session, ScriptedInstance entrance, bool loserMode = false,
             bool recordChallenge = false, Func<Task>? onEntering = null)
         {
+            if (!await MayEnterAsync(session))
+            {
+                return;
+            }
+
             var character = session.Character;
             if (!await scriptedInstanceService.LoadAsync(entrance))
             {
@@ -159,6 +166,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
+            if (!await MayEnterAsync(session))
+            {
+                await scriptedInstanceService.DisposeIfEmptyAsync(run);
+                return;
+            }
+
             if (loserMode)
             {
                 run.TurnOnLoserMode();
@@ -186,12 +199,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public async Task JoinAsync(ClientSession session, ScriptedInstance entrance, long memberId)
         {
             if (!await scriptedInstanceService.LoadAsync(entrance)
-                || PartyRun(session.Character, entrance) is not { } partyRun || partyRun.MemberId != memberId)
+                || PartyRuns(session.Character, entrance).FirstOrDefault(r => r.MemberId == memberId).Run is not { } run)
             {
                 return;
             }
 
-            await EnterRunAsync(session, entrance, partyRun.Run);
+            await EnterRunAsync(session, entrance, run);
         }
 
         public async Task InviteAsync(ClientSession session, string characterName)
@@ -227,7 +240,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            if (target.CharacterId == character.CharacterId || !target.MapInstance.Kind.IsOpenWorld)
+            if (target.CharacterId == character.CharacterId || !engagements.Allows(target, Undertaking.BeInvitedToTimeSpace))
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerCanNotBeInvited));
                 return;
@@ -272,9 +285,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return true;
             }
 
-            if (!character.MapInstance.Kind.IsOpenWorld || character.InExchangeOrShop)
+            if (!await MayEnterAsync(session))
             {
-                await TellAsync(session, Game18NConstString.CanNotBeUsedHere);
                 return true;
             }
 
@@ -302,6 +314,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         private async Task EnterRunAsync(ClientSession session, ScriptedInstance entrance, ScriptedInstanceRun run)
         {
+            if (!await MayEnterAsync(session))
+            {
+                return;
+            }
+
             var character = session.Character;
             if (entrance.Definition is not { Rooms: [var first, ..] } definition)
             {
@@ -338,12 +355,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             await mapChangeService.ChangeMapInstanceAsync(session, run.Rooms[first.Key], start.X, start.Y);
         }
 
-        // A party member's unfinished run of the same time-space, if one is going on.
-        private (long MemberId, ScriptedInstanceRun Run)? PartyRun(PlayerComponentBundle character, ScriptedInstance entrance)
+        // The unfinished runs of the same time-space that members of the party are inside, by member.
+        private IEnumerable<(long MemberId, ScriptedInstanceRun Run)> PartyRuns(PlayerComponentBundle character, ScriptedInstance entrance)
         {
             if (character.Group.Count <= 1 || entrance.Definition is not { TeamSizeMaximum: not 1 } definition)
             {
-                return null;
+                yield break;
             }
 
             foreach (var memberId in character.Group.Keys
@@ -354,21 +371,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     && scriptedInstanceService.GetRun(room.MapInstanceId) is { Host: TimeSpaceRunHost host, EndState: null } run
                     && host.Entrance.Definition?.Id == definition.Id)
                 {
-                    return (memberId, run);
+                    yield return (memberId, run);
                 }
             }
-
-            return null;
         }
 
         public Task EnterWithStoneAsync(ClientSession session, InventoryItemInstance stone)
         {
             var character = session.Character;
-            if (!character.MapInstance.Kind.IsOpenWorld)
-            {
-                return TellAsync(session, Game18NConstString.CanNotBeUsedHere);
-            }
-
             var item = stone.ItemInstance.Item;
             return EnterAsync(session, new ScriptedInstance
             {
@@ -379,6 +389,22 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 Script = $"timespace-{item.EffectValue:00}",
                 StoneVNum = item.VNum
             });
+        }
+
+        private async Task<bool> MayEnterAsync(ClientSession session)
+        {
+            if (!session.TryGetCharacter(out var player))
+            {
+                return false;
+            }
+
+            var refusal = engagements.RefusalFor(player, Undertaking.EnterTimeSpace);
+            if (refusal?.Line is { } line)
+            {
+                await TellAsync(session, line);
+            }
+
+            return refusal == null;
         }
 
         private async Task RefuseMissingItemAsync(ClientSession session, InstanceGift missing)

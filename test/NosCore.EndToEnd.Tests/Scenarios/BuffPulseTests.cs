@@ -75,6 +75,21 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task ABurnOfSixSecondsTakesHpThreeTimes()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 40, 75, c => c.Hp = MostHp);
+            await Harness.GiveBuffAsync(player, WorldData.BurnCard, 6);
+            await Harness.GiveBuffAsync(player, WorldData.NoRestCard, 600);
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+
+            const int left = MostHp - 3 * WorldData.BurnPerPulse;
+            await alice.ExpectSinceAsync<StatPacket>(0, p => p.Hp == left, "the third pulse", FewPulses);
+
+            Assert.IsTrue(await alice.NoneSinceAsync<StatPacket>(0, p => p.Hp < left, TimeSpan.FromSeconds(3)), "no fourth pulse");
+        }
+
+        [TestMethod]
         public async Task ABurnNeverTakesTheLastHitPoint()
         {
             await using var alice = await BearingAsync(WorldData.BurnCard, c => c.Hp = WorldData.BurnPerPulse + 5);

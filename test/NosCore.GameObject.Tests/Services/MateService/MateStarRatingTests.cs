@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.InventoryService;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -93,7 +94,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var monster = new NpcMonsterDto { NpcMonsterVNum = GoldenGloopyCakeVNum, Level = 1, MaxHp = 100, BaseStarRating = KindRating };
 
             var mate = Service.Adopt(new MateDto { CharacterId = CharacterId, VNum = GoldenGloopyCakeVNum, MateType = MateType.Pet, Level = 1 },
-                monster, []);
+                monster, [], new Inventory());
 
             Assert.AreEqual(KindRating, mate.StarRating);
         }
@@ -109,7 +110,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 CharacterId = CharacterId, VNum = vnum, MateType = type, Level = 1, StarRating = starRating
             });
 
-        private async Task LoadingAsync() => _loaded = await Service.LoadAsync(CharacterId);
+        private async Task LoadingAsync() => _loaded = await Service.LoadAsync(CharacterId, new Inventory());
 
         private void ItsTrainingDivisorIsOne() =>
             Assert.AreEqual(1, _loaded.Single().GenerateScp().Unknow8);

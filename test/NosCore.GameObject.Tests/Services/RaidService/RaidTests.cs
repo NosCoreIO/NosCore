@@ -18,6 +18,8 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.LobbyService;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.EquipmentService;
@@ -343,7 +345,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .AndAsync(TheLeaderUnlistsTheTeamAsync)
                 .WhenAsync(Player_OpensTheBoardAsync, 1)
                 .Then(Player_SeesAnEmptyBoard, 1)
-                .And(TheLeaderWasTold_, Game18NConstString.RemovedFromRaidList)
+                .And(Player_WasInformed_, 0, Game18NConstString.RemovedFromRaidList)
                 .ExecuteAsync();
         }
 
@@ -355,6 +357,28 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .AndAsync(TheLeaderListsTheTeamAsync)
                 .WhenAsync(Player_JoinsFromTheBoardAsync, 1)
                 .Then(Player_IsInTheTeam, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ClickingAListedTeamShowsWhoIsInIt()
+        {
+            await new Spec("A player who clicks a team on the board sees its raid and its members")
+                .GivenAsync(Player_UsesTheSealAsync, 0)
+                .AndAsync(TheLeaderListsTheTeamAsync)
+                .AndAsync(Player_JoinsFromTheBoardAsync, 1)
+                .WhenAsync(Player_ClicksTheTeamAsync, 2)
+                .Then(Player_SeesTheListedTeam_, 2, new[] { 0, 1 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ClickingATeamThatIsNoLongerListedShowsNothing()
+        {
+            await new Spec("A team taken off the board since is not shown")
+                .GivenAsync(Player_UsesTheSealAsync, 0)
+                .WhenAsync(Player_ClicksTheTeamAsync, 1)
+                .Then(Player_SeesNoListedTeam, 1)
                 .ExecuteAsync();
         }
 
@@ -391,12 +415,22 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task UsingTheSealTellsTheLeaderInTheChatAndOnTheScreen()
+        {
+            await new Spec("The player whose seal opens the team reads that they lead it in yellow in the chat and in the middle of the screen")
+                .WhenAsync(Player_UsesTheSealAsync, 0)
+                .Then(Player_Reads_In_, 0, Game18NConstString.YouAreRaidLeader, SayColorType.Yellow)
+                .And(Player_WasTold_, 0, Game18NConstString.YouAreRaidLeader)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task OnlyTheLeaderOpensTheRaidFromTheGate()
         {
             await new Spec("A member who is not the leader is told the leader must lead the raid")
                 .GivenAsync(ATeamOf_Async, 2)
                 .WhenAsync(Player_StepsOnTheGateAsync, 1)
-                .Then(Player_WasTold_, 1, Game18NConstString.LeaderMustLeadRaid)
+                .Then(Player_Says_, 1, Game18NConstString.LeaderMustLeadRaid)
                 .ExecuteAsync();
         }
 
@@ -405,7 +439,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             await new Spec("Stepping on the gate without a raid team says a team comes first")
                 .WhenAsync(Player_StepsOnTheGateAsync, 3)
-                .Then(Player_WasTold_, 3, Game18NConstString.CreateTeamFirst)
+                .Then(Player_Says_, 3, Game18NConstString.CreateTeamFirst)
                 .ExecuteAsync();
         }
 
@@ -441,6 +475,42 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .WhenAsync(Player_UsesTheSealAsync, 0)
                 .Then(Player_SeesTheRefusal_, 0, Game18NConstString.LeavePartyToFormTeam)
                 .And(Player_StillHasTheSeal, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWaitingForAnArenaMatchCannotOpenARaid()
+        {
+            await new Spec("A player who waits for an arena match cannot open a raid team, and keeps the seal")
+                .Given(Player_WaitsForAnArenaMatch, 0)
+                .WhenAsync(Player_UsesTheSealAsync, 0)
+                .Then(Player_SeesTheRefusal_, 0, Game18NConstString.CantPartyDuringQueue)
+                .And(Player_StillHasTheSeal, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWaitingForAnArenaMatchCannotBeInvitedToARaid()
+        {
+            await new Spec("The leader who invites a player waiting for an arena match is told they cannot join")
+                .GivenAsync(Player_UsesTheSealAsync, 0)
+                .And(Player_WaitsForAnArenaMatch, 2)
+                .WhenAsync(TheLeaderInvites_Async, 2)
+                .Then(Player_IsNotAskedToJoin, 2)
+                .And(TheLeaderSaidInTheChat_, Game18NConstString.CannotJoinParty)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoWaitsForAnArenaMatchSinceTheInviteDoesNotJoin()
+        {
+            await new Spec("A player who registered for the arena after the invite is refused when they answer it")
+                .GivenAsync(Player_UsesTheSealAsync, 0)
+                .AndAsync(TheLeaderInvites_Async, 2)
+                .And(Player_WaitsForAnArenaMatch, 2)
+                .WhenAsync(Player_AnswersTheLeaderAsync, 2)
+                .Then(Player_IsNotInTheTeam, 2)
+                .And(Player_WasTold_, 2, Game18NConstString.CantPartyDuringQueue)
                 .ExecuteAsync();
         }
 
@@ -833,7 +903,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .Given(TheRaidAllows_WinsADay, WinsPerDay)
                 .AndAsync(AStartedRaidOf_Async, 2)
                 .WhenAsync(TheBossDiesAsync)
-                .Then(Player_WasToldTheyHave_WinsLeft, 0, (byte)(WinsPerDay - 1))
+                .Then(Player_WasToldTheyHave_WinsLeftIn_, 0, (byte)(WinsPerDay - 1), SayColorType.Yellow)
                 .ExecuteAsync();
         }
 
@@ -997,6 +1067,28 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .And(Player_Holds_Certificates_, 0, 0)
                 .And(Player_Holds_Boxes_, 3, (short)0)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheOthersAreRewardedWhenAHelpersRewardFails()
+        {
+            await new Spec("When a helper's reward cannot be given, the other winners still get theirs")
+                .Given(AHelpCannotBeRecorded)
+                .AndAsync(ATeamOf_Async, 4)
+                .And(Player_IsLevel_, 3, (byte)91)
+                .AndAsync(TheLeaderStartsAsync)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_Holds_Boxes_, 0, BoxesWon)
+                .And(Player_Holds_Boxes_, 1, BoxesWon)
+                .ExecuteAsync();
+        }
+
+        private void AHelpCannotBeRecorded()
+        {
+            World.Freeze<Mock<IRaidHelpService>>()
+                .Setup(h => h.TryRecord(It.IsAny<PlayerComponentBundle>(), It.IsAny<short>()))
+                .Throws(new TimeoutException());
+            CreateRaids();
         }
 
         [TestMethod]
@@ -1599,6 +1691,12 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             }
         }
 
+        private void Player_WaitsForAnArenaMatch(int player)
+        {
+            var id = _players[player].Character.CharacterId;
+            World.Create<ISignUpService>().Add(Mock.Of<ISignUpList>(l => l.SignedUpAs == Engagement.WaitingForArenaMatch && l.Holds(id)));
+        }
+
         private void Player_StillHasTheSeal(int player) =>
             Assert.AreEqual(1, _players[player].Character.Inventory.CountItem(Seal));
 
@@ -1634,6 +1732,21 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private Task Player_JoinsFromTheBoardAsync(int player) =>
             _board.JoinListedAsync(_players[player], Leader.Character.Name);
+
+        private Task Player_ClicksTheTeamAsync(int player) => _board.ShowTeamAsync(_players[player], Leader.Character.Name);
+
+        private void Player_SeesTheListedTeam_(int player, int[] members)
+        {
+            var team = _players[player].LastPackets.OfType<RdlstvPacket>().Single();
+            Assert.AreEqual(Team.Raid?.Definition?.Id, team.RaidId);
+            Assert.AreEqual(Team.Raid?.EffectiveLevelMinimum ?? 0, team.LevelMinimum);
+            Assert.AreEqual(Team.Raid?.EffectiveLevelMaximum ?? 0, team.LevelMaximum);
+            CollectionAssert.AreEqual(members.Select(m => _players[m].Character.Name).ToList(),
+                (team.Members ?? []).Select(m => m?.Name).ToList());
+        }
+
+        private void Player_SeesNoListedTeam(int player) =>
+            Assert.IsFalse(_players[player].LastPackets.OfType<RdlstvPacket>().Any());
 
         private void Player_SeesTheTeam_(int player, int[] members)
         {
@@ -2611,6 +2724,13 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private void Player_WasTold_(int player, Game18NConstString message) =>
             Assert.IsTrue(_players[player].LastPackets.OfType<MsgiPacket>().Any(s => s.Message == message));
 
+        private void Player_Says_(int player, Game18NConstString message) =>
+            Player_Reads_In_(player, message, SayColorType.BubbleOnly);
+
+        private void Player_Reads_In_(int player, Game18NConstString message, SayColorType color) =>
+            PacketAssert.AreEqual(_players[player].Character.GenerateSayi(color, message),
+                _players[player].LastPackets.OfType<SayiPacket>().Last(s => s.Message == message));
+
         private void Player_SeesTheRefusal_(int player, Game18NConstString message) =>
             PacketAssert.AreEqual(_players[player].Character.GenerateSayi(SayColorType.Green, message),
                 _players[player].LastPackets.OfType<SayiPacket>().Last());
@@ -2897,9 +3017,25 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
             await _teams.DisbandAsync(Leader);
 
-            Player_WasTold_(1, Game18NConstString.TeamDisbanded);
+            Player_Reads_In_(0, Game18NConstString.TeamDisbanded, SayColorType.Red);
+            Player_Reads_In_(1, Game18NConstString.TeamDisbanded, SayColorType.Red);
+            Assert.IsFalse(Leader.LastPackets.OfType<InfoiPacket>().Any());
             Assert.AreEqual(0, team.Count);
             Assert.IsNull(_players[1].Character.Group.Raid);
+        }
+
+        [TestMethod]
+        public async Task DisbandingAListedTeamTakesItOffTheBoardFirst()
+        {
+            await ATeamOf_Async(2);
+            await TheLeaderListsTheTeamAsync();
+
+            await _teams.DisbandAsync(Leader);
+
+            PacketAssert.AreEqual(new ServerRlPacket { Mode = (byte)RlPacketType.WantToUnregister, Teams = [] },
+                Leader.LastPackets.OfType<ServerRlPacket>().Last());
+            Player_WasInformed_(0, Game18NConstString.RemovedFromRaidList);
+            Assert.IsFalse(_players[1].LastPackets.OfType<InfoiPacket>().Any(s => s.Message == Game18NConstString.RemovedFromRaidList));
         }
 
         [TestMethod]
@@ -3089,11 +3225,14 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         private void Player_WasToldTheyHave_WinsLeft(int player, byte left) =>
+            Player_WasToldTheyHave_WinsLeftIn_(player, left, SayColorType.Red);
+
+        private void Player_WasToldTheyHave_WinsLeftIn_(int player, byte left, SayColorType color) =>
             PacketAssert.AreEqual(new SayiPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = _players[player].Character.CharacterId,
-                Type = SayColorType.Yellow,
+                Type = color,
                 Message = Game18NConstString.DailyEntriesLimitInfo,
                 ArgumentType = 8,
                 Game18NArguments = { Boss, left }

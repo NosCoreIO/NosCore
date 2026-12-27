@@ -71,6 +71,17 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        public async Task ASessionWhoseCharacterIsStillBeingReadNamesItToo()
+        {
+            await new Spec("A session whose character is still being read names it too")
+                .GivenAsync(TheSessionHasClaimedItsAccount)
+                .And(ItsCharacterIsStillBeingRead)
+                .WhenAsync(TheSessionsAreReclaimed)
+                .Then(TheClaimShouldNameTheChosenCharacter)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ASessionThatNeverClaimedItsAccountClaimsNothing()
         {
             await new Spec("A session that never claimed its account claims nothing")
@@ -108,6 +119,14 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             Assert.AreEqual(Session.Character.CharacterId, claim.ConnectedCharacter?.Id);
             Assert.AreEqual(Session.Character.Name, claim.ConnectedCharacter?.Name);
         }
+
+        private void ItsCharacterIsStillBeingRead()
+        {
+            Session.ClearPlayerEntity();
+            Session.ChosenCharacter = new Data.WebApi.Character { Id = 7, Name = "Chosen" };
+        }
+
+        private void TheClaimShouldNameTheChosenCharacter() => Assert.AreEqual("Chosen", Published.Single().ConnectedCharacter?.Name);
 
         private void NothingShouldBeClaimed() => Assert.AreEqual(0, Published.Count);
 

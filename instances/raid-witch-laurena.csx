@@ -13,9 +13,9 @@ public class WitchLaurenaRaid : BossRaidScript
         Clock(TimeSpan.FromHours(1));
         Start(48, 85);
         Reputation(2100);
+        HudValue(0);
 
-        Room(2514, 0, 0).ClearedAfter(1, WitchLaurena)
-            .Spawn(Monster(WitchLaurena).At(53, 59).Boss());
+        BossRoom(2514, 0, 0).Spawn(Monster(WitchLaurena).At(53, 59).Boss());
     }
 }
 

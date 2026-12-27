@@ -158,7 +158,7 @@ namespace NosCore.GameObject.Tests.Networking
         [TestMethod]
         public async Task APlayerInTheWorldStaysThereWhenTheMasterDoesNotAnswer()
         {
-            Assert.IsTrue(Session.Life.TryFire(SessionTrigger.StartGame) || Session.Life.State == SessionState.InGame);
+            ThePlayerIsInTheGame();
 
             await FromNetwork(new CBuyPacket { Header = "c_buy", BazaarId = 1, VNum = 1012, Amount = 1, Price = 50 });
 
@@ -391,7 +391,8 @@ namespace NosCore.GameObject.Tests.Networking
         public async Task SpecialistHolderIsRefusedWhileTransformed()
         {
             await new Spec("Storing a specialist is refused while transformed, with the client's message")
-                .Given(TheCharacterIsTransformed)
+                .Given(ThePlayerIsInTheGame)
+                .And(TheCharacterIsTransformed)
                 .WhenAsync(A_Arrives, nameof(SCarrierPacket))
                 .Then(Packet_ShouldNotHaveRun, nameof(SCarrierPacket))
                 .And(MessageShouldBe_, Game18NConstString.CantPutSpecialistInHolderWhileTransformed)
@@ -422,6 +423,13 @@ namespace NosCore.GameObject.Tests.Networking
         private void TheCharacterIsDead() => Session.Character.IsAlive = false;
 
         private void TheCharacterIsVehicled() => Session.Character.Mount();
+
+        private void ThePlayerIsInTheGame()
+        {
+            Session.Life.TryFire(SessionTrigger.StartGame);
+            Assert.IsTrue(Session.Life.TryFire(SessionTrigger.ShowMap));
+            Assert.IsTrue(Session.Life.TryFire(SessionTrigger.Arrive));
+        }
 
         private void TheCharacterIsTransformed() => Session.Character.Transform();
 

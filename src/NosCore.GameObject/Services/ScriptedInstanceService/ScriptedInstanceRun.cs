@@ -15,6 +15,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.LobbyService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService.Verbs;
@@ -212,6 +213,62 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             : TimeSpan.Zero;
 
         public Task StartAsync() => RunAsync(BeginAsync);
+
+        // Whoever got in plays, also when somebody else's entry failed.
+        public Task EnterAndStartAsync(IReadOnlyCollection<ClientSession> players,
+            Func<ClientSession, PlayerComponentBundle, Task> enter) =>
+            StartWithAsync(players, async (session, player) =>
+            {
+                await enter(session, player);
+                return true;
+            }, null);
+
+        // The same for players who signed up on the open world: whoever fell, went elsewhere or could not be moved by
+        // their turn is turned away, still in that turn and without a player once they left, and only the others arrive.
+        public Task TakeInAndStartAsync(Func<ClientSession, bool> mayEnter, IReadOnlyCollection<ClientSession> players,
+            Func<ClientSession, PlayerComponentBundle, Task> enter, Func<ClientSession, PlayerComponentBundle, Task>? arrived = null,
+            Func<ClientSession, PlayerComponentBundle?, Task>? turnedAway = null) =>
+            StartWithAsync(players, async (session, player) =>
+            {
+                using var turn = await session.PacketLock.AcquireAsync();
+                var canJoin = mayEnter(session);
+                var isInside = false;
+                try
+                {
+                    if (canJoin)
+                    {
+                        await enter(session, player);
+                    }
+                }
+                finally
+                {
+                    isInside = canJoin && session.PlayerIs(p => p.MapInstance is { } room && RoomOf(room.MapInstanceId) != null);
+                    if (!isInside && turnedAway != null)
+                    {
+                        await turnedAway(session, session.TryGetCharacter(out var current) ? current : null);
+                    }
+                }
+
+                return isInside;
+            }, arrived);
+
+        private async Task StartWithAsync(IReadOnlyCollection<ClientSession> players,
+            Func<ClientSession, PlayerComponentBundle, Task<bool>> enter, Func<ClientSession, PlayerComponentBundle, Task>? arrived)
+        {
+            var inside = new List<ClientSession>();
+            var entering = players.ForEachPlayerAsync(async (session, player) =>
+            {
+                if (await enter(session, player))
+                {
+                    inside.Add(session);
+                }
+            });
+            await Task.WhenAny(entering);
+            var arriving = arrived == null ? Task.CompletedTask : inside.ForEachPlayerAsync(arrived);
+            await Task.WhenAny(arriving);
+            await StartAsync();
+            await Task.WhenAll(entering, arriving);
+        }
 
         private Task BeginAsync()
         {
@@ -430,10 +487,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             // A room on its own clock is not over when one wave dies: its objective stays up, and it scores when the clock stops.
             if (!isOnClock && _roomObjectives.Remove(room))
             {
-                foreach (var session in SessionsIn(room))
-                {
-                    _pending.Add(() => HideObjectiveAsync(session));
-                }
+                QueueForEach(room, HideObjectiveAsync);
             }
 
             // Added before the script hears of the clear, so a clear that ends the run is shown before its score.
@@ -1117,25 +1171,26 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         // Triggers and the work they ask for run one at a time, in the order they were raised. The work
         // is carried out once the script has returned, so a script never sees the run half-applied.
-        private Task RunAsync(Func<Task> trigger)
+        // onItsOwn takes the trigger's place when nothing waits for it, for a trigger whose caller acts on its result.
+        private Task RunAsync(Func<Task> trigger, Func<Task>? onItsOwn = null)
         {
             if (Running.Value != this)
             {
                 if (!MapExecutor.IsInsideAny)
                 {
-                    return EnqueueFromPacketAsync(trigger);
+                    return EnqueueFromPacketAsync(trigger, onItsOwn);
                 }
 
                 // A packet handler gives its map back while it waits for its trigger's turn.
                 if (MapExecutor.CanStepAway)
                 {
-                    return MapExecutor.StepAwayAsync(() => EnqueueFromPacketAsync(trigger));
+                    return MapExecutor.StepAwayAsync(() => EnqueueFromPacketAsync(trigger, onItsOwn));
                 }
             }
 
             // Work on a map's executor, or one of this run's own triggers, may be what a trigger ahead in
             // the queue is waiting for, so it queues the trigger without waiting for it or lending it its hold.
-            QueueUnawaited(trigger);
+            QueueUnawaited(onItsOwn ?? trigger);
             return Task.CompletedTask;
         }
 
@@ -1156,7 +1211,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         // A trigger ahead in the queue may be moving the player whose packet waits here, which takes that player's
         // packet lock. The packet then goes on without waiting, and its trigger runs in its turn.
-        private async Task EnqueueFromPacketAsync(Func<Task> trigger)
+        private async Task EnqueueFromPacketAsync(Func<Task> trigger, Func<Task>? onItsOwn)
         {
             if (SessionPacketLock.WantedByOthers() is not { } wanted)
             {
@@ -1165,7 +1220,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
 
             var waitedFor = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var ran = Enqueue(trigger, waitedFor);
+            var ran = Enqueue(trigger, waitedFor, onItsOwn);
             await Task.WhenAny(waitedFor.Task, wanted);
             if (!waitedFor.TrySetResult(false))
             {
@@ -1173,13 +1228,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
         }
 
-        private Task Enqueue(Func<Task> trigger, TaskCompletionSource<bool>? waitedFor = null)
+        private Task Enqueue(Func<Task> trigger, TaskCompletionSource<bool>? waitedFor = null, Func<Task>? onItsOwn = null)
         {
             lock (_queueLock)
             {
                 _queue = _queue.ContinueWith(_ => waitedFor == null || waitedFor.TrySetResult(true)
                         ? RunTriggerAsync(trigger)
-                        : RunOnItsOwnAsync(trigger), CancellationToken.None,
+                        : RunOnItsOwnAsync(onItsOwn ?? trigger), CancellationToken.None,
                     TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
                 return _queue;
             }

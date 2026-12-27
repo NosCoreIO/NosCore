@@ -280,6 +280,16 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             }
         }
 
+        // The master may take seconds to answer, and nobody on a held map could do anything until then.
+        [Conditional("DEBUG")]
+        public static void GuardNoneHeld()
+        {
+            if (IsInsideAny)
+            {
+                throw new InvalidOperationException("The master was asked while a map was held");
+            }
+        }
+
         // Refuses any later work; work already queued fails when its turn comes.
         public async Task CloseAsync()
         {

@@ -60,6 +60,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private readonly ExchangeRecorder? _recorder = ExchangeRecorder.Create();
 
         private readonly int _channel;
+        private byte _slot;
+        private bool _comesBack = true;
 
         public TestClient(string host, int loginPort, string account, string password = "test", int channel = 0)
         {
@@ -162,6 +164,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 await ConnectAsync();
             }
 
+            _slot = slot;
             await SendAsync(new SelectPacket { Slot = slot });
             await ExpectAsync<OkPacket>(timeout: ArrivalTimeout);
         }
@@ -189,6 +192,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // closes the connection, a new one opens on the same session and dac picks the character up.
         public async Task<IReadOnlyList<IPacket>> FollowAsync(MzPacket destination)
         {
+            // A login of someone in Glacernon is handed on to its channel first.
+            _comesBack &= destination.Port != Harness.Stack.Act4Port;
             if (_reading != null)
             {
                 await _reading.WaitAsync(DefaultTimeout);
@@ -509,8 +514,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
         }
 
+        // The same player at the login screen again, only there to be compared with this one.
+        public TestClient Again() => new(_host, _loginPort, _account, _password, _channel) { _comesBack = false };
+
         public async ValueTask DisposeAsync()
         {
+            await ReportLeavingAsync();
             _closing.Cancel();
             _world?.Dispose();
             if (_reading != null)
@@ -520,6 +529,24 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
             _closing.Dispose();
             _recorder?.Dispose();
+        }
+
+        // Only a client that is still playing has windows to compare.
+        private async Task ReportLeavingAsync()
+        {
+            if (!_comesBack || _disconnected || CharacterId == 0 || _loginPort != Harness.Stack.LoginPort)
+            {
+                return;
+            }
+
+            try
+            {
+                await HandledAsync();
+                await ComingBackCheck.LeavingAsync(this, _slot);
+            }
+            catch (Exception ex) when (ex is TimeoutException or System.IO.IOException or ObjectDisposedException)
+            {
+            }
         }
     }
 

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Ecs.Extensions;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -20,28 +21,17 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
     public sealed class ResetGlacernonSeasonHandler(IClock clock, ISessionRegistry sessionRegistry)
     {
         [UsedImplicitly]
-        public async Task Handle(ResetGlacernonSeasonMessage _)
+        public Task Handle(ResetGlacernonSeasonMessage _)
         {
             var now = clock.GetCurrentInstant();
-            foreach (var session in sessionRegistry.GetSessions())
+            return sessionRegistry.ForEachPlayerAsync(async session =>
             {
-                ScrPacket? cleared;
-                using (await session.PacketLock.AcquireAsync())
+                if (session.Character.ResetAct4IfDue(now))
                 {
-                    if (!session.HasPlayerEntity)
-                    {
-                        continue;
-                    }
-
-                    cleared = session.Character.ResetAct4IfDue(now) ? session.Character.GenerateScr() : null;
-                }
-
-                if (cleared != null)
-                {
-                    await session.SendPacketAsync(cleared);
+                    await session.SendPacketAsync(session.Character.GenerateScr());
                     await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ContributionAndBattleStatsReset));
                 }
-            }
+            });
         }
     }
 }

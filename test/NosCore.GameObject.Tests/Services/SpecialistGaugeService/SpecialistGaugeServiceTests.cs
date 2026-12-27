@@ -684,12 +684,14 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
         }
 
         [TestMethod]
-        [DataRow(6, 1, DisplayName = "the totem disappears a second after its sixth beat")]
-        [DataRow(5, 5, DisplayName = "a late map tick still pays for exactly six beats")]
-        public async Task TheHolyTotemLeavesWithFortyEnergyLeft(int beatsBeforeLastTick, int secondsToLastTick)
+        [DataRow(0, 6, 1, DisplayName = "the totem disappears a second after its sixth beat")]
+        [DataRow(1000, 6, 1, DisplayName = "casting a second later gives the same six beats")]
+        [DataRow(0, 5, 5, DisplayName = "a late map tick still pays for exactly six beats")]
+        public async Task TheHolyTotemLeavesWithFortyEnergyLeft(int castDelayMs, int beatsBeforeLastTick, int secondsToLastTick)
         {
             TheSpecialistFillsAHolyEnergyBar();
             await TheBarGains_(100);
+            World.Clock.Advance(Duration.FromMilliseconds(castDelayMs));
             var (summons, totem) = await SummonWithGaugeDrainAsync(2349, 4026, BCardEffect.SummonAndRecoverHpHolyEnergyEmptied);
             var map = Session.Character.MapInstance;
 

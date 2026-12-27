@@ -58,7 +58,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 "20220103074410_FirstMigration", MigrationBaseline.LastSquashedMigration);
             await using var context = database.CreateContext();
 
-            await context.Database.AdoptSquashedHistoryAsync();
+            context.Database.AdoptSquashedHistory();
             await context.Database.MigrateAsync();
 
             Assert.IsEmpty(await context.Database.GetPendingMigrationsAsync());
@@ -72,8 +72,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var database = await DatabaseWithHistoryAsync("20220103074410_FirstMigration");
             await using var context = database.CreateContext();
 
-            var refusal = await Assert.ThrowsExactlyAsync<DatabaseNotReadyException>(
-                () => context.Database.AdoptSquashedHistoryAsync());
+            var refusal = Assert.ThrowsExactly<DatabaseNotReadyException>(context.Database.AdoptSquashedHistory);
 
             StringAssert.Contains(refusal.Message, MigrationBaseline.LastSquashedMigration);
         }
@@ -84,7 +83,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var database = await CreateAsync(migrationsBehind: MigrationCount());
             await using var context = database.CreateContext();
 
-            await context.Database.AdoptSquashedHistoryAsync();
+            context.Database.AdoptSquashedHistory();
             await context.Database.MigrateAsync();
 
             Assert.IsEmpty(await context.Database.GetPendingMigrationsAsync());
@@ -97,7 +96,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var context = database.CreateContext();
             var before = (await context.Database.GetAppliedMigrationsAsync()).ToList();
 
-            await context.Database.AdoptSquashedHistoryAsync();
+            context.Database.AdoptSquashedHistory();
 
             CollectionAssert.AreEqual(before, (await context.Database.GetAppliedMigrationsAsync()).ToList());
         }

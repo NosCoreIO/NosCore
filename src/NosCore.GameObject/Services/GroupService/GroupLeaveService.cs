@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System.Collections.Generic;
 using NosCore.GameObject.Ecs;
 using System.Linq;
@@ -12,6 +13,7 @@ using NosCore.Core.Services.IdService;
 using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Services.ArenaService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
@@ -21,7 +23,7 @@ using NosCore.Packets.Enumerations;
 namespace NosCore.GameObject.Services.GroupService;
 
 public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISessionRegistry sessionRegistry,
-    ISessionGroupFactory sessionGroupFactory) : IGroupLeaveService, ISingletonService
+    ISessionGroupFactory sessionGroupFactory, IArenaBoardService arenaBoard) : IGroupLeaveService, ISingletonService
 {
     public async Task LeaveAsync(PlayerComponentBundle character)
     {
@@ -43,7 +45,7 @@ public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISession
             }
         }
 
-        foreach (var member in stillHere)
+        await stillHere.ForEachPlayerAsync(async member =>
         {
             await member.SendPartyPanelAsync();
             // Only the one left behind is told the party is over; the one leaving is not.
@@ -56,13 +58,15 @@ public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISession
             {
                 await member.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.YouAreNowGroupLeader));
             }
-        }
+        });
 
         if (group.Type == GroupType.Group || disbanded)
         {
             await character.SendPartyPanelAsync();
             await character.MapInstance.SendPacketAsync(character.Group.GeneratePidx(character));
         }
+
+        await arenaBoard.RefreshAsync(stillHere.Append(character));
     }
 
     // Under the membership lock, so members leaving or joining at the same moment each see what the others did.

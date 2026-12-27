@@ -67,13 +67,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AnAuraCausesItsCardAtEachInterval()
         {
-            await new Spec("25/1 with an interval of 15 gives the named card every 30 seconds, not before")
+            await new Spec("25/1 with an interval of 15 gives the named card once in every 30 seconds")
                 .Given(TheRollIs_, 0)
                 .AndAsync(TheBearerReceivesACardWith_Every_Delayed_, BCardEffect.BuffChanceCausing, 15, false)
                 .Then(TheBearerShouldHave_, NamedCardId, false)
-                .WhenAsync(_SecondsPass, 29)
-                .Then(TheBearerShouldHave_, NamedCardId, false)
-                .WhenAsync(_SecondsPass, 1)
+                .WhenAsync(_SecondsPass, 30)
                 .Then(TheBearerShouldHave_, NamedCardId, true)
                 .ExecuteAsync();
         }

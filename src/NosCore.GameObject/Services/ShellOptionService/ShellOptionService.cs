@@ -17,6 +17,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Services.CharacterService.Parts;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.UpgradeService;
 using NosCore.GameObject.Services.BattleService;
 
@@ -41,7 +42,7 @@ public sealed class ShellOptionService(
         }
 
         var ids = wearables.Select(w => w.Id).ToHashSet();
-        var options = (await equipmentOptionDao.Where(o => ids.Contains(o.WearableInstanceId)).ToListAsync())
+        var options = (await MapExecutor.StepAwayAsync(() => equipmentOptionDao.Where(o => ids.Contains(o.WearableInstanceId)).ToListAsync()))
             .ToLookup(o => o.WearableInstanceId);
         foreach (var wearable in wearables)
         {

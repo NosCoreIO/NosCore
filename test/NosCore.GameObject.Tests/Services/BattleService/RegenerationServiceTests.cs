@@ -171,8 +171,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private MateComponentBundle SpawnMate()
         {
             var mate = TestMates.Pet(Session.Character.CharacterId);
-            mate.MaxHp = 100_000;
-            mate.MaxMp = 100_000;
+            mate.LevelMaxHp = 100_000;
+            mate.LevelMaxMp = 100_000;
             mate.Hp = 1;
             mate.Mp = 1;
             var map = Session.Character.MapInstance;

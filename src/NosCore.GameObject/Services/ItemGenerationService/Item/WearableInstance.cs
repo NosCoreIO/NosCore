@@ -34,6 +34,11 @@ namespace NosCore.GameObject.Services.ItemGenerationService.Item
 
         public Item Item { get; set; }
 
+        // The player's gear a partner's weapon or armour was made from, whose level and values it keeps.
+        public Item? MadeFrom { get; set; }
+
+        public Item ValuesItem => MadeFrom ?? Item;
+
         public List<EquipmentOptionDto>? EquipmentOptions { get; set; }
 
         public bool HasChangedOptions { get; set; }
@@ -55,7 +60,7 @@ namespace NosCore.GameObject.Services.ItemGenerationService.Item
 
         // Heroic equipment counts its level past the 95 regular ones.
         private int RarityPoints(IRarityPointService rarityPoints) =>
-            rarityPoints.GetRarityPoint((sbyte)Rare, (byte)(Item.IsHeroic ? 95 + Item.LevelMinimum : Item.LevelMinimum));
+            rarityPoints.GetRarityPoint((sbyte)Rare, (byte)(Item.IsHeroic ? 95 + ValuesItem.LevelMinimum : ValuesItem.LevelMinimum));
 
         public void SetRarityPoint(IRarityPointService rarityPoints, IRandomProvider random)
         {

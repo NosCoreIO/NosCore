@@ -15,7 +15,9 @@ using NosCore.Packets.ClientPackets.Commands;
 using NosCore.Packets.ClientPackets.Families;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Families;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using StoredRank = NosCore.Data.Enumerations.Family.FamilyMemberRank;
 
@@ -58,6 +60,22 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await ListsAsync(alice, member.CharacterId, FamilyMemberRank.Uncle);
             Assert.AreEqual(StoredRank.Uncle, (await StoredMembershipAsync(member.CharacterId)).Rank);
+        }
+
+        [TestMethod]
+        public async Task AMemberOfANeutralFamilyKeepsTheirOwnSideWhenPromoted()
+        {
+            var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
+            var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116, configure: c => c.Faction = FactionType.Demon);
+            await Harness.AddFamilyAsync(head, member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
+            var promoted = bob.Mark();
+
+            await alice.SendAsync(new FamilyManagementPacket { FamilyAuthorityType = FamilyAuthority.Manager, TargetId = member.CharacterId });
+
+            await bob.ExpectSinceAsync<GInfoPacket>(promoted, p => p.CharacterFamilyAuthority == FamilyAuthority.Manager, "his new rank");
+            Assert.IsTrue(await bob.NoneSinceAsync<FsPacket>(promoted, null, TimeSpan.FromSeconds(1)), "his side is left alone");
         }
 
         [TestMethod]

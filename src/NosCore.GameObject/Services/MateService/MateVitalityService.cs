@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Services.MateService;
 
 public interface IMateVitalityService
 {
-    // Works out the maximum HP and MP of a mate that is out from its level and the cards it holds, and shows its owner a change.
+    // Works out the maximum HP and MP of a mate that is out from its level, the cards it holds and its gear, and shows its owner a change.
     Task RefreshAsync(MateComponentBundle mate);
 }
 
@@ -53,12 +53,12 @@ public sealed class MateVitalityService(IBuffService buffService, IPartnerSkillC
     public static (int Hp, int Mp) MaximaOf(Mate mate, IEnumerable<BuffInstance> buffs)
     {
         var totals = new VitalityTotals();
-        foreach (var card in buffs.SelectMany(buff => buff.BCards))
+        foreach (var card in buffs.SelectMany(buff => buff.BCards).Concat(mate.GearBCards))
         {
             BCardEffectDispatch.ApplyVitality(new BCardLineContext<VitalityTotals>(totals, card, mate.Level));
         }
 
-        return (Raised(mate.MaxHp, totals.Hp, totals.HpPercent), Raised(mate.MaxMp, totals.Mp, totals.MpPercent));
+        return (Raised(mate.LevelMaxHp, totals.Hp, totals.HpPercent), Raised(mate.LevelMaxMp, totals.Mp, totals.MpPercent));
     }
 
     private static int Raised(int maximum, int points, int percent) =>

@@ -33,6 +33,9 @@ namespace NosCore.GameObject.Services.BroadcastService
         // Enumerating the dictionary itself takes no lock; its Values property copies every entry under all of them.
         private IEnumerable<SessionInfo> AllSessions => _sessionsByChannelId.Select(pair => pair.Value);
 
+        // Whoever has chosen a character: nobody else has a game to show news in.
+        private IEnumerable<SessionInfo> Playing => AllSessions.Where(s => s.Sender is not ClientSession { HasSelectedCharacter: false });
+
         // An entrant is admitted before its account is claimed and registered, so it holds its place in
         // the count from admission on; otherwise entrants that overlap could all pass a nearly full check.
         public bool TryAdmit(string channelId, int limit)
@@ -199,6 +202,10 @@ namespace NosCore.GameObject.Services.BroadcastService
                 .FirstOrDefault(s => s != null && Matches(s, s, predicate));
         }
 
+        public ClientSession? GetSessionPlaying(Data.WebApi.Character character) =>
+            AllSessions.Select(s => s.Sender).OfType<ClientSession>().FirstOrDefault(session => Matches(session, session,
+                s => s.PlayedCharacter is { } played && (character.Name != null ? played.Name == character.Name : played.Id == character.Id)));
+
         public IEnumerable<ClientSession> GetSessions(Func<ClientSession, bool>? predicate = null)
         {
             var sessions = AllSessions
@@ -289,10 +296,10 @@ namespace NosCore.GameObject.Services.BroadcastService
             return AllSessions;
         }
 
-        public Task BroadcastPacketAsync(IPacket packet) => BroadcastAsync(AllSessions, packet);
+        public Task BroadcastPacketAsync(IPacket packet) => BroadcastAsync(Playing, packet);
 
         public Task BroadcastPacketAsync(IPacket packet, string excludeChannelId) =>
-            BroadcastAsync(AllSessions.Where(s => s.ChannelId != excludeChannelId), packet);
+            BroadcastAsync(Playing.Where(s => s.ChannelId != excludeChannelId), packet);
 
         private Task BroadcastAsync(IEnumerable<SessionInfo> sessions, IPacket packet) =>
             Task.WhenAll(sessions.Select(async s =>
@@ -325,15 +332,7 @@ namespace NosCore.GameObject.Services.BroadcastService
                 return new Subscriber
                 {
                     Name = s.AccountName,
-                    ConnectedCharacter = clientSession?.HasSelectedCharacter == true
-                        ? new Data.WebApi.Character
-                        {
-                            Name = clientSession.Character.Name,
-                            Id = clientSession.Character.CharacterId,
-                            FriendRequestBlocked = clientSession.Character.FriendRequestBlocked,
-                            WhisperBlocked = clientSession.Character.WhisperBlocked
-                        }
-                        : null
+                    ConnectedCharacter = clientSession?.PlayedCharacter
                 };
             }).ToList();
         }

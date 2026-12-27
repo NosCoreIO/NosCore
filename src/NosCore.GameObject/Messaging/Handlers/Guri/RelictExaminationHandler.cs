@@ -21,6 +21,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.ShopService;
 using NosCore.Packets.Enumerations;
@@ -75,7 +76,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            var rows = await rollGeneratedItemDao.Where(r => r.OriginalItemVNum == relict.ItemInstance.ItemVNum && r.Probability > 0).OrderBy(r => r.RollGeneratedItemId).ToListAsync();
+            var rows = await MapExecutor.StepAwayAsync(() => rollGeneratedItemDao
+                .Where(r => r.OriginalItemVNum == relict.ItemInstance.ItemVNum && r.Probability > 0).OrderBy(r => r.RollGeneratedItemId).ToListAsync());
             var sum = rows.Sum(r => (int)r.Probability);
             if (sum <= 0)
             {

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
@@ -35,13 +36,13 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
 
             await mapInstance.SendPacketAsync(evt.GenerateGet());
             await gameEvents.RaiseAsync(new ItemsReceivedEvent(character, evt.VNum, evt.Amount));
-            foreach (var member in character.PartyOn(mapInstance.EcsWorld))
+            await character.PartyOn(mapInstance.EcsWorld).ForEachPlayerAsync(async member =>
             {
                 if (member.CharacterId != character.CharacterId)
                 {
                     await gameEvents.RaiseAsync(new PartyItemPickedUpEvent(member, evt.VNum));
                 }
-            }
+            });
         }
     }
 }

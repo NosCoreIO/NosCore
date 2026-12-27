@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using NodaTime;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs;
@@ -72,8 +73,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         internal IEnumerable<PlayerComponentBundle> PlayersOf(MapInstance room) =>
             _sessionRegistry.GetClientSessionsByMapInstance(room.MapInstanceId)
-                .Where(s => s.HasPlayerEntity)
-                .Select(s => s.Character);
+                .Characters();
 
         internal MonsterStrength? StrengthOf(short vNum) =>
             _script.Definition.MonsterLevels.TryGetValue(vNum, out var strength) ? strength : null;
@@ -159,28 +159,33 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             foreach (var (room, npcId) in _escorts)
             {
-                if (room.GetNpcById(npcId) is not { IsAlive: true, LeaderId: 0 } escort)
-                {
-                    continue;
-                }
-
-                if (PlayersOf(room)
-                        .Where(p => p.IsAlive && Math.Max(Math.Abs(p.PositionX - escort.PositionX),
-                            Math.Abs(p.PositionY - escort.PositionY)) <= EscortReach)
-                        .Select(p => (PlayerComponentBundle?)p)
-                        .FirstOrDefault() is not { } leader)
-                {
-                    continue;
-                }
-
-                escort.LeaderId = leader.CharacterId;
-                await room.SendPacketAsync(escort.GenerateEff(EscortJoinedEffect));
-                await leader.SendPacketAsync(new CtlPacket
-                {
-                    Type = VisualType.Npc, PetId = escort.VisualId, Action = EscortJoinedAction, Unknown = 0
-                });
-                await room.SendPacketAsync(escort.GenerateCond());
+                await OnRoom(room, () => RecruitEscortAsync(room, npcId));
             }
+        }
+
+        private async Task RecruitEscortAsync(MapInstance room, int npcId)
+        {
+            if (room.GetNpcById(npcId) is not { IsAlive: true, LeaderId: 0 } escort)
+            {
+                return;
+            }
+
+            if (PlayersOf(room)
+                    .Where(p => p.IsAlive && Math.Max(Math.Abs(p.PositionX - escort.PositionX),
+                        Math.Abs(p.PositionY - escort.PositionY)) <= EscortReach)
+                    .Select(p => (PlayerComponentBundle?)p)
+                    .FirstOrDefault() is not { } leader)
+            {
+                return;
+            }
+
+            escort.LeaderId = leader.CharacterId;
+            await room.SendPacketAsync(escort.GenerateEff(EscortJoinedEffect));
+            await leader.SendPacketAsync(new CtlPacket
+            {
+                Type = VisualType.Npc, PetId = escort.VisualId, Action = EscortJoinedAction, Unknown = 0
+            });
+            await room.SendPacketAsync(escort.GenerateCond());
         }
 
         // Whoever comes near next leads them.

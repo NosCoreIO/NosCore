@@ -81,7 +81,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                 },
                 (_gameEvents = new Mock<IGameEventDispatcher>()).Object,
                 (_quests = new Mock<IQuestService>()).Object,
-                new ItemCatalog(World.ItemList), new Mock<IHiddenTimeSpaceService>().Object);
+                new ItemCatalog(World.ItemList), new Mock<IHiddenTimeSpaceService>().Object, World.Create<ChampionProductionService>());
         }
 
         [TestMethod]

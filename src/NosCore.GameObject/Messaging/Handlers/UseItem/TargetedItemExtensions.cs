@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using System.Threading.Tasks;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
@@ -30,6 +31,22 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
         public static Task SendMessageAsync(this ItemUsedEvent evt, Game18NConstString message) =>
             evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
+
+        // True, and the player told why, when the piece is in a condition that rules the improvement out.
+        public static async Task<bool> RefusesAsync(this ItemUsedEvent evt, Improvement improvement, IItemInstance piece)
+        {
+            if (improvement.RefusalFor(piece, evt.ClientSession.Character.CharacterId) is not { } refusal)
+            {
+                return false;
+            }
+
+            if (refusal.Line is { } line)
+            {
+                await evt.SendMessageAsync(line);
+            }
+
+            return true;
+        }
 
         public static async Task RefreshGearAsync(this ItemUsedEvent evt, InventoryItemInstance gear, IBattleStatsProvider battleStatsProvider)
         {

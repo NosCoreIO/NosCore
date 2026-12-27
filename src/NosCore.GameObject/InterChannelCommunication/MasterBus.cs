@@ -50,6 +50,7 @@ public sealed class MasterBus(IMessageBus bus, MasterLink link)
 
     private async Task<T> MeasuredAsync<T>(IMasterRequest request, Func<Task<T>> invoke)
     {
+        MapExecutor.GuardNoneHeld();
         var type = new KeyValuePair<string, object?>("message.type", request.GetType().Name);
         var started = Stopwatch.GetTimestamp();
         try

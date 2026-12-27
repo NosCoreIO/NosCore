@@ -15,6 +15,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using System;
@@ -40,7 +41,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
             var serverId = worldConfiguration.Value.ServerId;
             var online = sessionRegistry.GetCharacters().Select(CharacterMapping.Save)
                 .ToDictionary(c => c.CharacterId);
-            var saved = await characterDao.Where(c => c.ServerId == serverId && c.State == CharacterState.Active && c.MasterPoints > 0).ToListAsync();
+            var saved = await MapExecutor.StepAwayAsync(() =>
+                characterDao.Where(c => c.ServerId == serverId && c.State == CharacterState.Active && c.MasterPoints > 0).ToListAsync());
             var instant = clock.GetCurrentInstant();
             var characters = saved.Where(c => !online.ContainsKey(c.CharacterId)).Concat(online.Values
                     .Where(c => c.ServerId == serverId && c.State == CharacterState.Active))

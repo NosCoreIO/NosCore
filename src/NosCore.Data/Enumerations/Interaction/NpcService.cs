@@ -10,6 +10,7 @@ namespace NosCore.Data.Enumerations.Interaction
     public enum NpcService : byte
     {
         EquipmentUpgrade = 4,
+        PartnerEquipment = 5,
         EquipmentRarify = 6,
         AccessoryOption = 10,
         ResistanceSum = 12,
@@ -25,6 +26,7 @@ namespace NosCore.Data.Enumerations.Interaction
         TattooUpgrade = 84,
         SpecialistCardPerfection = 45,
         GoldScrollEquipmentUpgrade = 55,
+        DragonProtectedSpecialistCardUpgrade = 91,
         FairyUpgrade = 96,
         FairyEnchantment = 97,
         ShellUpgrade = 105,

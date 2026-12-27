@@ -5,6 +5,7 @@
 //
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,9 +19,9 @@ namespace NosCore.Database
                 .ReplaceService<IMigrationsSqlGenerator, EnumLabelMigrationsSqlGenerator>();
 
         public static IServiceCollection AddNosCoreContext(this IServiceCollection services, string connectionString, IModel? model = null) =>
-            services.AddDbContext<NosCoreContext>(builder =>
+            services.AddDbContext<NosCoreContext>((provider, builder) =>
             {
-                builder.UseNosCoreDatabase(connectionString);
+                builder.UseNosCoreDatabase(connectionString).AddInterceptors(provider.GetServices<IInterceptor>());
                 if (model != null)
                 {
                     builder.UseModel(model);

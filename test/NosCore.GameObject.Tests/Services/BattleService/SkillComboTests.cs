@@ -34,11 +34,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
     {
         private const short BasicAttack = 811;
         private const short OtherSkill = 812;
+        private const short ThreeRowAttack = 220;
+        private const short OneRowAttack = 200;
 
         private static readonly List<ComboDto> Combos = new()
         {
             new ComboDto { ComboId = 1, SkillVNum = BasicAttack, Hit = 2, Animation = 12, Effect = 4101 },
             new ComboDto { ComboId = 2, SkillVNum = BasicAttack, Hit = 3, Animation = 13, Effect = 4102 },
+            new ComboDto { ComboId = 3, SkillVNum = ThreeRowAttack, Hit = 3, Animation = 40, Effect = 513 },
+            new ComboDto { ComboId = 4, SkillVNum = ThreeRowAttack, Hit = 4, Animation = 25, Effect = 525 },
+            new ComboDto { ComboId = 5, SkillVNum = ThreeRowAttack, Hit = 5, Animation = 13, Effect = 524 },
+            new ComboDto { ComboId = 6, SkillVNum = OneRowAttack, Hit = 3, Animation = 13, Effect = 205 },
         };
 
         private TestWorld World;
@@ -61,6 +67,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             IAliveEntity caster = _caster.Character;
             _skillResolver.Setup(r => r.Resolve(caster, 0L)).Returns(Skill(BasicAttack, 0));
             _skillResolver.Setup(r => r.Resolve(caster, 1L)).Returns(Skill(OtherSkill, 1));
+            _skillResolver.Setup(r => r.Resolve(caster, 2L)).Returns(Skill(ThreeRowAttack, 2));
+            _skillResolver.Setup(r => r.Resolve(caster, 3L)).Returns(Skill(OneRowAttack, 3));
 
             LandEveryHit();
             World.Inject<ISkillComboService>(new SkillComboService(Combos, World.Clock));
@@ -92,6 +100,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await new Spec("The second blow in a row adds 5% to the attack and the third 15%")
                 .WhenAsync(TheCasterUses_, new long[] { 0, 0, 0, 0 })
                 .Then(TheAttackPercentsShouldBe_, new[] { 0, 5, 15, 0 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheOnlyComboRowAddsFivePercent()
+        {
+            await new Spec("With a single combo row its blow adds 5% to the attack")
+                .WhenAsync(TheCasterUses_, new long[] { 3, 3, 3, 3 })
+                .Then(TheAttackPercentsShouldBe_, new[] { 0, 0, 5, 0 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheFirstOfThreeComboRowsOnlyChangesTheSwing()
+        {
+            await new Spec("With three combo rows the third blow is as strong as the first two, the fourth adds 5% and the fifth 15%")
+                .WhenAsync(TheCasterUses_, new long[] { 2, 2, 2, 2, 2, 2 })
+                .Then(TheEffectsShouldBe_, new short[] { 9000, 9000, 513, 525, 524, 9000 })
+                .And(TheAttackPercentsShouldBe_, new[] { 0, 0, 0, 5, 15, 0 })
                 .ExecuteAsync();
         }
 

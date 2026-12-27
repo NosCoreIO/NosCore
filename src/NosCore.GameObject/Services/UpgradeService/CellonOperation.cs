@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using NosCore.Data.Enumerations.Interaction;
 using System;
 using System.Collections.Generic;
@@ -40,6 +41,8 @@ public sealed class CellonOperation(IInventoryService inventoryService,
     ICellonService cellonService)
     : UpgradeOperation(inventoryService, random, playerActionLog)
 {
+    protected override Improvement Improvement => Improvement.AddCellonOption;
+
     public override UpgradePacketType Kind => UpgradePacketType.CellonItem;
 
     public override NpcService? Service => NpcService.AccessoryOption;

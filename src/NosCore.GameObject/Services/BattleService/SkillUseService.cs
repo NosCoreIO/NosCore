@@ -55,9 +55,9 @@ namespace NosCore.GameObject.Services.BattleService
         ISkillCastService skillCastService,
         IHeuristic distanceCalculator,
         IWalkService walkService,
-        IBuffService buffService,
         IRainbowBattleFieldService rainbowBattleField,
-        IFishingService fishing)
+        IFishingService fishing,
+        ICastTermsService castTerms)
         : ISkillUseService
     {
         // Has the client put the name of the item whose vnum follows into the line.
@@ -172,7 +172,7 @@ namespace NosCore.GameObject.Services.BattleService
             var map = character.MapInstance.Map;
             var distance = (int)distanceCalculator.GetDistance((character.PositionX, character.PositionY), (x, y));
             var (range, _) = skill.ReachWith(character.UpgradesOf(skill));
-            return SkillReach.IsCellInReach(range, distance, rangeBonus: SkillReach.RangeBonus(buffService, character))
+            return SkillReach.IsCellInReach(range, distance, rangeBonus: castTerms.RangeBonus(character))
                 && map.IsWalkable(x, y) && map.HasLineOfSight(character.PositionX, character.PositionY, x, y)
                     ? (x, y)
                     : null;
@@ -215,8 +215,8 @@ namespace NosCore.GameObject.Services.BattleService
                 || (target.VisualType == VisualType.Player && target.VisualId == character.VisualId);
             var (range, targetRange) = skill.Skill.ReachWith(character.UpgradesOf(skill.Skill));
             if (!onSelf && !SkillReach.IsInReach(skill.Skill.TargetType, range,
-                    SkillReach.AreaOf(buffService, character, skill.Skill.Kind, targetRange), distance, SkillReach.SizeOf(target),
-                    SkillReach.RangeBonus(buffService, character)))
+                    castTerms.Area(character, skill.Skill.Kind, targetRange), distance, SkillReach.SizeOf(target),
+                    castTerms.RangeBonus(character)))
             {
                 return false;
             }
@@ -248,10 +248,10 @@ namespace NosCore.GameObject.Services.BattleService
                 return null;
             }
 
-            var rangeBonus = SkillReach.RangeBonus(buffService, character);
+            var rangeBonus = castTerms.RangeBonus(character);
             var (range, targetRange) = skill.ReachWith(character.UpgradesOf(skill));
             var splashes = SkillInfo.IsSplashAroundTarget(skill.TargetType, (TargetHitType)skill.HitType);
-            var splashRange = SkillReach.AreaOf(buffService, character, skill.Kind, targetRange);
+            var splashRange = castTerms.Area(character, skill.Kind, targetRange);
             return listed
                 .Select(t => FindTarget(t.VisualType, t.VisualId, session))
                 .OfType<IAliveEntity>()
@@ -314,7 +314,7 @@ namespace NosCore.GameObject.Services.BattleService
             var skill = skillCastService.FindLearned(character, packet.CastId);
             var distance = (int)distanceCalculator.GetDistance((character.PositionX, character.PositionY), (packet.MapX, packet.MapY));
             if (skill?.Skill is not { } learned || !SkillReach.IsCellInReach(learned.ReachWith(character.UpgradesOf(learned)).Range, distance,
-                    rangeBonus: SkillReach.RangeBonus(buffService, character)))
+                    rangeBonus: castTerms.RangeBonus(character)))
             {
                 await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelAutoAttack);
                 return;

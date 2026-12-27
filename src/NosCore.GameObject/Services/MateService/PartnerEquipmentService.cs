@@ -15,6 +15,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 
@@ -37,7 +38,7 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             var item = inventoryItem.ItemInstance.Item;
-            if (WearRefusal(character, mate, item) is { } refusal)
+            if (WearRefusal(character, mate, item, (inventoryItem.ItemInstance as WearableInstance)?.ValuesItem ?? item) is { } refusal)
             {
                 await character.SendPacketsAsync(character.GenerateRefusal(refusal));
                 return;
@@ -45,6 +46,7 @@ namespace NosCore.GameObject.Services.MateService
 
             inventoryMoves.MoveInPocket(character, slot, from, pocket.Value,
                 (short)item.EquipmentSlot, true);
+            mate.FitToMaxima();
             if (item.EquipmentSlot == EquipmentType.Sp)
             {
                 await partnerSpecialistService.UntransformAsync(character, mate);
@@ -79,6 +81,7 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
+            mate.FitToMaxima();
             if (slot == EquipmentType.Sp)
             {
                 await partnerSpecialistService.UntransformAsync(character, mate);
@@ -88,7 +91,7 @@ namespace NosCore.GameObject.Services.MateService
             await character.SendPacketAsync(mate.GenerateScn(character.Inventory, partnerSkillCatalog));
         }
 
-        private Game18NConstString? WearRefusal(PlayerComponentBundle character, Mate mate, ItemDto item)
+        private Game18NConstString? WearRefusal(PlayerComponentBundle character, Mate mate, ItemDto item, ItemDto values)
         {
             if (!CanWear(item) || !FitsAttackType(item, mate))
             {
@@ -96,7 +99,7 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             // A partner has no champion level of its own, so champion gear goes by its owner's.
-            if (item.LevelMinimum > (item.IsHeroic ? character.HeroLevel : mate.Level))
+            if (values.LevelMinimum > (item.IsHeroic ? character.HeroLevel : mate.Level))
             {
                 return Game18NConstString.PartnerLevelInsufficient;
             }

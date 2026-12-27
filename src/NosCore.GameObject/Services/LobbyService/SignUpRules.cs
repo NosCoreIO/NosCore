@@ -6,6 +6,7 @@
 
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.Packets.Enumerations;
 using System.Threading.Tasks;
 
@@ -13,17 +14,21 @@ namespace NosCore.GameObject.Services.LobbyService
 {
     public static class SignUpRules
     {
-        // True when the player is in a raid team, which they are then told keeps them out of the event.
-        public static async Task<bool> RefusesRaidTeamAsync(this ClientSession session)
+        // False when something stands in the way, which the player is told.
+        public static async Task<bool> MaySignUpAsync(this IEngagementService engagements, ClientSession session, Undertaking undertaking)
         {
-            if (session.Character.Group.Raid == null)
+            if (engagements.RefusalFor(session.Character, undertaking) is not { } refusal)
             {
-                return false;
+                return true;
             }
 
-            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YouCantRegisterWhileYoureOnRaid));
-            await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.YouCantRegisterWhileYoureOnRaid));
-            return true;
+            if (refusal.Line is { } line)
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, line));
+                await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, line));
+            }
+
+            return false;
         }
     }
 }

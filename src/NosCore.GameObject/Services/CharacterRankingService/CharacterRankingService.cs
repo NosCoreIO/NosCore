@@ -14,6 +14,7 @@ using NosCore.GameObject.Infrastructure;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 
 namespace NosCore.GameObject.Services.CharacterRankingService;
 
@@ -47,7 +48,9 @@ public class CharacterRankingService(IDao<CharacterRankingDto, long> rankingDao,
     public int? GetReputationPlace(long characterId) =>
         _shown.ReputationPlaces.TryGetValue(characterId, out var place) ? place : null;
 
-    private async Task<Shown> RefreshAsync()
+    private Task<Shown> RefreshAsync() => MapExecutor.StepAwayAsync(ReadAsync);
+
+    private async Task<Shown> ReadAsync()
     {
         var newest = await rankingDao.Where(r => true).OrderByDescending(r => r.CharacterRankingId)
             .Select(r => (long?)r.CharacterRankingId).FirstOrDefaultAsync();

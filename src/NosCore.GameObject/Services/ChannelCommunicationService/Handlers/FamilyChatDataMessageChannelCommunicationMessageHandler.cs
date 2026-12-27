@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Packets.Enumerations;
@@ -20,9 +21,9 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
     {
         public override Task Handle(FamilyChatData data)
         {
-            return Task.WhenAll(sessionRegistry
+            return sessionRegistry
                 .GetSessions(s => s.HasSelectedCharacter && s.Character.Family?.FamilyId == data.FamilyId)
-                .Select(session => session.SendPacketsAsync(new IPacket[]
+                .ForEachPlayerAsync((session, player) => session.SendPacketsAsync(new IPacket[]
                 {
                     new SayPacket
                     {
@@ -30,7 +31,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
                         VisualId = data.SenderId,
                         Type = SayColorType.Blue,
                         // The client names a sender it can see; anyone else needs the name in the line.
-                        Message = session.Character.MapInstanceId == data.SenderMapInstanceId
+                        Message = player.MapInstanceId == data.SenderMapInstanceId
                             ? data.Message
                             : $"[{data.SenderName}]:{data.Message}"
                     },
@@ -42,7 +43,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
                         EntityName = data.SenderName,
                         Message = data.Message
                     }
-                })));
+                }));
         }
     }
 }

@@ -26,8 +26,8 @@ public sealed class MateStatsService(IMateExperienceService mateExperienceServic
         mate.XpLoad = mate.MateType == MateType.Pet
             ? mateExperienceService.GetPetExperience(mate.Level)
             : mateExperienceService.GetPartnerExperience(mate.Level);
-        mate.MaxHp = MaxHp(monster, mate.Level);
-        mate.MaxMp = MaxMp(monster, mate.Level);
+        mate.LevelMaxHp = MaxHp(monster, mate.Level);
+        mate.LevelMaxMp = MaxMp(monster, mate.Level);
 
         if (mate.MateType == MateType.Partner)
         {

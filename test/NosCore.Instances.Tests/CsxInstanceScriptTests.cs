@@ -860,16 +860,17 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task TheArenaGivesFifteenSecondsBeforeTheFirstBout()
+        public async Task TheArenaGivesAMinuteToChooseTheOrderBeforeTheFirstBout()
         {
             var script = await LoadAsync("talent-arena");
             var run = new RecordingRun();
 
             script.OnFirstEnter(run);
 
-            CollectionAssert.AreEqual(new[] { "countdown(1,15s)" }, run.Calls);
-            Assert.AreEqual(TimeSpan.FromSeconds(15), run.Scheduled.Single().At);
+            CollectionAssert.AreEqual(new[] { "countdown(1,60s)" }, run.Calls);
+            Assert.AreEqual(TimeSpan.FromMinutes(1), run.Scheduled.Single().At);
             Assert.AreEqual(2, script.Definition.Sides.Count);
+            Assert.IsTrue(script.Definition.Sides.All(side => side.OrderTiles.Count == 3));
         }
 
         [TestMethod]
@@ -885,8 +886,8 @@ namespace NosCore.Instances.Tests
                 RunNextStep(run);
             }
 
-            CollectionAssert.AreEqual(new[] { "countdown(1,15s)", "call(1,True)", "countdown(1,305s)", "open(1)" }, run.Calls);
-            Assert.AreEqual(TimeSpan.FromSeconds(20), run.Elapsed);
+            CollectionAssert.AreEqual(new[] { "countdown(1,60s)", "call(1,True)", "countdown(1,305s)", "open(1)" }, run.Calls);
+            Assert.AreEqual(TimeSpan.FromSeconds(65), run.Elapsed);
         }
 
         [TestMethod]
@@ -904,7 +905,7 @@ namespace NosCore.Instances.Tests
             RunNextStep(run);
             RunNextStep(run);
 
-            Assert.AreEqual(TimeSpan.FromSeconds(20), run.Elapsed);
+            Assert.AreEqual(TimeSpan.FromSeconds(65), run.Elapsed);
             Assert.AreEqual("call(1,True)", run.Calls[^2]);
         }
 
@@ -921,7 +922,7 @@ namespace NosCore.Instances.Tests
                 RunNextStep(run);
             }
 
-            Assert.AreEqual(TimeSpan.FromSeconds(15 + 305), run.Elapsed);
+            Assert.AreEqual(TimeSpan.FromSeconds(60 + 305), run.Elapsed);
             RunNextStep(run);
             CollectionAssert.AreEqual(new[] { "call(1,False)", "succeed" }, run.Calls.TakeLast(2).ToList());
         }
@@ -935,7 +936,7 @@ namespace NosCore.Instances.Tests
 
             RunNextStep(run);
 
-            CollectionAssert.AreEqual(new[] { "countdown(1,15s)", "call(1,False)", "succeed" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { "countdown(1,60s)", "call(1,False)", "succeed" }, run.Calls);
             Assert.AreEqual(0, run.Scheduled.Count);
         }
 
@@ -1122,6 +1123,29 @@ namespace NosCore.Instances.Tests
             Assert.AreEqual(reputation, (await LoadAsync(name)).Definition.Reputation);
 
         [TestMethod]
+        [DataRow("raid-mother-cuby", 282, 25)]
+        [DataRow("raid-ginseng", 284, 25)]
+        [DataRow("raid-castra", 285, 25)]
+        [DataRow("raid-chicken-king", 388, 25)]
+        [DataRow("raid-robber-gang", 1028, 25)]
+        [DataRow("raid-draco", 2034, 25)]
+        [DataRow("raid-glacerus", 2049, 25)]
+        [DataRow("raid-grenigas", 1058, 25)]
+        [DataRow("raid-zenas", 2504, 20)]
+        [DataRow("raid-erenia", 2514, 25)]
+        [DataRow("raid-witch-laurena", 2326, 0)]
+        public async Task TheBossRoomCountsItsBoss(string name, int boss, int hudValue)
+        {
+            var script = await LoadAsync(name);
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+
+            Assert.AreEqual((short)boss, script.Definition.BossVNum.GetValueOrDefault());
+            Assert.AreEqual(hudValue, script.Definition.RaidHudValue);
+            Assert.AreEqual(1, run.Calls.Count(c => c.StartsWith("monsterLocker(") && c.EndsWith($",1,{boss})")));
+        }
+
+        [TestMethod]
         [DataRow("raid-draco", null)]
         [DataRow("raid-glacerus", Game18NConstString.GlacerusIceCold)]
         public async Task TheElementRaidsAreWonFiveTimesADay(string name, Game18NConstString? named)
@@ -1261,7 +1285,7 @@ namespace NosCore.Instances.Tests
             run.Scheduled[0].Step(run);
             run.Scheduled[1].Step(run);
 
-            Assert.AreEqual("message(ZenasFirstTestWillStart)", run.Calls[6]);
+            Assert.AreEqual("message(ZenasFirstTestWillStart)", run.Calls[7]);
             Assert.AreEqual(92 + 42, run.Summoned.Count(m => m.VNum is >= 2506 and <= 2508 || m.VNum == 2509));
             var firstTest = run.Summoned.Skip(run.Summoned.Count - 42).ToList();
             Assert.AreEqual(14, firstTest.Count(m => m.VNum == 2506 && m.Says == Game18NConstString.StopPunishEvilForces));
@@ -2011,8 +2035,8 @@ namespace NosCore.Instances.Tests
             Assert.AreEqual((short)2034, script.Definition.BossVNum);
             CollectionAssert.AreEqual(new[]
             {
-                "clock(60m)", "portal(1->2,locked)", "portal(2->1,locked)", "button(1,1,16,19,1000,1045,False)",
-                "monsterLocker(2,1,2034)", "summon(2,2034)", "unlock(1->2)", "message(ADoorHasOpened)"
+                "clock(60m)", "monsterLocker(2,1,2034)", "portal(1->2,locked)", "portal(2->1,locked)",
+                "button(1,1,16,19,1000,1045,False)", "summon(2,2034)", "unlock(1->2)", "message(ADoorHasOpened)"
             }, run.Calls);
             var draco = run.Summoned.Single();
             Assert.IsTrue(draco.IsBoss);

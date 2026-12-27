@@ -4,14 +4,12 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NosCore.Core;
 using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations.I18N;
-using NosCore.Database;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.Networking;
 using NosCore.Shared.Helpers;
@@ -23,27 +21,13 @@ using System.Threading.Tasks;
 namespace NosCore.LoginServer
 {
     public class LoginServer(IOptions<LoginConfiguration> loginConfiguration, NetworkManager networkManager,
-            ILogger<LoginServer> logger, NosCoreContext context,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage, Channel channel, IChannelHub channelHubClient)
+            ILogger<LoginServer> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, Channel channel, IChannelHub channelHubClient)
         : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             ConsoleHelper.AppendTitle($@" - Port : {Convert.ToInt32(loginConfiguration.Value.Port)}");
 
-            try
-            {
-                await context.Database.AdoptSquashedHistoryAsync(stoppingToken);
-                await context.Database.MigrateAsync(stoppingToken);
-                await context.Database.GetDbConnection().OpenAsync(stoppingToken);
-                logger.LogInformation(logLanguage[LogLanguageKey.DATABASE_INITIALIZED]);
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, logLanguage[LogLanguageKey.DATABASE_ERROR]);
-                logger.LogError(logLanguage[LogLanguageKey.DATABASE_NOT_UPTODATE]);
-                throw;
-            }
             var connectTask = channelHubClient.BindUntilConnectedAsync(channel, () => Task.CompletedTask, logger, logLanguage,
                 stoppingToken);
 

@@ -19,6 +19,7 @@ using NosCore.Data.Enumerations;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.ItemStorage;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -43,7 +44,9 @@ namespace NosCore.GameObject.Services.WarehouseService
 
         private const int DefaultWarehouseSize = 68;
 
-        private async Task<T?> ChangeAsync<T>(Func<Task<T?>> change)
+        private Task<T?> ChangeAsync<T>(Func<Task<T?>> change) => MapExecutor.StepAwayAsync(() => ChangeInTurnAsync(change));
+
+        private async Task<T?> ChangeInTurnAsync<T>(Func<Task<T?>> change)
         {
             using var held = await Mutations.AcquireAsync();
             await using var transaction = transactionScope.Begin();

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Algorithm.LoyaltyService;
 using NosCore.Algorithm.LevelRequirementService;
@@ -74,7 +75,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             if (!owner.Mates.TryGetValue(evt.Packet.VisualId, out var mate))
             {
                 if (sessionRegistry.GetClientSessionsByMapInstance(owner.MapInstance.MapInstanceId)
-                    .Any(s => s.HasPlayerEntity && s.Character.Mates.ContainsKey(evt.Packet.VisualId)))
+                    .WherePlayer(p => p.Mates.ContainsKey(evt.Packet.VisualId)).Any())
                 {
                     await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotUseOnOtherPlayersNosMates));
                 }

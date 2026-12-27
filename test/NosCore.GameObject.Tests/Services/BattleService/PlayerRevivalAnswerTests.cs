@@ -354,7 +354,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .And(CharacterIsInAnArena)
                 .WhenAsync(SendingRevivalOfType_, RevivalType.InArena)
                 .Then(CharacterShouldHoldTheRevivalProtection)
-                .And(TheMapShouldSeeTheRevivalProtectionFor_Deciseconds, 50)
+                .And(TheCharacterShouldSeeTheRevivalProtectionFor_Deciseconds, 50)
                 .ExecuteAsync();
         }
 
@@ -523,9 +523,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void CharacterShouldNotHoldTheRevivalProtection() =>
             Assert.IsFalse(_buffs.HasBuff(_session.Character, RevivalProtectionCard.CardId));
 
-        private void TheMapShouldSeeTheRevivalProtectionFor_Deciseconds(int deciseconds)
+        private void TheCharacterShouldSeeTheRevivalProtectionFor_Deciseconds(int deciseconds)
         {
-            var bf = _broadcast.OfType<BfPacket>().Single();
+            var bf = _session.LastPackets.OfType<BfPacket>().Single();
             Assert.AreEqual(_session.Character.VisualId, bf.VisualId);
             Assert.AreEqual(RevivalProtectionCard.CardId, bf.Buff.NotNull().BuffId);
             Assert.AreEqual(deciseconds, bf.Buff.NotNull().Duration);

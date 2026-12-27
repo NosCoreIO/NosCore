@@ -15,6 +15,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Battle;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.ArenaService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Tests.Services.ArenaService;
@@ -46,6 +47,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             _arena = World.GetBaseMap(0);
             _arena.Map = ArenaTestMap.Create();
             _arena.MapInstanceType = MapInstanceType.ArenaInstance;
+            World.UseReal<IArenaBoardService, ArenaBoardService>();
             _handler = World.Create<ArenaScoreHandler>();
         }
 
@@ -126,6 +128,23 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             await EntersAsync(_alice);
 
             PacketAssert.AreEqual(new AscrPacket { CurrentKill = 1, CurrentTc = 1, Type = AscrPacketType.Alone }, Board(_alice));
+        }
+
+        [TestMethod]
+        public async Task ThePartyBoardComesAndGoesWithTheParty()
+        {
+            var invites = World.Create<GroupInviteService>();
+            var leaves = World.Create<GroupLeaveService>();
+            await EntersAsync(_alice);
+            await EntersAsync(_bob);
+
+            await invites.InviteAsync(_alice.Character, _bob.Character);
+            await invites.AcceptAsync(_bob.Character, _alice.Character);
+            Assert.AreEqual(AscrPacketType.Group, Board(_alice).Type);
+
+            await leaves.LeaveAsync(_bob.Character);
+            Assert.AreEqual(AscrPacketType.Alone, Board(_alice).Type);
+            Assert.AreEqual(AscrPacketType.Alone, Board(_bob).Type);
         }
 
         [TestMethod]

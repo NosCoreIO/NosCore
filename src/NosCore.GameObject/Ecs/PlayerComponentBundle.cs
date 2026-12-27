@@ -70,6 +70,7 @@ namespace NosCore.GameObject.Ecs;
     typeof(StoredDamageComponent),
     typeof(FalconComponent),
     typeof(FollowUpSkillComponent),
+    typeof(CardOfferComponent),
     typeof(SunWolfOwnerComponent),
     typeof(SunWolfComponent),
     typeof(SpecialistGaugeComponent),

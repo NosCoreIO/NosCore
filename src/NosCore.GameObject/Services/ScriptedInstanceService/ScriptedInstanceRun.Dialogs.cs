@@ -218,11 +218,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         internal IGameLanguageLocalizer GameLanguage => _gameLanguage;
 
-        internal void StartMission(int room, Func<ClientSession, Task> showObjective)
+        internal void StartMission(int room, Func<ClientSession, Task> showObjective) =>
+            QueueForEach(room, session => StartMissionAsync(session, showObjective));
+
+        private void QueueForEach(int room, Func<ClientSession, Task> serve)
         {
             foreach (var session in SessionsIn(room))
             {
-                _pending.Add(() => StartMissionAsync(session, showObjective));
+                _pending.Add(() => new[] { session }.ForEachPlayerAsync((inside, _) => serve(inside)));
             }
         }
 

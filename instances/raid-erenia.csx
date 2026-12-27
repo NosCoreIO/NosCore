@@ -49,13 +49,11 @@ public class EreniaRaid : BossRaidScript
         Start(81, 107);
         Reward(9845, 1);
         Reputation(2700);
-        HudValue(25);
         InAct6(raidfPackets: false);
         Loot(13271, 5000, 5000);
 
-        var hall = Room(2605, 0, 0);
-        hall.ClearedAfter(1, Erenia)
-            .Spawn(Monster(Erenia).At(160, 129).Boss()
+        var hall = BossRoom(2605, 0, 0);
+        hall.Spawn(Monster(Erenia).At(160, 129).Boss()
                 .OnFirstHit(struck => struck.Every(TimeSpan.FromSeconds(17), Kiss, from: TimeSpan.FromSeconds(2)))
                 .OnDeath(fallen => fallen.Dismiss()))
             .Spawn(Pack(Priest, (96, 240), (82, 234), (75, 211), (202, 202), (196, 277), (188, 255), (183, 249), (158, 256), (115, 263), (106, 238), (106, 224), (100, 239)))

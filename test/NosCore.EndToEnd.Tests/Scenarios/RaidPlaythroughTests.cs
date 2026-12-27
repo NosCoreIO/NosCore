@@ -19,6 +19,7 @@ using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 
@@ -160,6 +161,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 var end = await play.PlayAsync(new MkRaidPacket(), new HashSet<short>(), TimeSpan.FromMinutes(10));
 
                 Assert.AreEqual(RaidBannerType.BossDefeated, (end as RaidbfPacket)?.Type, $"{script} ended in {play.Describe()}");
+                foreach (var (_, raider) in team)
+                {
+                    await raider.ExpectSinceAsync<FdPacket>(0, fame => fame.Reput > 0, "the reputation the raid pays");
+                }
+
                 if (afterwards != null)
                 {
                     await afterwards(team);

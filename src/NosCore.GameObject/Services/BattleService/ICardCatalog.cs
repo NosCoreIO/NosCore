@@ -47,6 +47,9 @@ public interface ICardCatalog
     /// <summary>The Card a weapon shell option can put on what the weapon hits, or null if it inflicts none.</summary>
     CardDto? GetWeaponShellCard(WeaponShellOptionType option);
 
+    /// <summary>The Card whose end opens that skill to its bearer, or null if no card does.</summary>
+    short? GetOfferingCard(short skillVnum);
+
     /// <summary>The Card a rune power puts on its target at that level of the rune, or null if none.</summary>
     CardDto? GetRunePowerCard(RuneType power, byte runeLevel);
 }

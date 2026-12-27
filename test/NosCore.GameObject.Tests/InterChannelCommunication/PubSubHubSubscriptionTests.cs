@@ -96,6 +96,16 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        public async Task ALateReclaimDoesNotTakeAwayTheCharacterChosenMeanwhile()
+        {
+            await new Spec("A late reclaim does not take away the character chosen meanwhile")
+                .Given(Session_OnChannel_ChoseCharacter_, 2L, Channel1, 7L)
+                .When(ReclaimingAccount_WithSession_OnChannel_, "Alice", 2L, Channel1)
+                .Then(Session_OnChannel_ShouldPlayCharacter_, 2L, Channel1, 7L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task EveryoneCatchesUpAfterASessionGotItsAccountBack()
         {
             await new Spec("Everyone catches up after a session got its account back")
@@ -277,6 +287,15 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
 
         private void SubscribingAccount_WithSession_OnChannel_(string name, long sessionId, string channel) =>
             Result = Hub.Subscribe(channel, new Subscriber { Id = sessionId, Name = name });
+
+        private void Session_OnChannel_ChoseCharacter_(long sessionId, string channel, long characterId) =>
+            Hub.Subscribe(channel, new Subscriber
+            {
+                Id = sessionId, Name = "Alice", ConnectedCharacter = new Data.WebApi.Character { Id = characterId, Name = "Al" }
+            });
+
+        private void Session_OnChannel_ShouldPlayCharacter_(long sessionId, string channel, long characterId) =>
+            Assert.AreEqual(characterId, Clients.ConnectedAccounts[channel][sessionId].ConnectedCharacter?.Id);
 
         private void TheOtherChannelsHadTimeToReturn() => Clock.Advance(ChannelHub.ReturnWindow);
 

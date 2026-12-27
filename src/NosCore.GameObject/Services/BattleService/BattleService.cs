@@ -55,6 +55,7 @@ namespace NosCore.GameObject.Services.BattleService
         IFollowUpSkillService followUpSkills,
         IStanceService stances,
         IMeditationService meditation,
+        ICardOfferService cardOffers,
         IOnyxDragonService onyxDragonService,
         ISavedLocationService savedLocations,
         IBattleStatsProvider statsProvider,
@@ -64,6 +65,7 @@ namespace NosCore.GameObject.Services.BattleService
         ISunWolfService sunWolves,
         ISummonedStrikeService summonedStrikes,
         IExplosionService explosions,
+        ICastTermsService castTerms,
         ILogger<BattleService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IBattleService, ISingletonService
     {
         private const long StartCooldownMark = -10;
@@ -426,7 +428,9 @@ namespace NosCore.GameObject.Services.BattleService
                 skill = savedLocations.PrepareReturn(skill);
             }
 
-            var recipient = skill.TargetType == SkillReach.AllySkill || skill.SupportsItsTarget ? target : origin;
+            var recipient = skill.TargetType == SkillReach.AllySkill || skill.SupportsItsTarget && origin is PlayerComponentBundle or MateComponentBundle
+                ? target
+                : origin;
             var aroundCaster = StrikesAroundItsPlayer(skill);
             if (aroundCaster)
             {
@@ -767,7 +771,7 @@ namespace NosCore.GameObject.Services.BattleService
             return resolved == null ? null
                 : resolved with
                 {
-                    TargetRange = SkillReach.AreaOf(buffService, origin, resolved.Kind, resolved.TargetRange),
+                    TargetRange = castTerms.Area(origin, resolved.Kind, resolved.TargetRange),
                     Cooldown = CooldownOf(origin, resolved, arguments),
                     BCards = buffService.CountingLines(origin, resolved.BCards)
                 };
@@ -828,7 +832,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             var caster = origin as PlayerComponentBundle?;
             var kind = DamageCalculator.KindOf(skill, caster?.Class ?? CharacterClassType.Adventurer);
-            var castTime = Duration.FromMilliseconds(CastTimes.Milliseconds(origin, skill.CastTime, kind, buffService));
+            var castTime = Duration.FromMilliseconds(castTerms.CastTimeMs(origin, skill.CastTime, kind));
             if (caster is { } winding)
             {
                 winding.CastEndsAt = clock.GetCurrentInstant().Plus(castTime);
@@ -941,6 +945,7 @@ namespace NosCore.GameObject.Services.BattleService
             {
                 await followUpSkills.OfferAsync(player, skill);
                 await meditation.FollowCastAsync(player, skill);
+                await cardOffers.FollowCastAsync(player, skill);
                 await sunWolves.FollowCastAsync(player, skill, target);
             }
 
@@ -1034,7 +1039,7 @@ namespace NosCore.GameObject.Services.BattleService
         private async Task<bool> RefusesSkillAsync(IAliveEntity origin, HitArguments arguments)
         {
             if (origin is not PlayerComponentBundle player || arguments.Skill != null
-                || !(stances.Refuses(player, arguments.SkillId) || await followUpSkills.RefusesAsync(player, arguments.SkillId)))
+                || !(stances.Refuses(player, arguments.SkillId) || cardOffers.Refuses(player, arguments.SkillId) || await followUpSkills.RefusesAsync(player, arguments.SkillId)))
             {
                 return false;
             }

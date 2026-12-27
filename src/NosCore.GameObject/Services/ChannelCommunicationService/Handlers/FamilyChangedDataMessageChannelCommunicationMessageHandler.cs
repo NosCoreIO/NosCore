@@ -23,17 +23,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
         {
             var sessions = sessionRegistry.GetSessions(s => s.HasSelectedCharacter).ToList();
             var online = new Lazy<Task<IReadOnlySet<long>>>(familyManagementService.GetOnlineAsync);
-            foreach (var session in sessions)
-            {
-                // A member who logs out while their update is under way must not cost the others theirs.
-                try
-                {
-                    await familyNews.TellAsync(session, data, online);
-                }
-                catch (InvalidOperationException) when (!session.HasPlayerEntity)
-                {
-                }
-            }
+            await sessions.ForEachPlayerAsync((session, _) => familyNews.TellAsync(session, data, online));
         }
     }
 }

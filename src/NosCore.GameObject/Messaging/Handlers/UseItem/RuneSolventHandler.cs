@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -31,11 +32,15 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             var character = evt.ClientSession.Character;
-            if (target.ItemInstance is not WearableInstance { IsRuneDamaged: false, IsRuneDissolved: false, Runes: { } runes } gear
-                || gear.IsBoundToAnother(character.CharacterId)
+            if (target.ItemInstance is not WearableInstance { Runes: { } runes } gear
                 || runes.Find(r => r.IsNewest) is not { } newest)
             {
                 await evt.SendMessageAsync(Game18NConstString.RuneSolventCannotBeUsed);
+                return;
+            }
+
+            if (await evt.RefusesAsync(Improvement.DissolveRune, gear))
+            {
                 return;
             }
 

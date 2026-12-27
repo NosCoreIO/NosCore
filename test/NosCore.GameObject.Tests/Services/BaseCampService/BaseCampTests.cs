@@ -5,6 +5,7 @@
 //
 
 using NosCore.GameObject.Ecs.Lifecycles;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -52,6 +53,8 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
         private BaseCampFellHandler _fell;
         private GameObject.Services.BaseCampService.BaseCampService _camps;
         private InventoryItemInstance _item;
+        private Func<Task> _whileStoring = () => Task.CompletedTask;
+        private bool _saveFails;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -73,7 +76,16 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
                 new() { NpcMonsterVNum = AngelCampVNum, MaxHp = 18000, Level = 85 },
                 new() { NpcMonsterVNum = DemonCampVNum, MaxHp = 18000, Level = 85 },
             });
-            World.UseReal<IBagTransferService, BagTransferService>();
+            var bag = World.Create<BagTransferService>();
+            World.Freeze<Mock<IBagTransferService>>()
+                .Setup(b => b.TakeOutAsync(It.IsAny<ClientSession>(), It.IsAny<InventoryItemInstance>(), It.IsAny<short>(), It.IsAny<Func<Task<bool>>>(), 0))
+                .Returns((ClientSession session, InventoryItemInstance item, short amount, Func<Task<bool>> store, long _) =>
+                    bag.TakeOutAsync(session, item, amount, async () =>
+                    {
+                        var stored = await store();
+                        await _whileStoring();
+                        return stored && !_saveFails;
+                    }));
             _camps = World.Create<GameObject.Services.BaseCampService.BaseCampService>();
             World.Inject<IBaseCampService>(_camps);
             _mapChange = World.Freeze<Mock<IMapChangeService>>();
@@ -142,6 +154,60 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
                 .Then(_CampsShouldStand, 1)
                 .And(AnAngelCampShouldStandAt_, (short)20, (short)22)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow((byte)0, true, DisplayName = "asked first")]
+        [DataRow((byte)1, false, DisplayName = "already confirmed")]
+        public async Task TwoOfOneSideCannotPlantTheirCampAtOnce(byte mode, bool asked)
+        {
+            _demon.Character.Faction = FactionType.Angel;
+            TheAngelHasA_(AngelFlagVNum);
+            var second = _demon.Character.Hold(new ItemInstance(_item.ItemInstance.Item) { Amount = 1 }, _item.Type, 0);
+            _whileStoring = () =>
+            {
+                _whileStoring = () => Task.CompletedTask;
+                return _flags.HandleRoutedAsync(ItemUse.By(_demon, second, mode: mode, type: second.Type.ToPocketType()));
+            };
+
+            await TheAngelUsesIt();
+
+            Assert.AreEqual(asked, _demon.LastPackets.OfType<QnaiPacket>().Any());
+            Assert.IsNotNull(_demon.Character.Inventory.LoadBySlotAndType(0, second.Type), "the second flag is kept");
+            _CampsShouldStand(1);
+            await TheServerRestarts();
+            _CampsShouldStand(1);
+        }
+
+        [TestMethod]
+        [DataRow(false, 1, DisplayName = "the new camp is paid for")]
+        [DataRow(true, 0, DisplayName = "the new camp could not be paid for")]
+        public async Task ACampThatFallsWhileItsReplacementIsPlantedLeavesOnlyTheReplacement(bool saveFails, int standing)
+        {
+            TheAngelHasA_(AngelFlagVNum);
+            await TheAngelUsesIt();
+            TheAngelHasA_(AngelFlagVNum);
+            (_whileStoring, _saveFails) = (TheCampFalls, saveFails);
+
+            await TheAngelConfirms();
+
+            _CampsShouldStand(standing);
+            await TheServerRestarts();
+            _CampsShouldStand(standing);
+        }
+
+        [TestMethod]
+        public async Task AFlagThatCouldNotBePaidForCanBeUsedAgain()
+        {
+            TheAngelHasA_(AngelFlagVNum);
+            _saveFails = true;
+            await TheAngelUsesIt();
+            TheItemShouldBeKept();
+            _saveFails = false;
+
+            await TheAngelUsesIt();
+
+            _CampsShouldStand(1);
         }
 
         [TestMethod]

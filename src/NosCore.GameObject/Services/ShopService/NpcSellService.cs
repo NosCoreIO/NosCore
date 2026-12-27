@@ -45,7 +45,7 @@ namespace NosCore.GameObject.Services.ShopService
                 return;
             }
 
-            if (!inv.ItemInstance.Item.IsSoldable || inv.ItemInstance.IsActivated())
+            if (!inv.ItemInstance.IsSoldable() || inv.ItemInstance.IsActivated())
             {
                 await session.SendPacketAsync(new SMemoiPacket
                 {

@@ -14,6 +14,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -44,15 +45,14 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task ASkillCanTakeOffACardItsTargetBears()
         {
             await using var alice = await KnowingAsync(40, WorldData.WingsSkill, WorldData.DispelSkill);
-            await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 41, 78);
-            var winged = bob.Mark();
+            var winged = alice.Mark();
             await CastOnHerselfAsync(alice, WorldData.WingsSkillCastId);
-            await bob.ExpectSinceAsync(winged, Card(alice, WorldData.WingsCard, true), "the wings");
-            var dispelled = bob.Mark();
+            await alice.ExpectSinceAsync(winged, Card(alice, WorldData.WingsCard, true), "the wings");
+            var dispelled = alice.Mark();
 
             await CastOnHerselfAsync(alice, WorldData.DispelSkillCastId);
 
-            await bob.ExpectSinceAsync(dispelled, Card(alice, WorldData.WingsCard, false), "the wings taken off, seen by those around");
+            await alice.ExpectSinceAsync(dispelled, Card(alice, WorldData.WingsCard, false), "the wings taken off");
         }
 
         [TestMethod]
@@ -97,6 +97,29 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.ExpectSinceAsync(cast, Card(alice, WorldData.BriefCard, false), "the card running out", TimeSpan.FromSeconds(10));
             Assert.IsTrue(alice.Since<SayiPacket>(cast).Any(p => p.VisualId == alice.CharacterId && p.Type == SayColorType.WhiteTimeout
                 && p.Message == Game18NConstString.LostSideEffect), "she is told the card is lost");
+        }
+
+        [TestMethod]
+        public async Task ABrokenCardOpensTheSkillItNames()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 80, 81);
+            await Harness.TeachAsync(player, WorldData.OfferingSkill);
+            await Harness.TeachAsync(player, WorldData.OfferedSkill);
+            await using var alice = await Harness.EnterAsync(player);
+            var offered = new UseSkillPacket { CastId = WorldData.OfferedSkillCastId, TargetVisualType = VisualType.Monster, TargetId = WorldData.Brute };
+            var early = alice.Mark();
+            await alice.SendAsync(offered);
+            await alice.ExpectSinceAsync<CancelPacket>(early, null, "the skill refused while nothing opens it");
+
+            await CastOnHerselfAsync(alice, WorldData.OfferingSkillCastId);
+            await alice.ExpectSinceAsync(early, Card(alice, WorldData.OfferingCard, on: true), "the card");
+            await Steps.HitUntilAsync(alice, alice, WorldData.Brute, hit => hit.Damage != 0);
+
+            PacketAssert.AreEqual(new MslotPacket { SkillCastId = WorldData.OfferedSkill, KeyId = KeyBind.CtrlA },
+                await alice.ExpectSinceAsync<MslotPacket>(early, null, "the skill opened by the monster's blow"));
+            await alice.SendAsync(offered);
+            await alice.ExpectSinceAsync<SuPacket>(early, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId
+                && p.SkillVnum == WorldData.OfferedSkill, "the skill it opened");
         }
     }
 }

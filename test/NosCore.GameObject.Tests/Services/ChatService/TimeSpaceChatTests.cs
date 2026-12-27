@@ -45,12 +45,13 @@ namespace NosCore.GameObject.Tests.Services.ChatService
         private TestWorld World;
         private ClientSession _speaker;
         private ClientSession _teammate;
+        private ClientSession _last;
         private Mock<IBlacklistCacheService> _blacklist;
 
         private sealed class Script : InstanceScript
         {
             public Script() => Definition = InstanceDefinitionBuilder.Named(1, "timespace", "timespace")
-                .WithRoom(2004, out _).WithRoom(2004, out _).StartingAt(10, 8).Build();
+                .WithRoom(2004, out _).WithRoom(2004, out _).WithRoom(2004, out _).StartingAt(10, 8).Build();
         }
 
         [TestInitialize]
@@ -59,6 +60,7 @@ namespace NosCore.GameObject.Tests.Services.ChatService
             World = await TestWorld.CreateAsync();
             _speaker = await World.CreateSessionAsync();
             _teammate = await World.CreateSessionAsync();
+            _last = await World.CreateSessionAsync();
             World.Inject<IPenaltyService>(World.Create<GameObject.Services.PenaltyService.PenaltyService>());
             _blacklist = World.Freeze<Mock<IBlacklistCacheService>>();
             _blacklist.Setup(b => b.GetBlacklistedAsync(It.IsAny<long>())).ReturnsAsync(new List<CharacterRelationStatus>());
@@ -86,6 +88,17 @@ namespace NosCore.GameObject.Tests.Services.ChatService
         }
 
         [TestMethod]
+        public async Task SomeoneWhoLeavesMeanwhileDoesNotKeepTheLineFromTheOthersAsync()
+        {
+            await new Spec("A teammate who leaves while the line goes round does not keep it from the player after them")
+                .Given(BothPlayAnotherRoomOfTheSameTimeSpace)
+                .And(TheTeammateLeavesWhileTheSpeakerIsServed)
+                .WhenAsync(SayingToTheTimeSpace)
+                .Then(TheLastPlayerHearsTheLine)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task OutsideATimeSpaceTheLineIsRefusedAsync()
         {
             await new Spec("Outside a time-space the line is refused and the map does not hear it")
@@ -98,11 +111,11 @@ namespace NosCore.GameObject.Tests.Services.ChatService
         private void BothPlayAnotherRoomOfTheSameTimeSpace()
         {
             var script = new Script();
-            var rooms = new Dictionary<int, MapInstance> { [1] = World.CreateTimeSpaceRoom(), [2] = World.CreateTimeSpaceRoom() };
+            var rooms = new Dictionary<int, MapInstance> { [1] = World.CreateTimeSpaceRoom(), [2] = World.CreateTimeSpaceRoom(), [3] = World.CreateTimeSpaceRoom() };
             var run = World.CreateInstanceRun(
                 World.CreateTimeSpaceRunHost(new GameObject.Services.ScriptedInstanceService.ScriptedInstance { ScriptedInstanceId = 1, Logic = script, LevelMinimum = 1 }),
                 script, rooms);
-            foreach (var (session, room) in new[] { (_speaker, rooms[1]), (_teammate, rooms[2]) })
+            foreach (var (session, room) in new[] { (_speaker, rooms[1]), (_teammate, rooms[2]), (_last, rooms[3]) })
             {
                 session.Character.MapInstance = room;
                 World.SessionRegistry.UpdateCharacter(session.Channel?.Id ?? string.Empty, session.Character.CharacterId, room.MapInstanceId);
@@ -119,6 +132,18 @@ namespace NosCore.GameObject.Tests.Services.ChatService
                 new() { CharacterId = _speaker.Character.CharacterId, RelationType = CharacterRelationType.Blocked }
             });
         }
+
+        private void TheTeammateLeavesWhileTheSpeakerIsServed()
+        {
+            var speakerId = _speaker.Character.CharacterId;
+            _blacklist.Setup(b => b.GetBlacklistedAsync(speakerId)).ReturnsAsync(() =>
+            {
+                _teammate.ClearPlayerEntity();
+                return [];
+            });
+        }
+
+        private void TheLastPlayerHearsTheLine() => Assert.AreEqual(1, _last.LastPackets.OfType<SayPacket>().Count());
 
         private Task SayingToTheTimeSpace() =>
             World.Create<GameObject.Services.ChatService.ChatService>().SayAsync(_speaker, "!over here");

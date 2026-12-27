@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.InventoryService;
+using NodaTime;
 using NosCore.Dao;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.GameObject.Ecs;
@@ -34,6 +36,7 @@ using SpecLight;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Tests.CharacterScreen
@@ -52,7 +55,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             Session = await World.CreateSessionAsync();
             Session = World.SignInAgain(Session);
             var mates = World.Freeze<Mock<NosCore.GameObject.Services.MateService.IMateService>>();
-            mates.Setup(s => s.LoadAsync(It.IsAny<long>())).ReturnsAsync(new List<Mate>());
+            mates.Setup(s => s.LoadAsync(It.IsAny<long>(), It.IsAny<NosCore.GameObject.Services.InventoryService.Inventory>())).ReturnsAsync(new List<Mate>());
             SelectPacketHandler = World.Create<SelectPacketHandler>();
         }
 
@@ -98,7 +101,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         public async Task ASelectionThatFailsReachesThePacketBoundary()
         {
             World.Freeze<Mock<IMateService>>()
-                .Setup(s => s.LoadAsync(It.IsAny<long>()))
+                .Setup(s => s.LoadAsync(It.IsAny<long>(), It.IsAny<NosCore.GameObject.Services.InventoryService.Inventory>()))
                 .ThrowsAsync(new InvalidOperationException());
 
             await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>
@@ -112,6 +115,29 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .WhenAsync(SelectingCharacterInSlot_, 1)
                 .WhenAsync(SelectingCharacterInSlot_, 1)
                 .Then(OnlyOkShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AClientThatNeverStartsTheGameIsDisconnected()
+        {
+            await new Spec("A client that chooses a character and never starts the game is disconnected")
+                .WhenAsync(SelectingCharacterInSlot_, 1)
+                .And(TimePasses_, CharacterSelectionService.StartWait - TimeSpan.FromSeconds(1))
+                .Then(TheClientShouldBeDisconnected_, false)
+                .When(TimePasses_, TimeSpan.FromSeconds(1))
+                .Then(TheClientShouldBeDisconnected_, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AClientThatStartedTheGameStaysConnected()
+        {
+            await new Spec("A client that started the game stays connected after the wait")
+                .WhenAsync(SelectingCharacterInSlot_, 1)
+                .And(TheClientStartsTheGame)
+                .And(TimePasses_, CharacterSelectionService.StartWait)
+                .Then(TheClientShouldBeDisconnected_, false)
                 .ExecuteAsync();
         }
 
@@ -209,12 +235,25 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             World.PubSubHub.Verify(x => x.SubscribeAsync(It.Is<Subscriber>(s =>
                 s.ConnectedCharacter != null && s.ConnectedCharacter.WhisperBlocked)), Times.AtLeastOnce);
 
+        private void TimePasses_(TimeSpan time) => World.Clock.Advance(Duration.FromTimeSpan(time));
+
+        private void TheClientStartsTheGame() => Assert.IsTrue(Session.Life.TryFire(SessionTrigger.StartGame));
+
+        private void TheClientShouldBeDisconnected_(bool expected)
+        {
+            var closing = Mock.Get(Session.ConnectedChannel);
+            Assert.AreEqual(expected, SpinWait.SpinUntil(
+                () => closing.Invocations.Any(i => i.Method.Name == nameof(NosCore.Networking.IChannel.DisconnectAsync)),
+                expected ? TimeSpan.FromSeconds(10) : TimeSpan.FromMilliseconds(200)));
+        }
+
         private async Task SelectingCharacterInSlot_(int slot)
         {
             var packet = new SelectPacket
             {
                 Slot = (byte)slot
             };
+            using var packetLock = await Session.PacketLock.AcquireAsync();
             await SelectPacketHandler.ExecuteAsync(packet, Session);
         }
 

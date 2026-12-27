@@ -383,8 +383,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public Task<bool> AskToStartAsync(ClientSession session, Portal wayOut) =>
             RunLeftThrough(session, wayOut) is { } run ? run.AskToStartAsync(session) : Task.FromResult(false);
 
-        public Task<bool> ConfirmStartAsync(ClientSession session, Portal wayOut) =>
-            RunLeftThrough(session, wayOut) is { } run ? run.ConfirmStartAsync(session) : Task.FromResult(false);
+        public Task<bool> ConfirmStartAsync(ClientSession session, Portal wayOut, Func<Task> letThrough) =>
+            RunLeftThrough(session, wayOut) is { } run ? run.ConfirmStartAsync(session, letThrough) : Task.FromResult(false);
 
         private ScriptedInstanceRun? RunLeftThrough(ClientSession session, Portal wayOut) =>
             session.Character.MapInstance is { } room && wayOut.SourceMapInstanceId == room.MapInstanceId

@@ -127,13 +127,25 @@ namespace NosCore.GameObject.Services.Act4RaidService
             }
 
             var openedAt = closesAt - FactionWarService.FactionWarService.RaidTime;
-            if (await GetOrCreateRunAsync(family.FamilyId, character.Faction, raid, script, opening, openedAt) is not { } place)
+            if (await MapExecutor.StepAwayAsync(() =>
+                    GetOrCreateRunAsync(family.FamilyId, character.Faction, raid, script, opening, openedAt)) is not { } place)
             {
                 await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PortalHasClosed));
                 return true;
             }
 
             using var held = place.Held;
+            if (!character.IsAlive)
+            {
+                return true;
+            }
+
+            if (character.Family?.FamilyId != family.FamilyId)
+            {
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FamilyMemberOnlyEnterDungeon));
+                return true;
+            }
+
             if (!character.TrySpendContribution(war.RaidEntryCost))
             {
                 await RefuseEntryAsync(character);
@@ -221,8 +233,15 @@ namespace NosCore.GameObject.Services.Act4RaidService
         private async Task WonAsync(RaidHost host, ScriptedInstanceRun run, ScriptedInstanceDefinition definition)
         {
             var winners = run.Players().ToList();
-            await RewardAsync(host, run, definition);
-            _unstoredWins.Enqueue((host, winners));
+            try
+            {
+                await RewardAsync(host, run, definition);
+            }
+            finally
+            {
+                // Not stored, the family could win the same raid again.
+                _unstoredWins.Enqueue((host, winners));
+            }
         }
 
         // The win is stored in the same save as the first winner's reward, so a server that stops in between keeps
@@ -234,10 +253,10 @@ namespace NosCore.GameObject.Services.Act4RaidService
                 var stored = false;
                 try
                 {
-                    foreach (var winner in win.Winners)
+                    await win.Winners.ForEachPlayerAsync(async (winner, _) =>
                     {
                         stored |= await saveService.SaveIfLiveAsync(winner, async () => stored || await StoreWinAsync(win.Host));
-                    }
+                    });
 
                     stored = stored || await StoreWinAsync(win.Host);
                 }
@@ -362,7 +381,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
         }
 
         private static ClientSession? Fallen(ScriptedInstanceRun run, long characterId) => run.Players()
-            .FirstOrDefault(s => s.HasPlayerEntity && s.Character.CharacterId == characterId && !s.Character.IsAlive);
+            .WherePlayer(p => p.CharacterId == characterId && !p.IsAlive).FirstOrDefault();
 
         private async Task ReturnAsync(ClientSession session)
         {

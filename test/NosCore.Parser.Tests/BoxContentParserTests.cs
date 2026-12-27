@@ -153,8 +153,22 @@ namespace NosCore.Parser.Tests
 
             await _parser.InsertBoxContentsAsync();
 
-            Assert.AreEqual(ItemEffectType.BoxEffect, _savedItems.Single().Effect);
+            Assert.AreEqual(ItemEffectType.SimpleRaidBox, _savedItems.Single().Effect);
             CollectionAssert.AreEqual(contents.Select(c => c.VNum).ToArray(), _rolls.Select(r => r.ItemGeneratedVNum).ToArray());
+        }
+
+        [TestMethod]
+        [DataRow((short)9833, ItemEffectType.SimpleRaidBox, ItemEffectType.SimpleRaidBox)]
+        [DataRow((short)9877, ItemEffectType.ApplySkinPartner, ItemEffectType.SimpleRaidBox)]
+        [DataRow((short)1877, (ItemEffectType)313, ItemEffectType.BoxEffect)]
+        public async Task OnlyARaidsRewardBoxIsKeptAsOne(short box, ItemEffectType clientEffect, ItemEffectType kept)
+        {
+            _items.Add(new ItemDto { VNum = box, Effect = clientEffect, ItemType = ItemType.Special, IsRaidItem = true });
+            _items.AddRange(BoxContents.All[box].Sets.SelectMany(set => set).Select(c => c.VNum).Distinct().Select(v => new ItemDto { VNum = v }));
+
+            await _parser.InsertBoxContentsAsync();
+
+            Assert.AreEqual(kept, _savedItems.Single().Effect);
         }
 
         [TestMethod]
@@ -167,7 +181,7 @@ namespace NosCore.Parser.Tests
 
             await _parser.InsertBoxContentsAsync();
 
-            Assert.AreEqual(ItemEffectType.BoxEffect, _savedItems.Single().Effect);
+            Assert.AreEqual(ItemEffectType.SimpleRaidBox, _savedItems.Single().Effect);
             Assert.AreEqual(9, _rolls.Count);
             Assert.IsTrue(_rolls.All(r => r.OriginalItemDesign == 0 && r.ItemGeneratedRare == BoxContents.LegendaryRare));
         }
@@ -185,7 +199,7 @@ namespace NosCore.Parser.Tests
 
             await _parser.InsertBoxContentsAsync();
 
-            Assert.AreEqual(ItemEffectType.BoxEffect, _savedItems.Single().Effect);
+            Assert.AreEqual(ItemEffectType.SimpleRaidBox, _savedItems.Single().Effect);
             Assert.IsTrue(_rolls.All(r => r.OriginalItemDesign == 0));
             CollectionAssert.AreEqual(new short[] { weapon }, _rolls.Where(r => r.ItemGeneratedRare == BoxContents.PhenomenalRare).Select(r => r.ItemGeneratedVNum).ToArray());
             Assert.IsTrue(_rolls.Where(r => r.ItemGeneratedVNum != weapon).All(r => r.ItemGeneratedRare == null));

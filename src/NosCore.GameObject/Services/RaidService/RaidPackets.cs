@@ -7,6 +7,8 @@
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -69,7 +71,22 @@ namespace NosCore.GameObject.Services.RaidService
             var levelMinimum = raid?.EffectiveLevelMinimum ?? 0;
             var levelMaximum = raid?.EffectiveLevelMaximum ?? 0;
             var raidId = raid?.Definition?.Id ?? 0;
-            var rows = members.Select(c => (RdlstSubPacket?)new RdlstSubPacket
+            var rows = MemberRows(members, falls);
+            return raid?.Definition?.UsesRaidfPackets == true
+                ? new RdlstfPacket { LevelMinimum = levelMinimum, LevelMaximum = levelMaximum, RaidId = raidId, Members = rows }
+                : new RdlstPacket { LevelMinimum = levelMinimum, LevelMaximum = levelMaximum, RaidId = raidId, Members = rows };
+        }
+
+        public static RdlstvPacket ListedTeam(ScriptedInstance? raid, IEnumerable<PlayerComponentBundle> members) => new()
+        {
+            LevelMinimum = raid?.EffectiveLevelMinimum ?? 0,
+            LevelMaximum = raid?.EffectiveLevelMaximum ?? 0,
+            RaidId = raid?.Definition?.Id ?? 0,
+            Members = MemberRows(members, null)
+        };
+
+        private static List<RdlstSubPacket?> MemberRows(IEnumerable<PlayerComponentBundle> members, IReadOnlyDictionary<long, int>? falls) =>
+            members.Select(c => (RdlstSubPacket?)new RdlstSubPacket
             {
                 Level = c.Level,
                 Morph = Morph(c),
@@ -80,10 +97,6 @@ namespace NosCore.GameObject.Services.RaidService
                 CharacterId = c.CharacterId,
                 HeroLevel = c.HeroLevel
             }).ToList();
-            return raid?.Definition?.UsesRaidfPackets == true
-                ? new RdlstfPacket { LevelMinimum = levelMinimum, LevelMaximum = levelMaximum, RaidId = raidId, Members = rows }
-                : new RdlstPacket { LevelMinimum = levelMinimum, LevelMaximum = levelMaximum, RaidId = raidId, Members = rows };
-        }
 
         public static IEnumerable<IPacket> MemberStats(ScriptedInstance? raid, IReadOnlyCollection<PlayerComponentBundle> members)
         {
@@ -116,6 +129,36 @@ namespace NosCore.GameObject.Services.RaidService
 
         public static short? Morph(PlayerComponentBundle player) =>
             player.UseSp || player.IsVehicled ? player.Morph : null;
+
+        // The teams still looking for members, as the raid board lists them.
+        public static ServerRlPacket RaidBoard(RlPacketType mode, IEnumerable<Group> groups, ISessionRegistry sessionRegistry)
+        {
+            var teams = new List<ServerRlSubPacket?>();
+            foreach (var team in groups.Where(s => s is { Listed: true, Raid: not null, RaidRun: null }))
+            {
+                if (team.LeaderId is not { } head
+                    || sessionRegistry.GetSessionByCharacterId(head) is not { HasPlayerEntity: true } leader)
+                {
+                    continue;
+                }
+
+                teams.Add(new ServerRlSubPacket
+                {
+                    RaidId = team.Raid?.Definition?.Id ?? 0,
+                    LevelMinimum = team.Raid?.EffectiveLevelMinimum ?? 0,
+                    LevelMaximum = team.Raid?.EffectiveLevelMaximum ?? 0,
+                    LeaderName = leader.Character.Name,
+                    LeaderLevel = leader.Character.Level,
+                    LeaderMorph = Morph(leader.Character),
+                    LeaderClass = leader.Character.Class,
+                    LeaderGender = leader.Character.Gender,
+                    MemberCount = (short)team.Count,
+                    LeaderHeroLevel = leader.Character.HeroLevel
+                });
+            }
+
+            return new ServerRlPacket { Mode = (byte)mode, Teams = teams };
+        }
 
         public static Task MessageAsync(ClientSession session, Game18NConstString message) =>
             session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));

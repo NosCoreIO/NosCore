@@ -150,6 +150,17 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
+        public async Task APartnersChampionWeaponIsRefused()
+        {
+            _bench.WithGear(isHeroic: true).WithMaterials().Rolling(0);
+            _bench.Gear.Item.ItemSubType = 12;
+
+            await SendAsync<RuneCarvingOperation>();
+
+            Assert.AreEqual((Game18NConstString.CantBeUsed, 0), (Message().Message, _bench.Gear.RuneLevel()));
+        }
+
+        [TestMethod]
         public async Task SomeoneElsesGearIsRefused()
         {
             _bench.WithGear().WithMaterials().Rolling(0);

@@ -72,7 +72,8 @@ public sealed class NoticeBehaviour(
         || WearsAnAmuletThatFools(entity, player);
 
     private bool WearsAnAmuletThatFools(INonPlayableEntity entity, PlayerComponentBundle player) =>
-        player.Inventory.LoadBySlotAndType((short)EquipmentType.Amulet, NoscorePocketType.Wear)?.ItemInstance.ItemVNum is { } amulet
+        targetMonsters.Any(t => t.NpcMonsterVNum == entity.NpcMonster.NpcMonsterVNum)
+        && player.Inventory.LoadBySlotAndType((short)EquipmentType.Amulet, NoscorePocketType.Wear)?.ItemInstance.ItemVNum is { } amulet
         && targetMonsters.Any(t => t.ItemVNum == amulet && t.NpcMonsterVNum == entity.NpcMonster.NpcMonsterVNum);
 
     private IAliveEntity? DetectNearbyEnemy(INonPlayableEntity entity)

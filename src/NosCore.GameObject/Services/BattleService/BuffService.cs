@@ -77,17 +77,19 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         var durationMs = overrideDuration >= 0 ? overrideDuration : card.Duration * 100;
         // The sixth two-second beat comes one second before the totem goes, even when its mode starts a tick late.
         var totemEnd = TotemEnd(target, card.CardId);
+        var totemStart = totemEnd - HolyTotemModeDuration;
         var sideEffects = card.Delay > 0 ? bCards.Where(b => b.IsSideEffect).ToArray() : [];
         // A card with no duration in the data lasts until something removes it.
         var buff = new BuffInstance(
             CardId: card.CardId,
             BuffType: ClassifyBuffType(card),
             Caster: caster,
-            StartedAt: totemEnd - HolyTotemModeDuration ?? now,
+            StartedAt: totemStart ?? now,
             ExpiresAt: totemEnd ?? (durationMs == 0 && overrideDuration < 0 ? Instant.MaxValue : now.Plus(Duration.FromMilliseconds(durationMs))),
             BCards: sideEffects.Length == 0 ? bCards : bCards.Except(sideEffects).ToArray())
         {
             Level = card.Level,
+            RhythmFrom = totemStart ?? BuffInstance.RhythmOf(target.VisualId),
             CasterLevel = casterLevel,
             HasLastingEffect = card.HasLastingEffect,
             PendingSideEffects = sideEffects,
@@ -106,24 +108,13 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         // Notify the client so the buff icon appears + the visual effect plays. The
         // client expects duration in deciseconds (same unit as the `bf` packet docs);
         // BuffLevel is the caster's level so the icon shows the effect tier.
-        if (target.MapInstance != null && totemEnd == null)
-        {
-            await target.MapInstance.SendPacketAsync(new BfPacket
-            {
-                VisualType = target.VisualType,
-                VisualId = target.VisualId,
-                Buff = new BfPacket.BuffElementSubPacket
-                {
-                    ChargeValue = 0,
-                    BuffId = card.CardId,
-                    Duration = durationMs / 100,
-                },
-                BuffLevel = casterLevel ?? 0,
-            });
-        }
-
         if (target.MapInstance != null)
         {
+            if (totemEnd == null)
+            {
+                await target.ShowCardAsync(card.CardId, durationMs / 100, casterLevel ?? 0, caster);
+            }
+
             if (card.EffectId > 0)
             {
                 await target.MapInstance.SendPacketAsync(target.GenerateEff(card.EffectId));
@@ -199,6 +190,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             Static: true)
         {
             Level = card.Level,
+            RhythmFrom = BuffInstance.RhythmOf(target.VisualId),
         };
 
         await Reactions.RaiseLandedAsync(target, bCards);
@@ -250,6 +242,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             Static: true)
         {
             Level = card.Level,
+            RhythmFrom = BuffInstance.RhythmOf(target.VisualId),
             ItemVNum = itemVNum
         };
 
@@ -646,6 +639,10 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                 if (reached)
                 {
                     await RemoveAsync(target, (short)bCard.SecondData);
+                    if (target is PlayerComponentBundle player && buff.BCards.Any(b => b.Effect() == BCardEffect.MeditationSkillCausingChance))
+                    {
+                        await gameEvents.RaiseAsync(new OfferingCardBrokenEvent(player, cardId));
+                    }
                 }
             }
         }
@@ -669,20 +666,9 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             }
 
             var prolonged = buff with { ExpiresAt = buff.ExpiresAt + Prolongation, TimesProlonged = buff.TimesProlonged + 1 };
-            if (buffs.TryUpdate(cardId, prolonged, buff) && target.MapInstance is { } map)
+            if (buffs.TryUpdate(cardId, prolonged, buff) && target.MapInstance != null)
             {
-                await map.SendPacketAsync(new BfPacket
-                {
-                    VisualType = target.VisualType,
-                    VisualId = target.VisualId,
-                    Buff = new BfPacket.BuffElementSubPacket
-                    {
-                        ChargeValue = 0,
-                        BuffId = cardId,
-                        Duration = (int)((prolonged.ExpiresAt - now).TotalMilliseconds / 100),
-                    },
-                    BuffLevel = buff.CasterLevel ?? 0,
-                });
+                await target.ShowCardAsync(cardId, (int)((prolonged.ExpiresAt - now).TotalMilliseconds / 100), buff.CasterLevel ?? 0, buff.Caster);
             }
         }
     }

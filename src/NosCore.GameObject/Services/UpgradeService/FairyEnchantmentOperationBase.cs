@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -33,6 +34,8 @@ public abstract class FairyEnchantmentOperationBase(IInventoryService inventoryS
         IFairyOptionService fairyOptionService, IItemCatalog itemCatalog)
     : UpgradeOperation(inventoryService, random, playerActionLog)
 {
+    protected override Improvement Improvement => Improvement.EnchantFairy;
+
     public override UpgradePacketType Kind => UpgradePacketType.EnchantFairy;
 
     protected abstract MaterialType Converter { get; }
@@ -52,11 +55,6 @@ public abstract class FairyEnchantmentOperationBase(IInventoryService inventoryS
         if (LoadSource(session, packet)?.ItemInstance is not WearableInstance fairy || !fairy.IsFairy())
         {
             return null;
-        }
-
-        if (fairy.IsBoundToAnother(session.Character.CharacterId))
-        {
-            return Refuse(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FairyBoundToSomeoneElseBetting));
         }
 
         return fairy.Upgrade == 0 || fairy.EquipmentOptions is not { Count: > 0 }

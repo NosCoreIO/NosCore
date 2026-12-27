@@ -185,8 +185,13 @@ namespace NosCore.Tests.Shared
             Fixture.Inject(ItemList);
             Fixture.Inject(Ladders);
             Fixture.UseReal<IItemCatalog, ItemCatalog>();
+            // One instance, as on a channel, so whoever asks sees every lobby.
+            Fixture.Inject<GameObject.Services.LobbyService.ISignUpService>(new GameObject.Services.LobbyService.SignUpService());
+            Fixture.UseReal<GameObject.Services.EngagementService.IEngagementService, GameObject.Services.EngagementService.EngagementService>();
             Fixture.UseReal<GameObject.Services.BattleService.ILastingEffectService, GameObject.Services.BattleService.LastingEffectService>();
             Fixture.UseReal<GameObject.Services.BattleService.IHeldEffectService, GameObject.Services.BattleService.HeldEffectService>();
+            Fixture.UseReal<GameObject.Services.BattleService.ICastTermsService, GameObject.Services.BattleService.CastTermsService>();
+            Fixture.UseReal<GameObject.Services.MateService.ITeamPresenceService, GameObject.Services.MateService.TeamPresenceService>();
             Fixture.UseReal<GameObject.Services.BattleService.INpcMonsterCatalog, GameObject.Services.BattleService.NpcMonsterCatalog>();
             Fixture.UseReal<GameObject.Services.FishingService.IFishingCatalog, GameObject.Services.FishingService.FishingCatalog>();
             Fixture.UseReal<GameObject.Services.FishingService.IFishingService, GameObject.Services.FishingService.FishingService>();
@@ -577,7 +582,7 @@ namespace NosCore.Tests.Shared
 
         public ItemGenerationService CreateItemGenerator(IItemCatalog catalog) =>
             new(catalog, NullLoggerFactory.Instance, LogLanguageLocalizer, new Algorithm.RarityPointService.RarityPointService(),
-                new GameObject.Services.BattleService.RandomProvider(), []);
+                new GameObject.Services.BattleService.RandomProvider(), [], Create<GameObject.Services.ShellOptionService.IChampionOptionService>());
 
         public NpcDialogService NpcDialogService => Create<NpcDialogService>();
 
@@ -788,9 +793,12 @@ namespace NosCore.Tests.Shared
             group.JoinGroup(session.Character);
             session.Character.IsChangingMapInstance = false;
             session.Account = account;
+            session.Life.TryFire(SessionTrigger.FinishLoading);
             if (!isLoadingIn)
             {
                 session.Life.TryFire(SessionTrigger.StartGame);
+                session.Life.TryFire(SessionTrigger.ShowMap);
+                session.Life.TryFire(SessionTrigger.Arrive);
             }
         }
 

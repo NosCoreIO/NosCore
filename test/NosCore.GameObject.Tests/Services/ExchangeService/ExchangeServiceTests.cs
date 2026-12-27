@@ -50,7 +50,6 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
             WorldConfiguration = Options.Create(new WorldConfiguration
             {
                 Database = new(),
-                MasterCommunication = new(),
                 MaxItemAmount = 999,
                 BackpackSize = 48,
                 MaxGoldAmount = 1000000000,
@@ -63,7 +62,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
                 new Item {Type = NoscorePocketType.Main, VNum = 1013}
             };
 
-            ItemProvider = new GameObject.Services.ItemGenerationService.ItemGenerationService(new ItemCatalog(items), NullLoggerFactory.Instance, World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider(), []);
+            ItemProvider = new GameObject.Services.ItemGenerationService.ItemGenerationService(new ItemCatalog(items), NullLoggerFactory.Instance, World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider(), [], Mock.Of<GameObject.Services.ShellOptionService.IChampionOptionService>());
             ExchangeProvider = CreateExchangeService();
             _sessionA = await World.CreateSessionAsync();
             _sessionB = await World.CreateSessionAsync();

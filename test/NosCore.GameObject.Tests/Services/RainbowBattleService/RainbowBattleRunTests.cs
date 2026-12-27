@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Data.Enumerations.Battle;
 using System;
 using System.Collections.Generic;
@@ -140,6 +141,63 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
             .Setup(s => s.ChangeMapInstanceAsync(taken, _map.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()))
             .Callback(leaver.ClearPlayerEntity)
             .Returns(Task.CompletedTask);
+
+        [TestMethod]
+        public async Task APlayerWhoFallsWhileTheOthersAreTakenInStaysOut()
+        {
+            await new Spec("A player who falls before their turn to be taken in is on no team, and their teammates do not see them listed")
+                .Given(_FallsAs_IsTakenIn, _blue, _red)
+                .WhenAsync(TheBattleStartsAsync)
+                .Then(_ShouldHaveNoTeam, _blue)
+                .And(_ShouldSeeOnlyThemselvesListed, _blueMate)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoCannotBeMovedIsOnNoTeam()
+        {
+            await new Spec("A player whose move to the battle does not happen is on no team, and their teammates do not see them listed")
+                .Given(_StandsOnAMapTheyCannotLeave, _blue)
+                .WhenAsync(TheBattleStartsAsync)
+                .Then(_ShouldHaveNoTeam, _blue)
+                .And(_ShouldSeeOnlyThemselvesListed, _blueMate)
+                .ExecuteAsync();
+        }
+
+        private void _StandsOnAMapTheyCannotLeave(ClientSession session) =>
+            session.Character.MapInstance = World.GetBaseMap(TestWorld.ShopMapId);
+
+        private void _FallsAs_IsTakenIn(ClientSession fallen, ClientSession taken) => _mapChange
+            .Setup(s => s.ChangeMapInstanceAsync(taken, _map.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()))
+            .Callback(() => fallen.Character.IsAlive = false)
+            .Returns(Task.CompletedTask);
+
+        private void _ShouldSeeOnlyThemselvesListed(ClientSession session) =>
+            CollectionAssert.AreEqual(new[] { session.Character.CharacterId },
+                session.LastPackets.OfType<FbtMembersPacket>().Last().CharacterIds.ToArray());
+
+        [TestMethod]
+        public async Task TheResultIsRecordedWhenAPrizeCannotBeGiven()
+        {
+            await new Spec("A battle whose prizes cannot be given still counts for the players' families")
+                .Given(PrizesCannotBeGiven)
+                .AndAsync(TheBattleStartsAsync)
+                .WhenAsync(TheBattleEndsWithAFailureAsync)
+                .Then(TheEndShouldBePublished)
+                .ExecuteAsync();
+        }
+
+        private void PrizesCannotBeGiven()
+        {
+            World.Freeze<Mock<IItemDeliveryService>>()
+                .Setup(d => d.GiveAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>()))
+                .ThrowsAsync(new TimeoutException());
+            World.UseReal<IRainbowBattleRunHostProvider, RainbowBattleRunHostProvider>();
+            _service = World.Create<RainbowBattle>();
+        }
+
+        private Task TheBattleEndsWithAFailureAsync() =>
+            Assert.ThrowsExactlyAsync<AggregateException>(() => TheBattleEnds_Async(EndStateType.Success));
 
         [TestMethod]
         public async Task CapturingACrystalTellsTheEnemyAndCountsIt()

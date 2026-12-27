@@ -5,6 +5,7 @@
 //
 
 using System.Collections.Generic;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
@@ -15,12 +16,12 @@ namespace NosCore.GameObject.Services.MateService
 {
     public interface IMateService
     {
-        Task<List<Mate>> LoadAsync(long characterId);
+        Task<List<Mate>> LoadAsync(long characterId, Inventory ownerInventory);
 
         Task<bool> SaveAsync(long characterId, IEnumerable<Mate> mates);
 
         // A mate that is new to its owner; the owner's next save stores it.
-        Mate Adopt(MateDto row, NpcMonsterDto npcMonster, IEnumerable<Mate> existing);
+        Mate Adopt(MateDto row, NpcMonsterDto npcMonster, IEnumerable<Mate> existing, Inventory ownerInventory);
 
         Task<bool> ReleaseAsync(PlayerComponentBundle owner, Mate mate);
 

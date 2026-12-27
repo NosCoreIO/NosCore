@@ -22,8 +22,7 @@ namespace NosCore.Tests.Shared
     {
         public static void AreEqual<T>(T expected, T? actual) where T : class
         {
-            var differences = new List<string>();
-            Compare(expected, actual, typeof(T).Name, differences);
+            var differences = Differences(expected, actual);
             if (differences.Count > 0)
             {
                 throw new AssertFailedException(
@@ -32,11 +31,14 @@ namespace NosCore.Tests.Shared
         }
 
         // For waiting on a packet that carries exactly these values.
-        public static bool Matches<T>(T expected, T? actual) where T : class
+        public static bool Matches<T>(T expected, T? actual) where T : class => Differences(expected, actual).Count == 0;
+
+        // One line for each field that differs, starting with its path.
+        public static IReadOnlyList<string> Differences<T>(T expected, T? actual) where T : class
         {
             var differences = new List<string>();
-            Compare(expected, actual, typeof(T).Name, differences);
-            return differences.Count == 0;
+            Compare(expected, actual, expected.GetType().Name, differences);
+            return differences;
         }
 
         private static void Compare(object? expected, object? actual, string path, List<string> differences)

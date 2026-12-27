@@ -41,11 +41,10 @@ public class ChickenKingRaid : BossRaidScript
         Objective(ObjectiveKind.UseObject, LeverOff, 7);
         Reward(4689, 1, randomRare: true);
         Reputation(1950);
-        HudValue(25);
         Loot(null, 11000, 12000);
 
         var farm = Room(2551, 0, 1);
-        var grounds = Room(2552, 0, 0);
+        var grounds = BossRoom(2552, 0, 0);
         var (way, _) = farm.Connect(new Spot(84, 90), grounds, new Spot(17, 35));
 
         farm.ClearedAfterTargets(10)
@@ -82,8 +81,7 @@ public class ChickenKingRaid : BossRaidScript
         TeleportLever(farm, new(168, 81), new(156, 100));
         TeleportLever(farm, new(170, 25), new(171, 33));
 
-        grounds.ClearedAfter(1, ChickenKing)
-            .Spawn(Monster(ChickenKing).At(19, 20).Boss().SummonsWithin(EggSpread));
+        grounds.Spawn(Monster(ChickenKing).At(19, 20).Boss().SummonsWithin(EggSpread));
         grounds.OnEnter(fight => fight
             .Every(TimeSpan.FromSeconds(15), from: TimeSpan.FromSeconds(6), spread: TimeSpan.FromSeconds(6), round: jump => jump
                 .Jump(ChickenKing, 7, Landings))

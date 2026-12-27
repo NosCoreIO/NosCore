@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Data.Enumerations;
@@ -91,8 +92,8 @@ namespace NosCore.GameObject.Ecs.Extensions
         // Mates are drawn as NPCs but live on their owner rather than in the map's NPC list.
         public static IAliveEntity? FindMate(this ISessionRegistry sessionRegistry, MapInstance map, long visualId) =>
             sessionRegistry.GetClientSessionsByMapInstance(map.MapInstanceId)
-                .Where(s => s.HasPlayerEntity)
-                .SelectMany(s => s.Character.Mates.Values)
+                .Characters()
+                .SelectMany(p => p.Mates.Values)
                 .Select(m => m.Entity)
                 .OfType<IAliveEntity>()
                 .FirstOrDefault(e => e.VisualId == visualId && ReferenceEquals(e.MapInstance, map));
@@ -126,9 +127,9 @@ namespace NosCore.GameObject.Ecs.Extensions
                 LightResistance = mate.NpcMonster.LightResistance,
                 DarkResistance = mate.NpcMonster.DarkResistance,
                 Hp = mate.CurrentHp,
-                MaxHp = mate.CurrentMaxHp,
+                MaxHp = mate.MaxHp,
                 Mp = mate.CurrentMp,
-                MaxMp = mate.CurrentMaxMp,
+                MaxMp = mate.MaxMp,
                 IsTeamMember = mate.IsTeamMember,
                 XpLoad = mate.XpLoad,
                 CanPickUp = mate.CanPickUp,
@@ -228,9 +229,9 @@ namespace NosCore.GameObject.Ecs.Extensions
                 LightResistance = mate.NpcMonster.LightResistance + gear.LightResistance,
                 DarkResistance = mate.NpcMonster.DarkResistance + gear.DarkResistance,
                 Hp = mate.CurrentHp,
-                HpMax = mate.CurrentMaxHp,
+                HpMax = mate.MaxHp,
                 Mp = mate.CurrentMp,
-                MpMax = mate.CurrentMaxMp,
+                MpMax = mate.MaxMp,
                 IsTeamMember = mate.IsTeamMember,
                 LevelXp = (int)mate.XpLoad,
                 Name = mate.WireName(),
@@ -296,8 +297,9 @@ namespace NosCore.GameObject.Ecs.Extensions
         {
             if (mate.Entity is { } entity)
             {
-                mate.Hp = Math.Min(entity.Hp, mate.MaxHp);
-                mate.Mp = Math.Min(entity.Mp, mate.MaxMp);
+                var (maxHp, maxMp) = mate.OwnMaxima;
+                mate.Hp = Math.Min(entity.Hp, maxHp);
+                mate.Mp = Math.Min(entity.Mp, maxMp);
             }
         }
 
@@ -310,8 +312,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 return;
             }
 
-            mate.Hp = mate.MaxHp;
-            mate.Mp = mate.MaxMp;
+            (mate.Hp, mate.Mp) = mate.OwnMaxima;
         }
 
         // A level gained refills the mate, and its entity on the map when it is out.
@@ -333,8 +334,14 @@ namespace NosCore.GameObject.Ecs.Extensions
                 return;
             }
 
-            mate.Hp = Math.Min(mate.Hp, mate.MaxHp);
-            mate.Mp = Math.Min(mate.Mp, mate.MaxMp);
+            mate.FitToMaxima();
+        }
+
+        public static void FitToMaxima(this Mate mate)
+        {
+            var (maxHp, maxMp) = mate.OwnMaxima;
+            mate.Hp = Math.Min(mate.Hp, maxHp);
+            mate.Mp = Math.Min(mate.Mp, maxMp);
         }
 
         private static Ecs.MateComponentBundle? ApplyLevelToEntity(this Mate mate)
@@ -420,7 +427,8 @@ namespace NosCore.GameObject.Ecs.Extensions
             if (mate.Entity is { } entity)
             {
                 mate.CardsHeldWhileWaiting = entity.BuffState()?.Values.ToList() ?? mate.CardsHeldWhileWaiting;
-                mate.SurplusHeldWhileWaiting = (Math.Max(entity.Hp - mate.MaxHp, 0), Math.Max(entity.Mp - mate.MaxMp, 0));
+                var (maxHp, maxMp) = mate.OwnMaxima;
+                mate.SurplusHeldWhileWaiting = (Math.Max(entity.Hp - maxHp, 0), Math.Max(entity.Mp - maxMp, 0));
             }
 
             return mate.DespawnAsync(mapInstance);
@@ -493,8 +501,8 @@ namespace NosCore.GameObject.Ecs.Extensions
                 Type = VisualType.Npc,
                 VisualId = mate.MateTransportId,
                 GroupOrder = (int)mate.MateType,
-                HpLeft = BarPercentages.PartyHp(mate.CurrentHp, mate.CurrentMaxHp),
-                MpLeft = BarPercentages.Mp(mate.CurrentMp, mate.CurrentMaxMp),
+                HpLeft = BarPercentages.PartyHp(mate.CurrentHp, mate.MaxHp),
+                MpLeft = BarPercentages.Mp(mate.CurrentMp, mate.MaxMp),
                 HpLoad = mate.CurrentHp,
                 MpLoad = mate.CurrentMp,
                 Race = 0,

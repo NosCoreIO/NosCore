@@ -50,12 +50,11 @@ public class GinsengRaid : BossRaidScript
         Objective(ObjectiveKind.UseObject, LeverOff, (short)CountingLevers.Length);
         Reward(4685, 1, randomRare: true);
         HelperReward(2320, 1);
-        HudValue(25);
         Reputation(1200);
         Loot(13260, 3000, 4000);
 
         var field = Room(2521, 0, 1);
-        var farm = Room(2522, 0, 0);
+        var farm = BossRoom(2522, 0, 0);
         var way = field.Portal(new Spot(31, 13), farm, new Spot(31, 57));
 
         field.ClearedAfterTargets(8)
@@ -91,8 +90,7 @@ public class GinsengRaid : BossRaidScript
             field.Decoy(cell, LeverOff, LeverOn);
         }
 
-        farm.ClearedAfter(1, Ginseng)
-            .Spawn(Monster(Ginseng).At(31, 37).Boss())
+        farm.Spawn(Monster(Ginseng).At(31, 37).Boss())
             .Spawn(Pack(851, (39, 34), (36, 30), (34, 30), (34, 26), (33, 33), (32, 23), (29, 25), (27, 35), (27, 33), (26, 28), (26, 24), (24, 31), (23, 28)))
             .Spawn(Pack(GinsengPot, (44, 21), (41, 18), (37, 16), (32, 15), (27, 15), (21, 17), (16, 20)))
             // The seventh pot to fall wakes him.

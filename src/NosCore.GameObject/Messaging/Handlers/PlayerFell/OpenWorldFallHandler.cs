@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Messaging.Handlers.PlayerFell
             {
                 var transfer = player.PvpDeathReputationLoss(reputationService, equipmentStatsService);
                 var shownBefore = player.ShownIcon;
-                player.Reputation -= transfer;
+                player.LoseReputationToKiller(transfer);
                 await player.SendPacketAsync(player.GenerateFd());
                 await player.SendPacketAsync(player.GenerateSayi(SayColorType.Red, Game18NConstString.ReputationReduced, 4, transfer));
                 await player.ShowIconChangeAsync(shownBefore);

@@ -16,6 +16,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MailService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.MallService
@@ -27,7 +28,8 @@ namespace NosCore.GameObject.Services.MallService
         public async Task DeliverPendingAsync(PlayerComponentBundle player)
         {
             var characterId = player.CharacterId;
-            var pending = (await mallDeliveryDao.Where(d => d.CharacterId == characterId && d.DeliveredAt == null).ToListAsync())
+            var pending = (await MapExecutor.StepAwayAsync(() =>
+                    mallDeliveryDao.Where(d => d.CharacterId == characterId && d.DeliveredAt == null).ToListAsync()))
                 .OrderBy(d => d.CreatedAt).ToList();
             foreach (var delivery in pending)
             {
