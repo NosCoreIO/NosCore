@@ -6,6 +6,7 @@
 
 using NosCore.GameObject.Services.ItemGenerationService;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Algorithm.SpUpgradeService;
 using NosCore.Data.Enumerations;
@@ -74,8 +75,28 @@ public abstract class SpUpgradeOperationBase(IInventoryService inventoryService,
         return new UpgradeContext(
             Source: source,
             Target: null,
-            GoldCost: GoldCost(card),
-            MaterialCosts: MaterialCosts(card));
+            GoldCost: GoldCost(card) / Divisor(session, card),
+            MaterialCosts: MaterialCosts(card).Select(c => OpenersCost(session, card, c)).ToList());
+    }
+
+    // A premium scroll takes the place of the ordinary one in the window it opens and halves the rest.
+    private MaterialCost OpenersCost(ClientSession session, SpecialistInstance card, MaterialCost cost) =>
+        cost.Material switch
+        {
+            MaterialType.AngelsFeather or MaterialType.FullMoonCrystal =>
+                cost with { Amount = (short)(cost.Amount / Divisor(session, card)) },
+            _ when cost.Material == Scroll(card.Upgrade) =>
+                MaterialCost.Of(ItemCatalog, ScrollSpent(session, card), cost.Amount),
+            _ => cost,
+        };
+
+    private int Divisor(ClientSession session, SpecialistInstance card) =>
+        ScrollSpent(session, card) == Scroll(card.Upgrade) ? 1 : 2;
+
+    private MaterialType ScrollSpent(ClientSession session, SpecialistInstance card)
+    {
+        var premium = PremiumScroll(card.Upgrade);
+        return IsProtected && session.Character.NpcDialog?.OpenedBy?.Material == premium ? premium : Scroll(card.Upgrade);
     }
 
     // Whether this window takes the card at all.
@@ -185,7 +206,8 @@ public abstract class SpUpgradeOperationBase(IInventoryService inventoryService,
             {
                 < 5 => Game18NConstString.SpecialistCardRequireLevelTwentyOne,
                 < 10 => Game18NConstString.SpecialistCardRequireLevelFourtyOne,
-                _ => Game18NConstString.SpecialistCardRequireLevelFiftyOne,
+                < 15 => Game18NConstString.SpecialistCardRequireLevelFiftyOne,
+                _ => Game18NConstString.SpFurtherJobLevelSixtyOne,
             };
         }
 
@@ -196,12 +218,12 @@ public abstract class SpUpgradeOperationBase(IInventoryService inventoryService,
     {
         var upgrade = card.Upgrade;
         var inventory = session.Character.Inventory;
-        if (Count(inventory, MaterialType.AngelsFeather) < spUpgradeService.GetFeatherCost(upgrade))
+        if (Count(inventory, MaterialType.AngelsFeather) < spUpgradeService.GetFeatherCost(upgrade) / Divisor(session, card))
         {
             return Game18NConstString.NotEnoughAngelFeathers;
         }
 
-        if (Count(inventory, MaterialType.FullMoonCrystal) < spUpgradeService.GetFullMoonCost(upgrade))
+        if (Count(inventory, MaterialType.FullMoonCrystal) < spUpgradeService.GetFullMoonCost(upgrade) / Divisor(session, card))
         {
             return Game18NConstString.NotEnoughFullMoon;
         }
@@ -217,7 +239,7 @@ public abstract class SpUpgradeOperationBase(IInventoryService inventoryService,
             };
         }
 
-        if (IsProtected && Count(inventory, Scroll(upgrade)) < 1)
+        if (IsProtected && Count(inventory, ScrollSpent(session, card)) < 1)
         {
             return Game18NConstString.NotEnoughIngredients;
         }
@@ -269,6 +291,17 @@ public abstract class SpUpgradeOperationBase(IInventoryService inventoryService,
     private int Count(Inventory inventory, MaterialType material) =>
         inventory.CountItem(MaterialCost.Of(ItemCatalog, material, 0).IsMetBy);
 
-    private static MaterialType Scroll(byte upgrade) =>
-        upgrade < 10 ? MaterialType.LowerSpProtectionScroll : MaterialType.HigherSpProtectionScroll;
+    private static MaterialType Scroll(byte upgrade) => upgrade switch
+    {
+        < 10 => MaterialType.LowerSpProtectionScroll,
+        < 15 => MaterialType.HigherSpProtectionScroll,
+        _ => MaterialType.DragonCardProtectionScroll,
+    };
+
+    private static MaterialType PremiumScroll(byte upgrade) => upgrade switch
+    {
+        < 10 => MaterialType.PremiumLowerSpProtectionScroll,
+        < 15 => MaterialType.PremiumHigherSpProtectionScroll,
+        _ => MaterialType.PremiumDragonCardProtectionScroll,
+    };
 }

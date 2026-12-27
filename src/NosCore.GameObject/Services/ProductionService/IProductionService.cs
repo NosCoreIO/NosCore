@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using System.Threading.Tasks;
@@ -21,6 +22,7 @@ namespace NosCore.GameObject.Services.ProductionService
         Task ShowExchangeAsync(ClientSession session, short itemVNum);
 
         // Limited materials make a limited product. A null choice means the player was not asked which ones to use.
-        Task ProduceAsync(ClientSession session, short itemVNum, short? equipmentSlot = null, bool? useLimitedMaterials = null);
+        Task ProduceAsync(ClientSession session, short itemVNum, short? equipmentSlot = null, bool? useLimitedMaterials = null,
+            PdtseOption option = PdtseOption.None);
     }
 }

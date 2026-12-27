@@ -26,6 +26,7 @@ namespace NosCore.Data.Enumerations.Interaction
         TattooUpgrade = 84,
         SpecialistCardPerfection = 45,
         GoldScrollEquipmentUpgrade = 55,
+        DragonProtectedSpecialistCardUpgrade = 91,
         FairyUpgrade = 96,
         FairyEnchantment = 97,
         ShellUpgrade = 105,

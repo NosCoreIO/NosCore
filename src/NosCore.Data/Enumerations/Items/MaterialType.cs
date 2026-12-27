@@ -92,5 +92,9 @@ namespace NosCore.Data.Enumerations.Items
         LowerDivinePerfectionScroll = 80,
         HigherDivinePerfectionScroll = 81,
         BlessedResistanceScroll = 82,
+        DragonCardProtectionScroll = 83,
+        PremiumLowerSpProtectionScroll = 84,
+        PremiumHigherSpProtectionScroll = 85,
+        PremiumDragonCardProtectionScroll = 86,
     }
 }

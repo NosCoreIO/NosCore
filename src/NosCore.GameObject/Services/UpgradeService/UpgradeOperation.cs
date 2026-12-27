@@ -76,6 +76,13 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
             return Array.Empty<IPacket>();
         }
 
+        var isBound = IsBoundTo(session, ctx.Source);
+        ctx = ctx with { MaterialCosts = ctx.MaterialCosts.Select(c => c with { ForBoundGear = isBound }).ToList() };
+        if (ctx.MaterialCosts.Any(c => !IsCarried(session, c) && IsCarried(session, c with { ForBoundGear = true })))
+        {
+            return Refuse(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanOnlyBeUsedOnBoundItems));
+        }
+
         if (!CanAfford(session, ctx, out var rejection))
         {
             return [rejection, new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow }];
@@ -246,7 +253,7 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
         foreach (var cost in ctx.MaterialCosts)
         {
-            if (session.Character.Inventory.CountItem(cost.IsMetBy) < cost.Amount)
+            if (!IsCarried(session, cost))
             {
                 rejection = I18NPackets.Infoi(Game18NConstString.NotEnoughIngredients);
                 return false;
@@ -255,6 +262,12 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
         return true;
     }
+
+    private static bool IsCarried(ClientSession session, MaterialCost cost) =>
+        session.Character.Inventory.CountItem(cost.IsMetBy) >= cost.Amount;
+
+    protected static bool IsBoundTo(ClientSession session, InventoryItemInstance gear) =>
+        gear.ItemInstance is WearableInstance wearable && wearable.BoundCharacterId == session.Character.CharacterId;
 
     private void ConsumeMaterials(ClientSession session, UpgradeContext ctx, UpgradeOutcome outcome,
         List<IPacket> outPackets)

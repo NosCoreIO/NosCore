@@ -298,6 +298,9 @@ namespace NosCore.Database.Entities
         // An empty pet bead that only takes a pet at the top star rating, where a plain one refuses it.
         public bool HoldsOnlyTopStarPets { get; set; }
 
+        // Gloves or shoes whose resistances only combine with those of a second one of the same item.
+        public bool CombinesOnlyWithItself { get; set; }
+
         // Sound played around the user when a PlayEffect item goes off; 0 for none.
         public short UseSound { get; set; }
 

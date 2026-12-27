@@ -114,7 +114,7 @@ public abstract class RuneCarvingOperationBase(IInventoryService inventoryServic
         short? scrollVNum = null;
         if (Scroll is { } scroll)
         {
-            var cost = MaterialCost.Of(itemCatalog, scroll.Material, 1) with { IsScroll = true };
+            var cost = MaterialCost.Of(itemCatalog, scroll.Material, 1) with { IsScroll = true, ForBoundGear = IsBoundTo(session, source) };
             materials.Add(cost);
             gold = gold * scroll.GoldPercent / 100;
             scrollVNum = session.Character.Inventory.Values.Select(i => i.ItemInstance).FirstOrDefault(cost.IsMetBy)?.ItemVNum;
