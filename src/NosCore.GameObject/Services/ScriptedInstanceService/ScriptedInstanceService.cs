@@ -65,6 +65,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly IDao<MapNpcDto, int> _mapNpcs;
         private readonly Lazy<IMapChangeService> _mapChangeService;
         private readonly IClock _clock;
+        private readonly TimeProvider _time;
         private readonly IRandomProvider _random;
         private readonly IGameEventDispatcher _gameEvents;
         private readonly ITimeSpaceRunHostProvider _timeSpaceRunHosts;
@@ -93,6 +94,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             IDao<MapNpcDto, int> mapNpcs,
             Lazy<IMapChangeService> mapChangeService,
             IClock clock,
+            TimeProvider time,
             IRandomProvider random,
             IGameEventDispatcher gameEvents,
             IOptions<WorldConfiguration> worldConfiguration,
@@ -117,6 +119,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             _mapNpcs = mapNpcs;
             _mapChangeService = mapChangeService;
             _clock = clock;
+            _time = time;
             _random = random;
             _logger = logger;
             _logLanguage = logLanguage;
@@ -284,7 +287,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 built[room.Key] = mapInstance;
             }
 
-            var run = new ScriptedInstanceRun(host, logic, built, _npcMonsters, _random, _clock,
+            var run = new ScriptedInstanceRun(host, logic, built, _npcMonsters, _random, _clock, _time,
                 _sessionRegistry, _aggroService, _itemThrowService, _logger, _logLanguage, _gameLanguage, _scriptTimeout, _verbs);
             foreach (var id in run.Rooms.Values)
             {

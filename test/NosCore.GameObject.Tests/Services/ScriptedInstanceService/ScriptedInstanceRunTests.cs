@@ -186,7 +186,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                     new NpcMonsterDto { NpcMonsterVNum = LevelTenMonster, MaxHp = 10, IsHostile = true, Level = 10 },
                     new NpcMonsterDto { NpcMonsterVNum = LevelTwentySevenMonster, MaxHp = 10, IsHostile = true, Level = 27 },
                     new NpcMonsterDto { NpcMonsterVNum = LevelThirtyThreeMonster, MaxHp = 10, IsHostile = true, Level = 33 }]),
-                new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(), World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(),
+                new RandomProvider(), World.Clock, World.Clock, World.SessionRegistry, World.Create<AggroService>(), World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(),
                 logger ?? NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer,
                 timeout ?? TimeSpan.FromSeconds(30), World.ScriptVerbs);
 
@@ -2835,6 +2835,24 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             public Task ReturnAsync(NosCore.GameObject.Networking.ClientSession.ClientSession session) =>
                 Task.CompletedTask;
+        }
+
+        [TestMethod]
+        public async Task AStepDueBetweenTwoTicksIsPlayedAtItsOwnMomentAsync()
+        {
+            var landed = new TaskCompletionSource<TimeSpan>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var script = new Script { Enter = r => r.At(TimeSpan.FromSeconds(1.65), s => landed.SetResult(s.Elapsed)) };
+            var run = Run(script);
+            await run.StartAsync();
+            World.Clock.AdvanceSeconds(1);
+            await run.TickAsync();
+
+            World.Clock.AdvanceMilliseconds(649);
+            await run.StartAsync();
+            Assert.IsFalse(landed.Task.IsCompleted);
+            World.Clock.AdvanceMilliseconds(1);
+
+            Assert.AreEqual(TimeSpan.FromSeconds(1.65), await landed.Task.WaitAsync(TimeSpan.FromSeconds(30)));
         }
 
         [TestMethod]

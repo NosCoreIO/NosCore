@@ -86,7 +86,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 new Dictionary<int, MapInstance> { [1] = _first, [2] = _second },
                 new NpcMonsterCatalog([new NpcMonsterDto { NpcMonsterVNum = Dragon, MaxHp = 10, IsHostile = true, BasicCooldown = 10 },
                     new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10, IsHostile = true }]),
-                new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(), World.Create<ItemThrowService>(),
+                new RandomProvider(), World.Clock, World.Clock, World.SessionRegistry, World.Create<AggroService>(), World.Create<ItemThrowService>(),
                 NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
 
         private async Task<ScriptedInstanceRun> RunWithADragonAsync()
