@@ -41,7 +41,7 @@ public interface IBuffService
 
     Task InflictCasterCardsAsync(IAliveEntity caster, IReadOnlyList<BCardDto> skillBCards);
 
-    // The HP and MP a skill that strikes nobody gives or takes, on its recipient or, with onCaster, on its caster.
+    // The HP and MP a skill's own lines give or take besides its blow, on whoever it lands on or, with onCaster, on its caster.
     Task ChangeBarsBySkillAsync(IAliveEntity target, IAliveEntity caster, IReadOnlyList<BCardDto> skillBCards, bool onCaster);
 
     Task RemoveAsync(IAliveEntity target, short cardId);
