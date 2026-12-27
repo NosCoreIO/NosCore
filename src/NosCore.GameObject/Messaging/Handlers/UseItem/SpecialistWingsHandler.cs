@@ -23,6 +23,9 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [OnItemEffect(ItemEffectType.ChangeSpecialistWings)]
     public sealed class SpecialistWingsHandler(IInventoryService inventoryService)
     {
+        private const int AngelWings = 1;
+        private const int DevilWings = 2;
+
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
@@ -44,6 +47,17 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             if (sp.ItemInstance.Upgrade < 1)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.WingsOnlyFromPlusOne));
+                return;
+            }
+
+            if (sp.ItemInstance.Design == item.EffectValue)
+            {
+                await evt.SendMessageAsync(item.EffectValue switch
+                {
+                    AngelWings => Game18NConstString.AngelWingsUsed,
+                    DevilWings => Game18NConstString.DevilWingsUsed,
+                    _ => Game18NConstString.CantUseTwice,
+                });
                 return;
             }
 

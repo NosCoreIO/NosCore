@@ -108,6 +108,30 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task TheColourAlreadyWornIsRefused()
+        {
+            await new Spec("Dyeing the hair the colour it already has keeps the dye and says so")
+                .Given(ItemInInventoryWithEffect_Value_, ItemEffectType.ApplyHairDie, 3)
+                .And(CharacterHairColorIs_, (HairColorType)3)
+                .WhenAsync(UsingTheItem)
+                .Then(ItemStackCountShouldBe_, (short)1)
+                .And(TheyAreTold_, Game18NConstString.ColourUsed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheStyleAlreadyWornIsRefused()
+        {
+            await new Spec("Waxing the hair into the style it already has keeps the wax and says so")
+                .Given(ItemInInventoryWithEffect_Value_, ItemEffectType.ApplyHairStyle, 2)
+                .And(CharacterHairStyleIs_, (HairStyleType)2)
+                .WhenAsync(UsingTheItem)
+                .Then(ItemStackCountShouldBe_, (short)1)
+                .And(TheyAreTold_, Game18NConstString.WaxUsed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task PetFoodSharingTheEffectNumberLeavesTheHairAlone()
         {
             await new Spec("A pet item whose effect number matches the hair style keeps the hair and the item")

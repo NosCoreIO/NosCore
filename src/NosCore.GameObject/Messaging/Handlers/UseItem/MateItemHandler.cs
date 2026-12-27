@@ -120,14 +120,13 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
         private async Task<bool> LevelUpAsync(PlayerComponentBundle owner, MateModel mate, short loyalty)
         {
-            // Food stops five levels under the owner; no refusal for a partner has been seen yet.
             if (!(mate.MateType == MateType.Pet
                     ? levelRequirementService.CanFeedPet(mate.Level, owner.Level)
                     : levelRequirementService.CanFeedPartner(mate.Level, owner.Level)))
             {
                 await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, mate.MateType == MateType.Pet
                     ? Game18NConstString.CannotRaiseMoreWithFood
-                    : Game18NConstString.TooLowLevelToUpPartner));
+                    : Game18NConstString.CannotRaiseMoreWithMedicine));
                 return false;
             }
 

@@ -24,6 +24,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [OnItemType(ItemType.Magical)]
     public sealed class HairDieHandler(IInventoryService inventoryService, IRandomProvider random, IPlayerRefreshService playerRefresh)
     {
+        private const int RandomColor = 99;
+
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
@@ -46,19 +48,33 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             if (isColor)
             {
-                var next = item.EffectValue == 99
+                var next = item.EffectValue == RandomColor
                     ? (byte)random.Next(0, 128)
                     : (byte)item.EffectValue;
-                session.Character.HairColor = Enum.IsDefined(typeof(HairColorType), next)
+                var color = Enum.IsDefined(typeof(HairColorType), next)
                     ? (HairColorType)next
                     : HairColorType.DarkPurple;
+                if (item.EffectValue != RandomColor && color == session.Character.HairColor)
+                {
+                    await evt.SendMessageAsync(Game18NConstString.ColourUsed);
+                    return;
+                }
+
+                session.Character.HairColor = color;
             }
             else
             {
                 var next = (byte)item.EffectValue;
-                session.Character.HairStyle = Enum.IsDefined(typeof(HairStyleType), next)
+                var style = Enum.IsDefined(typeof(HairStyleType), next)
                     ? (HairStyleType)next
                     : HairStyleType.HairStyleA;
+                if (style == session.Character.HairStyle)
+                {
+                    await evt.SendMessageAsync(Game18NConstString.WaxUsed);
+                    return;
+                }
+
+                session.Character.HairStyle = style;
             }
 
             await playerRefresh.ShowAsync(session.Character, PlayerChange.Hair);
