@@ -43,68 +43,120 @@ env:
   # scenario not listed here is counted as E2E_DEFAULT_SECONDS. The times are from a CI run, where each
   # worker lists its slowest scenarios at the end of its log.
   E2E_SECONDS: |
-    RestartTests.WhatAMemberEarnsWhileTheMasterIsDownReachesTheFamilyOnceItIsBack 70
-    RaidTeamPlayTests.TwoTeamsRunTheSameRaidEachInItsOwnRooms 56
-    RestartTests.ASessionLeftOnAStalledChannelNeverUndoesWhatThePlayerDidSince 55
-    RestartTests.AnAccountOnlineBeforeTheMasterRestartedStillHasOneSession 55
-    RestartTests.APlayerOnAChannelThatCrashedAndCameBackCanEnterItAgain 50
-    RestartTests.SomeoneBannedWhileTheMasterIsDownIsSentOffOnceItIsBack 50
-    RestartTests.ANoteKeepsItsNumberWhenTheMasterRestarts 48
-    RestartTests.PlayersStayOnlineWhileTheMasterRestarts 48
-    RestartTests.APlayerOnAChannelThatCrashedCanEnterAnotherOne 45
-    RestartTests.APlayerWhoUsesTheBazaarWhileTheMasterIsDownStaysOnline 45
-    RestartTests.EveryServerStopsSoonAfterItIsAskedTo 38
-    FamilyRankingTests.TheFirstFamilyOfTheMonthThatEndedCompletesItsMission 40
-    CharacterRankingTests.TheDaysRankingsReachThePlayersOnlineWhenTheMasterBuildsThem 40
-    RestartTests.FriendsElsewhereAreToldWhenAPlayersChannelStops 34
-    RestartTests.PlayersCanLogInAfterTheLoginServerRestarts 34
-    TimeSpacePlaythroughTests.TimeSpace630CanBePlayedToMissionClear 34
-    RestartTests.MaintenanceOutlastsAMasterRestart 33
-    RaidTeamPlayTests.AFullTeamWinsAndEveryMemberIsRewardedWhereverTheyStand 30
-    RaidTeamPlayTests.ALeaderWhoDropsOutHandsTheRaidOnAndTheTeamCanStillWin 29
-    RaidTeamPlayTests.ALeaderWhoLeavesMidRaidIsSentBackAndTheTeamPlaysOnWithAllItsLives 29
-    RaidTeamPlayTests.WinningCountsTheBossOnceForTheHuntOfEveryMember 29
-    RaidTeamPlayTests.AMemberWhoDropsOutComesBackOutsideTheRaidAndOutOfTheTeam 28
-    RaidTeamPlayTests.ALeaderSentHomeByTheirThirdFallHandsTheRaidOn 26
-    RaidTeamPlayTests.AMemberWhoDropsOutAfterTheWinKeepsTheirBox 26
-    RaidTeamPlayTests.AfterAWonRaidTheMembersAreFreeToPartyAndTheLeaderCanOpenAnotherTeam 26
-    RaidTests.ATeamThatBeatsTheBossIsRewardedAndAdvancesItsFamilyMission 26
-    RestartTests.AQuestPrizeWonWithAFullBagIsStoredWhileTheMasterIsDown 24
-    FriendApartTests.FriendsAreToldOfSomeoneWhoNeverArrivesOnTheChannelTheyMovedTo 24
-    BushiKingDefenceTests.TwoPlayersOneOfWhomReconnectedLandOnASideEachAndStrikeTheOthersSoldiers 23
-    Act4Tests.TheShipTakesAPassengerToGlacernonForTheFare 20
-    InstantCombatTests.ASignedUpPlayerFightsTheWavesGetsThePrizeInTheBagAndIsSentBackWhenTimeRunsOut 18
-    DodgeMeteorTests.TwoPlayersOneOfWhomReconnectedAreTakenToTheMapWhereMeteorsFallAndBurst 17
-    RaidPlaythroughTests.EreniaCanBePlayedToTheBoss 17
-    MaintenanceTests.AScheduledMaintenanceWarnsThePlayersAndThenDisconnectsThem 16
-    SheepFarmTests.APlayerWhoSaysYesAndReconnectsIsTakenToTheFarmAndCatchesASheepThere 16
-    TimeSpacePlaythroughTests.TimeSpace48CanBePlayedToMissionClear 16
-    FightTests.AMonsterThatIsHitHitsBackAndTakesHp 15
-    TimeSpacePlaythroughTests.TimeSpace81CanBePlayedToMissionClear 15
-    MinilandTests.WhatWasTakenAwayFromAMinilandStaysAwayWhenItsOwnerComesBack 14
-    TimeSpacePlaythroughTests.TimeSpace631CanBePlayedToMissionClear 14
-    Act4Tests.AGuardianLeavesItsOwnSideAloneAndFightsTheOther 13
-    RaidTeamPlayTests.ARaidThatRunsOutOfTimeSendsEveryoneHomeEmptyHanded 13
-    RaidTeamPlayTests.ATeamWithNoLivesLeftLosesTheRaidAndGoesHomeEmptyHanded 12
-    CombatTests.TheSecondAndThirdBlowOfAStreakHitHarderAndTheStreakThenStartsOver 11
-    Act4Tests.AWhisperFromGlacernonNamesTheAct4Channel 11
-    Act4Tests.AWhisperReachesAPlayerWhoHasJustMovedToGlacernon 11
-    TimeSpacePlaythroughTests.TimeSpace37CanBePlayedToMissionClear 11
-    TimeSpaceRunTests.ARewardBeingPaidGoesWithAPlayerWhoChangesChannel 11
-    TimeSpaceRunTests.ClearingEveryRoomScoresTheRun 11
-    Act4Tests.TheCaptainAboardLetsAPassengerOffTheShip 10
-    Act4Tests.NothingCanBeCapturedInGlacernon 9
-    Act4Tests.TheShipmasterTurnsAwaySomeoneShortOfTheFare 9
-    FamilyManagementTests.ManyFamiliesChangedAtOnceAreAllShownRightAway 9
-    MinilandTests.AVisitorWhoLeavesWhileTheOwnerDoesIsSavedWhole 9
+    RestartTests.PlayersOnAChannelThatStalledCatchUpWithWhatHappenedMeanwhile 80
+    RestartTests.WhatAMemberEarnsWhileTheMasterIsDownReachesTheFamilyOnceItIsBack 66
+    RestartTests.APlayerWhoUsesTheBazaarWhileTheMasterIsDownStaysOnline 64
+    RaidTeamPlayTests.TwoTeamsRunTheSameRaidEachInItsOwnRooms 64
+    RestartTests.FriendsElsewhereAreToldWhenAPlayersChannelCrashes 58
+    RestartTests.AMallPurchaseDeliveredWhileTheMasterIsDownArrivesOnceItIsBack 56
+    RestartTests.SomeoneBannedWhileTheMasterIsDownIsSentOffOnceItIsBack 54
+    CharacterRankingTests.TheDaysRankingsReachThePlayersOnlineWhenTheMasterBuildsThem 52
+    RestartTests.APlayerOnAChannelThatCrashedCanEnterAnotherOne 52
+    RestartTests.MaintenanceOutlastsAMasterRestart 51
+    RestartTests.ANoteKeepsItsNumberWhenTheMasterRestarts 50
+    RestartTests.ASessionLeftOnAStalledChannelNeverUndoesWhatThePlayerDidSince 49
+    RestartTests.AnAccountOnlineBeforeTheMasterRestartedStillHasOneSession 48
+    RestartTests.WhatWasSaidWhileAChannelStalledIsHeardThereInTheOrderItWasSaid 47
+    RestartTests.PlayersCanLogInAfterTheLoginServerRestarts 45
+    RestartTests.APlayerOnAChannelThatCrashedAndCameBackCanEnterItAgain 44
+    RaidTeamPlayTests.AFullTeamWinsAndEveryMemberIsRewardedWhereverTheyStand 41
+    RestartTests.FriendsElsewhereAreToldWhenAPlayersChannelStops 41
+    RestartTests.EveryServerStopsSoonAfterItIsAskedTo 40
+    RestartTests.TheAct4WarGoesOnWhereItWasWhenItsServerIsKilled 40
+    RestartTests.FriendsAreToldOfSomeoneWhoLeftWhileTheMasterWasDown 40
+    RaidPlaythroughTests.GinsengCanBePlayedToTheBoss 39
+    RaidPlaythroughTests.RobberGangCanBePlayedToTheBoss 39
+    FamilyRankingTests.TheFirstFamilyOfTheMonthThatEndedCompletesItsMission 37
+    RaidTeamPlayTests.WinningCountsTheBossOnceForTheHuntOfEveryMember 37
+    TimeSpacePlaythroughTests.TimeSpace81CanBePlayedToMissionClear 36
+    RestartTests.AQuestPrizeWonWithAFullBagIsStoredWhileTheMasterIsDown 36
+    TimeSpacePlaythroughTests.TimeSpace630CanBePlayedToMissionClear 36
+    RaidTeamPlayTests.ALeaderWhoLeavesMidRaidIsSentBackAndTheTeamPlaysOnWithAllItsLives 35
+    RaidTeamPlayTests.AMemberWhoDropsOutComesBackOutsideTheRaidAndOutOfTheTeam 33
+    RestartTests.PlayersStayOnlineWhileTheMasterRestarts 33
+    RaidTeamPlayTests.ALeaderWhoDropsOutHandsTheRaidOnAndTheTeamCanStillWin 32
+    RaidPlaythroughTests.EreniaCanBePlayedToTheBoss 32
+    RaidPlaythroughTests.CastraCanBePlayedToTheBoss 32
+    RaidTeamPlayTests.AMemberWhoDropsOutAfterTheWinKeepsTheirBox 32
+    RaidPlaythroughTests.ChickenKingCanBePlayedToTheBoss 32
+    RaidTests.ATeamThatBeatsTheBossIsRewardedAndAdvancesItsFamilyMission 32
+    RaidTeamPlayTests.AfterAWonRaidTheMembersAreFreeToPartyAndTheLeaderCanOpenAnotherTeam 31
+    TimeSpacePlaythroughTests.TimeSpace48CanBePlayedToMissionClear 31
+    RaidTeamPlayTests.ALeaderSentHomeByTheirThirdFallHandsTheRaidOn 31
+    RaidPlaythroughTests.MotherCubyCanBePlayedToTheBoss 29
+    BushiKingDefenceTests.TwoPlayersOneOfWhomReconnectedLandOnASideEachAndStrikeTheOthersSoldiers 26
+    Act4Tests.TheShipTakesAPassengerToGlacernonForTheFare 24
+    TimeSpacePlaythroughTests.TimeSpace37CanBePlayedToMissionClear 23
+    WarehouseTests.TheFamilyWarehouseTakesNothingDuringATrade 22
+    RaidPlaythroughTests.WitchLaurenaCanBePlayedToTheBoss 21
+    RaidPlaythroughTests.GrenigasCanBePlayedToTheBoss 21
+    TradeTests.EachSideOfANewTradeIsShownItsOwnBankAndGold 21
+    DodgeMeteorTests.TwoPlayersOneOfWhomReconnectedAreTakenToTheMapWhereMeteorsFallAndBurst 20
+    FamilyManagementTests.ManyFamiliesChangedAtOnceAreAllShownRightAway 20
+    TimeSpacePlaythroughTests.TimeSpace631CanBePlayedToMissionClear 19
+    TimeSpacePlaythroughTests.TimeSpace51CanBePlayedToMissionClear 19
+    TimeSpacePlaythroughTests.TimeSpace80CanBePlayedToMissionClear 19
+    SheepFarmTests.APlayerWhoSaysYesAndReconnectsIsTakenToTheFarmAndCatchesASheepThere 18
+    RaidPlaythroughTests.ZenasCanBePlayedToTheBoss 17
+    FriendApartTests.FriendsAreToldOfSomeoneWhoNeverArrivesOnTheChannelTheyMovedTo 17
+    MaintenanceTests.AScheduledMaintenanceWarnsThePlayersAndThenDisconnectsThem 17
+    NpcShopTests.ThePriceShownToSomeoneOfIllReputeIsThePriceCharged 15
+    TimeSpacePlaythroughTests.TimeSpace50CanBePlayedToMissionClear 15
+    MinilandTests.WhatWasTakenAwayFromAMinilandStaysAwayWhenItsOwnerComesBack 15
+    RaidTeamPlayTests.ARaidThatRunsOutOfTimeSendsEveryoneHomeEmptyHanded 15
+    TimeSpaceRunTests.ClearingEveryRoomScoresTheRun 15
+    RaidTeamPlayTests.ATeamWithNoLivesLeftLosesTheRaidAndGoesHomeEmptyHanded 15
+    TimeSpaceRunTests.ARewardBeingPaidGoesWithAPlayerWhoChangesChannel 14
+    PrivateShopTests.ASellerWhoLeavesTheWorldKeepsWhatWasNotSold 14
+    PrivateShopTests.ABuyerWithAFullBagIsRefusedAndNothingMoves 14
+    PrivateShopTests.MoreThanTheShelfHoldsCannotBeBought 14
+    PrivateShopTests.ASaleThatWouldTakeTheSellerPastTheMostGoldIsRefused 14
+    PrivateShopTests.ABuyerWithoutTheGoldIsRefusedAndNothingMoves 14
+    TimeSpaceRunTests.ARewardThatLevelsAFamilyMemberUpEarnsTheFamilyExperience 14
+    MigrationBaselineTests.ADatabaseAtTheLastSquashedMigrationIsTakenAsTheBaseline 14
+    MigrationBaselineTests.AnEmptyDatabaseIsLeftToTheMigrations 13
+    PrivateShopTests.ASellerCannotBuyFromHerOwnShop 13
+    TimeSpacePlaythroughTests.TimeSpace59CanBePlayedToMissionClear 13
+    PrivateShopTests.BuyingPartOfAStackMovesItemsAndGoldAndBothSidesAreStored 13
+    PrivateShopTests.BuyingOutOneOfTwoShelvesKeepsTheShopOpenWithTheOther 13
+    StartupTests.AServerOnADatabaseThatIsBehindSaysSoInsteadOfStarting 13
+    InstantCombatTests.ASignedUpPlayerFightsTheWavesGetsThePrizeInTheBagAndIsSentBackWhenTimeRunsOut 13
+    TimeSpaceRunTests.AMemberInTheFirstRoomSharesTheExperienceOfAKillInTheNext 12
+    TimeSpacePlaythroughTests.TimeSpace61CanBePlayedToMissionClear 12
+    PrivateShopTests.AShopCanBeOpenedAgainAfterItWasClosed 11
+    PrivateShopTests.AShopOpenedIsShownToTheMapAndItsSellerSitsDown 11
+    PrivateShopTests.TheShelfIsShownToSomeoneWhoLooks 11
+    TimeSpacePlaythroughTests.TimeSpace629CanBePlayedToMissionClear 11
+    Act4Tests.TheCaptainAboardLetsAPassengerOffTheShip 11
+    DefensiveCardTests.AManaShieldTakesPartOfABlowFromTheMp 11
+    FightTests.AMonsterForgetsATargetThatGotAwayWhileSomeoneElseKeepsHittingIt 11
+    RaidTeamPlayTests.AMemberDownAtTheGateEntersTheRaidOnTheirFeet 10
+    RaidPlaythroughTests.LordDracoCanBePlayedToTheBoss 10
+    MinilandTests.WhatStandsInAMinilandIsStillThereWhenItsOwnerComesBack 10
+    Act4Tests.AWhisperReachesAPlayerWhoHasJustMovedToGlacernon 10
+    TimeSpaceRunTests.APartyMemberCannotJoinARunWhoseClockIsRunning 10
+    Act4Tests.TheShipmasterTurnsAwaySomeoneShortOfTheFare 10
+    SkillCardTests.ABrokenCardOpensTheSkillItNames 10
+    BuffPulseTests.ABurnOfSixSecondsTakesHpThreeTimes 9
+    Act4Tests.AHandOverIsOnlyPickedUpByTheClientHandedOver 9
     FightTests.ATauntTurnsAMonsterFromWhoeverItWasFightingOntoTheCaster 9
-    MinilandTests.WhatStandsInAMinilandIsStillThereWhenItsOwnerComesBack 9
-    NpcShopTests.ThePriceShownToSomeoneOfIllReputeIsThePriceCharged 9
-    RaidPlaythroughTests.GinsengCanBePlayedToTheBoss 9
-    TalentArenaTests.AFighterInTheRingCallsATeammateIn 9
-    TimeSpacePlaythroughTests.TimeSpace629CanBePlayedToMissionClear 9
-    TimeSpaceRunTests.AMemberInTheFirstRoomSharesTheExperienceOfAKillInTheNext 9
-    TimeSpaceRunTests.APartyMemberCannotJoinARunWhoseClockIsRunning 9
+    FightTests.AMonsterStillHittingItsTargetKeepsItWithoutNoticingItAgain 9
+    TimeSpaceClockTests.AClockThatRunsOutFailsTheTimeSpaceAsATimeout 9
+    MinilandTests.AVisitorWhoLeavesWhileTheOwnerDoesIsSavedWhole 9
+    Act4Tests.AWhisperFromGlacernonNamesTheAct4Channel 9
+    RaidTeamPlayTests.AWholeTeamThatDropsOutComesBackFreeToRaidAgain 9
+    SpecialistWingsTests.NewWingsAreAskedForThenShownToEveryoneAndKeptOnTheCard 8
+    TalentArenaTests.ABenchedFighterCannotCall 8
+    TalentArenaTests.AFighterInTheRingCallsATeammateIn 8
+    TalentArenaTests.AFighterTakenIntoTheRingLosesTheBuffsCastBeforehand 8
+    RaidTests.OnlyTheLeaderOpensTheGate 8
+    Act4Tests.TheShipmasterTurnsAwaySomeoneWithoutAFaction 8
+    TimeSpaceRunTests.GivingUpOnceTheClockRunsFailsTheRunAndCostsDignity 8
+    PetTests.AMonsterHitByAPetHitsItBackAndKnocksItOut 8
+    ArenaTests.ACardAgainstElementsTakesTheFairysShareOffABlowBetweenPlayers 8
+    SpecialistSkinTests.ACardWearingASkinTransformsIntoItsLookAndKeepsIt 8
+    PartyHuntTests.LootInTurnPassesOverAMemberOnAnotherMap 8
+    RaidPlaythroughTests.GlacerusCanBePlayedToTheBoss 8
   E2E_DEFAULT_SECONDS: 3
   # Each time-space of the nightly sweep, on average.
   E2E_SWEEP_SECONDS: 110
@@ -112,9 +164,10 @@ env:
   E2E_SCENARIO_MINUTES: 15
   E2E_HANG_MINUTES: 20
   # Seconds each shard spends on its unit test projects first, so its processes start that far behind.
-  E2E_HEAD_START: 200 95 125 65
-  # End-to-end processes each shard runs at once, each with its own database and servers.
-  E2E_WORKERS: 2
+  E2E_HEAD_START: 250 105 120 60
+  # End-to-end processes each shard runs at once, each with its own database and servers. Memory is the
+  # limit: four came within 2 GB of what a runner has.
+  E2E_WORKERS: 3
 
 jobs:
   # Runners are the bottleneck, so each shard builds the solution once and runs both its share of
@@ -147,13 +200,13 @@ jobs:
     - uses: actions/checkout@v7
 
     # Every server process keeps two Npgsql pools (EF Core and Wolverine's queues), so the
-    # E2E_WORKERS stacks of a shard hold 80-85 connections between them and peak past the default
-    # limit of 100. A service container takes no server arguments, hence the restart.
+    # E2E_WORKERS stacks of a shard hold about 160 connections between them, and a full raid team that
+    # leaves at once needs many more. A service container takes no server arguments, hence the restart.
     - name: Raise the PostgreSQL connection limit
       env:
         POSTGRES: ${{ job.services.postgres.id }}
       run: |
-        docker exec "$POSTGRES" psql -U postgres -c "ALTER SYSTEM SET max_connections = 300"
+        docker exec "$POSTGRES" psql -U postgres -c "ALTER SYSTEM SET max_connections = 600"
         docker restart "$POSTGRES"
         until docker exec "$POSTGRES" pg_isready -U postgres; do sleep 1; done
         docker exec "$POSTGRES" psql -U postgres -tAc "SHOW max_connections"
@@ -266,6 +319,13 @@ jobs:
       if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.lanes.outputs.e2e == 'true' }}
       env:
         SWEEP: ${{ github.event_name == 'schedule' || inputs.sweep }}
+        # A stack is five or more .NET processes that mostly wait. These settings save a fifth of their memory and
+        # of their processor time, which is what lets E2E_WORKERS of them share a runner.
+        DOTNET_gcConcurrent: 0
+        DOTNET_GCgen0size: '0x1000000'
+        DOTNET_GCConserveMemory: 5
+        DOTNET_TieredPGO: 0
+        DOTNET_EnableWriteXorExecute: 0
       run: |
         tests=$(awk '/\[TestMethod/ { test = 1 } test && match($0, /public async Task [A-Za-z0-9_]+\(/) { name = substr($0, RSTART + 18, RLENGTH - 19); f = FILENAME; sub(".*/", "", f); sub("\\.cs$", "", f); print f "." name; test = 0 }' \
           $(find test/NosCore.EndToEnd.Tests/Scenarios -name '*.cs') | LC_ALL=C sort)
