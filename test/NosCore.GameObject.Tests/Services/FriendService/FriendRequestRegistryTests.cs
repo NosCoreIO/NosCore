@@ -90,19 +90,19 @@ namespace NosCore.GameObject.Tests.Services.FriendService
 
         private void RequestsExist()
         {
-            Registry.RegisterRequest(TestRequestId, TestSenderId, TestReceiverId);
-            Registry.RegisterRequest(Guid.NewGuid(), TestSenderId, 99);
-            Registry.RegisterRequest(Guid.NewGuid(), 99, TestReceiverId);
+            Registry.RegisterRequest(TestRequestId, new FriendRequest(new(TestSenderId, 0), new(TestReceiverId, 0)));
+            Registry.RegisterRequest(Guid.NewGuid(), new FriendRequest(new(TestSenderId, 0), new(99, 0)));
+            Registry.RegisterRequest(Guid.NewGuid(), new FriendRequest(new(99, 0), new(TestReceiverId, 0)));
         }
 
         private void RequestIsRegistered()
         {
-            Registry.RegisterRequest(TestRequestId, TestSenderId, TestReceiverId);
+            Registry.RegisterRequest(TestRequestId, new FriendRequest(new(TestSenderId, 0), new(TestReceiverId, 0)));
         }
 
         private void RegisteringRequest()
         {
-            Registry.RegisterRequest(TestRequestId, TestSenderId, TestReceiverId);
+            Registry.RegisterRequest(TestRequestId, new FriendRequest(new(TestSenderId, 0), new(TestReceiverId, 0)));
         }
 
         private void GettingRequestsForSender()
@@ -136,8 +136,8 @@ namespace NosCore.GameObject.Tests.Services.FriendService
             Assert.AreEqual(1, requests.Count());
             var request = requests.First();
             Assert.AreEqual(TestRequestId, request.Key);
-            Assert.AreEqual(TestSenderId, request.Value.SenderId);
-            Assert.AreEqual(TestReceiverId, request.Value.ReceiverId);
+            Assert.AreEqual(TestSenderId, request.Value.Sender.CharacterId);
+            Assert.AreEqual(TestReceiverId, request.Value.Receiver.CharacterId);
         }
 
         private void SenderRequestsShouldBeReturned()

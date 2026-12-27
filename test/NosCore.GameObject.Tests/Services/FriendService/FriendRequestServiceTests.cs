@@ -383,7 +383,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
         private void AFriendRequestExists()
         {
             FriendRequestHolder.RegisterRequest(Guid.NewGuid(),
-                TargetSession.Character.CharacterId, Session.Character.CharacterId);
+                new FriendRequest(new(TargetSession.Character.CharacterId, 0), new(Session.Character.CharacterId, 0)));
         }
 
         private async Task AcceptingTheFriendRequest()

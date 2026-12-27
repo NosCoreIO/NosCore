@@ -634,6 +634,27 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task ARequestNobodyAnsweredEndsWhenSheLeaves()
+        {
+            var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.Market, 62, 74);
+            await using var bob = await ArriveAsync("Bob", WorldData.Market, 63, 74);
+            await using (var gone = await EnterAsync(alicePlayer))
+            {
+                var request = bob.Mark();
+                await gone.SendAsync(Request(FinsPacketType.Requested, bob));
+                await bob.ExpectSinceAsync(request, Asked(gone), "the friend request");
+            }
+
+            await using var alice = await EnterAsync(alicePlayer);
+            var hers = alice.Mark();
+
+            await bob.SendAsync(Request(FinsPacketType.Requested, alice));
+
+            await alice.ExpectSinceAsync(hers, Asked(bob), "his own question to her");
+            Same([], await RelationsAsync(alice.CharacterId, bob.CharacterId));
+        }
+
+        [TestMethod]
         public async Task NoTradeIsOfferedBetweenSomeoneAndWhoSheBlacklisted()
         {
             await using var alice = await ArriveAsync("Alice", WorldData.Market, 60, 74);
