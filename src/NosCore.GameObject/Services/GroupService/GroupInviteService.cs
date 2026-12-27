@@ -216,7 +216,12 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
             .ForEachPlayerAsync((_, member) => member.SendPartyPanelAsync());
         await arenaBoard.RefreshAsync(group.MembersInJoiningOrder);
 
-        await invited.MapInstance.SendPacketAsync(group.GeneratePidx(invited));
+        // The members can stand on different maps, and whoever is near one of them sees them grouped.
+        foreach (var map in group.MembersInJoiningOrder.Where(member => !member.HasLeft).Select(member => member.MapInstance).Distinct().ToList())
+        {
+            await map.SendPacketAsync(group.GeneratePidx(invited));
+        }
+
         return result;
     }
 

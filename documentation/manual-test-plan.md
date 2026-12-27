@@ -120,6 +120,9 @@ compute and will mask a regression.
 - [ ] Start the game: the inventory is full as it was, after the character appears on the map
 - [ ] Start the game in a group with a pet and a partner out: the party panel lists the group,
       the pet and the partner with their bars, as it does after a map change
+- [ ] In a party with a partner and a pet out: the partner and the pet stay above the members of the
+      party, who keep their own bars. In a party of three, let the second leave: the third stays where they were
+- [ ] Stand beside a player who forms a party with somebody on another map: you see them grouped at once
 - [ ] With a level 80 character and a martial artist on the account, create another martial
       artist: the client shows "You can only have one Martial Artist character per server." and
       no character is added

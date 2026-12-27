@@ -29,10 +29,7 @@ public sealed class PanelArrivalStep(IClock clock, IGameEventDispatcher gameEven
 
         await session.SendPacketsAsync(character.GenerateLastingEffects(arrival.ArrivedAt));
         await session.SendPacketsAsync(character.GenerateShadows(arrival.ArrivedAt));
-        if (arrival.Group is { IsEmpty: false } group)
-        {
-            await session.SendPacketsAsync(group.GeneratePst());
-        }
+        await session.SendPacketsAsync(character.GenerateMemberBars());
 
         foreach (var mate in arrival.TeamMates)
         {

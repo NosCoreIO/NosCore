@@ -87,12 +87,54 @@ namespace NosCore.GameObject.Tests
         private void TheMemberListShouldFollowTheJoiningOrder() =>
             CollectionAssert.AreEqual(
                 Sessions.AsEnumerable().Reverse().Select(s => s.Character.VisualId).ToList(),
-                Group.GeneratePinit().PinitSubPackets.NotNull().Select(m => m.NotNull().VisualId).ToList());
+                Group.GenerateMemberList().Select(m => m.VisualId).ToList());
 
-        private void TheBarsShouldUseThePlacesOfTheMemberList() =>
+        private void TheBarsShouldUseThePlacesOfTheMemberList()
+        {
+            CollectionAssert.AreEqual(new[] { 2, 3, 4 }, Group.GenerateMemberList().Select(m => m.GroupPosition).ToArray());
             CollectionAssert.AreEqual(
-                Group.GeneratePinit().PinitSubPackets.NotNull().Select(m => (m.NotNull().VisualId, m.NotNull().GroupPosition)).ToList(),
+                Group.GenerateMemberList().Select(m => (m.VisualId, m.GroupPosition)).ToList(),
                 Group.GeneratePst().Select(bar => (bar.VisualId, bar.GroupOrder)).ToList());
+        }
+
+        [TestMethod]
+        public async Task ThoseWhoStayKeepTheirPlaceAndANewMemberTakesTheEmptyOne()
+        {
+            await new Spec("Those who stay keep their place and a new member takes the empty one")
+                .GivenAsync(ThreePlayersJoin)
+                .When(Member_Leaves, 1)
+                .Then(ThePlacesShouldBe_, new[] { (0, 2), (2, 4) })
+                .WhenAsync(AnotherPlayerJoins)
+                .Then(ThePlacesShouldBe_, new[] { (0, 2), (3, 3), (2, 4) })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANewLeaderTakesTheLeadersPlaceAndTheOthersKeepTheirs()
+        {
+            await new Spec("A new leader takes the leader's place and the others keep theirs")
+                .GivenAsync(ThreePlayersJoin)
+                .When(Member_Leaves, 0)
+                .Then(ThePlacesShouldBe_, new[] { (1, 2), (2, 4) })
+                .ExecuteAsync();
+        }
+
+        private async Task ThreePlayersJoin()
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                await AnotherPlayerJoins();
+            }
+        }
+
+        private async Task AnotherPlayerJoins() => Group.JoinGroup((await CreateCharacterAsync()).Character);
+
+        private void Member_Leaves(int member) => Group.LeaveGroup(Sessions[member].Character);
+
+        private void ThePlacesShouldBe_((int Member, int Place)[] places) =>
+            CollectionAssert.AreEqual(
+                places.Select(p => (Sessions[p.Member].Character.VisualId, p.Place)).ToList(),
+                Group.GenerateMemberList().Select(m => (m.VisualId, m.GroupPosition)).ToList());
 
         [TestMethod]
         public async Task LeaderShouldTransferWhenOriginalLeaderLeaves()

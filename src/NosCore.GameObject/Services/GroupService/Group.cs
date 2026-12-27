@@ -32,7 +32,14 @@ namespace NosCore.GameObject.Services.GroupService
     {
         public short MaxPacketsBuffer { get; } = 250;
 
+        // The party panel keeps its first two places for the player's own partner and pet.
+        public const int FirstPlace = 2;
+
         private int _lastId;
+
+        private readonly Lock _placesLock = new();
+
+        private readonly Dictionary<long, int> _places = new();
 
         // Held while a group is formed or grown, which reads one group and writes another.
         public static AsyncLock MembershipLock { get; } = new();
@@ -68,40 +75,46 @@ namespace NosCore.GameObject.Services.GroupService
 
         public ISessionGroup Sessions { get; set; } = sessionGroupFactory.Create();
 
-        // The place a member holds is the same wherever it is told: who joined first comes first.
+        // Who joined first comes first, and leads.
         public IEnumerable<PlayerComponentBundle> MembersInJoiningOrder => Values.OrderBy(s => s.Item1).Select(s => s.Item2);
 
         // A raid team has its own window, so its members are not on the party panel.
-        private IEnumerable<PlayerComponentBundle> PanelMembers => Raid == null ? MembersInJoiningOrder : [];
-
-        public PinitPacket GeneratePinit()
+        private List<(int Place, PlayerComponentBundle Member)> PanelMembers()
         {
-            var i = 0;
-
-            return new PinitPacket
+            if (Raid != null || Count <= 1)
             {
-                GroupSize = Count == 1 ? 0 : PanelMembers.Count(),
-                PinitSubPackets = PanelMembers.Select(s => s.GenerateSubPinit(Count == 1 ? i : ++i)).ToList() as List<PinitSubPacket?>
-            };
+                return [];
+            }
+
+            var members = MembersInJoiningOrder.ToList();
+            lock (_placesLock)
+            {
+                return members
+                    .Where(member => _places.ContainsKey(member.VisualId))
+                    .Select(member => (Place: _places[member.VisualId], Member: member))
+                    .OrderBy(entry => entry.Place)
+                    .ToList();
+            }
         }
+
+        public List<PinitSubPacket> GenerateMemberList() =>
+            PanelMembers().Select(entry => entry.Member.GenerateSubPinit(entry.Place)).ToList();
 
         public List<PstPacket> GeneratePst()
         {
-            var i = 0;
-
-            return PanelMembers.Select(member => new PstPacket
+            return PanelMembers().Select(entry => new PstPacket
             {
-                Type = member.VisualType,
-                VisualId = member.VisualId,
-                GroupOrder = ++i,
-                HpLeft = BarPercentages.PartyHp(member.Hp, member.MaxHp),
-                MpLeft = BarPercentages.Mp(member.Mp, member.MaxMp),
-                HpLoad = member.Hp,
-                MpLoad = member.Mp,
-                Race = member.Race,
-                Gender = member.Gender,
-                Morph = member.UseSp ? member.Morph : (short)0,
-                Buffs = member.ShownBuffs()
+                Type = entry.Member.VisualType,
+                VisualId = entry.Member.VisualId,
+                GroupOrder = entry.Place,
+                HpLeft = BarPercentages.PartyHp(entry.Member.Hp, entry.Member.MaxHp),
+                MpLeft = BarPercentages.Mp(entry.Member.Mp, entry.Member.MaxMp),
+                HpLoad = entry.Member.Hp,
+                MpLoad = entry.Member.Mp,
+                Race = entry.Member.Race,
+                Gender = entry.Member.Gender,
+                Morph = entry.Member.UseSp ? entry.Member.Morph : (short)0,
+                Buffs = entry.Member.ShownBuffs()
             }).ToList();
         }
 
@@ -125,8 +138,14 @@ namespace NosCore.GameObject.Services.GroupService
                 Sessions.Add(player.Channel);
             }
 
-            TryAdd(new Tuple<VisualType, long>(player.VisualType, player.VisualId),
-                new Tuple<int, PlayerComponentBundle>(Interlocked.Increment(ref _lastId), player));
+            lock (_placesLock)
+            {
+                if (TryAdd(new Tuple<VisualType, long>(player.VisualType, player.VisualId),
+                        new Tuple<int, PlayerComponentBundle>(Interlocked.Increment(ref _lastId), player)))
+                {
+                    _places[player.VisualId] = Enumerable.Range(FirstPlace, _places.Count + 1).Except(_places.Values).First();
+                }
+            }
         }
 
         public void LeaveGroup(PlayerComponentBundle player) => Forget(player.VisualId, player.Channel);
@@ -152,7 +171,19 @@ namespace NosCore.GameObject.Services.GroupService
                 Sessions.Remove(channel);
             }
 
-            return TryRemove(new Tuple<VisualType, long>(VisualType.Player, characterId), out _);
+            lock (_placesLock)
+            {
+                var removed = TryRemove(new Tuple<VisualType, long>(VisualType.Player, characterId), out _);
+                _places.Remove(characterId);
+
+                // A new leader moves to the leader's place, and the others stay where they are.
+                if (LeaderId is { } leaderId)
+                {
+                    _places[leaderId] = FirstPlace;
+                }
+
+                return removed;
+            }
         }
     }
 }

@@ -16,6 +16,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.MiniMap;
+using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 
@@ -95,6 +96,24 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.SendAsync(new PjoinPacket { RequestType = GroupRequestType.Accepted, CharacterId = alice.CharacterId });
 
             await alice.ExpectSinceAsync<PinitPacket>(joined, p => p.GroupSize == 3, "Alice in the party of three");
+        }
+
+        [TestMethod]
+        public async Task APartyFormedAcrossTwoMapsIsShownOnBoth()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", WorldData.Town, 80, 116);
+            await using var nearAlice = await Harness.EnterAsync("Carol", WorldData.Town, 81, 116);
+            await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 20, 20);
+            await using var nearBob = await Harness.EnterAsync("Dave", WorldData.Meadow, 21, 20);
+            var seen = nearAlice.Mark();
+            var seenElsewhere = nearBob.Mark();
+            bool ShowsTheParty(PidxPacket packet) => packet.GroupId != null && packet.SubPackets?.Select(member => member?.VisualId)
+                .SequenceEqual([alice.CharacterId, bob.CharacterId]) == true;
+
+            await GroupAsync(alice, bob, 2);
+
+            await nearAlice.ExpectSinceAsync<PidxPacket>(seen, ShowsTheParty, "the party shown beside the one who invited");
+            await nearBob.ExpectSinceAsync<PidxPacket>(seenElsewhere, ShowsTheParty, "the party shown beside the one invited");
         }
 
         [TestMethod]
