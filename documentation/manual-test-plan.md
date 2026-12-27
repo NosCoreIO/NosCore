@@ -391,6 +391,8 @@ confirms it. The server log line `walk dropped` names every refused packet.
       40 levels above it: the elemental damage is lower the second time
 - [ ] Let an elemental monster with a neutral skill hit you (a fire monster such as 33 with skill 402): the
       skill does the monster's elemental damage too, as its normal attack does
+- [ ] Let a dark monster's fire skill hit you (244 with skill 431): it deals fire damage, with the skill's 800
+      fire points on top, so it hits far harder than its basic attack; only your fire resistance lowers it
 - [ ] Let a melee monster with a magic skill hit you (469 with skill 508): the skill uses 30% of its attack, so it
       does far less than its basic attack
 - [ ] With items imported by the current parser, untransformed and with no maximum HP effect
