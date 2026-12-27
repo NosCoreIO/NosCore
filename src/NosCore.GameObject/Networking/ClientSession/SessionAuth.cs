@@ -44,7 +44,7 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         public bool HasAccount => _account != null;
 
-        private bool HasClaim => _subscribedSessionId != null && Volatile.Read(ref _release) == null;
+        internal bool HasClaim => _subscribedSessionId != null && Volatile.Read(ref _release) == null;
 
         public bool MfaValidated { get; set; }
 
@@ -95,7 +95,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             if (published)
             {
                 await ReleaseIfLeavingAsync(subscriber);
-                return HasClaim;
+                return true;
             }
 
             // The new master may answer while the channel still waits on the old heartbeat.
@@ -106,7 +106,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             {
                 if ((await channelHub.Ping()).IsRegistered)
                 {
-                    return await ReclaimAsync(subscriber) && HasClaim;
+                    return HasClaim && await RestoreClaimAsync(subscriber);
                 }
 
                 if (time.GetElapsedTime(started) >= rebindWait)
@@ -122,13 +122,11 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         // Claims the account again, with the address the mall checks, on a master that no longer
         // knows them. False when the account went to another session meanwhile.
-        public async Task<bool> ReclaimAsync(Subscriber subscriber)
-        {
-            if (!HasClaim)
-            {
-                return true;
-            }
+        public Task<bool> ReclaimAsync(Subscriber subscriber) =>
+            HasClaim ? RestoreClaimAsync(subscriber) : Task.FromResult(true);
 
+        private async Task<bool> RestoreClaimAsync(Subscriber subscriber)
+        {
             if (!await pubSubHub.ReclaimAsync(subscriber))
             {
                 return false;

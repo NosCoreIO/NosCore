@@ -24,6 +24,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Core;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PresenceHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Networking.ClientSession;
@@ -51,6 +52,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         private TestWorld World;
         private SelectPacketHandler SelectPacketHandler;
         private ClientSession Session;
+        private Mock<IPresenceHub> Presence;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -63,6 +65,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             Assert.IsTrue(await Session.Auth.ClaimAsync(Session.SessionId, Session.Account));
             var mates = World.Freeze<Mock<NosCore.GameObject.Services.MateService.IMateService>>();
             mates.Setup(s => s.LoadAsync(It.IsAny<long>(), It.IsAny<NosCore.GameObject.Services.InventoryService.Inventory>(), It.IsAny<int>())).ReturnsAsync(new List<Mate>());
+            Presence = World.Freeze<Mock<IPresenceHub>>();
             SelectPacketHandler = World.Create<SelectPacketHandler>();
         }
 
@@ -132,22 +135,38 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
-        public async Task ClosingTheClientWhileTheChannelBindsStopsCharacterLoading()
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task ClosingTheClientWhilePublishingReportsTheDepartureWithoutLoading(bool afterRestart)
         {
-            TheMasterForgotTheSignIn();
-            TheMasterAcceptsTheReclaim_(true);
-            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(false, false, null));
-            var timers = World.Clock.ArmedTimers;
-            var selection = SelectingCharacterInSlot_(1);
-            await World.Clock.WhenArmedAsync(timers).WaitAsync(TimeSpan.FromSeconds(5));
+            var accepted = new TaskCompletionSource<Subscriber>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var reply = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task<bool> HoldReply(Subscriber subscriber)
+            {
+                accepted.SetResult(subscriber);
+                return reply.Task;
+            }
 
+            if (afterRestart)
+            {
+                TheMasterForgotTheSignIn();
+                World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>())).Returns<Subscriber>(HoldReply);
+            }
+            else
+            {
+                World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).Returns<Subscriber>(HoldReply);
+            }
+
+            var selection = SelectingCharacterInSlot_(1);
+            var player = (await accepted.Task.WaitAsync(TimeSpan.FromSeconds(5))).ConnectedCharacter.NotNull();
             Mock.Get(Session.ConnectedChannel).SetupGet(c => c.IsClosed).Returns(true);
             var disconnect = Session.OnDisconnectedAsync();
             Assert.IsFalse(disconnect.IsCompleted);
-            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(true, false, 1));
-            await World.Clock.PassUntilAsync(selection).WaitAsync(TimeSpan.FromSeconds(5));
-            await disconnect.WaitAsync(TimeSpan.FromSeconds(5));
+            reply.SetResult(true);
+            await Task.WhenAll(selection, disconnect).WaitAsync(TimeSpan.FromSeconds(5));
 
+            Presence.Verify(h => h.CharacterLeftAsync(It.Is<Character>(c => c.Id == player.Id && c.Name == player.Name),
+                Session.SessionId, It.IsAny<Occurrence>()), Times.Once);
             World.Freeze<Mock<IMateService>>().Verify(s => s.LoadAsync(
                 It.IsAny<long>(), It.IsAny<NosCore.GameObject.Services.InventoryService.Inventory>(), It.IsAny<int>()), Times.Never);
             Assert.IsEmpty(Session.LastPackets.OfType<OkPacket>());
@@ -233,6 +252,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
 
             CharacterShouldNotBeSelected();
             World.PubSubHub.Verify(h => h.UnsubscribeAsync(Session.SessionId), Times.Exactly(2));
+            Presence.Verify(h => h.CharacterLeftAsync(It.IsAny<Character>(), Session.SessionId, It.IsAny<Occurrence>()), Times.Once);
         }
 
         private void TheMasterForgotTheSignIn() =>

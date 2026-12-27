@@ -6,13 +6,16 @@
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NodaTime;
 using NosCore.Core.Configuration;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PresenceHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Networking;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
@@ -30,7 +33,8 @@ namespace NosCore.GameObject.Services.CharacterService
     public class CharacterSelectionService(IDao<CharacterDto, long> characterDao, ILogger<CharacterSelectionService> logger,
             IOptions<WorldConfiguration> configuration, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             ICharacterLoadService characterLoadService,
-            ICharacterInitializationService characterInitializationService, IChannelHub channelHub, TimeProvider time)
+            ICharacterInitializationService characterInitializationService, IChannelHub channelHub,
+            IPresenceHub presenceHub, IClock clock, TimeProvider time)
         : ICharacterSelectionService
     {
         // A client asks for the game within a second of its choice, and what is sent to it until then is held in memory.
@@ -53,30 +57,35 @@ namespace NosCore.GameObject.Services.CharacterService
                 return;
             }
 
-            session.ChosenCharacter = new Data.WebApi.Character
+            var chosen = new Data.WebApi.Character
             {
                 Name = characterDto.Name ?? string.Empty,
                 Id = characterDto.CharacterId,
                 FriendRequestBlocked = characterDto.FriendRequestBlocked,
                 WhisperBlocked = characterDto.WhisperBlocked
             };
+            session.ChosenCharacter = chosen;
             var subscriber = new Subscriber
             {
                 Id = session.SessionId,
                 Name = session.Account.Name,
                 Language = session.Account.Language,
-                ConnectedCharacter = session.ChosenCharacter
+                ConnectedCharacter = chosen
             };
-            var published = await session.Auth.PublishCharacterAsync(subscriber, channelHub, time);
-            // The socket can close while the disconnect handler is still waiting for this packet's lock.
-            if (session.IsClosing || session.Channel?.IsClosed == true)
+            if (!await session.Auth.PublishCharacterAsync(subscriber, channelHub, time))
             {
+                if (!session.IsClosing)
+                {
+                    await session.DisconnectAsync();
+                }
+
                 return;
             }
 
-            if (!published)
+            // Disconnect may still be waiting for this packet's lock. Without a loaded player it won't report the departure.
+            if (session.IsClosing || session.Channel?.IsClosed == true || !session.Auth.HasClaim)
             {
-                await session.DisconnectAsync();
+                await presenceHub.CharacterLeftAsync(chosen, session.SessionId, Occurrence.Now(clock));
                 return;
             }
 
