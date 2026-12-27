@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Map;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ChannelService;
@@ -303,7 +304,51 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
                 .ExecuteAsync();
         }
 
-        private async Task TheCrossingEndsWhileThePlayerDisconnects()
+        [TestMethod]
+        public async Task APassengerWhoLeftTheDeckAsTheShipSailsKeepsTheFare()
+        {
+            await new Spec("A passenger who is on another map by the time the ship sails is neither charged nor moved")
+                .Given(BoardingIsOpen)
+                .And(TheShipCanSail)
+                .AndAsync(Boarding)
+                .And(ThePlayerIsRegisteredOnTheDeck)
+                .WhenAsync(TheCrossingEndsWhileThePlayerGoesAshore)
+                .Then(TheGoldShouldBe_, Fare)
+                .And(ThePlayerShouldNotLandOnMap_, (short)130)
+                .ExecuteAsync();
+        }
+
+        private void ThePlayerIsRegisteredOnTheDeck() => _session.Character.MapInstanceId = _deck.MapInstanceId;
+
+        private Task TheCrossingEndsWhileThePlayerGoesAshore() =>
+            TheCrossingEndsWhile(() => _session.Character.MapInstanceId = World.GetBaseMap(0).MapInstanceId);
+
+        [TestMethod]
+        public async Task APlayerWhoStartsATradeWhileTheDeckIsPreparedStaysAshore()
+        {
+            await new Spec("A player who starts a trade while the ship's deck is prepared is not taken aboard")
+                .Given(BoardingIsOpen)
+                .And(TheShipCanSail)
+                .AndAsync(ATradeStartsWhileTheDeckIsPrepared)
+                .WhenAsync(Boarding)
+                .Then(NobodyShouldBeMoved)
+                .ExecuteAsync();
+        }
+
+        private async Task ATradeStartsWhileTheDeckIsPrepared()
+        {
+            var friend = await World.CreateSessionAsync();
+            _scriptedInstances.Setup(s => s.GetRun(It.IsAny<Guid>())).Returns((Guid _) =>
+            {
+                PlayerOccupation.TryStartTrade(_session.Character, friend.Character);
+                return _run;
+            });
+        }
+
+        private Task TheCrossingEndsWhileThePlayerDisconnects() =>
+            TheCrossingEndsWhile(() => _session.Life.TryFire(SessionTrigger.Close));
+
+        private async Task TheCrossingEndsWhile(Action happens)
         {
             Task crossing;
             using (await _session.PacketLock.AcquireAsync())
@@ -314,7 +359,7 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
                 }
 
                 await Task.WhenAny(crossing, Task.Delay(200));
-                _session.Life.TryFire(SessionTrigger.Close);
+                happens();
             }
 
             await crossing.WaitAsync(TimeSpan.FromSeconds(10));

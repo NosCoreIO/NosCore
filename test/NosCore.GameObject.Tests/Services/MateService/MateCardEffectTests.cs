@@ -132,6 +132,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
         [TestMethod]
         [DataRow(BCardEffect.CastingManaForSkillsDecreased, 20, 4)]
+        [DataRow(BCardEffect.CastingManaForSkillsDecreased, 30, 4)]
+        [DataRow(BCardEffect.CastingManaForSkillsIncreased, 25, 7)]
         [DataRow(BCardEffect.CastingManaForSkillsIncreased, 40, 7)]
         [DataRow(BCardEffect.SummonedMonsterAttackNoHpMpConsumption, 0, 0)]
         public async Task ACardChangesTheMpAMatesSkillCosts(BCardEffect effect, int percent, int cost)

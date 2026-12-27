@@ -16,9 +16,11 @@ using NosCore.Algorithm.MateHpService;
 using NosCore.Algorithm.MateMpService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
+using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Mapping;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.CharacterService.Parts;
@@ -155,9 +157,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         public async Task ThatHpIsBackWhenItsOwnerLogsInAgain()
         {
             await FullInArmourWorthMoreHpAsync();
-            World.Inject<INpcMonsterCatalog>(new NpcMonsterCatalog([_partner.NpcMonster]));
-            World.UseReal<IMateStatsService, MateStatsService>().UseReal<IMateHpService, MateHpService>().UseReal<IMateMpService, MateMpService>();
-            var part = new MatePart(World.Create<GameObject.Services.MateService.MateService>());
+            var part = new MatePart(TheRealMates());
 
             await part.SaveAsync(_session.Character);
             _session.Character.Mates.Clear();
@@ -166,6 +166,38 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var loaded = _session.Character.Mates.Values.Single();
             Assert.AreEqual(loaded.LevelMaxHp + ArmourHp, loaded.MaxHp);
             Assert.AreEqual(BareHp + ArmourHp, loaded.Hp);
+        }
+
+        [TestMethod]
+        public async Task APartnerStoredWithTooMuchHpIsLoadedFullInItsArmour()
+        {
+            await FullInArmourWorthMoreHpAsync();
+            var row = GameObjectMapper.ToMateDto(_partner);
+            row.Hp = 1_000_000;
+            Assert.IsNotNull(await World.MateDao.TryInsertOrUpdateAsync(row));
+
+            var loaded = (await TheRealMates().LoadAsync(_session.Character.CharacterId, _session.Character.Inventory)).Single();
+
+            Assert.AreEqual(loaded.LevelMaxHp + ArmourHp, loaded.Hp);
+        }
+
+        [TestMethod]
+        public async Task ANewPartnerStartsFullInTheArmourWaitingForIt()
+        {
+            await FullInArmourWorthMoreHpAsync();
+            _session.Character.Mates.Clear();
+
+            await TheRealMates().GiveAsync(_session.Character, (short)_partner.NpcMonster.NpcMonsterVNum, MateType.Partner, 1);
+
+            var given = _session.Character.Mates.Values.Single();
+            Assert.AreEqual(given.LevelMaxHp + ArmourHp, given.CurrentHp);
+        }
+
+        private GameObject.Services.MateService.MateService TheRealMates()
+        {
+            World.Inject<INpcMonsterCatalog>(new NpcMonsterCatalog([_partner.NpcMonster]));
+            World.UseReal<IMateStatsService, MateStatsService>().UseReal<IMateHpService, MateHpService>().UseReal<IMateMpService, MateMpService>();
+            return World.Create<GameObject.Services.MateService.MateService>();
         }
 
         [TestMethod]

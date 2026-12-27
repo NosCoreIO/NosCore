@@ -550,6 +550,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ADodgedBlowNamesWhoDealtIt()
+        {
+            var (attacker, target) = (Fighter(), Fighter());
+            var onHit = new Mock<IOnHitBuffService>();
+
+            await QueueDealing(0, hitMode: SuPacketHitMode.Miss, onHit: onHit.Object).EnqueueAsync(Request(attacker, target));
+
+            onHit.Verify(o => o.DodgedAsync(attacker, target, It.IsAny<IReadOnlyList<BCardDto>>()), Times.Once);
+        }
+
+        [TestMethod]
         public async Task TheOnyxDragonTakesHalfTheHitAgain()
         {
             var target = Fighter(600, maxHp: 1000);
