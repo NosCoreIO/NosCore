@@ -10,6 +10,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -17,7 +18,9 @@ using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.Packets.ClientPackets.Quest;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -76,6 +79,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .And(TheItemShouldBeInTheBagWithUpgrade_, (byte)1)
                 .And(TheLinesShouldBe_, new[] { Game18NConstString.LearnedStrongHitSkill, Game18NConstString.ReceivedWoodenSword })
                 .And(TheNoticeShouldBe_, Game18NConstString.ReceivedWoodenSword)
+                .And(TheItemShouldAppearBeforeItsLine)
                 .And(TheSkillBarShouldBeSent)
                 .ExecuteAsync();
         }
@@ -107,6 +111,103 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Session.Character.RewardedScriptRunId = null;
             CharacterMapping.Load(row, Session.Character);
         }
+
+        [TestMethod]
+        public async Task AnInterruptedRunCanFinishAfterSigningInAgain()
+        {
+            ARunGivingTwoWeaponsAndALevel();
+            Progression.SetupSequence(p => p.SetLevelAsync(It.IsAny<PlayerComponentBundle>(), 14))
+                .ThrowsAsync(new TimeoutException()).Returns(Task.CompletedTask);
+
+            await Assert.ThrowsExactlyAsync<TimeoutException>(TheRunIsPlayed);
+            TheSkillShouldBeKnown();
+            TheBagShouldHold_Items(0);
+            TheCharacterIsSavedAndLoadedAgain();
+            Assert.IsTrue(Service.HasUnpaidRewards(Session.Character, Run));
+
+            await TheRunIsPlayed();
+            await TheRunIsPlayed();
+            Assert.IsFalse(Service.HasUnpaidRewards(Session.Character, Run));
+            TheBagShouldHold_Items(2);
+            TheSkillBarShouldBeSent();
+        }
+
+        [TestMethod]
+        public async Task AFailedAnnouncementCannotCostAnItemOrPayItTwice()
+        {
+            var sender = new Mock<IPacketSender>();
+            sender.Setup(s => s.SendPacketAsync(It.IsAny<SayiPacket>())).ThrowsAsync(new TimeoutException());
+            Session.Character.Sender = sender.Object;
+
+            await Assert.ThrowsExactlyAsync<TimeoutException>(TheRunIsPlayed);
+            TheItemShouldBeInTheBagWithUpgrade_(1);
+            TheCharacterIsSavedAndLoadedAgain();
+            await TheRunIsPlayed();
+            TheBagShouldHold_Items(1);
+        }
+
+        [TestMethod]
+        public async Task BothItemsWaitWhenOneOfTheirSlotsWasTakenMeanwhile()
+        {
+            ARunGivingTwoWeaponsAndALevel();
+            Progression.Setup(p => p.SetLevelAsync(It.IsAny<PlayerComponentBundle>(), 14)).Callback(() =>
+            {
+                Session.Character.Level = 14;
+                TheBagIsFull();
+                FreeOneSlot();
+            }).Returns(Task.CompletedTask);
+
+            await TheRunIsPlayed();
+            Assert.IsTrue(Service.HasUnpaidRewards(Session.Character, Run));
+            Assert.IsFalse(Session.Character.Inventory.Values.Any(i => i.ItemInstance.Upgrade > 0));
+            TheLinesShouldBe_([Game18NConstString.NotEnoughSpace]);
+
+            FreeOneSlot();
+            await TheRunIsPlayed();
+            Assert.AreEqual(2, Session.Character.Inventory.Values.Count(i => i.ItemInstance.Upgrade == 1));
+            Assert.IsFalse(Service.HasUnpaidRewards(Session.Character, Run));
+        }
+
+        [TestMethod]
+        public async Task APlayerAlreadyLeavingKeepsTheRunForNextTime()
+        {
+            Session.Character.Sender = Session;
+            Assert.IsTrue(await Session.Departure.StartAsync(TimeSpan.FromSeconds(1)));
+
+            await TheRunIsPlayed();
+
+            Assert.IsTrue(Service.HasUnpaidRewards(Session.Character, Run));
+            TheBagShouldHold_Items(0);
+            Assert.IsFalse(Session.Character.Skills.ContainsKey(StrongHit));
+        }
+
+        [TestMethod]
+        public async Task ARunPaidWhileTheLevelChangedIsNotPaidTwice()
+        {
+            ARunGivingTwoWeaponsAndALevel();
+            Progression.Setup(p => p.SetLevelAsync(It.IsAny<PlayerComponentBundle>(), 14))
+                .Callback(() => Session.Character.RewardedScriptRunId = Run.Id).Returns(Task.CompletedTask);
+
+            await TheRunIsPlayed();
+
+            TheBagShouldHold_Items(0);
+        }
+
+        private void ARunGivingTwoWeaponsAndALevel()
+        {
+            Session.Character.Level = 1;
+            World.Inject(new List<ScriptRunRewardDto>
+            {
+                new() { ScriptId = Run.Id, Order = 0, SkillVNum = StrongHit },
+                new() { ScriptId = Run.Id, Order = 1, ItemVNum = Weapon, Amount = 1, Upgrade = 1 },
+                new() { ScriptId = Run.Id, Order = 2, Level = 14 },
+                new() { ScriptId = Run.Id, Order = 3, ItemVNum = Weapon, Amount = 1, Upgrade = 1 },
+            });
+            Service = World.Create<ScriptRunRewardService>();
+        }
+
+        private void FreeOneSlot() =>
+            Session.Character.Inventory.DeleteById(Session.Character.Inventory.Values.First().ItemInstanceId);
 
         [TestMethod]
         public async Task TheStoryWaitsForAFullBagUntilTheRunCanBePaid()
@@ -205,6 +306,10 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private void TheLinesShouldBe_(Game18NConstString[] lines) =>
             CollectionAssert.AreEqual(lines, Session.LastPackets.OfType<SayiPacket>().Select(p => p.Message).ToList());
+
+        private void TheItemShouldAppearBeforeItsLine() =>
+            CollectionAssert.AreEqual(new[] { typeof(SayiPacket), typeof(IvnPacket), typeof(SayiPacket), typeof(MsgiPacket) },
+                Session.LastPackets.Where(p => p is SayiPacket or IvnPacket or MsgiPacket).Select(p => p?.GetType()).ToList());
 
         private void TheNoticeShouldBe_(Game18NConstString notice) =>
             Assert.AreEqual(notice, Session.LastPackets.OfType<MsgiPacket>().Single().Message);

@@ -56,6 +56,13 @@ namespace NosCore.GameObject.Services.InventoryService
             return false;
         }
 
+        public bool CanOfferAll(PlayerComponentBundle player, IReadOnlyCollection<IItemInstance> items) =>
+            !IsLeaving(player) && inventoryService.HasRoomFor(player, items);
+
+        public IReadOnlyList<InventoryItemInstance>? TryOfferAll(PlayerComponentBundle player, IReadOnlyCollection<IItemInstance> items) =>
+            IsLeaving(player) ? null : inventoryService.AddItemsToPocket(player,
+                items.Select(item => InventoryItemInstance.Create(item, player.CharacterId)).ToArray());
+
         private async Task<bool> PutInBagAsync(PlayerComponentBundle player, IItemInstance item, IPacket? line)
         {
             if (IsLeaving(player)

@@ -220,6 +220,10 @@ several times.
 
 ### Story chapter deliveries and rewards
 
+Update all world servers together. During a rollback, keep characters with unpaid tutorial rewards
+on an updated server until they collect them. An older server can advance a run while the bag is full.
+Once it saves the next step, updating again cannot recover the skipped reward.
+
 - [ ] Talk to Flake the Snow Fairy about Bigfoot and answer "Oh, wonderful. I'll do that.": The Search for
       Bigfoot appears in the quest window
 - [ ] Die while a story talk is open, then close the talk before reviving: the story goes on to its next

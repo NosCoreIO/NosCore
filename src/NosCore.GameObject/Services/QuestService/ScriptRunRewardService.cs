@@ -21,7 +21,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.QuestService
 {
-    public class ScriptRunRewardService(IInventoryService inventoryService, IItemDeliveryService itemDelivery, List<ScriptRunRewardDto> rewards, ISkillService skillService,
+    public class ScriptRunRewardService(IItemDeliveryService itemDelivery, List<ScriptRunRewardDto> rewards, ISkillService skillService,
         IItemGenerationService itemGenerationService, IExperienceProgressionService progression) : IScriptRunRewardService
     {
         private readonly ILookup<System.Guid, ScriptRunRewardDto> _byStep = rewards.ToLookup(r => r.ScriptId);
@@ -36,18 +36,17 @@ namespace NosCore.GameObject.Services.QuestService
                 return;
             }
 
-            // Nothing is handed over until every item fits, so a run is paid whole or can be reported again.
-            var items = _byStep[runStep.Id].Where(r => r.ItemVNum != null)
-                .Select(r => itemGenerationService.Create(r.ItemVNum ?? 0, r.Amount)).ToArray();
-            if (!inventoryService.HasRoomFor(character, items))
+            var lines = _byStep[runStep.Id].OrderBy(r => r.Order).ToArray();
+            var items = lines.Where(r => r.ItemVNum != null)
+                .Select(r => itemGenerationService.Create(r.ItemVNum ?? 0, r.Amount, r.Rare, r.Upgrade)).ToArray();
+            if (!itemDelivery.CanOfferAll(character, items))
             {
                 await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
                 return;
             }
 
-            character.RewardedScriptRunId = runStep.Id;
-            var skillLearnt = false;
-            foreach (var reward in _byStep[runStep.Id].OrderBy(r => r.Order))
+            // Raising only lower levels and skipping known skills lets an interrupted run resume.
+            foreach (var reward in lines)
             {
                 if (reward.Level is { } level && character.Level < level)
                 {
@@ -60,19 +59,36 @@ namespace NosCore.GameObject.Services.QuestService
                     await progression.SetJobLevelAsync(character, jobLevel);
                 }
 
-                if (reward.SkillVNum is { } skill)
+                if (reward.SkillVNum is { } skill && !character.Skills.ContainsKey(skill) && !await skillService.GrantAsync(character, skill))
                 {
-                    skillLearnt |= await skillService.GrantAsync(character, skill);
+                    return;
+                }
+            }
+
+            if (!HasUnpaidRewards(character, runStep))
+            {
+                return;
+            }
+
+            // Place every item and record the payment without waiting on the connection in between.
+            if (itemDelivery.TryOfferAll(character, items) is not { } slots)
+            {
+                await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
+                return;
+            }
+
+            character.RewardedScriptRunId = runStep.Id;
+            var changes = slots.GroupBy(s => s.ItemInstance.ItemVNum).ToDictionary(g => g.Key);
+            foreach (var reward in lines)
+            {
+                if (reward.ItemVNum is { } vnum && changes.Remove(vnum, out var updated))
+                {
+                    await character.SendPacketsAsync(updated.Select(s => s.GeneratePocketChange(s.Type.ToPocketType(), s.Slot)));
                 }
 
-                var line = reward.Line is { } message ? character.GenerateSayi(SayColorType.Yellow, message) : null;
-                if (reward.ItemVNum is { } vnum)
+                if (reward.Line is { } message)
                 {
-                    await itemDelivery.GiveAsync(character, itemGenerationService.Create(vnum, reward.Amount, reward.Rare, reward.Upgrade), line);
-                }
-                else if (line != null)
-                {
-                    await character.SendPacketAsync(line);
+                    await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, message));
                 }
 
                 if (reward.Notice is { } notice)
@@ -81,7 +97,7 @@ namespace NosCore.GameObject.Services.QuestService
                 }
             }
 
-            if (skillLearnt)
+            if (lines.Any(r => r.SkillVNum != null))
             {
                 await skillService.SendSkillBarAsync(character);
             }
