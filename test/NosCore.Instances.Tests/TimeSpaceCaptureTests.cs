@@ -846,6 +846,18 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        [DataRow((short)121, (byte)75)]
+        [DataRow((short)314, (byte)78)]
+        [DataRow((short)329, (byte)80)]
+        [DataRow((short)445, (byte)82)]
+        public async Task TheKoarensOfTheLastFightAreAboutAsStrongAsItsBoss(short vNum, byte level)
+        {
+            await LoadAsync("timespace-76");
+
+            Assert.AreEqual(level, _script.Definition.MonsterLevels[vNum].Level);
+        }
+
+        [TestMethod]
         [DataRow("timespace-20", (short)320, 5)]
         [DataRow("timespace-26", (short)311, 3)]
         [DataRow("timespace-29", (short)310, 1)]
