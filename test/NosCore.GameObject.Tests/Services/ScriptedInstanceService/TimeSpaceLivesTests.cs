@@ -802,7 +802,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private async Task NothingShouldComeByParcelAsync() => Assert.IsFalse((await World.MailDao.LoadAllAsync()).Any());
 
-        private async Task ThePlayerConfirmsTheStart() => Assert.IsTrue(await _run.ConfirmStartAsync(_session));
+        private async Task ThePlayerConfirmsTheStart() => Assert.IsTrue(await _run.ConfirmStartAsync(_session, () => Task.CompletedTask));
 
         private void TheRunIsOnADoubledClock() => _run.ClockScale = 2;
 

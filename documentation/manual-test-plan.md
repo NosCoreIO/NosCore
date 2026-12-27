@@ -7784,6 +7784,8 @@ test stone at it and drop `MaxHp` of monsters 26, 30 and 31.
 - [ ] In any time-space, a room's doors open and its square on the map turns white about two seconds after
       its last monster falls, not at the same moment. Monsters that come by the number of kills still
       come at once
+- [ ] In any time-space, go back and forth through its open doors about twenty times, waiting four seconds at each.
+  Every press takes you through; none is left without an answer.
 - [ ] In `timespace-45`, the last arena brings in one more monster on almost every kill until the 31st,
       three on the 30th and two on the 31st. Leave one of its ten 155s standing until then: the tenth ends the run
 - [ ] In `timespace-81`, someone stands in the last room, behind the broken seal, when the closing talk opens

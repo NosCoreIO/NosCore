@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -61,6 +62,17 @@ namespace NosCore.PacketHandlers.Tests.Movement
         }
 
         [TestMethod]
+        public async Task AYesTheRunTakesLaterGoesThroughTheWayOutThen()
+        {
+            await new Spec("A yes a busy run takes later goes through the way out once it has started")
+                .Given(TheWayOutIs_, PortalResult.Ready)
+                .And(TheRunTakesTheConfirmationLater)
+                .WhenAsync(Answering_, RStartPacketType.TimeSpaceInstanceEntry)
+                .Then(ThePortalIsUsed_Times, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AYesTooSoonAfterAPortalStartsNothingAndSaysSo()
         {
             await new Spec("A yes before the portal can be taken again starts nothing and says the move comes shortly")
@@ -89,7 +101,15 @@ namespace NosCore.PacketHandlers.Tests.Movement
                 .Returns((result, result == PortalResult.TooSoon ? null : new Portal { SourceX = 1, SourceY = 1 }));
 
         private void TheRunWillTakeTheConfirmation_(bool taken) =>
-            ScriptedInstances.Setup(s => s.ConfirmStartAsync(Session, It.IsAny<Portal>())).ReturnsAsync(taken);
+            ScriptedInstances.Setup(s => s.ConfirmStartAsync(Session, It.IsAny<Portal>(), It.IsAny<Func<Task>>())).ReturnsAsync(taken);
+
+        private void TheRunTakesTheConfirmationLater() =>
+            ScriptedInstances.Setup(s => s.ConfirmStartAsync(Session, It.IsAny<Portal>(), It.IsAny<Func<Task>>()))
+                .Returns(async (ClientSession _, Portal _, Func<Task> letThrough) =>
+                {
+                    await letThrough();
+                    return false;
+                });
 
         private void TheMoveIsSaidToComeShortly() =>
             Assert.AreEqual(Game18NConstString.WillMoveShortly, Session.LastPackets.OfType<SayiPacket>().Single().Message);
@@ -104,6 +124,6 @@ namespace NosCore.PacketHandlers.Tests.Movement
             MovementService.Verify(s => s.UsePortalAsync(Session), Times.Exactly(times));
 
         private void TheRunIsNotAsked() =>
-            ScriptedInstances.Verify(s => s.ConfirmStartAsync(It.IsAny<ClientSession>(), It.IsAny<Portal>()), Times.Never);
+            ScriptedInstances.Verify(s => s.ConfirmStartAsync(It.IsAny<ClientSession>(), It.IsAny<Portal>(), It.IsAny<Func<Task>>()), Times.Never);
     }
 }
