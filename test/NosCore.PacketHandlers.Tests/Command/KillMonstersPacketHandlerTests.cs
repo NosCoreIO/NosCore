@@ -108,6 +108,18 @@ namespace NosCore.PacketHandlers.Tests.Command
         }
 
         [TestMethod]
+        public async Task TwoCommandsAtOnceKillEachMonsterOnce()
+        {
+            await new Spec("Two commands at once kill each monster once")
+                .Given(AMonsterIsAtDistance_, 2)
+                .And(AMonsterIsAtDistance_, 3)
+                .And(ASecondCommandComesInAtTheFirstDeath)
+                .WhenAsync(Killing)
+                .Then(TheDeathShouldBeRaisedWithoutHitsFor_Monsters, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public void TheCommandRequiresAGameMaster()
         {
             var header = typeof(KillMonstersPacket).GetCustomAttribute<CommandPacketHeaderAttribute>();
@@ -132,6 +144,21 @@ namespace NosCore.PacketHandlers.Tests.Command
         }
 
         private void TheRadiusIs_(int radius) => Radius = (byte)radius;
+
+        private void ASecondCommandComesInAtTheFirstDeath()
+        {
+            var isFirst = true;
+            GameEvents.Setup(x => x.RaiseAsync(It.IsAny<EntityDiedEvent>())).Returns(() =>
+            {
+                if (!isFirst)
+                {
+                    return Task.CompletedTask;
+                }
+
+                isFirst = false;
+                return Killing();
+            });
+        }
 
         private Task Killing() =>
             Handler.ExecuteAsync(new KillMonstersPacket { Radius = Radius }, Session);
