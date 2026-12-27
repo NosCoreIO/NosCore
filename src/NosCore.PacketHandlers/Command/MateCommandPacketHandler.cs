@@ -18,7 +18,12 @@ namespace NosCore.PacketHandlers.Command
     /// </summary>
     public class MateCommandPacketHandler(IMateService mateService) : PacketHandler<MateCommandPacket>, IWorldPacketHandler
     {
-        public override Task ExecuteAsync(MateCommandPacket packet, ClientSession session) =>
-            mateService.GiveAsync(session.Character, packet.VNum, packet.MateType, packet.Level ?? 1);
+        public override async Task ExecuteAsync(MateCommandPacket packet, ClientSession session)
+        {
+            if (!await mateService.GiveAsync(session.Character, packet.VNum, packet.MateType, packet.Level ?? 1))
+            {
+                await session.CannotFindAsync(packet.VNum);
+            }
+        }
     }
 }

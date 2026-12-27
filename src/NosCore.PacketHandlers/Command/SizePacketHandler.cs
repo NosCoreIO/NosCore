@@ -5,20 +5,17 @@
 //
 
 using NosCore.Data.CommandPackets;
-using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Networking;
 using NosCore.Shared.Enumerations;
-using NosCore.Shared.I18N;
-using Microsoft.Extensions.Logging;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Command
 {
-    public class SizePacketHandler(ILogger<SizePacketHandler> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    public class SizePacketHandler
         : PacketHandler<SizePacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(SizePacket sizePacket, ClientSession session)
@@ -36,16 +33,12 @@ namespace NosCore.PacketHandlers.Command
                     entity = session.Character.MapInstance.FindNpc(s => s.VisualId == sizePacket.VisualId);
                     break;
                 default:
-                    logger.LogWarning(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN],
-                        sizePacket.VisualType);
-                    return Task.CompletedTask;
+                    return session.ShowHelpAsync(sizePacket);
             }
 
             if (entity == null)
             {
-                logger.LogWarning(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST],
-                    sizePacket.VisualId);
-                return Task.CompletedTask;
+                return session.CannotFindAsync(sizePacket.VisualId);
             }
             entity.Size = sizePacket.Size;
             return session.Character.MapInstance.SendPacketAsync(entity.GenerateCharSc());

@@ -26,6 +26,6 @@ namespace NosCore.GameObject.Services.MateService
         Task<bool> ReleaseAsync(PlayerComponentBundle owner, Mate mate);
 
         // A new mate of the monster, joining the team beside the owner when no mate of its kind is in it.
-        Task GiveAsync(PlayerComponentBundle owner, short vnum, MateType mateType, byte level);
+        Task<bool> GiveAsync(PlayerComponentBundle owner, short vnum, MateType mateType, byte level);
     }
 }

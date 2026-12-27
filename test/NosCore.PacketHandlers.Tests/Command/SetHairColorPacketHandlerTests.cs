@@ -43,28 +43,13 @@ namespace NosCore.PacketHandlers.Tests.Command
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task UnknownHairColorShouldBeIgnored()
-        {
-            await new Spec("Unknown hair color should be ignored")
-                .Given(PacketsAreCleared)
-                .WhenAsync(SettingHairColor_, 200)
-                .Then(NothingShouldBeSent)
-                .ExecuteAsync();
-        }
-
-        private void PacketsAreCleared() => Session.LastPackets.Clear();
-
         private Task SettingHairColor_(int value) =>
-            Handler.ExecuteAsync(new SetHairColorPacket { Color = (byte)value }, Session);
+            Handler.ExecuteAsync(new SetHairColorPacket { Color = (HairColorType)value }, Session);
 
         private void HairColorShouldBe_(int value) =>
             Assert.AreEqual((HairColorType)value, Session.Character.HairColor);
 
         private void EqShouldBeSent() =>
             Assert.IsTrue(Session.LastPackets.OfType<EqPacket>().Any());
-
-        private void NothingShouldBeSent() =>
-            Assert.IsFalse(Session.LastPackets.OfType<EqPacket>().Any());
     }
 }

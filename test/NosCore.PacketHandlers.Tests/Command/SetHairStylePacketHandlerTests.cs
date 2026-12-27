@@ -43,18 +43,6 @@ namespace NosCore.PacketHandlers.Tests.Command
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task UnknownHairStyleShouldBeIgnored()
-        {
-            await new Spec("Unknown hair style should be ignored")
-                .Given(PacketsAreCleared)
-                .WhenAsync(SettingHairStyle_, 200)
-                .Then(NothingShouldBeSent)
-                .ExecuteAsync();
-        }
-
-        private void PacketsAreCleared() => Session.LastPackets.Clear();
-
         private Task SettingHairStyle_(int value) =>
             Handler.ExecuteAsync(new SetHairStylePacket { Style = (byte)value }, Session);
 
@@ -63,8 +51,5 @@ namespace NosCore.PacketHandlers.Tests.Command
 
         private void EqShouldBeSent() =>
             Assert.IsTrue(Session.LastPackets.OfType<EqPacket>().Any());
-
-        private void NothingShouldBeSent() =>
-            Assert.IsFalse(Session.LastPackets.OfType<EqPacket>().Any());
     }
 }

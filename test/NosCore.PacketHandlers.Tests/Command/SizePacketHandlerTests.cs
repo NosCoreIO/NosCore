@@ -4,8 +4,11 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.ServerPackets.Chats;
+using System.Linq;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.Enumerations;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Moq;
 using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Networking;
@@ -14,7 +17,6 @@ using NosCore.PacketHandlers.Command;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using NosCore.Tests.Shared;
-using Microsoft.Extensions.Logging;
 using SpecLight;
 using System.Threading.Tasks;
 
@@ -26,14 +28,12 @@ namespace NosCore.PacketHandlers.Tests.Command
         private TestWorld World;
         private SizePacketHandler Handler;
         private ClientSession Session;
-        private Mock<ILogger<SizePacketHandler>> Logger;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            Logger = World.Freeze<Mock<ILogger<SizePacketHandler>>>();
             Handler = World.Create<SizePacketHandler>();
         }
 
@@ -48,22 +48,22 @@ namespace NosCore.PacketHandlers.Tests.Command
         }
 
         [TestMethod]
-        public async Task SizeOnUnknownVisualTypeShouldLogWarning()
+        public async Task SizeOnUnknownVisualTypeShouldShowTheHelp()
         {
-            await new Spec("Size on unknown visual type should log error")
+            await new Spec("Size on unknown visual type should show the help")
                 .Given(CharacterIsOnMap)
                 .WhenAsync(ExecutingSizeCommandWithUnknownVisualType)
-                .Then(ShouldLogWarning)
+                .Then(TheHelpShouldBeShown)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task SizeOnNonExistentEntityShouldLogWarning()
+        public async Task SizeOnNonExistentEntityShouldSayItIsNotFound()
         {
-            await new Spec("Size on non existent entity should log error")
+            await new Spec("Size on non existent entity should say it is not found")
                 .Given(CharacterIsOnMap)
                 .WhenAsync(ExecutingSizeCommandOnNonExistentNpc)
-                .Then(ShouldLogWarning)
+                .Then(ItShouldNotBeFound)
                 .ExecuteAsync();
         }
 
@@ -108,15 +108,10 @@ namespace NosCore.PacketHandlers.Tests.Command
             Assert.AreEqual((byte)expectedSize, Session.Character.Size);
         }
 
-        private void ShouldLogWarning()
-        {
-            Logger.Verify(x => x.Log(
-                    LogLevel.Warning,
-                    It.IsAny<EventId>(),
-                    It.Is<It.IsAnyType>((v, _) => true),
-                    It.IsAny<System.Exception?>(),
-                    It.IsAny<System.Func<It.IsAnyType, System.Exception?, string>>()),
-                Times.AtLeastOnce);
-        }
+        private void TheHelpShouldBeShown() =>
+            Assert.AreEqual(new SizePacket().Help(), Session.LastPackets.OfType<SayPacket>().Single().Message);
+
+        private void ItShouldNotBeFound() =>
+            Assert.AreEqual(Game18NConstString.CanNotFind, Session.LastPackets.OfType<Infoi2Packet>().Single().Message);
     }
 }

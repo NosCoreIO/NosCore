@@ -3,6 +3,7 @@
 // | | ' | \/ |`._`.| \_| \/ | v / _|
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
+using NosCore.Core.I18N;
 using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Networking.ClientSession;
@@ -12,8 +13,8 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Command
 {
-    public class SetLevelCommandPacketHandler(IRemoteCharacterService remoteCharacterService, IExperienceProgressionService progression)
-        : SelfOrRemoteStatHandler<SetLevelCommandPacket>(remoteCharacterService, UpdateStatActionType.UpdateLevel)
+    public class SetLevelCommandPacketHandler(IRemoteCharacterService remoteCharacterService, IGameLanguageLocalizer gameLanguageLocalizer, IExperienceProgressionService progression)
+        : SelfOrRemoteStatHandler<SetLevelCommandPacket>(remoteCharacterService, gameLanguageLocalizer, UpdateStatActionType.UpdateLevel)
     {
         protected override long Value(SetLevelCommandPacket packet) => packet.Level;
 

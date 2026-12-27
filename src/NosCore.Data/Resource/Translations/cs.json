@@ -23,6 +23,8 @@
   "DONE": "Parsování dokončeno",
   "DROP_MAP_FULL": "Mapa je plná předmětů více jich zde nemůže být!",
   "CANNOT_PUNISH_ACCOUNT": "Nemůžeš potrestat účet se stejným nebo vyšším oprávněním, ani svůj vlastní.",
+  "COMMAND_DONE": "Hotovo: {0}",
+  "NO_PENALTY_TO_LIFT": "{0} nemá žádný takový aktivní trest.",
   "ENTER_PATH": "Zadejte složku se soubory, které chcete nahrát",
   "ERROR_CHANGE_MAP": "Nastala chyba při změně mapy. Nezneužívejte příkazy.",
   "GROUPREQUESTTYPE_UNKNOWN": "Neznámý požadavek na skupinu!",

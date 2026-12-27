@@ -24,6 +24,9 @@ namespace NosCore.PacketHandlers.Command
             switch (itemGrantService.Grant(session.Character, createItemPacket.VNum,
                 createItemPacket.DesignOrAmount, createItemPacket.Upgrade))
             {
+                case ItemGrantOutcome.Refused:
+                    await session.ShowHelpAsync(createItemPacket);
+                    return;
                 case ItemGrantOutcome.UnknownItem:
                     await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ItemDoesNotExist));
                     return;

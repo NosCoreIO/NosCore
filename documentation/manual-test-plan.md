@@ -3234,6 +3234,20 @@ amount is "per level", the level is that of whoever inflicted the card, not the 
 - [ ] A Training Stake doesn't open a target window when selected (its data hides it), so read
       its HP from the bar over its head
 
+### Commands typed wrong
+
+A game master, a moderator and an ordinary account.
+
+- [ ] `$Event`, `$ChangeClass`, `$SetLevel 0`, `$SetGold abc`: nothing changes and the command's arguments show in yellow in
+      the chat window. An argument that takes one of a list of names shows the names
+- [ ] `$Nothing` shows `$Help` in yellow to the game master and the moderator
+- [ ] As the moderator, `$Help` lists only the moderator's commands, and `$SetGold 5` answers nothing
+- [ ] As the ordinary account, `$Help`, `$Ban` and `$Nothing` answer nothing
+- [ ] `$Teleport 1 5000 5000`, `$Teleport 9999`, `$Buff 9999` and `$ChangeChannel 99` open the client's "You cannot find ..." window
+- [ ] `$Kick` or `$SetLevel 50` on a character who is logged out opens "The player is not logged in."; on one who is in the
+      game, also on another channel, it answers "Done" in green
+- [ ] `$Gift 2024 5 0 0 <logged out character>` says the gift was delivered, and the parcel is there at their next login
+
 ### GM monster commands — `$SpawnMonster` and `$KillMonsters`
 
 Two clients on one map: a GM account and an ordinary account. Both commands act on the map the GM
@@ -3251,8 +3265,8 @@ and 686):
 - [ ] `$SpawnMonster 784 5` puts five monsters in a row around the GM, not stacked on one cell, and
       the second client sees them appear
 - [ ] `$SpawnMonster 784 20` puts four rows of five around the GM
-- [ ] `$SpawnMonster 784 21` and `$SpawnMonster 784 50` each put twenty, the most one command spawns
-- [ ] A VNum that is not in `NpcMonster` (32000) does nothing, and the GM can still move and chat
+- [ ] `$SpawnMonster 784 21` spawns nothing and shows the command's arguments: twenty is the most one command spawns
+- [ ] A VNum that is not in `NpcMonster` (32000) spawns nothing and opens "You cannot find 32000."
 - [ ] The hostile walker attacks and walks about near where it appeared; the non-hostile walker
       does not attack until it is hit, and then fights back; the hostile one that cannot walk
       stays where it is and attacks when approached
@@ -6779,6 +6793,8 @@ master or moderator gives one with `$Mute <character> <minutes> [reason]` and li
 - [ ] With the GM: `$Mute <second character> 30 spam`. The GM sees "<name> has been punished for
       30 minutes." across the screen, and a `PenaltyLog` row names the GM and the reason
 - [ ] `$Mute Nobody 30`: the GM gets the client's "unknown character" window and nothing is written
+- [ ] `$Ban <second character>` without days bans nobody: the arguments of the command show in yellow, and no `PenaltyLog` row is written
+- [ ] `$Unmute <second character>` answers "Done" in green when a mute was running, and in yellow that there was none otherwise
 
 - [ ] Say something in general chat: a speech bubble with the client's own "<I am serving a
       penalty.>" appears over the character, and "Remaining punishment: N minutes" shows in red

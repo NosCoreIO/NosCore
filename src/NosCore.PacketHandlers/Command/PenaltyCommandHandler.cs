@@ -66,9 +66,18 @@ namespace NosCore.PacketHandlers.Command
 
     public abstract class LiftPenaltyHandler<TPacket>(IPenaltyService penaltyService, IGameLanguageLocalizer gameLanguageLocalizer,
             PenaltyType penalty)
-        : PenaltyCommandHandler<TPacket>(penaltyService, gameLanguageLocalizer) where TPacket : PacketBase, ICharacterCommandPacket
+        : PenaltyCommandHandler<TPacket>(penaltyService, gameLanguageLocalizer) where TPacket : CommandPacket, ICharacterCommandPacket
     {
-        protected override Task ApplyAsync(TPacket packet, AccountDto account, ClientSession session) =>
-            PenaltyService.LiftAsync(account.AccountId, penalty);
+        protected override async Task ApplyAsync(TPacket packet, AccountDto account, ClientSession session)
+        {
+            if (await PenaltyService.LiftAsync(account.AccountId, penalty))
+            {
+                await session.ConfirmAsync(GameLanguageLocalizer, packet, packet.Name);
+                return;
+            }
+
+            await session.SendPacketAsync(session.Character.GenerateSay(
+                GameLanguageLocalizer[LanguageKey.NO_PENALTY_TO_LIFT, session.Account.Language, packet.Name ?? string.Empty], SayColorType.Yellow));
+        }
     }
 }

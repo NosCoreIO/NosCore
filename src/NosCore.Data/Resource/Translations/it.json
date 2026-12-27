@@ -25,6 +25,8 @@
   "DONE": "Parsing Completato!",
   "DROP_MAP_FULL": "Ci sono troppi oggetti in mappa! Prova più tardi",
   "CANNOT_PUNISH_ACCOUNT": "Non puoi punire un account con autorità pari o superiore, né il tuo.",
+  "COMMAND_DONE": "Fatto: {0}",
+  "NO_PENALTY_TO_LIFT": "{0} non ha nessuna sanzione di questo tipo in corso.",
   "ENTER_PATH": "Immetti la directory dei file da sincronizzare",
   "ERROR_CHANGE_MAP": "Personaggio cambiato durante la modifica della mappa. Non abusare dei comandi.",
   "FRIEND_REQUEST_DISCONNECTED": "Non è stato possibile trovare il giocatore online. Richiesta annullata",

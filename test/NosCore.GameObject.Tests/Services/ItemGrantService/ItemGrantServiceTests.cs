@@ -74,6 +74,18 @@ namespace NosCore.GameObject.Tests.Services.ItemGrantService
         }
 
         [TestMethod]
+        [DataRow(0)]
+        [DataRow(-5)]
+        public async Task AnAmountBelowOneIsRefused(int amount)
+        {
+            await new Spec("An amount below one is refused")
+                .When(Granting_WithDesignOrAmount_AndUpgrade_, (short)1012, (short?)amount, (byte?)null)
+                .Then(TheOutcomeShouldBe_, ItemGrantOutcome.Refused)
+                .And(NothingShouldBeCreated)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnUnknownItemIsNotGranted()
         {
             await new Spec("An item the game does not have is refused")

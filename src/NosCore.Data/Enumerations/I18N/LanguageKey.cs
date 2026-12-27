@@ -319,6 +319,8 @@ namespace NosCore.Data.Enumerations.I18N
     {
         CANNOT_PUNISH_ACCOUNT,
         WARNING_GIVEN,
+        COMMAND_DONE,
+        NO_PENALTY_TO_LIFT,
         WARNINGS_ON_ACCOUNT,
         SUPPORT,
         CHANNEL,

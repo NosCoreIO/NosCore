@@ -20,6 +20,8 @@
   "DONE": "Birleştirme işlemi bitti.",
   "DROP_MAP_FULL": "Bu haritada çok fazla eşya var. Lütfen daha sonra tekrar deneyiniz.",
   "CANNOT_PUNISH_ACCOUNT": "Eşit veya daha yüksek yetkiye sahip bir hesabı ya da kendi hesabını cezalandıramazsın.",
+  "COMMAND_DONE": "Tamamlandı: {0}",
+  "NO_PENALTY_TO_LIFT": "{0} için böyle geçerli bir ceza yok.",
   "ENTER_PATH": "Lütfen parse etmek (işlemek) istediğiniz dosyaların konumunu giriniz.",
   "ERROR_CHANGE_MAP": "Harita değiştirilirken karakter de değişti. Komutları kötüye kullanmayınız.",
   "GROUPREQUESTTYPE_UNKNOWN": "Bilinmeyen grup daveti türü.",

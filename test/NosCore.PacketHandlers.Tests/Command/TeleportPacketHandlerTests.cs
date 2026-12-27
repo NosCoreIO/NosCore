@@ -90,9 +90,24 @@ namespace NosCore.PacketHandlers.Tests.Command
         {
             await new Spec("Teleport-by-map-id forwards the packet's MapX/MapY to ChangeMapAsync")
                 .Given(CharacterIsOnMap)
-                .WhenAsync(TeleportingToMapByIdAt_, (short)50, (short)50)
-                .Then(MapChangeByIdCalledWithMapAndCoords_, (short)1, (short)50, (short)50)
+                .WhenAsync(TeleportingToMapByIdAt_, (short)5, (short)5)
+                .Then(MapChangeByIdCalledWithMapAndCoords_, (short)1, (short)5, (short)5)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow("1", (short)5000, (short)5000, "(5000,5000)")]
+        [DataRow("9999", (short)1, (short)1, "9999")]
+        public async Task APlaceThatDoesNotExistIsNotFound(string map, short x, short y, string named)
+        {
+            CharacterIsOnMap();
+
+            await Handler.ExecuteAsync(new TeleportPacket { TeleportArgument = map, MapX = x, MapY = y }, Session);
+
+            NoMapChangeShouldOccur();
+            var answer = Session.LastPackets.OfType<Infoi2Packet>().Single();
+            Assert.AreEqual(Game18NConstString.CanNotFind, answer.Message);
+            Assert.AreEqual(named, answer.Game18NArguments.Single()?.ToString());
         }
 
         private void TargetStandsAt_WithSavedPosition_(short x, short y, short savedX, short savedY)
@@ -160,8 +175,8 @@ namespace NosCore.PacketHandlers.Tests.Command
             await Handler.ExecuteAsync(new TeleportPacket
             {
                 TeleportArgument = "1",
-                MapX = 50,
-                MapY = 50
+                MapX = 5,
+                MapY = 5
             }, Session);
         }
 

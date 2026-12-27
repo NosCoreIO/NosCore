@@ -19,7 +19,7 @@ namespace NosCore.PacketHandlers.Command
         {
             var card = cardCatalog.GetCard(packet.CardId);
             return card == null
-                ? Task.CompletedTask
+                ? session.CannotFindAsync(packet.CardId)
                 : buffService.ApplyAsync(session.Character, card, cardCatalog.GetCardBCards(card.CardId), session.Character);
         }
     }

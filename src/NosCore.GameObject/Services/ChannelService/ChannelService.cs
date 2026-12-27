@@ -32,16 +32,17 @@ namespace NosCore.GameObject.Services.ChannelService
             ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : IChannelService
     {
-        public async Task MoveChannelAsync(ClientSession clientSession, int channelNumber)
+        public async Task<bool> MoveChannelAsync(ClientSession clientSession, int channelNumber)
         {
             var worlds = (await channelHttpClient.GetCommunicationChannels())
                 .Where(c => c.Type == ServerType.WorldServer && c.ServerId == worldConfiguration.Value.ServerId).ToList();
             if (worlds.FirstOrDefault(c => worlds.NumberOf(c) == channelNumber) is not { } server)
             {
-                return;
+                return false;
             }
 
             await MoveAsync(clientSession, server, ItModeType.ShipToAct4);
+            return true;
         }
 
         public async Task<ChannelInfo?> GetChannelHostingAsync(bool act4Map)

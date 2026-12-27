@@ -77,6 +77,8 @@
   "CANT_FIND_CHARACTER": "Impossible de trouver ce personnage.",
   "DROP_MAP_FULL": "Impossible de jeter, il y a trop d'objet au sol.",
   "CANNOT_PUNISH_ACCOUNT": "Vous ne pouvez pas sanctionner un compte d'autorité égale ou supérieure, ni le vôtre.",
+  "COMMAND_DONE": "Fait : {0}",
+  "NO_PENALTY_TO_LIFT": "{0} n'a aucune sanction de ce type en cours.",
   "ITEMS_LOADED": "{0} objets chargés !",
   "NOT_IN_BLACKLIST": "Pas présent dans votre liste noire.",
   "SAVING_ALL": "Sauvegarde de toutes les données !",

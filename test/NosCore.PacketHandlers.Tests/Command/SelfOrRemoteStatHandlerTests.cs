@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Shared.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.CommandPackets;
@@ -25,7 +27,7 @@ namespace NosCore.PacketHandlers.Tests.Command
     // What every GM command that targets the caller or a named player shares: who it lands on.
     public abstract class SelfOrRemoteStatHandlerTests<THandler, TPacket>
         where THandler : PacketHandler<TPacket>
-        where TPacket : PacketBase, ICharacterCommandPacket
+        where TPacket : CommandPacket, ICharacterCommandPacket
     {
         protected const string TargetPlayer = "TargetPlayer";
 
@@ -77,7 +79,7 @@ namespace NosCore.PacketHandlers.Tests.Command
         {
             await new Spec("An unknown name is refused")
                 .WhenAsync(Sending_, "UnknownPlayer123")
-                .Then(TheCallerShouldBeToldTheCharacterIsUnknown)
+                .Then(TheCallerShouldBeToldThePlayerIsNotLoggedIn)
                 .ExecuteAsync();
         }
 
@@ -88,7 +90,7 @@ namespace NosCore.PacketHandlers.Tests.Command
                 .Given(TheTargetIsOnline)
                 .WhenAsync(Sending_, TargetPlayer)
                 .Then(TheTargetShouldBeChanged)
-                .And(TheCallerShouldNotBeToldAnything)
+                .And(TheCallerShouldBeToldItIsDone)
                 .ExecuteAsync();
         }
 
@@ -105,10 +107,10 @@ namespace NosCore.PacketHandlers.Tests.Command
         private void TheTargetShouldBeChanged() =>
             RemoteCharacters.Verify(x => x.UpdateStatAsync(TargetPlayer, Action, Value), Times.Once);
 
-        private void TheCallerShouldBeToldTheCharacterIsUnknown() =>
-            Assert.AreEqual(Game18NConstString.UnknownCharacter, Session.LastPackets.OfType<InfoiPacket>().Single().Message);
+        private void TheCallerShouldBeToldThePlayerIsNotLoggedIn() =>
+            Assert.AreEqual(Game18NConstString.PlayerIsNotLoggedIn, Session.LastPackets.OfType<InfoiPacket>().Single().Message);
 
-        private void TheCallerShouldNotBeToldAnything() =>
-            Assert.IsFalse(Session.LastPackets.OfType<InfoiPacket>().Any());
+        private void TheCallerShouldBeToldItIsDone() =>
+            Assert.AreEqual(SayColorType.Green, Session.LastPackets.OfType<SayPacket>().Single().Type);
     }
 }

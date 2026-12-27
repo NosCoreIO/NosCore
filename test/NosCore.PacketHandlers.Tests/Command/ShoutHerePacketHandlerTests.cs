@@ -50,16 +50,6 @@ namespace NosCore.PacketHandlers.Tests.Command
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task AnEmptyMessageOnlyShowsTheUsage()
-        {
-            await new Spec("An empty message only shows the usage to the sender")
-                .WhenAsync(ShoutingHere_, " ")
-                .Then(TheSenderShouldSeeTheUsage)
-                .And(TheMapShouldHearNothing)
-                .ExecuteAsync();
-        }
-
         private Task ShoutingHere_(string message) =>
             Handler.ExecuteAsync(new ShoutHerePacket { Message = message }, Session);
 
@@ -77,10 +67,5 @@ namespace NosCore.PacketHandlers.Tests.Command
 
         private void TheMapShouldHear_(string message) =>
             PacketAssert.AreEqual(Said(message), Broadcast().OfType<SayPacket>().Single());
-
-        private void TheSenderShouldSeeTheUsage() =>
-            PacketAssert.AreEqual(Said(new ShoutHerePacket().Help()), Session.LastPackets.OfType<SayPacket>().Single());
-
-        private void TheMapShouldHearNothing() => Assert.IsFalse(Broadcast().Any());
     }
 }

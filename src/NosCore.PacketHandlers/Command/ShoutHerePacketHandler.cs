@@ -18,11 +18,6 @@ namespace NosCore.PacketHandlers.Command
     {
         public override Task ExecuteAsync(ShoutHerePacket packet, ClientSession session)
         {
-            if (string.IsNullOrWhiteSpace(packet.Message))
-            {
-                return session.SendPacketAsync(session.Character.GenerateSay(packet.Help(), SayColorType.Yellow));
-            }
-
             return session.Character.MapInstance.SendPacketAsync(
                 session.Character.GenerateSay(packet.Message, SayColorType.Yellow));
         }

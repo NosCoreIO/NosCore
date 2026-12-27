@@ -8,7 +8,7 @@ using NosCore.Shared.Enumerations;
 
 namespace NosCore.Data.CommandPackets
 {
-    [CommandPacketHeader("$Help", AuthorityType.GameMaster)]
+    [CommandPacketHeader("$Help", AuthorityType.Moderator)]
     public partial class HelpPacket : CommandPacket
     {
     }

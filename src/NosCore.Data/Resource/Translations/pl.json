@@ -20,6 +20,8 @@
   "DONE": "Gotowe!",
   "DROP_MAP_FULL": "Na mapie jest zbyt wiele przedmiotów! Spróbuj ponownie później!",
   "CANNOT_PUNISH_ACCOUNT": "Nie możesz ukarać konta o równych lub wyższych uprawnieniach ani własnego.",
+  "COMMAND_DONE": "Wykonano: {0}",
+  "NO_PENALTY_TO_LIFT": "{0} nie ma aktywnej kary tego rodzaju.",
   "ENTER_PATH": "Wprowadź katalog plików do wprowadzenia:",
   "ERROR_CHANGE_MAP": "Postać zmieniona podczas zmiany mapy. Nie nadużywaj poleceń.",
   "GROUPREQUESTTYPE_UNKNOWN": "Typ nieznanego żądania grupy",

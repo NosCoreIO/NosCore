@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.I18N;
 using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
@@ -15,8 +16,8 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Command
 {
-    public class SetGoldCommandPacketHandler(IRemoteCharacterService remoteCharacterService, IItemCatalog itemCatalog)
-        : SelfOrRemoteStatHandler<SetGoldCommandPacket>(remoteCharacterService, UpdateStatActionType.UpdateGold)
+    public class SetGoldCommandPacketHandler(IRemoteCharacterService remoteCharacterService, IGameLanguageLocalizer gameLanguageLocalizer, IItemCatalog itemCatalog)
+        : SelfOrRemoteStatHandler<SetGoldCommandPacket>(remoteCharacterService, gameLanguageLocalizer, UpdateStatActionType.UpdateGold)
     {
         protected override long Value(SetGoldCommandPacket packet) => packet.Gold;
 

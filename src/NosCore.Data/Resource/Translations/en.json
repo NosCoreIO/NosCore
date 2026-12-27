@@ -25,6 +25,8 @@
   "DONE": "Parsing done!",
   "DROP_MAP_FULL": "There are too many items on this map! Try again later!",
   "CANNOT_PUNISH_ACCOUNT": "You cannot punish an account of equal or higher authority, nor your own.",
+  "COMMAND_DONE": "Done: {0}",
+  "NO_PENALTY_TO_LIFT": "{0} has no such penalty running.",
   "ENTER_PATH": "Please enter the directory of files to parse",
   "ERROR_CHANGE_MAP": "Character changed while changing map. Do not abuse Commands.",
   "GROUPREQUESTTYPE_UNKNOWN": {

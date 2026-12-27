@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.Enumerations;
 using NodaTime;
 using NosCore.Core.I18N;
 using NosCore.Data.CommandPackets;
@@ -28,6 +29,10 @@ namespace NosCore.PacketHandlers.Command
             await PenaltyService.GiveAsync(account.AccountId, PenaltyType.Banned, end, banPacket.Reason ?? string.Empty,
                 session.Character.Name);
             await pubSubHub.DisconnectAccountAsync(account.Name);
+            await (banPacket.Days == 0
+                ? session.ConfirmAsync(GameLanguageLocalizer, banPacket, banPacket.Name)
+                : session.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.HasBeenPunished,
+                    3, banPacket.Name ?? string.Empty, (int)Duration.FromDays(banPacket.Days).TotalMinutes)));
         }
     }
 }

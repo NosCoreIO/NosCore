@@ -4,6 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Dao;
+using NosCore.Data.Enumerations.Character;
+using NosCore.Data.Dto;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations;
@@ -93,8 +96,8 @@ namespace NosCore.GameObject.Tests.Services.RemoteCharacterService
         [TestMethod]
         public async Task TheGiftMailCarriesTheItemAndTheSender()
         {
-            await new Spec("A gift to a connected character is mailed with the item and the sender")
-                .Given(TheTargetIsConnected)
+            await new Spec("A gift to a character who is not connected is mailed with the item and the sender")
+                .GivenAsync(TheTargetExists)
                 .WhenAsync(GiftingTheTarget)
                 .Then(TheCharacterShouldBeFound_, true)
                 .And(TheMailShouldCarryTheItemAndTheSender)
@@ -104,7 +107,7 @@ namespace NosCore.GameObject.Tests.Services.RemoteCharacterService
         [TestMethod]
         public async Task AGiftToAnUnknownCharacterIsNotMailed()
         {
-            await new Spec("A gift to a character nobody is connected as is not mailed")
+            await new Spec("A gift to a character that does not exist is not mailed")
                 .WhenAsync(GiftingTheTarget)
                 .Then(TheCharacterShouldBeFound_, false)
                 .And(NoMailShouldBeSent)
@@ -141,6 +144,14 @@ namespace NosCore.GameObject.Tests.Services.RemoteCharacterService
             {
                 new() { Name = "other-account", ConnectedCharacter = new Character { Id = TargetId, Name = TargetName } }
             });
+
+        private Task TheTargetExists() => World.CharacterDao.TryInsertOrUpdateAsync(new CharacterDto
+        {
+            CharacterId = TargetId,
+            Name = TargetName,
+            ServerId = Session.Character.ServerId,
+            State = CharacterState.Active,
+        }).OrThrowAsync();
 
         private void TheTargetIsConnected() =>
             PubSubHub.Setup(x => x.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>

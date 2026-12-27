@@ -4,6 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Linq;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.Enumerations;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.CommandPackets;
@@ -33,6 +36,7 @@ namespace NosCore.PacketHandlers.Tests.Command
             Session = await World.CreateSessionAsync();
             CharacterId = Session.Character.VisualId;
             Mates = World.Freeze<Mock<IMateService>>();
+            Mates.Setup(s => s.GiveAsync(It.IsAny<PlayerComponentBundle>(), It.IsIn<short>(317, 417), It.IsAny<MateType>(), It.IsAny<byte>())).ReturnsAsync(true);
         }
 
         [TestMethod]
@@ -43,6 +47,14 @@ namespace NosCore.PacketHandlers.Tests.Command
 
             Mates.Verify(s => s.GiveAsync(It.Is<PlayerComponentBundle>(c => c.VisualId == CharacterId), 317, MateType.Partner, 30),
                 Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AMonsterThatDoesNotExistIsNotFound()
+        {
+            await World.Create<MateCommandPacketHandler>().ExecuteAsync(new MateCommandPacket { VNum = 32000, MateType = MateType.Pet }, Session);
+
+            Assert.AreEqual(Game18NConstString.CanNotFind, Session.LastPackets.OfType<Infoi2Packet>().Single().Message);
         }
 
         [TestMethod]
