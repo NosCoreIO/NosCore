@@ -4909,8 +4909,8 @@ NosVille, (150, 109) is a fishing spot and (148, 109) is not. The card needs the
 - [ ] An archer without arrows can fish.
 - [ ] With the last missing fish of a ground, the chat names the ground's levels ("levels 1-50"), and its title comes by post.
 - [ ] The fish log shows how many of each fish were caught and the biggest one, also after signing in again.
-- [ ] With quest 6818 open, only a Silver Piranha (10401) of 20 cm or more counts. Its size stays below 20 cm
-      unless something makes it bigger, so use Cast Line (Pro), which doubles every other fish.
+- [ ] With quest 6818 open, only a Silver Piranha (10401) of 20 cm or more counts. Without
+      anything that makes it bigger that is about one in sixteen; Cast Line (Pro) doubles every other fish.
 - [ ] With quest 7667 open, each Silver Piranha in the bag moves its count.
 
 ### Pets
