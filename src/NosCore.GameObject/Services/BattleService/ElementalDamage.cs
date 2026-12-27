@@ -23,7 +23,10 @@ public static class ElementalDamage
             return 0;
         }
 
-        var elementalBoost = elements.GetMultiplier(attackElement, defender.Element);
+        // An NPC without an element takes a monster's plainly, where players, mates and monsters without one take more.
+        var elementalBoost = attacker.IsMonster && defender is { IsNpc: true, Element: 0 }
+            ? 1
+            : elements.GetMultiplier(attackElement, defender.Element);
 
         // The defender's own resistance, plus what the attacker does to it (type 14). A
         // "reduces the enemy's fire resistance by 20" arrives as -20, so the two simply add.
