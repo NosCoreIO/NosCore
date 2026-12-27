@@ -123,16 +123,14 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 44, 76);
             await Harness.GiveBuffAsync(player, WorldData.FadingCard, 2);
-            await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 45, 76);
             await using var alice = Harness.Client(player);
-            var watched = bob.Mark();
             await alice.EnterWorldAsync(player.Slot);
 
             await alice.ExpectSinceAsync<VbPacket>(0, p => p.CardId == WorldData.FadingCard && !p.IsActivated, "the card running out",
                 TimeSpan.FromSeconds(10));
 
-            await bob.ExpectSinceAsync<BfPacket>(watched, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId
-                && p.Buff is { Duration: > 0 } buff && buff.BuffId == WorldData.AftermathCard, "the card that follows, seen by those around");
+            await alice.ExpectSinceAsync<BfPacket>(0, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId
+                && p.Buff is { Duration: > 0 } buff && buff.BuffId == WorldData.AftermathCard, "the card that follows");
         }
 
         [TestMethod]
@@ -153,5 +151,31 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             PacketAssert.AreEqual(new BfdPacket { RangeBonus = 0, IsActive = false },
                 await alice.ExpectSinceAsync<BfdPacket>(cast, p => !p.IsActive, "the usual reach once the card runs out", TimeSpan.FromSeconds(10)));
         }
+
+        [TestMethod]
+        public async Task ACardIsAnnouncedToItsBearerAndItsCasterButNotToThoseAround()
+        {
+            var caster = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 41, 80);
+            await Harness.TeachAsync(caster, WorldData.LongReachSkill);
+            await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 42, 80);
+            await using var carol = await Harness.EnterAsync("Carol", WorldData.Meadow, 43, 80);
+            await using var alice = await Harness.EnterAsync(caster);
+            var (cast, borne, watched) = (alice.Mark(), bob.Mark(), carol.Mark());
+
+            await alice.SendAsync(new UseSkillPacket
+            {
+                CastId = WorldData.LongReachSkillCastId, TargetVisualType = VisualType.Player, TargetId = bob.CharacterId
+            });
+
+            await alice.ExpectSinceAsync(cast, CardOn(bob, on: true), "the card she gave");
+            await bob.ExpectSinceAsync(borne, CardOn(bob, on: true), "the card he got");
+            await bob.ExpectSinceAsync(borne, CardOn(bob, on: false), "his card taken down", TimeSpan.FromSeconds(10));
+            Assert.IsTrue(await carol.NoneSinceAsync<BfPacket>(watched, p => p.VisualId == bob.CharacterId, TimeSpan.FromMilliseconds(500)),
+                "a bystander is told nothing");
+            Assert.IsFalse(alice.Since<BfPacket>(cast).Any(CardOn(bob, on: false)), "the caster is not told of its end");
+        }
+
+        private static Func<BfPacket, bool> CardOn(TestClient bearer, bool on) => p => p.VisualType == VisualType.Player
+            && p.VisualId == bearer.CharacterId && p.Buff is { } buff && buff.BuffId == WorldData.RangeCard && buff.Duration > 0 == on;
     }
 }

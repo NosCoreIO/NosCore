@@ -99,18 +99,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         // BuffLevel is the caster's level so the icon shows the effect tier.
         if (target.MapInstance != null)
         {
-            await target.MapInstance.SendPacketAsync(new BfPacket
-            {
-                VisualType = target.VisualType,
-                VisualId = target.VisualId,
-                Buff = new BfPacket.BuffElementSubPacket
-                {
-                    ChargeValue = 0,
-                    BuffId = card.CardId,
-                    Duration = durationMs / 100,
-                },
-                BuffLevel = casterLevel ?? 0,
-            });
+            await target.ShowCardAsync(card.CardId, durationMs / 100, casterLevel ?? 0, caster);
 
             if (card.EffectId > 0)
             {
@@ -658,20 +647,9 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             }
 
             var prolonged = buff with { ExpiresAt = buff.ExpiresAt + Prolongation, TimesProlonged = buff.TimesProlonged + 1 };
-            if (buffs.TryUpdate(cardId, prolonged, buff) && target.MapInstance is { } map)
+            if (buffs.TryUpdate(cardId, prolonged, buff) && target.MapInstance != null)
             {
-                await map.SendPacketAsync(new BfPacket
-                {
-                    VisualType = target.VisualType,
-                    VisualId = target.VisualId,
-                    Buff = new BfPacket.BuffElementSubPacket
-                    {
-                        ChargeValue = 0,
-                        BuffId = cardId,
-                        Duration = (int)((prolonged.ExpiresAt - now).TotalMilliseconds / 100),
-                    },
-                    BuffLevel = buff.CasterLevel ?? 0,
-                });
+                await target.ShowCardAsync(cardId, (int)((prolonged.ExpiresAt - now).TotalMilliseconds / 100), buff.CasterLevel ?? 0, buff.Caster);
             }
         }
     }
