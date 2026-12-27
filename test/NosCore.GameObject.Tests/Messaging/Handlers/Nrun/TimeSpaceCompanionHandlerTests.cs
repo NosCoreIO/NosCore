@@ -86,7 +86,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             World.Inject(monsters);
             World.Inject<IMateService>(new MateService(World.MateDao, catalog, new IdService<Mate>(1),
                 World.Create<MateStatsService>(), NullLogger<MateService>.Instance,
-                TestLocalizers.Log, World.Create<PartnerSkillCatalog>(), new LoyaltyService(), World.Create<IGameEventDispatcher>(), World.Create<TeamPresenceService>()));
+                TestLocalizers.Log, World.Create<PartnerSkillCatalog>(), new LoyaltyService(), World.Create<IGameEventDispatcher>(), World.Create<TeamPresenceService>(), World.Create<ICardCatalog>()));
 
             _room = World.CreateTimeSpaceRoom(4004);
             _script = new Script();
@@ -167,7 +167,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             var mate = World.Create<IMateService>().Adopt(new MateDto
             {
                 CharacterId = _session.Character.CharacterId, VNum = 319, MateType = MateType.Partner, Level = 40, IsTeamMember = true
-            }, new NpcMonsterDto { NpcMonsterVNum = 319 }, []);
+            }, new NpcMonsterDto { NpcMonsterVNum = 319 }, [], _session.Character.Inventory);
             _session.Character.Mates[mate.MateTransportId] = mate;
             await TalkOpenAsync();
 
@@ -222,7 +222,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             {
                 CharacterId = _session.Character.CharacterId, VNum = Companion, MateType = MateType.Partner, Level = 40
             }) ?? throw new AssertFailedException("The owned partner was not stored.");
-            var mate = World.Create<IMateService>().Adopt(owned, new NpcMonsterDto { NpcMonsterVNum = Companion }, []);
+            var mate = World.Create<IMateService>().Adopt(owned, new NpcMonsterDto { NpcMonsterVNum = Companion }, [], _session.Character.Inventory);
             _session.Character.Mates[mate.MateTransportId] = mate;
             await TalkOpenAsync();
 

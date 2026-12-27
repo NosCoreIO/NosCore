@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 using NodaTime;
 using NosCore.Data.Dto;
@@ -75,10 +76,11 @@ namespace NosCore.GameObject.Services.MateService
 
         public Instant NextLoyaltyChangeAt { get; set; }
 
-        /// <summary>Set on load and on level-up, like <see cref="MaxMp"/> and <see cref="XpLoad"/>.</summary>
-        public int MaxHp { get; set; }
+        /// <summary>What its level alone gives, set on load and on level-up: <see cref="MaxHp"/> is what it can have.</summary>
+        public int LevelMaxHp { get; set; }
 
-        public int MaxMp { get; set; }
+        /// <inheritdoc cref="LevelMaxHp" />
+        public int LevelMaxMp { get; set; }
 
         // While the mate is out its entity holds the live health; the mate keeps it while it is not.
         public int CurrentHp => Entity?.Hp ?? Hp;
@@ -88,16 +90,18 @@ namespace NosCore.GameObject.Services.MateService
         // The cards the mate holds move the maxima of its entity; its own are those of its level and its gear.
         public (int Hp, int Mp) OwnMaxima => MateVitalityService.MaximaOf(this, []);
 
-        public int CurrentMaxHp => Entity?.MaxHp ?? OwnMaxima.Hp;
+        public int MaxHp => Entity?.MaxHp ?? OwnMaxima.Hp;
 
-        public int CurrentMaxMp => Entity?.MaxMp ?? OwnMaxima.Mp;
+        public int MaxMp => Entity?.MaxMp ?? OwnMaxima.Mp;
 
         public long XpLoad { get; set; }
 
-        /// <summary>What its worn gear does, kept here so a mate that is not on a map counts it too.</summary>
-        public IReadOnlyList<BCardDto> GearBCards { get; set; } = [];
+        /// <summary>What the gear it wears right now does, on the map or off it. Required, so that no mate is made without.</summary>
+        public required Func<Mate, IEnumerable<BCardDto>> GearEffects { private get; init; }
 
-        /// <summary>Attack, defence and dodge at the mate's level, set with <see cref="MaxHp"/>.</summary>
+        public IEnumerable<BCardDto> GearBCards => GearEffects(this);
+
+        /// <summary>Attack, defence and dodge at the mate's level, set with <see cref="LevelMaxHp"/>.</summary>
         public short DamageMinimum { get; set; }
 
         /// <inheritdoc cref="DamageMinimum" />

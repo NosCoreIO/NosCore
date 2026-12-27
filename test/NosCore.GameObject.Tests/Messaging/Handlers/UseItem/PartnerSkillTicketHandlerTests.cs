@@ -72,7 +72,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 new() { SkillVNum = 1317, CastId = 2, SkillType = 5, UpgradeType = SkillSet }
             });
             var specialists = World.Create<PartnerSpecialistService>();
-            _equipment = new PartnerEquipmentService(World.InventoryMoves, specialists, World.Create<PartnerSkillCatalog>(), World.Clock, World.Create<ICardCatalog>());
+            _equipment = new PartnerEquipmentService(World.InventoryMoves, specialists, World.Create<PartnerSkillCatalog>(), World.Clock);
             _handler = new PartnerSkillTicketHandler(specialists);
         }
 

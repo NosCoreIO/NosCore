@@ -100,12 +100,6 @@ public static class PartnerGearExtensions
                 .Select(slot => Worn(ownerInventory, pocket, slot)?.MadeFrom?.VNum).OfType<short>()
             : [];
 
-    public static void TakeGearEffects(this Mate mate, Inventory ownerInventory, ICardCatalog cardCatalog)
-    {
-        mate.GearBCards = [.. mate.GearMadeFrom(ownerInventory).SelectMany(cardCatalog.GetItemBCards)];
-        mate.FitToMaxima();
-    }
-
     private static EquipmentStats AddDefences(EquipmentStats stats, WearableInstanceDto piece, Item? item) => stats with
     {
         CloseDefence = stats.CloseDefence + Sum(piece.CloseDefence, item?.CloseDefence),

@@ -100,7 +100,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto>()),
                 new NosCore.Core.Services.IdService.IdService<NosCore.GameObject.Services.MateService.Mate>(2000000),
                 World.Create<NosCore.GameObject.Services.MateService.MateStatsService>(),
-                NullLogger<NosCore.GameObject.Services.MateService.MateService>.Instance, TestLocalizers.Log, new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService(), World.Create<IGameEventDispatcher>(), World.Create<NosCore.GameObject.Services.MateService.TeamPresenceService>());
+                NullLogger<NosCore.GameObject.Services.MateService.MateService>.Instance, TestLocalizers.Log, new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService(), World.Create<IGameEventDispatcher>(), World.Create<NosCore.GameObject.Services.MateService.TeamPresenceService>(), World.Create<ICardCatalog>());
             Build = titles => new GameObject.Services.SaveService.SaveService(
                 World.CharacterDao,
                 World.AccountDao,
@@ -113,7 +113,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
                     new TitlePart(titles),
                     new RespawnPart(respawnDao),
                     new StaticBuffPart(StaticBuffs),
-                    new MatePart(mates, World.Create<ICardCatalog>()),
+                    new MatePart(mates),
                     new MinilandPart(minilandService.Object),
                 ],
                 new DaoTransactionScope(contextBuilder),

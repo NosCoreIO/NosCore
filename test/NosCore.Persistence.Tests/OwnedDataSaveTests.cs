@@ -70,7 +70,7 @@ namespace NosCore.Persistence.Tests
             last.Setup(p => p.Order).Returns(int.MaxValue);
             last.Setup(p => p.SaveAsync(It.IsAny<PlayerComponentBundle>()))
                 .Returns(() => _refuses ? Task.FromException(new CharacterSaveException("Last write")) : Task.CompletedTask);
-            World.Inject<IEnumerable<ICharacterPart>>([new SkillPart(World.Create<SkillService>()), new MatePart(Mates, World.Create<ICardCatalog>()), last.Object]);
+            World.Inject<IEnumerable<ICharacterPart>>([new SkillPart(World.Create<SkillService>()), new MatePart(Mates), last.Object]);
         }
 
         [TestCleanup]
@@ -186,7 +186,7 @@ namespace NosCore.Persistence.Tests
 
         private void TheCharacterGetsAPet()
         {
-            Pet = Mates.Adopt(new MateDto { CharacterId = CharacterId, VNum = PetVNum, MateType = MateType.Pet, Level = 1 }, PetKind, []);
+            Pet = Mates.Adopt(new MateDto { CharacterId = CharacterId, VNum = PetVNum, MateType = MateType.Pet, Level = 1 }, PetKind, [], Session.Character.Inventory);
             Session.Character.Mates[Pet.MateTransportId] = Pet;
         }
 
@@ -195,7 +195,7 @@ namespace NosCore.Persistence.Tests
             for (byte level = 20; level > 0; level--)
             {
                 var pet = Mates.Adopt(new MateDto { CharacterId = CharacterId, VNum = PetVNum, MateType = MateType.Pet, Level = level }, PetKind,
-                    Session.Character.Mates.Values);
+                    Session.Character.Mates.Values, Session.Character.Inventory);
                 pet.MateTransportId = level;
                 Session.Character.Mates[level] = pet;
             }
@@ -203,7 +203,7 @@ namespace NosCore.Persistence.Tests
 
         private async Task ThePetsAreLoadedInTheirPlaces() =>
             CollectionAssert.AreEqual(Session.Character.Mates.Values.OrderBy(m => m.PetSlot).Select(m => m.Level).ToList(),
-                (await Mates.LoadAsync(CharacterId)).OrderBy(m => m.PetSlot).Select(m => m.Level).ToList());
+                (await Mates.LoadAsync(CharacterId, Session.Character.Inventory)).OrderBy(m => m.PetSlot).Select(m => m.Level).ToList());
 
         private async Task ThePetIsReleased() => Assert.IsTrue(await Mates.ReleaseAsync(Session.Character, Pet));
 

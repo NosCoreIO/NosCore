@@ -52,8 +52,8 @@ public static class NpcInfoExtensions
         info.WaterResistance += (short)gear.WaterResistance;
         info.LightResistance += (short)gear.LightResistance;
         info.DarkResistance += (short)gear.DarkResistance;
-        info.MaxHp = mate.CurrentMaxHp;
-        info.MaxMp = mate.CurrentMaxMp;
+        info.MaxHp = mate.MaxHp;
+        info.MaxMp = mate.MaxMp;
         info.Morph = mate.Morph;
         info.Name = mate.WireName();
         info.SpecialistName = mate.SpecialistName;

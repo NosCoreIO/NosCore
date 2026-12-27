@@ -17,6 +17,7 @@ using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.GroupService;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Ecs;
 using System;
 using System.Collections.Generic;
@@ -32,7 +33,7 @@ namespace NosCore.GameObject.Services.MateService
         IIdService<Mate> mateIdService, IMateStatsService mateStatsService,
         ILogger<MateService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
         IPartnerSkillCatalog partnerSkillCatalog, ILoyaltyService loyaltyService, IGameEventDispatcher gameEvents,
-        ITeamPresenceService teamPresence) : IMateService
+        ITeamPresenceService teamPresence, ICardCatalog cardCatalog) : IMateService
     {
 
         public async Task GiveAsync(PlayerComponentBundle owner, short vnum, MateType mateType, byte level)
@@ -53,7 +54,7 @@ namespace NosCore.GameObject.Services.MateService
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
                 IsTeamMember = joins
-            }, monster, owner.Mates.Values);
+            }, monster, owner.Mates.Values, owner.Inventory);
             owner.Mates[mate.MateTransportId] = mate;
             if (joins && !owner.KeepsTeamAway())
             {
@@ -66,7 +67,7 @@ namespace NosCore.GameObject.Services.MateService
             await teamPresence.ShowTeamAsync(owner);
         }
 
-        public async Task<List<Mate>> LoadAsync(long characterId)
+        public async Task<List<Mate>> LoadAsync(long characterId, Inventory ownerInventory)
         {
             var rows = await mateDao.Where(s => s.CharacterId == characterId).ToListAsync();
             var mates = new List<Mate>();
@@ -81,7 +82,7 @@ namespace NosCore.GameObject.Services.MateService
                     continue;
                 }
 
-                mates.Add(Build(row, npcMonster));
+                mates.Add(Build(row, npcMonster, ownerInventory));
             }
 
             foreach (var group in mates.GroupBy(s => s.MateType))
@@ -102,21 +103,26 @@ namespace NosCore.GameObject.Services.MateService
                 }
             }
 
+            // A partner's gear is found by its slot, so its maxima are only known now.
+            mates.ForEach(mate => mate.FitToMaxima());
             return mates;
         }
 
-        public Mate Adopt(MateDto row, NpcMonsterDto npcMonster, IEnumerable<Mate> existing)
+        public Mate Adopt(MateDto row, NpcMonsterDto npcMonster, IEnumerable<Mate> existing, Inventory ownerInventory)
         {
-            var mate = Build(row, npcMonster);
+            var mate = Build(row, npcMonster, ownerInventory);
             mate.PetSlot = (byte)existing.Count(s => s.MateType == row.MateType);
-            mate.Hp = mate.MaxHp;
-            mate.Mp = mate.MaxMp;
+            mate.Refill();
             return mate;
         }
 
-        private Mate Build(MateDto row, NpcMonsterDto npcMonster)
+        private Mate Build(MateDto row, NpcMonsterDto npcMonster, Inventory ownerInventory)
         {
-            var mate = new Mate { NpcMonster = npcMonster };
+            var mate = new Mate
+            {
+                NpcMonster = npcMonster,
+                GearEffects = wearer => wearer.GearMadeFrom(ownerInventory).SelectMany(cardCatalog.GetItemBCards)
+            };
             GameObjectMapper.CopyTo(row, mate);
             mate.MateTransportId = mateIdService.GetNextId();
             // A pet never rates below its kind's original rating, which also covers rows saved before ratings were kept.

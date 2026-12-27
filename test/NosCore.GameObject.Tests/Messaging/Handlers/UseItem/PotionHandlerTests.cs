@@ -550,7 +550,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 ? TestMates.Pet(_session.Character.CharacterId)
                 : TestMates.Partner(_session.Character.CharacterId);
             mate.Hp = hp;
-            mate.MaxHp = maxHp;
+            mate.LevelMaxHp = maxHp;
             _session.Character.Mates[mate.MateTransportId] = mate;
             await mate.SpawnAsync(_session.Character, _session.Character.MapInstance,
                 _session.Character.PositionX, _session.Character.PositionY, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
