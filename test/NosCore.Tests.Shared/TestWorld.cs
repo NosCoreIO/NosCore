@@ -246,64 +246,24 @@ namespace NosCore.Tests.Shared
             Fixture.Inject<GameObject.Services.PenaltyService.IPenaltyService>(Fixture.Create<GameObject.Services.PenaltyService.PenaltyService>());
             Fixture.UseReal<GameObject.Services.CharacterService.ICharacterLoadService, GameObject.Services.CharacterService.CharacterLoadService>();
             // Every stored piece of a character, built when asked for so a DAO frozen later still reaches it.
-            Fixture.Register<IEnumerable<GameObject.Services.CharacterService.Parts.ICharacterPart>>(() =>
-                typeof(GameObject.Services.CharacterService.Parts.ICharacterPart).Assembly.GetTypes()
-                    .Where(t => t is { IsClass: true, IsAbstract: false }
-                        && typeof(GameObject.Services.CharacterService.Parts.ICharacterPart).IsAssignableFrom(t))
-                    .Select(t => (GameObject.Services.CharacterService.Parts.ICharacterPart)new SpecimenContext(Fixture).Resolve(t))
-                    .ToList());
+            Fixture.UseEvery<GameObject.Services.CharacterService.Parts.ICharacterPart>();
             // Every part of a map arrival, built when asked for so a service injected later still reaches it.
-            Fixture.Register<IEnumerable<GameObject.Services.MapChangeService.Arrival.IMapArrivalStep>>(() =>
-                typeof(GameObject.Services.MapChangeService.Arrival.IMapArrivalStep).Assembly.GetTypes()
-                    .Where(t => t is { IsClass: true, IsAbstract: false }
-                        && typeof(GameObject.Services.MapChangeService.Arrival.IMapArrivalStep).IsAssignableFrom(t))
-                    .Select(t => (GameObject.Services.MapChangeService.Arrival.IMapArrivalStep)new SpecimenContext(Fixture).Resolve(t))
-                    .ToList());
-            Fixture.Register<IEnumerable<GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler>>(() =>
-                typeof(GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler).Assembly.GetTypes()
-                    .Where(t => t is { IsClass: true, IsAbstract: false }
-                        && typeof(GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler).IsAssignableFrom(t))
-                    .Select(t => (GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler)new SpecimenContext(Fixture).Resolve(t))
-                    .ToList());
+            Fixture.UseEvery<GameObject.Services.MapChangeService.Arrival.IMapArrivalStep>();
+            Fixture.UseEvery<GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler>();
             Fixture.UseReal<GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbCatalog, GameObject.Services.ScriptedInstanceService.Verbs.ScriptVerbCatalog>();
             Fixture.UseReal<GameObject.Services.BattleService.MonsterBehaviours.IMonsterTargetResolver, GameObject.Services.BattleService.MonsterBehaviours.MonsterTargetResolver>();
             Fixture.UseReal<GameObject.Services.MateService.IMateStrikeService, GameObject.Services.MateService.MateStrikeService>();
             Fixture.UseReal<GameObject.Services.BattleService.MonsterBehaviours.IChasePathService, GameObject.Services.BattleService.MonsterBehaviours.ChasePathService>();
             // Every AI behaviour, built when asked for so a service injected later still reaches it.
-            Fixture.Register<IEnumerable<GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour>>(() =>
-                typeof(GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour).Assembly.GetTypes()
-                    .Where(t => t is { IsClass: true, IsAbstract: false }
-                        && typeof(GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour).IsAssignableFrom(t))
-                    .Select(t => (GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour)new SpecimenContext(Fixture).Resolve(t))
-                    .ToList());
+            Fixture.UseEvery<GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour>();
             Fixture.UseReal<GameObject.Services.BattleService.KillRewards.IKillExperienceService, GameObject.Services.BattleService.KillRewards.KillExperienceService>();
             Fixture.UseReal<GameObject.Services.BattleService.KillRewards.ILootBonusService, GameObject.Services.BattleService.KillRewards.LootBonusService>();
-            Fixture.Register<IEnumerable<GameObject.Services.BattleService.StandingCards.IStandingCardRule>>(() =>
-                typeof(GameObject.Services.BattleService.StandingCards.IStandingCardRule).Assembly.GetTypes()
-                    .Where(t => t is { IsClass: true, IsAbstract: false }
-                        && typeof(GameObject.Services.BattleService.StandingCards.IStandingCardRule).IsAssignableFrom(t))
-                    .Select(t => (GameObject.Services.BattleService.StandingCards.IStandingCardRule)new SpecimenContext(Fixture).Resolve(t))
-                    .ToList());
-            Fixture.Register<IEnumerable<GameObject.Services.BattleService.KillRewards.IKillLoot>>(() =>
-                typeof(GameObject.Services.BattleService.KillRewards.IKillLoot).Assembly.GetTypes()
-                    .Where(t => t is { IsClass: true, IsAbstract: false }
-                        && typeof(GameObject.Services.BattleService.KillRewards.IKillLoot).IsAssignableFrom(t))
-                    .Select(t => (GameObject.Services.BattleService.KillRewards.IKillLoot)new SpecimenContext(Fixture).Resolve(t))
-                    .ToList());
+            Fixture.UseEvery<GameObject.Services.BattleService.StandingCards.IStandingCardRule>();
+            Fixture.UseEvery<GameObject.Services.BattleService.KillRewards.IKillLoot>();
             Fixture.UseReal<GameObject.Services.QuestService.Rewards.IQuestGoldService, GameObject.Services.QuestService.Rewards.QuestGoldService>();
             Fixture.UseReal<GameObject.Services.QuestService.Rewards.IQuestItemRewardService, GameObject.Services.QuestService.Rewards.QuestItemRewardService>();
-            Fixture.Register<IEnumerable<GameObject.Services.QuestService.Rewards.IQuestReward>>(() =>
-                typeof(GameObject.Services.QuestService.Rewards.IQuestReward).Assembly.GetTypes()
-                    .Where(t => t is { IsClass: true, IsAbstract: false }
-                        && typeof(GameObject.Services.QuestService.Rewards.IQuestReward).IsAssignableFrom(t))
-                    .Select(t => (GameObject.Services.QuestService.Rewards.IQuestReward)new SpecimenContext(Fixture).Resolve(t))
-                    .ToList());
-            Fixture.Register<IEnumerable<GameObject.Services.EventService.IScheduledEvent>>(() =>
-                typeof(GameObject.Services.EventService.IScheduledEvent).Assembly.GetTypes()
-                    .Where(t => t is { IsClass: true, IsAbstract: false }
-                        && typeof(GameObject.Services.EventService.IScheduledEvent).IsAssignableFrom(t))
-                    .Select(t => (GameObject.Services.EventService.IScheduledEvent)new SpecimenContext(Fixture).Resolve(t))
-                    .ToList());
+            Fixture.UseEvery<GameObject.Services.QuestService.Rewards.IQuestReward>();
+            Fixture.UseEvery<GameObject.Services.EventService.IScheduledEvent>();
             Fixture.UseReal<GameObject.Services.CharacterService.ICharacterCreationService, GameObject.Services.CharacterService.CharacterCreationService>();
             Fixture.UseReal<GameObject.Services.MailService.IParcelPostService, GameObject.Services.MailService.ParcelPostService>();
             Fixture.UseReal<IItemDeliveryService, ItemDeliveryService>();
@@ -449,16 +409,11 @@ namespace NosCore.Tests.Shared
             var frozen = Fixture.Freeze<T>();
             if (frozen is Mock mock)
             {
-                InjectMethod.MakeGenericMethod(mock.GetType().GetGenericArguments()[0])
-                    .Invoke(null, new object[] { Fixture, mock.Object });
+                Fixture.Inject(mock.GetType().GetGenericArguments()[0], mock.Object);
             }
 
             return frozen;
         }
-
-        private static readonly System.Reflection.MethodInfo InjectMethod =
-            typeof(FixtureRegistrar).GetMethod(nameof(FixtureRegistrar.Inject))
-            ?? throw new InvalidOperationException("FixtureRegistrar.Inject is missing.");
 
         public void Inject<T>(T instance) where T : class => Fixture.Inject(instance);
 
