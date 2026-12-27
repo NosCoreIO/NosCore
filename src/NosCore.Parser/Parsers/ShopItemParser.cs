@@ -54,7 +54,14 @@ namespace NosCore.Parser.Parsers
                 foreach (var item in sold.OfType<NInvItemSubPacket>())
                 {
                     opened.Add(shop.ShopId);
-                    if (item.VNum == short.MinValue || !items.TryGetValue(short.Abs(item.VNum), out var vnum))
+                    var vnum = item.VNum;
+                    // A shop can use the negative of a Miniland item's number as an alias.
+                    if (vnum is < 0 and > short.MinValue && !items.Contains(vnum))
+                    {
+                        vnum = short.Abs(vnum);
+                    }
+
+                    if (!items.Contains(vnum))
                     {
                         if (unmatched.Add(shop.ShopId))
                         {

@@ -25,6 +25,7 @@ namespace NosCore.Parser.Tests
     [TestClass]
     public class ShopItemParserTests
     {
+        private readonly List<short> _catalog = [1012, 2024, 2082, 2083, 2084, 3002, 3069];
         private readonly List<ShopItemDto> _saved = [];
         private readonly List<ShopItemDto> _stored = [];
         private readonly List<int> _deleted = [];
@@ -46,8 +47,7 @@ namespace NosCore.Parser.Tests
             var mapNpcDao = DaoMock.Create<MapNpcDto, int>();
             mapNpcDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(() => [new MapNpcDto { MapNpcId = 1894, VNum = 1364, Dialog = _dialog }]);
             var itemDao = DaoMock.Create<ItemDto, short>();
-            itemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(new short[] { 1012, 2024, 2082, 2083, 2084, 3002, 3069 }
-                .Select(vnum => new ItemDto { VNum = vnum }).ToList());
+            itemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(() => _catalog.Select(vnum => new ItemDto { VNum = vnum }).ToList());
             var shopItemDao = DaoMock.Create<ShopItemDto, int>();
             shopItemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(_stored);
             shopItemDao.Setup(x => x.TryDeleteAsync(It.IsAny<IEnumerable<int>>()))
@@ -84,7 +84,7 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        public async Task BothSignsOfAnItemVNumGiveOneEntryPerShop()
+        public async Task BothSignsGiveOneEntryPerShopWhenOnlyThePositiveItemExists()
         {
             await _parser.InsertShopItemsAsync([
                 Captured.ItemShop(1893,
@@ -96,6 +96,24 @@ namespace NosCore.Parser.Tests
 
             CollectionAssert.AreEqual(new[] { (12, 0, 3002), (12, 1, 3069), (13, 0, 3002) },
                 _saved.Select(s => (s.ShopId, (int)s.Slot, (int)s.ItemVNum)).ToList());
+            Assert.AreEqual(0, WarningCount);
+        }
+
+        [TestMethod]
+        public async Task AShopKeepsTheExactItemWhenTheCatalogDefinesANegativeNumber()
+        {
+            _catalog.AddRange([-3002, -3003, short.MinValue]);
+
+            await _parser.InsertShopItemsAsync([
+                Captured.ItemShop(1893,
+                    new NInvItemSubPacket { VNum = -3002 },
+                    new NInvItemSubPacket { Slot = 1, VNum = 3002 },
+                    new NInvItemSubPacket { Slot = 2, VNum = -3003 },
+                    new NInvItemSubPacket { Slot = 3, VNum = short.MinValue })
+            ]);
+
+            CollectionAssert.AreEqual(new short[] { -3002, 3002, -3003, short.MinValue },
+                _saved.OrderBy(s => s.Slot).Select(s => s.ItemVNum).ToArray());
             Assert.AreEqual(0, WarningCount);
         }
 
