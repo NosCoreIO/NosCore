@@ -121,8 +121,14 @@ dotnet NosCore.LoginServer.dll
 dotnet NosCore.WorldServer.dll
 ```
 
-Wait for `Successfully Loaded!` from the master and the world, and `Listening Port 4000` from
-the login server, before starting the next one.
+Wait for each server before starting the next one. The startup messages follow each server's
+`Language` setting. With the default English settings the master and world write
+`Successfully Loaded!` and the login server writes `Listening Port 4000`.
+
+The messages can appear before the ports open. Check that the master answers
+`curl -f http://localhost:5000/health/ready` and that the login and world processes are
+listening on their own ports (4000 and 1337 by default). Use the ports you configured
+if you changed them.
 
 To reach Glacernon on a channel of its own, as the game does, start a second world as the Act 4
 channel. It stays out of the channel list; the ship and Glacernon's NPCs move players to it and back.
@@ -143,7 +149,7 @@ ACT4_CHANNEL=true WORLD_PORT=1338 dotnet NosCore.WorldServer.dll
 
 `dotnet NosCore.WebApi.dll` is only needed for clients that log in through the browser client of step 5 or
 [NosCore.Launcher](https://github.com/NosCoreIO/NosCore.Launcher), which is not released yet.
-It writes `Successfully Loaded!` once it answers.
+Check it with `curl -f http://localhost:8080/health/ready` on the configured API port.
 
 It also serves the player action log (trades, shops, bazaar, drops, parcels, upgrades, warehouse
 moves and GM commands) to accounts of game master rank and above. Sign in, then send the token:
