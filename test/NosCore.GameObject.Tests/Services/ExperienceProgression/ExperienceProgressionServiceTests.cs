@@ -344,10 +344,10 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
         [TestMethod]
         public async Task AFairyReachingItsMaximumSaysSo()
         {
-            await new Spec("A fairy reaching its maximum element says so and keeps no experience")
+            await new Spec("A fairy reaching its maximum element says so and keeps the experience left over")
                 .Given(TheCharacterWearsAFairyGrownBy_, FairyMaxElement - FairyBaseElement - 1)
-                .WhenAsync(TheCharacterEarns_FairyExperience, _fairyLevels.GetFairyExperience(FairyMaxElement - 1) * 3)
-                .Then(TheFairyShouldBeGrownBy_With_Experience, FairyMaxElement - FairyBaseElement, 0L)
+                .WhenAsync(TheCharacterEarns_FairyExperience, _fairyLevels.GetFairyExperience(FairyMaxElement - 1) + 517)
+                .Then(TheFairyShouldBeGrownBy_With_Experience, FairyMaxElement - FairyBaseElement, 517L)
                 .And(TheCharacterShouldBeTold_Once, Game18NConstString.ReachedMaxLeve)
                 .And(TheFairyShouldBeNamedIn_, Game18NConstString.ReachedMaxLeve)
                 .And(TheCharacterShouldNotBeTold_, Game18NConstString.HasLevelledUp)

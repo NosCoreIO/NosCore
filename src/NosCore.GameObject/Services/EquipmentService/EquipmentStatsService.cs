@@ -249,8 +249,8 @@ public sealed class EquipmentStatsService(
                 + specialist.SpDark + points.Resistance,
             SpecialistElementRate = stats.SpecialistElementRate
                 + Sum(specialist.ElementRate, item?.ElementRate) + specialist.SpElement + points.ElementRate,
-            Hp = stats.Hp + points.Hp + perfectionHpMp,
-            Mp = stats.Mp + points.Mp + perfectionHpMp,
+            SpecialistHp = points.Hp + perfectionHpMp,
+            SpecialistMp = points.Mp + perfectionHpMp,
             SpecialistHpMpPercent = points.HpMpPercent,
         };
     }

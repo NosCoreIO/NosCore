@@ -67,8 +67,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             {
                 await character.StartDelayAsync(new DelayPacket
                 {
-                    Delay = 3000,
-                    Type = DelayPacketType.InUse,
+                    Delay = 5000,
+                    Type = DelayPacketType.ItemInUse,
                     Packet = new ClientGuriPacket
                     {
                         Type = GuriPacketType.FriendshipWings,
@@ -79,7 +79,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            if (!character.TryCompleteDelay(DelayPacketType.InUse, friendId, clock.GetCurrentInstant()))
+            if (!character.TryCompleteDelay(DelayPacketType.ItemInUse, friendId, clock.GetCurrentInstant()))
             {
                 return;
             }

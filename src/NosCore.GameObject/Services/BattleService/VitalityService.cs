@@ -29,23 +29,17 @@ public sealed class VitalityService(
     public bool Refresh(PlayerComponentBundle character)
     {
         var (gear, lines) = lastingEffects.Of(character);
-        var cards = lines.Concat(buffService.GetActiveBuffs(character).SelectMany(b => b.BCards));
+        var courses = Total(lines.Where(IsCourse), character.Level);
+        var totals = Total(lines.Where(line => !IsCourse(line)).Concat(buffService.GetActiveBuffs(character).SelectMany(b => b.BCards)), character.Level);
 
         var baseHp = (int)hpService.GetHp(character.Class, character.Level);
         var baseMp = (int)mpService.GetMp(character.Class, character.Level);
-        var hp = baseHp + gear.Hp;
-        var mp = baseMp + gear.Mp;
 
-        var totals = new VitalityTotals { HpPercent = gear.SpecialistHpMpPercent, MpPercent = gear.SpecialistHpMpPercent };
-        foreach (var card in cards)
-        {
-            BCardEffectDispatch.ApplyVitality(new BCardLineContext<VitalityTotals>(totals, card, character.Level));
-        }
-
-        hp += totals.Hp;
-        mp += totals.Mp;
-        hp += hp * totals.HpPercent / 100;
-        mp += mp * totals.MpPercent / 100;
+        // Percentages count on what the character has by itself, a specialist's before a card's; other points are added last.
+        var hp = Raised(Raised(baseHp + courses.Hp + gear.SpecialistHp, gear.SpecialistHpMpPercent), courses.HpPercent + totals.HpPercent)
+            + gear.Hp + totals.Hp;
+        var mp = Raised(Raised(baseMp + courses.Mp + gear.SpecialistMp, gear.SpecialistHpMpPercent), courses.MpPercent + totals.MpPercent)
+            + gear.Mp + totals.Mp;
 
         hp += BoostedAddition(hp - baseHp, hp, totals.AdditionalHpPercent, totals.AdditionalHpCap);
         mp += BoostedAddition(mp - baseMp, mp, totals.AdditionalMpPercent, totals.AdditionalMpCap);
@@ -78,6 +72,21 @@ public sealed class VitalityService(
             await player.SendPacketAsync(player.GenerateStat());
         }
     }
+
+    private static bool IsCourse(BCardDto line) => line.SkillVNum != null;
+
+    private static VitalityTotals Total(IEnumerable<BCardDto> lines, byte level)
+    {
+        var totals = new VitalityTotals();
+        foreach (var line in lines)
+        {
+            BCardEffectDispatch.ApplyVitality(new BCardLineContext<VitalityTotals>(totals, line, level));
+        }
+
+        return totals;
+    }
+
+    private static int Raised(int maximum, int percent) => maximum + maximum * percent / 100;
 
     public static int BoostedAddition(int additional, int maximum, int percent, int capPercent)
     {

@@ -1012,8 +1012,8 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             Assert.AreEqual(18 + 30, stats.CloseDefence, "3 defence points add 30");
             Assert.AreEqual(30, stats.DistanceDefence);
             Assert.AreEqual(30, stats.MagicDefence);
-            Assert.AreEqual(200, stats.Hp, "2 HP/MP points add 200 HP");
-            Assert.AreEqual(200, stats.Mp, "and 200 MP");
+            Assert.AreEqual(200, stats.SpecialistHp, "2 HP/MP points add 200 HP");
+            Assert.AreEqual(200, stats.SpecialistMp, "and 200 MP");
         }
 
         [TestMethod]

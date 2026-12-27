@@ -4294,6 +4294,8 @@ Re-run the parser first: it marks card 1424 and the last champion level that sti
 - [ ] With a fairy worn a Fairy Experience Card (13593) gives it 1,000 experience and the chat says
       "Fairy EXP: +1000" in yellow; without one it says there is no fairy with you.
       A fairy at its highest level keeps the card, as does a Steam Drone Fairy Experience Card (13594) on any other fairy
+- [ ] Right-click a fairy: its window says how many monsters its next level takes, less after each kill, and at the highest
+      level that it is reached. One that was never worn says it can be traded until it is put on
 
 ### Steam Drones
 
@@ -4359,7 +4361,7 @@ Needs two characters who are friends, both online on the same channel.
 - [ ] In the messenger (N), open the "User list" tab, pick a player on the same map and press Group: you are
       told they have been invited, and they get your party invitation
 - [ ] Open the friend list and choose to travel to the friend while holding Wings of Friendship
-      (`$CreateItem 2160`): a three-second bar runs, then you appear next to the friend and one
+      (`$CreateItem 2160`): a five-second bar runs, then you appear next to the friend and one
       wing is gone
 - [ ] Without the wings: the client's line saying you have no Wings of Friendship appears in chat
 - [ ] With the friend logged out: the friend-offline message appears and the wings stay
@@ -4692,8 +4694,9 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
       the stack shows 2
 - [ ] Enter more than the stack holds: the whole stack opens and the slot empties
 - [ ] With a stack of raid boxes in the Raid Inventory (bag, ADDITIONAL tab, skull icon), double-click
-      it, enter 3 and confirm: three rewards arrive, one red "Received ... item." line each, and the Raid
-      Inventory stack drops by three
+      it, enter 3 and confirm: three rewards arrive one after the other, a short bar before the second and the
+      third, with one red "Received ... item." line each, and the Raid Inventory stack drops by three.
+      Walking during a bar leaves the rest closed
 - [ ] Double-click the last raid box of a stack: "Open the treasure chest?" is asked; No keeps the box, Yes opens it
 - [ ] Double-click a box that gives a random item (`$CreateItem 5951`): it opens at once, the "You have received" line
       is red and no reward window opens. The same for a random box in the Raid Inventory (`$CreateItem 1877`)
@@ -5383,6 +5386,9 @@ Blessing of Water (card 1004, for the character) asks for 176, 581, 1446 and 261
 Have a pet and a partner beside you. The Wild Keeper's Bear Spirit raises the maximum HP and MP of
 everyone it reaches by 10%.
 
+- [ ] Put on a costume with +4000 maximum HP and MP (4292), then `$Buff 155` (+10%): the maximum rises by a tenth of what it was
+      without the costume, not by a tenth of the 4000 as well. The same for a partner under a flat and a percentage card
+- [ ] Take the weapon of a magic partner off: its window shows a hit rate of 0, and 70 with a weapon
 - [ ] Cast Bear Spirit: the maximum HP of the pet and of the partner goes up by 10%, in the bars beside
       yours and in the pet window; it goes back when the card ends
 - [ ] Let a pet be poisoned: its bar beside yours goes down with each pulse, without a hit in between

@@ -68,7 +68,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         [TestMethod]
         public async Task GoStartsTheDelayBarTowardsTheFriend()
         {
-            await new Spec("The Go button starts a three second bar that sends the travel request back")
+            await new Spec("The Go button starts a five second bar that sends the travel request back")
                 .Given(CharacterHasWings)
                 .And(TheOtherCharacterIsAFriend)
                 .WhenAsync(SendingArgument_, 1)
@@ -394,7 +394,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private async Task TheBarHasRun()
         {
             await SendingArgument_(1);
-            SecondsPass_(3);
+            SecondsPass_(5);
         }
 
         private void SecondsPass_(int seconds) => World.Clock.AdvanceSeconds(seconds);
@@ -413,6 +413,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         {
             var delay = _session.LastPackets.OfType<DelayPacket>().SingleOrDefault();
             Assert.IsNotNull(delay);
+            Assert.AreEqual((5000, DelayPacketType.ItemInUse), (delay.Delay, delay.Type));
             var next = ((ClientGuriPacket)delay.Packet.NotNull()).NotNull();
             Assert.AreEqual(GuriPacketType.FriendshipWings, next.Type);
             Assert.AreEqual(2, next.Argument);

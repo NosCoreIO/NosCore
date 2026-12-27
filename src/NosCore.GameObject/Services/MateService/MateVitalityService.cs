@@ -62,5 +62,5 @@ public sealed class MateVitalityService(IBuffService buffService, IPartnerSkillC
     }
 
     private static int Raised(int maximum, int points, int percent) =>
-        maximum <= 0 ? maximum : (int)Math.Clamp((maximum + points) * (100L + percent) / 100, 1, int.MaxValue);
+        maximum <= 0 ? maximum : (int)Math.Clamp((maximum * (100L + percent) / 100) + points, 1, int.MaxValue);
 }

@@ -170,11 +170,7 @@ namespace NosCore.GameObject.Services.ExperienceService
                         fairy.ElementRate = (short)((fairy.ElementRate ?? 0) + 1);
                         fairyLeveledUp = true;
                     }
-                    if (!fairy.CanGrow)
-                    {
-                        fairy.Xp = 0;
-                        fairyMaxed = true;
-                    }
+                    fairyMaxed = !fairy.CanGrow;
                 }
             }
 

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Globalization;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations;
@@ -12,18 +13,23 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
+using NodaTime;
+using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     // The window that asks how many boxes to open sends the box's slot, vnum and that count; the yes to the server's
-    // own question sends no count. The bag sends guri 300, the raid inventory window guri 301 with a slot of its own pocket.
+    // own question sends no count. The bag sends guri 300, the raid inventory window guri 301 with a slot of its own pocket
+    // and opens its stack one box at a time, with a short bar before each further one.
     [UsedImplicitly]
     [OnGuri(GuriPacketType.UseBoxItem)]
     [OnGuri(GuriPacketType.UseBoxItemStack)]
-    public sealed class BoxStackOpenHandler(IGameEventDispatcher gameEvents, IBuffService buffService)
+    public sealed class BoxStackOpenHandler(IGameEventDispatcher gameEvents, IBuffService buffService, IClock clock)
     {
         [UsedImplicitly]
         public async Task Handle(GuriPacketReceivedEvent evt)
@@ -42,25 +48,58 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             }
 
             var slot = (short)packet.VisualId.Value;
-            var pocket = packet.Type == GuriPacketType.UseBoxItemStack ? NoscorePocketType.Raid : NoscorePocketType.Main;
-            var inventory = session.Character.Inventory;
-            for (var opened = 0; opened < count; opened++)
+            if (packet.Type == GuriPacketType.UseBoxItem)
             {
-                var box = inventory.LoadBySlotAndType(slot, pocket);
-                if (box?.ItemInstance.Item is not { Effect: ItemEffectType.BoxEffect or ItemEffectType.SimpleRaidBox } || box.ItemInstance.ItemVNum != vnum)
+                while (count > 0 && await OpenAsync(session, slot, NoscorePocketType.Main, vnum))
                 {
-                    return;
+                    count--;
                 }
 
-                var amountBefore = box.ItemInstance.Amount;
-                await gameEvents.RaiseAsync(new ItemUsedEvent(session, box,
-                    session.Character.GenerateUseItem(pocket.ToPocketType(), slot, 1, null)));
-                if (inventory.LoadBySlotAndType(slot, pocket)?.ItemInstanceId == box.ItemInstanceId
-                    && box.ItemInstance.Amount == amountBefore)
-                {
-                    return;
-                }
+                return;
             }
+
+            var now = clock.GetCurrentInstant();
+            var character = session.Character;
+            if (character.PendingDelayType == DelayPacketType.OpenChest && !character.TryCompleteDelay(DelayPacketType.OpenChest, slot, now))
+            {
+                return;
+            }
+
+            if (!await OpenAsync(session, slot, NoscorePocketType.Raid, vnum) || count == 1
+                || character.Inventory.LoadBySlotAndType(slot, NoscorePocketType.Raid) == null)
+            {
+                return;
+            }
+
+            await character.StartDelayAsync(new DelayPacket
+            {
+                Delay = 300,
+                Type = DelayPacketType.OpenChest,
+                Packet = new ClientGuriPacket
+                {
+                    Type = packet.Type,
+                    Argument = packet.Argument,
+                    VisualId = packet.VisualId,
+                    Data = vnum,
+                    Value = (count - 1).ToString(CultureInfo.InvariantCulture),
+                }
+            }, slot, now);
+        }
+
+        private async Task<bool> OpenAsync(ClientSession session, short slot, NoscorePocketType pocket, long vnum)
+        {
+            var inventory = session.Character.Inventory;
+            var box = inventory.LoadBySlotAndType(slot, pocket);
+            if (box?.ItemInstance.Item is not { Effect: ItemEffectType.BoxEffect or ItemEffectType.SimpleRaidBox } || box.ItemInstance.ItemVNum != vnum)
+            {
+                return false;
+            }
+
+            var amountBefore = box.ItemInstance.Amount;
+            await gameEvents.RaiseAsync(new ItemUsedEvent(session, box,
+                session.Character.GenerateUseItem(pocket.ToPocketType(), slot, 1, null)));
+            return inventory.LoadBySlotAndType(slot, pocket)?.ItemInstanceId != box.ItemInstanceId
+                || box.ItemInstance.Amount != amountBefore;
         }
     }
 }
