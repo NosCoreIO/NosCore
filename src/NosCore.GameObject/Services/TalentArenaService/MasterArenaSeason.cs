@@ -43,7 +43,9 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
         public static Task StartMasterArenaSeasonIfDueAsync(this PlayerComponentBundle character, Instant now) =>
             character.ResetMasterArenaIfDue(now)
-                ? character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ArenaMasterHighscoreAndEntriesReset))
+                ? character.SendPacketsAsync(
+                    [I18NPackets.Msgi(MessageType.Default, Game18NConstString.ArenaMasterHighscoreAndEntriesReset),
+                     character.GenerateSayi(SayColorType.Yellow, Game18NConstString.ArenaMasterHighscoreAndEntriesReset)])
                 : Task.CompletedTask;
     }
 }

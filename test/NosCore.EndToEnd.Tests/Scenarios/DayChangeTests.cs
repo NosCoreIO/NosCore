@@ -168,14 +168,14 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await using (var alice = await Harness.EnterAsync(player, OwnClock))
             {
-                await alice.ExpectSinceAsync<MsgiPacket>(0, p => p.Message == Game18NConstString.ContributionAndBattleStatsReset, "the new season in Glacernon");
-                await alice.ExpectSinceAsync<MsgiPacket>(0, p => p.Message == Game18NConstString.ArenaMasterHighscoreAndEntriesReset, "the new season of the arena");
+                await alice.ExpectSinceAsync<SayiPacket>(0, p => p.Message == Game18NConstString.ContributionAndBattleStatsReset, "the new season in Glacernon");
+                await alice.ExpectSinceAsync<SayiPacket>(0, p => p.Message == Game18NConstString.ArenaMasterHighscoreAndEntriesReset, "the new season of the arena");
                 await alice.HandledAsync();
                 Assert.IsTrue(alice.Received.OfType<ScrPacket>().All(p => p is { MonthlyCombatPoints: 0, Kills: 0 }), "last month's points were shown");
             }
 
             await using var back = await Harness.ComeBackAsync(player, OwnClock);
-            Assert.IsFalse(back.Received.OfType<MsgiPacket>().Any(p => p.Message is Game18NConstString.ContributionAndBattleStatsReset
+            Assert.IsFalse(back.Received.OfType<SayiPacket>().Any(p => p.Message is Game18NConstString.ContributionAndBattleStatsReset
                     or Game18NConstString.ArenaMasterHighscoreAndEntriesReset),
                 "the season started twice");
         }

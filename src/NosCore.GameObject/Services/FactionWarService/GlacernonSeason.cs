@@ -50,6 +50,8 @@ public static class GlacernonSeason
         }
 
         await character.SendPacketAsync(character.GenerateScr());
-        await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ContributionAndBattleStatsReset));
+        await character.SendPacketsAsync(
+            [I18NPackets.Msgi(MessageType.Default, Game18NConstString.ContributionAndBattleStatsReset),
+             character.GenerateSayi(SayColorType.Yellow, Game18NConstString.ContributionAndBattleStatsReset)]);
     }
 }
