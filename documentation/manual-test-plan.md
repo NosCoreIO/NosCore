@@ -35,7 +35,7 @@ even when its packets are covered here.
 | Warehouses: depositing and withdrawing, the pet basket, the family warehouse and its permissions | `WarehouseTests` |
 | The bag: moving, splitting and merging stacks, sorting, wearing and taking off, costumes, potions, dropping, destroying | `InventoryTests` |
 | The bank: depositing, withdrawing and its fee, every limit, a window that is not open | `BankTests` |
-| Groups: delayed invitations, declining, blocking, leaving, disbanding, a full group, a member leaving the world, shared experience | `GroupTests` |
+| Groups: delayed and repeated invitations, declining, blocking, leaving, disbanding, a full group, a member leaving the world, shared experience | `GroupTests` |
 | Fights: a monster hitting back, death and what the dead cannot do, both revivals, range, cooldown and MP, an attack on an NPC, a taunt drawing a monster off another player, a charge sliding its caster, a monster forgetting a target that got away | `FightTests` |
 | Sacrifice cast on a friendly player: the card for its target and the one for its caster | `SacrificeTests` |
 | Loot: whose a drop is, loot in turn and shared loot, how far a drop can be picked up from | `LootTests` |
@@ -10547,7 +10547,11 @@ get their objective. Two members of the same family, one on each team, take part
 - [ ] Invite someone while both of you are alone. Have them form a party with one other player before pressing Yes.
       You stay alone. After five seconds, send a fresh invitation and have them accept it. You take the third place.
 - [ ] Repeat with the recipient leaving that party before answering. Only a fresh invitation forms a party.
-- [ ] While alone, invite two players five seconds apart. After the first accepts, the second needs a fresh invitation.
+- [ ] Start with A, B and C alone. A invites B, waits at least five seconds and invites C. C accepts first.
+      B accepts the original question. All three see the party with A as leader.
+- [ ] Repeat, but after C joins, A invites B again. B sees a second question over the first.
+      Answer Yes on the newer question, then No on the older one. A sees B's refusal and B stays in the party.
+- [ ] Repeat with No on the newer question and Yes on the older one. A sees B's refusal. Only A and C are in the party.
 - [ ] Blacklist the other player before answering an invitation. Accepting it leaves both players alone.
 - [ ] Leave another invitation open for several minutes, then press No. The inviter sees the refusal once.
 - [ ] Invite the same player twice within 5 seconds: the second try shows the wait line with the seconds left

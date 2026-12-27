@@ -16,15 +16,9 @@ public static class PlayerGroupExtensions
     public static void JoinGroup(this PlayerComponentBundle characterEntity, Group group)
     {
         characterEntity.Group = group;
-        characterEntity.ResetGroupInvitations();
+        // Even a return to a solo group (id -1) starts a new membership.
+        characterEntity.GroupMembershipId = Guid.NewGuid();
         group.JoinGroup(characterEntity);
-    }
-
-    // Every solo group has the same group id, even after joining and leaving a party.
-    public static void ResetGroupInvitations(this PlayerComponentBundle player)
-    {
-        player.GroupMembershipId = Guid.NewGuid();
-        player.GroupRequestCharacterIds.Clear();
     }
 
     // Leaves them in a group of their own. Called under the group membership lock.

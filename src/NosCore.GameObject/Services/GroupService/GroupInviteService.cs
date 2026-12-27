@@ -148,14 +148,32 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
 
     private void RegisterInvite(PlayerComponentBundle inviter, PlayerComponentBundle invited, GroupInvitation invitation)
     {
+        if (inviter.GroupRequestCharacterIds.TryGetValue(invited.CharacterId, out var previous))
+        {
+            invitation.OpenQuestions += previous.OpenQuestions;
+        }
+
         inviter.GroupRequestCharacterIds[invited.CharacterId] = invitation;
         inviter.LastGroupRequest = clock.GetCurrentInstant();
     }
 
-    private static bool TakeInvite(PlayerComponentBundle inviter, PlayerComponentBundle invited, GroupInvitation invitation) =>
-        inviter.GroupRequestCharacterIds.TryRemove(new(invited.CharacterId, invitation))
-        && invitation.StillAppliesTo(inviter, invited)
-        && !BlockedEitherWay(inviter, invited);
+    // Both answers consume the question under the same lock as registering a replacement.
+    private static bool TakeAnswer(PlayerComponentBundle inviter, PlayerComponentBundle invited, GroupInvitation invitation, bool accepting)
+    {
+        if (!inviter.GroupRequestCharacterIds.TryGetValue(invited.CharacterId, out var current) || current != invitation)
+        {
+            return false;
+        }
+
+        var firstAnswer = !invitation.Answered;
+        invitation.Answered = true;
+        if (--invitation.OpenQuestions == 0)
+        {
+            inviter.GroupRequestCharacterIds.TryRemove(invited.CharacterId, out _);
+        }
+
+        return (!accepting || firstAnswer && invitation.StillAppliesTo(inviter, invited)) && !BlockedEitherWay(inviter, invited);
+    }
 
     private static bool BlockedEitherWay(PlayerComponentBundle inviter, PlayerComponentBundle invited) =>
         inviter.Blacklist?.Any(s => s.CharacterId == invited.CharacterId) == true
@@ -204,11 +222,20 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
 
     public async Task DeclineAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter)
     {
-        if (inviter.GroupRequestCharacterIds.TryGetValue(invited.CharacterId, out var invitation)
-            && TakeInvite(inviter, invited, invitation))
+        if (!inviter.GroupRequestCharacterIds.TryGetValue(invited.CharacterId, out var invitation))
         {
-            await inviter.SendPacketAsync(inviter.GenerateSayi2(SayColorType.Yellow, Game18NConstString.GroupInviteRejected, 1, invited.Name ?? ""));
+            return;
         }
+
+        using (await Group.MembershipLock.AcquireAsync())
+        {
+            if (!TakeAnswer(inviter, invited, invitation, accepting: false))
+            {
+                return;
+            }
+        }
+
+        await inviter.SendPacketAsync(inviter.GenerateSayi2(SayColorType.Yellow, Game18NConstString.GroupInviteRejected, 1, invited.Name ?? ""));
     }
 
     private async Task<GroupAcceptResult> JoinAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter, GroupInvitation invitation)
@@ -222,7 +249,7 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
         // pull the same leader into a group of their own.
         using (await Group.MembershipLock.AcquireAsync())
         {
-            if (!TakeInvite(inviter, invited, invitation) || blocked)
+            if (!TakeAnswer(inviter, invited, invitation, accepting: true) || blocked)
             {
                 return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
             }
@@ -255,9 +282,8 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
                 return Registered(new GroupAcceptResult(GroupAcceptOutcome.Joined, invited), inviter.Group);
             }
 
-            // The one who invited holds the first place, and the first place leads.
+            // The inviter keeps the same group, so others invited while solo can still join it.
             inviter.Group.GroupId = groupIdService.GetNextId();
-            inviter.ResetGroupInvitations();
             invited.JoinGroup(inviter.Group);
             return Registered(new GroupAcceptResult(GroupAcceptOutcome.Formed, invited), inviter.Group);
         }
