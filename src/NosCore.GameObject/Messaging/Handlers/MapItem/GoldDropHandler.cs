@@ -40,7 +40,6 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
             }
 
             var session = evt.ClientSession;
-            var maxGold = worldConfiguration.Value.MaxGoldAmount;
             var character = session.Character;
             var visualId = evt.VisualId;
             var amount = evt.Amount;
@@ -52,31 +51,25 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
             }
 
             var bonus = lootBonus.GoldBonus(character, amount);
-            var goldBefore = character.Gold;
-            if (character.Gold + amount + bonus <= maxGold)
+            var earned = character.EarnGold(amount + bonus, worldConfiguration.Value.MaxGoldAmount);
+            if (earned < amount + bonus)
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MaxGoldReached));
+            }
+            else
             {
                 if (evt.Packet.PickerType == VisualType.Npc)
                 {
                     await session.SendPacketAsync(character.GenerateIcon(1, vnum));
                 }
 
-                character = session.Character;
-                character.Gold += amount + bonus;
-
                 if (itemCatalog.GetItem(vnum) is { } goldItem)
                 {
                     await session.SendPacketAsync(character.GenerateGoldReceived(amount, goldItem.Name[session.Account.Language], bonus));
                 }
             }
-            else
-            {
-                character = session.Character;
-                character.Gold = maxGold;
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MaxGoldReached));
-            }
 
-            character = session.Character;
-            playerActionLog.Record(character, new PlayerAction(PlayerActionType.GoldPickedUp) { Gold = character.Gold - goldBefore });
+            playerActionLog.Record(character, new PlayerAction(PlayerActionType.GoldPickedUp) { Gold = earned });
             await session.SendPacketAsync(character.GenerateGold());
             await mapInstance.SendPacketAsync(evt.GenerateGet());
         }

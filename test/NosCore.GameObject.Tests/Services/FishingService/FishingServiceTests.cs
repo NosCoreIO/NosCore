@@ -99,6 +99,15 @@ namespace NosCore.GameObject.Tests.Services.FishingService
         public Task FishingNeedsALine() => RefusedCastSays(Game18NConstString.NoFishingLine, () => Lose(Line));
 
         [TestMethod]
+        public Task FishingNeedsRoomForTheFish() => RefusedCastSays(Game18NConstString.NotEnoughSpace, () =>
+        {
+            while (World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(
+                World.GenerateItemProvider().Create(Chest, 999), Session.Character.CharacterId)) is { Count: > 0 })
+            {
+            }
+        });
+
+        [TestMethod]
         public async Task ALineInTheWaterCannotBeCastAgain()
         {
             await new Spec("Casting while already fishing is refused")

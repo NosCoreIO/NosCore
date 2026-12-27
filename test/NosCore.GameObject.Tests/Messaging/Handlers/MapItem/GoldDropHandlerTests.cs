@@ -22,6 +22,8 @@ using NosCore.GameObject.Services.BattleService.KillRewards;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.ServerPackets.Chats;
 using System.Linq;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -84,6 +86,20 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
             PacketAssert.AreEqual(_session.Character.GenerateGoldReceived(GoldAmount, "Gold", 200),
                 _session.LastPackets.OfType<Sayi2Packet>().Single());
             OnePickUpOf_GoldIsRecorded(GoldAmount + 200);
+        }
+
+        [TestMethod]
+        public async Task GoldPastTheMostAPlayerMayCarryIsSaidToBeTooMuch()
+        {
+            var most = World.WorldConfiguration.Value.MaxGoldAmount;
+            _session.Character.Gold = most - 10;
+
+            await _handler.Handle(_event);
+
+            TheCharacterHas_Gold(most);
+            Assert.AreEqual(Game18NConstString.MaxGoldReached, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+            Assert.IsFalse(_session.LastPackets.OfType<Sayi2Packet>().Any());
+            OnePickUpOf_GoldIsRecorded(10);
         }
 
         private void TheCharacterHasNoGold() => _session.Character.Gold = 0;

@@ -15,7 +15,13 @@ namespace NosCore.GameObject.Services.BoxService
     public interface IBoxRollService
     {
         // One of the sets the box holds, picked by weight; a class box prefers the sets its opener can use.
-        // Null when the box holds nothing.
-        Task<IReadOnlyList<RollGeneratedItemDto>?> RollAsync(IItemInstance box, PlayerComponentBundle opener);
+        // Null when the box holds nothing. Nothing is drawn while one of the sets would not fit in the bag, so that
+        // a refusal cannot be used to draw again.
+        Task<BoxRoll?> RollAsync(IItemInstance box, PlayerComponentBundle opener);
+    }
+
+    public sealed record BoxRoll(IReadOnlyList<RollGeneratedItemDto> Rows, IReadOnlyList<IItemInstance> Items)
+    {
+        public static readonly BoxRoll NoRoom = new([], []);
     }
 }

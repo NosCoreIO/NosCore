@@ -132,6 +132,22 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task ARefineIsRefusedBeforeDrawingWhileAnExtraItemWouldNotFit()
+        {
+            await new Spec("With room for the Cella alone nothing is drawn, so the refusal does not tell what would have come out")
+                .Given(TheCharacterHolds_GillionStones, 1)
+                .And(AFullEtcPocket)
+                .WhenAsync(UsingTheRefiner)
+                .Then(NothingWasDrawn)
+                .And(TheCharacterHolds__, RefinerVNum, 3)
+                .And(TheCharacterHolds__, GillionStone, 1)
+                .And(TheCharacterIsTold_, Game18NConstString.NotEnoughSpace)
+                .ExecuteAsync();
+        }
+
+        private void NothingWasDrawn() => World.Random.Verify(r => r.Next(It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+
+        [TestMethod]
         public async Task AMainItemWithAnotherEffectIsNotARefiner()
         {
             await new Spec("A Main item with another effect is left to its own handler")

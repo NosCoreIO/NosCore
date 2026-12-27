@@ -36,20 +36,24 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
+            var session = evt.ClientSession;
+            var character = session.Character;
+            var inventory = character.Inventory;
+            // The deal that needs the most room is all different cards, those not held yet first. Room for it is asked
+            // before dealing, so that a refusal cannot be used to deal again.
+            var largest = deck.OrderBy(card => inventory.CountItem(card.VNum)).Take(game.EffectValue)
+                .Select(card => itemProvider.Create(card.VNum, (short)game.EffectValue)).ToList();
+            if (!inventoryService.HasRoomFor(character, largest))
+            {
+                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
+                return;
+            }
+
             var dealt = Enumerable.Range(0, game.EffectValue)
                 .Select(_ => deck[random.Next(0, deck.Count)].VNum)
                 .GroupBy(vnum => vnum)
                 .Select(g => itemProvider.Create(g.Key, (short)g.Count()))
                 .ToList();
-
-            var session = evt.ClientSession;
-            var character = session.Character;
-            var inventory = character.Inventory;
-            if (!inventoryService.HasRoomFor(character, dealt))
-            {
-                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
-                return;
-            }
 
             var received = dealt.Select(card => (card.ItemVNum, card.Amount)).ToList();
             var granted = inventoryService.ConsumeAndAdd(character, source, 1, dealt

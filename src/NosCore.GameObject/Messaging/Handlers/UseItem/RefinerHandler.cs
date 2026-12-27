@@ -19,6 +19,7 @@ using NosCore.GameObject.Networking;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
@@ -59,34 +60,29 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            var drawn = await DrawAsync(refiner.ItemInstance.ItemVNum);
-            if (drawn.Count == 0)
-            {
-                return;
-            }
-
-            var rewards = drawn.Select(r => itemProvider.Create(r.ItemGeneratedVNum, r.ItemGeneratedAmount)).ToList();
-            if (!inventoryService.HasRoomFor(character, rewards))
+            var draws = await LoadDrawsAsync(refiner.ItemInstance.ItemVNum);
+            // Room is asked for every pair of draws before drawing, so that a refusal cannot be used to draw again.
+            if (!PossibleResults(draws).All(result => inventoryService.HasRoomFor(character, Create(result))))
             {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
                 return;
             }
 
-            if (!inventory.TryConsume(refiner, 1))
+            var drawn = draws.Select(Pick).Where(r => r.ItemGeneratedAmount > 0).ToList();
+            if (drawn.Count == 0)
             {
                 return;
             }
 
-            var added = inventoryService.ConsumeAndAdd(character, stone, 1,
-                rewards.Select(item => InventoryItemInstance.Create(item, character.CharacterId)).ToList());
-            if (added is not { Count: > 0 })
+            var added = inventoryService.ConsumeAndAdd(character, [(refiner, 1), (stone, 1)],
+                Create(drawn).Select(item => InventoryItemInstance.Create(item, character.CharacterId)).ToList());
+            if (added == null)
             {
-                var (restored, _) = inventoryService.RestoreConsumed(character, refiner, 1);
-                foreach (var back in restored)
-                {
-                    await session.SendPacketAsync(back.GeneratePocketChange(back.Type.ToPocketType(), back.Slot));
-                }
+                return;
+            }
 
+            if (added.Count == 0)
+            {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
                 return;
             }
@@ -111,13 +107,21 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
         }
 
-        private async Task<List<RollGeneratedItemDto>> DrawAsync(short refinerVNum) =>
+        private async Task<List<List<RollGeneratedItemDto>>> LoadDrawsAsync(short refinerVNum) =>
             (await MapExecutor.StepAwayAsync(() => rollGeneratedItemDao.Where(r => r.OriginalItemVNum == refinerVNum && r.Probability > 0).ToListAsync()))
                 .GroupBy(r => r.RollGroup)
                 .OrderBy(g => g.Key)
-                .Select(g => Pick(g.OrderBy(r => r.RollGeneratedItemId).ToList()))
-                .Where(r => r.ItemGeneratedAmount > 0)
+                .Select(g => g.OrderBy(r => r.RollGeneratedItemId).ToList())
                 .ToList();
+
+        // One row of each draw, taking the largest amount of each item.
+        private static IEnumerable<IEnumerable<RollGeneratedItemDto>> PossibleResults(List<List<RollGeneratedItemDto>> draws) =>
+            draws.Select(rows => rows.GroupBy(r => r.ItemGeneratedVNum).Select(g => g.MaxBy(r => r.ItemGeneratedAmount)).OfType<RollGeneratedItemDto>())
+                .Aggregate((IEnumerable<IEnumerable<RollGeneratedItemDto>>)[[]],
+                    (results, rows) => results.SelectMany(result => rows.Select(row => result.Append(row))));
+
+        private List<IItemInstance> Create(IEnumerable<RollGeneratedItemDto> rows) => rows.Where(r => r.ItemGeneratedAmount > 0)
+            .Select(r => itemProvider.Create(r.ItemGeneratedVNum, r.ItemGeneratedAmount)).ToList();
 
         private RollGeneratedItemDto Pick(List<RollGeneratedItemDto> rows)
         {

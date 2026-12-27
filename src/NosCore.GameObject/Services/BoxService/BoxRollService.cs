@@ -13,6 +13,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -20,9 +21,9 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 namespace NosCore.GameObject.Services.BoxService
 {
     public sealed class BoxRollService(IItemCatalog itemCatalog, IDao<RollGeneratedItemDto, short> rollGeneratedItemDao,
-        IRandomProvider random) : IBoxRollService
+        IRandomProvider random, IInventoryService inventoryService, IItemGenerationService itemProvider) : IBoxRollService
     {
-        public async Task<IReadOnlyList<RollGeneratedItemDto>?> RollAsync(IItemInstance box, PlayerComponentBundle opener)
+        public async Task<BoxRoll?> RollAsync(IItemInstance box, PlayerComponentBundle opener)
         {
             var sets = (await MapExecutor.StepAwayAsync(() => rollGeneratedItemDao.Where(r =>
                     r.OriginalItemVNum == box.ItemVNum
@@ -51,6 +52,12 @@ namespace NosCore.GameObject.Services.BoxService
                 return null;
             }
 
+            if (!sets.All(set => inventoryService.HasRoomFor(opener,
+                    set.Select(r => itemProvider.Create(r.ItemGeneratedVNum, r.ItemGeneratedAmount)).ToList())))
+            {
+                return BoxRoll.NoRoom;
+            }
+
             var roll = random.Next(0, sum);
             var cumulative = 0;
             foreach (var set in sets)
@@ -58,11 +65,17 @@ namespace NosCore.GameObject.Services.BoxService
                 cumulative += set[0].Probability;
                 if (roll < cumulative)
                 {
-                    return set;
+                    return new BoxRoll(set, Create(set, box));
                 }
             }
 
             return null;
         }
+
+        private List<IItemInstance> Create(IEnumerable<RollGeneratedItemDto> set, IItemInstance box) => set.Select(r => itemProvider.Create(
+            r.ItemGeneratedVNum,
+            r.ItemGeneratedAmount,
+            r.ItemGeneratedRare ?? (r.IsRareRandom ? (sbyte)box.Rare : (sbyte)0),
+            r.ItemGeneratedUpgrade)).ToList();
     }
 }

@@ -7,6 +7,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Messaging.Events;
@@ -27,7 +28,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
     public class TarotCardGameHandlerTests
     {
         private const short GameVNum = 1904;
-        private static readonly short[] Deck = [1894];
+        private static readonly short[] Deck = [1894, 1895, 1896, 1897, 1898, 1899];
 
         private TestWorld World;
         private ClientSession _session;
@@ -38,6 +39,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.WorldConfiguration.Value.BackpackSize = 20;
             World.ItemList.Add(new Item { VNum = GameVNum, Type = NoscorePocketType.Main, Effect = ItemEffectType.TarotCardGame, EffectValue = 5 });
             World.ItemList.AddRange(Deck.Select(vnum => new Item { VNum = vnum, Type = NoscorePocketType.Main, Effect = ItemEffectType.SealedTarotCard }));
             World.Inject<IItemCatalog>(new ItemCatalog(World.ItemList));
@@ -80,6 +82,31 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .And(TheGameIsStillThere)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AGameIsRefusedBeforeDealingWhileFiveDifferentCardsWouldNotFit()
+        {
+            await new Spec("A game is only dealt with room for five different cards, so that a refusal never follows a deal")
+                .Given(ATarotCardGame)
+                .And(AMainPocketWith_FreeSlots, 4)
+                .WhenAsync(OpeningIt)
+                .Then(TheCharacterHolds_SealedCards, 0)
+                .And(TheGameIsStillThere)
+                .And(NoCardWasDealt)
+                .ExecuteAsync();
+        }
+
+        private void AMainPocketWith_FreeSlots(int free)
+        {
+            AFullMainPocket();
+            var inventory = _session.Character.Inventory;
+            foreach (var filler in inventory.Values.Where(i => i.ItemInstance.ItemVNum == 1013).Take(free).ToList())
+            {
+                inventory.DeleteById(filler.ItemInstanceId);
+            }
+        }
+
+        private void NoCardWasDealt() => World.Random.Verify(r => r.Next(0, Deck.Length), Times.Never);
 
         [TestMethod]
         public async Task AnotherEffectIsIgnored()

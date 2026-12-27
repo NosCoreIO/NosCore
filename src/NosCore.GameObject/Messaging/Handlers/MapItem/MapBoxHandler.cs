@@ -33,7 +33,7 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
     // A box lying on a map is opened where it lies, once the player's bar has run, and what it
     // holds goes straight into the inventory.
     [UsedImplicitly]
-    public sealed class MapBoxHandler(IInventoryService inventoryService, IBoxRollService boxRoll, IItemGenerationService itemProvider,
+    public sealed class MapBoxHandler(IInventoryService inventoryService, IBoxRollService boxRoll,
         IMapItemGenerationService mapItemProvider, IClock clock, IGameEventDispatcher gameEvents)
     {
         public const short OpenDelay = 2000;
@@ -84,8 +84,8 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
                 MapX = (ushort)lying.PositionX,
                 MapY = (ushort)lying.PositionY
             };
-            var contents = await boxRoll.RollAsync(box, character);
-            if (contents == null)
+            var roll = await boxRoll.RollAsync(box, character);
+            if (roll == null)
             {
                 if (!mapInstance.TryRemoveMapItem(evt.VisualId))
                 {
@@ -100,9 +100,7 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
                 return;
             }
 
-            var rewards = contents.Select(r => itemProvider.Create(r.ItemGeneratedVNum, r.ItemGeneratedAmount,
-                r.IsRareRandom ? (sbyte)box.Rare : (sbyte)0, r.ItemGeneratedUpgrade)).ToList();
-            if (!inventoryService.HasRoomFor(character, rewards))
+            if (roll == BoxRoll.NoRoom)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
                 return;
@@ -119,7 +117,7 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
             // leave it undelivered; what the bag still refuses stays on the ground for the opener.
             var received = new List<(short VNum, short Amount, IvnPacket PocketChange)>();
             var leftOnTheGround = new List<MapItemComponentBundle>();
-            foreach (var reward in rewards)
+            foreach (var reward in roll.Items)
             {
                 var vNum = reward.ItemVNum;
                 var (placed, left, changed) = inventoryService.AddAsMuchAsFits(character, reward, character.CharacterId);

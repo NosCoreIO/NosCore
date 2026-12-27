@@ -39,6 +39,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private const short UnknownRelict = 1878;
         private const int Fee = 10000;
         private const short Reward = 1012;
+        private const short OtherReward = 1013;
         private const int Archaeologist = 1;
 
         private TestWorld World;
@@ -57,6 +58,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             rolls.Setup(r => r.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>())).Returns((new List<RollGeneratedItemDto>
             {
                 new() { RollGeneratedItemId = 1, OriginalItemVNum = UnknownRelict, ItemGeneratedVNum = Reward, ItemGeneratedAmount = 1, Probability = 1 },
+                new() { RollGeneratedItemId = 2, OriginalItemVNum = UnknownRelict, ItemGeneratedVNum = OtherReward, ItemGeneratedAmount = 1, Probability = 1 },
             }).AsAsyncQueryable());
             _handler = World.Create<RelictExaminationHandler>();
             _session.WithNpcAt(Archaeologist, 1, 1);
@@ -116,6 +118,31 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 .And(TheCharacterHas_GoldLeft, 50000L)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ARelictIsKeptWhileOneOfItsFindsWouldNotFit()
+        {
+            await new Spec("While one of the possible finds would not fit, the relict and the gold stay and nothing is drawn")
+                .Given(TheBagTakesOnly_, Reward)
+                .And(TheCharacterHoldsAnUnknownRelict)
+                .And(TheCharacterHas_Gold, 25000L)
+                .And(TheExaminationWindowIsOpen)
+                .WhenAsync(ExaminingFor_Gold, Fee)
+                .Then(TheCharacterHolds_Relicts, 1)
+                .And(TheCharacterHas_GoldLeft, 25000L)
+                .And(TheRefusalSays_, Game18NConstString.NotEnoughSpace)
+                .ExecuteAsync();
+        }
+
+        private void TheBagTakesOnly_(short vnum)
+        {
+            World.WorldConfiguration.Value.BackpackSize = 1;
+            World.InventoryService.AddItemToPocket(_session.Character,
+                InventoryItemInstance.Create(World.GenerateItemProvider().Create(vnum, 1), _session.Character.CharacterId));
+        }
+
+        private void TheRefusalSays_(Game18NConstString message) =>
+            Assert.AreEqual(message, _session.LastPackets.OfType<SayiPacket>().Single().Message);
 
         [TestMethod]
         public async Task NothingIsExaminedAwayFromTheArchaeologist()

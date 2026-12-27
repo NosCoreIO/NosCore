@@ -221,6 +221,20 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         [TestMethod]
+        public void AFreeSlotCountsWhileItemsLieBeyondThePocketsEnd()
+        {
+            for (short i = 0; i < 3; i++)
+            {
+                var beyond = InventoryItemInstance.Create(ItemProvider.Create(1012, 999), 0);
+                beyond.Type = NoscorePocketType.Main;
+                beyond.Slot = (short)(Service.GetMaxSlots(Holder, NoscorePocketType.Main) + i);
+                Items.TryAdd(beyond.ItemInstanceId, beyond);
+            }
+
+            Assert.IsTrue(Service.HasRoomFor(Holder, ItemProvider.Create(1013, 1)));
+        }
+
+        [TestMethod]
         public void HeldStacksTakeTheirShareOfATradeBeforeFreeSlotsAreCounted()
         {
             Service.AddItemToPocket(Holder, InventoryItemInstance.Create(ItemProvider.Create(1013, 499), 0), NoscorePocketType.Main, 0);

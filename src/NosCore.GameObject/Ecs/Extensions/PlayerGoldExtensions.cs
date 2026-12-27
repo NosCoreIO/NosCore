@@ -65,6 +65,19 @@ public static class PlayerGoldExtensions
         return earned;
     }
 
+    // As above, showing the purse and saying so when not all of it fitted: a line naming the gold must name what is returned.
+    public static async Task<long> EarnGoldAsync(this PlayerComponentBundle player, long gold, long maxGold)
+    {
+        var earned = player.EarnGold(gold, maxGold);
+        await player.SendPacketAsync(player.GenerateGold());
+        if (earned < gold)
+        {
+            await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MaxGoldReached));
+        }
+
+        return earned;
+    }
+
     // For callers that send their packets as one batch.
     public static GoldPacket TakeGold(this PlayerComponentBundle player, long gold)
     {
