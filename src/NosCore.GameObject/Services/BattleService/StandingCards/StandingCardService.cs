@@ -14,8 +14,7 @@ using NosCore.GameObject.Infrastructure;
 
 namespace NosCore.GameObject.Services.BattleService.StandingCards;
 
-public sealed class StandingCardService(IEnumerable<IStandingCardRule> rules, IBuffService buffs, ICardCatalog cards,
-    IBattleStatsProvider battleStats) : IStandingCardService, ISingletonService
+public sealed class StandingCardService(IEnumerable<IStandingCardRule> rules, IBuffService buffs, ICardCatalog cards) : IStandingCardService, ISingletonService
 {
     private readonly IStandingCardRule[] _rules = rules.ToArray();
 
@@ -37,15 +36,11 @@ public sealed class StandingCardService(IEnumerable<IStandingCardRule> rules, IB
             }
         }
 
-        var changed = await RemoveStaleAsync(character, held, due);
-        changed |= await ApplyMissingAsync(character, held, due);
-        if (changed)
-        {
-            await character.SendPacketAsync(character.GenerateSc(battleStats));
-        }
+        await RemoveStaleAsync(character, held, due);
+        await ApplyMissingAsync(character, held, due);
     }
 
-    private async Task<bool> RemoveStaleAsync(PlayerComponentBundle character, HashSet<short> held,
+    private async Task RemoveStaleAsync(PlayerComponentBundle character, HashSet<short> held,
         Dictionary<short, IStandingCardRule> due)
     {
         List<short>? stale = null;
@@ -59,7 +54,7 @@ public sealed class StandingCardService(IEnumerable<IStandingCardRule> rules, IB
 
         if (stale == null)
         {
-            return false;
+            return;
         }
 
         foreach (var cardId in stale)
@@ -67,11 +62,9 @@ public sealed class StandingCardService(IEnumerable<IStandingCardRule> rules, IB
             await buffs.RemoveAsync(character, cardId);
             held.Remove(cardId);
         }
-
-        return true;
     }
 
-    private async Task<bool> ApplyMissingAsync(PlayerComponentBundle character, HashSet<short> held,
+    private async Task ApplyMissingAsync(PlayerComponentBundle character, HashSet<short> held,
         Dictionary<short, IStandingCardRule> due)
     {
         List<(IStandingCardRule Rule, CardDto Card)>? missing = null;
@@ -85,10 +78,9 @@ public sealed class StandingCardService(IEnumerable<IStandingCardRule> rules, IB
 
         if (missing == null)
         {
-            return false;
+            return;
         }
 
-        var changed = false;
         foreach (var (rule, card) in missing.OrderByDescending(m => m.Card.Level))
         {
             if (IsOutranked(card, held))
@@ -98,10 +90,7 @@ public sealed class StandingCardService(IEnumerable<IStandingCardRule> rules, IB
 
             await ApplyAsync(character, rule, card);
             held.Add(card.CardId);
-            changed = true;
         }
-
-        return changed;
     }
 
     private bool IsOwned(short cardId)

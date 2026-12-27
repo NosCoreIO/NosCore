@@ -2045,10 +2045,11 @@ subtle: a card worth 5 is fivefold.
 A value that scales with a level is "so much per level". The data needs a re-import (run the
 parser) after a change to how these are read.
 
-- [ ] Under Resurrection Side Effects (card 44, 2 per level) at level 30, the character window
-      (`p`) shows attack and all three defences 60 lower than without it. A naked adventurer goes
-      from 59~67 attack and 42 / 44 / 42 defence to 0~7 and 0 / 0 / 0: the window never shows a
-      value below zero, while hits taken still grow by what the defence lost below it
+- [ ] Under Resurrection Side Effects (card 44, 2 per level) at level 30, your own hits do about 60 less
+      and the hits you take about 60 more, also when the defence is already below 60
+- [ ] The character window (`p`) counts worn gear, the specialist card, titles, medals and training courses, never
+      a running effect: with `$Buff 44` or `$Buff 153` its attack and defences stay as they were, also after
+      changing a piece of gear, changing map or letting the effect run out
 
 ### The equipped fairy's element — BCard type 96 subtypes 0 and 1
 
@@ -2454,7 +2455,7 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 - [ ] Log in wearing the hat costume 8900 ("All attacks +10%"): the attack shown in the character
       window and in `sc` is a tenth above the value without it, for both the main and the
       secondary weapon
-- [ ] Gear or a buff that raises the attack or defence level counts like that many extra upgrade
+- [ ] Gear that raises the attack or defence level counts like that many extra upgrade
       levels on the weapon or armour
 
 ### Gear experience bonuses
@@ -4384,10 +4385,8 @@ Re-run the parser first: it marks card 1424 and the last champion level that sti
 - [ ] A Heat Resistance Potion (5930) gives the same ten minutes of the same buff
 - [ ] Strong Ice Flower Oil (5916) fills the buff to two hours; at two hours a further oil is kept, with
       "This item can no longer be used as the maximum duration has been reached."
-- [ ] With the character window (`p`) open, use an oil: melee, ranged and magic defence each
-      rise by 5% straight away, without changing map
+- [ ] With the character window (`p`) open, use an oil: the defences shown there stay as they were
 - [ ] Hit a monster with the oil on and off: the damage is about 5% higher with it
-- [ ] When the buff runs out, the window drops back to the old defence
 
 ### Heat of the Burning Sword
 
