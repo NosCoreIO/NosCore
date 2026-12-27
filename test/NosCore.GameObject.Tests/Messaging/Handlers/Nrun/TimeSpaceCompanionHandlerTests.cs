@@ -19,6 +19,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
@@ -139,6 +140,25 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             Assert.IsTrue(_session.LastPackets.OfType<PclearPacket>().Any());
             Assert.AreEqual(Companion, _session.LastPackets.OfType<ScnPacket>().Single().NpcMonsterVNum);
             Assert.AreEqual(partner.MateTransportId, _session.LastPackets.OfType<PinitPacket>().Single().PinitSubPackets.NotNull().Single().NotNull().VisualId);
+        }
+
+        [TestMethod]
+        public async Task ARidersCompanionComesOutWithTheRestOfTheTeam()
+        {
+            await TalkOpenAsync();
+            var player = _session.Character;
+            player.Mount();
+
+            await AnswerAsync(Companion);
+
+            var partner = player.Mates.Values.Single();
+            Assert.IsTrue(partner.IsTeamMember);
+            Assert.IsNull(partner.Entity);
+
+            player.Dismount();
+            await World.Create<TeamPresenceService>().BringBackAsync(player);
+
+            Assert.AreEqual(_room.MapInstanceId, partner.Entity?.MapInstance.MapInstanceId);
         }
 
         [TestMethod]

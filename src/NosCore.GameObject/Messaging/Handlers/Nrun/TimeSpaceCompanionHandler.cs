@@ -97,7 +97,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             });
             await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.SomeoneJoinGroup,
                 NpcNameArgument, companion.VNum));
-            if (joins)
+            if (joins && !player.KeepsTeamAway())
             {
                 await partner.SpawnAsync(player, player.MapInstance, player.PositionX, player.PositionY, partnerSkillCatalog);
                 await partner.RefreshMovementAsync(gameEvents);

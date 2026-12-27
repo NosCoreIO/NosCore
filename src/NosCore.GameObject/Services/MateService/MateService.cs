@@ -55,7 +55,7 @@ namespace NosCore.GameObject.Services.MateService
                 IsTeamMember = joins
             }, monster, owner.Mates.Values);
             owner.Mates[mate.MateTransportId] = mate;
-            if (joins)
+            if (joins && !owner.KeepsTeamAway())
             {
                 var (x, y) = MatePlacement.Beside(owner, owner.MapInstance.Map, mate);
                 await mate.SpawnAsync(owner, owner.MapInstance, x, y, partnerSkillCatalog);
