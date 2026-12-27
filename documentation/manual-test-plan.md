@@ -1224,8 +1224,10 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Power of Unyielding (34/51) lowers the damage taken more the lower the HP bar is
 - [ ] Power of Resistance (35/51) lowers the damage taken once per debuff on the character, up to its cap
 - [ ] Light of Judgement (81/31) lengthens only the cooldowns of magic skills
-- [ ] Under Divine Will (17/42, -80%) a Holy Mage's Holy Cross (895) comes back in a fifth of its cooldown, but
-      Shining Effect (894), whose cooldown cannot be reduced, still takes its full 20 seconds
+- [ ] Under Divine Will (17/42, -80%) a Crusader's Triple Bolt (891) comes back after 4 seconds, but Shining Effect
+      (894), whose cooldown cannot be reduced, still counts down its full 20 seconds
+- [ ] A monster's skill puts its card on you at the card's own chance only when the line is for everyone it hits (Wind
+      Pressure of 1480); one meant for its target or its area, such as Flashbang of Laser Beams (473), is rare
 
 ### Magic armour, critical reflection and loa damage — BCard types 107/11, 108/11 and 109
 
