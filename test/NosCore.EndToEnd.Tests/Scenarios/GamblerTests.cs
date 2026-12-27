@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
@@ -15,6 +16,7 @@ using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -115,13 +117,41 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.AreEqual(Gold, (await Harness.StoredAsync(client.CharacterId)).Gold, "nothing is charged");
         }
 
+        [TestMethod]
+        [DataRow(WorldData.RandomRisingAmulet, false)]
+        [DataRow(WorldData.StaticRisingAmulet, true)]
+        public async Task ARisingAmuletKeepsAChampionItemsOptionsUnlessItIsARandomOne(short amulet, bool keepsThem)
+        {
+            const int valueNoRollGives = 12345;
+            await using var client = await AtTheGamblerAsync("Alice", item: WorldData.ChampionBlade, prepare: async (player, blade) =>
+            {
+                await Harness.GiveAsync(player, new WearableInstance { ItemVNum = amulet, Amount = 1 }, NoscorePocketType.Equipment, slot: 1);
+                await using var context = Harness.Database.CreateContext();
+                context.Add(new EquipmentOption { Id = Guid.NewGuid(), WearableInstanceId = blade, Level = 1, Type = 1, Value = valueNoRollGives });
+                await context.SaveChangesAsync();
+            });
+            await client.SendAsync(OpenTheBetWindow);
+            await client.ExpectAsync<WopenPacket>();
+            var bet = client.Mark();
+
+            await client.SendAsync(new UpgradePacket { UpgradeType = UpgradePacketType.RarifyItem, InventoryType = PocketType.Equipment, Slot = 0 });
+
+            var result = await client.ExpectSinceAsync<ZiSucPacket>(bet, p => p.State == OptionWindowState.Result, "the bet's result");
+            Assert.AreEqual(keepsThem, (result.Options ?? []).Any(o => o?.Value == valueNoRollGives));
+        }
+
         private const long Gold = 10000;
 
         private static async Task<TestClient> AtTheGamblerAsync(string name, int? amuletUses = null, short item = WorldData.Blade,
-            short scrolls = 0)
+            short scrolls = 0, Func<Player, Guid, Task>? prepare = null)
         {
             var player = await Harness.AddPlayerAsync(name, x: WorldData.GamblerX - 1, y: WorldData.GamblerY, configure: c => c.Gold = Gold);
-            await Harness.GiveAsync(player, new WearableInstance { ItemVNum = item, Amount = 1 }, NoscorePocketType.Equipment);
+            var bet = new WearableInstance { ItemVNum = item, Amount = 1 };
+            await Harness.GiveAsync(player, bet, NoscorePocketType.Equipment);
+            if (prepare != null)
+            {
+                await prepare(player, bet.Id);
+            }
             await Harness.GiveAsync(player, WorldData.CellaPowder, 5);
             if (scrolls > 0)
             {
