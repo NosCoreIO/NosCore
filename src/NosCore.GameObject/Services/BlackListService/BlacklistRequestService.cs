@@ -13,6 +13,8 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.SubscriberCacheService;
 using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Relations;
@@ -35,7 +37,7 @@ namespace NosCore.GameObject.Services.BlackListService
     }
 
     public class BlacklistRequestService(IBlacklistHub blacklistHttpClient, IBlacklistCacheService blacklistCache,
-            ISubscriberCacheService subscriberCache, ILogger<BlacklistRequestService> logger,
+            ISubscriberCacheService subscriberCache, ISessionRegistry sessionRegistry, ILogger<BlacklistRequestService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IGameLanguageLocalizer gameLanguageLocalizer)
         : IBlacklistRequestService
     {
@@ -97,8 +99,18 @@ namespace NosCore.GameObject.Services.BlackListService
                     await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CharacterAlreadyBlacklisted));
                     break;
                 case LanguageKey.BLACKLIST_ADDED:
+                    using (await Group.MembershipLock.AcquireAsync())
+                    {
+                        session.Character.GroupRequestCharacterIds.TryRemove(request.CharacterId, out _);
+                        if (sessionRegistry.TryGetCharacter(request.CharacterId, out var other))
+                        {
+                            other.GroupRequestCharacterIds.TryRemove(session.Character.CharacterId, out _);
+                        }
+                    }
+
+                    var blacklist = await blacklistCache.RefreshAsync(session.Character);
                     await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CharacterBlacklisted));
-                    await session.SendPacketAsync(BlacklistPackets.GenerateBlinit(await blacklistCache.RefreshAsync(session.Character)));
+                    await session.SendPacketAsync(BlacklistPackets.GenerateBlinit(blacklist));
                     break;
                 default:
                     logger.LogWarning(logLanguage[LogLanguageKey.FRIEND_REQUEST_DISCONNECTED]);

@@ -333,6 +333,36 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(alive, _map.EnumerateMonsters().Single(m => m.VNum == vnum).IsAlive);
 
         [TestMethod]
+        public async Task AnExpiringTotemOwesNoBeatWhenItsSummonerHasFallen()
+        {
+            var buffs = World.Freeze<Mock<IBuffService>>();
+            await ThePlayerSummons_(Totem);
+            _SecondsPass(13);
+            var player = Player;
+            player.IsAlive = false;
+
+            await TheMapTicks();
+
+            TheSummon_ShouldBeAlive_(Totem, false);
+            buffs.Verify(b => b.TickAsync(It.IsAny<IAliveEntity>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task AFailedLastBeatStillLetsTheTotemAndOtherSummonsLeave()
+        {
+            var buffs = World.Freeze<Mock<IBuffService>>();
+            buffs.Setup(b => b.TickAsync(It.IsAny<IAliveEntity>())).ThrowsAsync(new InvalidOperationException());
+            await ThePlayerSummons_(Totem);
+            await ThePlayerSummons_(Cloud);
+            _SecondsPass(13);
+
+            await Assert.ThrowsExactlyAsync<InvalidOperationException>(TheMapTicks);
+
+            TheSummon_ShouldBeAlive_(Totem, false);
+            TheSummon_ShouldBeAlive_(Cloud, false);
+        }
+
+        [TestMethod]
         [DataRow(Miniature, true, DisplayName = "one that walks fights")]
         [DataRow(Totem, false, DisplayName = "one that stands still leaves the monsters alone")]
         public async Task APeacefulSummonThatWearsAwayFightsOnlyWhenItWalks(short vnum, bool fights)

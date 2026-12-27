@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Networking.SessionGroup;
@@ -15,6 +16,8 @@ public static class PlayerGroupExtensions
     public static void JoinGroup(this PlayerComponentBundle characterEntity, Group group)
     {
         characterEntity.Group = group;
+        // Even a return to a solo group (id -1) starts a new membership.
+        characterEntity.GroupMembershipId = Guid.NewGuid();
         group.JoinGroup(characterEntity);
     }
 

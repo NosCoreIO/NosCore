@@ -234,37 +234,138 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         [TestMethod]
-        public async Task AnInvitationAcceptedAfterItExpiredDoesNothing()
+        [DataRow(5)]
+        [DataRow(40)]
+        [DataRow(90)]
+        [DataRow(180)]
+        [DataRow(332)]
+        [DataRow(720)]
+        public async Task APartyInvitationCanStillBeAcceptedWhileTheQuestionIsOpen(int seconds)
         {
-            await new Spec("An invitation accepted after it expired does nothing")
-                .Given(Session1HasGroupRequestFromSession0)
-                .And(TheInvitationExpires)
-                .WhenAsync(Session0AcceptsSession1RequestAsync)
-                .Then(BothSessionsShouldBeAlone)
-                .And(Session1ShouldHaveNoPendingInvitation)
-                .ExecuteAsync();
+            await Invites.InviteAsync(Sessions[1].Character, Sessions[0].Character);
+            World.Clock.AdvanceSeconds(seconds);
+
+            await Session0AcceptsSession1RequestAsync();
+
+            BothSessionsShouldBeInSameGroup();
+            Session1ShouldHaveNoPendingInvitation();
         }
 
         [TestMethod]
-        public async Task AnInvitationAcceptedJustBeforeItExpiresStillJoins()
+        [DataRow(0)]
+        [DataRow(1)]
+        public async Task ChangingPartiesWhileTheBlacklistIsCheckedCancelsTheInvitation(int changing)
         {
-            await new Spec("An invitation accepted just before it expires still joins")
-                .Given(Session1HasGroupRequestFromSession0)
-                .And(TheInvitationIsAboutToExpire)
-                .WhenAsync(Session0AcceptsSession1RequestAsync)
-                .Then(BothSessionsShouldBeInSameGroup)
-                .ExecuteAsync();
+            var sender = Sessions[1].Character;
+            var recipient = Sessions[0].Character;
+            var lookup = new TaskCompletionSource<List<CharacterRelationStatus>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            BlacklistHub.Setup(h => h.GetBlacklistedAsync(sender.VisualId)).Returns(lookup.Task);
+
+            var sending = Invites.InviteAsync(sender, recipient);
+            Assert.IsFalse(sending.IsCompleted);
+            Sessions[changing].Character.JoinGroup(Sessions[2].Character.Group);
+            lookup.SetResult([]);
+            await sending;
+            await Invites.AcceptAsync(recipient, sender);
+
+            Assert.AreNotSame(sender.Group, recipient.Group);
+            Assert.IsEmpty(Sessions[0].LastPackets.OfType<Dlgi2Packet>());
+            Assert.IsNull(sender.LastGroupRequest);
         }
 
         [TestMethod]
-        public async Task DecliningAnExpiredInvitationTellsNoOne()
+        public async Task AnAnswerWaitingForTheBlacklistCannotConsumeAReplacementInvitation()
         {
-            await new Spec("Declining an expired invitation tells no one")
-                .Given(Session1HasGroupRequestFromSession0)
-                .And(TheInvitationExpires)
-                .WhenAsync(Session0DeclinesSession1RequestAsync)
-                .Then(Session1IsNotToldOfARefusal)
-                .ExecuteAsync();
+            var sender = Sessions[1].Character;
+            var recipient = Sessions[0].Character;
+            var lookup = new TaskCompletionSource<List<CharacterRelationStatus>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            BlacklistHub.Setup(h => h.GetBlacklistedAsync(sender.VisualId)).Returns(lookup.Task);
+            Invites.RegisterInvite(sender, recipient);
+
+            var answering = Invites.AcceptAsync(recipient, sender);
+            Assert.IsFalse(answering.IsCompleted);
+            Invites.RegisterInvite(sender, recipient);
+            lookup.SetResult([]);
+
+            Assert.AreEqual(GroupAcceptOutcome.Ignored, (await answering).Outcome);
+            NeitherSessionShouldBeInAParty();
+            await Invites.AcceptAsync(recipient, sender);
+            BothSessionsShouldBeInSameGroup();
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoseBlacklistIsStillLoadingCannotJoinSomeoneTheyBlocked()
+        {
+            Session1HasGroupRequestFromSession0();
+            Session1BlacklistedSession0();
+
+            await Session0AcceptsSession1RequestAsync();
+
+            NeitherSessionShouldBeInAParty();
+            Session1ShouldHaveNoPendingInvitation();
+        }
+
+        [TestMethod]
+        [DataRow(0, 1)]
+        [DataRow(1, 0)]
+        public async Task BlockingEitherPlayerInvalidatesThePendingInvitation(int blocker, int blocked)
+        {
+            await Invites.InviteAsync(Sessions[1].Character, Sessions[0].Character);
+            Sessions[blocker].Character.Blacklist = [new() { CharacterId = Sessions[blocked].Character.CharacterId }];
+
+            await Session0AcceptsSession1RequestAsync();
+
+            NeitherSessionShouldBeInAParty();
+            Session1ShouldHaveNoPendingInvitation();
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task OnlyTheNewestOfTwoQuestionsCanAdmitThePlayer(bool acceptNewest)
+        {
+            var sender = Sessions[1].Character;
+            var recipient = Sessions[0].Character;
+            var third = Sessions[2].Character;
+            await Invites.InviteAsync(sender, recipient);
+            World.Clock.AdvanceSeconds(10);
+            await Invites.InviteAsync(sender, third);
+            await Invites.AcceptAsync(third, sender);
+            World.Clock.AdvanceSeconds(10);
+            await Invites.InviteAsync(sender, recipient);
+            Assert.AreEqual(2, Sessions[0].LastPackets.OfType<Dlgi2Packet>().Count());
+
+            if (acceptNewest)
+            {
+                await Invites.AcceptAsync(recipient, sender);
+                Assert.AreSame(sender.Group, recipient.Group);
+                await Invites.DeclineAsync(recipient, sender);
+            }
+            else
+            {
+                await Invites.DeclineAsync(recipient, sender);
+                Assert.AreEqual(GroupAcceptOutcome.Ignored, (await Invites.AcceptAsync(recipient, sender)).Outcome);
+                Assert.AreEqual(1, recipient.Group.Count);
+            }
+
+            await Invites.DeclineAsync(recipient, sender);
+            Assert.AreSame(sender.Group, third.Group);
+            Assert.AreEqual(acceptNewest ? 3 : 2, sender.Group.Count);
+            Session1ReadsThatSession0Rejected();
+            Session1ShouldHaveNoPendingInvitation();
+        }
+
+        [TestMethod]
+        public async Task DecliningALongStandingInvitationTellsTheInviterOnlyOnce()
+        {
+            await Invites.InviteAsync(Sessions[1].Character, Sessions[0].Character);
+            World.Clock.AdvanceMinutes(5);
+
+            await Session0DeclinesSession1RequestAsync();
+            await Session0DeclinesSession1RequestAsync();
+
+            Session1ReadsThatSession0Rejected();
+            Session1ShouldHaveNoPendingInvitation();
         }
 
         [TestMethod]
@@ -451,16 +552,14 @@ namespace NosCore.GameObject.Tests.Services.GroupService
 
         private void Session1HasGroupRequestFromSession0()
         {
-            Sessions[1].Character.GroupRequestCharacterIds
-                .TryAdd(Sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
+            Invites.RegisterInvite(Sessions[1].Character, Sessions[0].Character);
         }
 
         private async Task GroupIsFullAsync()
         {
             for (var i = 1; i < 3; i++)
             {
-                Sessions[i].Character.GroupRequestCharacterIds
-                    .TryAdd(Sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
+                Invites.RegisterInvite(Sessions[i].Character, Sessions[0].Character);
 
                 await Invites.AcceptAsync(Sessions[0].Character, Sessions[i].Character);
             }
@@ -487,8 +586,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
 
         private async Task Session_RequestsToJoinAsync(int value)
         {
-            Sessions[3].Character.GroupRequestCharacterIds
-                .TryAdd(Sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
+            Invites.RegisterInvite(Sessions[3].Character, Sessions[0].Character);
 
             await Invites.AcceptAsync(Sessions[0].Character, Sessions[3].Character);
         }
@@ -531,15 +629,13 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         private void Session2HasGroupRequestFromSession1() =>
-            Sessions[1].Character.GroupRequestCharacterIds
-                .TryAdd(Sessions[2].Character.CharacterId, World.Clock.GetCurrentInstant());
+            Invites.RegisterInvite(Sessions[1].Character, Sessions[2].Character);
 
         private async Task Session2AcceptsSession1RequestAsync() =>
             await Invites.AcceptAsync(Sessions[2].Character, Sessions[1].Character);
 
         private void Session2HasGroupRequestFromSession0() =>
-            Sessions[2].Character.GroupRequestCharacterIds
-                .TryAdd(Sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
+            Invites.RegisterInvite(Sessions[2].Character, Sessions[0].Character);
 
         private async Task Session0AcceptsSession2RequestAsync() =>
             await Invites.AcceptAsync(Sessions[0].Character, Sessions[2].Character);
@@ -595,17 +691,8 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             Assert.IsTrue(Sessions[3].Character.Group.Count == 1);
         }
 
-        private void TheInvitationExpires() =>
-            World.Clock.Advance(GroupInviteService.InviteLifetime + NodaTime.Duration.FromSeconds(1));
-
-        private void TheInvitationIsAboutToExpire() =>
-            World.Clock.Advance(GroupInviteService.InviteLifetime - NodaTime.Duration.FromSeconds(1));
-
         private void Session1ShouldHaveNoPendingInvitation() =>
             Assert.IsTrue(Sessions[1].Character.GroupRequestCharacterIds.IsEmpty);
-
-        private void Session1IsNotToldOfARefusal() =>
-            Assert.IsFalse(Sessions[1].LastPackets.OfType<Sayi2Packet>().Any());
 
         private void BothSessionsShouldBeAlone()
         {

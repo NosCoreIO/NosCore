@@ -43,6 +43,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const string Password = "test";
         public const short Town = 1;
         public const short Meadow = 2;
+        public const short SunsetCliff = 98;
+        public const short SunsetTeleport = 2188;
         public const short MinilandMap = 20001;
         public const short Seed = 2024;
         public const long SeedPrice = 100;
@@ -835,6 +837,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         {
             context.Add(OpenMap(Town, 200, 200));
             context.Add(OpenMap(Meadow, 100, 100));
+            context.Add(OpenMap(SunsetCliff, 100, 100));
+            context.Add(new MapSpot { MapSpotType = MapSpotType.SunsetCliff, MapId = SunsetCliff, MapX = 15, MapY = 24, Size = 1 });
+            context.Add(new Item
+            {
+                VNum = SunsetTeleport, Name = "Sunset Teleport", Type = NoscorePocketType.Etc, ItemType = ItemType.Magical,
+                Effect = ItemEffectType.Teleport, EffectValue = (short)TeleportEffectValue.SunsetTeleport
+            });
             context.Add(OpenMap(MinilandMap, 40, 40, NosCore.Packets.Enumerations.MapType.Miniland));
             context.Add(new MapSpot { MapSpotType = MapSpotType.MinilandArrival, MapId = MinilandMap, MapX = 5, MapY = 8, Size = 1 });
             context.Add(new ServicePrice { ServicePriceType = ServicePriceType.FamilyCreation, Gold = 200000 });

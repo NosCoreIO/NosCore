@@ -29,7 +29,7 @@ namespace NosCore.GameObject.Services.BattleService;
 public sealed class BuffPulse(IBuffService buffService, ICardCatalog cardCatalog, IRandomProvider randomProvider,
     IGameEventDispatcher gameEvents, ITargetResolver targetResolver, BuffReactions reactions, BuffVitals vitals)
 {
-    // A summon has no bar of its own, so its cards draw on its summoner's, and it goes once that is empty.
+    // Summons draw on their summoner's bar. The Holy Totem leaves on its own timer.
     private async Task FillGaugeAsync(IAliveEntity bearer, int points, int secondPoints)
     {
         var summon = bearer as MonsterComponentBundle?;
@@ -39,7 +39,7 @@ public sealed class BuffPulse(IBuffService buffService, ICardCatalog cardCatalog
         }
 
         await gameEvents.RaiseAsync(new SpecialistGaugeFilledEvent(specialist, points, secondPoints));
-        if (points < 0 && specialist.GaugePoints == 0 && summon is { IsAlive: true } fuelled)
+        if (points < 0 && specialist.GaugePoints == 0 && summon is { IsAlive: true, VNum: not MonsterBundleExtensions.HolyTotem } fuelled)
         {
             await fuelled.DieByOwnHandAsync(buffService, gameEvents);
         }

@@ -12,6 +12,8 @@ namespace NosCore.GameObject.Services.MapChangeService
         // For an instance that sends the player back somewhere other than where they stood on entering.
         Task EnterInstanceAsync(ClientSession session, Guid mapInstanceId, int mapX, int mapY, HomeCell comesBackTo);
         Task ChangeMapAsync(ClientSession session, short? mapId = null, short? mapX = null, short? mapY = null);
+        // For a packet handler that needs the outcome before it can settle the cost of the trip.
+        Task<bool> TryChangeMapAsync(ClientSession session, short mapId, short mapX, short mapY);
         // The client closes an open message box while it loads a map, so the notice follows the arrival.
         Task ChangeMapAsync(ClientSession session, short mapId, short mapX, short mapY, IPacket arrivalNotice);
         Task ChangeMapByCharacterIdAsync(long characterId, short mapId, short mapX, short mapY);

@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Algorithm.DropRarityService;
 using NosCore.Algorithm.GambleService;
 using NosCore.Algorithm.RuneCarvingService;
 using NosCore.Data.Dto;
@@ -73,7 +74,8 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                 [new RecipeItemDto { RecipeId = 1, ItemVNum = material, Amount = 1 }],
                 new Mock<IGameEventDispatcher>().Object, new Mock<IQuestService>().Object, new ItemCatalog(World.ItemList),
                 new Mock<IHiddenTimeSpaceService>().Object,
-                new ChampionProductionService(_itemProvider, new GambleService(), _random.Object));
+                new ChampionProductionService(_itemProvider, new GambleService(), _random.Object),
+                _random.Object, new DropRarityService());
 
         [TestMethod]
         public async Task KeepingTheOptionsCarriesTheShellAndTheRunesOver()

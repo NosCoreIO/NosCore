@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.ExceptionServices;
 using System.Threading.Tasks;
 using NodaTime;
 using NosCore.Data.Enumerations.Buff;
@@ -91,6 +92,8 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
 
     // How long the traces show a summon staying that lives by neither its HP nor its first blow, such as a Smog Cloud.
     private static readonly Duration AllyLifetime = Duration.FromSeconds(5);
+
+    private static readonly Duration HolyTotemLifetime = Duration.FromMilliseconds(12500);
 
     // A Soul Spider's 20,210 HP would keep it for over an hour, and the traces show none beyond seven seconds.
     private const int MostHpToWearAway = 1000;
@@ -554,6 +557,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
 
     private static Duration? LifetimeOf(NpcMonsterDto npcMonster) => npcMonster switch
     {
+        { NpcMonsterVNum: MonsterBundleExtensions.HolyTotem } => HolyTotemLifetime,
         { DisappearAfterSeconds: false } => null,
         { DisappearAfterHitting: true, MaxHp: <= MostHpToWearAway } => Duration.FromSeconds((double)npcMonster.MaxHp / WearAwayService.HpPerSecond),
         _ => AllyLifetime,
@@ -605,16 +609,35 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
 
     public async Task TickAsync(MapInstance map)
     {
-        var (dead, leaving) = SummonSystem.TakeDue(map.EcsWorld, clock.GetCurrentInstant());
+        var now = clock.GetCurrentInstant();
+        var (dead, leaving) = SummonSystem.TakeDue(map.EcsWorld, now);
         foreach (var entity in dead)
         {
             map.RemoveMonster(new MonsterComponentBundle(entity, map.EcsWorld));
         }
 
+        ExceptionDispatchInfo? failedBeat = null;
         foreach (var entity in leaving)
         {
-            await new MonsterComponentBundle(entity, map.EcsWorld).DieByOwnHandAsync(buffService, gameEvents);
+            var summon = new MonsterComponentBundle(entity, map.EcsWorld);
+            // Summons leave before the map ticks their cards. A late tick can owe the totem its last beat.
+            if (summon.VNum == MonsterBundleExtensions.HolyTotem && summon.Summoner() is { IsAlive: true })
+            {
+                try
+                {
+                    await buffService.TickAsync(summon);
+                }
+                catch (Exception error)
+                {
+                    // Report the failure to the map loop once all due summons have left.
+                    failedBeat ??= ExceptionDispatchInfo.Capture(error);
+                }
+            }
+
+            await summon.DieByOwnHandAsync(buffService, gameEvents);
         }
+
+        failedBeat?.Throw();
     }
 
     private const int Spread = 3;

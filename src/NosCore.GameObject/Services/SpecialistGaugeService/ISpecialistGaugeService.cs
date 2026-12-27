@@ -20,6 +20,8 @@ public interface ISpecialistGaugeService
 
     bool HoldsTokensFor(PlayerComponentBundle character, SkillDto skill);
 
+    bool HasFullHolyEnergy(PlayerComponentBundle character);
+
     // What the skill is worth with the caster's bar as it is: the lines the bar pays for or allows stay, the
     // others go. Tokens are only spent while a token enhancement card is active, which ends with it.
     Task<SkillInfo> PrepareStrikeAsync(IAliveEntity caster, SkillInfo skill, IAliveEntity? helped = null);

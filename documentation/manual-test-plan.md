@@ -35,7 +35,7 @@ even when its packets are covered here.
 | Warehouses: depositing and withdrawing, the pet basket, the family warehouse and its permissions | `WarehouseTests` |
 | The bag: moving, splitting and merging stacks, sorting, wearing and taking off, costumes, potions, dropping, destroying | `InventoryTests` |
 | The bank: depositing, withdrawing and its fee, every limit, a window that is not open | `BankTests` |
-| Groups: inviting, declining, leaving, disbanding, a full group, a member leaving the world, shared experience | `GroupTests` |
+| Groups: delayed and repeated invitations, declining, blocking, leaving, disbanding, a full group, a member leaving the world, shared experience | `GroupTests` |
 | Fights: a monster hitting back, death and what the dead cannot do, both revivals, range, cooldown and MP, an attack on an NPC, a taunt drawing a monster off another player, a charge sliding its caster, a monster forgetting a target that got away | `FightTests` |
 | Sacrifice cast on a friendly player: the card for its target and the one for its caster | `SacrificeTests` |
 | Loot: whose a drop is, loot in turn and shared loot, how far a drop can be picked up from | `LootTests` |
@@ -51,6 +51,7 @@ even when its packets are covered here.
 | Story chapters: the NPC that hands out the next chapter named when one ends, and cleared once it is taken; picking one asks first, and answering Yes mid-chapter says a main quest is underway | `StoryChapterTests` |
 | Dialog buttons naming their quest: the Merling's Curse button hands out the quest it names | `NamedQuestButtonTests` |
 | The ship to Moritius: boarding from the dialog, the countdown and the landing | `MoritiusShipTests` |
+| Sunset Teleport, its five-second bar, landing cell and remaining stack after reconnecting | `MapTests` |
 | The place of revival of Act 8: set at Captain Enrico, kept apart from the one of Act 1, reviving there after a death on another map of the act, standing up on open ground beside a wall | `DragonveilRevivalTests` |
 | Protection scrolls: the menu a scroll opens away from an NPC, the protected upgrade spending the scroll or its event copy, none of it at the blacksmith | `UpgradeTests`, `GamblerTests` |
 | Cards that take or give HP over time: what each pulse changes, and how many times a short burn takes HP | `BuffPulseTests` |
@@ -1435,8 +1436,6 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 
 ### The Holy Mage's holy energy — BCard types 77/31, 77/32 and 90/51
 
-The client draws no bar for it; the cards tell where it stands.
-
 - [ ] As a Holy Mage (906), hit a monster with skill 866 (1 energy), 868 (5) and cast 873 (10): at 20, 51 and 81 energy
       you hold card 4022, 4023 and 4024, one at a time
 - [ ] Heal (867) a player with less than 80% of their HP: 10 energy. At 80% or more, or on a NosMate: nothing
@@ -1888,15 +1887,16 @@ As a Voodoo Priest (4583), stand a few cells from a monster, transform and cast 
 
 ### A player's summon in PvP — BCard type 26 subtype 21
 
-In the arena or Act 4, as a Holy Mage (906) with a party member and an enemy player beside you, cast
+In the arena or Act 4, as a Holy Mage (906) with a party member and an enemy player beside you, try
 Holy Totem (872).
 
+- [ ] Try with little Holy Energy, then just short of full. Neither attempt summons a totem or starts the cooldown.
+- [ ] Fill the bar to 100 and cast again. Stand beside the totem without casting. It takes 10 Holy Energy every
+      two seconds, six times, and disappears about 12 to 13 seconds after the cast with 40 energy still left.
 - [ ] You and your party member get Power of the Holy Totem (card 4020); the enemy player does not
 - [ ] Cast it beside monsters: the totem never strikes them and their HP stays full; it only hands out its card
-- [ ] Stand still beside it: Power of the Holy Totem is announced once and its icon stays without blinking until the
-      totem goes, then "You have lost…" comes once
-- [ ] Fill the Holy Energy with a few Holy Lights (868) and Group Healings (873) first: every 2 seconds the totem takes
-      10 of it, and the totem disappears when none is left. After a single Holy Attack (866) it goes at its first beat
+- [ ] Power of the Holy Totem is announced once. Its icon stays without blinking and disappears about two seconds
+      after the totem goes. "You have lost…" comes once.
 - [ ] Not verifiable yet: whether the enemy player can hit the totem (#5489)
 
 In the arena, on an enemy player standing beside you:
@@ -5248,6 +5248,13 @@ Lose some HP first, otherwise there is nothing to watch.
 - [ ] Standing, use a Roasted Herring (`$CreateItem 2017`): the character sits down, the eat
       effect plays, and five green heal numbers of 140 appear two seconds apart
 - [ ] Eat one and stand up after the first green number: the rest of the healing stops
+- [ ] With room on the basic SP bar, sit down and eat a Fruit Tart (2290), Fruit Ice Cream (2309)
+      and Fruit Omelette (2291) one at a time. Wait for five ticks between meals. Basic SP rises
+      by 80, 200 and 300 per tick respectively, two seconds apart. Additional SP stays put.
+      Check the pocket copies (10034, 10035, 10046) as well.
+- [ ] Eat Fruit Omelettes in quick succession until "I'm full." appears. That omelette stays in
+      the bag. The next tick restores 1,200 basic SP if there is room, then another meal goes through.
+- [ ] Stand up after the first tick of a Fruit Tart. No more SP comes from it.
 - [ ] With nothing digesting, eat one Owlbear Steak (`$CreateItem 2472`): no "I'm full.", and its
       ticks heal 600 each
 - [ ] Sitting, eat five in a row: the fifth says "I'm full." and is still used up, and no green
@@ -5573,6 +5580,15 @@ in the Main bag; `SPEED=10` lets the Dander walk to the partner.
 - [ ] Use Fafnir's Bugle (`$CreateItem 2611`) away from the village: it behaves like a Wing of
       Return but stays in the inventory afterwards
 
+### Sunset Teleport
+
+- [ ] After updating the database and rerunning the MapTypes import, use Sunset Teleport
+      (`$CreateItem 2188`) on map 20. A five-second bar starts without a question. Stay still
+      and check that you arrive on Sunset Cliff (map 98, 15/24) and one teleport is gone.
+- [ ] Save a return point on map 20 with a Wing of Return. Use Sunset Teleport, then use an
+      Amulet of Return on Sunset Cliff (map 98). It should still point to the saved cell on map 20.
+- [ ] Walk during the bar. The character stays on the current map and keeps the teleport.
+
 ### Reputation shop equipment
 
 - [ ] Buy a piece of equipment priced in reputation (the "Honourable" weapons of the Reputation Shop)
@@ -5825,6 +5841,14 @@ NosVille alchemist, makes potions.
 - [ ] Fill it so that no material stack is used up, then produce: "Not enough space" appears and
       nothing is taken
 
+At Elias's weapon shop in Desert Eagle City, open the Combine tab.
+
+- [ ] Make Kertos' Fang (4913) from materials a few times. Each dagger has upgrade +0 and a
+      rarity from 1 to 7. The rarity can differ between crafts. Check that the production
+      notice and the item in the Equip pocket agree.
+- [ ] Make armour (4919) the same way. Inspect it, log out and back in, then check that its
+      rarity, upgrade and defence are unchanged.
+
 The Shell Master in NosVille makes shell powder: a shell of rarity 1-3, 4-5, 6 or 7 gives 3, 3, 20 or 60 powder.
 
 - [ ] Use Shop, then the bag tab: choose a powder and drag a shell of its rarity into the material slot. The slot
@@ -5845,6 +5869,9 @@ The Consumables Recipe (1241) makes Attack Potions from itself, 5 Empty Bottles,
       the potion appears, the materials are gone and one scroll is used up
 - [ ] Production Tools for Swordsmen (1039) lists eight weapons and armours; Production Tools for
       Adventurers (1035) lists five items, among them the Refined Gold Necklace quest 1516 asks for
+- [ ] With a free Equip slot, use Production Tools for Swordsmen to make a Bronze Sword (22).
+      One tool, 30 Dona River Sand (1027) and 32 Normal Metal (2035) are used up. Inspect the
+      sword in the bag and check that it has rarity 0 and upgrade +0.
 - [ ] Hold two Simple Gold Necklaces and put the second one in the window for the Refined Gold Necklace: the
       second one is used up and the first stays
 - [ ] With quest 1516 running, produce the Refined Gold Necklace from the tools, a Simple Gold
@@ -10516,8 +10543,19 @@ get their objective. Two members of the same family, one on each team, take part
 
 - [ ] In a party of three, invite a fourth player: the inviter reads "Your party is already full." and the fourth is asked nothing
 - [ ] Invite someone and have them press Yes at once: both are in the party and the joiner reads "Joined a party."
-- [ ] Invite someone and have them leave the question open for more than 30 seconds, then press Yes:
-      nothing happens and neither joins a party; pressing No by then sends the inviter no refusal line
+- [ ] Leave the invitation open for five and a half minutes, then press Yes. Both players see the party form.
+- [ ] Invite someone while alone, then join a party of two. Have one of the original members leave.
+      When the player you invited presses Yes on the old invitation, they stay alone and the party still has two members.
+- [ ] Invite someone while both of you are alone. Have them form a party with one other player before pressing Yes.
+      You stay alone. After five seconds, send a fresh invitation and have them accept it. You take the third place.
+- [ ] Repeat with the recipient leaving that party before answering. Only a fresh invitation forms a party.
+- [ ] Start with A, B and C alone. A invites B, waits at least five seconds and invites C. C accepts first.
+      B accepts the original question. All three see the party with A as leader.
+- [ ] Repeat, but after C joins, A invites B again. B sees a second question over the first.
+      Answer Yes on the newer question, then No on the older one. A sees B's refusal and B stays in the party.
+- [ ] Repeat with No on the newer question and Yes on the older one. A sees B's refusal. Only A and C are in the party.
+- [ ] Blacklist the other player before answering an invitation. Accepting it leaves both players alone.
+- [ ] Leave another invitation open for several minutes, then press No. The inviter sees the refusal once.
 - [ ] Invite the same player twice within 5 seconds: the second try shows the wait line with the seconds left
 
 ## Refusals read in the middle of the screen and in the chat
