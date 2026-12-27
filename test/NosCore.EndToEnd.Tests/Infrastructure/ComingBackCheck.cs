@@ -11,6 +11,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Packets.Interfaces;
+using NosCore.Shared.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using NosCore.Packets.ServerPackets.Chats;
@@ -80,7 +81,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 await Task.Delay(Quiet);
                 var now = Windows(client);
-                if (now == shown)
+                if (now == shown && !APetIsAboutToLoseLoyalty(client.Received))
                 {
                     break;
                 }
@@ -89,6 +90,19 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
 
             Departures.Enqueue(new Departure(client, slot, client.CharacterId, client.Received));
+        }
+
+        // A pet that starts to fight loses loyalty on a later step of its map, not with the blow itself.
+        private static bool APetIsAboutToLoseLoyalty(IReadOnlyList<IPacket> received)
+        {
+            var fighting = received.OfType<SuPacket>()
+                .SelectMany(hit => new[] { (hit.VisualType, hit.VisualId), (hit.TargetVisualType, hit.TargetId) })
+                .Where(side => side.Item1 == VisualType.Npc)
+                .Select(side => side.Item2)
+                .ToHashSet();
+            return received.OfType<ScpPacket>()
+                .GroupBy(pet => pet.TransportId)
+                .Any(pet => fighting.Contains(pet.Key) && pet.All(sheet => sheet.Loyalty >= pet.First().Loyalty));
         }
 
         private static int Windows(TestClient client) => client.Received.Count(packet => !NotCompared.Contains(packet.GetType()));
