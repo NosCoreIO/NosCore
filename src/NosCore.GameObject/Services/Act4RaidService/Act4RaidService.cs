@@ -127,13 +127,19 @@ namespace NosCore.GameObject.Services.Act4RaidService
             }
 
             var openedAt = closesAt - FactionWarService.FactionWarService.RaidTime;
-            if (await GetOrCreateRunAsync(family.FamilyId, character.Faction, raid, script, opening, openedAt) is not { } place)
+            if (await MapExecutor.StepAwayAsync(() =>
+                    GetOrCreateRunAsync(family.FamilyId, character.Faction, raid, script, opening, openedAt)) is not { } place)
             {
                 await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PortalHasClosed));
                 return true;
             }
 
             using var held = place.Held;
+            if (!character.IsAlive)
+            {
+                return true;
+            }
+
             if (!character.TrySpendContribution(war.RaidEntryCost))
             {
                 await RefuseEntryAsync(character);

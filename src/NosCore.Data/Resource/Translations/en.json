@@ -279,6 +279,7 @@
   "PACKET_REFUSED_WHILE_DEAD": "Packet {Header} refused while dead",
   "PACKET_REFUSED_IN_STATE": "Packet {Header} refused while {State}",
   "PACKET_NEEDS_THE_MASTER": "Packet {Header} was given up: the master server does not answer",
+  "MAP_HELD_FOR_THE_DATABASE": "A map stood still for the database: {Callers}",
   "PACKET_IN_FLIGHT_ON_DISCONNECT": "Session {SessionId} still had a packet in flight when it disconnected",
   "REWARD_IN_FLIGHT_ON_DISCONNECT": "Session {SessionId} left before everything it was owed was given",
   "PACKET_LIMIT_REACHED": "Session {SessionId} from {Address} sent packets far faster than a client can, so it is disconnected",

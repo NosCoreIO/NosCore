@@ -6,6 +6,9 @@
 
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
+#if DEBUG
+using Microsoft.EntityFrameworkCore.Diagnostics;
+#endif
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -97,6 +100,9 @@ namespace NosCore.WorldServer
                 ?? throw new InvalidOperationException("The WorldConfiguration section could not be read.");
             var model = DatabaseReadiness.EnsureUpToDate(worldConfiguration.Database.ConnectionString);
             services.AddNosCoreContext(worldConfiguration.Database.ConnectionString, model);
+#if DEBUG
+            services.AddSingleton<IInterceptor, HeldMapGuard>();
+#endif
             services.AddOptions<WorldConfiguration>().Bind(conf).ValidateDataAnnotations();
             services.AddOptions<ServerConfiguration>().Bind(conf).ValidateDataAnnotations();
             services.AddOptions<PacketLimitConfiguration>().Bind(conf.GetSection("PacketLimit")).ValidateDataAnnotations();

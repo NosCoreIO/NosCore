@@ -131,7 +131,7 @@ namespace NosCore.GameObject.Services.MinilandService
             }
 
             // A visitor can still earn the owner a box between the owner's save and this point.
-            _ = await minilandObjectsDao.TryInsertOrUpdateAsync(PlacedObjects(minilandInfo));
+            _ = await MapExecutor.StepAwayAsync(() => minilandObjectsDao.TryInsertOrUpdateAsync(PlacedObjects(minilandInfo)));
 
             if (minilandRegistry.Unregister(characterId, out var removedMiniland))
             {
@@ -311,7 +311,7 @@ namespace NosCore.GameObject.Services.MinilandService
             }
 
             // An object placed since the last save has no row yet, which the DAO reports like a failure.
-            _ = await minilandObjectsDao.TryDeleteAsync(mapObject.MinilandObjectId);
+            _ = await MapExecutor.StepAwayAsync(() => minilandObjectsDao.TryDeleteAsync(mapObject.MinilandObjectId));
             minilandInfo.MaxVisitors = VisitorsAllowed(miniland);
             return mapObject;
         }

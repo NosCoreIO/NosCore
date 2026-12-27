@@ -7,6 +7,7 @@
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Packets.ServerPackets.Event;
 using System;
 using System.Threading;
@@ -19,7 +20,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
     {
         private readonly SemaphoreSlim _lock = new(1, 1);
 
-        public async Task<RbrSubPacketHighScore> GetHighScoreAsync(short timeSpaceId)
+        public Task<RbrSubPacketHighScore> GetHighScoreAsync(short timeSpaceId) =>
+            MapExecutor.StepAwayAsync(() => ReadHighScoreAsync(timeSpaceId));
+
+        private async Task<RbrSubPacketHighScore> ReadHighScoreAsync(short timeSpaceId)
         {
             var record = await recordDao.FirstOrDefaultAsync(r => r.TimeSpaceId == timeSpaceId);
             if (record == null)
@@ -35,7 +39,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             };
         }
 
-        public async Task<bool> TryBreakAsync(short timeSpaceId, long characterId, int score)
+        public Task<bool> TryBreakAsync(short timeSpaceId, long characterId, int score) =>
+            MapExecutor.StepAwayAsync(() => StoreIfHigherAsync(timeSpaceId, characterId, score));
+
+        private async Task<bool> StoreIfHigherAsync(short timeSpaceId, long characterId, int score)
         {
             await _lock.WaitAsync();
             try

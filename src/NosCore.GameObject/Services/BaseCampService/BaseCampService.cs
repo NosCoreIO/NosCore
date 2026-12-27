@@ -84,7 +84,7 @@ public sealed class BaseCampService(IClock clock, ISessionRegistry sessionRegist
         }
     }
 
-    public async Task<bool> StoreAsync(BaseCampDto plan) => await campDao.TryInsertOrUpdateAsync(plan) != null;
+    public async Task<bool> StoreAsync(BaseCampDto plan) => await MapExecutor.StepAwayAsync(() => campDao.TryInsertOrUpdateAsync(plan)) != null;
 
     public async Task BuildAsync(BaseCampDto plan)
     {
