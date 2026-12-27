@@ -712,6 +712,8 @@ same damage means only one of the two is being read.
 - [ ] A monster's skill that raises its attack power hits harder than its plain attack: at level 90,
       skill 1277 of monster 2300 (attack +16 a level) does about 1 400 more than its basic attack
 - [ ] A monster whose monster data gives a skill no cast chance never casts it
+- [ ] Fire God Grenigas (1058), whose first skill slot is empty, still casts its skills: it teleports
+      (1214), throws a fire blast around its target (1215) and strikes with 1219 between plain blows
 - [ ] A monster never casts the same skill again sooner than twice the skill's Skill.dat
       cooldown: next to a Hell Knight (442), Stun Shield (493, 5 s) comes back no sooner than 10 s
 - [ ] Two clients on one map hit the same passive monster, the first one first. The second lands
