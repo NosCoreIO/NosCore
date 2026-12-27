@@ -140,6 +140,12 @@ namespace NosCore.GameObject.Services.Act4RaidService
                 return true;
             }
 
+            if (character.Family?.FamilyId != family.FamilyId)
+            {
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FamilyMemberOnlyEnterDungeon));
+                return true;
+            }
+
             if (!character.TrySpendContribution(war.RaidEntryCost))
             {
                 await RefuseEntryAsync(character);

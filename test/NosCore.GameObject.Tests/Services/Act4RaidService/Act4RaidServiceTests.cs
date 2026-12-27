@@ -162,6 +162,23 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         }
 
         [TestMethod]
+        public async Task AMemberRemovedWhileTheRaidOpensStaysOutAndPaysNothing()
+        {
+            _instances.Setup(s => s.InstantiateAsync(_script.Object, MapInstanceType.Act4Instance, It.IsAny<IInstanceRunHost>()))
+                .ReturnsAsync((IInstanceScript script, MapInstanceType _, IInstanceRunHost host) =>
+                {
+                    _session.Character.Family = null;
+                    return NewRun(script, host);
+                });
+
+            Assert.IsTrue(await _service.UseGateAsync(_session, confirmed: true));
+
+            Assert.AreEqual(Game18NConstString.FamilyMemberOnlyEnterDungeon, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+            Assert.AreEqual(500, _session.Character.Act4Points);
+            NoOneEntered();
+        }
+
+        [TestMethod]
         public async Task TheLastHalfHourIsUrgent()
         {
             _factionWar.Setup(s => s.RaidClosesAt(FactionType.Angel))
