@@ -21,6 +21,10 @@ namespace NosCore.GameObject.Services.ProductionService
 
         Task ShowExchangeAsync(ClientSession session, short itemVNum);
 
+        Task CookAsync(ClientSession session, short itemVNum, long? stationId);
+
+        void CloseCooking(ClientSession session);
+
         // Limited materials make a limited product. A null choice means the player was not asked which ones to use.
         Task ProduceAsync(ClientSession session, short itemVNum, short? equipmentSlot = null, bool? useLimitedMaterials = null,
             PdtseOption option = PdtseOption.None);

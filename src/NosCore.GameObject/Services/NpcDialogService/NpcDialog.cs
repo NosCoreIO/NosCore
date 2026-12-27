@@ -18,5 +18,6 @@ namespace NosCore.GameObject.Services.NpcDialogService
         long OwnerId,
         Guid MapInstanceId,
         byte? ShopType = null,
-        ItemDto? OpenedBy = null);
+        ItemDto? OpenedBy = null,
+        short? OwnerVNum = null);
 }

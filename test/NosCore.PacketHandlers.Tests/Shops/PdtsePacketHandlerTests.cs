@@ -7,10 +7,13 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.ProductionService;
 using NosCore.PacketHandlers.Shops;
+using NosCore.Packets.ClientPackets;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using System.Threading.Tasks;
 
@@ -41,6 +44,32 @@ namespace NosCore.PacketHandlers.Tests.Shops
 
             _production.Verify(s => s.ProduceAsync(_session, 1003, 4, true, PdtseOption.KeepOptions), Times.Once);
             _production.Verify(s => s.ShowRecipeAsync(It.IsAny<ClientSession>(), It.IsAny<short>()), Times.Never);
+        }
+
+        [TestMethod]
+        [DataRow(1, PdtseOption.KeepOptions)]
+        [DataRow(2, PdtseOption.RandomOptions)]
+        public async Task TheWindowDistinguishesAStationFromAChampionButton(int id, PdtseOption option)
+        {
+            var handler = World.Create<PdtsePacketHandler>();
+            var packet = PdtsePacket.FinishCooking(2288, id);
+            await handler.ExecuteAsync(packet, _session);
+            _production.Verify(s => s.ProduceAsync(_session, 2288, 0, false, option), Times.Once);
+
+            _session.Character.NpcDialog = new NpcDialog(NpcDialogWindow.Cooking, VisualType.Npc, id,
+                _session.Character.MapInstanceId, OwnerVNum: 956);
+            await handler.ExecuteAsync(new PdtsePacket
+            {
+                Type = PdtsePacketType.Produce, VNum = 2288, PocketOrMarker = PdtsePacket.CookingMarker
+            }, _session);
+            await handler.ExecuteAsync(new PdtsePacket { Type = PdtsePacketType.Produce, VNum = 2288 }, _session);
+            await handler.ExecuteAsync(packet, _session);
+            await World.Create<PdtClosePacketHandler>().ExecuteAsync(new PdtClosePacket(), _session);
+
+            _production.Verify(s => s.CookAsync(_session, 2288, null), Times.Once);
+            _production.Verify(s => s.CookAsync(_session, 2288, id), Times.Once);
+            _production.Verify(s => s.CloseCooking(_session), Times.Once);
+            _production.VerifyNoOtherCalls();
         }
 
         [TestMethod]

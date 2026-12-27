@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
@@ -44,7 +45,12 @@ public class CookingStationHandlerTests
     public async Task SetupAsync()
     {
         World = await TestWorld.CreateAsync();
-        World.Inject(new List<NpcMonsterDto> { new() { NpcMonsterVNum = SmallCampfire, MaxHp = 900 } });
+        World.Inject(new List<NpcMonsterDto>
+        {
+            new() { NpcMonsterVNum = SmallCampfire, MaxHp = 907 },
+            new() { NpcMonsterVNum = 957, MaxHp = 907 },
+            new() { NpcMonsterVNum = 959, MaxHp = 907 }
+        });
         _handler = World.Create<CookingStationHandler>();
         _session = await World.CreateSessionAsync();
         _map = World.GetBaseMap(1);
@@ -55,22 +61,31 @@ public class CookingStationHandlerTests
     }
 
     [TestMethod]
-    public async Task UsingAKitPutsItsNpcUpWhereThePlayerStandsForThreeMinutes()
+    [DataRow(1375, 956, 10023, 3015)]
+    [DataRow(1376, 957, 10024, 3015)]
+    [DataRow(1437, 959, 10026, 0)]
+    public async Task UsingAKitPlacesItsStationUntilItsHpRunsOut(int kit, int vnum, int dialog, int effect)
     {
+        _item.ItemInstance.Item.VNum = (short)kit;
+        _item.ItemInstance.Item.EffectValue = (short)vnum;
         await UseAsync();
 
         var station = _map.EnumerateNpcs().Single();
-        Assert.AreEqual(SmallCampfire, station.NpcMonster?.NpcMonsterVNum);
+        Assert.AreEqual((short)vnum, station.NpcMonster?.NpcMonsterVNum);
         Assert.AreEqual((short)5, station.PositionX);
         Assert.AreEqual((short)7, station.PositionY);
-        Assert.AreEqual(World.Clock.GetCurrentInstant() + CookingStationHandler.Lifetime,
+        Assert.AreEqual(World.Clock.GetCurrentInstant() + Duration.FromMilliseconds(181400),
             station.World.TryGetComponent<ExpiryComponent>(station.Entity)?.ExpiresAt);
         Assert.AreEqual((short)1, _item.ItemInstance.Amount);
         Assert.IsTrue(_session.LastPackets.OfType<IvnPacket>().Any());
         var shown = _map.LastPackets.OfType<InPacket>().Single();
         Assert.AreEqual(VisualType.Npc, shown.VisualType);
-        Assert.AreEqual(SmallCampfire.ToString(), shown.VNum);
+        Assert.AreEqual(vnum.ToString(), shown.VNum);
         Assert.AreEqual(station.VisualId, shown.VisualId);
+        Assert.AreEqual((short)dialog, shown.InNonPlayerSubPacket?.Dialog);
+        Assert.AreEqual((byte)2, shown.Direction);
+        Assert.AreEqual((short)effect, station.Effect);
+        Assert.AreEqual((short)5000, station.EffectDelay);
     }
 
     [TestMethod]

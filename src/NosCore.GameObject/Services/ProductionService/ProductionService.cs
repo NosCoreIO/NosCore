@@ -4,8 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using NosCore.Algorithm.DropRarityService;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Messaging.Events;
@@ -23,6 +25,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.ClientPackets.Inventory;
+using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
@@ -40,7 +43,7 @@ namespace NosCore.GameObject.Services.ProductionService
     public class ProductionService(IInventoryService inventoryService, IItemGenerationService itemProvider, IHeuristic distanceCalculator,
             List<RecipeDto> recipes, List<RecipeItemDto> recipeItems, IGameEventDispatcher gameEvents, IQuestService questService,
             IItemCatalog itemCatalog, IHiddenTimeSpaceService hiddenTimeSpaceService, IChampionProductionService championProduction,
-            IRandomProvider random, IDropRarityService dropRarity, INpcDialogService npcDialogService)
+            IRandomProvider random, IDropRarityService dropRarity, INpcDialogService npcDialogService, IClock clock)
         : IProductionService, ISingletonService
     {
         private const int MaxDistance = 5;
@@ -50,6 +53,7 @@ namespace NosCore.GameObject.Services.ProductionService
 
         public Task OpenAsync(ClientSession session, NpcComponentBundle npc)
         {
+            CloseCooking(session);
             var recipes = npc.Recipes ?? new List<Recipe>();
             if (recipes.Count == 0 || !recipes.All(s => s.IsExchange))
             {
@@ -75,6 +79,7 @@ namespace NosCore.GameObject.Services.ProductionService
                 return session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantUseIt));
             }
 
+            CloseCooking(session);
             npcDialogService.OpenRemotely(session.Character, NpcDialogWindow.ProductionScroll, item: itemCatalog.GetItem(scrollVNum));
             return OpenAsync(session, scrollRecipes,
                 new WopenPacket { Type = WindowType.Production2, Argument = (byte)scrollSlot, Argument2 = scrollVNum });
@@ -101,6 +106,13 @@ namespace NosCore.GameObject.Services.ProductionService
 
         public Task ShowRecipeAsync(ClientSession session, short itemVNum)
         {
+            if (session.Character.NpcDialog is { Window: NpcDialogWindow.Cooking } dialog)
+            {
+                return Dish(dialog, itemVNum) is { } dish
+                    ? session.SendPacketAsync(new MlistMaterialsPacket { Amount = dish.Amount, Materials = Materials(dish), EndOfList = 0 })
+                    : Task.CompletedTask;
+            }
+
             var recipe = FindRecipe(session, itemVNum);
             if (recipe == null || recipe.IsExchange)
             {
@@ -126,16 +138,71 @@ namespace NosCore.GameObject.Services.ProductionService
                 .Select(s => new MlistMaterialSubPacket { VNum = s.ItemVNum, Amount = s.Amount })
                 .ToList();
 
-        public async Task ProduceAsync(ClientSession session, short itemVNum, short? equipmentSlot = null,
-            bool? useLimitedMaterials = null, PdtseOption option = PdtseOption.None)
+        private static Recipe? Dish(NpcDialog dialog, short itemVNum) =>
+            dialog.OwnerVNum is { } vnum ? CookingStation.For(vnum)?.Recipes.FirstOrDefault(r => r.ItemVNum == itemVNum) : null;
+
+        public void CloseCooking(ClientSession session)
         {
             var character = session.Character;
-            var recipe = FindRecipe(session, itemVNum);
-            if (recipe == null)
+            if (character.NpcDialog?.Window == NpcDialogWindow.Cooking)
+            {
+                character.NpcDialog = null;
+            }
+
+            if (character.PendingDelayType == DelayPacketType.Cooking)
+            {
+                character.CancelDelay();
+            }
+        }
+
+        public async Task CookAsync(ClientSession session, short itemVNum, long? stationId)
+        {
+            var character = session.Character;
+            if (character.NpcDialog is not { Window: NpcDialogWindow.Cooking } dialog
+                || dialog.MapInstanceId != character.MapInstanceId || Dish(dialog, itemVNum) is not { } recipe)
             {
                 return;
             }
 
+            // The window can still preview dishes and start a bar after its station has gone.
+            var now = clock.GetCurrentInstant();
+            var target = (dialog, itemVNum);
+            if (stationId == null)
+            {
+                await character.StartDelayAsync(new DelayPacket
+                {
+                    Type = DelayPacketType.Cooking, Delay = 3000, Packet = PdtsePacket.FinishCooking(itemVNum, dialog.OwnerId)
+                }, target, now);
+                return;
+            }
+
+            if (stationId != dialog.OwnerId || !character.TryCompleteDelay(DelayPacketType.Cooking, target, now))
+            {
+                return;
+            }
+
+            var station = npcDialogService.FindOpenNpc(character, NpcDialogWindow.Cooking);
+            character.NpcDialog = null;
+            if (station is not { IsAlive: true } npc || npc.VNum != dialog.OwnerVNum
+                || npc.World.TryGetComponent<ExpiryComponent>(npc.Entity) is not { } expiry || expiry.ExpiresAt <= now)
+            {
+                await session.SendPacketAsync(new ShopEndPacket { Type = ShopEndPacketType.PersonalShop });
+                return;
+            }
+
+            await ProduceAsync(session, recipe, null, false, PdtseOption.None);
+        }
+
+        public Task ProduceAsync(ClientSession session, short itemVNum, short? equipmentSlot = null,
+            bool? useLimitedMaterials = null, PdtseOption option = PdtseOption.None) =>
+            FindRecipe(session, itemVNum) is { } recipe
+                ? ProduceAsync(session, recipe, equipmentSlot, useLimitedMaterials, option)
+                : Task.CompletedTask;
+
+        private async Task ProduceAsync(ClientSession session, Recipe recipe, short? equipmentSlot,
+            bool? useLimitedMaterials, PdtseOption option)
+        {
+            var character = session.Character;
             var inventory = character.Inventory;
             var consumed = Consumption(inventory, recipe, equipmentSlot, useLimitedMaterials);
             if (consumed == null)

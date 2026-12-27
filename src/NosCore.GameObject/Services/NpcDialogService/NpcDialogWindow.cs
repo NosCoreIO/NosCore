@@ -21,6 +21,7 @@ namespace NosCore.GameObject.Services.NpcDialogService
         ShopMenu,
         FairyConverter,
         FairyEffectSelection,
-        ProductionScroll
+        ProductionScroll,
+        Cooking
     }
 }

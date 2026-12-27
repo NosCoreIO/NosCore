@@ -6162,9 +6162,18 @@ Coins (1872), Ulman Silver Coins (1873) and Aaron Copper Coins (1874).
 - [ ] Wood for a Large Campfire (1376) puts up a Large Campfire and the Ice Machine (1437) an Ice
       Machine the same way
 - [ ] Leave the map and come back within three minutes: the campfire is still there
-- [ ] Three minutes after it went up, the campfire disappears for everyone on the map
-- [ ] Not verifiable yet: talking to a campfire or the Ice Machine and cooking at it. No packet
-      trace shows one in use, so its dialog and recipes are unknown and talking to it does nothing
+- [ ] Watch the station lose five HP per second. At 907 HP it disappears after about 181 seconds
+      for everyone on the map. Only the two campfires play the effect every five seconds
+- [ ] Talk to each station. Its three recipes appear immediately. Select each in order and check
+      the quantities shown are 1, 50 and 30
+- [ ] At the small campfire use 3 of 2115 and 10 of 2295 to make 50 of 2288. The progress bar
+      lasts three seconds. Only then do the ingredients leave the bag and the food appear
+- [ ] At the large campfire use 5 of 2117, 5 of 2118 and 22 of 2295 to make 30 of 2293
+- [ ] At the Ice Machine use 5 of 2294, 1 of 2307 and 5 of 2308 to make 50 of 2303
+- [ ] Fill the pocket with no room to stack the result and leave extra ingredients in each stack.
+      After the bar the inventory warning appears, the window closes and the ingredients remain
+- [ ] Leave the window open until the station disappears. You can still select a recipe and start
+      the bar. When it finishes the window closes silently. No food appears and no ingredients are lost
 
 ### NPC exchanges
 

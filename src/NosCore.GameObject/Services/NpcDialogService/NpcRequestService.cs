@@ -9,6 +9,7 @@ using NodaTime;
 using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
@@ -17,6 +18,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapTeleporterService;
 using NosCore.GameObject.Services.MinilandService;
+using NosCore.GameObject.Services.ProductionService;
 using NosCore.GameObject.Services.ShopService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ServerPackets.Npcs;
@@ -71,6 +73,16 @@ namespace NosCore.GameObject.Services.NpcDialogService
                         if (clock.GetCurrentInstant() < character.LastSkillUse + TalkLockAfterSkill)
                         {
                             await clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotUseInCombat));
+                            return;
+                        }
+
+                        if (CookingStation.For(found.VNum) is { } station && found.World.TryGetComponent<ExpiryComponent>(found.Entity) is { } expiry)
+                        {
+                            if (expiry.ExpiresAt > clock.GetCurrentInstant())
+                            {
+                                npcDialogService.Open(character, found, NpcDialogWindow.Cooking);
+                                await station.OpenAsync(clientSession);
+                            }
                             return;
                         }
 
