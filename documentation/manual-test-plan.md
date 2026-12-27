@@ -9762,6 +9762,8 @@ A level 80 character with quests 5000-5005 done talks to Harbour Guard Tom (NPC 
 - [ ] A level 90 character with quest 6707 open talks to its NPC (3087): "Quest complete!" shows and the
   next quest, 6708 (0/0), is ticked in the quest window at once. Its quest button asks "Do you want to
   collect your reward?" and Confirm pays both prizes
+- [ ] A level 90 Swordsman with quest 4852 open talks to Doctor Dimensio (1654): "Quest complete!" shows and the
+  opening talk of quest 4853 opens ("Dr Dimensio, I'm so sorry"), though that quest is already ticked in the quest window
 - [ ] Finishing quest 6333 hands out 6336: 6334 and 6335, which have no goal and no reward, end by
   themselves on the way
 - [ ] Quest 6166 ("Talk to Ragnar.") ends on talking to NPC 2603
