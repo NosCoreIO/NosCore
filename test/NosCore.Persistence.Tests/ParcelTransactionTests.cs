@@ -11,11 +11,15 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Dao;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.GameObject.Services.CharacterService.Parts;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -70,6 +74,40 @@ namespace NosCore.Persistence.Tests
             {
                 await database.DisposeAsync();
             }
+        }
+
+        [TestMethod]
+        public async Task ARefusedPrizeLeavesTheMonthOpenForARetry()
+        {
+            const short box = 5993;
+            World.ItemList.Add(new ItemDto { VNum = box, Type = NoscorePocketType.Main });
+            World.Inject<IItemCatalog>(World.Create<ItemCatalog>());
+            World.Inject<IItemGenerationService>(World.GenerateItemProvider());
+            World.UseReal<IMailService, MailService>();
+            var master = World.Create<CharacterRankingBuildService>();
+            World.Clock.Reset(ServerTime.At(2026, 11, 30, 12, 0));
+            var id = Player.Character.CharacterId;
+            var character = (await World.CharacterDao.FirstOrDefaultAsync(c => c.CharacterId == id)).NotNull();
+            character.RankingMonthAt = World.Clock.GetCurrentInstant();
+            character.Compliment = 1;
+            await World.CharacterDao.TryInsertOrUpdateAsync(character).OrThrowAsync();
+            await master.BuildIfDueAsync();
+
+            World.Clock.Reset(ServerTime.At(2026, 12, 1, 5, 0));
+            await Assert.ThrowsExactlyAsync<DaoWriteFailedException>(master.BuildIfDueAsync);
+            Assert.AreEqual(1, (await World.CharacterRankingDao.LoadAllAsync()).Count);
+            await TheStoredBoxHolds_(0);
+
+            await using var context = _database.CreateContext();
+            context.Set<Entities.Item>().Add(new Entities.Item { VNum = box, Name = "Popularity" });
+            await context.SaveChangesAsync();
+            await master.BuildIfDueAsync();
+
+            await TheStoredBoxHolds_(1);
+            await ThePlayerClaimsIt();
+            Assert.AreEqual(ParcelClaimOutcome.Claimed, Outcome);
+            Assert.AreEqual(1, Player.Character.Inventory.CountItem(box));
+            await TheStoredBoxHolds_(0);
         }
 
         [TestMethod]

@@ -9,6 +9,7 @@ using Json.Patch;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NodaTime.Serialization.SystemTextJson;
+using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
@@ -61,6 +62,20 @@ namespace NosCore.GameObject.Services.MailService
             }
 
             return mails.ToList();
+        }
+
+        public async Task<long> StorePrizeAsync(long characterId, short vnum)
+        {
+            var item = await itemInstanceDao.TryInsertOrUpdateAsync(itemProvider.Create(vnum)).OrThrowAsync();
+            var mail = await mailDao.TryInsertOrUpdateAsync(new MailDto
+            {
+                ReceiverId = characterId,
+                ItemInstanceId = item.Id,
+                Title = MailSenders.Game,
+                Message = string.Empty,
+                Date = clock.GetCurrentInstant()
+            }).OrThrowAsync();
+            return mail.MailId;
         }
 
         public async Task<bool> ShowStoredMailAsync(long storedMailId)

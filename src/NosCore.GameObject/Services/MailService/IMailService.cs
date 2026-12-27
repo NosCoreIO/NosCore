@@ -18,7 +18,10 @@ namespace NosCore.GameObject.Services.MailService
 
         Task<bool> DeleteMailAsync(long id, long characterId, bool senderCopy);
 
-        // Shows a mail that a channel stored by itself. False when the receiver's box can hold no more.
+        // Stores the parcel in the caller's transaction. Show it only once that transaction has committed.
+        Task<long> StorePrizeAsync(long characterId, short vnum);
+
+        // False when the receiver's box can hold no more.
         Task<bool> ShowStoredMailAsync(long storedMailId);
 
         // Shows the mails whose channel went down before it could ask for them to be shown.

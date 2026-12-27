@@ -7118,6 +7118,10 @@ changed in between only shows the next day, also after a restart.
       three lists until the next 5 AM
 - [ ] At 5 AM on the 1st, compliments go back to 0 (record box, and "Popularity rankings have been reset." for a
       player who had some) and both lists start again; the reputation itself stays
+- [ ] Check the last lists before 5 AM on the 1st. Popularity places 1–3, reputation places 1–100 and CP places
+      1–10 each get their ranking's reward box by parcel from NOSTALE. A character on all three gets three parcels
+- [ ] Leave a winner offline over the reset. Log in, take the box, restart the master and log in again. The box
+      stays in the bag and no second parcel arrives
 - [ ] A character with 0 in a list's value is not in that list
 - [ ] Characters of a game master account are in none of them, however high their values
 - [ ] Above 5 000 000 reputation, the icon next to the name and in the reputation window follows

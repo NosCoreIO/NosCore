@@ -7,10 +7,12 @@
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NosCore.Core.Time;
+using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.Services.FactionWarService;
+using NosCore.GameObject.Services.MailService;
 using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Generic;
@@ -23,7 +25,8 @@ namespace NosCore.GameObject.Services.CharacterRankingService;
 // server; staff and closed or banned accounts are left out. The client tells the player the lists change once
 // a day at 5 AM.
 public class CharacterRankingBuildService(IDao<CharacterRankingDto, long> rankingDao, IDao<CharacterRankingPlaceDto, long> placeDao,
-        IDao<CharacterDto, long> characterDao, IDao<AccountDto, long> accountDao, IDaoTransactionScope daoTransactionScope, IClock clock)
+        IDao<CharacterDto, long> characterDao, IDao<AccountDto, long> accountDao, IDaoTransactionScope daoTransactionScope,
+        IMailService mailService, IClock clock)
     : ICharacterRankingBuildService
 {
     public const int PopularityPlaces = 30;
@@ -36,47 +39,84 @@ public class CharacterRankingBuildService(IDao<CharacterRankingDto, long> rankin
     {
         var now = clock.GetCurrentInstant();
         var due = ServerCalendar.Local.Last(RefreshTime, now);
-        if (await rankingDao.Where(r => r.BuiltAt >= due).AnyAsync())
+        var previous = await rankingDao.Where(r => true).OrderByDescending(r => r.CharacterRankingId).FirstOrDefaultAsync();
+        if (previous?.BuiltAt >= due)
         {
             return;
         }
 
-        var places = await RankAsync(now);
-        await using var transaction = daoTransactionScope.Begin();
-        if (await rankingDao.TryInsertOrUpdateAsync(new CharacterRankingDto { BuiltAt = now }) is not { } ranking)
+        var unranked = await accountDao.Where(a => a.Authority != AuthorityType.User).Select(a => a.AccountId).ToListAsync();
+        var characters = await characterDao.Where(c => c.State == CharacterState.Active && !unranked.Contains(c.AccountId)).ToListAsync();
+        var places = Rank(characters, now);
+        List<long> prizes;
+        await using (var transaction = daoTransactionScope.Begin())
         {
-            return;
-        }
+            var ranking = await rankingDao.TryInsertOrUpdateAsync(new CharacterRankingDto { BuiltAt = now }).OrThrowAsync();
+            foreach (var place in places)
+            {
+                place.CharacterRankingId = ranking.CharacterRankingId;
+            }
 
-        foreach (var place in places)
-        {
-            place.CharacterRankingId = ranking.CharacterRankingId;
-        }
-
-        if (await placeDao.TryInsertOrUpdateAsync(places) && await DeleteOldAsync(ranking.CharacterRankingId))
-        {
+            await placeDao.TryInsertOrUpdateAsync(places).OrThrowAsync();
+            await DeleteOldAsync(ranking.CharacterRankingId);
+            prizes = await StorePrizesAsync(previous, characters, now);
             await transaction.CommitAsync();
+        }
+
+        foreach (var mailId in prizes)
+        {
+            await mailService.ShowStoredMailAsync(mailId);
         }
     }
 
+    // Saving the prizes with the new list makes a restart safe even when the channels already reset the scores.
+    private async Task<List<long>> StorePrizesAsync(CharacterRankingDto? previous, List<CharacterDto> characters, Instant now)
+    {
+        var month = RankingMonth.StartOf(now);
+        if (previous == null || previous.BuiltAt >= month || previous.BuiltAt < RankingMonth.StartOf(month - Duration.Epsilon))
+        {
+            return [];
+        }
+
+        var eligible = characters.Select(c => c.CharacterId).ToHashSet();
+        var last = await placeDao.Where(p => p.CharacterRankingId == previous.CharacterRankingId).ToListAsync();
+        var prizes = new List<long>();
+        foreach (var place in last)
+        {
+            if (eligible.Contains(place.CharacterId) && Prize(place) is { } box)
+            {
+                prizes.Add(await mailService.StorePrizeAsync(place.CharacterId, box));
+            }
+        }
+
+        return prizes;
+    }
+
+    private static short? Prize(CharacterRankingPlaceDto place) => place.RankingType switch
+    {
+        CharacterRankingType.Popularity when place.Place <= 3 => 5993,
+        CharacterRankingType.Reputation when place.Place <= 100 => 5994,
+        CharacterRankingType.CombatPoints when place.Place <= 10 => 5995,
+        _ => null
+    };
+
     // The ranking before the new one stays: a channel can be reading it right now.
-    private async Task<bool> DeleteOldAsync(long newest)
+    private async Task DeleteOldAsync(long newest)
     {
         var old = await rankingDao.Where(r => r.CharacterRankingId < newest)
             .OrderByDescending(r => r.CharacterRankingId).Skip(1).Select(r => r.CharacterRankingId).ToListAsync();
         if (old.Count == 0)
         {
-            return true;
+            return;
         }
 
         var places = await placeDao.Where(p => old.Contains(p.CharacterRankingId)).Select(p => p.CharacterRankingPlaceId).ToListAsync();
-        return await placeDao.TryDeleteAsync(places) != null && await rankingDao.TryDeleteAsync(old) != null;
+        await placeDao.TryDeleteAsync(places).OrThrowAsync();
+        await rankingDao.TryDeleteAsync(old).OrThrowAsync();
     }
 
-    private async Task<List<CharacterRankingPlaceDto>> RankAsync(Instant now)
+    private static List<CharacterRankingPlaceDto> Rank(List<CharacterDto> characters, Instant now)
     {
-        var unranked = await accountDao.Where(a => a.Authority != AuthorityType.User).Select(a => a.AccountId).ToListAsync();
-        var characters = await characterDao.Where(c => c.State == CharacterState.Active && !unranked.Contains(c.AccountId)).ToListAsync();
         return characters.GroupBy(c => c.ServerId).SelectMany(server =>
         {
             var earnedThisMonth = server.Where(c => c.CountsThisMonth(now)).ToList();
