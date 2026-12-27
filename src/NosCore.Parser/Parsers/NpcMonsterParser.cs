@@ -354,19 +354,17 @@ namespace NosCore.Parser.Parsers
         // plain blow, 0 one cast on its own chance (the second column, in percent).
         private const string BasicAttackSkillMarker = "2";
 
+        private const byte PassiveSkillType = 0;
+
         private List<NpcMonsterSkillDto> ImportNpcMonsterSkill(Dictionary<string, string[][]> chunk)
         {
             var monstervnum = Convert.ToInt16(chunk["VNUM"][0][2]);
             var skills = new List<NpcMonsterSkillDto>();
             for (var i = 2; i + 2 < chunk["SKILL"][0].Length; i += 3)
             {
+                // The slots after an empty one still count, and two monsters keep a leftover passive in their last one.
                 var vnum = short.Parse(chunk["SKILL"][0][i]);
-                if ((vnum == -1) || (vnum == 0))
-                {
-                    break;
-                }
-
-                if (_skilldb?.ContainsKey(vnum) == false)
+                if (vnum is -1 or 0 || _skilldb?.GetValueOrDefault(vnum) is null or { SkillType: PassiveSkillType })
                 {
                     continue;
                 }

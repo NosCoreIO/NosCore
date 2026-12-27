@@ -73,7 +73,7 @@ namespace NosCore.Parser.Tests
             string weaponModifiers = "0\t0\t0\t0\t0", string armorModifiers = "0\t0\t0\t0", byte attackClass = 0,
             long etc = 0, string winfo = "0\t0\t0", string ainfo = "0\t0", string preatt = "0\t0\t0\t0\t0\t0",
             string setting = "0\t0\t0\t0\t0\t0", string? mode = null, string? basic = null, string? card = null,
-            string petInfo = "0\t0\t0\t0\t0", string? item = null, byte heroLevel = 0)
+            string petInfo = "0\t0\t0\t0\t0", string? item = null, byte heroLevel = 0, string? skill = null)
         {
             var zeros50 = string.Join("\t", Enumerable.Repeat("0", 50));
             var zeros20 = string.Join("\t", Enumerable.Repeat("0", 20));
@@ -98,7 +98,7 @@ namespace NosCore.Parser.Tests
                 $"\tWEAPON\t{weaponLvl}\t{weaponType}\t{weaponModifiers}\r\n" +
                 $"\tAINFO\t{ainfo}\r\n" +
                 $"\tARMOR\t{armorLvl}\t{armorModifiers}\r\n" +
-                $"\tSKILL\t{zeros15}\r\n" +
+                $"\tSKILL\t{skill ?? zeros15}\r\n" +
                 $"\tPARTNER\t{zeros20}\r\n" +
                 $"\tBASIC\t{basic ?? zeros50}\r\n" +
                 $"\tCARD\t{card ?? zeros20}\r\n" +
@@ -137,6 +137,48 @@ namespace NosCore.Parser.Tests
             var drop = drops.Single();
             Assert.AreEqual(1076, drop.VNum);
             Assert.AreEqual(70000, drop.DropChance);
+        }
+
+        [TestMethod]
+        public async Task NpcMonsterParser_AnEmptySkillSlotDoesNotHideTheSlotsAfterIt()
+        {
+            _skillDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(
+            [
+                new SkillDto { SkillVNum = 1214, SkillType = 4 },
+                new SkillDto { SkillVNum = 1215, SkillType = 4 },
+                new SkillDto { SkillVNum = 1219, SkillType = 4 },
+            ]);
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(1058, "Grenigas", 95,
+                skill: "0\t0\t0\t1214\t100\t0\t1215\t75\t0\t1219\t100\t0\t0\t0\t0"));
+
+            CollectionAssert.AreEqual(new[] { (1214, 100), (1215, 75), (1219, 100) }, await ImportedSkillsAsync());
+        }
+
+        [TestMethod]
+        public async Task NpcMonsterParser_ALeftoverPassiveIsNoMonsterSkill()
+        {
+            _skillDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(
+            [
+                new SkillDto { SkillVNum = 477, SkillType = 4 },
+                new SkillDto { SkillVNum = 100, SkillType = 0 },
+            ]);
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(183, "Bird", 70,
+                skill: "477\t11\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t100\t2\t0"));
+
+            CollectionAssert.AreEqual(new[] { (477, 11) }, await ImportedSkillsAsync());
+        }
+
+        private async Task<(int SkillVNum, int Rate)[]> ImportedSkillsAsync()
+        {
+            var skills = new List<NpcMonsterSkillDto>();
+            _npcMonsterSkillDaoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<NpcMonsterSkillDto>>()))
+                .Callback<IEnumerable<NpcMonsterSkillDto>>(s => skills.AddRange(s))
+                .ReturnsAsync(true);
+            await new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats)
+                .InsertNpcMonstersAsync(_tempFolder);
+
+            return skills.Select(s => ((int)s.SkillVNum, (int)s.Rate)).ToArray();
         }
 
         [TestMethod]
