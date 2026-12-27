@@ -264,6 +264,10 @@ dotnet test NosCore.sln
 - **Who a card effect works on**: `CardEffectBearerTests` measures each effect on a player, a partner, a pet and a monster and writes
   `documentation/card-effect-bearers.verified.md`. An effect that leaves one of them out fails it until it works there or its reason is
   in the test. What cards make of a cast (MP, cooldown, cast time, range, area) comes from `ICastTermsService`, whoever casts.
+- **What a new character holds**: `StartingCharacterTests` creates each class at each start from `configuration/world.yml` and writes
+  `documentation/starting-characters.verified.md`. Gear it cannot wear, a weapon without ammunition, a missing training course or a row
+  only some classes have fails it until it is fixed or its reason is in the test. An item or a course the starts did not give before
+  needs its row in `StartingGameData`.
 - **Changing what a player's clients show** (a level, the class, the gender) goes through
   `IPlayerRefreshService.ShowAsync(player, change)`, never a hand-picked list of packets. Its table is drawn in
   `documentation/player-refresh.verified.md`; a new kind of change is a `PlayerChange` and its windows.

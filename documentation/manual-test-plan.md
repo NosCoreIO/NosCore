@@ -133,6 +133,8 @@ compute and will mask a regression.
       and level 50, the six champion pieces, the four 30% fairies and the Shining gloves and boots
 - [ ] The same Mage wears a specialist card: the specialist bar reads 10,000 points and 50,000 additional ones. An Archer
       created there has 100 arrows in the Etc bag and a Swordsman 100 bolts, all "(Limited)"
+- [ ] Skill Info > Training of a Swordsman and an Archer created there: the Swordsman has the advanced Speed Course and HP
+      Recovery and Natural Healing; the Archer has the advanced course of every kind, and Natural Healing
 - [ ] The same with a Martial Artist: also reputation 10 000 and the story of chapter 23, the Draconic Fist and Mystic Arts
       cards at +5 and level 50, and five champion pieces
 - [ ] Create an Archer (Lv. 56) and enter the game: the character stands in Western Krem wearing the Bow of
