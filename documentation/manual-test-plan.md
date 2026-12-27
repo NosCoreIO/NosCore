@@ -1700,6 +1700,8 @@ At a Teoman Topp with "Partner Equipment" on his shop's buttons, with River Sand
 
 ### Pet food and the NosMate Summoning Book
 
+- [ ] Capture or receive several pets and two partners in a row, dress both partners, then log out and in: each pet and
+      partner keeps its place in the window, and each partner its own gear
 - [ ] Capture or receive a new pet: the pet window shows no summoning book symbol, and using a NosMate
       Summoning Book (2419) on it adds the symbol with the client's "used" line
 - [ ] Use the NosMate Summoning Book Remover (2677) on that pet: the symbol goes and the client names

@@ -173,7 +173,8 @@ namespace NosCore.GameObject.Services.MateService
                 return false;
             }
 
-            foreach (var mate in held)
+            // Loading gives out the slots in the order of the rows, and a partner's gear goes by its slot.
+            foreach (var mate in held.OrderBy(m => m.PetSlot))
             {
                 mate.StoreHealth();
                 if (await mateDao.TryInsertOrUpdateAsync(GameObjectMapper.ToMateDto(mate)) is not { } stored)

@@ -139,6 +139,16 @@ namespace NosCore.Persistence.Tests
         }
 
         [TestMethod]
+        public async Task PetsStoredTogetherKeepTheirPlaces()
+        {
+            await new Spec("Pets that joined since the last save are stored in the order of their places, which loading gives out again")
+                .Given(TheCharacterGetsPetsUntilTheirIdsAreOutOfOrder)
+                .WhenAsync(TheCharacterIsSaved)
+                .ThenAsync(ThePetsAreLoadedInTheirPlaces)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ASkillIsStoredWithTheGoldItCost()
         {
             await new Spec("A learnt skill and its price are stored by the same save")
@@ -179,6 +189,21 @@ namespace NosCore.Persistence.Tests
             Pet = Mates.Adopt(new MateDto { CharacterId = CharacterId, VNum = PetVNum, MateType = MateType.Pet, Level = 1 }, PetKind, []);
             Session.Character.Mates[Pet.MateTransportId] = Pet;
         }
+
+        private void TheCharacterGetsPetsUntilTheirIdsAreOutOfOrder()
+        {
+            for (byte level = 20; level > 0; level--)
+            {
+                var pet = Mates.Adopt(new MateDto { CharacterId = CharacterId, VNum = PetVNum, MateType = MateType.Pet, Level = level }, PetKind,
+                    Session.Character.Mates.Values);
+                pet.MateTransportId = level;
+                Session.Character.Mates[level] = pet;
+            }
+        }
+
+        private async Task ThePetsAreLoadedInTheirPlaces() =>
+            CollectionAssert.AreEqual(Session.Character.Mates.Values.OrderBy(m => m.PetSlot).Select(m => m.Level).ToList(),
+                (await Mates.LoadAsync(CharacterId)).OrderBy(m => m.PetSlot).Select(m => m.Level).ToList());
 
         private async Task ThePetIsReleased() => Assert.IsTrue(await Mates.ReleaseAsync(Session.Character, Pet));
 
