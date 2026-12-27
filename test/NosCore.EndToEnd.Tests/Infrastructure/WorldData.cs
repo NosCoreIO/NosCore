@@ -142,6 +142,17 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private const short CasterVNum = 9910;
         public const short CasterSkill = 290;
 
+        // Stand still, strike from up to six cells away and pay for their skill, but only once they are hit.
+        public const short ArcherX = 95;
+        public const short ArcherY = 78;
+        public static readonly int Archer = CellId(Meadow, ArcherX, ArcherY);
+        public static readonly int SecondArcher = CellId(Meadow, ArcherX, 92);
+        private const short ArcherVNum = 9915;
+        public const byte ArcherRange = 6;
+        public const short ArcherMp = 100;
+        public const short ArcherSkill = 292;
+        public const short ArcherSkillMp = 10;
+
         // Stands at its place without wandering and goes after the monsters that come near it.
         public const short GuardX = 30;
         public const short GuardY = 8;
@@ -458,6 +469,21 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short RangeSkillCastId = 38;
         public const short RangeCard = 92;
         public const short RangeCardCells = 3;
+        // Puts RangeCard on the friend it is aimed at, who may be a NosMate.
+        public const short LongReachSkill = 279;
+        public const short LongReachSkillCastId = 43;
+        // A blow whose card shortens the reach of its bearer's attacks and doubles the MP they cost.
+        public const short HobbleSkill = 275;
+        public const short HobbleSkillCastId = 39;
+        public const short HobbleCard = 94;
+        public const short HobbleCells = 4;
+        private const short HobbleManaPercent = 100;
+        // A card that the first hit on its bearer breaks, which opens OfferedSkill to them.
+        public const short OfferingSkill = 277;
+        public const short OfferingSkillCastId = 41;
+        public const short OfferingCard = 95;
+        public const short OfferedSkill = 278;
+        public const short OfferedSkillCastId = 42;
         // A skill of the fairy's element, whose blow carries the fairy's rate.
         public const short FireSkill = 273;
         public const short FireSkillCastId = 37;
@@ -696,6 +722,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private const byte ProtectionScrollMenu = 26;
         public const short BlessingAmulet = 282;
         public const short ChampionBlade = 4007;
+        // Raise a champion item by one rarity from the bag, the first with new options and the second with those it has.
+        public const short RandomRisingAmulet = 4018;
+        public const short StaticRisingAmulet = 4019;
         // Guards a gamble only on an item bound to the gambler.
         public const short EventAmulet = 4006;
         public const int EventAmuletUses = 3;
@@ -1162,6 +1191,32 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 SkillVNum = FireSkill, IsAdventurerSkill = true, Name = "skill" + FireSkill, CastId = FireSkillCastId, SkillType = 1, Type = 0,
                 Element = (byte)ElementType.Fire, Range = 7, Cooldown = 6, Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
             });
+            context.Add(new Skill
+            {
+                SkillVNum = LongReachSkill, IsAdventurerSkill = true, Name = "skill" + LongReachSkill, CastId = LongReachSkillCastId, SkillType = 1,
+                Type = 1, Range = 7, Cooldown = 6, Kind = SkillKind.Support, Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+            });
+            context.Add(new BCard { SkillVNum = LongReachSkill, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = RangeCard });
+            // Magical, so its blow never misses.
+            context.Add(new Skill
+            {
+                SkillVNum = HobbleSkill, IsAdventurerSkill = true, Name = "skill" + HobbleSkill, CastId = HobbleSkillCastId, SkillType = 1, Type = 2,
+                Range = 7, Cooldown = 6, Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+            });
+            context.Add(new Card { CardId = HobbleCard, Name = "hobble", Duration = 600, BuffType = BuffType.Bad });
+            context.Add(new BCard { SkillVNum = HobbleSkill, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = HobbleCard });
+            context.Add(new BCard { CardId = HobbleCard, Type = BCardType.CardType.FearSkill, SubType = 32, FirstData = HobbleCells });
+            context.Add(new BCard { CardId = HobbleCard, Type = BCardType.CardType.Casting, SubType = 21, FirstData = HobbleManaPercent });
+            context.Add(SelfSkill(OfferingSkill, OfferingSkillCastId));
+            context.Add(new Skill
+            {
+                SkillVNum = OfferedSkill, IsAdventurerSkill = true, Name = "skill" + OfferedSkill, CastId = OfferedSkillCastId, SkillType = 1, Type = 2,
+                Range = 7, Cooldown = 6, Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+            });
+            context.Add(new Card { CardId = OfferingCard, Name = "offering", Duration = 600, BuffType = BuffType.Good });
+            context.Add(new BCard { SkillVNum = OfferingSkill, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = OfferingCard });
+            context.Add(new BCard { CardId = OfferingCard, Type = BCardType.CardType.BuffStacks, SubType = 41, FirstData = 1, SecondData = OfferingCard });
+            context.Add(new BCard { CardId = OfferingCard, Type = BCardType.CardType.MeditationSkill, SubType = 11, FirstData = 100, SecondData = OfferedSkill });
             context.Add(SelfSkill(ElementWardSkill, ElementWardSkillCastId));
             context.Add(SelfSkill(RangeSkill, RangeSkillCastId));
             context.Add(new Card { CardId = RangeCard, Name = "range", Duration = 20, BuffType = BuffType.Good });
@@ -1457,6 +1512,20 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonsterSkill { NpcMonsterVNum = CasterVNum, SkillVNum = CasterSkill, Rate = 100 });
             context.Add(MonsterOn(Caster, CasterVNum));
             context.Add(MonsterOn(SecondCaster, CasterVNum));
+            context.Add(new NpcMonster
+            {
+                NpcMonsterVNum = ArcherVNum, Name = "archer", Level = 1, MaxHp = 100000, MaxMp = ArcherMp, DamageMinimum = 1, DamageMaximum = 1,
+                Concentrate = 2000, BasicRange = ArcherRange, BasicCooldown = 5, BasicHitChance = 5
+            });
+            context.Add(new Skill
+            {
+                SkillVNum = ArcherSkill, Name = "skill" + ArcherSkill, CastId = 7, SkillType = 1, Type = 2, Range = ArcherRange,
+                Cooldown = 100, MpCost = ArcherSkillMp, Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
+            });
+            await context.SaveChangesAsync();
+            context.Add(new NpcMonsterSkill { NpcMonsterVNum = ArcherVNum, SkillVNum = ArcherSkill, Rate = 100 });
+            context.Add(MonsterOn(Archer, ArcherVNum));
+            context.Add(MonsterOn(SecondArcher, ArcherVNum));
             context.Add(new NpcMonster
             {
                 NpcMonsterVNum = GuardVNum, Name = "guard", Level = 50, MaxHp = 100000, DamageMinimum = 100, DamageMaximum = 100,
@@ -2026,6 +2095,14 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 VNum = ChampionBlade, Name = "championblade", Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon,
                 EquipmentSlot = EquipmentType.MainWeapon, IsHeroic = true
             });
+            foreach (var (amulet, rollsOptions) in new[] { (RandomRisingAmulet, true), (StaticRisingAmulet, false) })
+            {
+                context.Add(new Item
+                {
+                    VNum = amulet, Name = "risingamulet" + amulet, Type = NoscorePocketType.Equipment, ItemType = ItemType.Jewelery,
+                    EquipmentSlot = EquipmentType.Amulet, Effect = ItemEffectType.HeroicRarityIncreaseAmulet, RollsShellOptions = rollsOptions
+                });
+            }
             context.Add(new Item
             {
                 VNum = EventAmulet, Name = "eventamulet", Type = NoscorePocketType.Equipment, ItemType = ItemType.Jewelery,

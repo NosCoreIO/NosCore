@@ -63,6 +63,36 @@ public static class BuffDisplayExtensions
             ? player.SendPacketAsync(player.GenerateSayi(color, message, CardArgument, buff.CardId.ToString()))
             : Task.CompletedTask;
 
+    // Its bearer and whoever cast it are told of a card; everyone else reads it off `st`, or `bf_e` when it lasts on the bearer.
+    public static async Task ShowCardAsync(this IAliveEntity bearer, short cardId, int deciseconds, byte level, IAliveEntity? caster)
+    {
+        var icon = bearer.GenerateBf(cardId, deciseconds, level);
+        if (bearer is PlayerComponentBundle player)
+        {
+            await player.SendPacketAsync(icon);
+        }
+
+        if (caster?.PlayerBehind() is { } told && told.VisualId != (bearer as PlayerComponentBundle?)?.VisualId)
+        {
+            await told.SendPacketAsync(icon);
+        }
+    }
+
+    private static PlayerComponentBundle? PlayerBehind(this IAliveEntity caster) => caster switch
+    {
+        PlayerComponentBundle player => player,
+        MateComponentBundle mate => mate.OwnerOnMap(),
+        _ => null,
+    };
+
+    private static BfPacket GenerateBf(this IAliveEntity bearer, short cardId, int deciseconds, byte level) => new()
+    {
+        VisualType = bearer.VisualType,
+        VisualId = bearer.VisualId,
+        Buff = new BfPacket.BuffElementSubPacket { ChargeValue = 0, BuffId = cardId, Duration = deciseconds },
+        BuffLevel = level,
+    };
+
     // The client takes a bf with no duration as the end of the card, so one without an end has its icon in vb.
     public static Task ShowPermanentIconAsync(this IAliveEntity target, short cardId, bool shown) =>
         target is PlayerComponentBundle player
@@ -86,19 +116,12 @@ public static class BuffDisplayExtensions
             return;
         }
 
-        await target.MapInstance.SendPacketAsync(new BfPacket
+        // Only a player's card is taken down, at the bearer's own level whoever cast it.
+        if (target is PlayerComponentBundle player)
         {
-            VisualType = target.VisualType,
-            VisualId = target.VisualId,
-            Buff = new BfPacket.BuffElementSubPacket
-            {
-                ChargeValue = 0,
-                BuffId = buff.CardId,
-                Duration = 0,
-            },
-            // A player's card comes down at the bearer's own level, whoever cast it.
-            BuffLevel = target is PlayerComponentBundle ? target.Level : buff.CasterLevel ?? 0,
-        });
+            await player.SendPacketAsync(player.GenerateBf(buff.CardId, 0, player.Level));
+        }
+
         if (buff.HasLastingEffect)
         {
             await target.MapInstance.SendPacketAsync(target.GenerateBfe(buff.CardId, Duration.Zero));

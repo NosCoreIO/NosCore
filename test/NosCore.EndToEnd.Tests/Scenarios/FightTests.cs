@@ -600,6 +600,49 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 && p is { MapX: WorldData.GuardX, MapY: WorldData.GuardY }, "the guard back at its place");
         }
 
+        [TestMethod]
+        public async Task AMonsterWhoseReachIsCutStrikesOnlyFromCloser()
+        {
+            await using var alice = await HobbleAsync(WorldData.Archer, WorldData.ArcherX - WorldData.ArcherRange, WorldData.ArcherY);
+            var hobbled = alice.Mark();
+            Assert.IsTrue(await alice.NoneSinceAsync(hobbled, BlowOf(WorldData.Archer, alice), TimeSpan.FromSeconds(1.5)),
+                "she stands past the reach it has left");
+            var closer = alice.Mark();
+
+            await Steps.WalkToAsync(alice, WorldData.ArcherX - WorldData.ArcherRange, WorldData.ArcherY,
+                WorldData.ArcherX - WorldData.ArcherRange + WorldData.HobbleCells, WorldData.ArcherY);
+
+            await alice.ExpectSinceAsync(closer, BlowOf(WorldData.Archer, alice), "its blow once she is within it");
+        }
+
+        [TestMethod]
+        public async Task AMonsterPaysMoreMpForItsSkillUnderACardThatMakesSkillsDearer()
+        {
+            await using var alice = await HobbleAsync(WorldData.SecondArcher, WorldData.ArcherX - 2, 92);
+            await alice.ExpectSinceAsync<SuPacket>(0, p => BlowOf(WorldData.SecondArcher, alice)(p) && p.SkillVnum == WorldData.ArcherSkill,
+                "its skill");
+            var asked = alice.Mark();
+
+            await alice.SendAsync(new NcifPacket { Type = VisualType.Monster, TargetId = WorldData.SecondArcher });
+
+            var state = await alice.ExpectSinceAsync<StPacket>(asked, p => p.VisualId == WorldData.SecondArcher, "its state");
+            Assert.AreEqual(WorldData.ArcherMp - 2 * WorldData.ArcherSkillMp, state.CurrentMp);
+        }
+
+        private static async Task<TestClient> HobbleAsync(int monster, short x, short y)
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, x, y);
+            await Harness.TeachAsync(player, WorldData.HobbleSkill);
+            var alice = await Harness.EnterAsync(player);
+            await alice.SendAsync(new UseSkillPacket { CastId = WorldData.HobbleSkillCastId, TargetVisualType = VisualType.Monster, TargetId = monster });
+            await alice.ExpectAsync<BfPacket>(p => p.VisualType == VisualType.Monster && p.VisualId == monster
+                && p.Buff?.BuffId == WorldData.HobbleCard, "the card on the monster");
+            return alice;
+        }
+
+        private static Func<SuPacket, bool> BlowOf(int monster, TestClient target) => p => p.VisualType == VisualType.Monster
+            && p.VisualId == monster && p.TargetVisualType == VisualType.Player && p.TargetId == target.CharacterId;
+
         private static Func<CtPacket, bool> WindingUp(long caster, TestClient target) => p => p.VisualType == VisualType.Monster
             && p.VisualId == caster && p.SkillId == WorldData.CasterSkill && p.TargetId == target.CharacterId;
 

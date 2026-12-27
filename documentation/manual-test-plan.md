@@ -634,6 +634,11 @@ same damage means only one of the two is being read.
 - [ ] Hit a monster that casts skills with Draconic Punch (1764) until it holds Magic Shock (1498): each cast takes
       half as much again from its MP bar
 
+### Who sees a card's icon
+
+- [ ] Target another player while a third player buffs them: the icon shows on your target's bar once its state is
+      refreshed. A card you cast yourself shows there at once
+
 ### A shorter attack range on monsters
 
 - [ ] Cast Zero Gravity (1752) beside monsters that shoot: those that get Floundering (1489) come two cells closer
@@ -1434,7 +1439,7 @@ The client draws no bar for it; the cards tell where it stands.
       away from the fight: the wolf only strikes from beside the monster, on your screen and on another player's
 - [ ] Cast Wolf Charge, Back Kick, Solar Eruption, Wolf Pack or Whirling Wolf: your own cast does no damage, a mark
       shows under the wolf, and the wolf strikes the target with its own skill, leaping to it first if it is far
-- [ ] Cast Call of the Wild: you and the wolf both get its cards. Let the wolf die: its body goes and a new one is back within a second.
+- [ ] Cast Call of the Wild: you and the wolf both get its cards, and it strikes from up to two cells farther. Let the wolf die: its body goes and a new one is back within a second.
       Without the card it stays away until you cast Nature's Healing or die and revive
 - [ ] Cast Nature's Healing: both of you get the healing card
 - [ ] Let the wolf land the killing blow on an enemy player in the arena or in Act 4: the kill, the reputation and the
