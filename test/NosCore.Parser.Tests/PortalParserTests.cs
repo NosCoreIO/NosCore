@@ -185,6 +185,25 @@ namespace NosCore.Parser.Tests
                 .Select(p => (p.SourceX, p.SourceY, p.DestinationX, p.DestinationY)).ToList();
 
         [TestMethod]
+        public async Task ASecondCopyOfAStoredPortalIsDeleted()
+        {
+            List<int> deleted = [];
+            _portalDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<PortalDto>
+            {
+                new() { PortalId = 7, SourceMapId = 1, SourceX = 10, SourceY = 20, DestinationMapId = 2, DestinationX = 30, DestinationY = 40, Type = PortalType.MapPortal },
+                new() { PortalId = 8, SourceMapId = 1, SourceX = 10, SourceY = 20, DestinationMapId = 2, DestinationX = 30, DestinationY = 40, Type = PortalType.MapPortal },
+            });
+            _portalDaoMock.Setup(x => x.TryDeleteAsync(It.IsAny<IEnumerable<int>>()))
+                .Callback<IEnumerable<int>>(ids => deleted.AddRange(ids))
+                .ReturnsAsync(new List<PortalDto>());
+
+            await ParseAsync(Captured.Arrival(1), Captured.Portal(10, 20, 2, PortalType.MapPortal),
+                Captured.Arrival(2), Captured.Portal(30, 40, 1, PortalType.MapPortal));
+
+            CollectionAssert.AreEqual(new List<int> { 8 }, deleted);
+        }
+
+        [TestMethod]
         public async Task PortalsTheTraceDoesNotShowAreRemoved()
         {
             var deleted = new List<int>();
