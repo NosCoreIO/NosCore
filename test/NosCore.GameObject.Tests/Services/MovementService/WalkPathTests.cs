@@ -37,6 +37,15 @@ namespace NosCore.GameObject.Tests.Services.MovementService
             "#....",
         };
 
+        private static readonly string[] CornerGap =
+        {
+            "##...",
+            "##...",
+            "##...",
+            "..##.",
+            "..##.",
+        };
+
         private static readonly string[] Pillar =
         {
             ".....",
@@ -60,9 +69,15 @@ namespace NosCore.GameObject.Tests.Services.MovementService
         }
 
         [TestMethod]
-        public void ADiagonalWallIsNotCrossedBetweenItsCorners()
+        public void AGapBetweenTwoCornersIsSlippedThrough()
         {
-            Assert.IsFalse(Path(DiagonalWall, 1, 1, 2, 2));
+            Assert.IsTrue(Path(DiagonalWall, 1, 1, 2, 2));
+        }
+
+        [TestMethod]
+        public void ALegThatEndsPastAGapBetweenTwoCornersIsAPath()
+        {
+            Assert.IsTrue(Path(CornerGap, 2, 0, 1, 3));
         }
 
         [TestMethod]

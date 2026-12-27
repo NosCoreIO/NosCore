@@ -324,6 +324,8 @@ confirms it. The server log line `walk dropped` names every refused packet.
 - [ ] Walk with a second client watching: the walker moves smoothly on both screens and stops on
       the same cell on both
 - [ ] Walk along and around walls, through doorways and round corners: nothing is refused
+- [ ] In the Mine Plains (map 3), stand at (165, 127) and click the ground at (166, 135): the character slips
+      between the two blocked corners at (164, 129) and (165, 130) and is not pulled back
 - [ ] On a laggy connection (throttle the client's network), walk for a while: an occasional
       snap-back is acceptable, a steady stream of them is not
 - [ ] Cast skills while walking: the casts land and the character is not pulled back

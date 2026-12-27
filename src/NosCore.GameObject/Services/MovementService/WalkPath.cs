@@ -12,7 +12,8 @@ namespace NosCore.GameObject.Services.MovementService;
 public static class WalkPath
 {
     // The client walks around corners inside one packet, so the cells in between do not have
-    // to lie on a straight line - only within a few steps of one.
+    // to lie on a straight line - only within a few steps of one. It also slips diagonally
+    // between two blocked cells, so a wall must be closed on its sides to stop a walk.
     private const int Detour = 4;
 
     public static int Steps(short fromX, short fromY, short toX, short toY) =>
@@ -41,7 +42,6 @@ public static class WalkPath
                         var nx = (short)(x + dx);
                         var ny = (short)(y + dy);
                         if (!isWalkable(nx, ny)
-                            || (dx != 0 && dy != 0 && !isWalkable(nx, y) && !isWalkable(x, ny))
                             || Steps(nx, ny, toX, toY) > maxSteps - step - 1
                             || !visited.Add((nx, ny)))
                         {
