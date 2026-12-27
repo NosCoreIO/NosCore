@@ -16,7 +16,8 @@ using System.Collections.Generic;
 namespace NosCore.GameObject.Ecs.Components;
 
 public record struct PlayerSocialComponent(
-    ConcurrentDictionary<long, long> GroupRequestCharacterIds,
+    ConcurrentDictionary<long, Guid> GroupRequestCharacterIds,
+    Guid GroupMembershipId,
     Instant? LastGroupRequest,
     Family? Family,
     ConcurrentDictionary<long, long> FamilyRequestCharacterIds,

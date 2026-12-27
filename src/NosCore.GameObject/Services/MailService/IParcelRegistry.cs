@@ -5,7 +5,7 @@
 //
 
 using NosCore.GameObject.InterChannelCommunication.Messages;
-using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.MailService
@@ -13,7 +13,7 @@ namespace NosCore.GameObject.Services.MailService
     public interface IParcelRegistry
     {
         Task LoadAsync();
-        ConcurrentDictionary<long, MailData> GetMails(long characterId, bool isSenderCopy);
+        IReadOnlyDictionary<long, MailData> GetMails(long characterId, bool isSenderCopy);
         MailData? GetMail(long characterId, bool isSenderCopy, long mailId);
 
         // Assigns the next free id of that mailbox to mailData.MailId, unless the mailbox lists that stored mail already.

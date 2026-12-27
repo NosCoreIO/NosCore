@@ -73,7 +73,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await new Spec("A charge skill is kept on the caster and drawn as card 0 carrying its value")
                 .WhenAsync(TheCasterUses_On_, ChargeSkillId, "caster")
                 .Then(TheCasterShouldHoldTheCharge_, true)
-                .And(TheMapShouldSeeTheCharge_, 200)
+                .And(TheCasterShouldSeeTheCharge_, 200)
                 .And(TheChargeCardsShouldReachNobody)
                 .ExecuteAsync();
         }
@@ -95,7 +95,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .GivenAsync(TheCasterUses_On_, ChargeSkillId, "caster")
                 .WhenAsync(TheCasterUses_On_, AttackSkillId, "monster")
                 .Then(TheCasterShouldHoldTheCharge_, false)
-                .And(TheMapShouldSeeTheCharge_, 0)
+                .And(TheCasterShouldSeeTheCharge_, 0)
                 .ExecuteAsync();
         }
 
@@ -134,7 +134,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private async Task TheCasterUses_On_(long skillId, string target)
         {
-            _map.LastPackets.Clear();
+            _session.LastPackets.Clear();
             IAliveEntity recipient = target == "caster" ? Caster : _monster;
             Assert.IsTrue(await World.Create<GameObject.Services.BattleService.BattleService>()
                 .Hit(Caster, recipient, new HitArguments { SkillId = skillId }));
@@ -143,16 +143,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void TheCasterShouldHoldTheCharge_(bool held) =>
             Assert.AreEqual(held, Caster.ChargeBCards == Meditation);
 
-        private void TheMapShouldSeeTheCharge_(int value) =>
+        private void TheCasterShouldSeeTheCharge_(int value) =>
             PacketAssert.AreEqual(new BfPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = Caster.VisualId,
                 Buff = new BfPacket.BuffElementSubPacket { ChargeValue = value, BuffId = 0, Duration = value },
                 BuffLevel = Caster.Level,
-            }, _map.LastPackets.OfType<BfPacket>().Single());
+            }, _session.LastPackets.OfType<BfPacket>().Single());
 
-        private void NoChargeShouldBeShown() => Assert.IsFalse(_map.LastPackets.OfType<BfPacket>().Any());
+        private void NoChargeShouldBeShown() => Assert.IsFalse(_session.LastPackets.OfType<BfPacket>().Any());
 
         private void TheChargeCardsShouldReachNobody()
         {

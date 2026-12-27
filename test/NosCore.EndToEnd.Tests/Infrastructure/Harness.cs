@@ -47,6 +47,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
         }
 
+        public static bool HasStarted => _stack != null;
+
         public static TestDatabase Database =>
             _database ?? throw new InvalidOperationException(_unavailable ?? "The database was not created.");
 
@@ -106,26 +108,29 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static Task<TestClient> ComeBackLoadingAsync(Player player, int channel = 0) =>
             ComeBackAsync(player, channel, client => client.SelectAsync(player.Slot));
 
-        private static async Task<TestClient> ComeBackAsync(Player player, int channel, Func<TestClient, Task> enter)
+        private static Task<TestClient> ComeBackAsync(Player player, int channel, Func<TestClient, Task> enter) =>
+            ComeBackAsync(() => Client(player, channel: channel), enter);
+
+        public static async Task<TestClient> ComeBackAsync(Func<TestClient> client, Func<TestClient, Task> enter)
         {
             var waited = Stopwatch.StartNew();
             while (true)
             {
-                var client = Client(player, channel: channel);
+                var back = client();
                 try
                 {
-                    await enter(client);
-                    return client;
+                    await enter(back);
+                    return back;
                 }
                 catch (Exception refused) when (refused is InvalidOperationException or TimeoutException
                     && waited.Elapsed < TimeSpan.FromSeconds(15))
                 {
-                    await client.DisposeAsync();
+                    await back.DisposeAsync();
                     await Task.Delay(250);
                 }
                 catch
                 {
-                    await client.DisposeAsync();
+                    await back.DisposeAsync();
                     throw;
                 }
             }

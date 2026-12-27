@@ -16,9 +16,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.StandingCards;
 using NosCore.GameObject.Services.ExperienceService;
-using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -40,21 +38,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService.StandingCards
         private ClientSession Session;
         private BuffService Buffs;
         private StandingCardService Service;
-        private readonly List<IPacket> Broadcast = new();
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            var mapSessions = new Mock<ISessionGroup>();
-            mapSessions.Setup(s => s.Broadcast(It.IsAny<IPacket[]>()))
-                .Callback<IPacket[]>(packets => Broadcast.AddRange(packets))
-                .Returns(Task.CompletedTask);
-            mapSessions.Setup(s => s.Broadcast(It.IsAny<IPacket[]>(), It.IsAny<ISessionMatcher>()))
-                .Callback<IPacket[], ISessionMatcher>((packets, _) => Broadcast.AddRange(packets))
-                .Returns(Task.CompletedTask);
-            Session.Character.MapInstance.Sessions = mapSessions.Object;
 
             var cards = World.Freeze<Mock<ICardCatalog>>();
             cards.Setup(c => c.GetTriggeredCard(CardTrigger.LowLevelCharacter)).Returns(MartialArts);
@@ -176,7 +165,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService.StandingCards
         private async Task TheCharacterHasBeenGivenTheBuff()
         {
             await Service.RefreshAsync(Session.Character);
-            Broadcast.Clear();
+            Session.LastPackets.Clear();
         }
 
         private Task TheBuffIsRefreshed() => Service.RefreshAsync(Session.Character);
@@ -207,8 +196,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService.StandingCards
                 VisualId = Session.Character.VisualId,
                 Buff = new BfPacket.BuffElementSubPacket { ChargeValue = 0, BuffId = MartialArtsCardId, Duration = 30000 },
                 BuffLevel = level,
-            }, Broadcast.OfType<BfPacket>().Single());
+            }, Session.LastPackets.OfType<BfPacket>().Single());
 
-        private void NoBuffIconIsSent() => Assert.IsFalse(Broadcast.OfType<BfPacket>().Any());
+        private void NoBuffIconIsSent() => Assert.IsFalse(Session.LastPackets.OfType<BfPacket>().Any());
     }
 }

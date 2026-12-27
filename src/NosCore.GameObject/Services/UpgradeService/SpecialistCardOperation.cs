@@ -30,8 +30,11 @@ public abstract class SpecialistCardOperation(IInventoryService inventoryService
 
     protected override IReadOnlyList<IPacket>? TryReject(ClientSession session, UpgradePacket packet) =>
         LoadCard(session, packet)?.ItemInstance is SpecialistInstance card && Rejection(session, card) is { } rejection
-            ? new IPacket[] { session.Character.GenerateSayi(SayColorType.Yellow, rejection) }
+            ? Refuse(session, rejection)
             : null;
+
+    protected override IReadOnlyList<IPacket> Refuse(ClientSession session, Game18NConstString line) =>
+        [session.Character.GenerateSayi(SayColorType.Yellow, line)];
 
     protected override IEnumerable<IPacket> BuildPocketRefresh(UpgradeContext ctx, UpgradeOutcome outcome)
     {

@@ -46,7 +46,6 @@ services:
     environment:
       - MASTER_PORT=${MASTER_PORT:-5000}
       - DB_HOST=db
-      - WEBAPI_HOST=http://master
     build:
       context: ./
       dockerfile: deploy/Dockerfile
@@ -73,11 +72,7 @@ services:
       master:
         condition: service_healthy
     environment:
-      - WEBAPI_PORT=5001
-      - WEBAPI_HOST=http://world
       - WORLD_PORT=1337
-      - MASTER_HOST=http://master
-      - MASTER_PORT=${MASTER_PORT:-5000}
       - DB_HOST=db
       - HOST=127.0.0.1
     build:
@@ -93,7 +88,6 @@ services:
       retries: 12
       start_period: 60s
     ports:
-      - 5001:5001
       - 1337:1337
     networks:
       - noscore-network
@@ -110,8 +104,6 @@ services:
     environment:
       - WORLD_PORT=1338
       - ACT4_CHANNEL=true
-      - MASTER_HOST=http://master
-      - MASTER_PORT=${MASTER_PORT:-5000}
       - DB_HOST=db
       - HOST=127.0.0.1
     build:
@@ -142,8 +134,6 @@ services:
         condition: service_healthy
     environment:
       - LOGIN_PORT=4000
-      - MASTER_HOST=http://master
-      - MASTER_PORT=${MASTER_PORT:-5000}
       - DB_HOST=db
       - HOST=127.0.0.1
     build:

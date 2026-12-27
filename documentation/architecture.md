@@ -142,7 +142,8 @@ time-space run and a Talent Arena fighter are each in exactly one state at a tim
 3. The handler in `NosCore.PacketHandlers` reads the packet and calls a service in
    `NosCore.GameObject`.
 4. Work that changes what others on the map see runs on that map's `MapExecutor`
-   (`entity.OnMapAsync`), one item at a time with the life-loop tick.
+   (`entity.OnMapAsync`), one item at a time with the life-loop tick. A handler gives its map back
+   (`MapExecutor.StepAwayAsync`) while it waits for the database or the master.
 5. A change to state that other channels share goes to the master, which re-reads the row and
    writes it under its own lock.
 6. Reactions that cross features (a kill gives experience, moves a quest) are game events raised

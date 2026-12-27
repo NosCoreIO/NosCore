@@ -14,12 +14,12 @@ using NosCore.GameObject.Services.BattleService;
 namespace NosCore.GameObject.Messaging.Handlers.Battle
 {
     [UsedImplicitly]
-    public sealed class AttackRangeHandler(IBuffService buffs)
+    public sealed class AttackRangeHandler(ICastTermsService castTerms)
     {
         [UsedImplicitly]
         public Task Handle(AttackRangeChangedEvent evt) =>
             evt.Target is PlayerComponentBundle player
-                ? player.SendPacketAsync(AliveEntityExtension.GenerateBfd(SkillReach.RangeBonus(buffs, player)))
+                ? player.SendPacketAsync(AliveEntityExtension.GenerateBfd(castTerms.RangeBonus(player)))
                 : Task.CompletedTask;
     }
 }

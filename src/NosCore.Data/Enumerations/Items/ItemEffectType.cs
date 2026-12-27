@@ -79,7 +79,7 @@ namespace NosCore.Data.Enumerations.Items
         // the item its EffectValue names.
         SuctionFunnel = 400,
         RaidSeal = 301,
-        // A raid's reward box sold or handed out apart from the raid; EffectValue is that raid's number.
+        // A raid's reward box, which asks before it opens; EffectValue is that raid's number.
         SimpleRaidBox = 304,
         ApplySkinPartner = 305,
         // Morph is the look the skin gives a specialist card; EffectValue is the morph of the card it fits.

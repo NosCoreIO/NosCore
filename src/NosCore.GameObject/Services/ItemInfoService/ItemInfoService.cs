@@ -101,6 +101,7 @@ public sealed class ItemInfoService(
     private EInfoWeaponPacket GenerateWeaponInfo(WearableInstance weapon)
     {
         var item = weapon.Item;
+        var values = weapon.ValuesItem;
         var options = shellUpgradeOptions.Describe(weapon);
         var runes = runeEffects.Describe(weapon);
         return new EInfoWeaponPacket
@@ -117,15 +118,16 @@ public sealed class ItemInfoService(
             Rare = weapon.Rare,
             Upgrade = weapon.Upgrade,
             IsFixed = weapon.IsFixed ?? false,
-            LevelMinimum = item.LevelMinimum,
-            DamageMinimum = (short)(item.DamageMinimum + (weapon.DamageMinimum ?? 0)),
-            DamageMaximum = (short)(item.DamageMaximum + (weapon.DamageMaximum ?? 0)),
-            HitRate = (short)(item.HitRate + (weapon.HitRate ?? 0)),
-            CriticalLuckRate = (short)(item.CriticalLuckRate + (weapon.CriticalLuckRate ?? 0)),
-            CriticalRate = (short)(item.CriticalRate + (weapon.CriticalRate ?? 0)),
+            LevelMinimum = values.LevelMinimum,
+            DamageMinimum = (short)(values.DamageMinimum + (weapon.DamageMinimum ?? 0)),
+            DamageMaximum = (short)(values.DamageMaximum + (weapon.DamageMaximum ?? 0)),
+            HitRate = (short)(values.HitRate + (weapon.HitRate ?? 0)),
+            CriticalLuckRate = (short)(values.CriticalLuckRate + (weapon.CriticalLuckRate ?? 0)),
+            CriticalRate = (short)(values.CriticalRate + (weapon.CriticalRate ?? 0)),
             Ammo = weapon.Ammo ?? 0,
             MaximumAmmo = item.MaximumAmmo,
             Price = item.Price,
+            Unknown = weapon.HoldingVNum ?? -1,
             ShellRarity = weapon.ShellRarity ?? 0,
             ShellLevel = shellUpgradeOptions.GetShownLevel(weapon),
             BoundCharacterId = weapon.BoundCharacterId ?? 0,
@@ -142,6 +144,7 @@ public sealed class ItemInfoService(
     private EInfoArmorPacket GenerateArmorInfo(WearableInstance armor)
     {
         var item = armor.Item;
+        var values = armor.ValuesItem;
         var options = shellUpgradeOptions.Describe(armor);
         var runes = runeEffects.Describe(armor);
         return new EInfoArmorPacket
@@ -151,12 +154,13 @@ public sealed class ItemInfoService(
             Rare = armor.Rare,
             Upgrade = armor.Upgrade,
             IsFixed = armor.IsFixed ?? false,
-            LevelMinimum = item.LevelMinimum,
-            CloseDefence = (short)(item.CloseDefence + (armor.CloseDefence ?? 0)),
-            DistanceDefence = (short)(item.DistanceDefence + (armor.DistanceDefence ?? 0)),
-            MagicDefence = (short)(item.MagicDefence + (armor.MagicDefence ?? 0)),
-            DefenceDodge = (short)(item.DefenceDodge + (armor.DefenceDodge ?? 0)),
+            LevelMinimum = values.LevelMinimum,
+            CloseDefence = (short)(values.CloseDefence + (armor.CloseDefence ?? 0)),
+            DistanceDefence = (short)(values.DistanceDefence + (armor.DistanceDefence ?? 0)),
+            MagicDefence = (short)(values.MagicDefence + (armor.MagicDefence ?? 0)),
+            DefenceDodge = (short)(values.DefenceDodge + (armor.DefenceDodge ?? 0)),
             Price = item.Price,
+            Unknown = armor.HoldingVNum ?? -1,
             ShellRarity = armor.ShellRarity ?? 0,
             ShellLevel = shellUpgradeOptions.GetShownLevel(armor),
             BoundCharacterId = armor.BoundCharacterId ?? 0,

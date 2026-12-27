@@ -221,7 +221,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             {
                 CharacterId = _session.Character.CharacterId, VNum = vNum, MateType = MateType.Pet, Level = 15
             }) ?? throw new AssertFailedException("The pet was not stored.");
-            var mate = World.Create<GameObject.Services.MateService.MateService>().Adopt(owned, new NpcMonsterDto { NpcMonsterVNum = vNum }, []);
+            var mate = World.Create<GameObject.Services.MateService.MateService>().Adopt(owned, new NpcMonsterDto { NpcMonsterVNum = vNum }, [], _session.Character.Inventory);
             _session.Character.Mates[mate.MateTransportId] = mate;
         }
 

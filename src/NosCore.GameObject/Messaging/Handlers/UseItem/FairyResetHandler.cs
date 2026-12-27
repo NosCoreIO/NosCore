@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -35,10 +36,14 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             var session = evt.ClientSession;
-            if (target.ItemInstance is not WearableInstance { Upgrade: > 0 } fairy || !fairy.IsFairy()
-                || fairy.IsBoundToAnother(session.Character.CharacterId))
+            if (target.ItemInstance is not WearableInstance { Upgrade: > 0 } fairy || !fairy.IsFairy())
             {
                 await evt.SendMessageAsync(Game18NConstString.FairyResetHammerCannotBeUsed);
+                return;
+            }
+
+            if (await evt.RefusesAsync(Improvement.ResetFairy, fairy))
+            {
                 return;
             }
 

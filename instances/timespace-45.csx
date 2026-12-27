@@ -49,13 +49,15 @@ public class TimeSpace45 : TimeSpaceScript
             .Dialog(6223)
             .Say(Game18NConstString.NewGoal));
 
-        void Arena(IRoom room, int talk, IPortal back, IPortal on, bool larger, params IMonster[] monsters)
+        void Arena(IRoom room, int talk, IPortal back, IPortal on, bool larger, short targets, params IMonster[] monsters)
         {
-            room.OnEnter(r => r.Dialog(6224))
+            room.ClearedAfter(targets, 155)
+                .OnEnter(r => r.Dialog(6224))
                 .OnDialogClosed(6224, r => r
                     .Spawn(monsters)
                     .Say(Game18NConstString.NewGoal))
                 .OnCleared(r => r
+                    .Dismiss()
                     .Unlock(on, back)
                     .Dialog(talk)
                     .Say(Game18NConstString.NewGoal));
@@ -78,23 +80,23 @@ public class TimeSpace45 : TimeSpaceScript
             }
         }
 
-        Arena(room3, 6225, room3ToRoom2, room3ToRoom4, false,
+        Arena(room3, 6225, room3ToRoom2, room3ToRoom4, false, 1,
             Monster(154).At(33, 25), Monster(154).At(26, 9), Monster(154).At(22, 6), Monster(155).At(19, 29));
 
-        Arena(room4, 6226, room4ToRoom3, room4ToRoom5, false,
+        Arena(room4, 6226, room4ToRoom3, room4ToRoom5, false, 1,
             Monster(154).At(33, 25), Monster(154).At(26, 9), Monster(154).At(24, 32), Monster(154).At(22, 6),
             Monster(154).At(15, 6), Monster(155).At(19, 29));
 
-        Arena(room5, 6227, room5ToRoom4, room5ToRoom6, true,
+        Arena(room5, 6227, room5ToRoom4, room5ToRoom6, true, 1,
             Monster(154).At(33, 25), Monster(154).At(26, 9), Monster(154).At(23, 33), Monster(154).At(22, 6),
             Monster(155).At(19, 29));
         room5.Spawn(Item(1042).At(19, 37), Item(1042).At(21, 37));
 
-        Arena(room6, 6228, room6ToRoom5, room6ToRoom7, true,
+        Arena(room6, 6228, room6ToRoom5, room6ToRoom7, true, 2,
             Monster(154).At(33, 25), Monster(154).At(26, 9), Monster(154).At(23, 33), Monster(154).At(22, 6),
             Monster(155).At(29, 20), Monster(155).At(19, 29));
 
-        Arena(room7, 6229, room7ToRoom6, room7ToRoom8, true,
+        Arena(room7, 6229, room7ToRoom6, room7ToRoom8, true, 2,
             Monster(154).At(33, 25), Monster(154).At(26, 9), Monster(154).At(23, 33), Monster(154).At(22, 6),
             Monster(155).At(29, 20), Monster(155).At(19, 29));
         room7.Spawn(Item(1042).At(18, 37), Item(1042).At(20, 37), Item(1042).At(21, 37));

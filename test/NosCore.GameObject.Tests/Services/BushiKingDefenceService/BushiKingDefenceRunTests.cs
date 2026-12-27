@@ -179,6 +179,7 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
                 .Given(WhoeverIsNotMovedFirstFalls)
                 .WhenAsync(TheRaidBeginsAsync)
                 .Then(OnlyOnePlayerShouldBeInTheRaid)
+                .And(EveryPlayersWaitShouldHaveClosed)
                 .ExecuteAsync();
         }
 
@@ -848,6 +849,9 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
                     }
                 })
                 .Returns(Task.CompletedTask);
+
+        private void EveryPlayersWaitShouldHaveClosed() =>
+            Assert.IsTrue(_players.All(player => player.LastPackets.OfType<BSInfoPacket>().Last().Mode == BsInfoMode.Close));
 
         private void OnlyOnePlayerShouldBeInTheRaid() =>
             Assert.IsTrue(_players.Single(player => player.Character.BushiKing != null).Character.IsAlive);

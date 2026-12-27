@@ -32,7 +32,7 @@ public static class ChannelHubExtensions
         {
             try
             {
-                await channelHub.Bind(WithoutCredentials(channel, maintenance, registeredId));
+                await channelHub.Bind(AsLastSeen(channel, maintenance, registeredId));
                 logger.LogDebug(logLanguage[LogLanguageKey.REGISTRED_ON_MASTER]);
                 await onRegistered();
                 failures = 0;
@@ -62,7 +62,7 @@ public static class ChannelHubExtensions
     private static TimeSpan RetryDelay(int failures) =>
         TimeSpan.FromSeconds(Math.Min(Math.Pow(2, failures), LongestRetryDelay.TotalSeconds));
 
-    private static Channel WithoutCredentials(Channel data, bool maintenance, long? registeredId) => new()
+    private static Channel AsLastSeen(Channel data, bool maintenance, long? registeredId) => new()
     {
         ClientName = data.ClientName,
         ClientType = data.ClientType,

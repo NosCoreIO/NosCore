@@ -76,7 +76,7 @@ namespace NosCore.GameObject.Services.ChatService
             if (character.TalentArenaTeam is { } team)
             {
                 deaf.UnionWith(sessionRegistry.GetClientSessionsByMapInstance(character.MapInstance.MapInstanceId)
-                    .Where(s => s.Character.TalentArenaTeam != team)
+                    .WherePlayer(p => p.TalentArenaTeam != team)
                     .Select(s => s.Channel?.Id).OfType<string>());
             }
 
@@ -103,14 +103,15 @@ namespace NosCore.GameObject.Services.ChatService
                 Type = SayColorType.LightYellow,
                 Message = $"{character.Name}> {ChatLine.Clip(text)}"
             };
-            foreach (var player in run.Players().ToList())
+            var speaker = character.CharacterId;
+            await run.Players().ForEachPlayerAsync(async (_, player) =>
             {
-                var blocked = await blacklistCache.GetBlacklistedAsync(player.Character.CharacterId);
-                if (blocked.All(b => b.CharacterId != character.CharacterId))
+                var blocked = await blacklistCache.GetBlacklistedAsync(player.CharacterId);
+                if (blocked.All(b => b.CharacterId != speaker))
                 {
                     await player.SendPacketAsync(line);
                 }
-            }
+            });
         }
 
         public async Task WhisperAsync(ClientSession session, string? text)

@@ -30,6 +30,7 @@ using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.ShopService;
 using NosCore.Packets.ServerPackets.Exchanges;
 using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.ExchangeService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -87,7 +88,6 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
                 Options.Create(new WorldConfiguration
                 {
                     Database = new(),
-                    MasterCommunication = new(),
                     BackpackSize = 48,
                     MaxItemAmount = 999,
                     MaxGoldAmount = 1_000_000_000,
@@ -112,7 +112,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
 
         private TradeService TradeWith(ITransferService transfer) =>
             new(Exchange, NullLogger<TradeService>.Instance, new BlacklistCacheService(Blacklist.Object, World.Clock, World.SessionRegistry), World.LogLanguageLocalizer,
-                World.SessionRegistry, transfer, Clock, World.Create<IBankService>(), World.ActionLog.Object);
+                World.SessionRegistry, transfer, Clock, World.Create<IBankService>(), World.ActionLog.Object, World.Create<IEngagementService>());
 
 
         private NosCore.GameObject.Services.TransferService.TransferService CreateTransferService()
@@ -123,7 +123,6 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
                 Options.Create(new WorldConfiguration
                 {
                     Database = new(),
-                    MasterCommunication = new(),
                     BackpackSize = 48,
                     MaxItemAmount = 999,
                     MaxGoldAmount = 1_000_000_000,

@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using NosCore.Algorithm.ShellService;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Items;
@@ -37,6 +38,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         {
             _bench = await ShellBench.CreateAsync();
             _bench.World.Inject<IShellService>(new ShellService());
+            _bench.World.Inject<IChampionOptionService>(new ChampionOptionService(new ChampionShellService(), _bench.Random.Object));
             _bench.World.Inject<IShellOptionService>(_bench.World.Create<GameObject.Services.ShellOptionService.ShellOptionService>());
         }
 
@@ -82,14 +84,17 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
-        public async Task AShellWhoseLevelIsNotKnownIsRefused()
+        public async Task TheOptionsChampionGearRolledByItselfStayInTheirOwnRange()
         {
             WithShell();
             _bench.Gear.AppliedShellLevel = null;
+            _bench.Random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns((int _, int end) => end - 1);
 
             await EngraveAsync();
 
-            RefusedWith(Game18NConstString.TheEffectStatsCouldNotBe);
+            Assert.AreEqual(new ChampionShellService().GetWeaponOptions(1).Single(o => o.Type == Damage).Maximum,
+                _bench.Gear.EquipmentOptions.NotNull().Single().Value);
+            Assert.AreEqual(Game18NConstString.TheShellEngravingIsComplete, Message());
         }
 
         private ShellBench WithShell(bool isHeroic = true)

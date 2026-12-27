@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -52,7 +53,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             var blocking = await blacklistCache.GetChannelsBlockingAsync(sessionRegistry,
                 mapInstance.MapInstanceId, session.Character.CharacterId);
             blocking.UnionWith(sessionRegistry.GetClientSessionsByMapInstance(mapInstance.MapInstanceId)
-                .Where(s => s.Character.EmoticonsBlocked)
+                .WherePlayer(p => p.EmoticonsBlocked)
                 .Select(s => s.Channel)
                 .OfType<IChannel>()
                 .Select(channel => channel.Id));

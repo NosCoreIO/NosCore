@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Mates;
 using NosCore.Packets.ClientPackets.Npcs;
@@ -253,6 +254,27 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.AreEqual((long)WorldData.PetBasicCooldown, hit.SkillCooldown, "the pet's basic cooldown");
             Assert.AreEqual(11L, hit.AttackAnimation, "the basic attack's animation");
             Assert.AreEqual(0L, hit.SkillEffect, "the pet's own hit effect");
+        }
+
+        [TestMethod]
+        public async Task APetStrikesFromFartherUnderACardThatLengthensItsReach()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 60, 65);
+            await Harness.TeachAsync(player, WorldData.LongReachSkill);
+            await Harness.GivePetAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
+            var pet = await PetOfAsync(alice);
+            var ordered = alice.Mark();
+            await OrderAsync(alice, pet, WorldData.PetSkill);
+            Assert.IsTrue(await alice.NoneSinceAsync(ordered, HitBy(pet), TimeSpan.FromSeconds(1)), "the monster is out of its own reach");
+            var cast = alice.Mark();
+
+            await alice.SendAsync(new UseSkillPacket { CastId = WorldData.LongReachSkillCastId, TargetVisualType = VisualType.Npc, TargetId = pet });
+            await alice.ExpectSinceAsync<BfPacket>(cast, p => p.VisualType == VisualType.Npc && p.VisualId == pet
+                && p.Buff?.BuffId == WorldData.RangeCard, "the card on the pet");
+            await OrderAsync(alice, pet, WorldData.PetSkill);
+
+            await alice.ExpectSinceAsync(cast, HitBy(pet), "its blow from where it stands");
         }
 
         [TestMethod]

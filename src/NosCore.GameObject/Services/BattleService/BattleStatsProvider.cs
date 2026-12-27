@@ -270,15 +270,6 @@ public sealed class BattleStatsProvider(
             BCardEffectDispatch.ApplyStat(new BCardStatContext(totals, card, target, level, buffs));
         }
 
-        var elementPercent = totals.ElementPercentAll + stats.Element switch
-        {
-            1 => totals.ElementPercentFire,
-            2 => totals.ElementPercentWater,
-            3 => totals.ElementPercentLight,
-            4 => totals.ElementPercentDark,
-            _ => 0,
-        };
-
         var (main, secondary) = WeaponKindsOf(stats);
         var folded = stats with
         {
@@ -372,8 +363,9 @@ public sealed class BattleStatsProvider(
             RaceAttack = totals.RaceAttack ?? stats.RaceAttack,
             RaceCritical = totals.RaceCritical ?? stats.RaceCritical,
             RaceDamage = totals.RaceDamage == null ? stats.RaceDamage : [.. stats.RaceDamage ?? [], .. totals.RaceDamage],
-            ElementPercent = stats.ElementPercent + elementPercent,
-            ElementNullified = totals.ShadowNullified && stats.Element == (byte)ElementType.Dark,
+            ElementPercent = stats.ElementPercent + totals.ElementPercent(stats.Element),
+            ElementNullified = totals.IsNullified(stats.Element),
+            ElementBoosts = totals.ElementBoosts(),
             MonsterDamagePercent = stats.MonsterDamagePercent + totals.MonsterDamage,
             SealedVesselDamagePercent = stats.SealedVesselDamagePercent + totals.SealedVesselDamage,
             MonsterDamageTakenReducedPercent = stats.MonsterDamageTakenReducedPercent + totals.MonsterDamageTakenReduced,
@@ -473,7 +465,7 @@ public sealed class BattleStatsProvider(
         }
 
         var (main, secondary) = WeaponKindsOf(stats);
-        return stats with
+        return CarryingTheSkillsElement(stats, skill, totals) with
         {
             SkillAttack = new AttackByKind(totals.AttackAll + totals.AttackMelee, totals.AttackAll + totals.AttackRanged,
                 totals.AttackAll + totals.AttackMagical),
@@ -492,7 +484,6 @@ public sealed class BattleStatsProvider(
             ComboDamageTakenPercent = stats.ComboDamageTakenPercent + totals.ComboDamageTaken,
             NoCloseRangePenalty = stats.NoCloseRangePenalty || totals.NoCloseRangePenalty > 0,
             CannotKill = stats.CannotKill || totals.CannotKill,
-            ElementalAttack = stats.ElementalAttack + totals.ElementalAttack(stats.Element),
             EnemyFireResistance = stats.EnemyFireResistance + totals.FoeAll + totals.FoeFire,
             EnemyWaterResistance = stats.EnemyWaterResistance + totals.FoeAll + totals.FoeWater,
             EnemyLightResistance = stats.EnemyLightResistance + totals.FoeAll + totals.FoeLight,
@@ -502,6 +493,25 @@ public sealed class BattleStatsProvider(
             ChanceDamage = Both(stats.ChanceDamage, totals.ChanceDamage),
             AttackPowerChance = Both(stats.AttackPowerChance, totals.AttackPowerChance),
             DefenceIgnoredChance = Both(stats.DefenceIgnoredChance, totals.DefenceIgnoredChance),
+        };
+    }
+
+    // A monster's skill with an element of its own hits with that element, at the monster's rate, and what the
+    // monster's cards do to that element counts.
+    private static CombatStats CarryingTheSkillsElement(CombatStats stats, SkillInfo skill, CardStatTotals totals)
+    {
+        if (!stats.IsMonster || skill.Element == 0 || skill.Element == stats.Element)
+        {
+            return stats with { ElementalAttack = stats.ElementalAttack + totals.ElementalAttack(stats.Element) };
+        }
+
+        var held = stats.ElementBoosts.Of(skill.Element);
+        return stats with
+        {
+            Element = skill.Element,
+            ElementPercent = held.Percent,
+            ElementNullified = held.IsNullified,
+            ElementalAttack = held.Points + totals.ElementalAttack(skill.Element),
         };
     }
 

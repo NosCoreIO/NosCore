@@ -55,3 +55,16 @@ public sealed class SpUpgradeProtected2Operation(IInventoryService inventoryServ
 
     protected override bool IsProtected => true;
 }
+
+[UsedImplicitly]
+public sealed class SpUpgradeDragonProtectedOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
+        ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements,
+        IFamilyLogService familyLog)
+    : SpUpgradeOperationBase(inventoryService, random, playerActionLog, spUpgradeService, itemCatalog, announcements, familyLog)
+{
+    public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpDragonProtected;
+
+    public override NpcService? Service => NpcService.DragonProtectedSpecialistCardUpgrade;
+
+    protected override bool IsProtected => true;
+}

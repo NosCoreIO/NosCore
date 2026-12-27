@@ -8,6 +8,7 @@ using NodaTime;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Services.CharacterRankingService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Packets.Enumerations;
 using System;
 using System.Collections.Generic;
@@ -22,7 +23,10 @@ namespace NosCore.GameObject.Services.FamilyService
     {
         private const int Shown = 100;
 
-        public async Task<IReadOnlyList<FamilyRankingEntry>> GetRankingAsync(FamilyRankingType type)
+        public Task<IReadOnlyList<FamilyRankingEntry>> GetRankingAsync(FamilyRankingType type) =>
+            MapExecutor.StepAwayAsync(() => ReadRankingAsync(type));
+
+        private async Task<IReadOnlyList<FamilyRankingEntry>> ReadRankingAsync(FamilyRankingType type)
         {
             var families = await familyDao.LoadAllAsync();
             var now = clock.GetCurrentInstant();

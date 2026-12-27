@@ -7,6 +7,7 @@
 using NosCore.Algorithm.RarityPointService;
 using Microsoft.Extensions.Options;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -50,8 +51,8 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
                 new Item {Type = NoscorePocketType.Equipment, VNum = 924, ItemType = ItemType.Fashion},
                 new Item {Type = NoscorePocketType.Equipment, VNum = 4500, ItemType = ItemType.Box, ItemSubType = 2}
             };
-            ItemProvider = new GameObject.Services.ItemGenerationService.ItemGenerationService(new ItemCatalog(items), NullLoggerFactory.Instance, TestLocalizers.Log, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider(), []);
-            var configuration = Options.Create(new WorldConfiguration { Database = new(), MasterCommunication = new(), BackpackSize = 3, MaxItemAmount = 999 });
+            ItemProvider = new GameObject.Services.ItemGenerationService.ItemGenerationService(new ItemCatalog(items), NullLoggerFactory.Instance, TestLocalizers.Log, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider(), [], Mock.Of<GameObject.Services.ShellOptionService.IChampionOptionService>());
+            var configuration = Options.Create(new WorldConfiguration { Database = new(), BackpackSize = 3, MaxItemAmount = 999 });
             Service = new GameObject.Services.InventoryService.InventoryService(configuration,
                 NullLogger<NosCore.GameObject.Services.InventoryService.InventoryService>.Instance, TestLocalizers.Log);
             Moves = new InventoryMoveService(Service, configuration, NullLogger<InventoryMoveService>.Instance, TestLocalizers.Log);

@@ -9,7 +9,7 @@ using System;
 
 namespace NosCore.GameObject.InterChannelCommunication.Messages
 {
-    public class FamilyMemberConnectionData : IMessage
+    public class FamilyMemberConnectionData : IOrderedMessage
     {
         public long FamilyId { get; set; }
 
@@ -20,6 +20,8 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
         public string? Name { get; set; }
 
         public Game18NConstString? Rank { get; set; }
+
+        public string Subject => $"family:{FamilyId}";
 
         public Guid Id { get; set; } = Guid.NewGuid();
     }

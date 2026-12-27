@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Messaging;
 using System;
 using System.Collections.Generic;
@@ -43,6 +44,7 @@ namespace NosCore.GameObject.Services.MateService
         IPartnerSkillCatalog partnerSkillCatalog,
         IPetSkillBarService petSkillBarService,
         IMateBlessingService mateBlessingService,
+        ITeamPresenceService teamPresence,
         IMinilandRegistry minilandRegistry,
         IRandomProvider random,
         IGameEventDispatcher gameEvents,
@@ -110,14 +112,8 @@ namespace NosCore.GameObject.Services.MateService
         public async Task TickAsync(MapInstance mapInstance)
         {
             var now = clock.GetCurrentInstant();
-            foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(mapInstance.MapInstanceId))
+            await sessionRegistry.GetClientSessionsByMapInstance(mapInstance.MapInstanceId).ForEachPlayerAsync(async (_, owner) =>
             {
-                if (!session.HasPlayerEntity)
-                {
-                    continue;
-                }
-
-                var owner = session.Character;
                 foreach (var mate in owner.Mates.Values.Where(s => s.BodyLeavesAt <= now))
                 {
                     await mate.TakeBodyAwayAsync();
@@ -135,7 +131,7 @@ namespace NosCore.GameObject.Services.MateService
                         logger.LogWarning(ex, logLanguage[LogLanguageKey.MATE_REVIVAL_FAILED], mate.MateId);
                     }
                 }
-            }
+            });
         }
 
         public async Task RejoinOwnerAsync(PlayerComponentBundle owner, short x, short y)
@@ -191,7 +187,7 @@ namespace NosCore.GameObject.Services.MateService
         private static void StandUp(Mate mate, int healthPercentage)
         {
             mate.Refill();
-            mate.Hp = Math.Max(1, mate.MaxHp * healthPercentage / 100);
+            mate.Hp = Math.Max(1, mate.OwnMaxima.Hp * healthPercentage / 100);
         }
 
         private async Task ReviveAsync(PlayerComponentBundle owner, Mate mate, MapInstance mapInstance)
@@ -248,7 +244,7 @@ namespace NosCore.GameObject.Services.MateService
             await mateBlessingService.EndAsync(owner, mate);
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
             await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
-            await owner.SendPartyPanelAsync();
+            await teamPresence.ShowTeamAsync(owner);
         }
     }
 }

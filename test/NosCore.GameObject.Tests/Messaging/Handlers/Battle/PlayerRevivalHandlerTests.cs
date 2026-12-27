@@ -21,6 +21,7 @@ using NosCore.GameObject.Messaging.Handlers.Battle;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.FactionWarService;
@@ -375,6 +376,54 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .And(TheVictimsWindowShouldShowReputation_, 60000L - 10 * 50L)
                 .And(TheKillerShouldBeToldItGained_, 10 * 50)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TakingTurnsAtDefeatingEachOtherDoesNotClimbTheMonthsRanking()
+        {
+            await new Spec("Two players defeating each other in turn end the round with no more reputation for the month than one win gives")
+                .Given(BothPlayersHaveReputation_, 60000L)
+                .WhenAsync(ThePlayersDefeatEachOther_Times, 5)
+                .Then(TheMonthsReputationShouldBe_And_, 10 * 50L, 0L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADefeatTakesTheReputationOffTheMonthToo()
+        {
+            await new Spec("The reputation a killer takes also leaves what the victim earned this month")
+                .Given(BothPlayersHaveReputation_, 60000L)
+                .AndAsync(TheVictimEarns_ThisMonth, 2000L)
+                .WhenAsync(PlayerDiesKilledByOtherPlayer)
+                .Then(TheMonthsReputationShouldBe_And_, 2000L - 10 * 50L, 10 * 50L)
+                .ExecuteAsync();
+        }
+
+        private void BothPlayersHaveReputation_(long reputation)
+        {
+            foreach (var session in new[] { _session, _killerSession })
+            {
+                session.Character.Level = 10;
+                session.Character.Reputation = reputation;
+            }
+        }
+
+        private Task TheVictimEarns_ThisMonth(long amount) =>
+            _session.Character.SetReputationAsync(_session.Character.Reputation + amount);
+
+        private async Task ThePlayersDefeatEachOther_Times(int rounds)
+        {
+            for (var round = 0; round < rounds; round++)
+            {
+                await _handler.Handle(new EntityDiedEvent(_session.Character, _killerSession.Character));
+                await _handler.Handle(new EntityDiedEvent(_killerSession.Character, _session.Character));
+            }
+        }
+
+        private void TheMonthsReputationShouldBe_And_(long victim, long killer)
+        {
+            Assert.AreEqual(victim, _session.Character.MonthlyReputation);
+            Assert.AreEqual(killer, _killerSession.Character.MonthlyReputation);
         }
 
         [TestMethod]

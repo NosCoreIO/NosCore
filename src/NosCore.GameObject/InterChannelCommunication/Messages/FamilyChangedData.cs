@@ -12,7 +12,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
     /// <summary>What a member's own part in one of the day's family missions earned them.</summary>
     public record MissionContribution(long CharacterId, int Experience);
 
-    public class FamilyChangedData : IMessage
+    public class FamilyChangedData : IOrderedMessage
     {
         public long FamilyId { get; set; }
 
@@ -28,6 +28,8 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
         public List<short> CompletedQuestIds { get; set; } = new();
 
         public List<MissionContribution> Contributions { get; set; } = new();
+
+        public string Subject => $"family:{FamilyId}";
 
         public Guid Id { get; set; } = Guid.NewGuid();
     }

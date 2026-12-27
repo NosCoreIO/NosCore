@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
@@ -24,19 +25,18 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
         public override Task Handle(FriendConnectionData data)
         {
             var friendIds = data.FriendIds.ToHashSet();
-            return Task.WhenAll(sessionRegistry
-                .GetSessions(s => s.HasSelectedCharacter && friendIds.Contains(s.Character.CharacterId))
-                .Select(friend => friend.SendPacketsAsync(StatusPackets(data, friend))));
+            return sessionRegistry.GetSessions(s => s.HasSelectedCharacter && friendIds.Contains(s.Character.CharacterId))
+                .ForEachPlayerAsync((session, friend) => session.SendPacketsAsync(StatusPackets(data, friend)));
         }
 
-        private static IEnumerable<IPacket> StatusPackets(FriendConnectionData data, ClientSession friend)
+        private static IEnumerable<IPacket> StatusPackets(FriendConnectionData data, PlayerComponentBundle friend)
         {
             if (data is { IsConnected: true, Name: { } name })
             {
                 yield return new Sayi2Packet
                 {
                     VisualType = VisualType.Player,
-                    VisualId = friend.Character.CharacterId,
+                    VisualId = friend.CharacterId,
                     Type = SayColorType.Yellow,
                     Message = Game18NConstString.IsOnline,
                     ArgumentType = 1,

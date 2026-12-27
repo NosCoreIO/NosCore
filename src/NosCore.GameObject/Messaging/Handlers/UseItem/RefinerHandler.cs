@@ -19,6 +19,7 @@ using NosCore.GameObject.Networking;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
@@ -111,7 +112,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         }
 
         private async Task<List<RollGeneratedItemDto>> DrawAsync(short refinerVNum) =>
-            (await rollGeneratedItemDao.Where(r => r.OriginalItemVNum == refinerVNum && r.Probability > 0).ToListAsync())
+            (await MapExecutor.StepAwayAsync(() => rollGeneratedItemDao.Where(r => r.OriginalItemVNum == refinerVNum && r.Probability > 0).ToListAsync()))
                 .GroupBy(r => r.RollGroup)
                 .OrderBy(g => g.Key)
                 .Select(g => Pick(g.OrderBy(r => r.RollGeneratedItemId).ToList()))

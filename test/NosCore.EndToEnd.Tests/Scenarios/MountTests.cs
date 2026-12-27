@@ -61,19 +61,18 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 && p.Morph == WorldData.SteedLook, "Alice on her mount");
 
             var used = alice.Mark();
-            var seen = bob.Mark();
             await alice.SendAsync(Use(alice, PocketType.Main));
 
-            await bob.ExpectSinceAsync(seen, Buff(alice, WorldData.BoostCard, WorldData.SteedBoostSeconds * 10), "the boost");
-            await bob.ExpectSinceAsync(seen, Buff(alice, WorldData.SteedStartCard, WorldData.SteedCardTime), "the buff a booster gives on this mount");
+            await alice.ExpectSinceAsync(used, Buff(alice, WorldData.BoostCard, WorldData.SteedBoostSeconds * 10), "the boost");
+            await alice.ExpectSinceAsync(used, Buff(alice, WorldData.SteedStartCard, WorldData.SteedCardTime), "the buff a booster gives on this mount");
             await alice.ExpectSinceAsync(used, Riding(alice, Boosted), "the boosted speed");
             await alice.ExpectSinceAsync<IvnPacket>(used, p => p.Type == PocketType.Main
                 && p.IvnSubPackets?.Single() is { Slot: 0 } item && item.VNum == WorldData.Booster && item.RareAmount == 1, "one booster left");
-            Assert.IsTrue(await bob.NoneSinceAsync(seen, Buff(alice, WorldData.SteedEndCard, WorldData.SteedCardTime), TimeSpan.FromSeconds(1)),
+            Assert.IsTrue(await alice.NoneSinceAsync(used, Buff(alice, WorldData.SteedEndCard, WorldData.SteedCardTime), TimeSpan.FromSeconds(1)),
                 "nothing more while the boost lasts");
 
-            await bob.ExpectSinceAsync(seen, Buff(alice, WorldData.BoostCard, 0), "the boost running out");
-            await bob.ExpectSinceAsync(seen, Buff(alice, WorldData.SteedEndCard, WorldData.SteedCardTime), "the buff the boost leaves behind");
+            await alice.ExpectSinceAsync(used, Buff(alice, WorldData.BoostCard, 0), "the boost running out");
+            await alice.ExpectSinceAsync(used, Buff(alice, WorldData.SteedEndCard, WorldData.SteedCardTime), "the buff the boost leaves behind");
             await alice.ExpectSinceAsync(used, Riding(alice, WorldData.SteedSpeed), "the mount's own speed again");
         }
 

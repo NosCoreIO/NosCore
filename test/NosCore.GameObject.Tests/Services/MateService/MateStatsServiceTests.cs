@@ -27,7 +27,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         private static Mate Build(MateType type, byte level, NpcMonsterDto monster) =>
-            new() { MateType = type, Level = level, NpcMonster = monster };
+            new() { MateType = type, Level = level, NpcMonster = monster, GearEffects = _ => [] };
 
         [TestMethod]
         public void APetsMaximaGrowWithItsLevelAndIncludeTheFlatBonus()

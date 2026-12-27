@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -25,9 +26,9 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
-using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MapSpotService;
 using NosCore.Networking;
@@ -36,6 +37,7 @@ using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.ServerPackets.Portals;
 using NosCore.Shared.Enumerations;
+using Wolverine;
 
 namespace NosCore.GameObject.Services.FactionWarService;
 
@@ -44,7 +46,7 @@ namespace NosCore.GameObject.Services.FactionWarService;
 // within five minutes opens one of the four Glacernon raids to that side for an hour.
 public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegistry,
     IMapInstanceAccessorService mapInstanceAccessorService, INpcMonsterCatalog npcMonsters,
-    IAggroService aggroService, IRandomProvider random, IFamilyContributionService familyContributionService, IMapSpotCatalog mapSpots,
+    IAggroService aggroService, IRandomProvider random, IMessageBus messageBus, IMapSpotCatalog mapSpots,
     IGlacernonWarService war, List<MapTypeMapDto> mapTypeMaps, IDao<FactionWarSideDto, Guid> sideDao,
     IOptions<WorldConfiguration> worldConfiguration)
     : IFactionWarService, ISingletonService
@@ -172,7 +174,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
 
         if (killer.Family is { } family)
         {
-            await familyContributionService.GlacernonEnemyDefeatedAsync(family.FamilyId, killer.CharacterId);
+            await messageBus.PublishAsync(new GlacernonEnemyDefeatedEvent(family.FamilyId, killer.CharacterId));
         }
 
         return true;
@@ -188,9 +190,9 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
         var forVictims = victim.GenerateSayi2(SayColorType.Red, stolen, 1, victim.Name);
         var killerFaction = killer.Faction;
         var victimFaction = victim.Faction;
-        return Task.WhenAll(Act4Players()
-            .Where(p => p.Faction == killerFaction || p.Faction == victimFaction)
-            .Select(p => p.SendPacketAsync(p.Faction == killerFaction ? forKillers : forVictims)));
+        return Act4Players().ForEachPlayerAsync(p => p.Faction == killerFaction ? p.SendPacketAsync(forKillers)
+            : p.Faction == victimFaction ? p.SendPacketAsync(forVictims)
+            : Task.CompletedTask);
     }
 
     public async Task<bool> RecordMonsterKillAsync(PlayerComponentBundle killer)
@@ -437,7 +439,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
             .Select(p => p.SendPacketAsync(gate)));
     }
 
-    private Task RefreshAsync() => Task.WhenAll(Act4Players().Select(p => p.SendPacketAsync(GenerateFc(p))));
+    private Task RefreshAsync() => Act4Players().ForEachPlayerAsync(p => p.SendPacketAsync(GenerateFc(p)));
 
     private IEnumerable<PlayerComponentBundle> Act4Players() => sessionRegistry.GetCharacters(p => p.MapInstance is { IsAct4: true });
 

@@ -17,6 +17,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Networking;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using NosCore.Shared.I18N;
+using System;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.CharacterService
@@ -29,9 +30,12 @@ namespace NosCore.GameObject.Services.CharacterService
     public class CharacterSelectionService(IDao<CharacterDto, long> characterDao, ILogger<CharacterSelectionService> logger,
             IOptions<WorldConfiguration> configuration, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             IPubSubHub pubSubHub, ICharacterLoadService characterLoadService,
-            ICharacterInitializationService characterInitializationService)
+            ICharacterInitializationService characterInitializationService, TimeProvider time)
         : ICharacterSelectionService
     {
+        // A client asks for the game within a second of its choice, and what is sent to it until then is held in memory.
+        public static readonly TimeSpan StartWait = TimeSpan.FromMinutes(1);
+
         public async Task SelectAsync(ClientSession session, byte slot)
         {
             var characterDto = await
@@ -49,18 +53,19 @@ namespace NosCore.GameObject.Services.CharacterService
                 return;
             }
 
+            session.ChosenCharacter = new Data.WebApi.Character
+            {
+                Name = characterDto.Name ?? string.Empty,
+                Id = characterDto.CharacterId,
+                FriendRequestBlocked = characterDto.FriendRequestBlocked,
+                WhisperBlocked = characterDto.WhisperBlocked
+            };
             await pubSubHub.SubscribeAsync(new Subscriber
             {
                 Id = session.SessionId,
                 Name = session.Account.Name,
                 Language = session.Account.Language,
-                ConnectedCharacter = new Data.WebApi.Character
-                {
-                    Name = characterDto.Name ?? string.Empty,
-                    Id = characterDto.CharacterId,
-                    FriendRequestBlocked = characterDto.FriendRequestBlocked,
-                    WhisperBlocked = characterDto.WhisperBlocked
-                }
+                ConnectedCharacter = session.ChosenCharacter
             });
 
             var character = await characterLoadService.LoadAsync(session, characterDto);
@@ -68,6 +73,26 @@ namespace NosCore.GameObject.Services.CharacterService
             await characterInitializationService.InitializeAsync(character);
 
             await session.SendPacketAsync(new OkPacket());
+            if (session.Life.TryFire(SessionTrigger.FinishLoading))
+            {
+                _ = CloseUnlessStartedAsync(session);
+            }
+        }
+
+        private async Task CloseUnlessStartedAsync(ClientSession session)
+        {
+            try
+            {
+                await session.Disconnected.WaitAsync(StartWait, time);
+            }
+            catch (TimeoutException) when (session.Life.State == SessionState.EnteringGame)
+            {
+                logger.LogWarning(logLanguage[LogLanguageKey.GAME_NEVER_STARTED], session.SessionId, session.Account.Name);
+                await session.DisconnectAsync();
+            }
+            catch (TimeoutException)
+            {
+            }
         }
     }
 }

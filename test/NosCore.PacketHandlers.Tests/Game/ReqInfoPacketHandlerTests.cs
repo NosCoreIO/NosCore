@@ -388,7 +388,7 @@ namespace NosCore.PacketHandlers.Tests.Game
         private void TheCardShouldShowTheMate()
         {
             var card = Session.LastPackets.OfType<EInfoNpcMonsterPacket>().Single();
-            Assert.AreEqual((Mate.VNum, (byte)20, "Rex", (short)Mate.DamageMaximum, Mate.CurrentMaxHp),
+            Assert.AreEqual((Mate.VNum, (byte)20, "Rex", (short)Mate.DamageMaximum, Mate.MaxHp),
                 (card.NpcMonsterVNum, card.Level, card.Name, card.DamageMaximum, card.MaxHp));
             Assert.AreEqual(Mate.MateType == MateType.Pet ? 3 : 0, card.AttackUpgrade);
         }

@@ -30,8 +30,6 @@ public interface IMeditationService
 public sealed class MeditationService(INpcCombatCatalog catalog, ISkillCastService skillCastService, IClock clock)
     : IMeditationService, ISingletonService
 {
-    private const long StartCooldownMark = -10;
-
     public async Task FollowCastAsync(PlayerComponentBundle player, SkillInfo skill)
     {
         if (player.Skills.Values.FirstOrDefault(s => s.Skill?.Trigger == SkillTrigger.Meditation) is not { } meditation)
@@ -55,10 +53,7 @@ public sealed class MeditationService(INpcCombatCatalog catalog, ISkillCastServi
             return;
         }
 
-        foreach (var other in spirits.Where(s => s.SkillVNum != skill.SkillVnum))
-        {
-            await StartCooldownAsync(player, other);
-        }
+        await player.StartCooldownsAsync(spirits.Where(s => s.SkillVNum != skill.SkillVnum), skillCastService, clock);
     }
 
     private List<CharacterSkill> Spirits(PlayerComponentBundle player, short meditation)
@@ -70,20 +65,5 @@ public sealed class MeditationService(INpcCombatCatalog catalog, ISkillCastServi
                 .Any(b => b.Effect() == BCardEffect.BuffChanceCausing && ended.Contains(b.SecondData)))
             .OrderBy(s => s.Skill.CastId)
             .ToList();
-    }
-
-    private async Task StartCooldownAsync(PlayerComponentBundle player, CharacterSkill skill)
-    {
-        var now = clock.GetCurrentInstant();
-        var cooldown = skillCastService.Cooldown(player, skill.Skill.Cooldown, skill.Skill.Type, skill.Skill.CastId);
-        skill.LastUse = now;
-        skill.CommittedCooldown = cooldown;
-        player.PendingResets[skill.Skill.CastId] = now.Plus(cooldown);
-        await player.SendPacketAsync(new SkillResetPacket
-        {
-            CastId = StartCooldownMark,
-            Unknown1 = skill.Skill.CastId,
-            Unknown2 = (short)(cooldown.TotalMilliseconds / 100),
-        });
     }
 }

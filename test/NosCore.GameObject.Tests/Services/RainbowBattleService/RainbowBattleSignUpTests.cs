@@ -139,6 +139,38 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task SomeoneWhoLeavesAsTheTeamsAreMadeDoesNotStopTheBattle()
+        {
+            await new Spec("A player who leaves the game while the teams are made does not keep the others from hearing what comes of it")
+                .Given(TheNoviceHasReachedTheLevel)
+                .AndAsync(TheSignUpOpensAsync)
+                .AndAsync(ThePlayerSignsUpAsync)
+                .AndAsync(TheNoviceSignsUpAsync)
+                .And(TheNoviceLeavesAsTheWaitingWindowsClose)
+                .WhenAsync(TheCountdownEndsAsync)
+                .Then(ThePlayerShouldBeTold_, Game18NConstString.NobodyReadyRainbowBattle)
+                .ExecuteAsync();
+        }
+
+        private void TheNoviceHasReachedTheLevel() => _novice.Character.Level = LevelMinimum;
+
+        private void TheNoviceLeavesAsTheWaitingWindowsClose()
+        {
+            foreach (var session in new[] { _player, _novice })
+            {
+                Mock.Get(session.ConnectedChannel).Setup(c => c.SendAsync(It.IsAny<ReadOnlyMemory<byte>>())).Returns(() =>
+                {
+                    if (session.LastPackets.Last() is BSInfoPacket { Mode: BsInfoMode.Close })
+                    {
+                        _novice.ClearPlayerEntity();
+                    }
+
+                    return default;
+                });
+            }
+        }
+
         private async Task TheSignUpOpensAsync()
         {
             Assert.IsTrue(_service.TryStart(false));

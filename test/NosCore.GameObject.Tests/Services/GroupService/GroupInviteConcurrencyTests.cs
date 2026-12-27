@@ -206,6 +206,75 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         [TestMethod]
+        public async Task ASecondInvitationSentWhileSoloCannotAddSomeoneToTheNewParty()
+        {
+            EveryoneAlone();
+            var (sender, first, second) = (_sessions[0], _sessions[1], _sessions[2]);
+            Invites(sender, first);
+            Invites(sender, second);
+            await AcceptsAsync(first, sender);
+
+            await AcceptsAsync(second, sender);
+
+            Assert.AreEqual(1, second.Character.Group.Count);
+            Assert.AreEqual(2, sender.Character.Group.Count);
+            Invites(sender, second);
+            await AcceptsAsync(second, sender);
+            Assert.AreSame(sender.Character.Group, second.Character.Group);
+        }
+
+        [TestMethod]
+        public async Task ReturningToSoloDoesNotBringBackAnOldInvitation()
+        {
+            EveryoneAlone();
+            var (sender, recipient, other) = (_sessions[0], _sessions[1], _sessions[2]);
+            Invites(sender, recipient);
+            Invites(other, recipient);
+            await AcceptsAsync(recipient, other);
+            Assert.AreSame(other.Character.Group, recipient.Character.Group);
+            await _leaves.LeaveAsync(recipient.Character);
+
+            await AcceptsAsync(recipient, sender);
+
+            Assert.AreEqual(1, recipient.Character.Group.Count);
+            Assert.AreEqual(1, sender.Character.Group.Count);
+            Invites(sender, recipient);
+            await AcceptsAsync(recipient, sender);
+            Assert.AreSame(sender.Character.Group, recipient.Character.Group);
+        }
+
+        [TestMethod]
+        public async Task TheMembersCanBeReadWhileOneLeaves()
+        {
+            EveryoneAlone();
+            var (leader, leaver) = (_sessions[0].Character, _sessions[1].Character);
+            Grouped(_sessions[0], _sessions[1]);
+            var group = leader.Group;
+
+            var read = false;
+            var leaving = Task.Run(() =>
+            {
+                while (!Volatile.Read(ref read))
+                {
+                    group.LeaveGroup(leaver);
+                    group.JoinGroup(leaver);
+                }
+            });
+            try
+            {
+                for (var i = 0; i < 100_000; i++)
+                {
+                    Assert.AreEqual(leader.CharacterId, group.MemberIdsInJoiningOrder.ToList()[0]);
+                }
+            }
+            finally
+            {
+                Volatile.Write(ref read, true);
+                await leaving;
+            }
+        }
+
+        [TestMethod]
         public async Task JoiningAPartyThatEndsAtTheSameMomentLeavesNobodyHalfIn()
         {
             for (var round = 0; round < 200; round++)

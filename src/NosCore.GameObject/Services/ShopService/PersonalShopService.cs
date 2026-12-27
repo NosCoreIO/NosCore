@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.Ecs.Lifecycles;
@@ -26,7 +27,7 @@ using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Services.ShopService
 {
-    public class PersonalShopService(IHeuristic distanceCalculator, IMinilandService minilandService) : IPersonalShopService
+    public class PersonalShopService(IHeuristic distanceCalculator, IMinilandService minilandService, IEngagementService engagements) : IPersonalShopService
     {
         private const int PortalClearance = 6;
 
@@ -41,9 +42,13 @@ namespace NosCore.GameObject.Services.ShopService
                 return false;
             }
 
-            if (character.Group.Type != GroupType.Group)
+            if (engagements.RefusalFor(character, Undertaking.OpenShop) is { } refusal)
             {
-                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.TeammateCanNotOpenShop));
+                if (refusal.Line is { } line)
+                {
+                    await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, line));
+                }
+
                 return false;
             }
 
@@ -60,7 +65,7 @@ namespace NosCore.GameObject.Services.ShopService
         public async Task OpenAsync(ClientSession session, string? name, IEnumerable<MShopItemSubPacket?> items)
         {
             var character = session.Character;
-            if (character.InExchangeOrShop)
+            if (!engagements.Allows(character, Undertaking.OpenShop))
             {
                 return;
             }
@@ -98,7 +103,7 @@ namespace NosCore.GameObject.Services.ShopService
                     return;
                 }
 
-                if (!inv.ItemInstance.Item.IsSoldable)
+                if (!inv.ItemInstance.IsSoldable())
                 {
                     await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.ContainsItemsNotForSell));
                     await session.SendPacketAsync(new ShopEndPacket { Type = ShopEndPacketType.PersonalShop });

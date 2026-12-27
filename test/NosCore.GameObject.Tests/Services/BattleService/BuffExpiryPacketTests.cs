@@ -59,12 +59,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task AnExpiredBuffTakesItsIconDown()
         {
             await _service.ApplyAsync(_session.Character, Card, Array.Empty<BCardDto>(), null);
-            _broadcast.Clear();
+            _session.LastPackets.Clear();
 
             _clock.Advance(Duration.FromSeconds(10));
             await _service.TickAsync(_session.Character);
 
-            var bf = _broadcast.OfType<BfPacket>().Single();
+            var bf = _session.LastPackets.OfType<BfPacket>().Single();
             Assert.AreEqual(_session.Character.VisualId, bf.VisualId);
             Assert.AreEqual(Card.CardId, bf.Buff.NotNull().BuffId);
             Assert.AreEqual(0, bf.Buff.NotNull().Duration);
@@ -78,12 +78,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             caster.Character.Level = 71;
             _session.Character.Level = 76;
             await _service.ApplyAsync(_session.Character, Card, Array.Empty<BCardDto>(), caster.Character);
-            _broadcast.Clear();
+            _session.LastPackets.Clear();
 
             _clock.Advance(Duration.FromSeconds(10));
             await _service.TickAsync(_session.Character);
 
-            Assert.AreEqual(76, _broadcast.OfType<BfPacket>().Single().BuffLevel);
+            Assert.AreEqual(76, _session.LastPackets.OfType<BfPacket>().Single().BuffLevel);
         }
 
         [TestMethod]

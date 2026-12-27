@@ -9,6 +9,7 @@ using NodaTime;
 using NosCore.Data.Dto;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Messaging;
 using System.Collections.Generic;
@@ -69,6 +70,31 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             var message = (MailData)RoundTrip<IMessage>(new MailData { ItemInstance = new ItemInstanceDto { ItemDeleteTime = Start } });
 
             Assert.AreEqual(Start, message.ItemInstance.NotNull().ItemDeleteTime);
+        }
+
+        [TestMethod]
+        public void OrderedNewsKeepsItsMessageAndSubject()
+        {
+            var news = new DeleteMailData { CharacterId = 7 };
+
+            var read = RoundTrip(new OrderedChannelMessage(news, news.Subject));
+
+            Assert.AreEqual(7, ((DeleteMailData)read.Message).CharacterId);
+            Assert.AreEqual("mail:7", read.Subject);
+        }
+
+        [TestMethod]
+        public void WhoIsOnlineAndTheListsShowingItShareASubject()
+        {
+            Assert.AreEqual(new RelationsChangedData { CharacterId = 1 }.Subject, new FriendConnectionData { CharacterId = 2 }.Subject);
+            Assert.AreEqual(new FamilyChangedData { FamilyId = 1 }.Subject, new FamilyMemberConnectionData { FamilyId = 1, CharacterId = 2 }.Subject);
+        }
+
+        [TestMethod]
+        public void EverySpeakerOfAFamilySharesASubject()
+        {
+            Assert.AreEqual(new FamilyChatData { FamilyId = 1, SenderName = "Alice" }.Subject,
+                new FamilyChatData { FamilyId = 1, SenderName = "Bob" }.Subject);
         }
 
         [TestMethod]

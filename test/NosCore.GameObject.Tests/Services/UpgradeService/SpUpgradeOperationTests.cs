@@ -17,6 +17,8 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.NpcDialogService;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.UpgradeService;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
@@ -170,6 +172,58 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
+        [DataRow((byte)9, MaterialType.LowerSpProtectionScroll)]
+        [DataRow((byte)14, MaterialType.HigherSpProtectionScroll)]
+        [DataRow((byte)15, MaterialType.DragonCardProtectionScroll)]
+        [DataRow((byte)17, MaterialType.DragonCardProtectionScroll)]
+        public async Task EachScrollProtectsItsOwnLevels(byte upgrade, MaterialType scroll)
+        {
+            PlaceCard(upgrade: upgrade, spLevel: 99);
+            _session.Character.Gold = 10_000_000;
+            foreach (var (material, slot) in new[] { MaterialType.AngelsFeather, MaterialType.FullMoonCrystal, MaterialType.RedSoul,
+                         MaterialType.BlueSoul, MaterialType.DragonGem, scroll }.Select((s, i) => (s, (short)i)))
+            {
+                Hold(UpgradeMaterials.VNum(material), slot, material);
+            }
+
+            Roll(0.0);
+
+            await UpgradeAsync(_protected);
+
+            Assert.AreEqual((sbyte)0, _card.Rare);
+            Assert.AreEqual(100 - 1, Count(UpgradeMaterials.VNum(scroll)));
+            Assert.AreEqual(Game18NConstString.SpecialistSouldProtected, Msgi().Message);
+        }
+
+        [TestMethod]
+        [DataRow(true, 100 - 10, 100 - 6, 10_000_000 - 250_000)]
+        [DataRow(false, 100 - 20, 100 - 12, 10_000_000 - 500_000)]
+        public async Task APremiumScrollHalvesTheOtherCostsOfTheWindowItOpens(bool opened, int feathers, int moons, int gold)
+        {
+            PlaceCard(upgrade: 5, spLevel: 50);
+            AddMaterials();
+            Hold(PremiumScroll, 30, MaterialType.PremiumLowerSpProtectionScroll);
+            if (opened)
+            {
+                _session.Character.NpcDialog = new NpcDialog(NpcDialogWindow.Upgrade, null, 0, Guid.Empty, default, OpenedBy: new ItemDto
+                {
+                    VNum = PremiumScroll, Material = MaterialType.PremiumLowerSpProtectionScroll
+                });
+            }
+
+            Roll(0.10);
+
+            await UpgradeAsync(_protected);
+
+            Assert.AreEqual(Game18NConstString.SpecialistSouldProtected, Msgi().Message);
+            Assert.AreEqual(feathers, Count(UpgradeMaterials.VNum(MaterialType.AngelsFeather)));
+            Assert.AreEqual(moons, Count(UpgradeMaterials.VNum(MaterialType.FullMoonCrystal)));
+            Assert.AreEqual(gold, _session.Character.Gold);
+            Assert.AreEqual(opened ? 99 : 100, Count(PremiumScroll));
+            Assert.AreEqual(opened ? 100 : 99, Count(UpgradeMaterials.VNum(MaterialType.LowerSpProtectionScroll)));
+        }
+
+        [TestMethod]
         public async Task FromPlusTenTheRedScrollAndBlueSoulsAreUsed()
         {
             PlaceCard(upgrade: 10, spLevel: 60);
@@ -185,14 +239,18 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
-        public async Task ACardBelowTheJobLevelIsRefused()
+        [DataRow((byte)4, (byte)20, Game18NConstString.SpecialistCardRequireLevelTwentyOne)]
+        [DataRow((byte)5, (byte)40, Game18NConstString.SpecialistCardRequireLevelFourtyOne)]
+        [DataRow((byte)14, (byte)50, Game18NConstString.SpecialistCardRequireLevelFiftyOne)]
+        [DataRow((byte)15, (byte)60, Game18NConstString.SpFurtherJobLevelSixtyOne)]
+        public async Task ACardBelowTheJobLevelIsRefused(byte upgrade, byte jobLevel, Game18NConstString line)
         {
-            PlaceCard(upgrade: 5, spLevel: 40);
+            PlaceCard(upgrade: upgrade, spLevel: jobLevel);
             AddMaterials();
 
             await UpgradeAsync(_unprotected);
 
-            Assert.AreEqual(Game18NConstString.SpecialistCardRequireLevelFourtyOne, Sayi().Message);
+            Assert.AreEqual(line, Sayi().Message);
             Assert.AreEqual(100, Count(UpgradeMaterials.VNum(MaterialType.AngelsFeather)));
         }
 
@@ -360,6 +418,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         private const short EventLowerScroll = 9463;
+        private const short PremiumScroll = 9497;
         private const short EventFullMoonCrystal = 9131;
 
         private void Hold(short vnum, short slot, MaterialType material = MaterialType.None) =>

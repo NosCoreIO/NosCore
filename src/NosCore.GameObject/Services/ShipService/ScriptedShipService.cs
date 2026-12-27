@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.EngagementService;
 using NodaTime;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
@@ -31,11 +32,13 @@ namespace NosCore.GameObject.Services.ShipService
         IMapChangeService mapChangeService,
         IMapInstanceAccessorService mapInstanceAccessorService,
         IRandomProvider random,
-        IClock clock) where TSailing : notnull
+        IClock clock,
+        IEngagementService engagements) where TSailing : notnull
     {
         protected readonly ConcurrentDictionary<TSailing, ScriptedInstanceRun> Sailings = new();
         protected IMapChangeService MapChange => mapChangeService;
         protected IClock Clock => clock;
+        protected IEngagementService Engagements => engagements;
         private readonly SemaphoreSlim _sailingLock = new(1, 1);
         private readonly ConcurrentDictionary<string, IInstanceScript> _scripts = new();
 
@@ -62,9 +65,10 @@ namespace NosCore.GameObject.Services.ShipService
 
         // Puts the passenger on a free cell of the deck of the sailing's run, starting the run if needed.
         // A run without an opening time starts when its first passenger enters.
-        protected async Task<bool> BoardAsync(ClientSession session, TSailing sailing, Instant? openedAt)
+        protected async Task<bool> TakeAboardAsync(ClientSession session, TSailing sailing, Instant? openedAt)
         {
-            if (await GetOrCreateDeckAsync(sailing, openedAt) is not { } deck
+            if (await MapExecutor.StepAwayAsync(() => GetOrCreateDeckAsync(sailing, openedAt)) is not { } deck
+                || !engagements.Allows(session, Undertaking.BoardShip)
                 || mapInstanceAccessorService.GetMapInstance(deck) is not { } ship
                 || _scripts[ScriptOf(sailing)].Definition.Deck is not { } area)
             {

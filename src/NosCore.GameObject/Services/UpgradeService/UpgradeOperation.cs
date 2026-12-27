@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ImprovementRules;
 using NosCore.Data.Enumerations.Interaction;
 using System;
 using System.Collections.Generic;
@@ -56,6 +57,8 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
     public abstract UpgradePacketType Kind { get; }
 
+    protected abstract Improvement Improvement { get; }
+
     public virtual NpcDialogWindow Window => NpcDialogWindow.Upgrade;
 
     public virtual NpcService? Service => null;
@@ -64,7 +67,9 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
     public virtual async Task<IReadOnlyList<IPacket>> ExecuteAsync(ClientSession session, UpgradePacket packet)
     {
-        var earlyReject = TryReject(session, packet);
+        var earlyReject = Refuse(session, Improvement, LoadSource(session, packet))
+            ?? Refuse(session, Improvement, LoadTarget(session, packet))
+            ?? TryReject(session, packet);
         if (earlyReject is not null)
         {
             return earlyReject;
@@ -74,6 +79,13 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
         if (ctx is null)
         {
             return Array.Empty<IPacket>();
+        }
+
+        var isBound = IsBoundTo(session, ctx.Source);
+        ctx = ctx with { MaterialCosts = ctx.MaterialCosts.Select(c => c with { ForBoundGear = isBound }).ToList() };
+        if (ctx.MaterialCosts.Any(c => !IsCarried(session, c) && IsCarried(session, c with { ForBoundGear = true })))
+        {
+            return Refuse(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanOnlyBeUsedOnBoundItems));
         }
 
         if (!CanAfford(session, ctx, out var rejection))
@@ -138,7 +150,16 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
         return packets;
     }
 
+    // Null when nothing about the piece stands in the way.
+    protected IReadOnlyList<IPacket>? Refuse(ClientSession session, Improvement improvement, InventoryItemInstance? piece) =>
+        piece != null && improvement.RefusalFor(piece.ItemInstance, session.Character.CharacterId) is { } refusal
+            ? refusal.Line is { } line ? Refuse(session, line) : []
+            : null;
+
     // -- Hooks -----------------------------------------------------------------
+
+    protected virtual IReadOnlyList<IPacket> Refuse(ClientSession session, Game18NConstString line) =>
+        Refuse(I18NPackets.Msgi(MessageType.Default, line));
 
     // Pre-operation validation that needs to emit a player-visible rejection message. Returns
     // null to continue to TryPrepareContext, or a packet list that is returned directly.
@@ -246,7 +267,7 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
         foreach (var cost in ctx.MaterialCosts)
         {
-            if (session.Character.Inventory.CountItem(cost.IsMetBy) < cost.Amount)
+            if (!IsCarried(session, cost))
             {
                 rejection = I18NPackets.Infoi(Game18NConstString.NotEnoughIngredients);
                 return false;
@@ -255,6 +276,12 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
         return true;
     }
+
+    private static bool IsCarried(ClientSession session, MaterialCost cost) =>
+        session.Character.Inventory.CountItem(cost.IsMetBy) >= cost.Amount;
+
+    protected static bool IsBoundTo(ClientSession session, InventoryItemInstance gear) =>
+        gear.ItemInstance is WearableInstance wearable && wearable.BoundCharacterId == session.Character.CharacterId;
 
     private void ConsumeMaterials(ClientSession session, UpgradeContext ctx, UpgradeOutcome outcome,
         List<IPacket> outPackets)
@@ -273,6 +300,11 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
     protected static InventoryItemInstance? LoadSource(ClientSession session, UpgradePacket packet) =>
         session.Character.Inventory.LoadBySlotAndType(packet.Slot, (NoscorePocketType)packet.InventoryType);
+
+    protected static InventoryItemInstance? LoadTarget(ClientSession session, UpgradePacket packet) =>
+        packet is { InventoryType2: { } pocket, Slot2: { } slot }
+            ? session.Character.Inventory.LoadBySlotAndType(slot, (NoscorePocketType)pocket)
+            : null;
 
     // A weapon or armour in the Equipment pocket with a shell on it.
     protected static InventoryItemInstance? LoadShelledGear(ClientSession session, UpgradePacket packet) =>

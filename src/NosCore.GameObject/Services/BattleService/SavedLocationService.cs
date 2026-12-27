@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -90,7 +91,7 @@ public sealed class SavedLocationService(IBuffService buffService,
                 || member.IsAlive && Math.Abs(member.PositionX - player.PositionX) <= skill.TargetRange
                 && Math.Abs(member.PositionY - player.PositionY) <= skill.TargetRange)
             .ToList();
-        foreach (var member in travellers)
+        await travellers.ForEachPlayerAsync(async member =>
         {
             foreach (var mate in member.Mates.Values)
             {
@@ -106,12 +107,10 @@ public sealed class SavedLocationService(IBuffService buffService,
                     mate.SpecialistSkills(member.Inventory, partnerSkillCatalog)));
                 await mapInstance.SendPacketAsync(entity.GenerateEff(ArrivalEffect));
             }
-        }
+        });
 
-        foreach (var member in travellers.Where(member => member.VisualId != player.VisualId))
-        {
-            await member.TeleportAsync(x, y);
-        }
+        await travellers.Where(member => member.VisualId != player.VisualId)
+            .ForEachPlayerAsync(member => member.TeleportAsync(x, y));
 
         await player.TeleportAsync(x, y);
         await mapInstance.SendPacketAsync(Mark(player, MarkEffect, x, y, true));

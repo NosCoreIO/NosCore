@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         };
 
         private Mate Partner(byte level) => World.Create<IMateService>().Adopt(
-            new MateDto { VNum = 317, MateType = MateType.Partner, Level = level }, Archer, []);
+            new MateDto { VNum = 317, MateType = MateType.Partner, Level = level }, Archer, [], _session.Character.Inventory);
 
         private ScnPacket Window(Mate partner) => partner.GenerateScn(_session.Character.Inventory, World.Create<PartnerSkillCatalog>());
 

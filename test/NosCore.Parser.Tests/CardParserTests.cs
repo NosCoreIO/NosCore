@@ -193,10 +193,21 @@ namespace NosCore.Parser.Tests
             var parser = World.Create<CardParser>();
             await parser.InsertCardsAsync(_tempFolder);
 
-            var card = _savedBCards.Single(b => b.CardId == cardId);
-            Assert.AreEqual(BCardEffect.BuffEndsAfterHitCount, card.Effect());
+            var card = _savedBCards.Single(b => b.CardId == cardId && b.Effect() == BCardEffect.BuffEndsAfterHitCount);
             Assert.AreEqual(1, card.FirstData);
             Assert.AreEqual(cardId, card.SecondData);
+        }
+
+        [TestMethod]
+        public async Task CardParser_MagicalFettersOpenTheFiveElementSkills()
+        {
+            CreateTestFile(CreateCardData(cardId: 608));
+
+            var parser = World.Create<CardParser>();
+            await parser.InsertCardsAsync(_tempFolder);
+
+            CollectionAssert.AreEqual(new[] { 1191, 1192, 1193, 1194, 1195 },
+                _savedBCards.Where(b => b.Effect() == BCardEffect.MeditationSkillCausingChance).Select(b => b.SecondData).ToArray());
         }
 
         [TestMethod]

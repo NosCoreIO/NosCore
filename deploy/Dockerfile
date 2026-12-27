@@ -35,7 +35,7 @@ ENTRYPOINT ["dotnet", "NosCore.LoginServer.dll"]
 FROM base AS world
 COPY --from=build /out/world .
 USER $APP_UID
-EXPOSE 1337 5001
+EXPOSE 1337
 ENTRYPOINT ["dotnet", "NosCore.WorldServer.dll"]
 
 FROM base AS parser

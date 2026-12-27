@@ -21,7 +21,7 @@ public class GlacerusRaid : BossRaidScript
         Reputation(2400);
 
         var grotto = Room(2588, 0, 1);
-        var den = Room(2589, 0, 0);
+        var den = BossRoom(2589, 0, 0);
         var way = grotto.Portal(new Spot(13, 7), den, new Spot(32, 48));
         grotto.Lever(new Spot(13, 21)).OnUse(pulled => pulled.Unlock(way));
 

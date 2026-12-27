@@ -22,6 +22,7 @@ using NosCore.Packets.ServerPackets.Families;
 using NosCore.Shared.I18N;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.CatchUpService;
@@ -33,12 +34,17 @@ public sealed class CatchUpService(ISessionRegistry sessionRegistry, IPubSubHub 
         ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     : ICatchUpService
 {
+    // Everyone at once would swamp the master that has just come back, and one after another is slow on a full channel.
+    private const int PlayersAtOnce = 10;
+
     public async Task CatchUpAsync()
     {
         try
         {
-            var online = await pubSubHub.GetOnlineCharacterIdsAsync();
-            await sessionRegistry.ForEachPlayerAsync(session => CatchUpAsync(session, online));
+            foreach (var group in sessionRegistry.GetAllSessions().Select(s => s.Sender).OfType<ClientSession>().Chunk(PlayersAtOnce))
+            {
+                await Task.WhenAll(group.Select(CatchUpAsync));
+            }
         }
         catch (Exception ex) when (IsPassing(ex))
         {
@@ -46,8 +52,14 @@ public sealed class CatchUpService(ISessionRegistry sessionRegistry, IPubSubHub 
         }
     }
 
-    private async Task CatchUpAsync(ClientSession session, IReadOnlySet<long> online)
+    private async Task CatchUpAsync(ClientSession session)
     {
+        using var packetLock = await session.PacketLock.AcquireAsync();
+        if (!session.HasAccount || session.IsClosing)
+        {
+            return;
+        }
+
         try
         {
             if (await penaltyService.IsBannedElsewhereAsync(session.Account.AccountId))
@@ -56,10 +68,26 @@ public sealed class CatchUpService(ISessionRegistry sessionRegistry, IPubSubHub 
                 return;
             }
 
+            if (!session.HasPlayerEntity)
+            {
+                return;
+            }
+
+            // Read for each player: the wait for their packets can be long, and marks told meanwhile are newer.
+            var online = await pubSubHub.GetOnlineCharacterIdsAsync();
             await RefreshFamilyAsync(session, online);
-            await friendList.RefreshAsync(session.Character);
+            if (!session.IsInGame)
+            {
+                // Entering the game reads the lists itself.
+                return;
+            }
+
+            await friendList.RefreshAsync(session.Character, online);
             await session.SendPacketAsync(BlacklistPackets.GenerateBlinit(await blacklistCache.RefreshAsync(session.Character)));
             await RefreshMailAsync(session);
+        }
+        catch (InvalidOperationException) when (!session.HasPlayerEntity)
+        {
         }
         catch (Exception ex) when (!IsPassing(ex))
         {

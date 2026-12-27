@@ -98,6 +98,25 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task AFriendWhoComesOnlineWhileOneIsLoadingIsToldAfterTheListOfFriends()
+        {
+            var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.Town, 80, 116);
+            var bobPlayer = await Harness.AddPlayerAsync("Bob", WorldData.Town, 81, 116);
+            await FriendsAsync(alicePlayer, bobPlayer);
+            await using var bob = await Harness.ComeBackLoadingAsync(bobPlayer);
+            var loading = bob.Mark();
+            await using var alice = await EnterAsync(alicePlayer, channel: 1);
+            Assert.IsTrue(await bob.NoneSinceAsync<FinfoPacket>(loading, null, TimeSpan.FromSeconds(1)), "nothing is told before the map");
+
+            await bob.FinishLoadingAsync();
+            await bob.ExpectSinceAsync<FinfoPacket>(loading,
+                p => p.FriendList?.Any(f => f?.CharacterId == alice.CharacterId && f.IsConnected) == true, "her coming online");
+
+            var told = bob.Since(loading).ToList();
+            Assert.IsLessThan(told.FindIndex(p => p is FinfoPacket), told.FindIndex(p => p is FinitPacket), "the news follows the list");
+        }
+
+        [TestMethod]
         public async Task AFriendMessageReachesAFriendOnAnotherChannel()
         {
             var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.Town, 80, 116);

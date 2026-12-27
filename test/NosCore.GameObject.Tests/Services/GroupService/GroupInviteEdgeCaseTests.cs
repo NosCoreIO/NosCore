@@ -11,9 +11,11 @@ using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
 using NosCore.GameObject.Services.GroupService;
+using NosCore.GameObject.Services.LobbyService;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -107,6 +109,58 @@ namespace NosCore.GameObject.Tests.Services.GroupService
 
             Assert.AreEqual(Game18NConstString.AlreadyInAnotherGroup, LastInfo(0));
             Assert.IsFalse(_sessions[2].LastPackets.OfType<Dlgi2Packet>().Any());
+        }
+
+        private void Registers(int session)
+        {
+            var registrant = _sessions[session].Character.CharacterId;
+            World.Create<ISignUpService>().Add(Mock.Of<ISignUpList>(l => l.SignedUpAs == Engagement.WaitingForArenaMatch && l.Holds(registrant)));
+        }
+
+        [TestMethod]
+        public async Task APlayerRegisteredForTheArenaOfTalentsCannotInvite()
+        {
+            Registers(0);
+
+            await InviteAsync(0, 1);
+
+            Assert.AreEqual(Game18NConstString.CantPartyDuringQueue, LastInfo(0));
+            Assert.IsFalse(_sessions[1].LastPackets.OfType<Dlgi2Packet>().Any());
+        }
+
+        [TestMethod]
+        public async Task APlayerRegisteredForTheArenaOfTalentsCannotBeInvited()
+        {
+            Registers(1);
+
+            await InviteAsync(0, 1);
+
+            Assert.AreEqual(Game18NConstString.CannotJoinParty, LastInfo(0));
+            Assert.IsFalse(_sessions[1].LastPackets.OfType<Dlgi2Packet>().Any());
+        }
+
+        [TestMethod]
+        public async Task AFighterInAnArenaMatchCannotInvite()
+        {
+            _sessions[0].Character.TalentArenaTeam = ArenaTeamType.Zenas;
+
+            await InviteAsync(0, 1);
+
+            Assert.AreEqual(Game18NConstString.NoGroupInBattle, LastInfo(0));
+        }
+
+        [TestMethod]
+        [DataRow(0, Game18NConstString.CannotJoinParty)]
+        [DataRow(1, Game18NConstString.CantPartyDuringQueue)]
+        public async Task RegisteringAfterTheInviteRefusesTheParty(int registrant, Game18NConstString expected)
+        {
+            await InviteAsync(0, 1);
+            Registers(registrant);
+
+            await _invites.AcceptAsync(_sessions[1].Character, _sessions[0].Character);
+
+            Assert.AreEqual(expected, LastInfo(1));
+            Assert.AreEqual(1, _sessions[1].Character.Group.Count);
         }
     }
 }

@@ -65,6 +65,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
         private static Func<MsgiPacket, bool> Told(Game18NConstString message) => p => p.Message == message;
 
+        private static Func<SayiPacket, bool> Reads(SayColorType color, Game18NConstString message) =>
+            p => p.Type == color && p.Message == message;
+
         private static Task<Player> AtTheGateAsync(string name, short x) =>
             Harness.AddPlayerAsync(name, WorldData.JellyEntrance, x, WorldData.RaidGateY + 1, RaidLevel);
 
@@ -76,6 +79,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 VisualType = VisualType.Player, VisualId = leader.CharacterId, Type = PocketType.Main, Slot = 0, Mode = 0, Parameter = 0
             });
             await leader.ExpectSinceAsync(opened, Told(Game18NConstString.YouAreRaidLeader), "the leader told they lead the team");
+            await leader.ExpectSinceAsync(opened, Reads(SayColorType.Yellow, Game18NConstString.YouAreRaidLeader), "the line in the leader's chat");
         }
 
         private static async Task JoinAsync(TestClient leader, TestClient member)
@@ -129,7 +133,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             VisualType = VisualType.Player,
             VisualId = reader,
-            Type = SayColorType.Yellow,
+            Type = SayColorType.Red,
             Message = Game18NConstString.DailyEntriesLimitInfo,
             ArgumentType = 8,
             Game18NArguments = { WorldData.LordDraco, WorldData.DracoWinsPerDay }
@@ -184,7 +188,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AListedTeamIsConfirmedAndALeaverIsNamedInTheChat()
         {
-            var leaderPlayer = await AtTheGateAsync("Lister", WorldData.RaidGateX);
+            var leaderPlayer = await AtTheGateAsync("Poster", WorldData.RaidGateX);
             await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
             await using var leader = await Harness.EnterAsync(leaderPlayer);
             var leaver = await AtTheGateAsync("Leaver", 22);
@@ -238,6 +242,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await carol.SendAsync(new RlPacket());
             var board = await carol.ExpectSinceAsync<ServerRlPacket>(answered, null, "yes opens the raid board");
             Assert.AreEqual(1, board.Teams?.Count, "the calling team is on the board");
+            var clicked = carol.Mark();
+            await carol.SendAsync(new RdPacket { Type = RdPacketType.ShowListedTeam, LeaderName = leaderPlayer.Name });
+            var team = await carol.ExpectSinceAsync<RdlstvPacket>(clicked, null, "clicking the team shows its members");
+            Assert.AreEqual(leaderPlayer.Name, team.Members?.Single()?.Name);
         }
 
         private static async Task<TestClient> LeaderWithATeamAsync(string name)
@@ -412,7 +420,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var heard = member.Mark();
             await leader.SendAsync(new RdPacket { Type = RdPacketType.Disband });
 
-            await member.ExpectSinceAsync(heard, Told(Game18NConstString.TeamDisbanded), "the member away told the team is gone");
+            await member.ExpectSinceAsync(heard, Reads(SayColorType.Red, Game18NConstString.TeamDisbanded), "the member away told the team is gone");
         }
 
         [TestMethod]
@@ -440,8 +448,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var heard = member.Mark();
             await leader.SendAsync(new RdPacket { Type = RdPacketType.Disband });
 
-            await leader.ExpectSinceAsync(disbanded, Told(Game18NConstString.TeamDisbanded), "the leader told the team is gone");
-            await member.ExpectSinceAsync(heard, Told(Game18NConstString.TeamDisbanded), "the member told the team is gone");
+            await leader.ExpectSinceAsync(disbanded, Reads(SayColorType.Red, Game18NConstString.TeamDisbanded), "the leader told the team is gone");
+            await member.ExpectSinceAsync(heard, Reads(SayColorType.Red, Game18NConstString.TeamDisbanded), "the member told the team is gone");
         }
 
         [TestMethod]
@@ -475,7 +483,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await walker.SendAsync(new PreqPacket());
 
-            await walker.ExpectSinceAsync(stepped, Told(Game18NConstString.CreateTeamFirst), "the walker told to make a team");
+            await walker.ExpectSinceAsync(stepped, Reads(SayColorType.BubbleOnly, Game18NConstString.CreateTeamFirst), "the walker told to make a team");
         }
 
         [TestMethod]
@@ -489,7 +497,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await member.SendAsync(new PreqPacket());
 
-            await member.ExpectSinceAsync(stepped, Told(Game18NConstString.LeaderMustLeadRaid), "the member sent back to the leader");
+            await member.ExpectSinceAsync(stepped, Reads(SayColorType.BubbleOnly, Game18NConstString.LeaderMustLeadRaid), "the member sent back to the leader");
             Assert.IsTrue(await member.NoneSinceAsync<QnaiPacket>(stepped, null, TimeSpan.FromSeconds(1)), "the member is not asked to start");
         }
 

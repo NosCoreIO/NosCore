@@ -18,6 +18,7 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.EventService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -64,7 +65,8 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         IHeuristic distanceCalculator,
         IRandomProvider random,
         IClock clock,
-        ILogger<BushiKingDefenceService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time)
+        ILogger<BushiKingDefenceService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time,
+        ISignUpService signUps, IEngagementService engagements)
         : IBushiKingDefenceService, ISingletonService
     {
         public const string Script = "bushi-king-defence";
@@ -182,7 +184,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         private ActivityLobby<long, Lineup>? _lobby;
 
         private ActivityLobby<long, Lineup> Lobby => LazyInitializer.EnsureInitialized(ref _lobby,
-            () => new ActivityLobby<long, Lineup>(new Activity(this), time));
+            () => new ActivityLobby<long, Lineup>(new Activity(this), time, signUps));
 
         public bool IsRunning => Lobby.IsRunning;
 
@@ -225,8 +227,8 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
 
         public async Task SignUpAsync(ClientSession session)
         {
-            if (!session.HasPlayerEntity || session.Character.MapInstance?.Kind.IsOpenWorld != true
-                || !session.Character.IsAlive || await session.RefusesRaidTeamAsync()
+            if (!session.HasPlayerEntity || Lobby.IsSignedUp(session.Character.CharacterId)
+                || !await engagements.MaySignUpAsync(session, Undertaking.SignUpForMiniGame)
                 || !Lobby.TrySignUp(session.Character.CharacterId, session.Character.CharacterId))
             {
                 return;
@@ -271,6 +273,8 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         {
             public TimeSpan SignUpTime => BushiKingDefenceService.SignUpTime;
 
+            public Engagement SignedUpAs => Engagement.SignedUpForMiniGame;
+
             public Task<bool> PrepareAsync() => service.PrepareAsync();
 
             public Task AnnounceAsync(Game18NConstString delay, int amount) => service.AnnounceAsync(delay, amount);
@@ -297,54 +301,47 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         {
             var line = I18NPackets.Msgi(MessageType.EventCountdown, Game18NConstString.TheBushiKingDefenceRaidStartsSoon,
                 DelayThenMessage, (int)delay, amount);
-            foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
-            {
-                await session.SendPacketAsync(line);
-            }
+            await sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ForEachPlayerAsync((session, _) =>
+                session.SendPacketAsync(line));
         }
 
         private async Task<bool> InviteAsync()
         {
-            foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
+            await sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ForEachPlayerAsync(async (session, _) =>
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.EventRegistration,
                     Game18NConstString.CannowRegisterForTheBushiKingDefenceRaid));
                 await session.SendPacketAsync(new BushiKingQuestionPacket());
-            }
+            });
 
             return true;
         }
 
         private async Task<IReadOnlyList<Lineup>> MatchAsync(IReadOnlyCollection<long> entrants)
         {
-            foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity).ToList())
-            {
-                await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.BushiKingDefence });
-            }
+            await sessionRegistry.GetSessions().ForEachPlayerAsync((session, _) =>
+                session.SendPacketAsync(new EsfPacket { Event = EsfEventType.BushiKingDefence }));
 
             // Read again: someone may have cancelled while the others were told.
             var joining = sessionRegistry.GetSessionsOf(Lobby.Entrants)
-                .Where(CanJoin)
+                .Where(s => engagements.Allows(s, Undertaking.PlayMiniGame))
                 .ToList();
             var enough = joining.Count >= MinimumPlayers;
-            foreach (var session in sessionRegistry.GetSessionsOf(entrants).Where(s => s.HasPlayerEntity && !(enough && joining.Contains(s))))
+            await sessionRegistry.GetSessionsOf(entrants).Where(s => !(enough && joining.Contains(s))).ForEachPlayerAsync(async (session, player) =>
             {
                 if (!enough)
                 {
-                    await session.SendPacketsAsync(session.Character.GenerateRefusal(Game18NConstString.NotEnoughPlayersRegistered));
+                    await session.SendPacketsAsync(player.GenerateRefusal(Game18NConstString.NotEnoughPlayersRegistered));
                 }
 
                 await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
-            }
+            });
 
             // Dealt out in turn, so the sides differ by one player at most.
             return enough
                 ? [joining.Select((session, i) => (session, i % 2 == 0 ? BushiKingSide.Red : BushiKingSide.Blue)).ToList()]
                 : [];
         }
-
-        private static bool CanJoin(ClientSession session) =>
-            session.TryGetCharacter(out var player) && player.IsAlive && player.MapInstance?.Kind.IsOpenWorld == true;
 
         private async Task<bool> LaunchAsync(Lineup players)
         {
@@ -360,16 +357,10 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                 return false;
             }
 
-            foreach (var (session, side) in players)
+            var sides = players.ToDictionary(p => p.Session, p => p.Side);
+            await run.TakeInAndStartAsync(session => engagements.Allows(session, Undertaking.PlayMiniGame), sides.Keys, async (session, player) =>
             {
-                // Whoever left, fell or went elsewhere while the others were taken in stays out.
-                using var turn = await session.PacketLock.AcquireAsync();
-                if (!CanJoin(session))
-                {
-                    continue;
-                }
-
-                var player = session.Character;
+                var side = sides[session];
                 if (player.UseSp)
                 {
                     await transformationService.RemoveSpAsync(session);
@@ -384,15 +375,19 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                 await transformationService.ChangeMonsterFormAsync(session, PlayerLooks[random.Next(0, PlayerLooks.Count)]);
                 var arrival = Arrival(side);
                 await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, arrival.X, arrival.Y);
-            }
+            }, (session, _) => session.SendPacketAsync(Waiting(BsInfoMode.Close, 0)), TurnedAwayAsync);
 
-            foreach (var (session, _) in players.Where(p => p.Session.HasPlayerEntity))
-            {
-                await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
-            }
-
-            await run.StartAsync();
             return true;
+        }
+
+        private async Task TurnedAwayAsync(ClientSession session, PlayerComponentBundle? turnedAway)
+        {
+            await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
+            if (turnedAway is { } player && player.BushiKing != null)
+            {
+                player.BushiKing = null;
+                await transformationService.RemoveMonsterFormAsync(session);
+            }
         }
 
         private static Spot Arrival(BushiKingSide side) => side == BushiKingSide.Red ? RedArrival : BlueArrival;
@@ -570,10 +565,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
 
             public async Task HudTickAsync(ScriptedInstanceRun run)
             {
-                foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
-                {
-                    await FallOrStandUpAsync(run, session.Character);
-                }
+                await run.Players().ForEachPlayerAsync((_, player) => FallOrStandUpAsync(run, player));
 
                 if (_timesUpSaid || _endedAt is not { } endedAt
                     || service.Clock.GetCurrentInstant() < endedAt.Plus(Duration.FromTimeSpan(TimesUpDelay)))

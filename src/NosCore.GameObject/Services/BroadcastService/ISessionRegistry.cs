@@ -28,6 +28,9 @@ namespace NosCore.GameObject.Services.BroadcastService
         ClientSession? GetSessionByCharacterId(long characterId);
         ClientSession? GetClientSessionOnMap(Guid mapInstanceId, long characterId);
         ClientSession? GetSession(Func<ClientSession, bool> predicate);
+
+        // By name when it is given, by id otherwise; also while the server still reads the character.
+        ClientSession? GetSessionPlaying(Data.WebApi.Character character);
         IEnumerable<ClientSession> GetSessions(Func<ClientSession, bool>? predicate = null);
         IEnumerable<SessionInfo> GetSessionsByMapInstance(Guid mapInstanceId);
         IEnumerable<SessionInfo> GetSessionsByGroup(long groupId);

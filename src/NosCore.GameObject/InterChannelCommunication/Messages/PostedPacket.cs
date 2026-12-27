@@ -9,7 +9,7 @@ using System;
 
 namespace NosCore.GameObject.InterChannelCommunication.Messages
 {
-    public class PostedPacket : IMessage
+    public class PostedPacket : IOrderedMessage
     {
         public required string Packet { get; set; }
 
@@ -20,6 +20,8 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
         public long OriginWorldId { get; set; }
 
         public ReceiverType ReceiverType { get; set; }
+        public string Subject => $"words:{SenderCharacter?.Name}";
+
         public Guid Id { get; set; } = Guid.NewGuid();
     }
 }

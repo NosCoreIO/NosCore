@@ -1,7 +1,3 @@
-MasterCommunication:
-  Password: ${MASTER_PASSWORD,NosCorePassword}
-  Host: ${MASTER_HOST,http://localhost}
-  Port: ${MASTER_PORT,5000}
 ServerName: S1-NosCore
 Host: ${HOST,127.0.0.1}
 Port: ${WORLD_PORT,1337}
@@ -25,10 +21,6 @@ ServerId: 0
 NoticeBoard:
   - Powered by NosCore
   - "GitHub: https://github.com/NosCoreIO/NosCore/"
-WebApi:
-  Host: ${WEBAPI_HOST,http://localhost}
-  Port: 5001
-  Password: ${MASTER_PASSWORD,NosCorePassword}
 Language: en
 Database:
   Host: ${DB_HOST,localhost}
@@ -977,14 +969,15 @@ BasicSkills:
     - 234
     - 235
     - 22
-    - 25
+    - 26
     - 29
     - 38
     - 41
     - 46
     - 50
-    - 53
+    - 54
     - 57
+    - 60
   Archer:
     CreateAndUpgrade:
     - 240
@@ -1038,15 +1031,15 @@ BasicSkills:
     - 255
     - 256
     - 236
-    - 21
+    - 22
     - 26
-    - 29
-    - 37
-    - 41
+    - 30
+    - 38
+    - 42
     - 46
     - 50
-    - 53
-    - 57
+    - 54
+    - 58
     - 60
   Mage:
     CreateAndUpgrade:

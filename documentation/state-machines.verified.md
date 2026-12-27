@@ -14,11 +14,19 @@ stateDiagram-v2
 	SigningIn --> Closing : Close
 	AwaitingCode --> ChoosingCharacter : SignIn
 	AwaitingCode --> Closing : Close
-	ChoosingCharacter --> EnteringGame : SelectCharacter
+	ChoosingCharacter --> LoadingCharacter : SelectCharacter
 	ChoosingCharacter --> Closing : Close
-	EnteringGame --> InGame : StartGame
+	LoadingCharacter --> EnteringGame : FinishLoading
+	LoadingCharacter --> Closing : Close
+	EnteringGame --> Arriving : StartGame
 	EnteringGame --> Closing : Close
 	EnteringGame --> HandedOver : HandOver
+	Arriving --> ReceivingLists : ShowMap
+	Arriving --> Closing : Close
+	Arriving --> HandedOver : HandOver
+	ReceivingLists --> InGame : Arrive
+	ReceivingLists --> Closing : Close
+	ReceivingLists --> HandedOver : HandOver
 	InGame --> Closing : Close
 	InGame --> HandedOver : HandOver
 	Closing --> HandedOver : HandOver

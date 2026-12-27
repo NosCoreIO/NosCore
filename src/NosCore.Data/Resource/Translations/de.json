@@ -3,7 +3,6 @@
   "ACTS_PARTS_PARSED": "Es wurden {0} Teile des Akts geparsed.",
   "ADMINISTRATOR": "Administrator",
   "ALREADY_BLACKLISTED": "Bereits in der Blacklist.",
-  "AT_LEAST_ONE_FILE_MISSING": "Mindestens eine der erforderlichen Dateien fehlen",
   "AUTHENTICATED_SUCCESS": {
     "text": "Client {0} : {1} erfolgreich authentifiziert!",
     "note": "check"
@@ -26,8 +25,6 @@
     "text": "Paket ohne Header ist beschädigt. Inhalt: {0}",
     "note": "Packet with Header {0} is corrupt or PacketDefinition is invalid. Content: {1}"
   },
-  "DATABASE_INITIALIZED": "Datenbank wurde initialisiert.",
-  "DATABASE_NOT_UPTODATE": "Datenbank befindet sich nicht auf dem neusten Stand.",
   "DIGNITYLEVELS_LOADED": "{0} DignityLevels geladen!",
   "DIGNITYLEVELS_MALFORMED": "Die Würdestufen in conststring sind fehlerhaft, nichts importiert!",
   "DIGNITYLEVELS_PARSED": "{0} DignityLevels wurden geparsed!",

@@ -28,6 +28,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.PlayerActionLogService;
 using NosCore.Data.Enumerations.Audit;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 
 namespace NosCore.GameObject.Services.WarehouseService
 {
@@ -69,7 +70,10 @@ namespace NosCore.GameObject.Services.WarehouseService
             return true;
         }
 
-        public async Task<List<StoredItem>> GetItemsAsync(long ownerId, WarehouseType warehouseType)
+        public Task<List<StoredItem>> GetItemsAsync(long ownerId, WarehouseType warehouseType) =>
+            MapExecutor.StepAwayAsync(() => ReadItemsAsync(ownerId, warehouseType));
+
+        private async Task<List<StoredItem>> ReadItemsAsync(long ownerId, WarehouseType warehouseType)
         {
             var items = new List<StoredItem>();
             foreach (var link in await warehouseHub.GetWarehouseItems(null, ownerId, warehouseType, null))
@@ -85,7 +89,10 @@ namespace NosCore.GameObject.Services.WarehouseService
             return items;
         }
 
-        public async Task<IItemInstance?> GetItemAsync(long ownerId, WarehouseType warehouseType, short warehouseSlot)
+        public Task<IItemInstance?> GetItemAsync(long ownerId, WarehouseType warehouseType, short warehouseSlot) =>
+            MapExecutor.StepAwayAsync(() => ReadItemAsync(ownerId, warehouseType, warehouseSlot));
+
+        private async Task<IItemInstance?> ReadItemAsync(long ownerId, WarehouseType warehouseType, short warehouseSlot)
         {
             if (warehouseSlot is < byte.MinValue or > byte.MaxValue)
             {
@@ -288,7 +295,7 @@ namespace NosCore.GameObject.Services.WarehouseService
                 var split = (IItemInstance)source.Item.Clone();
                 split.Id = Guid.NewGuid();
                 split.Amount = amount;
-                if (await itemInstanceDao.TryInsertOrUpdateAsync(split) == null)
+                if (await MapExecutor.StepAwayAsync(() => itemInstanceDao.TryInsertOrUpdateAsync(split)) == null)
                 {
                     return false;
                 }
@@ -296,7 +303,7 @@ namespace NosCore.GameObject.Services.WarehouseService
                 if (!await warehouseHub.SplitWarehouseItemAsync(warehouse.OwnerId, warehouse.Type,
                         sourceSlot, destinationSlot, GameObjectMapper.ToItemInstanceDto(split)))
                 {
-                    _ = await itemInstanceDao.TryDeleteAsync(split.Id);
+                    _ = await MapExecutor.StepAwayAsync(() => itemInstanceDao.TryDeleteAsync(split.Id));
                     return false;
                 }
 
