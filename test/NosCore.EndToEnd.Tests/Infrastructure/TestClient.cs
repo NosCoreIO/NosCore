@@ -129,6 +129,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // Logs in and opens the world session; the character list is in Received afterwards.
         public async Task ConnectAsync()
         {
+            await OpenSessionAsync();
+            await ExpectAsync<ClistEndPacket>();
+        }
+
+        // Goes no further than the account and the password, for an account that is asked for a code next.
+        public async Task OpenSessionAsync()
+        {
             var reply = await LoginAsync();
             if (reply.Channels.Count <= _channel)
             {
@@ -140,7 +147,6 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             // The session opens with the account and the password as bare lines, before any packet.
             await SendLineAsync($"{_account} ORG 0");
             await SendLineAsync(_password);
-            await ExpectAsync<ClistEndPacket>();
         }
 
         // Selects the character in a slot and starts the game; returns what the server sent for it.

@@ -11,6 +11,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NosCore.Core.Hosting;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 using System;
@@ -70,6 +71,6 @@ namespace NosCore.WebApi
         }
 
         private static string AddressOf(HttpContext context) =>
-            context.Connection.RemoteIpAddress?.ToString() ?? string.Empty;
+            ClientAddress.Group(context.Connection.RemoteIpAddress?.ToString());
     }
 }

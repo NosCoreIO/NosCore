@@ -489,8 +489,11 @@ namespace NosCore.GameObject.Tests.Networking
 
         private void AccountHasMfaAndItIsNotValidated()
         {
-            Session.Account.MfaSecret = TestMfa.CreateSecret();
-            TheSessionIsOnTheCharacterScreen();
+            var account = Session.Account;
+            account.MfaSecret = TestMfa.CreateSecret();
+            Session = World.Reconnect(Session, Handlers());
+            Session.KeepAlive.LastIdentity = 1;
+            Session.AwaitCode(account);
         }
 
         private void MfaIsValidated() => Session.Life.TryFire(SessionTrigger.SignIn);
@@ -503,7 +506,7 @@ namespace NosCore.GameObject.Tests.Networking
         private Task AnMfaCodeArrives() => FromNetwork(new ClientGuriPacket
         {
             Header = "guri",
-            Type = GuriPacketType.TextInput,
+            Type = GuriPacketType.TextInputReply,
             Argument = 3,
             VisualId = 0,
             Value = "123456",

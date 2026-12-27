@@ -96,7 +96,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         {
             var packet = evt.Packet;
             var session = evt.ClientSession;
-            if (packet.Argument != TextInputArgument || session.Character.OpenSpeakerSlot is not { } speakerSlot)
+            if (packet.Argument != TextInputArgument || !session.HasPlayerEntity
+                || session.Character.OpenSpeakerSlot is not { } speakerSlot)
             {
                 return;
             }

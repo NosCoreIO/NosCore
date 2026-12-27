@@ -74,7 +74,7 @@ namespace NosCore.GameObject.Tests.Services.LoginService
             Login = new NosCore.GameObject.Services.LoginService.LoginService(LoginConfiguration,
                 World.AccountDao,
                 AuthHttpClient.Object, PubSubHub.Object, ChannelHub.Object, World.CharacterDao, SessionRefHolder,
-                World.Create<NosCore.GameObject.Services.PenaltyService.PenaltyService>(), World.Create<IDaoTransactionScope>(), World.Clock);
+                World.Create<NosCore.GameObject.Services.PenaltyService.PenaltyService>(), World.Create<NosCore.GameObject.Services.AuthService.PasswordSignInService>(), World.Create<IDaoTransactionScope>(), World.Clock);
         }
 
         [TestMethod]

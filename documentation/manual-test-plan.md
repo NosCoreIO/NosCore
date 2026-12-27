@@ -9991,6 +9991,10 @@ count.
       the character list, and nothing on the character screen (select, create, delete)
       works until a correct code is entered
 - [ ] Enter three wrong codes: the client is disconnected after the third
+- [ ] While that account plays, start a second client with its password: the first keeps playing until the second
+      one gives a correct code
+- [ ] Sign in as `admin` with the password the parser gave it, from the server's computer or its local network: it
+      works. Not verifiable yet from one computer: the same sign-in from an internet address is refused
 - [ ] Set an account's authority to Banned in the database and try to enter the world with
       it: the world server disconnects it
 - [ ] On a User account, `$SetMaintenance` and the other GM commands do nothing; on a GM

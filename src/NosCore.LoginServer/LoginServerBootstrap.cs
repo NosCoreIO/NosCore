@@ -31,6 +31,7 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.AuthService;
 using NosCore.GameObject.Services.LoginService;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Networking;
@@ -88,7 +89,7 @@ namespace NosCore.LoginServer
 
             containerBuilder.RegisterType<LoginPacketHandlingStrategy>().As<IPacketHandlingStrategy>().SingleInstance();
             containerBuilder.Register(_ => Enumerable.Empty<ISessionDisconnectHandler>()).As<IEnumerable<ISessionDisconnectHandler>>();
-            containerBuilder.RegisterType<NosCore.GameObject.Services.AuthService.AuthCodeService>().As<NosCore.GameObject.Services.AuthService.IAuthCodeService>().SingleInstance();
+            containerBuilder.RegisterType<AuthCodeService>().As<IAuthCodeService>().SingleInstance();
             containerBuilder.Register(c =>
             {
                 var conf = c.Resolve<IOptions<LoginConfiguration>>();
@@ -97,6 +98,7 @@ namespace NosCore.LoginServer
 
             containerBuilder.Register(_ => new List<IRequestFilter>()).As<IEnumerable<IRequestFilter>>();
 
+            containerBuilder.RegisterType<PasswordSignInService>().AsImplementedInterfaces();
             containerBuilder.RegisterType<LoginService>().AsImplementedInterfaces();
             containerBuilder.RegisterType<ChannelHubClient>().AsImplementedInterfaces().SingleInstance();
             containerBuilder.RegisterType<PubSubHubClient>().AsImplementedInterfaces();

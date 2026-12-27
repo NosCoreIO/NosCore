@@ -18,33 +18,58 @@ namespace NosCore.GameObject.Services.AuthService
 
         public static readonly Duration Window = Duration.FromMinutes(5);
 
+        private static readonly Duration SweepInterval = Duration.FromSeconds(10);
+
         private readonly object _gate = new();
         private readonly Dictionary<string, (int Count, Instant Ends)> _wrong = new();
+        private Instant _nextSweep;
 
         public bool Answer(string key, bool right)
+        {
+            if (!TryGuess(key))
+            {
+                return false;
+            }
+
+            if (right)
+            {
+                Clear(key);
+            }
+
+            return right;
+        }
+
+        public void Clear(string key)
+        {
+            lock (_gate)
+            {
+                _wrong.Remove(key);
+            }
+        }
+
+        // Counts the guess as wrong until Clear says otherwise.
+        public bool TryGuess(string key)
         {
             lock (_gate)
             {
                 var now = clock.GetCurrentInstant();
-                foreach (var expired in _wrong.Where(entry => entry.Value.Ends <= now).Select(entry => entry.Key).ToList())
+                if (now >= _nextSweep)
                 {
-                    _wrong.Remove(expired);
+                    _nextSweep = now + SweepInterval;
+                    foreach (var expired in _wrong.Where(entry => entry.Value.Ends <= now).Select(entry => entry.Key).ToList())
+                    {
+                        _wrong.Remove(expired);
+                    }
                 }
 
-                var wrong = _wrong.TryGetValue(key, out var current) ? current : (Count: 0, Ends: now + Window);
+                var wrong = _wrong.TryGetValue(key, out var current) && current.Ends > now ? current : (Count: 0, Ends: now + Window);
                 if (wrong.Count >= WrongAnswersPerWindow)
                 {
                     return false;
                 }
 
-                if (right)
-                {
-                    _wrong.Remove(key);
-                    return true;
-                }
-
                 _wrong[key] = (wrong.Count + 1, wrong.Ends);
-                return false;
+                return true;
             }
         }
     }

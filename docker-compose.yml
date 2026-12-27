@@ -13,8 +13,10 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
+    # Only this machine reaches these two: the database has the password above, and nothing outside the
+    # compose network talks to the master.
     ports:
-      - 5432:5432
+      - 127.0.0.1:5432:5432
     # PG17 cannot read a PG12 data directory. A dedicated path forces a clean
     # init on upgrade — existing developers just rename ./postgres out of the
     # way (or dump+restore) and let PG17 initialise ./postgres17 from scratch.
@@ -58,7 +60,7 @@ services:
       retries: 12
       start_period: 30s
     ports:
-      - "${MASTER_PORT:-5000}:${MASTER_PORT:-5000}"
+      - "127.0.0.1:${MASTER_PORT:-5000}:${MASTER_PORT:-5000}"
     networks:
       - noscore-network
     volumes:

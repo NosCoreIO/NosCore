@@ -117,8 +117,11 @@ namespace NosCore.GameObject.Services.AuthService
                     : null;
         }
 
-        public bool RedeemPassword(string accountName, string address, bool matches) =>
-            _passwordGuesses.Answer($"{accountName}@{address}", matches);
+        public bool TryPasswordGuess(string accountName, string address) => _passwordGuesses.TryGuess(GuessKey(accountName, address));
+
+        public void ClearPasswordGuesses(string accountName, string address) => _passwordGuesses.Clear(GuessKey(accountName, address));
+
+        private static string GuessKey(string accountName, string address) => $"{accountName}@{address}";
 
         // A code is taken once: a time slice no later than the last one used is refused.
         public bool RedeemMfaCode(string accountName, long? timeSlice)

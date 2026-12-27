@@ -20,6 +20,7 @@ using NosCore.Data.Enumerations.Character;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.AuthService;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Networking;
 using NosCore.Networking.SessionRef;
@@ -60,6 +61,7 @@ namespace NosCore.GameObject.Tests.Services.LoginService
             Penalties = World.Freeze<Mock<IPenaltyService>>();
             World.ChannelHub.Setup(s => s.GetCommunicationChannels()).ReturnsAsync(() => Channels);
             World.PubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(() => Subscribers);
+            World.UseReal<IPasswordSignInService, PasswordSignInService>();
             Service = World.Create<GameObject.Services.LoginService.LoginService>();
         }
 

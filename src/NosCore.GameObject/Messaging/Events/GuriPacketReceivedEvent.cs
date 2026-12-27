@@ -16,7 +16,8 @@ namespace NosCore.GameObject.Messaging.Events
     {
         public IAliveEntity? Subject => ClientSession.HasPlayerEntity ? ClientSession.Character : null;
 
-        public bool PlayerHasLeft => !ClientSession.HasPlayerEntity;
+        // A two-factor code is given before there is a character.
+        public bool PlayerHasLeft => !ClientSession.HasPlayerEntity && !ClientSession.AwaitsCode;
 
         public IEnumerable<GameEventKey> RouteKeys => [new(typeof(OnGuriAttribute), (long)Packet.Type)];
     }

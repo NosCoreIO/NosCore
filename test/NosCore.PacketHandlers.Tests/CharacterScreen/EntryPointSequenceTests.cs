@@ -78,16 +78,6 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
-        public async Task PasswordLoginWithAWrongPasswordIsRefused()
-        {
-            await new Spec("Password login with a wrong password is refused")
-                .GivenAsync(LoginServerAcceptedThePasswordAsync)
-                .WhenAsync(ClientSendsAWrongPasswordAsync)
-                .Then(AccountShouldBeRefused)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task LauncherLoginEntersWithTheSessionTheLoginServerAnnounced()
         {
             await new Spec("Launcher login enters with the session the login server announced")
@@ -107,8 +97,6 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         private Task ClientSendsItsPasswordAsync() => EnteringTheWorldAsync("test");
-
-        private Task ClientSendsAWrongPasswordAsync() => EnteringTheWorldAsync("wrong");
 
         private Task ClientSendsTheLauncherMarkerAsync() => EnteringTheWorldAsync("thisisgfmode");
 

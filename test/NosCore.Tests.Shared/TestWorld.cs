@@ -820,6 +820,7 @@ namespace NosCore.Tests.Shared
 
             var channel = new Mock<IChannel>();
             channel.Setup(s => s.Id).Returns(Guid.NewGuid().ToString());
+            channel.Setup(s => s.RemoteAddress).Returns("127.0.0.1");
             session.RegisterChannel(channel.Object);
             _sessions.Add(session);
             SessionWorlds.AddOrUpdate(session, this);

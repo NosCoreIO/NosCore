@@ -23,7 +23,8 @@ namespace NosCore.GameObject.Services.AuthService
         void CancelChannelChange(string accountName);
         WorldEntryGrant? ConsumeChannelChange(string accountName, long channelId, int sessionId);
 
-        bool RedeemPassword(string accountName, string address, bool matches);
+        bool TryPasswordGuess(string accountName, string address);
+        void ClearPasswordGuesses(string accountName, string address);
         bool RedeemMfaCode(string accountName, long? timeSlice);
 
         void RegisterSessionIp(string accountName, Guid registration, string ipAddress);

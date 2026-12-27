@@ -7,7 +7,10 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
+using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
@@ -129,6 +132,70 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsTrue(await gone.ClosedWithinAsync(TimeSpan.FromSeconds(1)), "the session left open is closed");
             var at = entry.OfType<AtPacket>().Single();
             Assert.AreEqual(((short)81, (short)117), (at.PositionX, at.PositionY), "the closed session was saved first");
+        }
+
+        [TestMethod]
+        public async Task APasswordAloneDoesNotEndTheSessionOfAnAccountWithASecondFactor()
+        {
+            const int ownClock = 1;
+            var player = await Harness.AddPlayerAsync("Alice");
+            var secret = TestMfa.CreateSecret();
+            await ChangeAccountAsync(player, account => account.MfaSecret = secret);
+            await using var owner = Harness.Client(player, channel: ownClock);
+            await owner.OpenSessionAsync();
+            await GiveCodeAsync(owner, secret, ownClock);
+            await owner.EnterWorldAsync(player.Slot);
+            await using var other = Harness.Client(player, channel: ownClock);
+
+            await other.OpenSessionAsync();
+
+            Assert.IsFalse(await owner.ClosedWithinAsync(TimeSpan.FromSeconds(1)), "the owner plays on");
+            // A code counts once, so the next one is needed.
+            await Harness.Stack.AdvanceClockAsync(ownClock, TimeSpan.FromSeconds(30));
+            await GiveCodeAsync(other, secret, ownClock);
+            Assert.IsTrue(await owner.ClosedWithinAsync(TimeSpan.FromSeconds(5)), "with the code, the new session takes over");
+            await ChangeAccountAsync(player, account => account.MfaSecret = null);
+        }
+
+        [TestMethod]
+        public async Task TheStoredPasswordIsReplacedByASaltedHashThatStillSignsIn()
+        {
+            var player = await Harness.AddPlayerAsync("Alice");
+            var before = await StoredPasswordAsync(player);
+            await using var first = Harness.Client(player);
+            await first.LoginAsync();
+
+            var after = await StoredPasswordAsync(player);
+            await using var again = Harness.Client(player);
+            var reply = await again.LoginAsync();
+
+            Assert.AreNotEqual(before, after);
+            StringAssert.StartsWith(after, "pbkdf2-sha512$");
+            Assert.IsNotNull(reply.World, reply.ToString());
+        }
+
+        private static async Task GiveCodeAsync(TestClient client, string secret, int channel)
+        {
+            await client.ExpectAsync<Packets.ServerPackets.UI.GuriPacket>(null, "the question for the code");
+            var now = await Harness.Stack.AdvanceClockAsync(channel, TimeSpan.FromMilliseconds(1));
+            await client.SendAsync(new Packets.ClientPackets.UI.GuriPacket
+            {
+                Type = GuriPacketType.TextInputReply, Argument = 3, VisualId = 0, Data = 0, Value = TestMfa.CodeAt(secret, Instant.FromDateTimeOffset(now))
+            });
+            await client.ExpectAsync<ClistEndPacket>();
+        }
+
+        private static async Task ChangeAccountAsync(Player player, Action<Account> change)
+        {
+            await using var context = Harness.Database.CreateContext();
+            change(await context.Set<Account>().SingleAsync(a => a.Name == player.Account));
+            await context.SaveChangesAsync();
+        }
+
+        private static async Task<string?> StoredPasswordAsync(Player player)
+        {
+            await using var context = Harness.Database.CreateContext();
+            return (await context.Set<Account>().AsNoTracking().SingleAsync(a => a.Name == player.Account)).Password;
         }
 
         [TestMethod]

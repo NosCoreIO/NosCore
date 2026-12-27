@@ -18,16 +18,13 @@ namespace NosCore.Parser.Parsers
     {
         public Task ImportAsync(ImportInput input) => InsertAccountsAsync();
 
-        private const string Password = "test";
-
         public async Task InsertAccountsAsync()
         {
-            var password = new Sha512Hasher().Hash(Password);
             foreach (var (name, authority) in new[] { ("admin", AuthorityType.GameMaster), ("test", AuthorityType.User) })
             {
                 if (await accountDao.FirstOrDefaultAsync(s => s.Name == name) == null)
                 {
-                    await accountDao.TryInsertOrUpdateAsync(new AccountDto { Authority = authority, Name = name, Password = password }).OrThrowAsync();
+                    await accountDao.TryInsertOrUpdateAsync(new AccountDto { Authority = authority, Name = name, Password = StoredPassword.Protect(StarterAccounts.ClientHash) }).OrThrowAsync();
                 }
             }
         }

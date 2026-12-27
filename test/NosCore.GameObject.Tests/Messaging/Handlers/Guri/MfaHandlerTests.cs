@@ -10,6 +10,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Networking;
 using NosCore.Data.Enumerations;
+using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.Messaging.Events;
@@ -40,13 +41,15 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             _session = await World.CreateSessionAsync();
             _authHub = new AuthHub(new AuthCodeService(World.Clock), new MasterClientList(), World.Clock);
             World.Inject<IAuthHub>(_authHub);
+            World.PubSubHub.Setup(o => o.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
+            World.UseReal<IWorldEntryService, WorldEntryService>();
             _handler = World.Create<MfaHandler>();
         }
 
         [TestMethod]
         public async Task WrongTypeIsIgnored()
         {
-            await new Spec("Guri type other than TextInput is ignored — no re-prompt, no IncorrectPassword msg")
+            await new Spec("Guri type other than the reply to a text window is ignored — no re-prompt, no IncorrectPassword msg")
                 .Given(AccountHasMfaSecret)
                 .WhenAsync(HandlingGuri_, GuriPacketType.AfterSumming, 3, 0L, "123456")
                 .Then(NoIncorrectPasswordShouldBeSent)
@@ -59,7 +62,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         {
             await new Spec("Argument must be 3 (MFA field) — any other arg is ignored")
                 .Given(AccountHasMfaSecret)
-                .WhenAsync(HandlingGuri_, GuriPacketType.TextInput, 4, 0L, "123456")
+                .WhenAsync(HandlingGuri_, GuriPacketType.TextInputReply, 4, 0L, "123456")
                 .Then(NoIncorrectPasswordShouldBeSent)
                 .ExecuteAsync();
         }
@@ -69,7 +72,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         {
             await new Spec("VisualId must be 0 (server dialog owner) — non-zero is ignored")
                 .Given(AccountHasMfaSecret)
-                .WhenAsync(HandlingGuri_, GuriPacketType.TextInput, 3, 42L, "123456")
+                .WhenAsync(HandlingGuri_, GuriPacketType.TextInputReply, 3, 42L, "123456")
                 .Then(NoIncorrectPasswordShouldBeSent)
                 .ExecuteAsync();
         }
@@ -80,7 +83,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             await new Spec("When session.Auth.MfaValidated is already true, re-entering a code is a no-op")
                 .Given(AccountHasMfaSecret)
                 .And(SessionIsAlreadyValidated)
-                .WhenAsync(HandlingGuri_, GuriPacketType.TextInput, 3, 0L, "wrong!")
+                .WhenAsync(HandlingGuri_, GuriPacketType.TextInputReply, 3, 0L, "wrong!")
                 .Then(NoIncorrectPasswordShouldBeSent)
                 .ExecuteAsync();
         }
@@ -90,7 +93,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         {
             await new Spec("Accounts that never set up MFA are skipped — no re-prompt, no error")
                 .Given(AccountHasNoMfaSecret)
-                .WhenAsync(HandlingGuri_, GuriPacketType.TextInput, 3, 0L, "123456")
+                .WhenAsync(HandlingGuri_, GuriPacketType.TextInputReply, 3, 0L, "123456")
                 .Then(NoIncorrectPasswordShouldBeSent)
                 .ExecuteAsync();
         }
@@ -100,7 +103,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         {
             await new Spec("An incorrect code re-sends the TextInput prompt and an IncorrectPassword info message")
                 .Given(AccountHasMfaSecret)
-                .WhenAsync(HandlingGuri_, GuriPacketType.TextInput, 3, 0L, "000000")
+                .WhenAsync(HandlingGuri_, GuriPacketType.TextInputReply, 3, 0L, "000000")
                 .Then(MfaRePromptShouldBeSent)
                 .And(IncorrectPasswordShouldBeSent)
                 .And(SessionShouldStillBeUnvalidated)
@@ -194,12 +197,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private string CurrentCode => _currentCode ??= TestMfa.CodeAt(_session.Account.MfaSecret.NotNull(), World.Clock.GetCurrentInstant());
         private string? _currentCode;
 
-        private Task HandlingTheCorrectCode() => HandlingGuri_(GuriPacketType.TextInput, 3, 0L, CurrentCode);
+        private Task HandlingTheCorrectCode() => HandlingGuri_(GuriPacketType.TextInputReply, 3, 0L, CurrentCode);
 
         private void SessionShouldBeValidated()
         {
             Assert.IsTrue(_session.Auth.MfaValidated);
             Assert.IsTrue(_session.IsOnCharacterScreen);
+            World.PubSubHub.Verify(o => o.SubscribeAsync(It.Is<Subscriber>(s => s.Name == _session.Account.Name)), Times.Once);
         }
 
         private Mock<IChannel> _channel;
@@ -215,7 +219,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         {
             for (var i = 0; i < times; i++)
             {
-                await HandlingGuri_(GuriPacketType.TextInput, 3, 0L, "000000");
+                await HandlingGuri_(GuriPacketType.TextInputReply, 3, 0L, "000000");
             }
         }
 
@@ -226,7 +230,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private void AccountHasMfaSecret()
         {
             _session.Account.MfaSecret = TestMfa.CreateSecret();
-            _session = World.SignInAgain(_session);
+            var account = _session.Account;
+            _session = World.Reconnect(_session);
+            _session.AwaitCode(account);
         }
 
         private void AccountHasNoMfaSecret() =>

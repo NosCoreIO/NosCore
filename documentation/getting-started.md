@@ -97,6 +97,10 @@ It also creates two accounts, both with the password `test`:
 | `admin` | game master: can use the `$` commands (`$Help` lists them) |
 | `test` | ordinary player |
 
+A game master who still has that password can only sign in from the same computer or local
+network. To give an account another password, store its SHA-512 in hexadecimal in the `Password`
+column of `Account`; the server replaces it with a salted hash at the next sign-in.
+
 Without `--folder` the parser asks for the folder and for each import in turn.
 
 ## 4. Start the servers
@@ -187,9 +191,9 @@ container reads `./dats`):
 mv /path/to/output/parser dats
 ```
 
-Docker publishes every port of the compose file, the database's included, on all the network
-interfaces of the machine. On a machine others can reach, close them with a firewall or prefix
-each mapping in `docker-compose.yml` with `127.0.0.1:` before going further.
+Docker publishes the login and world ports on all the network interfaces of the machine; the
+database and the master are reachable from the machine itself only. The database password is in
+`docker-compose.yml` for everyone to read, so keep it that way.
 
 Build the images, start the database, then run the parser once in its container:
 

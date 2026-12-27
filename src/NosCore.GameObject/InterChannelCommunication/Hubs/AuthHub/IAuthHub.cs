@@ -33,9 +33,12 @@ public interface IAuthHub
     /// </summary>
     Task StoreAuthCodeAsync(string authCode, string accountName);
 
-    // The caller checks the answer; the master says whether it may count, so that guesses are
-    // limited across every server. A null time slice is a wrong code.
-    Task<bool> RedeemPasswordAsync(string accountName, string address, bool matches);
+    // The caller checks the answer; the master counts the guesses, so that they are limited across every
+    // server. A password guess is asked for before the check and cleared once it was right.
+    Task<bool> TryPasswordGuessAsync(string accountName, string address);
+    Task ClearPasswordGuessesAsync(string accountName, string address);
+
+    // A null time slice is a wrong code.
     Task<bool> RedeemMfaCodeAsync(string accountName, long? timeSlice);
 
     Task SetAwaitingWorldEntryAsync(string accountName, int sessionId);
