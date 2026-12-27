@@ -164,10 +164,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await leader.SendAsync(new TreqPacket { X = WorldData.SampleTimeSpaceX, Y = WorldData.SampleTimeSpaceY, StartPress = true });
             var arrived = await leader.ExpectSinceAsync<AtPacket>(entering, p => p.CharacterId == leader.CharacterId,
                 "the leader in the first room");
-            await buddy.WalkAsync(WorldData.SampleTimeSpaceX, WorldData.SampleTimeSpaceY);
-            var joining = buddy.Mark();
-            await buddy.SendAsync(new WreqPacket { Value = WreqPacketType.TeamTimeSpaceEntry, Param = leader.CharacterId });
-            await buddy.ExpectSinceAsync<AtPacket>(joining, p => p.CharacterId == buddy.CharacterId, "the buddy in the first room");
+            await JoinAsync(buddy, leader);
             await StartTheClockAsync(leader, arrived, entering);
             var lair = await leader.ExpectSinceAsync<InPacket>(entering,
                 p => p.VisualType == VisualType.Monster && p.VNum == LairMonster.ToString(), "the lair's monster");
@@ -179,13 +176,43 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await buddy.ExpectSinceAsync<LevPacket>(killing, p => p.Level > 1, "the levels the buddy's share is worth");
         }
 
-        private static async Task GroupAsync(TestClient leader, TestClient buddy)
+        [TestMethod]
+        public async Task TheThirdMemberOfAPartyJoinsWhicheverMemberInsideTheyAnswer()
+        {
+            const short y = WorldData.SampleTimeSpaceY + 1;
+            await using var leader = await Harness.EnterAsync("Leader", WorldData.Meadow, WorldData.SampleTimeSpaceX, y);
+            await using var buddy = await Harness.EnterAsync("Buddy", WorldData.Meadow, WorldData.SampleTimeSpaceX, y);
+            await using var third = await Harness.EnterAsync("Third", WorldData.Meadow, WorldData.SampleTimeSpaceX, y);
+            await GroupAsync(leader, buddy);
+            await GroupAsync(buddy, third, 3);
+            var entering = leader.Mark();
+            await leader.SendAsync(new TreqPacket { X = WorldData.SampleTimeSpaceX, Y = WorldData.SampleTimeSpaceY, StartPress = true });
+            await leader.ExpectSinceAsync<AtPacket>(entering, p => p.CharacterId == leader.CharacterId, "the leader in the first room");
+            await JoinAsync(buddy, leader);
+
+            await JoinAsync(third, buddy);
+            var leaving = third.Mark();
+            await third.SendAsync(new EscapePacket());
+            await third.ExpectSinceAsync<AtPacket>(leaving, p => p.CharacterId == third.CharacterId && p.MapId == WorldData.Meadow,
+                "the third member outside again");
+            await JoinAsync(third, leader);
+        }
+
+        private static async Task JoinAsync(TestClient joiner, TestClient inside)
+        {
+            await joiner.WalkAsync(WorldData.SampleTimeSpaceX, WorldData.SampleTimeSpaceY);
+            var joining = joiner.Mark();
+            await joiner.SendAsync(new WreqPacket { Value = WreqPacketType.TeamTimeSpaceEntry, Param = inside.CharacterId });
+            await joiner.ExpectSinceAsync<AtPacket>(joining, p => p.CharacterId == joiner.CharacterId, "the member in the first room");
+        }
+
+        private static async Task GroupAsync(TestClient leader, TestClient buddy, int size = 2)
         {
             await leader.SendAsync(new PjoinPacket { RequestType = GroupRequestType.Invited, CharacterId = buddy.CharacterId });
             await buddy.ExpectAsync<Dlgi2Packet>(p => p.YesPacket is PjoinPacket { RequestType: GroupRequestType.Accepted }, "the invitation");
             var grouped = leader.Mark();
             await buddy.SendAsync(new PjoinPacket { RequestType = GroupRequestType.Accepted, CharacterId = leader.CharacterId });
-            await leader.ExpectSinceAsync<PinitPacket>(grouped, p => p.GroupSize == 2, "the group of two");
+            await leader.ExpectSinceAsync<PinitPacket>(grouped, p => p.GroupSize == size, $"the group of {size}");
         }
 
         private static async Task ClearTheFirstRoomAsync(TestClient client, AtPacket arrived, int entering)

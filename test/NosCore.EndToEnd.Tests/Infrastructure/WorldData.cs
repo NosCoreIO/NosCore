@@ -141,6 +141,21 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private const short CasterVNum = 9910;
         public const short CasterSkill = 290;
 
+        // Stands at its place without wandering and goes after the monsters that come near it.
+        public const short GuardX = 30;
+        public const short GuardY = 8;
+        public static readonly int Guard = CellId(Meadow, GuardX, GuardY);
+        private const short GuardVNum = 9914;
+
+        // Never leaves its cell, and calls two helpers with a support skill that names a target but has no range.
+        public const short CallerX = 95;
+        public const short CallerY = 8;
+        public static readonly int Caller = CellId(Meadow, CallerX, CallerY);
+        private const short CallerVNum = 9912;
+        public const short HelperVNum = 9913;
+        public const short CallSkill = 291;
+        public const int HelpersCalled = 2;
+
         // Two monsters far above a low character's level, each felled by one hit, that give no experience.
         public static readonly int FirstElder = CellId(Meadow, 70, 30);
         public static readonly int SecondElder = CellId(Meadow, 70, 34);
@@ -1432,6 +1447,30 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonsterSkill { NpcMonsterVNum = CasterVNum, SkillVNum = CasterSkill, Rate = 100 });
             context.Add(MonsterOn(Caster, CasterVNum));
             context.Add(MonsterOn(SecondCaster, CasterVNum));
+            context.Add(new NpcMonster
+            {
+                NpcMonsterVNum = GuardVNum, Name = "guard", Level = 50, MaxHp = 100000, DamageMinimum = 100, DamageMaximum = 100,
+                Concentrate = 2000, BasicRange = 1, BasicCooldown = 5, BasicHitChance = 5, Speed = 10, CanWalk = true, IsHostile = true, NoticeRange = 6
+            });
+            context.Add(new NpcMonster
+            {
+                NpcMonsterVNum = CallerVNum, Name = "caller", Level = 1, MaxHp = 100000, DamageMinimum = 1, DamageMaximum = 1,
+                Concentrate = 2000, BasicRange = 1, BasicCooldown = 5, BasicHitChance = 5, IsHostile = true, NoticeRange = 8
+            });
+            context.Add(new NpcMonster { NpcMonsterVNum = HelperVNum, Name = "helper", Level = 1, MaxHp = 1 });
+            context.Add(new Skill
+            {
+                SkillVNum = CallSkill, Name = "skill291", CastId = 6, SkillType = 1, Kind = SkillKind.Support, Cooldown = 3000,
+                Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
+            });
+            await context.SaveChangesAsync();
+            context.Add(new MapNpc { MapNpcId = Guard, MapId = Meadow, MapX = GuardX, MapY = GuardY, VNum = GuardVNum });
+            context.Add(new NpcMonsterSkill { NpcMonsterVNum = CallerVNum, SkillVNum = CallSkill, Rate = 100 });
+            context.Add(new BCard
+            {
+                SkillVNum = CallSkill, Type = BCardType.CardType.Summons, SubType = 21, FirstData = HelpersCalled, SecondData = HelperVNum
+            });
+            context.Add(MonsterOn(Caller, CallerVNum));
             context.Add(MonsterOn(Pester, PesterVNum));
             context.Add(MonsterOn(FirstElder, ElderVNum));
             context.Add(MonsterOn(SecondElder, ElderVNum));
