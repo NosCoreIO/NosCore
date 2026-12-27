@@ -14,6 +14,10 @@
   <PropertyGroup Condition="'$(NOSCORE_LOCAL_PACKAGES)' != ''">
     <RestoreAdditionalProjectSources>$(RestoreAdditionalProjectSources);$(NOSCORE_LOCAL_PACKAGES)</RestoreAdditionalProjectSources>
   </PropertyGroup>
+  <!-- The ahead-of-time compiler of .NET 11.0.1 crashes on this library, so it is compiled when it loads. -->
+  <ItemGroup>
+    <PublishReadyToRunExclude Include="JasperFx.Events.dll" />
+  </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'NosCore.Data'">
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)src/NosCore.Data/Resource/Translations/en.json" />
   </ItemGroup>
