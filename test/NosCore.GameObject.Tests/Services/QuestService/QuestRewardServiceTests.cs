@@ -23,6 +23,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.QuestService.Rewards;
+using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Quest;
@@ -277,6 +278,67 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             CollectionAssert.Contains(new[] { 1012, 1013 }, given);
             Assert.AreEqual(3, Character.Inventory.CountItem((short)given));
             Assert.AreEqual(3, Window.Reward1Amount);
+        }
+
+        [TestMethod]
+        public async Task NoItemIsDrawnUntilEveryPossiblePrizeFits()
+        {
+            var options = World.Freeze<Mock<IChampionOptionService>>();
+            TheBagIsFull();
+            Parcels.Setup(p => p.CountAsync(Character.CharacterId)).ReturnsAsync(World.WorldConfiguration.Value.ParcelBoxSize);
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.WearItem, Data = 1, SecondData = 1012, Amount = 1, Rarity = 2 });
+            World.Random.Setup(r => r.Next(0, 2)).Returns(0);
+
+            Assert.IsFalse(await GiveAsync());
+            World.Random.Verify(r => r.Next(0, 2), Times.Never);
+            World.Random.Verify(r => r.NextDouble(), Times.Never);
+            options.Verify(o => o.RollFor(It.IsAny<WearableInstance>()), Times.Never);
+            Assert.AreEqual(0, Character.Inventory.CountItem(1));
+
+            Parcels.Setup(p => p.CountAsync(Character.CharacterId)).ReturnsAsync(World.WorldConfiguration.Value.ParcelBoxSize - 1);
+            Assert.IsTrue(await GiveAsync());
+            World.Random.Verify(r => r.Next(0, 2), Times.Once);
+            options.Verify(o => o.RollFor(It.IsAny<WearableInstance>()), Times.Once);
+            Assert.AreEqual(1, Character.Inventory.CountItem(1));
+        }
+
+        [TestMethod]
+        public async Task TwoDrawsAndAFixedRewardShareTheAvailableParcels()
+        {
+            TheBagIsFull();
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.EtcMainItem, Data = 1012, Amount = 1 });
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.EtcMainItem, Data = 1, SecondData = 1012, Amount = 1 });
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.EtcMainItem, Data = 1, SecondData = 1013, Amount = 1 });
+            Parcels.Setup(p => p.CountAsync(Character.CharacterId)).ReturnsAsync(World.WorldConfiguration.Value.ParcelBoxSize - 2);
+
+            Assert.IsFalse(await GiveAsync());
+            World.Random.Verify(r => r.Next(0, 2), Times.Never);
+            Parcels.Verify(p => p.CountAsync(Character.CharacterId), Times.Once);
+
+            World.Random.Setup(r => r.Next(0, 2)).Returns(1);
+            Parcels.Setup(p => p.CountAsync(Character.CharacterId)).ReturnsAsync(World.WorldConfiguration.Value.ParcelBoxSize - 3);
+            Assert.IsTrue(await GiveAsync());
+            Parcels.Verify(p => p.CountAsync(Character.CharacterId), Times.Exactly(2));
+            Parcels.Verify(p => p.SendAsync(Character, It.IsAny<IItemInstance>(), 1), Times.Exactly(3));
+        }
+
+        [TestMethod]
+        public async Task ASlotTakenWhileCountingParcelsStopsTheDraw()
+        {
+            TheBagIsFull();
+            var last = Character.Inventory.Values.First();
+            Character.Inventory.DeleteById(last.ItemInstanceId);
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.EtcMainItem, Data = 1012, Amount = 1 });
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.EtcMainItem, Data = 1012, SecondData = 1013, Amount = 1 });
+            Parcels.Setup(p => p.CountAsync(Character.CharacterId))
+                .Callback(() => World.InventoryService.AddItemToPocket(Character, last))
+                .ReturnsAsync(World.WorldConfiguration.Value.ParcelBoxSize - 1);
+
+            Assert.IsFalse(await GiveAsync());
+
+            World.Random.Verify(r => r.Next(0, 2), Times.Never);
+            Assert.AreEqual(0, Character.Inventory.CountItem(1012));
+            Parcels.Verify(p => p.SendAsync(Character, It.IsAny<IItemInstance>(), 1), Times.Never);
         }
 
         [TestMethod]

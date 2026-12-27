@@ -248,9 +248,14 @@ several times.
       per course and the centre line says the basic skills were learned. Later runs hand over Strong
       Hit, the Adventurer's Uniform, the Wooden Sword, Spinning Hit, the Adventurer's Shoes and the
       Delicious Lunch with their own lines; relogging on the same run step gives nothing twice
+- [ ] Start chapter 1 step 369 with a full Equipment bag. The inventory-full line appears and the
+      conversation at step 370 waits. Equip an item to free a slot and sign in again. The Adventurer's
+      Uniform arrives once and the conversation starts
 - [ ] With the bag full and 20 parcels waiting, claim a quest whose reward is an item: a box says there is
       no space in the inventory and postbox, and the quest stays in the quest window. Free a slot and claim
       it again: the reward window opens and the item is in the bag
+- [ ] Claim quest 219 with every bag full, no room on stacks and only one parcel slot free. Both item
+      prizes must wait. Free a second parcel slot and claim again. One item from each draw arrives
 - [ ] Capture the pet of quest 1513 and finish it: the story takes you to your own Miniland by itself, with
       your pet beside you, before the talk about the Miniland starts
 - [ ] Play the story past step 703 (run 15) at level 9: you reach level 10 with no experience, full HP and MP and
@@ -1827,6 +1832,8 @@ At a Teoman Topp with "Partner Equipment" on his shop's buttons, with River Sand
 
 - [ ] With 999 999 990 gold, win an Instant Combat or an Icebreaker, clear a time-space or finish a quest that pays gold:
       the line saying the most gold is reached shows, the purse stops at 1 000 000 000, and the reward line names 10 gold
+- [ ] Win an Instant Combat with room for 10 additional specialist points. The line names 10 points.
+      Win again at the limit and there is no line about additional specialist points
 
 ### Levelling past a raid's range inside it
 
@@ -2859,7 +2866,9 @@ Dagger (250) and Poisoned Arrowhead (256), both Poisonous Plant 2086.
       linked to a plus skill." and the skill stays. On the class's basic attack: "The skill cannot be
       deleted." While any skill is cooling down: "To delete the skill, all skill cooldowns must have reset".
 - [ ] Sell 10 Small Health Potions to an NPC shop: the gold rises by their price and the slot empties.
-      With the gold at the cap: "Could not be sold because you have too much Gold." and nothing moves.
+      With room for one gold less than their price, the sale is refused and both the stack and gold stay
+      as they were. With room for exactly their price, the sale takes the gold to the cap.
+      At the cap: "Could not be sold because you have too much Gold." and nothing moves.
 
 ### Sacrifice — BCard type 68 subtype 5
 

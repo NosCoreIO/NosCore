@@ -38,12 +38,12 @@ public static class PlayerGoldExtensions
     public static Task SendGoldAsync(this PlayerComponentBundle player) => player.SendPacketAsync(player.GenerateGold());
 
     // Checked and changed in one step, so two payments at once can't both see the same gold.
-    public static bool TryAddGold(this PlayerComponentBundle player, long gold)
+    public static bool TryAddGold(this PlayerComponentBundle player, long gold, long maxGold = long.MaxValue)
     {
         var added = false;
         player.Update((ref GoldComponent purse) =>
         {
-            added = purse.Gold + gold >= 0;
+            added = gold >= -purse.Gold && gold <= maxGold - purse.Gold;
             if (added)
             {
                 purse = purse with { Gold = purse.Gold + gold };

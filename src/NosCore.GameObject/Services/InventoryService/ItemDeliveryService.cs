@@ -76,13 +76,30 @@ namespace NosCore.GameObject.Services.InventoryService
         private static SayiPacket Received(PlayerComponentBundle player, IItemInstance item) =>
             player.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem, 2, item.ItemVNum.ToString(), item.Amount);
 
-        public async Task<bool> HasRoomForAsync(PlayerComponentBundle player, IReadOnlyCollection<IItemInstance> items)
+        public Task<bool> HasRoomForAsync(PlayerComponentBundle player, IReadOnlyCollection<IItemInstance> items) =>
+            HasRoomForEveryDrawAsync(player, [items]);
+
+        public async Task<bool> HasRoomForEveryDrawAsync(PlayerComponentBundle player, IReadOnlyCollection<IReadOnlyCollection<IItemInstance>> draws)
         {
-            if (IsLeaving(player))
+            if (IsLeaving(player) || draws.All(items => inventoryService.HasRoomFor(player, items)))
             {
                 return true;
             }
 
+            // Counting parcels lets the map play on. Another item may have taken a slot in the meantime.
+            var waiting = await parcelPost.CountAsync(player.CharacterId);
+            var free = Math.Max(0, worldConfiguration.Value.ParcelBoxSize - waiting);
+            if (draws.All(items => ParcelsNeeded(player, items) <= free))
+            {
+                return true;
+            }
+
+            await player.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NoSpaceForQuestReward));
+            return false;
+        }
+
+        private int ParcelsNeeded(PlayerComponentBundle player, IReadOnlyCollection<IItemInstance> items)
+        {
             var fitting = new List<IItemInstance>();
             foreach (var item in items)
             {
@@ -92,14 +109,7 @@ namespace NosCore.GameObject.Services.InventoryService
                 }
             }
 
-            var parcels = items.Count - fitting.Count;
-            if (parcels == 0 || await parcelPost.CountAsync(player.CharacterId) + parcels <= worldConfiguration.Value.ParcelBoxSize)
-            {
-                return true;
-            }
-
-            await player.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NoSpaceForQuestReward));
-            return false;
+            return items.Count - fitting.Count;
         }
 
         public async Task ReturnConsumedAsync(PlayerComponentBundle player, InventoryItemInstance source, short amount)

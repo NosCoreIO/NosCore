@@ -36,7 +36,8 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
     public async Task<bool> GiveAsync(PlayerComponentBundle character, CharacterQuest quest)
     {
         var questId = quest.QuestId;
-        var prizes = new List<(IQuestReward Type, QuestRewardDto Reward, IItemInstance? Item)>();
+        var prizes = new List<(IQuestReward Type, QuestRewardDto Reward, IReadOnlyList<IItemInstance> Choices)>();
+        IEnumerable<IItemInstance[]> draws = [[]];
         foreach (var reward in RewardsOf(questId))
         {
             if (!_rewardTypes.TryGetValue(reward.RewardType, out var type))
@@ -45,19 +46,25 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
                 continue;
             }
 
-            prizes.Add((type, reward, (type as ItemQuestReward)?.Roll(character, reward)));
+            var choices = (type as ItemQuestReward)?.Choices(character, reward) ?? [];
+            prizes.Add((type, reward, choices));
+            if (choices.Count > 0)
+            {
+                // One item per prize, together with all the other prizes in the same bag.
+                draws = draws.SelectMany(draw => choices.Select(item => (IItemInstance[])[.. draw, item]));
+            }
         }
 
-        if (!await itemDelivery.HasRoomForAsync(character, prizes.Select(p => p.Item).OfType<IItemInstance>().ToList()))
+        if (!await itemDelivery.HasRoomForEveryDrawAsync(character, draws.ToArray()))
         {
             return false;
         }
 
         var slots = new List<(IQuestReward Type, QuestRewardSlot Slot)>();
-        foreach (var (type, reward, item) in prizes)
+        foreach (var (type, reward, choices) in prizes)
         {
-            var given = type is ItemQuestReward items && item != null
-                ? await items.GiveAsync(character, reward, item)
+            var given = type is ItemQuestReward items && choices.Count > 0
+                ? await items.GiveAsync(character, reward, choices)
                 : await type.GiveAsync(character, quest, reward);
             if (given is { } slot)
             {

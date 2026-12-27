@@ -31,14 +31,13 @@ public abstract class ItemQuestReward(IQuestItemRewardService items) : IQuestRew
 
     protected abstract IEnumerable<short> Candidates(PlayerComponentBundle character, QuestRewardDto reward);
 
-    // Null when none of the items suits the character.
-    public IItemInstance? Roll(PlayerComponentBundle character, QuestRewardDto reward) =>
-        items.Roll(character, reward, Candidates(character, reward).ToList());
+    public IReadOnlyList<IItemInstance> Choices(PlayerComponentBundle character, QuestRewardDto reward) =>
+        items.Choices(character, reward, Candidates(character, reward));
 
-    public Task<QuestRewardSlot?> GiveAsync(PlayerComponentBundle character, QuestRewardDto reward, IItemInstance item) =>
-        items.GiveAsync(character, reward, item);
+    public Task<QuestRewardSlot?> GiveAsync(PlayerComponentBundle character, QuestRewardDto reward, IReadOnlyList<IItemInstance> choices) =>
+        items.GiveAsync(character, reward, choices);
 
-    // Reached only when the roll gave nothing.
+    // Reached only when none of the items suits the character.
     public Task<QuestRewardSlot?> GiveAsync(PlayerComponentBundle character, CharacterQuest quest, QuestRewardDto reward) =>
         Task.FromResult<QuestRewardSlot?>(null);
 

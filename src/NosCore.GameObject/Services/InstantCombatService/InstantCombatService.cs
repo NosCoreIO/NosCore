@@ -331,10 +331,10 @@ namespace NosCore.GameObject.Services.InstantCombatService
                 await familyContributionService.InstantCombatWonAsync(family.FamilyId, character.CharacterId);
             }
 
-            var spPoints = rewardService.GetSpAdditionPoints(character.Level);
+            var spPoints = 0;
             await character.OnPlayersMapAsync(() =>
             {
-                character.AddAdditionalSpPoints(spPoints, worldConfiguration);
+                spPoints = character.AddAdditionalSpPoints(rewardService.GetSpAdditionPoints(character.Level), worldConfiguration);
                 return character.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
             });
             foreach (var (message, amount) in new[]

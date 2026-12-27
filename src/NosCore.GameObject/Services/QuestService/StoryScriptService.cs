@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Infrastructure;
 using NosCore.Packets.ClientPackets.Quest;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
@@ -102,7 +103,10 @@ namespace NosCore.GameObject.Services.QuestService
             }
 
             await scriptRunRewardService.GiveAsync(character, current);
-            await storyTeleports.ReportAsync(character, current);
+            if (!scriptRunRewardService.HasUnpaidRewards(character, current))
+            {
+                await storyTeleports.ReportAsync(character, current);
+            }
         }
 
         private async Task PointAtOfferAsync(PlayerComponentBundle character, ScriptOfferDto offer)
@@ -273,6 +277,13 @@ namespace NosCore.GameObject.Services.QuestService
             var script = scripts.FirstOrDefault(s => (s.ScriptId == scriptId) && (s.ScriptStepId == scriptStepId));
             if (script == null)
             {
+                return false;
+            }
+
+            // The client closes the run immediately. The full-bag line already answered it; keep the run for a retry.
+            if (script.StepType == "run" && scriptRunRewardService.HasUnpaidRewards(character, script))
+            {
+                RequestInProgress.Settle();
                 return false;
             }
 

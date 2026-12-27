@@ -34,6 +34,16 @@ public class GoldSpendingTests
     }
 
     [TestMethod]
+    public async Task ConcurrentPaymentsOnlyAddWhatFitsInFull()
+    {
+        var payments = await Task.WhenAll(Enumerable.Range(0, 100)
+            .Select(_ => Task.Run(() => _session.Character.TryAddGold(25, 1010))));
+
+        Assert.AreEqual(20, payments.Count(added => added));
+        Assert.AreEqual(1000, _session.Character.Gold);
+    }
+
+    [TestMethod]
     public async Task SpendingTakesTheGoldAndShowsTheNewAmount()
     {
         Assert.IsTrue(await _session.Character.TrySpendGoldAsync(200));

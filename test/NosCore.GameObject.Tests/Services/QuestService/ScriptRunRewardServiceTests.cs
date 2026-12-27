@@ -15,6 +15,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.SkillService;
+using NosCore.Packets.ClientPackets.Quest;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Player;
@@ -108,11 +109,22 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
-        public async Task ARunThatDoesNotFitInTheBagIsPaidOnceThereIsRoom()
+        public async Task TheStoryWaitsForAFullBagUntilTheRunCanBePaid()
         {
+            World.Inject(new List<ScriptDto> { Run, LevelRun });
+            World.Inject(Service);
+            var teleports = World.Freeze<Mock<IStoryTeleportService>>();
+            var story = World.Create<StoryScriptService>();
+            var played = new ScriptClientPacket { Type = QuestActionType.Achieve, FirstArgument = Run.Argument1 };
+            var closed = new ScriptClientPacket { Type = QuestActionType.Dialog, FirstArgument = Run.ScriptId, SecondArgument = Run.ScriptStepId };
+            var character = Session.Character;
+            character.Script = Run;
             TheBagIsFull();
 
-            await TheRunIsPlayed();
+            await story.RunScriptAsync(character, played);
+            await story.RunScriptAsync(character, closed);
+            Assert.AreEqual(Run.Id, character.CurrentScriptId);
+            teleports.Verify(t => t.ReportAsync(character, Run), Times.Never);
             Assert.IsFalse(Session.Character.Skills.ContainsKey(StrongHit));
             TheLinesShouldBe_([Game18NConstString.NotEnoughSpace]);
 
@@ -121,7 +133,11 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 Session.Character.Inventory.DeleteById(item.ItemInstanceId);
             }
 
-            await TheRunIsPlayed();
+            await story.ResumeAsync(character);
+            await story.RunScriptAsync(character, played);
+            await story.RunScriptAsync(character, closed);
+            Assert.AreEqual(LevelRun.Id, character.CurrentScriptId);
+            teleports.Verify(t => t.ReportAsync(character, Run), Times.Once);
             TheSkillShouldBeKnown();
             TheBagShouldHold_Items(1);
         }
