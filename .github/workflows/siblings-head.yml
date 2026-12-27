@@ -16,7 +16,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # Every end-to-end scenario runs one after another here, where a pull request deals them over eight processes.
+    timeout-minutes: 150
     services:
       postgres:
         image: postgres:16
@@ -95,8 +96,9 @@ jobs:
       working-directory: NosCore
       run: dotnet build
 
+    # The time-space sweep is left to the nightly run of dotnet.yml: it would take hours on this one runner.
     - name: Test
       working-directory: NosCore
       env:
         NOSCORE_E2E_REQUIRED: true
-      run: dotnet test --no-build --filter TestCategory!=OPTIONAL-TEST
+      run: dotnet test --no-build --filter "TestCategory!=OPTIONAL-TEST&FullyQualifiedName!~TimeSpaceSweepTests"
