@@ -52,7 +52,7 @@ public class CharacterRankingService(IDao<CharacterRankingDto, long> rankingDao,
 
     private async Task<Shown> ReadAsync()
     {
-        var newest = await rankingDao.Where(r => true).OrderByDescending(r => r.CharacterRankingId)
+        var newest = await rankingDao.Where(r => !r.ClosesMonth).OrderByDescending(r => r.CharacterRankingId)
             .Select(r => (long?)r.CharacterRankingId).FirstOrDefaultAsync();
         if (newest == _shown.Id)
         {

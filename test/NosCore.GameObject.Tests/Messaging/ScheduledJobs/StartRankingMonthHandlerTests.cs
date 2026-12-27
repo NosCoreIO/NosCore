@@ -44,6 +44,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
                 .AndAsync(TheCharacterEarns_ReputationAsync, 400L)
                 .WhenAsync(TheJobRunsAsync)
                 .Then(TheCharacterShouldHave_ComplimentsAnd_ReputationThisMonth, (short)0, 0L)
+                .And(LastMonthShouldShow_ComplimentsAnd_Reputation, (short)7, 400L)
                 .And(TheReputationShouldBe_, 400L)
                 .And(TheRecordBoxShouldShowNoCompliments)
                 .And(TheMapShouldSeeNoCompliments)
@@ -146,6 +147,12 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
         {
             Assert.AreEqual(compliments, Session.Character.Compliment);
             Assert.AreEqual(reputation, Session.Character.MonthlyReputation);
+        }
+
+        private void LastMonthShouldShow_ComplimentsAnd_Reputation(short compliments, long reputation)
+        {
+            Assert.AreEqual(compliments, Session.Character.LastMonthCompliment);
+            Assert.AreEqual(reputation, Session.Character.LastMonthReputation);
         }
 
         private void TheReputationShouldBe_(long reputation) => Assert.AreEqual(reputation, Session.Character.Reputation);

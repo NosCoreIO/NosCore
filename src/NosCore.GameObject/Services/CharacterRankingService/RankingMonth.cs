@@ -24,7 +24,18 @@ public static class RankingMonth
 
     public static Instant StartOf(Instant now) => ServerCalendar.Local.StartOfMonth(now, Reset);
 
+    private static Instant StartOfLastMonth(Instant now) => StartOf(StartOf(now) - Duration.Epsilon);
+
     public static bool CountsThisMonth(this CharacterDto character, Instant now) => character.RankingMonthAt >= StartOf(now);
+
+    // Whoever has not logged in since the month turned still holds last month's result as this month's.
+    public static short ComplimentsLastMonth(this CharacterDto character, Instant now) =>
+        character.CountsThisMonth(now) ? character.LastMonthCompliment
+        : character.RankingMonthAt >= StartOfLastMonth(now) ? character.Compliment : (short)0;
+
+    public static long ReputationLastMonth(this CharacterDto character, Instant now) =>
+        character.CountsThisMonth(now) ? character.LastMonthReputation
+        : character.RankingMonthAt >= StartOfLastMonth(now) ? character.MonthlyReputation : 0;
 
     // True when a compliment count was taken back to zero.
     public static bool StartRankingMonthIfDue(this PlayerComponentBundle character, Instant now)
@@ -38,7 +49,15 @@ public static class RankingMonth
             }
 
             cleared = record.Compliment != 0;
-            record = record with { Compliment = 0, MonthlyReputation = 0, RankingMonthAt = now };
+            var earnedLastMonth = record.RankingMonthAt >= StartOfLastMonth(now);
+            record = record with
+            {
+                Compliment = 0,
+                MonthlyReputation = 0,
+                RankingMonthAt = now,
+                LastMonthCompliment = earnedLastMonth ? record.Compliment : (short)0,
+                LastMonthReputation = earnedLastMonth ? record.MonthlyReputation : 0,
+            };
         });
         return cleared;
     }
@@ -52,7 +71,7 @@ public static class RankingMonth
             return;
         }
 
-        var earnedLastMonth = family.RankingMonthAt >= StartOf(month - Duration.Epsilon);
+        var earnedLastMonth = family.RankingMonthAt >= StartOfLastMonth(now);
         family.LastMonthExperience = earnedLastMonth ? family.MonthlyExperience : 0;
         family.LastMonthPvpPoints = earnedLastMonth ? family.MonthlyPvpPoints : 0;
         family.MonthlyExperience = 0;
