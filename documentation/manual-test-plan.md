@@ -6673,6 +6673,9 @@ a Flamberge (`$CreateItem 299 5`), Rainbow Pearls (`$CreateItem 1429 20`) and a 
       Magic Eraser
 - [ ] An armour shell with a defence or resistance option raises that line in the Character window
       the same way
+- [ ] After a parser run, wear armour whose shell reduces the chance of Hand of Death, Blind or Shock by 100%: that
+      effect never lands and others still do. With "all negative effects" at 100% no bad effect lands; at 50% beside
+      50% against Blind, Blind never lands
 - [ ] A weapon shell with an SL option (SL damage, defence, element, energy or all) changes
       nothing until you transform; once transformed, the Character window's attack (or defence,
       element, HP/MP) is higher than with the same card and a weapon without the shell
