@@ -220,9 +220,19 @@ several times.
 
 ### Story chapter deliveries and rewards
 
-Update all world servers together. During a rollback, keep characters with unpaid tutorial rewards
-on an updated server until they collect them. An older server can advance a run while the bag is full.
+Update all world servers together. An older server can advance a run while the bag is full.
 Once it saves the next step, updating again cannot recover the skipped reward.
+Before rolling back, stop the worlds and check for characters on an unpaid run.
+
+```sql
+SELECT c."CharacterId"
+FROM "Character" c
+WHERE c."CurrentScriptId" IS DISTINCT FROM c."RewardedScriptRunId"
+  AND EXISTS (SELECT 1 FROM "ScriptRunReward" r WHERE r."ScriptId" = c."CurrentScriptId");
+```
+
+If any rows come back, keep those characters on updated worlds until they collect the reward.
+Repeat the check after stopping the worlds again.
 
 - [ ] Talk to Flake the Snow Fairy about Bigfoot and answer "Oh, wonderful. I'll do that.": The Search for
       Bigfoot appears in the quest window

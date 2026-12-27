@@ -276,6 +276,27 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task ARetryTeachesTheSkillWhenTheJobLevelAnnouncementFailed()
+        {
+            World.Inject(new List<SkillDto> { new() { SkillVNum = 204, IsAdventurerSkill = true, LevelMinimum = 15 } });
+            Service = World.Create<ScriptRunRewardService>();
+            Session.Character.JobLevel = 14;
+            Progression.Setup(p => p.SetJobLevelAsync(It.IsAny<PlayerComponentBundle>(), 15))
+                .Callback(() => Session.Character.JobLevel = 15).ThrowsAsync(new TimeoutException());
+
+            await Assert.ThrowsExactlyAsync<TimeoutException>(() => Service.GiveAsync(Session.Character, LevelRun));
+            TheCharacterIsSavedAndLoadedAgain();
+            Assert.IsTrue(Service.HasUnpaidRewards(Session.Character, LevelRun));
+            Assert.IsFalse(Session.Character.Skills.ContainsKey(204));
+
+            await Service.GiveAsync(Session.Character, LevelRun);
+
+            Assert.IsTrue(Session.Character.Skills.ContainsKey(204));
+            Assert.IsFalse(Service.HasUnpaidRewards(Session.Character, LevelRun));
+            Progression.Verify(p => p.SetJobLevelAsync(It.IsAny<PlayerComponentBundle>(), 15), Times.Once);
+        }
+
+        [TestMethod]
         public async Task ARunDoesNotRaiseTheJobLevelOfAClass()
         {
             Session.Character.Class = CharacterClassType.Mage;

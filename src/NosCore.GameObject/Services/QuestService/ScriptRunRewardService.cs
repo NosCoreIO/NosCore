@@ -54,9 +54,17 @@ namespace NosCore.GameObject.Services.QuestService
                 }
 
                 // These are Adventurer job levels: a class starts again at 1, and its own quests raise it from there.
-                if (reward.JobLevel is { } jobLevel && character.Class == CharacterClassType.Adventurer && character.JobLevel < jobLevel)
+                if (reward.JobLevel is { } jobLevel && character.Class == CharacterClassType.Adventurer)
                 {
-                    await progression.SetJobLevelAsync(character, jobLevel);
+                    if (character.JobLevel < jobLevel)
+                    {
+                        await progression.SetJobLevelAsync(character, jobLevel);
+                    }
+                    else
+                    {
+                        // A failed announcement can leave the level saved without its skills.
+                        await skillService.LearnAdventurerSkillsAsync(character, announce: true);
+                    }
                 }
 
                 if (reward.SkillVNum is { } skill && !character.Skills.ContainsKey(skill) && !await skillService.GrantAsync(character, skill))
