@@ -297,6 +297,7 @@
   "WORLD_ENTRY_REFUSED_BANNED": "World entry refused for {AccountName}: the account is banned",
   "WORLD_ENTRY_REFUSED_FULL": "World entry refused for {AccountName}: the channel is full",
   "WORLD_ENTRY_REFUSED_STOPPING": "World entry refused for {AccountName}: the channel is stopping",
+  "GAME_NEVER_STARTED": "Session {SessionId} of {AccountName} chose a character and never started the game, so it is disconnected",
   "CHARACTER_CREATION_NOT_COMMITTED": "The creation of {Name} was not committed",
   "STARTER_ITEMS_FAILED": "The starter items of {Class} cannot be given; {Name} was not created",
   "CHARACTER_NOT_STORED": "{Name} could not be stored and was not created",
