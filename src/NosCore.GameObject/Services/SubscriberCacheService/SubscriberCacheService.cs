@@ -8,6 +8,8 @@ using NodaTime;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.Services.CharacterService;
+using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -32,11 +34,17 @@ public sealed class SubscriberCacheService(IPubSubHub pubSubHub, IClock clock)
 
     private readonly ConcurrentDictionary<long, Instant> _departed = new();
 
-    public async Task<Subscriber?> FindAsync(Func<Subscriber, bool> matches)
+    public Task<Subscriber?> FindAsync(Func<Subscriber, bool> matches) =>
+        FindAsync(present => present.FirstOrDefault(matches));
+
+    public Task<Subscriber?> FindNamedAsync(string characterName, RegionType reader) =>
+        FindAsync(present => present.FindNamed(s => s.ConnectedCharacter?.Name, characterName, reader));
+
+    private async Task<Subscriber?> FindAsync(Func<IEnumerable<Subscriber>, Subscriber?> pick)
     {
         var now = clock.GetCurrentInstant();
         var cached = _cached;
-        if (cached != null && cached.ExpiresAt > now && cached.Subscribers.FirstOrDefault(s => IsPresent(s, now) && matches(s)) is { } known)
+        if (cached != null && cached.ExpiresAt > now && pick(cached.Subscribers.Where(s => IsPresent(s, now))) is { } known)
         {
             return known;
         }
@@ -48,7 +56,7 @@ public sealed class SubscriberCacheService(IPubSubHub pubSubHub, IClock clock)
         }
 
         _cached = new CachedSubscribers(subscribers, now + CacheDuration);
-        return subscribers.FirstOrDefault(s => IsPresent(s, now) && matches(s));
+        return pick(subscribers.Where(s => IsPresent(s, now)));
     }
 
     public void Forget(long subscriberId) => _departed[subscriberId] = clock.GetCurrentInstant() + DepartureDuration;

@@ -99,7 +99,7 @@ namespace NosCore.GameObject.Services.RaidService
         // A listed team takes anyone who asks from the board, without an invitation.
         public async Task JoinListedAsync(ClientSession joiner, string leaderName)
         {
-            if (LeaderNamed(leaderName) is not { } leader)
+            if (sessionRegistry.GetSessionNamed(leaderName, joiner.Account.Language) is not { } leader)
             {
                 await MessageAsync(joiner, Game18NConstString.RaidDoesNotExist);
                 return;
@@ -110,15 +110,12 @@ namespace NosCore.GameObject.Services.RaidService
 
         public async Task ShowTeamAsync(ClientSession session, string leaderName)
         {
-            if (LeaderNamed(leaderName) is { } leader && leader.TryGetCharacter(out var player)
+            if (sessionRegistry.GetSessionNamed(leaderName, session.Account.Language) is { } leader && leader.TryGetCharacter(out var player)
                 && player.Group is { Listed: true, Raid: not null, RaidRun: null } team && team.LeaderId == player.CharacterId)
             {
                 await session.SendPacketAsync(teamBroadcast.ListedTeam(team));
             }
         }
-
-        private ClientSession? LeaderNamed(string name) =>
-            sessionRegistry.GetSession(s => s.HasPlayerEntity && s.Character.Name == name);
 
         // Everyone outside the team is asked whether to join; yes opens the raid board.
         private async Task CallForMembersAsync(ClientSession leader, Group team)

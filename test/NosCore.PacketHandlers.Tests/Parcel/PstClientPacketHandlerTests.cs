@@ -130,6 +130,18 @@ namespace NosCore.PacketHandlers.Tests.Parcel
         }
 
         [TestMethod]
+        public async Task ANoteReachesTheFriendWhoseNameTheClientShowsWithItsOwnLetters()
+        {
+            await new Spec("A note reaches the friend whose name the client shows with its own letters")
+                .GivenAsync(AnotherPlayerExistsAsync)
+                .And(TheOtherPlayerIsAFriendNamed_, "Łukasz")
+                .WhenAsync(SendingANoteTo_With_, "Lukasz", "hello")
+                .Then(TheNoteIsSentToTheOtherPlayer)
+                .And(TheSenderIsTold_In_, Game18NConstString.NoteSent, SayColorType.Red)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ANoteThatCouldNotBeStoredIsNotConfirmed()
         {
             await new Spec("A note that could not be stored is not confirmed")
@@ -184,6 +196,10 @@ namespace NosCore.PacketHandlers.Tests.Parcel
             dto.ServerId = (byte)Session.Character.ServerId;
             await World.CharacterDao.TryInsertOrUpdateAsync(dto).OrThrowAsync();
         }
+
+        private void TheOtherPlayerIsAFriendNamed_(string name) =>
+            World.FriendHub.Setup(s => s.GetFriendsAsync(It.IsAny<long>())).ReturnsAsync(
+                [new NosCore.Data.WebApi.CharacterRelationStatus { CharacterId = Receiver.Character.CharacterId, CharacterName = name }]);
 
         private async Task TheOtherPlayerIsDeletedAsync()
         {

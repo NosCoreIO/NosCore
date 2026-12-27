@@ -11,6 +11,7 @@ using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapChangeService;
@@ -120,8 +121,9 @@ namespace NosCore.GameObject.Services.TalentArenaService
             });
         }
 
-        public bool Fights(string name) => _fighters.Any(f => f.State != FighterState.Left
-            && string.Equals(Session(f.CharacterId)?.Character.Name, name, StringComparison.OrdinalIgnoreCase));
+        public bool Fights(string name, RegionType reader) => _fighters.Any(f => f.State != FighterState.Left
+            && Session(f.CharacterId)?.Character.Name is { } fighter
+            && (string.Equals(fighter, name, StringComparison.OrdinalIgnoreCase) || fighter.IsShownAs(name, reader)));
 
         // Spectators watch from the stands, seeing the match from Zenas' side.
         public async Task WatchAsync(ScriptedInstanceRun run, ClientSession session)

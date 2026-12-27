@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.CharacterService;
+using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,6 +22,15 @@ namespace NosCore.GameObject.Services.BroadcastService
         {
             character = default;
             return sessionRegistry.GetSessionByCharacterId(characterId)?.TryGetCharacter(out character) == true;
+        }
+
+        public static ClientSession? GetSessionNamed(this ISessionRegistry sessionRegistry, string name, RegionType reader) =>
+            sessionRegistry.GetSessions(s => s.HasPlayerEntity).FindNamed(s => s.TryGetCharacter(out var player) ? player.Name : null, name, reader);
+
+        public static bool TryGetCharacterNamed(this ISessionRegistry sessionRegistry, string name, RegionType reader, out PlayerComponentBundle character)
+        {
+            character = default;
+            return sessionRegistry.GetSessionNamed(name, reader)?.TryGetCharacter(out character) == true;
         }
 
         // Whoever is in the game among them, in the same order. A session is not while it is still loading in, and

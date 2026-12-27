@@ -90,9 +90,9 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 new() { CharacterId = DeputyId, Name = DeputyName },
                 new() { CharacterId = MemberId, Name = MemberName }
             });
-            _familyService.Setup(s => s.FindMemberAsync(It.IsAny<NosCore.GameObject.Services.FamilyService.Family>(), DeputyName))
+            _familyService.Setup(s => s.FindMemberAsync(It.IsAny<NosCore.GameObject.Services.FamilyService.Family>(), DeputyName, It.IsAny<NosCore.Shared.Enumerations.RegionType>()))
                 .ReturnsAsync(new CharacterDto { CharacterId = DeputyId, Name = DeputyName });
-            _familyService.Setup(s => s.FindMemberAsync(It.IsAny<NosCore.GameObject.Services.FamilyService.Family>(), MemberName))
+            _familyService.Setup(s => s.FindMemberAsync(It.IsAny<NosCore.GameObject.Services.FamilyService.Family>(), MemberName, It.IsAny<NosCore.Shared.Enumerations.RegionType>()))
                 .ReturnsAsync(new CharacterDto { CharacterId = MemberId, Name = MemberName });
             _familyService.Setup(s => s.UpdateAsync(FamilyId, It.IsAny<long>(), It.IsAny<FamilyChange?>(), It.IsAny<IReadOnlyList<FamilyMemberChange>>()))
                 .ReturnsAsync(true);

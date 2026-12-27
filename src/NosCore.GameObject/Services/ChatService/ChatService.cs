@@ -140,33 +140,32 @@ namespace NosCore.GameObject.Services.ChatService
                 Message = message
             });
 
-            var receiver = await subscriberCache.FindAsync(x => x.ConnectedCharacter?.Name == receiverName);
+            var receiver = await subscriberCache.FindNamedAsync(receiverName, session.Account.Language);
 
-            if (receiver == null)
+            if (receiver?.ConnectedCharacter is not { } addressee)
             {
                 await session.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.IsNotPlaying, 1, receiverName));
                 return;
             }
 
-            var receiverId = receiver.ConnectedCharacter?.Id;
-            if (receiverId == session.Character.VisualId)
+            if (addressee.Id == session.Character.VisualId)
             {
                 return;
             }
 
-            if (receiverId != null && await blacklistCache.IsBlacklistedEitherWayAsync(session.Character.VisualId, receiverId.Value))
+            if (await blacklistCache.IsBlacklistedEitherWayAsync(session.Character.VisualId, addressee.Id))
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.AlreadyBlacklisted));
                 return;
             }
 
-            if (receiver.ConnectedCharacter?.WhisperBlocked == true)
+            if (addressee.WhisperBlocked)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ThisPersonRefuseWhisper));
                 return;
             }
 
-            if (!sessionRegistry.TryGetCharacter(s => s.Name == receiverName, out _))
+            if (!sessionRegistry.TryGetCharacter(s => s.Name == addressee.Name, out _))
             {
                 var channels = await channelHub.GetCommunicationChannels();
                 if (channels.FirstOrDefault(c => c.Host == channel.Host && c.Port == channel.Port) is { } here)
@@ -179,7 +178,7 @@ namespace NosCore.GameObject.Services.ChatService
             await pubSubHub.SendMessageAsync(new PostedPacket
             {
                 Packet = packetSerializer.Serialize(new[] { speakPacket }),
-                ReceiverCharacter = new Character { Name = receiverName },
+                ReceiverCharacter = new Character { Name = addressee.Name },
                 SenderCharacter = new Character { Name = session.Character.Name },
                 OriginWorldId = channel.ChannelId,
                 ReceiverType = ReceiverType.OnlySomeone

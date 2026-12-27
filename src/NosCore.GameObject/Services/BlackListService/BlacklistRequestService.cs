@@ -61,7 +61,7 @@ namespace NosCore.GameObject.Services.BlackListService
         public async Task BlacklistAsync(ClientSession session, string characterName)
         {
             // A whisper reaches across channels, so its writer can be blocked from another one.
-            var target = await subscriberCache.FindAsync(s => s.ConnectedCharacter?.Name == characterName);
+            var target = await subscriberCache.FindNamedAsync(characterName, session.Account.Language);
             if (target?.ConnectedCharacter is not { } character)
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.UnknownCharacter));

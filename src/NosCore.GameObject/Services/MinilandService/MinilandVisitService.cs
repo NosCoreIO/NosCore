@@ -56,7 +56,7 @@ public class MinilandVisitService(IInventoryService inventoryService, ISessionRe
             return;
         }
 
-        if (!sessionRegistry.TryGetCharacter(s => s.Name == characterName, out var target))
+        if (!sessionRegistry.TryGetCharacterNamed(characterName, owner.Account.Language, out var target))
         {
             await owner.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerIsNotLoggedIn));
             return;

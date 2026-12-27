@@ -325,7 +325,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
             var running = matches.Running(kind);
             var (run, match) = fighterName == null
                 ? running.Count == 0 ? default : running[random.Next(0, running.Count)]
-                : running.FirstOrDefault(r => r.Match.Fights(fighterName));
+                : running.FirstOrDefault(r => r.Match.Fights(fighterName, session.Account.Language));
             if (run == null)
             {
                 await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, fighterName == null ? Game18NConstString.NoBattleCurrently

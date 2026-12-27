@@ -12,7 +12,7 @@ namespace NosCore.GameObject.Services.CharacterService
     // single packet field.
     public static partial class NameRules
     {
-        [GeneratedRegex(@"^[!-~¡-¬®-ÿ一-龥ก-ฺ฿-๛.]*$")]
+        [GeneratedRegex(@"^[!-~¡-¬®-ſ一-龥ก-ฺ฿-๛.]*$")]
         private static partial Regex AllowedCharacters();
 
         public static bool HasOnlyAllowedCharacters(string name) => AllowedCharacters().IsMatch(name);

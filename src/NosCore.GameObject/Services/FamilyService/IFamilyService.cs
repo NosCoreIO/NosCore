@@ -6,6 +6,7 @@
 
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Family;
+using NosCore.Shared.Enumerations;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -27,7 +28,7 @@ namespace NosCore.GameObject.Services.FamilyService
 
         Task<bool> RemoveMemberAsync(long familyId, long actorId, long characterId);
 
-        Task<CharacterDto?> FindMemberAsync(Family family, string name);
+        Task<CharacterDto?> FindMemberAsync(Family family, string name, RegionType reader);
         Task<IReadOnlyList<CharacterDto>> GetMemberCharactersAsync(Family family);
         Task<FamilyAuthorityChange> ChangeAuthorityAsync(Family family, long actorId, long targetId, FamilyAuthority authority);
         // The replaced deputy becomes a member again in the same change, which makes room for the new one.

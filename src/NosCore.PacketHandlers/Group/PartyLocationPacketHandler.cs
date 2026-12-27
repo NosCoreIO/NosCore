@@ -8,6 +8,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.CharacterService;
 using NosCore.Packets.ClientPackets.Commands;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
@@ -34,7 +35,7 @@ namespace NosCore.PacketHandlers.Group
 
             var members = group.MembersInJoiningOrder
                 .Where(s => s.VisualId != character.VisualId)
-                .Where(s => string.IsNullOrEmpty(packet.CharacterName) || s.Name == packet.CharacterName);
+                .Where(s => string.IsNullOrEmpty(packet.CharacterName) || s.Name?.IsShownAs(packet.CharacterName, session.Account.Language) == true);
             await members.ForEachPlayerAsync(async member =>
             {
                 var name = member.Name ?? string.Empty;

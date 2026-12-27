@@ -5,6 +5,7 @@
 //
 
 using NosCore.Data.WebApi;
+using NosCore.Shared.Enumerations;
 using System;
 using System.Threading.Tasks;
 
@@ -13,6 +14,8 @@ namespace NosCore.GameObject.Services.SubscriberCacheService;
 public interface ISubscriberCacheService
 {
     Task<Subscriber?> FindAsync(Func<Subscriber, bool> matches);
+
+    Task<Subscriber?> FindNamedAsync(string characterName, RegionType reader);
 
     // The master lists a session for a moment after it has left this channel; it is skipped from now on.
     void Forget(long subscriberId);
