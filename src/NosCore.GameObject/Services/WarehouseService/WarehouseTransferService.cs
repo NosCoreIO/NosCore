@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Mapping;
 using NodaTime;
 using Microsoft.Extensions.Options;
@@ -75,15 +76,12 @@ namespace NosCore.GameObject.Services.WarehouseService
 
         private async Task<List<StoredItem>> ReadItemsAsync(long ownerId, WarehouseType warehouseType)
         {
-            var items = new List<StoredItem>();
-            foreach (var link in await warehouseHub.GetWarehouseItems(null, ownerId, warehouseType, null))
-            {
-                var instance = await itemInstanceDao.FirstOrDefaultAsync(s => s.Id == link.ItemInstance.Id);
-                if (instance != null)
-                {
-                    items.Add(new StoredItem(link.Slot, itemProvider.Convert(instance)));
-                }
-            }
+            var links = await warehouseHub.GetWarehouseItems(null, ownerId, warehouseType, null);
+            var ids = links.Select(s => s.ItemInstance.Id).ToList();
+            var instances = (await itemInstanceDao.Where(s => ids.Contains(s.Id)).ToListAsync())
+                .OfType<IItemInstanceDto>().ToDictionary(s => s.Id);
+            var items = links.Where(s => instances.ContainsKey(s.ItemInstance.Id))
+                .Select(s => new StoredItem(s.Slot, itemProvider.Convert(instances[s.ItemInstance.Id]))).ToList();
 
             await shellOptionService.AttachAsync(items.Select(s => s.Item));
             return items;

@@ -41,9 +41,10 @@ namespace NosCore.GameObject.Services.TalentArenaService
             var serverId = worldConfiguration.Value.ServerId;
             var online = sessionRegistry.GetCharacters().Select(CharacterMapping.Save)
                 .ToDictionary(c => c.CharacterId);
-            var saved = await MapExecutor.StepAwayAsync(() =>
-                characterDao.Where(c => c.ServerId == serverId && c.State == CharacterState.Active && c.MasterPoints > 0).ToListAsync());
             var instant = clock.GetCurrentInstant();
+            var month = ServerCalendar.Local.StartOfMonth(instant);
+            var saved = await MapExecutor.StepAwayAsync(() => characterDao.Where(c => c.ServerId == serverId
+                && c.State == CharacterState.Active && c.MasterPoints > 0 && c.MasterArenaResetAt >= month).ToListAsync());
             var characters = saved.Where(c => !online.ContainsKey(c.CharacterId)).Concat(online.Values
                     .Where(c => c.ServerId == serverId && c.State == CharacterState.Active))
                 .Where(c => !c.IsMasterArenaResetDue(instant));

@@ -60,10 +60,11 @@ namespace NosCore.GameObject.Services.FamilyService
         private async Task<IReadOnlyList<FamilyRankingEntry>> RankByReputationAsync(IReadOnlyCollection<FamilyDto> families)
         {
             var familyIds = families.Select(s => s.FamilyId).ToHashSet();
-            var memberships = await familyCharacterDao.Where(s => familyIds.Contains(s.FamilyId)).ToListAsync();
+            var memberships = await familyCharacterDao.Where(s => familyIds.Contains(s.FamilyId))
+                .Select(s => new { s.FamilyId, s.CharacterId }).ToListAsync();
             var characterIds = memberships.Select(s => s.CharacterId).ToHashSet();
-            var reputations = (await characterDao.Where(s => characterIds.Contains(s.CharacterId)).ToListAsync())
-                .ToDictionary(s => s.CharacterId, s => s.Reput);
+            var reputations = await characterDao.Where(s => characterIds.Contains(s.CharacterId))
+                .Select(s => new { s.CharacterId, s.Reput }).ToDictionaryAsync(s => s.CharacterId, s => s.Reput);
             var byFamily = memberships
                 .GroupBy(s => s.FamilyId)
                 .ToDictionary(g => g.Key, g => g.Sum(m => reputations.GetValueOrDefault(m.CharacterId)));

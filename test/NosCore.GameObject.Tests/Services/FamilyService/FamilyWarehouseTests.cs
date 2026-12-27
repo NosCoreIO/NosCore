@@ -190,6 +190,8 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .ReturnsAsync((IItemInstanceDto? i) => _instances[i.NotNull().Id] = i.NotNull());
             instances.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<IItemInstanceDto?, bool>>>()))
                 .ReturnsAsync((Expression<Func<IItemInstanceDto?, bool>> p) => _instances.Values.FirstOrDefault(p.Compile()));
+            instances.Setup(s => s.Where(It.IsAny<Expression<Func<IItemInstanceDto?, bool>>>()))
+                .Returns((Expression<Func<IItemInstanceDto?, bool>> p) => _instances.Values.Where(p.Compile()).ToList().AsAsyncQueryable());
 
             var bag = new BagTransferService(World.InventoryService, _saves.Object, World.Create<ItemDeliveryService>(), instances.Object,
                 NullLogger<BagTransferService>.Instance, World.LogLanguageLocalizer);

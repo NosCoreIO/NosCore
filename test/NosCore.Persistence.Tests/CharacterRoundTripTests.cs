@@ -192,6 +192,8 @@ namespace NosCore.Persistence.Tests
             Add(context, new Entities.Title());
             Add(context, new Entities.Respawn());
             var quest = Add(context, new Entities.CharacterQuest());
+            // The counts of a finished quest are never loaded: QuestSaveTests covers those.
+            quest.CompletedOn = null;
             Add(context, new Entities.CharacterQuestObjective()).CharacterQuestId = quest.Id;
             await context.SaveChangesAsync();
 

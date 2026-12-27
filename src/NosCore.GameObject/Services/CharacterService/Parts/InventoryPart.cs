@@ -35,10 +35,11 @@ public class InventoryPart(IDao<IItemInstanceDto?, Guid> itemInstanceDao,
         var characterId = player.CharacterId;
         var inventories = await inventoryItemInstanceDao.Where(s => s.CharacterId == characterId).ToListAsync();
         var ids = inventories.Select(o => o.ItemInstanceId).ToList();
-        var itemInstances = (await itemInstanceDao.Where(s => ids.Contains(s.Id)).ToListAsync()).OfType<IItemInstanceDto>().ToList();
+        var itemInstances = (await itemInstanceDao.Where(s => ids.Contains(s.Id)).ToListAsync()).OfType<IItemInstanceDto>()
+            .ToDictionary(s => s.Id);
         var inventory = player.Inventory;
         inventories.ForEach(k => inventory[k.ItemInstanceId] =
-            InventoryItemInstance.Create(itemProvider.Convert(itemInstances.First(s => s.Id == k.ItemInstanceId)),
+            InventoryItemInstance.Create(itemProvider.Convert(itemInstances[k.ItemInstanceId]),
                 characterId, k));
         foreach (var (pocket, slot) in inventory.SharedSlots())
         {
@@ -55,11 +56,10 @@ public class InventoryPart(IDao<IItemInstanceDto?, Guid> itemInstanceDao,
         var held = player.Inventory.Snapshot();
 
         var storedItems = await inventoryItemInstanceDao.Where(i => i.CharacterId == characterId).ToListAsync();
-        var itemsToDelete = storedItems
-            .Where(i => held.All(o => o.Id != i.Id)).ToList();
+        var heldPlaces = held.ToDictionary(i => i.Id, i => (i.Slot, i.Type));
+        var itemsToDelete = storedItems.Where(i => !heldPlaces.ContainsKey(i.Id)).ToList();
         // Rows that changed place are written again from scratch: updating them in place
         // breaks the unique (CharacterId, Slot, Type) index as soon as two of them swap.
-        var heldPlaces = held.ToDictionary(i => i.Id, i => (i.Slot, i.Type));
         var movedItems = storedItems
             .Where(i => heldPlaces.TryGetValue(i.Id, out var place) && place != (i.Slot, i.Type))
             .Select(i => i.Id).ToArray();

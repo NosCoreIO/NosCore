@@ -49,19 +49,14 @@ namespace NosCore.GameObject.Services.FamilyService
         }
 
         public async Task<IReadOnlyList<FamilyLogDto>> GetHistoryAsync(long familyId) =>
-            (await MapExecutor.StepAwayAsync(() => familyLogDao.Where(s => s.FamilyId == familyId
+            await MapExecutor.StepAwayAsync(() => Newest(familyLogDao.Where(s => s.FamilyId == familyId
                     && s.FamilyLogType != FamilyLogType.WareHouseAdded
-                    && s.FamilyLogType != FamilyLogType.WareHouseRemoved).ToListAsync()))
-                .OrderByDescending(s => s.Timestamp)
-                .Take(HistoryLength)
-                .ToList();
+                    && s.FamilyLogType != FamilyLogType.WareHouseRemoved), HistoryLength).ToListAsync());
 
         public async Task<IReadOnlyList<FamilyLogDto>> GetWarehouseHistoryAsync(long familyId) =>
-            (await MapExecutor.StepAwayAsync(() => familyLogDao.Where(s => s.FamilyId == familyId
-                    && (s.FamilyLogType == FamilyLogType.WareHouseAdded || s.FamilyLogType == FamilyLogType.WareHouseRemoved)).ToListAsync()))
-                .OrderByDescending(s => s.Timestamp)
-                .Take(WarehouseHistoryLength)
-                .ToList();
+            await MapExecutor.StepAwayAsync(() => Newest(familyLogDao.Where(s => s.FamilyId == familyId
+                    && (s.FamilyLogType == FamilyLogType.WareHouseAdded || s.FamilyLogType == FamilyLogType.WareHouseRemoved)),
+                WarehouseHistoryLength).ToListAsync());
 
         public async Task<IReadOnlyList<FamilyLogDto>> GetWarehouseRemovalsSinceAsync(long familyId, Instant since) =>
             await MapExecutor.StepAwayAsync(() => familyLogDao.Where(s => s.FamilyId == familyId
@@ -95,12 +90,14 @@ namespace NosCore.GameObject.Services.FamilyService
         public async Task<bool> HasWrittenDailyMessageTodayAsync(long familyId, string characterName)
         {
             var since = FamilyDay.StartOf(clock.GetCurrentInstant());
-            return (await MapExecutor.StepAwayAsync(() => familyLogDao.Where(s => s.FamilyId == familyId
-                    && s.FamilyLogType == FamilyLogType.DailyMessage
-                    && s.FirstArgument == characterName
-                    && s.Timestamp >= since).ToListAsync()))
-                .Count > 0;
+            return await MapExecutor.StepAwayAsync(() => familyLogDao.Where(s => s.FamilyId == familyId
+                && s.FamilyLogType == FamilyLogType.DailyMessage
+                && s.FirstArgument == characterName
+                && s.Timestamp >= since).AnyAsync());
         }
+
+        private static IQueryable<FamilyLogDto> Newest(IQueryable<FamilyLogDto> lines, int count) =>
+            lines.OrderByDescending(s => s.Timestamp).ThenByDescending(s => s.FamilyLogId).Take(count);
 
         private static string? ArgumentAt(object[] arguments, int index)
         {

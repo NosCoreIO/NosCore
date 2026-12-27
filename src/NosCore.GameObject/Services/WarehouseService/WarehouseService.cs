@@ -86,8 +86,11 @@ namespace NosCore.GameObject.Services.WarehouseService
                 : new List<WarehouseLink> { ToLink(warehouseItem, itemInstance) };
         }
 
-        public async Task<List<WarehouseItem>> GetWarehouseItemsAsync(long ownerId, WarehouseType warehouseType) =>
-            (await LoadItemsAsync(ownerId, warehouseType, null))
+        public Task<List<WarehouseItem>> GetWarehouseItemsAsync(long ownerId, WarehouseType warehouseType) =>
+            ReadItemsAsync(ownerId, warehouseType, null);
+
+        private async Task<List<WarehouseItem>> ReadItemsAsync(long ownerId, WarehouseType warehouseType, short? slot) =>
+            (await LoadItemsAsync(ownerId, warehouseType, slot))
             .Select(entry => new WarehouseItem
             {
                 Id = entry.Item.Id,
@@ -173,35 +176,21 @@ namespace NosCore.GameObject.Services.WarehouseService
         }
 
         private async Task<List<(WarehouseItemDto Item, IItemInstanceDto Instance)>> LoadItemsAsync(long? ownerId,
-            WarehouseType warehouseType, byte? slot)
+            WarehouseType warehouseType, short? slot)
         {
-            var result = new List<(WarehouseItemDto, IItemInstanceDto)>();
             if (await OwnedByAsync(ownerId, warehouseType) is not { } owner)
             {
-                return result;
+                return [];
             }
 
             var warehouseIds = await warehouseDao.Where(SameOwner(owner)).Select(w => w.Id).ToListAsync();
-            if (warehouseIds == null || warehouseIds.Count == 0)
-            {
-                return result;
-            }
-
-            foreach (var warehouseItem in (await warehouseItemDao.Where(wi => warehouseIds.Contains(wi.WarehouseId)).ToListAsync()))
-            {
-                if (slot.HasValue && warehouseItem.Slot != slot.Value)
-                {
-                    continue;
-                }
-
-                var itemInstance = await itemInstanceDao.FirstOrDefaultAsync(i => i.Id == warehouseItem.ItemInstanceId);
-                if (itemInstance != null)
-                {
-                    result.Add((warehouseItem, itemInstance));
-                }
-            }
-
-            return result;
+            var stored = warehouseItemDao.Where(wi => warehouseIds.Contains(wi.WarehouseId));
+            var items = await (slot is { } wanted ? stored.Where(wi => wi.Slot == wanted) : stored).ToListAsync();
+            var instanceIds = items.Select(i => i.ItemInstanceId).ToList();
+            var instances = (await itemInstanceDao.Where(i => instanceIds.Contains(i.Id)).ToListAsync())
+                .OfType<IItemInstanceDto>().ToDictionary(i => i.Id);
+            return items.Where(i => instances.ContainsKey(i.ItemInstanceId))
+                .Select(i => (i, instances[i.ItemInstanceId])).ToList();
         }
 
         private static WarehouseLink ToLink(WarehouseItemDto warehouseItem, IItemInstanceDto itemInstance) => new()
@@ -211,11 +200,8 @@ namespace NosCore.GameObject.Services.WarehouseService
             ItemInstance = GameObjectMapper.ToItemInstanceDto(itemInstance)
         };
 
-        public async Task<WarehouseItem?> GetItemBySlotAsync(long ownerId, WarehouseType warehouseType, short slot)
-        {
-            var items = await GetWarehouseItemsAsync(ownerId, warehouseType);
-            return items.FirstOrDefault(i => i.Slot == slot);
-        }
+        public async Task<WarehouseItem?> GetItemBySlotAsync(long ownerId, WarehouseType warehouseType, short slot) =>
+            (await ReadItemsAsync(ownerId, warehouseType, slot)).FirstOrDefault();
 
         public async Task<short?> GetFreeSlotAsync(long ownerId, WarehouseType warehouseType)
         {
