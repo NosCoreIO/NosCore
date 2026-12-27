@@ -27,12 +27,18 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
         {
             var sessions = sessionRegistry.GetSessions(s => s.HasSelectedCharacter).ToList();
             var online = new Lazy<Task<IReadOnlySet<long>>>(familyManagementService.GetOnlineAsync);
-            await sessions.ForEachPlayerAsync((session, _) => familyNews.TellAsync(session, data, online));
-            foreach (var achievement in data.UnlockedAchievements)
+            try
             {
-                var unlocked = I18NPackets.Msgi2(MessageType.Default, Game18NConstString.FamilyUnlockAchievement, FamilyThenItem,
-                    data.FamilyName ?? string.Empty, achievement);
-                await sessions.ForEachPlayerAsync((session, _) => session.SendPacketAsync(unlocked));
+                await sessions.ForEachPlayerAsync((session, _) => familyNews.TellAsync(session, data, online));
+            }
+            finally
+            {
+                foreach (var achievement in data.UnlockedAchievements)
+                {
+                    var unlocked = I18NPackets.Msgi2(MessageType.Default, Game18NConstString.FamilyUnlockAchievement, FamilyThenItem,
+                        data.FamilyName ?? string.Empty, achievement);
+                    await sessions.ForEachPlayerAsync((session, _) => session.SendPacketAsync(unlocked));
+                }
             }
         }
     }

@@ -201,6 +201,18 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
         }
 
         [TestMethod]
+        public async Task AnUnlockIsHeardEvenWhenOneMembersFamilyCannotBeRead()
+        {
+            var memberId = _member.Character.CharacterId;
+            _familyService.Setup(s => s.GetFamilyAsync(memberId)).ThrowsAsync(new InvalidOperationException());
+
+            await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => _handler.Handle(
+                new FamilyChangedData { FamilyId = 42, FamilyName = "Testers", UnlockedAchievements = { 9618 } }));
+
+            Assert.AreEqual(1, _bystander.LastPackets.OfType<Msgi2Packet>().Count());
+        }
+
+        [TestMethod]
         public async Task EveryMemberHearsWhoJoined()
         {
             await _handler.Handle(new FamilyChangedData { FamilyId = 42, CharacterIds = { _joiner.Character.CharacterId }, JoinedCharacterName = "Bob" });
