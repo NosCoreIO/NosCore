@@ -225,6 +225,27 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         }
 
         [TestMethod]
+        public async Task ABoxIsNotDrawnWhileOneOfItsRewardsHasNoRoom()
+        {
+            await new Spec("A box one of whose rewards has no room stays shut, so a refusal cannot be used to draw again")
+                .Given(ABoxHoldingEither_Or_LiesNextToTheCharacter, Stick, NormalWood)
+                .And(TheBagIsFull)
+                .AndAsync(TheCharacterPicksItUp)
+                .And(TheBarRunsOut)
+                .WhenAsync(TheBarSendsItsFollowUp)
+                .Then(TheCharacterIsToldThereIsNoSpace)
+                .And(TheBagDoesNotHold_, Stick)
+                .And(TheBoxStaysOnTheMap)
+                .ExecuteAsync();
+        }
+
+        private void ABoxHoldingEither_Or_LiesNextToTheCharacter(short first, short second)
+        {
+            ABoxHolding_And_LiesNextToTheCharacter(first, second);
+            _contents[1].RollGroup = 1;
+        }
+
+        [TestMethod]
         public async Task APetLeavesABoxAlone()
         {
             await new Spec("A pet trying to pick up a box neither starts a bar nor opens it")
@@ -252,11 +273,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
 
         private void TheBagIsFull()
         {
-            var inventory = _session.Character.InventoryService;
-            while (inventory.AddItemToPocket(InventoryItemInstance.Create(
-                       World.GenerateItemProvider().Create(Filler, 999), _session.Character.CharacterId)) is { Count: > 0 })
-            {
-            }
+            World.FillPocketWith(_session.Character, Filler);
         }
 
         private void TheCharacterIsToldThereIsNoSpace() =>

@@ -26,6 +26,7 @@ using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Shared.Enumerations;
@@ -237,7 +238,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         public async Task APlayerWithAFullBagIsToldThereIsNoSpace()
         {
             await new Spec("A player picking up for a full bag is told there is no space and the drop stays")
-                .Given(ADropOf_Of_, 3, PickedItem)
+                .GivenAsync(ADropOf_Of_, 3, PickedItem)
                 .And(TheBagIsFull)
                 .WhenAsync(PickingItUpAfterClearingTheLog)
                 .Then(TheCharacterShouldOnlyBeToldThereIsNoSpace)
@@ -250,7 +251,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         public async Task ADropAnotherPickerTookFirstIsNotGiven()
         {
             await new Spec("A drop that left the map before the pick-up went through is not given")
-                .Given(ADropOf_Of_, 3, PickedItem)
+                .GivenAsync(ADropOf_Of_, 3, PickedItem)
                 .And(TheDropLeftTheMap)
                 .WhenAsync(PickingItUp)
                 .Then(TheCharacterShouldCarry_Of_, 0, PickedItem)
@@ -262,7 +263,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         public async Task APickUpInTheLandOfDeathIsAnnouncedToTheMap()
         {
             await new Spec("A pick-up in the Land of Death tells the whole map who received which item")
-                .Given(ADropOf_Of_, 1, PickedItem)
+                .GivenAsync(ADropOf_Of_, 1, PickedItem)
                 .And(TheMapIsTheLandOfDeath)
                 .WhenAsync(PickingItUp)
                 .Then(TheMapShouldBeTold_Received_, PickedItem)
@@ -273,7 +274,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         public async Task APickUpElsewhereIsNotAnnouncedToTheMap()
         {
             await new Spec("A pick-up on an ordinary map is not announced to the map")
-                .Given(ADropOf_Of_, 1, PickedItem)
+                .GivenAsync(ADropOf_Of_, 1, PickedItem)
                 .WhenAsync(PickingItUp)
                 .Then(TheMapShouldHearNoAnnouncement)
                 .ExecuteAsync();

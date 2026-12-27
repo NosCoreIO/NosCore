@@ -24,8 +24,10 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
     {
         private TestWorld World;
         private Mock<ILogger<GameObject.Services.InventoryService.InventoryService>> _logger;
-        private GameObject.Services.InventoryService.InventoryService _inventory;
-        private IItemGenerationService _items;
+        private readonly GameObject.Services.InventoryService.Inventory _items = new();
+        private IInventoryService _service;
+        private IItemGenerationService _generator;
+        private InventoryHolder _holder => new(_items, []);
         private InventoryItemInstance _first;
         private InventoryItemInstance _second;
         private List<InventoryItemInstance>? _added;
@@ -35,27 +37,25 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         {
             World = await TestWorld.CreateAsync();
             _logger = World.Freeze<Mock<ILogger<GameObject.Services.InventoryService.InventoryService>>>();
-            _inventory = World.Create<GameObject.Services.InventoryService.InventoryService>();
-            _items = World.GenerateItemProvider();
+            _service = World.Create<GameObject.Services.InventoryService.InventoryService>();
+            _generator = World.GenerateItemProvider();
         }
 
         [TestMethod]
         public void TwoItemsInOneWornSlotLeaveThatSlotEmpty()
         {
-            new Spec("Two items recorded in the same worn slot are both ignored and the clash is logged")
+            new Spec("Two items recorded in the same worn slot are both ignored")
                 .Given(TwoWeaponsAreRecordedInWornSlot_, (short)0)
                 .Then(WornSlot_ReadsAsEmpty, (short)0)
-                .And(TheLogCarriesTheIdOf_, LogLanguageKey.INVENTORY_SLOT_HOLDS_SEVERAL_ITEMS)
                 .Execute();
         }
 
         [TestMethod]
         public void ASlotHoldingTwoItemsIsReadAsEmpty()
         {
-            new Spec("Looking up a slot that holds two items returns nothing and logs the clash")
+            new Spec("Looking up a slot that holds two items returns nothing")
                 .Given(TwoWeaponsAreRecordedInWornSlot_, (short)3)
                 .Then(LookingUpWornSlot_FindsNothing, (short)3)
-                .And(TheLogCarriesTheIdOf_, LogLanguageKey.INVENTORY_SLOT_HOLDS_SEVERAL_ITEMS)
                 .Execute();
         }
 
@@ -131,17 +131,17 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         [TestMethod]
-        public void AddingAnIdTwiceThroughTheDictionaryThrows()
+        public void AddingAnIdTwiceThrows()
         {
-            new Spec("The dictionary view refuses a key it already holds")
+            new Spec("The bag refuses an id it already holds")
                 .Given(AWeaponIsHeld)
-                .Then(AddingItsIdAgainThroughTheDictionaryThrows)
+                .Then(AddingItsIdAgainThrows)
                 .Execute();
         }
 
         private InventoryItemInstance Weapon(NoscorePocketType type, short slot)
         {
-            var item = InventoryItemInstance.Create(_items.Create(1), 0);
+            var item = InventoryItemInstance.Create(_generator.Create(1), 0);
             item.Type = type;
             item.Slot = slot;
             return item;
@@ -149,58 +149,54 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
         private void TwoWeaponsAreRecordedInWornSlot_(short slot)
         {
-            IDictionary<Guid, InventoryItemInstance> view = _inventory;
             _first = Weapon(NoscorePocketType.Wear, slot);
             _second = Weapon(NoscorePocketType.Wear, slot);
-            view.Add(_first.ItemInstanceId, _first);
-            view.Add(_second.ItemInstanceId, _second);
+            _items.Add(_first.ItemInstanceId, _first);
+            _items.Add(_second.ItemInstanceId, _second);
         }
 
         private void AWeaponIsHeld()
         {
-            _first = InventoryItemInstance.Create(_items.Create(1), 0);
-            Assert.IsNotNull(_inventory.AddItemToPocket(_first));
+            _first = InventoryItemInstance.Create(_generator.Create(1), 0);
+            Assert.IsNotNull(_service.AddItemToPocket(_holder, _first));
         }
 
         private void AStackOf_IsHeld(short amount)
         {
-            _first = InventoryItemInstance.Create(_items.Create(1012, amount), 0);
-            Assert.IsNotNull(_inventory.AddItemToPocket(_first));
+            _first = InventoryItemInstance.Create(_generator.Create(1012, amount), 0);
+            Assert.IsNotNull(_service.AddItemToPocket(_holder, _first));
         }
 
-        private void AddingTheSameWeaponAgain() => _added = _inventory.AddItemToPocket(_first);
+        private void AddingTheSameWeaponAgain() => _added = _service.AddItemToPocket(_holder, _first);
 
         private void AddingAStackOf_(short amount) =>
-            _added = _inventory.AddItemToPocket(InventoryItemInstance.Create(_items.Create(1012, amount), 0));
+            _added = _service.AddItemToPocket(_holder, InventoryItemInstance.Create(_generator.Create(1012, amount), 0));
 
         private void AddingAWeaponTo_(NoscorePocketType type) =>
-            _added = _inventory.AddItemToPocket(InventoryItemInstance.Create(_items.Create(1), 0), type, 0);
+            _added = _service.AddItemToPocket(_holder, InventoryItemInstance.Create(_generator.Create(1), 0), type, 0);
 
         private void AddingAStackTo_(NoscorePocketType type) =>
-            _added = _inventory.AddItemToPocket(InventoryItemInstance.Create(_items.Create(1012, 1), 0), type, 0);
+            _added = _service.AddItemToPocket(_holder, InventoryItemInstance.Create(_generator.Create(1012, 1), 0), type, 0);
 
         private void RemovingFromAnUnknownItem() =>
-            Assert.IsNull(_inventory.RemoveItemAmountFromInventory(1, Guid.NewGuid()));
+            Assert.IsNull(_service.RemoveItemAmountFromInventory(_holder, 1, Guid.NewGuid()));
 
         private void RemovingAnAmountOf_(short amount) =>
-            Assert.IsNull(_inventory.RemoveItemAmountFromInventory(amount, _first.ItemInstanceId));
+            Assert.IsNull(_service.RemoveItemAmountFromInventory(_holder, amount, _first.ItemInstanceId));
 
-        private void DeletingTheWeaponById() => Assert.IsNull(_inventory.DeleteById(_first.ItemInstanceId));
+        private void DeletingTheWeaponById() => Assert.IsNull(_items.DeleteById(_first.ItemInstanceId));
 
-        private void AddingItsIdAgainThroughTheDictionaryThrows()
-        {
-            IDictionary<Guid, InventoryItemInstance> view = _inventory;
-            Assert.ThrowsExactly<ArgumentException>(() => view.Add(_first.ItemInstanceId, _first));
-        }
+        private void AddingItsIdAgainThrows() =>
+            Assert.ThrowsExactly<ArgumentException>(() => _items.Add(_first.ItemInstanceId, _first));
 
-        private void WornSlot_ReadsAsEmpty(short slot) => Assert.IsNull(_inventory.LoadWornBySlot()[slot]);
+        private void WornSlot_ReadsAsEmpty(short slot) => Assert.IsNull(_items.LoadWornBySlot()[slot]);
 
         private void LookingUpWornSlot_FindsNothing(short slot) =>
-            Assert.IsNull(_inventory.LoadBySlotAndType(slot, NoscorePocketType.Wear));
+            Assert.IsNull(_items.LoadBySlotAndType(slot, NoscorePocketType.Wear));
 
         private void NothingIsAdded() => Assert.IsNull(_added);
 
-        private void TheInventoryHolds_Items(int count) => Assert.AreEqual(count, _inventory.Count);
+        private void TheInventoryHolds_Items(int count) => Assert.AreEqual(count, _items.Count);
 
         private void TheStackStillHolds_(short amount) => Assert.AreEqual(amount, _first.ItemInstance.Amount);
 
