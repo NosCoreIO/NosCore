@@ -4,10 +4,12 @@ COPY Directory.Build.props Directory.Packages.props NuGet.config ./
 COPY tools/ tools/
 COPY instances/ instances/
 COPY src/ src/
+# Compiled ahead of time for the runtime image, so that a server starts sooner.
+ENV PRECOMPILED="-r linux-musl-x64 --self-contained false -p:PublishReadyToRun=true"
 RUN --mount=type=cache,target=/root/.nuget/packages \
-    dotnet publish src/NosCore.MasterServer -c Release -o /out/master \
-    && dotnet publish src/NosCore.LoginServer -c Release -o /out/login \
-    && dotnet publish src/NosCore.WorldServer -c Release -o /out/world \
+    dotnet publish src/NosCore.MasterServer -c Release $PRECOMPILED -o /out/master \
+    && dotnet publish src/NosCore.LoginServer -c Release $PRECOMPILED -o /out/login \
+    && dotnet publish src/NosCore.WorldServer -c Release $PRECOMPILED -o /out/world \
     && dotnet publish src/NosCore.Parser -c Release -o /out/parser
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine3.24-amd64 AS base
