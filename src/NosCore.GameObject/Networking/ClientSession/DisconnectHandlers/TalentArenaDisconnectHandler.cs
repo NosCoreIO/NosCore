@@ -26,7 +26,22 @@ public class TalentArenaDisconnectHandler(IScriptedInstanceService scriptedInsta
 
         return player.OnMapAsync(() =>
         {
-            match.Surrender(player);
+            if (session.IsClosing)
+            {
+                match.Surrender(player);
+            }
+            // A bout may start or end during the save. Only the extra surrender belongs to the hand-over.
+            else if (match.CountSurrender(player))
+            {
+                session.Departure.Staying += () =>
+                {
+                    if (session.TryGetCharacter(out var fighter))
+                    {
+                        fighter.TalentSurrender--;
+                    }
+                };
+            }
+
             return Task.CompletedTask;
         });
     }

@@ -68,6 +68,23 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task AGameMasterCannotChangeToAnOrdinaryChannelFromGlacernon()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.AngelCitadel, CitadelX, CitadelY,
+                c => c.Faction = FactionType.Angel, AuthorityType.GameMaster);
+            await using var client = Harness.Client(player);
+            await client.StartGameAsync(player.Slot);
+            await client.FollowAsync(await client.ExpectAsync<MzPacket>());
+            var asked = client.Mark();
+
+            await client.SendAsync(new ChangeChannelPacket { ChannelNumber = 1 });
+
+            await client.ExpectSinceAsync<InfoiPacket>(asked, p => p.Message == Game18NConstString.OnlyGlacernon1, "the refusal");
+            await client.HandledAsync();
+            Assert.IsFalse(client.Since<MzPacket>(asked).Any(), "the character stays in Glacernon");
+        }
+
+        [TestMethod]
         public async Task ACharacterThatLeftGlacernonDeadComesBackInItsCitadel()
         {
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Battlefield, 30, 30, c =>

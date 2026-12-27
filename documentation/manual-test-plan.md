@@ -9554,6 +9554,8 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
 - [ ] Afterwards, right-clicking a fighter's HP bar at the top of the screen shows the match under
       "Highscore: Arena of Talents" (one more won or lost); a draw changes neither, and a fighter
       who left the match map or disconnected during the match counts one more surrendered
+- [ ] As a GM in a bout on channel 2, use `$ChangeChannel 1` and check the same highscore after
+      arriving on channel 1. The number of surrenders has gone up by one
 - [ ] Disconnect during a match, come back at once and register again: the second match plays out normally
       when the first one ends meanwhile
 - [ ] Ten seconds later (or after Close) everyone is back where they registered, the HUD is gone,
@@ -10712,6 +10714,8 @@ and :30; `$Event Act4Ship` opens boarding at once.
       offline once they have landed
 - [ ] On the Act 4 channel, the Leika Passage in the citadel > "Return to Port Alveus": the
       client reconnects to the ordinary channel in Port Alveus
+- [ ] As a GM in the citadel on the Act 4 channel, use `$ChangeChannel 1`. The client says
+      "Cannot be used in Glacernon." and stays connected to the Act 4 channel
 - [ ] Log out in Glacernon and log in on the ordinary channel: the client moves straight to the
       Act 4 channel, on the map the character left
 - [ ] Fall in Glacernon (map 134) and close the client before reviving, then log in on the

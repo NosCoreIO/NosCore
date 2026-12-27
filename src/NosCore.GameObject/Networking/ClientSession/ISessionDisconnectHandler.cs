@@ -12,5 +12,8 @@ public interface ISessionDisconnectHandler
 {
     int Order => 0;
 
+    // A hand-over can still fail at the save. Only steps whose changes belong in that save run ahead of it.
+    bool BeforeHandOver => Order < 0;
+
     Task HandleDisconnectAsync(ClientSession session);
 }

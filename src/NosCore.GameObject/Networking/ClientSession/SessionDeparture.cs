@@ -15,7 +15,10 @@ namespace NosCore.GameObject.Networking.ClientSession
     {
         private readonly Lock _gate = new();
         private Task _owed = Task.CompletedTask;
+        private Lazy<Task<bool>>? _beforeSave;
         private bool _started;
+
+        internal event Action? Staying;
 
         public bool HasStarted
         {
@@ -63,13 +66,41 @@ namespace NosCore.GameObject.Networking.ClientSession
             return true;
         }
 
+        // The disconnect can outwait the packet lock and meet a hand-over still doing these steps.
+        // A disconnect that gets there first leaves all the steps to the normal disconnect order.
+        internal Task<bool> PrepareHandOverAsync(Func<Task>? prepare = null)
+        {
+            Lazy<Task<bool>> steps;
+            lock (_gate)
+            {
+                steps = _beforeSave ??= new(async () =>
+                {
+                    if (prepare == null)
+                    {
+                        return false;
+                    }
+
+                    await prepare();
+                    return true;
+                });
+            }
+
+            return steps.Value;
+        }
+
         // The move to another channel fell through: the player can be owed again.
         public void Stay()
         {
+            Action? staying;
             lock (_gate)
             {
                 _started = false;
+                _beforeSave = null;
+                staying = Staying;
+                Staying = null;
             }
+
+            staying?.Invoke();
         }
 
         private Task? Owed()

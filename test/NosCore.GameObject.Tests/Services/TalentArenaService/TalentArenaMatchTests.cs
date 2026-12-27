@@ -225,6 +225,36 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
+        public async Task AFighterWhoseChannelChangeFallsThroughKeepsFighting()
+        {
+            await TheMatchIsMadeAsync();
+            await TheFightersAreCalledAsync();
+            var fighter = await ChangingChannelAsync();
+
+            Host.OpenBout(_run.NotNull(), _arena);
+            fighter.Departure.Stay();
+
+            Assert.AreEqual(ArenaTeamType.Zenas, fighter.Character.TalentArenaTeam);
+            Assert.IsTrue(fighter.Character.InTalentArenaRing);
+            Assert.AreEqual(0, fighter.Character.TalentSurrender);
+        }
+
+        [TestMethod]
+        public async Task AFailedChannelChangeAfterTheMatchEndsCostsNoSurrender()
+        {
+            await TheBoutIsOpenAsync();
+            var fighter = await ChangingChannelAsync();
+
+            _run.NotNull().Fail();
+            await Host.ReturnAsync(fighter);
+            fighter.Departure.Stay();
+
+            Assert.IsNull(fighter.Character.TalentArenaTeam);
+            Assert.IsFalse(fighter.Character.InTalentArenaRing);
+            Assert.AreEqual(0, fighter.Character.TalentSurrender);
+        }
+
+        [TestMethod]
         public async Task AFighterWhoDisconnectsHasSurrenderedBeforeBeingSaved()
         {
             await new Spec("A fighter who disconnects during the match has the surrender counted by the time they are saved")
@@ -945,9 +975,19 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
 
         private ClientSession? _leaver;
 
+        private async Task<ClientSession> ChangingChannelAsync()
+        {
+            var fighter = FirstOf(ArenaTeamType.Zenas);
+            await fighter.Departure.StartAsync(SessionPacketLock.DisconnectTimeout);
+            await World.Create<TalentArenaDisconnectHandler>().HandleDisconnectAsync(fighter);
+            Assert.AreEqual(1, fighter.Character.TalentSurrender);
+            return fighter;
+        }
+
         private Task TheFirstOf_DisconnectsAsync(ArenaTeamType team)
         {
             _leaver = FirstOf(team);
+            _leaver.Life.TryFire(SessionTrigger.Close);
             return World.Create<TalentArenaDisconnectHandler>().HandleDisconnectAsync(_leaver);
         }
 

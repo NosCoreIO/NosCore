@@ -253,6 +253,27 @@ namespace NosCore.GameObject.Networking.ClientSession
             }
         }
 
+        // A hand-over saves while the player is still connected. The socket closing later finishes the same departure.
+        internal Task PrepareHandOverAsync() =>
+            Departure.PrepareHandOverAsync(() => RunDisconnectStepsAsync(disconnectHandlers.Where(h => h.BeforeHandOver)));
+
+        private async Task RunDisconnectStepsAsync(IEnumerable<ISessionDisconnectHandler> steps)
+        {
+            foreach (var handler in steps.OrderBy(h => h.Order).ThenBy(h => h.GetType().FullName, StringComparer.Ordinal))
+            {
+                // One step that fails must not cost the ones after it, the save among them.
+                try
+                {
+                    await handler.HandleDisconnectAsync(this);
+                }
+                catch (Exception ex)
+                {
+                    NosCoreMetrics.RecordFailure(FailureBoundary.Disconnect);
+                    _logger.LogError(ex, logLanguage[LogLanguageKey.DISCONNECT_STEP_FAILED], handler.GetType().Name, SessionId);
+                }
+            }
+        }
+
         public async Task OnDisconnectedAsync()
         {
             SessionPacketLock.Scope? packetLock = null;
@@ -287,21 +308,8 @@ namespace NosCore.GameObject.Networking.ClientSession
 
                 character.IsDisconnecting = true;
 
-                foreach (var handler in disconnectHandlers
-                    .OrderBy(h => h.Order)
-                    .ThenBy(h => h.GetType().FullName, StringComparer.Ordinal))
-                {
-                    // One step that fails must not cost the ones after it, the save among them.
-                    try
-                    {
-                        await handler.HandleDisconnectAsync(this);
-                    }
-                    catch (Exception ex)
-                    {
-                        NosCoreMetrics.RecordFailure(FailureBoundary.Disconnect);
-                        _logger.LogError(ex, logLanguage[LogLanguageKey.DISCONNECT_STEP_FAILED], handler.GetType().Name, SessionId);
-                    }
-                }
+                var prepared = await Departure.PrepareHandOverAsync();
+                await RunDisconnectStepsAsync(disconnectHandlers.Where(h => !prepared || !h.BeforeHandOver));
             }
             finally
             {

@@ -284,6 +284,19 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         [TestMethod]
+        public async Task AHandOverWhileTheDisconnectSaveWaitsForThePacketLockSkipsTheSave()
+        {
+            await new Spec("A hand-over while the disconnect save waits for the packet lock skips the save")
+                .Given(TheDisconnectRunsTheSaveHandler)
+                .AndAsync(APacketHoldsTheSessionLock)
+                .And(TheDisconnectSaveWaitsForThePacket)
+                .WhenAsync(TheSessionIsHandedToAnotherChannel)
+                .AndAsync(ThePacketFinishes)
+                .Then(TheDisconnectSaveShouldNotHaveRun)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task PacketArrivingAfterTheHandOverIsSkipped()
         {
             await new Spec("Packet arriving after the hand-over is skipped")
@@ -472,6 +485,13 @@ namespace NosCore.GameObject.Tests.Networking
         private async Task APacketHoldsTheSessionLock() => HeldPacketLock = await Session.PacketLock.AcquireAsync();
 
         private void TheSessionStartsDisconnecting() => DisconnectTask = Session.OnDisconnectedAsync();
+
+        private void TheDisconnectSaveWaitsForThePacket()
+        {
+            Session.Life.TryFire(SessionTrigger.Close);
+            DisconnectTask = DisconnectHandler.Object.HandleDisconnectAsync(Session);
+            Assert.IsFalse(DisconnectTask.IsCompleted);
+        }
 
         private void APulseIsQueuedFromTheNetwork() => QueuedPacketTask = Session.HandlePacketsAsync(new[] { Pulse() }, true);
 

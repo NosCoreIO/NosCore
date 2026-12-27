@@ -10,6 +10,7 @@ using NosCore.Core;
 using NosCore.Core.Configuration;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.Data.Enumerations.I18N;
@@ -29,7 +30,7 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.ChannelService
 {
     public class ChannelService(IAuthHub authHttpClient, IChannelHub channelHttpClient, ISaveService saveService,
-            IOptions<WorldConfiguration> worldConfiguration, Channel channel, ILogger<ChannelService> logger,
+            IOptions<WorldConfiguration> worldConfiguration, Channel channel, IMapInstanceRegistry maps, ILogger<ChannelService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : IChannelService
     {
@@ -40,6 +41,14 @@ namespace NosCore.GameObject.Services.ChannelService
             if (worlds.FirstOrDefault(c => worlds.NumberOf(c) == channelNumber) is not { } server)
             {
                 return false;
+            }
+
+            // The command keeps the saved map. An ordinary channel would send the player straight back.
+            if (!server.IsAct4 && worlds.Any(c => c.IsAct4 && !c.IsMaintenance)
+                && clientSession.TryGetCharacter(out var player) && maps.GetBaseMapById(player.MapId) is { IsAct4: true })
+            {
+                await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.OnlyGlacernon1));
+                return true;
             }
 
             await MoveAsync(clientSession, [server], ItModeType.ShipToAct4);
@@ -120,7 +129,7 @@ namespace NosCore.GameObject.Services.ChannelService
                 }
                 finally
                 {
-                    if (!moved)
+                    if (!moved && !clientSession.IsClosing)
                     {
                         clientSession.Departure.Stay();
                     }
@@ -138,25 +147,33 @@ namespace NosCore.GameObject.Services.ChannelService
                 return false;
             }
 
-            var character = clientSession.Character;
-            // Written only once the packets are held, so none of the player's sees it before the save.
-            character.HeadedTo = destination;
             var saved = false;
             try
             {
+                await MapExecutor.StepAwayAsync(clientSession.PrepareHandOverAsync);
+                if (clientSession.IsClosing)
+                {
+                    return true;
+                }
+
+                clientSession.Character.HeadedTo = destination;
                 saved = await MapExecutor.StepAwayAsync(() => saveService.SaveAsync(clientSession));
             }
             finally
             {
                 if (!saved)
                 {
-                    character.HeadedTo = null;
+                    if (clientSession.HasPlayerEntity)
+                    {
+                        clientSession.Character.HeadedTo = null;
+                    }
+
+                    await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name);
                 }
             }
 
             if (!saved)
             {
-                await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name);
                 return false;
             }
 

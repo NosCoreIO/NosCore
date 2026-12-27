@@ -9,12 +9,17 @@ using Moq;
 using NosCore.Core;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.WebApi;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.GameObject.Services.ChannelService;
+using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.SaveService;
+using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Login;
@@ -127,6 +132,31 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         }
 
         [TestMethod]
+        public async Task ChangingChannelInGlacernonDoesNotReserveAnOrdinaryChannel()
+        {
+            await new Spec("Changing channel in Glacernon does not reserve an ordinary channel")
+                .Given(ThisIsTheAct4Channel)
+                .And(BothKindsOfChannelRun)
+                .And(ThePlayerIsInGlacernon)
+                .WhenAsync(MovingToChannel)
+                .Then(TheSessionShouldStillBeOpen)
+                .And(CharacterShouldNotBeSaved)
+                .And(NoPacketsShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ChangingChannelInGlacernonStillWorksWhenTheOrdinaryChannelsHostIt()
+        {
+            await new Spec("Changing channel in Glacernon still works when the ordinary channels host it")
+                .Given(OnlyThisChannelRuns)
+                .And(ThePlayerIsInGlacernon)
+                .WhenAsync(MovingToChannelNumber_, 2)
+                .Then(ThePlayerShouldBeSentToPort_, 1339)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnOrdinaryChannelSendsGlacernonToTheAct4Channel()
         {
             await new Spec("An ordinary channel sends Glacernon to the Act 4 channel")
@@ -170,11 +200,13 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         public async Task AFullChannelIsNotMovedToAndNothingIsSaved()
         {
             await new Spec("A channel holding its account limit is not moved to, and nothing is saved")
-                .Given(TargetChannelExists)
+                .GivenAsync(TheDisconnectStepsAreRecorded)
+                .And(TargetChannelExists)
                 .And(TheTargetChannelIsFull)
                 .WhenAsync(MovingToChannel)
                 .Then(NoPacketsShouldBeSent)
                 .And(CharacterShouldNotBeSaved)
+                .And(NoDisconnectStepShouldHaveRun)
                 .ExecuteAsync();
         }
 
@@ -394,12 +426,43 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         public async Task ThePlaceIsReservedAndTheAccountReleasedBeforeTheClientIsToldToReconnect()
         {
             await new Spec("The place is reserved before the save and the account released before the client is told to reconnect")
-                .GivenAsync(TheSessionClaimedItsAccount)
+                .GivenAsync(TheDisconnectStepsAreRecorded)
+                .AndAsync(TheSessionClaimedItsAccount)
                 .And(BothKindsOfChannelRun)
                 .And(TheReservationTheSaveAndTheReleaseAreRecorded)
                 .WhenAsync(SailingToTheAngelCitadel)
                 .Then(ThePlaceShouldBeReservedThenSavedThenReleasedBeforeAnyMz)
                 .And(TheClientShouldShowTheCrossing)
+                .AndAsync(TheRestShouldRunOnceTheConnectionCloses)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFailedChannelChangeDoesNotReopenTheOldShop()
+        {
+            Session = await World.CreateSessionAsync(disconnectHandlers: [World.Create<ShopDisconnectHandler>()]);
+            TargetChannelExists();
+            TheSaveFails();
+            var shop = new GameObject.Services.ShopService.Shop();
+            Assert.IsTrue(Session.Character.TryOpenShop(shop));
+
+            await MovingToChannel();
+
+            Assert.IsTrue(shop.IsClosed);
+            Assert.IsNull(Session.Character.Shop);
+            Assert.IsFalse(Session.IsClosing);
+        }
+
+        [TestMethod]
+        public async Task AFailedSaveDoesNotSkipTheStepsAtTheNextDisconnect()
+        {
+            await new Spec("A failed save does not skip the steps at the next disconnect")
+                .GivenAsync(TheDisconnectStepsAreRecorded)
+                .And(TargetChannelExists)
+                .And(TheSaveFails)
+                .AndAsync(MovingToChannel)
+                .WhenAsync(TheConnectionCloses)
+                .Then(AllStepsShouldHaveRunOnTheSecondDeparture)
                 .ExecuteAsync();
         }
 
@@ -657,6 +720,40 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
         private readonly List<string> Steps = new();
 
+        private async Task TheDisconnectStepsAreRecorded()
+        {
+            ISessionDisconnectHandler Step(int order)
+            {
+                var handler = new Mock<ISessionDisconnectHandler>();
+                handler.SetupGet(h => h.Order).Returns(order);
+                handler.SetupGet(h => h.BeforeHandOver).CallBase();
+                handler.Setup(h => h.HandleDisconnectAsync(It.IsAny<ClientSession>()))
+                    .Callback(() => Steps.Add(order.ToString()))
+                    .Returns(Task.CompletedTask);
+                return handler.Object;
+            }
+
+            World.Freeze<Mock<IGroupLeaveService>>().Setup(g => g.LeaveAsync(It.IsAny<PlayerComponentBundle>()))
+                .Callback(() => Steps.Add("leave group")).Returns(Task.CompletedTask);
+            World.Freeze<Mock<IInstanceExitService>>().Setup(e => e.ReturnEntryItemsAsync(It.IsAny<ClientSession>()))
+                .Callback(() => Steps.Add("refund")).Returns(Task.CompletedTask);
+            Session = await World.CreateSessionAsync(disconnectHandlers:
+                [World.Create<TimeSpaceEntryDisconnectHandler>(), Step(-1), Step(0), World.Create<GroupDisconnectHandler>(), Step(-2)]);
+        }
+
+        private void NoDisconnectStepShouldHaveRun() => Assert.AreEqual(0, Steps.Count);
+
+        private Task TheConnectionCloses() => Session.OnDisconnectedAsync();
+
+        private void AllStepsShouldHaveRunOnTheSecondDeparture() =>
+            CollectionAssert.AreEqual(new List<string> { "-2", "-1", "leave group", "refund", "-2", "-1", "0" }, Steps);
+
+        private async Task TheRestShouldRunOnceTheConnectionCloses()
+        {
+            await Session.OnDisconnectedAsync();
+            CollectionAssert.AreEqual(new List<string> { "reserve", "-2", "-1", "save", "release", "leave group", "refund", "0" }, Steps);
+        }
+
         private async Task TheSessionClaimedItsAccount()
         {
             World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
@@ -677,7 +774,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         }
 
         private void ThePlaceShouldBeReservedThenSavedThenReleasedBeforeAnyMz() =>
-            CollectionAssert.AreEqual(new List<string> { "reserve", "save", "release" }, Steps);
+            CollectionAssert.AreEqual(new List<string> { "reserve", "-2", "-1", "save", "release" }, Steps);
 
         private void ThePlayerStandsInPortAlveus()
         {
