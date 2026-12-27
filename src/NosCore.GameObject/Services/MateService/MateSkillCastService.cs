@@ -29,7 +29,7 @@ namespace NosCore.GameObject.Services.MateService
     }
 
     public sealed class MateSkillCastService(IBattleService battleService, IHeuristic distanceCalculator, IClock clock,
-        IHeldEffectService heldEffects, IBuffService buffService, IMateStrikeService strikes) : IMateSkillCastService, ISingletonService
+        ICastTermsService castTerms, IBuffService buffService, IMateStrikeService strikes) : IMateSkillCastService, ISingletonService
     {
         private const int MinimumCooldownMs = 200;
 
@@ -50,10 +50,9 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             // Both are settled before the blow, so a card the skill itself gives only counts from the next cast.
-            var held = heldEffects.Of(entity);
-            var mpCost = buffService.KeepsMp(entity) ? 0 : SkillCosts.Mp(entity, held, skill.MpCost);
+            var mpCost = castTerms.MpCost(entity, skill.MpCost);
             var kind = DamageCalculator.KindOf(skill.Type, CharacterClassType.Adventurer, skill.UsesSecondaryWeapon);
-            var cooldown = Duration.FromMilliseconds(Math.Max(MinimumCooldownMs, SkillCosts.Cooldown(entity, held, skill.Cooldown * 100, kind)));
+            var cooldown = Duration.FromMilliseconds(Math.Max(MinimumCooldownMs, castTerms.CooldownMs(entity, skill.Cooldown * 100, kind)));
             if (entity.Mp < mpCost)
             {
                 return false;
@@ -61,7 +60,8 @@ namespace NosCore.GameObject.Services.MateService
 
             var distance = (int)distanceCalculator.GetDistance((entity.PositionX, entity.PositionY),
                 (target.PositionX, target.PositionY));
-            if (!SkillReach.IsInReach(skill.TargetType, skill.Range, skill.TargetRange, distance, SkillReach.SizeOf(target)))
+            if (!SkillReach.IsInReach(skill.TargetType, skill.Range,
+                    castTerms.Area(entity, skill.Kind, skill.TargetRange), distance, SkillReach.SizeOf(target), castTerms.RangeBonus(entity)))
             {
                 return false;
             }

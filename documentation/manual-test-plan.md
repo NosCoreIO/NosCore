@@ -629,6 +629,13 @@ same damage means only one of the two is being read.
 - [ ] Let a Seedle (31, 31 MP) fight you and target it: once it has cast its skill (30 MP) its
       MP bar reads 1/31, and it keeps to its basic attack from then on instead of casting again
 - [ ] A monster's MP is full again after it respawns
+- [ ] Hit a monster that casts skills with Draconic Punch (1764) until it holds Magic Shock (1498): each cast takes
+      half as much again from its MP bar
+
+### A shorter attack range on monsters
+
+- [ ] Cast Zero Gravity (1752) beside monsters that shoot: those that get Floundering (1489) come two cells closer
+      before they strike
 
 ### An NPC killed by monsters
 

@@ -259,6 +259,9 @@ dotnet test NosCore.sln
 - **Card effects and the client's sentences**: `CardEffectWordingTests` fails when an effect changes the hits of the other side, or adds
   points where the client says a percentage. It reads `documentation/dat/BCard.dat.md`: bring its sentences up to date after a client
   update, before trusting one. A sentence that does not say whose hits it means needs its reason in the test.
+- **Who a card effect works on**: `CardEffectBearerTests` measures each effect on a player, a partner, a pet and a monster and writes
+  `documentation/card-effect-bearers.verified.md`. An effect that leaves one of them out fails it until it works there or its reason is
+  in the test. What cards make of a cast (MP, cooldown, cast time, range, area) comes from `ICastTermsService`, whoever casts.
 - **Changing what a player's clients show** (a level, the class, the gender) goes through
   `IPlayerRefreshService.ShowAsync(player, change)`, never a hand-picked list of packets. Its table is drawn in
   `documentation/player-refresh.verified.md`; a new kind of change is a `PlayerChange` and its windows.

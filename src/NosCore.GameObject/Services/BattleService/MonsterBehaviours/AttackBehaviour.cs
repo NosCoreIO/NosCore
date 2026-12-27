@@ -45,6 +45,7 @@ public sealed class AttackBehaviour(
     IClock clock,
     ISkillCatalog skillCatalog,
     IBuffService buffService,
+    ICastTermsService castTerms,
     ILogger<AttackBehaviour> logger,
     ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IMonsterBehaviour
 {
@@ -104,18 +105,16 @@ public sealed class AttackBehaviour(
     private ChosenSkill Chosen(INonPlayableEntity entity, SkillDto dto) => new(
         SkillVnum: dto.SkillVNum,
         CastId: dto.CastId,
-        SkillRange: Reach(dto),
-        CooldownMs: Math.Max(BasicCooldownStepMs, SkillCosts.Cooldown(entity, HeldCards(entity),
+        SkillRange: Reach(entity, dto),
+        CooldownMs: Math.Max(BasicCooldownStepMs, castTerms.CooldownMs(entity,
             dto.Cooldown * BasicCooldownStepMs, KindOf(dto))),
         CastTimeMs: CastTimeMs(entity, dto),
         Skill: dto,
-        MpCost: dto.MpCost);
+        MpCost: castTerms.MpCost(entity, dto.MpCost));
 
-    private int CastTimeMs(INonPlayableEntity entity, SkillDto dto) => CastTimes.Milliseconds(entity, dto.CastTime, KindOf(dto), buffService);
+    private int CastTimeMs(INonPlayableEntity entity, SkillDto dto) => castTerms.CastTimeMs(entity, dto.CastTime, KindOf(dto));
 
     private static AttackKind KindOf(SkillDto dto) => DamageCalculator.KindOf(dto.Type, CharacterClassType.Adventurer, dto.UsesSecondaryWeapon);
-
-    private List<BCardDto> HeldCards(INonPlayableEntity entity) => buffService.GetActiveBuffs(entity).SelectMany(buff => buff.BCards).ToList();
 
     public static Duration BasicCooldown(NpcMonsterDto npcMonster) =>
         Duration.FromMilliseconds(Math.Max(ShortestPauseMs, npcMonster.BasicCooldown * BasicCooldownStepMs));
@@ -141,7 +140,7 @@ public sealed class AttackBehaviour(
             return new ChosenSkill(
                 SkillVnum: BasicAttackKey,
                 CastId: dto.CastId,
-                SkillRange: Math.Max(1, Math.Max((int)dto.Range, BlowRange(entity))),
+                SkillRange: Math.Max(1, Math.Max((int)dto.Range, BlowRange(entity)) + castTerms.RangeBonus(entity)),
                 CooldownMs: cooldownMs,
                 CastTimeMs: CastTimeMs(entity, dto),
                 Skill: dto);
@@ -150,10 +149,10 @@ public sealed class AttackBehaviour(
         return new ChosenSkill(
             SkillVnum: BasicAttackKey,
             CastId: 0,
-            SkillRange: Math.Max(1, BlowRange(entity)),
+            SkillRange: Math.Max(1, BlowRange(entity) + castTerms.RangeBonus(entity)),
             CooldownMs: cooldownMs,
-            CastTimeMs: CastTimes.Milliseconds(entity, npcMonster.BasicArea,
-                DamageCalculator.KindOf(npcMonster.AttackClass, CharacterClassType.Adventurer), buffService));
+            CastTimeMs: castTerms.CastTimeMs(entity, npcMonster.BasicArea,
+                DamageCalculator.KindOf(npcMonster.AttackClass, CharacterClassType.Adventurer)));
     }
 
     // A mode can set the range of the plain blow: an enraged Wiggler closes in on its target.
@@ -236,11 +235,11 @@ public sealed class AttackBehaviour(
             {
                 continue;
             }
-            if (skillCatalog.GetSkill(sk.SkillVNum) is not { } dto || dto.MpCost > entity.Mp)
+            if (skillCatalog.GetSkill(sk.SkillVNum) is not { } dto || castTerms.MpCost(entity, dto.MpCost) > entity.Mp)
             {
                 continue;
             }
-            if (!NeverStrikes(entity) && KeptForTargetsOutOfBlowReach(sk, dto, basic, distance))
+            if (!NeverStrikes(entity) && KeptForTargetsOutOfBlowReach(sk, dto, Reach(entity, dto), basic, distance))
             {
                 continue;
             }
@@ -255,12 +254,12 @@ public sealed class AttackBehaviour(
 
     // A single-target skill that is usually cast and outreaches the plain blow waits for a target the blow
     // cannot reach. Area skills, rare ones and those without a cooldown are cast at any distance.
-    private static bool KeptForTargetsOutOfBlowReach(NpcMonsterSkillDto known, SkillDto skill, ChosenSkill basic, int distance) =>
+    private static bool KeptForTargetsOutOfBlowReach(NpcMonsterSkillDto known, SkillDto skill, int reach, ChosenSkill basic, int distance) =>
         known.Rate >= UsualCastChance
         && skill.Cooldown > 0
         && skill.TargetType != SkillReach.SelfSkill
         && (TargetHitType)skill.HitType == TargetHitType.SingleTargetHit
-        && Reach(skill) > basic.SkillRange
+        && reach > basic.SkillRange
         && distance <= basic.SkillRange;
 
     // In the traces skills cast 70% of the time or more are kept and those cast 25% or less are not.
@@ -401,10 +400,10 @@ public sealed class AttackBehaviour(
 
     // A skill that only hands cards to the caster and its side is cast wherever the target is.
     // A self skill that strikes around the caster reaches as far as its area.
-    private static int Reach(SkillDto skill) =>
+    private int Reach(INonPlayableEntity entity, SkillDto skill) =>
         Math.Max(1, skill.TargetType == SkillReach.SelfSkill && (TargetHitType)skill.HitType != TargetHitType.SingleTargetHit
-            ? (int)skill.TargetRange
-            : (int)skill.Range);
+            ? castTerms.Area(entity, skill.Kind, skill.TargetRange)
+            : skill.Range + castTerms.RangeBonus(entity));
 
     private bool ReachesAroundItself(ChosenSkill skill) =>
         skill.Skill is { } dto && SkillInfo.IsSupportForItsSide(dto.TargetType, (TargetHitType)dto.HitType, dto.Kind, dto.Range,

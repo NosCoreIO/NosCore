@@ -64,6 +64,7 @@ namespace NosCore.GameObject.Services.BattleService
         ISunWolfService sunWolves,
         ISummonedStrikeService summonedStrikes,
         IExplosionService explosions,
+        ICastTermsService castTerms,
         ILogger<BattleService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IBattleService, ISingletonService
     {
         private const long StartCooldownMark = -10;
@@ -769,7 +770,7 @@ namespace NosCore.GameObject.Services.BattleService
             return resolved == null ? null
                 : resolved with
                 {
-                    TargetRange = SkillReach.AreaOf(buffService, origin, resolved.Kind, resolved.TargetRange),
+                    TargetRange = castTerms.Area(origin, resolved.Kind, resolved.TargetRange),
                     Cooldown = CooldownOf(origin, resolved, arguments),
                     BCards = buffService.CountingLines(origin, resolved.BCards)
                 };
@@ -830,7 +831,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             var caster = origin as PlayerComponentBundle?;
             var kind = DamageCalculator.KindOf(skill, caster?.Class ?? CharacterClassType.Adventurer);
-            var castTime = Duration.FromMilliseconds(CastTimes.Milliseconds(origin, skill.CastTime, kind, buffService));
+            var castTime = Duration.FromMilliseconds(castTerms.CastTimeMs(origin, skill.CastTime, kind));
             if (caster is { } winding)
             {
                 winding.CastEndsAt = clock.GetCurrentInstant().Plus(castTime);
