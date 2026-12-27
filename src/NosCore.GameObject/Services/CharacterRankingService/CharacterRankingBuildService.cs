@@ -5,15 +5,19 @@
 //
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using NodaTime;
+using NosCore.Core.Observability;
 using NosCore.Core.Time;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
+using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Services.FactionWarService;
 using NosCore.GameObject.Services.MailService;
 using NosCore.Shared.Enumerations;
+using NosCore.Shared.I18N;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,7 +30,7 @@ namespace NosCore.GameObject.Services.CharacterRankingService;
 // a day at 5 AM.
 public class CharacterRankingBuildService(IDao<CharacterRankingDto, long> rankingDao, IDao<CharacterRankingPlaceDto, long> placeDao,
         IDao<CharacterDto, long> characterDao, IDao<AccountDto, long> accountDao, IDaoTransactionScope daoTransactionScope,
-        IMailService mailService, IClock clock)
+        IMailService mailService, IClock clock, ILogger<CharacterRankingBuildService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     : ICharacterRankingBuildService
 {
     public const int PopularityPlaces = 30;
@@ -65,7 +69,21 @@ public class CharacterRankingBuildService(IDao<CharacterRankingDto, long> rankin
 
         foreach (var mailId in prizes)
         {
-            await mailService.ShowStoredMailAsync(mailId);
+            Exception? failure = null;
+            try
+            {
+                if (await mailService.ShowStoredMailAsync(mailId))
+                {
+                    continue;
+                }
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+                NosCoreMetrics.RecordFailure(FailureBoundary.Broadcast);
+            }
+
+            logger.LogWarning(failure, logLanguage[LogLanguageKey.RANKING_PRIZE_NOT_SHOWN], mailId);
         }
     }
 

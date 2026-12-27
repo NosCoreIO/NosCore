@@ -153,6 +153,7 @@
   "CATCH_UP_FAILED": "Failed to bring the player of session {SessionId} up to date.",
   "MISSED_MAIL_ERROR": "Failed to show the mails a channel stored before it went down.",
   "CHARACTER_RANKING_ERROR": "Failed to build the day's character rankings.",
+  "RANKING_PRIZE_NOT_SHOWN": "Ranking prize parcel {MailId} was saved but could not be shown to its recipient.",
   "FAMILY_RANKING_ERROR": "Failed to name the month's first families.",
   "BAZAAR_LISTING_NOT_REFRESHED": "The master server could not be told to refresh bazaar listing {BazaarItemId}; it shows the old one until its next check.",
   "BAZAAR_BUY_ERROR": "Failed to buy bazaar item.",

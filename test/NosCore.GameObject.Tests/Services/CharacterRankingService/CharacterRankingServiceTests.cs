@@ -5,6 +5,7 @@
 //
 
 using NosCore.Dao;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -269,6 +270,35 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
             Assert.AreEqual(2, prizes.Count);
             Assert.IsFalse(prizes.Any(m => m.ReceiverId == deleted));
             Assert.IsTrue(prizes.All(m => m.SenderId == null && m.Title == MailSenders.Game && m.BoxNumber != null));
+        }
+
+        [TestMethod]
+        public async Task OnePrizeThatCannotBeShownDoesNotDelayTheOthers()
+        {
+            World.Clock.Reset(ServerTime.At(2026, 11, 30, 12, 0));
+            PreparePrizes();
+            await AddAsync("Ann", compliment: 1);
+            await AddAsync("Bob", compliment: 2);
+            await _build.BuildIfDueAsync();
+
+            World.ChannelHub.SetupSequence(c => c.GetCommunicationChannels())
+                .ThrowsAsync(new InvalidOperationException())
+                .ReturnsAsync([])
+                .ReturnsAsync([]);
+            World.Clock.Reset(ServerTime.At(2026, 12, 1, 5, 0));
+            await _build.BuildIfDueAsync();
+
+            var prizes = await World.MailDao.LoadAllAsync();
+            Assert.AreEqual(2, prizes.Count);
+            Assert.AreEqual(1, prizes.Count(m => m.BoxNumber != null));
+            Assert.AreEqual(0, (await _service.GetRankingsAsync()).Popularity.Count);
+
+            World.Clock.Advance(Duration.FromMinutes(1));
+            await _build.BuildIfDueAsync();
+            await World.Create<GameObject.Services.MailService.MailService>().ShowMissedAsync();
+            var recovered = await World.MailDao.LoadAllAsync();
+            Assert.AreEqual(2, recovered.Count);
+            Assert.IsTrue(recovered.All(m => m.BoxNumber != null));
         }
 
         [TestMethod]
