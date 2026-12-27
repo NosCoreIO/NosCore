@@ -626,6 +626,9 @@ same damage means only one of the two is being read.
 - [ ] In a party, let one member die and leave them unrevived, then kill a monster with another member:
       the dead member's level, job and hero bars do not move; the living members get the same share as
       with the dead member alive
+- [ ] In a party of two of the same level, one with many more champion levels, kill a monster together:
+      the one with more champion levels gains more experience (champion 80 beside champion 10 at level
+      99: 57 % and 43 % of the kill)
 - [ ] In a party, let one member die: their HP bar in the party panel keeps a sliver (1 %) instead of
       emptying, and their MP bar stays where it was
 - [ ] In a time-space, stay in the first room while a party member kills a monster in the next: your bars

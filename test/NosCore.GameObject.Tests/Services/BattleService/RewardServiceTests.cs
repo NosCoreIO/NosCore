@@ -331,6 +331,31 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMemberWithMoreChampionLevelsTakesMoreOfThePartysKill()
+        {
+            var firstId = _first.Character.VisualId;
+            var secondId = _second.Character.VisualId;
+            BothPlayersAreInAParty();
+            foreach (var character in new[] { _first.Character, _second.Character })
+            {
+                character.Level = 90;
+                character.JobLevel = 25;
+            }
+
+            _first.Character.HeroLevel = 60;
+            _monster.NpcMonster.Level = 90;
+
+            await _service.DistributeAsync(_monster, _first.Character,
+                new Dictionary<Entity, int> { [_first.Character.Entity] = 100 }, _first.Character.CharacterId);
+
+            // 90 + 60 / 2 against 90.
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == firstId),
+                571, 57, It.IsAny<long>(), 0, It.IsAny<int>()), Times.Once);
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == secondId),
+                428, 42, It.IsAny<long>(), 0, It.IsAny<int>()), Times.Once);
+        }
+
+        [TestMethod]
         public async Task ADeadPartyMemberEarnsNoExperience()
         {
             BothPlayersAreInAParty();

@@ -58,7 +58,7 @@ public sealed class KillExperienceService(
     IScriptedInstanceService scriptedInstances) : IKillExperienceService
 {
     // Whoever lands the last blow earns the whole kill, however little of the damage was theirs, and
-    // shares it by level with their party. The members of a raid team each earn only their own kills.
+    // shares it by level and champion level with their party. The members of a raid team each earn only their own kills.
     public async Task AwardAsync(MonsterKill kill)
     {
         if (Finisher(kill) is not { } finisher)
@@ -69,7 +69,7 @@ public sealed class KillExperienceService(
         var inParty = finisher.Group.Type == GroupType.Group;
         var present = inParty ? finisher.PartyOn(kill.Map.EcsWorld) : [finisher];
         var members = inParty ? [.. present, .. MembersInOtherRooms(finisher, kill.Map)] : present;
-        var levelSum = members.Sum(m => m.Level);
+        var partyWeight = members.Sum(ShareWeight);
         var partyBonus = 1d;
         // A member who struck first and then left for another map counts as an outsider.
         var landedFirst = kill.FirstHitCharacterId is not { } first || finisher.CharacterId == first
@@ -94,7 +94,7 @@ public sealed class KillExperienceService(
                 return;
             }
 
-            var share = partyBonus * experienceShareService.GetExperienceShare(member.Level, levelSum);
+            var share = partyBonus * experienceShareService.GetExperienceShare(ShareWeight(member), partyWeight);
             if (member.World != kill.Map.EcsWorld)
             {
                 gameEvents.RaiseElsewhere(new PartyKillExperienceElsewhereEvent(member, kill.Mob, share, landedFirst));
@@ -104,6 +104,9 @@ public sealed class KillExperienceService(
             await AwardMemberAsync(member, kill.Mob, share, landedFirst);
         });
     }
+
+    private int ShareWeight(PlayerComponentBundle member) =>
+        experienceShareService.GetShareWeight(member.Level, member.HeroLevel);
 
     // On the open world a party shares only on the map of the kill; in a time-space, wherever its members are in it.
     private List<PlayerComponentBundle> MembersInOtherRooms(PlayerComponentBundle finisher, MapInstance map) =>
