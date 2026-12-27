@@ -37,6 +37,8 @@ namespace NosCore.Tests.Shared
             [MaterialType.OrcSoulstone] = 2622,
             [MaterialType.AncientHerosSoul] = 2620,
             [MaterialType.GleamingAncientHerosSoul] = 2621,
+            [MaterialType.DragonCardProtectionScroll] = 9287,
+            [MaterialType.PremiumLowerSpProtectionScroll] = 9497,
             [MaterialType.LowerSpProtectionScroll] = 1363,
             [MaterialType.HigherSpProtectionScroll] = 1364,
             [MaterialType.RiverSand] = 1027,

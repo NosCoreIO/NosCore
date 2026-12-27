@@ -21,6 +21,7 @@ using NosCore.Instances.Abstractions;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Arena;
+using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.ServerPackets.UI;
 using NodaTime;
 using NosCore.GameObject.Services.EventService;
@@ -41,15 +42,18 @@ namespace NosCore.GameObject.Services.TalentArenaService
         ISessionRegistry sessionRegistry, IMapChangeService mapChangeService, IBuffService buffService, IClock clock,
         IItemDeliveryService itemDelivery, IItemGenerationService itemGenerationService, ITalentArenaMatchCatalog catalog,
         IPartnerSpecialistService partnerSpecialistService, IPetSkillBarService petSkillBarService,
-        IMateBlessingService mateBlessingService, IPartnerSkillCatalog partnerSkillCatalog) : IInstanceRunHost
+        IMateBlessingService mateBlessingService, IPartnerSkillCatalog partnerSkillCatalog, IRandomProvider random) : IInstanceRunHost
     {
-        private readonly List<TalentArenaFighter> _fighters = zenas.Select((s, i) => new TalentArenaFighter(s, ArenaTeamType.Zenas, (byte)i))
-            .Concat(erenia.Select((s, i) => new TalentArenaFighter(s, ArenaTeamType.Erenia, (byte)i))).ToList();
+        private readonly List<TalentArenaFighter> _fighters = zenas.Select(s => new TalentArenaFighter(s, ArenaTeamType.Zenas))
+            .Concat(erenia.Select(s => new TalentArenaFighter(s, ArenaTeamType.Erenia))).ToList();
         private readonly Dictionary<ArenaTeamType, int> _wins = new() { [ArenaTeamType.Zenas] = 0, [ArenaTeamType.Erenia] = 0 };
         private readonly Dictionary<ArenaTeamType, int> _calls = new() { [ArenaTeamType.Zenas] = 0, [ArenaTeamType.Erenia] = 0 };
         private readonly Dictionary<long, (Guid MapInstanceId, short X, short Y)> _spectators = new();
         private readonly FallPlayback _falls = new(clock);
+        private TalentArenaOrder? _order;
         private TimeSpan _roundEndsAt;
+
+        private TalentArenaOrder Order => _order ??= new TalentArenaOrder(_fighters, Side);
 
         public string Name => "talent arena";
 
@@ -98,7 +102,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 });
                 var entry = Side(fighter.Team).Entry;
                 await session.SendPacketAsync(new TeamArenaClosePacket());
-                await mapChangeService.ChangeMapInstanceAsync(session, ring, entry.X, (short)(entry.Y + fighter.Order * 2));
+                var line = _fighters.Where(f => f.Team == fighter.Team).ToList().IndexOf(fighter);
+                await mapChangeService.ChangeMapInstanceAsync(session, ring, entry.X, (short)(entry.Y + line * 2));
                 if (sentHome)
                 {
                     await session.SendPacketsAsync(player.GenerateMateRoster(partnerSkillCatalog));
@@ -110,7 +115,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 await session.SendPacketAsync(Lists(fighter.Team, TaWindowMode.Open));
                 await session.SendPacketAsync(new TaSvPacket { IsHidden = false });
                 await session.SendPacketAsync(new TaStPacket { Type = TaStType.Watch });
-                await session.SendPacketAsync(new TaPnPacket { Position = (byte)(fighter.Order + 1) });
+                await session.SendPacketsAsync(Order.Tiles());
                 await session.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, fighter.Team == ArenaTeamType.Zenas ? Game18NConstString.Zenas : Game18NConstString.Erenia));
             });
         }
@@ -134,6 +139,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
             await session.SendPacketAsync(Lists(ArenaTeamType.Zenas, TaWindowMode.Open));
             await session.SendPacketAsync(new TawSvPacket { IsHidden = false });
+            await session.SendPacketsAsync(Order.Tiles());
             await session.SendPacketAsync(new TaFcPacket { Side = ArenaSideType.Own, CharacterId = Fighting(ArenaTeamType.Zenas) });
             await session.SendPacketAsync(new TaFcPacket { Side = ArenaSideType.Opponent, CharacterId = Fighting(ArenaTeamType.Erenia) });
         }
@@ -145,6 +151,12 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
         public bool CallFighters(ScriptedInstanceRun run, MapInstance room)
         {
+            if (!Order.IsSettled)
+            {
+                var tiles = Order.Settle(random);
+                run.Queue(() => AnnounceOrderAsync(run, tiles));
+            }
+
             var zenas = Next(ArenaTeamType.Zenas);
             var erenia = Next(ArenaTeamType.Erenia);
             if (zenas == null || erenia == null)
@@ -184,10 +196,54 @@ namespace NosCore.GameObject.Services.TalentArenaService
             }
         }
 
-        public Task CountdownAsync(ScriptedInstanceRun run, MapInstance room, TimeSpan length)
+        public async Task CountdownAsync(ScriptedInstanceRun run, MapInstance room, TimeSpan length)
         {
             _roundEndsAt = run.Elapsed + length;
-            return room.SendPacketAsync(Scores(TaWindowMode.Clock, (int)length.TotalSeconds));
+            await room.SendPacketAsync(Scores(TaWindowMode.Clock, (int)length.TotalSeconds));
+            if (!Order.IsSettled)
+            {
+                await AskForOrderAsync(run, (int)length.TotalMinutes);
+            }
+        }
+
+        private static async Task AskForOrderAsync(ScriptedInstanceRun run, int minutes)
+        {
+            await run.Players().ForEachPlayerAsync(async (session, player) =>
+            {
+                if (minutes > 0)
+                {
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.AnotherMinuteToStartTheBattle, 4, minutes));
+                    await session.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.AnotherMinuteToStartTheBattle, 4, minutes));
+                }
+
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ChoseSequenceOfPartecipantsOrItWillBeRandom));
+                await session.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.ChoseSequenceOfPartecipantsOrItWillBeRandom));
+            });
+        }
+
+        private async Task AnnounceOrderAsync(ScriptedInstanceRun run, IReadOnlyList<GroundEffectPacket> tiles)
+        {
+            await run.Players().ForEachPlayerAsync(async (session, player) =>
+            {
+                await session.SendPacketsAsync(tiles);
+                if (_fighters.Find(f => f.CharacterId == player.CharacterId) is { Order: { } order })
+                {
+                    await session.SendPacketAsync(new TaPnPacket { Position = (byte)(order + 1) });
+                }
+            });
+        }
+
+        private async Task UpdateOrderAsync(ScriptedInstanceRun run)
+        {
+            var changed = Order.Update(f => !f.IsOut && Session(f.CharacterId)?.Character is { } player
+                && run.Rooms.Values.Contains(player.MapInstanceId) ? (player.PositionX, player.PositionY) : null);
+            if (changed.Count == 0)
+            {
+                return;
+            }
+
+            await run.Players().ForEachPlayerAsync((session, _) => session.SendPacketsAsync(changed));
+            await SendListsAsync(run);
         }
 
         public async Task PlayerDownAsync(ScriptedInstanceRun run, PlayerComponentBundle player)
@@ -231,6 +287,11 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 }
 
                 fighter.TryFire(FighterTrigger.Leave);
+            }
+
+            if (!Order.IsSettled)
+            {
+                await UpdateOrderAsync(run);
             }
 
             foreach (var called in _fighters.Where(f => f.IsOnCall).ToList())
@@ -330,10 +391,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
         private async Task SendListsAsync(ScriptedInstanceRun run)
         {
-            foreach (var session in run.Players())
-            {
-                await session.SendPacketAsync(Lists(session.Character.TalentArenaTeam ?? ArenaTeamType.Zenas, TaWindowMode.Update));
-            }
+            await run.Players().ForEachPlayerAsync((_, player) =>
+                player.SendPacketAsync(Lists(player.TalentArenaTeam ?? ArenaTeamType.Zenas, TaWindowMode.Update)));
         }
 
         private static MsgiPacket Called(int seconds) =>
@@ -473,32 +532,31 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 }
             }
 
-            foreach (var session in SessionsOn(room.MapInstanceId))
+            await SessionsOn(room.MapInstanceId).ForEachPlayerAsync(async (session, player) =>
             {
-                var team = session.Character.TalentArenaTeam ?? ArenaTeamType.Zenas;
+                var team = player.TalentArenaTeam ?? ArenaTeamType.Zenas;
                 var own = Next(team);
                 var opponent = Next(TalentArenaRules.Opponent(team));
                 await session.SendPacketAsync(Lists(team, TaWindowMode.Update));
                 await session.SendPacketAsync(new TaFcPacket { Side = ArenaSideType.Own, CharacterId = own?.CharacterId ?? 0 });
                 await session.SendPacketAsync(new TaFcPacket { Side = ArenaSideType.Opponent, CharacterId = opponent?.CharacterId ?? 0 });
-                if (!_spectators.ContainsKey(session.Character.CharacterId))
+                if (!_spectators.ContainsKey(player.CharacterId))
                 {
                     await session.SendPacketAsync(new TaStPacket
                     {
-                        Type = own?.CharacterId == session.Character.CharacterId ? TaStType.Call : TaStType.Watch,
+                        Type = own?.CharacterId == player.CharacterId ? TaStType.Call : TaStType.Watch,
                     });
                 }
                 await session.SendPacketAsync(Scores(TaWindowMode.Update));
                 await session.SendPacketAsync(new TaSPacket());
-            }
+            });
         }
 
         private async Task BenchAsync(ScriptedInstanceRun run, TalentArenaFighter fighter, TalentArenaFighter? winner)
         {
-            foreach (var spectator in run.Players().Where(s => _spectators.ContainsKey(s.Character.CharacterId)))
-            {
-                await spectator.SendPacketAsync(new TawDPacket { CharacterId = fighter.CharacterId });
-            }
+            await run.Players().ForEachPlayerAsync((_, player) => _spectators.ContainsKey(player.CharacterId)
+                ? player.SendPacketAsync(new TawDPacket { CharacterId = fighter.CharacterId })
+                : Task.CompletedTask);
 
             if (Session(fighter.CharacterId) is not { } session || !run.Rooms.Values.Contains(session.Character.MapInstanceId))
             {
@@ -581,10 +639,11 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 .ToList<TaPsSubPacket?>(),
         };
 
-        // Own team first, each in fighting order, three slots per team.
+        // Own team first, each in fighting order, three slots per team. The opponents' order stays hidden while it
+        // can still change.
         private IEnumerable<TalentArenaFighter?> Slots(ArenaTeamType team) =>
             new[] { team, TalentArenaRules.Opponent(team) }.SelectMany(t => Enumerable.Range(0, TalentArenaTeams.TeamSize)
-                .Select(order => _fighters.Find(f => f.Team == t && f.Order == order)));
+                .Select(order => t == team || Order.IsSettled ? _fighters.Find(f => f.Team == t && f.Order == order) : null));
 
         private ClientSession? Session(long characterId) =>
             sessionRegistry.GetSessionByCharacterId(characterId) is { HasPlayerEntity: true } session ? session : null;

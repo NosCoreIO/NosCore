@@ -1,7 +1,4 @@
-WebApi:
-  Host: ${WEBAPI_HOST,http://localhost}
-  Port: ${MASTER_PORT,5000}
-  Password: ${MASTER_PASSWORD,NosCorePassword}
+Port: ${MASTER_PORT,5000}
 Language: en
 Database:
   Host: ${DB_HOST,localhost}

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -41,21 +42,18 @@ public sealed class DigestionService(
 
     public async Task TickAsync(MapInstance mapInstance)
     {
-        foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(mapInstance.MapInstanceId))
+        await sessionRegistry.GetClientSessionsByMapInstance(mapInstance.MapInstanceId).ForEachPlayerAsync(async (session, player) =>
         {
             try
             {
-                if (session.HasPlayerEntity)
-                {
-                    await TickPlayerAsync(session.Character);
-                }
+                await TickPlayerAsync(player);
             }
             catch (Exception ex)
             {
                 NosCoreMetrics.RecordFailure(FailureBoundary.MapEntity);
                 logger.LogWarning(ex, logLanguage[LogLanguageKey.DIGESTION_SESSION_TICK_FAILED], session.SessionId);
             }
-        }
+        });
     }
 
     public async Task TickPlayerAsync(PlayerComponentBundle player)

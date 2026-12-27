@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     public sealed class TimeSpaceCompanionHandler(IScriptedInstanceService scriptedInstanceService,
         IMateService mateService, INpcMonsterCatalog npcMonsters,
         IPartnerSkillCatalog partnerSkillCatalog, ILoyaltyService loyaltyService, IGameEventDispatcher gameEvents,
-        IPartnerStarterGearService starterGear) : INrunEventHandler
+        IPartnerStarterGearService starterGear, ITeamPresenceService teamPresence) : INrunEventHandler
     {
         private const byte JoinedAction = 3;
         private const int JoinedEffect = 198;
@@ -87,7 +87,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
                 IsTeamMember = joins
-            }, monster, player.Mates.Values);
+            }, monster, player.Mates.Values, player.Inventory);
             player.Mates[partner.MateTransportId] = partner;
             starterGear.Dress(player, partner);
 
@@ -97,7 +97,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             });
             await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.SomeoneJoinGroup,
                 NpcNameArgument, companion.VNum));
-            if (joins)
+            if (joins && !player.KeepsTeamAway())
             {
                 await partner.SpawnAsync(player, player.MapInstance, player.PositionX, player.PositionY, partnerSkillCatalog);
                 await partner.RefreshMovementAsync(gameEvents);
@@ -110,7 +110,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             });
             if (joins)
             {
-                await player.SendPartyPanelAsync();
+                await teamPresence.ShowTeamAsync(player);
             }
 
             await player.SendPacketsAsync(player.GenerateMateRoster(partnerSkillCatalog));

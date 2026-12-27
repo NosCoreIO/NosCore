@@ -17,6 +17,7 @@ using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.PlayerRefreshService;
 using NosCore.GameObject.Services.SkillService;
@@ -24,6 +25,7 @@ using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Shared.Enumerations;
+using Wolverine;
 
 namespace NosCore.GameObject.Services.ExperienceService
 {
@@ -42,7 +44,7 @@ namespace NosCore.GameObject.Services.ExperienceService
         IFairyExperienceService fairyExperienceService,
         ISkillService skillService,
         BattleService.IVitalityService vitalityService,
-        FamilyService.IFamilyContributionService familyContributionService,
+        IMessageBus messageBus,
         IPlayerRefreshService playerRefresh) : IExperienceProgressionService
     {
         private const byte ItemNameArgument = 2;
@@ -222,15 +224,10 @@ namespace NosCore.GameObject.Services.ExperienceService
                     await mapInstance.SendPacketAsync(player.GenerateEff(198));
                 }
 
-                if (leveledUp && player.Family is { } family)
+                if ((leveledUp || heroLeveledUp) && player.Family is { } family)
                 {
-                    await familyContributionService.CharacterLevelledUpAsync(family.FamilyId, player.CharacterId, player.Name, previousLevel, player.Level,
-                        player.HasFamilyExperienceBooster);
-                }
-
-                if (heroLeveledUp && player.Family is { } championFamily)
-                {
-                    await familyContributionService.ChampionLevelledUpAsync(championFamily.FamilyId, player.Name, previousHeroLevel, player.HeroLevel);
+                    await messageBus.PublishAsync(new FamilyMemberLevelledUpEvent(family.FamilyId, player.CharacterId, player.Name,
+                        previousLevel, player.Level, previousHeroLevel, player.HeroLevel, player.HasFamilyExperienceBooster));
                 }
 
                 if (jobLeveledUp)

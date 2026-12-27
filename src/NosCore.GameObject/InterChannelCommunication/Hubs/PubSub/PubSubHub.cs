@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Wolverine;
+using Wolverine.Runtime;
 using IMessage = NosCore.GameObject.InterChannelCommunication.Messages.IMessage;
 
 namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
@@ -20,6 +21,10 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
     public class PubSubHub(MasterClientList masterClientList, IMessageBus bus, MessagingConfiguration messaging, IClock clock)
         : IPubSubHub
     {
+        // A handler's own bus sends once the handler is over, side by side with its answer: whoever got the answer
+        // could publish again and have that arrive first.
+        private readonly IMessageBus _bus = bus is MessageContext handler ? new MessageBus(handler.Runtime) : bus;
+
         public Task<bool> SendMessageAsync(IMessage message) => SendMessagesAsync([message]);
 
         public Task<bool> SendMessagesAsync(List<IMessage> messages) => BroadcastAsync(messages);
@@ -45,7 +50,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 return false;
             }
 
-            await bus.EndpointFor(messaging.NewsQueueUri(claim.ChannelKey)).SendAsync(new ChannelMessage(new DisconnectSessionData
+            await _bus.EndpointFor(messaging.NewsQueueUri(claim.ChannelKey)).SendAsync(new ChannelMessage(new DisconnectSessionData
             {
                 SessionId = claim.SessionId,
                 AccountName = accountName,
@@ -85,6 +90,8 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                     return false;
                 }
 
+                // What a channel says of a sign-in it still holds can be older than the choice of the character.
+                subscriber.ConnectedCharacter ??= current.ConnectedCharacter;
                 accounts[subscriber.Id] = subscriber;
             }
 
@@ -139,10 +146,12 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 .Select(c => c.Key);
             foreach (var channelKey in recipients)
             {
-                var endpoint = bus.EndpointFor(messaging.NewsQueueUri(channelKey));
+                var endpoint = _bus.EndpointFor(messaging.NewsQueueUri(channelKey));
                 foreach (var message in messages)
                 {
-                    await endpoint.SendAsync(new ChannelMessage(message));
+                    await (message is IOrderedMessage ordered
+                        ? endpoint.SendAsync(new OrderedChannelMessage(ordered, ordered.Subject))
+                        : endpoint.SendAsync(new ChannelMessage(message)));
                 }
             }
 

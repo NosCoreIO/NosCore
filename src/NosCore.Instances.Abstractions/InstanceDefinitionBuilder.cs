@@ -251,9 +251,9 @@ namespace NosCore.Instances.Abstractions
         }
 
         // Sides are taken in order: the first is Zenas, the second Erenia.
-        public InstanceDefinitionBuilder WithSide(Spot entry, Spot bench, Spot ring)
+        public InstanceDefinitionBuilder WithSide(Spot entry, Spot bench, Spot ring, params Spot[] orderTiles)
         {
-            _sides.Add(new BoutSide(entry, bench, ring));
+            _sides.Add(new BoutSide(entry, bench, ring, orderTiles));
             return this;
         }
 

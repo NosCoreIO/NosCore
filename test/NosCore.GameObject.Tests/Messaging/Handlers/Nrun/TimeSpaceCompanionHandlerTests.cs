@@ -19,6 +19,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
@@ -85,7 +86,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             World.Inject(monsters);
             World.Inject<IMateService>(new MateService(World.MateDao, catalog, new IdService<Mate>(1),
                 World.Create<MateStatsService>(), NullLogger<MateService>.Instance,
-                TestLocalizers.Log, World.Create<PartnerSkillCatalog>(), new LoyaltyService(), World.Create<IGameEventDispatcher>()));
+                TestLocalizers.Log, World.Create<PartnerSkillCatalog>(), new LoyaltyService(), World.Create<IGameEventDispatcher>(), World.Create<TeamPresenceService>(), World.Create<ICardCatalog>()));
 
             _room = World.CreateTimeSpaceRoom(4004);
             _script = new Script();
@@ -142,12 +143,31 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         }
 
         [TestMethod]
+        public async Task ARidersCompanionComesOutWithTheRestOfTheTeam()
+        {
+            await TalkOpenAsync();
+            var player = _session.Character;
+            player.Mount();
+
+            await AnswerAsync(Companion);
+
+            var partner = player.Mates.Values.Single();
+            Assert.IsTrue(partner.IsTeamMember);
+            Assert.IsNull(partner.Entity);
+
+            player.Dismount();
+            await World.Create<TeamPresenceService>().BringBackAsync(player);
+
+            Assert.AreEqual(_room.MapInstanceId, partner.Entity?.MapInstance.MapInstanceId);
+        }
+
+        [TestMethod]
         public async Task TheCompanionGoesHomeWhileAnotherPartnerIsOut()
         {
             var mate = World.Create<IMateService>().Adopt(new MateDto
             {
                 CharacterId = _session.Character.CharacterId, VNum = 319, MateType = MateType.Partner, Level = 40, IsTeamMember = true
-            }, new NpcMonsterDto { NpcMonsterVNum = 319 }, []);
+            }, new NpcMonsterDto { NpcMonsterVNum = 319 }, [], _session.Character.Inventory);
             _session.Character.Mates[mate.MateTransportId] = mate;
             await TalkOpenAsync();
 
@@ -202,7 +222,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             {
                 CharacterId = _session.Character.CharacterId, VNum = Companion, MateType = MateType.Partner, Level = 40
             }) ?? throw new AssertFailedException("The owned partner was not stored.");
-            var mate = World.Create<IMateService>().Adopt(owned, new NpcMonsterDto { NpcMonsterVNum = Companion }, []);
+            var mate = World.Create<IMateService>().Adopt(owned, new NpcMonsterDto { NpcMonsterVNum = Companion }, [], _session.Character.Inventory);
             _session.Character.Mates[mate.MateTransportId] = mate;
             await TalkOpenAsync();
 

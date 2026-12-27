@@ -35,7 +35,7 @@ namespace NosCore.PacketHandlers.Group
             var members = group.MembersInJoiningOrder
                 .Where(s => s.VisualId != character.VisualId)
                 .Where(s => string.IsNullOrEmpty(packet.CharacterName) || s.Name == packet.CharacterName);
-            foreach (var member in members)
+            await members.ForEachPlayerAsync(async member =>
             {
                 var name = member.Name ?? string.Empty;
                 if (sessionRegistry.TryGetCharacter(s => s.VisualId == member.VisualId, out var target)
@@ -43,12 +43,12 @@ namespace NosCore.PacketHandlers.Group
                 {
                     await session.SendPacketAsync(character.GenerateSayi2(SayColorType.Yellow, Game18NConstString.MapNo,
                         StringThenNumber, name, target.MapInstance.Map.MapId));
-                    continue;
+                    return;
                 }
 
                 await session.SendPacketAsync(character.GenerateSayi2(SayColorType.Yellow,
                     Game18NConstString.GroupMemberInUnknownPlace, OneString, name));
-            }
+            });
         }
     }
 }

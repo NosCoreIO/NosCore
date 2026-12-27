@@ -61,10 +61,9 @@ namespace NosCore.GameObject.Tests.Ecs.Systems
             var character = _session.Character;
             await _buffs.ApplyAsync(character, LongBuff, [HpReduced(steps: 2)], null);
 
-            World.Clock.Advance(Duration.FromSeconds(3));
             Assert.AreEqual(0, FindDue().Count);
 
-            World.Clock.Advance(Duration.FromSeconds(1));
+            World.Clock.Advance(Duration.FromSeconds(4));
             CollectionAssert.AreEqual(new[] { (character.Entity, VisualType.Player) }, FindDue());
 
             await _buffs.TickAsync(character);

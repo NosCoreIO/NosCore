@@ -1,7 +1,5 @@
 {
-  "AT_LEAST_ONE_FILE_MISSING": "Au moins un fichier est manquant. Vérifiez que tout soit bien présent.",
   "CARDS_PARSED": "{0} Cartes analysées !",
-  "DATABASE_INITIALIZED": "La base de données a été initialisée !",
   "DIGNITYLEVELS_LOADED": "{0} DignityLevels ont été chargés !",
   "DIGNITYLEVELS_MALFORMED": "Les paliers de dignité de conststring sont mal formés, rien n'a été importé !",
   "DIGNITYLEVELS_PARSED": "{0} DignityLevels ont été analysés avec succès !",
@@ -38,7 +36,6 @@
   "SUCCESSFULLY_LOADED": "L'émulateur a bien été chargé.",
   "REGISTRED_ON_MASTER": "Enregistré sur MasterServer.",
   "AUTHENTICATED_SUCCESS": "Client {0} : {1} authentifié avec succès !",
-  "DATABASE_NOT_UPTODATE": "La base de données n'est pas à jour.",
   "CLIENT_DISCONNECTED": "Client déconnecté. ClientId = {SessionId}",
   "ERROR_CHANGE_MAP": "Erreur lors d'un passage à une map.",
   "AUTH_INCORRECT": "Authentification incorrecte.",

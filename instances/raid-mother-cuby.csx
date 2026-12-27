@@ -41,11 +41,10 @@ public class MotherCubyRaid : BossRaidScript
         Reward(4684, 1, randomRare: true);
         HelperReward(2320, 1);
         Reputation(900);
-        HudValue(25);
         Loot(13259, 1000, 2000);
 
         var field = Room(2511, 0, 1);
-        var square = Room(2512, 0, 0);
+        var square = BossRoom(2512, 0, 0);
         var (way, _) = field.Connect(new Spot(154, 11), square, new Spot(26, 40));
 
         field.ClearedAfterTargets(11)
@@ -75,8 +74,7 @@ public class MotherCubyRaid : BossRaidScript
         TeleportLever(field, new(86, 15), new(132, 152));
         TeleportLever(field, new(109, 139), new(82, 22));
 
-        square.ClearedAfter(1, MotherCuby)
-            .Spawn(Monster(MotherCuby).At(26, 28).Boss())
+        square.Spawn(Monster(MotherCuby).At(26, 28).Boss())
             .Spawn(Monster(WeakRedJelly).At(7, 8))
             .OnEnter(fight => fight.Every(TimeSpan.FromSeconds(30), (wave, n) => wave
                 .IfFewerMonstersThan(MostMonstersInSquare, room => room

@@ -49,7 +49,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             SessionRegistry = World.Freeze<Mock<ISessionRegistry>>();
             Logger = World.Freeze<Mock<ILogger<StatDataMessageChannelCommunicationMessageHandler>>>();
             LogLanguage = World.Freeze<Mock<ILogLanguageLocalizer<LogLanguageKey>>>();
-            WorldConfig = Options.Create(new WorldConfiguration { Database = new(), MasterCommunication = new(), MaxGoldAmount = 999999999 });
+            WorldConfig = Options.Create(new WorldConfiguration { Database = new(), MaxGoldAmount = 999999999 });
             World.Inject(WorldConfig);
             World.UseReal<IExperienceProgressionService, ExperienceProgressionService>();
             Handler = World.Create<StatDataMessageChannelCommunicationMessageHandler>();

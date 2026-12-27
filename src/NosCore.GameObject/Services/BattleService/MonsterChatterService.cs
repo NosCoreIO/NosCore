@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -45,15 +46,7 @@ public sealed class MonsterChatterService(List<ChatterLineDto> chatterLines, IRa
             return;
         }
 
-        foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(entity.MapInstance.MapInstanceId))
-        {
-            if (!session.TryGetCharacter(out var character))
-            {
-                continue;
-            }
-
-            await session.SendPacketAsync(entity.GenerateSay(localizer[text, character.AccountLanguage],
-                SayColorType.Default));
-        }
+        await sessionRegistry.GetClientSessionsByMapInstance(entity.MapInstance.MapInstanceId).ForEachPlayerAsync((session, character) =>
+            session.SendPacketAsync(entity.GenerateSay(localizer[text, character.AccountLanguage], SayColorType.Default)));
     }
 }

@@ -156,6 +156,71 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task SomeoneBannedOnTheCharacterScreenIsSentOff()
+        {
+            await new Spec("Someone banned while choosing a character is sent off too")
+                .GivenAsync(_IsBanned, First)
+                .And(_IsOnTheCharacterScreen, First)
+                .WhenAsync(ThePlayersCatchUp)
+                .Then(_ShouldBeSentOff_, FirstChannel, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerStillLoadingInGetsTheirListsFromTheirEntry()
+        {
+            await new Spec("A player still loading in is only shown their family; their entry sends the lists")
+                .GivenAsync(AFamilyMemberWithANewNoteIsStillLoadingIn)
+                .WhenAsync(ThePlayersCatchUp)
+                .Then(TheFamilyNewsShouldNameTheMember_, false)
+                .And(NoListShouldBeSentAhead)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WhoIsOnlineIsReadForEachPlayer()
+        {
+            await new Spec("Each player is told who is online by then, not when the first was told")
+                .Given(TheirFriendLeavesAfterTheFirstPlayerIsTold)
+                .WhenAsync(ThePlayersCatchUp)
+                .Then(TheOtherShouldSeeTheFriendOffline)
+                .ExecuteAsync();
+        }
+
+        private void _IsOnTheCharacterScreen(ClientSession session) => session.ClearPlayerEntity();
+
+        private async Task AFamilyMemberWithANewNoteIsStillLoadingIn()
+        {
+            First = await World.CreateSessionAsync(isLoadingIn: true);
+            FirstChannel = ChannelOf(First);
+            _HasANewNote(First);
+            _HoldsAFamily_AndIsStoredInOne_(First, true, true);
+            First.LastPackets.Clear();
+        }
+
+        private void NoListShouldBeSentAhead()
+        {
+            Assert.IsFalse(First.LastPackets.Any(p => p is FinitPacket or BlinitPacket or PostPacket));
+            Assert.IsEmpty(First.Character.ListedMailIds);
+        }
+
+        private void TheirFriendLeavesAfterTheFirstPlayerIsTold()
+        {
+            const long friendId = 999;
+            World.FriendHub.Setup(h => h.GetFriendsAsync(It.IsAny<long>()))
+                .ReturnsAsync([new CharacterRelationStatus { CharacterId = friendId, CharacterName = "Friend" }]);
+            World.PubSubHub.SetupSequence(h => h.GetSubscribersAsync())
+                .ReturnsAsync([new Subscriber { ConnectedCharacter = new Character { Id = friendId, Name = "Friend" } }])
+                .ReturnsAsync([]);
+        }
+
+        private void TheOtherShouldSeeTheFriendOffline()
+        {
+            var shown = new[] { First, Second }.Select(s => s.LastPackets.OfType<FinitPacket>().Single().SubPackets?.Single()?.IsOnline).ToList();
+            CollectionAssert.AreEquivalent(new bool?[] { true, false }, shown);
+        }
+
         private void ReadingTheFamilyOf_FailsWith_(ClientSession session, Exception failure)
         {
             var id = session.Character.CharacterId;

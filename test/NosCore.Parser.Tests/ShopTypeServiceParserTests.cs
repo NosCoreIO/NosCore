@@ -25,6 +25,7 @@ namespace NosCore.Parser.Tests
                 new[]
                 {
                     ((byte)3, NpcService.EquipmentUpgrade),
+                    ((byte)3, NpcService.PartnerEquipment),
                     ((byte)7, NpcService.ResistanceSum),
                     ((byte)7, NpcService.SpecialistCardUpgrade),
                     ((byte)7, NpcService.SpecialistCardPerfection),

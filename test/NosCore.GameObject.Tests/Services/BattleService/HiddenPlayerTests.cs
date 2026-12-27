@@ -96,13 +96,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var entity = pet.Entity.NotNull();
             entity.BuffState().NotNull()[OtherCardId] = new BuffInstance(OtherCardId, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,
                 [new BCardDto { Type = BCardEffect.MaxHpmpMaximumHpIncreased.Type(), SubType = BCardEffect.MaxHpmpMaximumHpIncreased.SubType(), FirstData = 100 }]);
-            entity.MaxHp = pet.MaxHp + 100;
-            entity.Hp = pet.MaxHp + 60;
+            entity.MaxHp = pet.LevelMaxHp + 100;
+            entity.Hp = pet.LevelMaxHp + 60;
 
             await HideAsync();
             await RevealAsync();
 
-            Assert.AreEqual(pet.MaxHp + 60, pet.Entity.NotNull().Hp);
+            Assert.AreEqual(pet.LevelMaxHp + 60, pet.Entity.NotNull().Hp);
         }
 
         [TestMethod]

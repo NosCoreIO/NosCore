@@ -28,7 +28,8 @@ using NosCore.GameObject.Services.BattleService.Model;
 namespace NosCore.GameObject.Services.BattleService;
 
 public sealed class SkillCastService(IInventoryService inventoryService, IClock clock, ILastingEffectService lastingEffects, IHeldEffectService heldEffects,
-    IBuffService buffService, IRandomProvider random, INpcCombatCatalog catalog, ISpecialistGaugeService specialistGauges, IExtraVitalsService extraVitals)
+    IBuffService buffService, IRandomProvider random, INpcCombatCatalog catalog, ISpecialistGaugeService specialistGauges, IExtraVitalsService extraVitals,
+    ICastTermsService castTerms)
     : ISkillCastService
 {
     private const int ReagentsPerCast = 1;
@@ -61,17 +62,12 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
         }
 
         var decrease = Math.Clamp(lastingEffects.Of(character).Gear.MpConsumptionDecrease, 0, 100);
-        mpCost = SkillCosts.Mp(character, heldEffects.Of(character),
-            (skill.Skill.MpCost + character.UpgradesOf(skill.Skill).Sum(u => u.MpCost)) * (100 - decrease) / 100);
-        if (buffService.KeepsMp(character))
-        {
-            mpCost = 0;
-        }
-
+        mpCost = castTerms.MpCost(character, CastTermsService.ShareOfCost(
+            skill.Skill.MpCost + character.UpgradesOf(skill.Skill).Sum(u => u.MpCost), 100 - decrease));
         var freed = catalog.GetSkillBCards(skill.Skill.SkillVNum)
             .Where(b => b.Effect() == BCardEffect.MpCostReducedWhileBuffActive && buffService.HasBuff(character, (short)b.SecondData))
             .Sum(b => b.FirstData);
-        mpCost = mpCost * Math.Max(0, 100 - freed) / 100;
+        mpCost = CastTermsService.ShareOfCost(mpCost, 100 - freed);
 
         if (character.Mp < mpCost - extraVitals.MpCoverage(character, mpCost))
         {
@@ -163,7 +159,7 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
     public Duration Cooldown(PlayerComponentBundle character, short cooldown, byte skillType, long castId) =>
         Duration.FromMilliseconds(castId == BasicAttackCastId
             ? cooldown * 100
-            : SkillCosts.Cooldown(character, heldEffects.Of(character), cooldown * 100, DamageCalculator.KindOf(skillType, character.Class)));
+            : castTerms.CooldownMs(character, cooldown * 100, DamageCalculator.KindOf(skillType, character.Class)));
 
     // Each cast with a weapon that takes ammunition spends one shot; an empty weapon first opens a box from the bag.
     private async Task ShootAsync(PlayerComponentBundle character, WearableInstance weapon)

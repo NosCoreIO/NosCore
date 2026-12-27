@@ -147,6 +147,39 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
+        [DataRow(true, true, true)]
+        [DataRow(true, false, false)]
+        [DataRow(false, false, true)]
+        public async Task GlovesThatCombineOnlyWithThemselvesRefuseAnotherPair(bool special, bool sameItem, bool combines)
+        {
+            await new Spec("A pair the client describes as only combining with the same item takes no other one")
+                .Given(APairThatIsSpecial_AndTheSameItem_, special, sameItem)
+                .And(EnoughSandIsInInventory)
+                .And(CharacterHasGold_, 100_000L)
+                .And(NextRollWillSucceed)
+                .WhenAsync(SumIsExecuted)
+                .Then(ThePairShouldHaveCombined_, combines)
+                .ExecuteAsync();
+        }
+
+        private void APairThatIsSpecial_AndTheSameItem_(bool special, bool sameItem)
+        {
+            SourceAtUpgrade_AndTargetAtUpgrade_(0, 0);
+            _source.ItemInstance.Item.CombinesOnlyWithItself = special;
+            if (!sameItem)
+            {
+                _target.ItemInstance.ItemVNum = ArmorVNum + 1;
+            }
+        }
+
+        private void ThePairShouldHaveCombined_(bool combined)
+        {
+            Assert.AreEqual(combined ? 98_500L : 100_000L, _session.Character.Gold);
+            Assert.AreEqual(combined ? 1 : 2, _session.Character.Inventory.Values.Count(s => s.Type == NoscorePocketType.Equipment));
+            Assert.AreEqual(combined ? 0 : 1, _result.OfType<MsgiPacket>().Count(s => s.Message == Game18NConstString.CantBeUsed));
+        }
+
+        [TestMethod]
         public async Task SumOfLevelSixIsRejectedWithoutCharging()
         {
             await new Spec("Combined upgrade level 6+ is rejected with no inventory or gold change")

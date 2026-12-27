@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
+using System.Collections.Generic;
 using System.Threading;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
@@ -20,11 +22,12 @@ namespace NosCore.Tests.Shared
         public static Mate Pet(long characterId, bool isTeamMember = true, byte level = 1, short vnum = 333) =>
             Create(characterId, MateType.Pet, isTeamMember, level, vnum, "Chicken");
 
-        public static Mate Partner(long characterId, bool isTeamMember = true, byte level = 1, short vnum = 317) =>
-            Create(characterId, MateType.Partner, isTeamMember, level, vnum, "Partner");
+        public static Mate Partner(long characterId, bool isTeamMember = true, byte level = 1, short vnum = 317,
+            Func<Mate, IEnumerable<BCardDto>>? gear = null) =>
+            Create(characterId, MateType.Partner, isTeamMember, level, vnum, "Partner", gear);
 
         private static Mate Create(long characterId, MateType type, bool isTeamMember, byte level, short vnum,
-            string name)
+            string name, Func<Mate, IEnumerable<BCardDto>>? gear = null)
         {
             var i18N = new I18NString();
             i18N[RegionType.EN] = name;
@@ -37,8 +40,9 @@ namespace NosCore.Tests.Shared
                 Loyalty = 3000,
                 Hp = 156,
                 Mp = 10,
-                MaxHp = 156,
-                MaxMp = 10,
+                LevelMaxHp = 156,
+                LevelMaxMp = 10,
+                GearEffects = gear ?? (_ => []),
                 IsTeamMember = isTeamMember,
                 IsSummonable = true,
                 MateTransportId = Interlocked.Increment(ref _nextTransportId),

@@ -17,6 +17,7 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
@@ -33,7 +34,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         {
             var source = evt.InventoryItem;
             var packVNum = source.ItemInstance.ItemVNum;
-            var contents = (await rollGeneratedItemDao.Where(r => r.OriginalItemVNum == packVNum).ToListAsync())
+            var contents = (await MapExecutor.StepAwayAsync(() => rollGeneratedItemDao.Where(r => r.OriginalItemVNum == packVNum).ToListAsync()))
                 .OrderBy(r => r.RollGeneratedItemId)
                 .Select(r => itemProvider.Create(r.ItemGeneratedVNum, r.ItemGeneratedAmount, 0, r.ItemGeneratedUpgrade))
                 .ToList();

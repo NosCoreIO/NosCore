@@ -92,16 +92,17 @@ public sealed record SkillInfo(
     // Self-cast support for the caster's NosMate team: the caster, its owner and the owner's NosMates.
     public bool SupportsTeam => TargetType == SkillReach.SelfSkill && HitType == TargetHitType.ZoneHit;
 
-    public bool SupportsItsSide => IsSupportForItsSide(TargetType, HitType, Kind, BCards);
+    public bool SupportsItsSide => IsSupportForItsSide(TargetType, HitType, Kind, Range, BCards);
 
     // A support skill aimed at a selected character, such as Healing: it lands on a friend instead of striking.
     public bool SupportsItsTarget => TargetType == SkillReach.TargetedSkill && Kind == SkillKind.Support;
 
     // A monster's or NPC's self skill that only hands out cards or moves the caster: on itself, or on
     // itself and its side around it for one that reaches around the caster. A support skill never
-    // strikes, whatever it reaches.
-    public static bool IsSupportForItsSide(byte targetType, TargetHitType hitType, SkillKind kind, IReadOnlyList<BCardDto> bCards) =>
-        targetType == SkillReach.SelfSkill
+    // strikes, whatever it reaches, and one aimed at a target but without a range lands on the caster.
+    public static bool IsSupportForItsSide(byte targetType, TargetHitType hitType, SkillKind kind, byte range, IReadOnlyList<BCardDto> bCards) =>
+        targetType == SkillReach.TargetedSkill && kind == SkillKind.Support && range == 0
+        || targetType == SkillReach.SelfSkill
         && (kind == SkillKind.Support
             || hitType == TargetHitType.SingleAoeTargetHit
             || hitType == TargetHitType.SingleTargetHit && bCards.Count > 0

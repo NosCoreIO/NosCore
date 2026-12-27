@@ -53,11 +53,11 @@ public static class SkillCharge
 
     // A charge is drawn as card 0, its value given both as the charge and as the duration.
     public static Task SendAsync(PlayerComponentBundle player, int value) =>
-        player.MapInstance?.SendPacketAsync(new BfPacket
+        player.SendPacketAsync(new BfPacket
         {
             VisualType = player.VisualType,
             VisualId = player.VisualId,
             Buff = new BfPacket.BuffElementSubPacket { ChargeValue = value, BuffId = 0, Duration = value },
             BuffLevel = player.Level,
-        }) ?? Task.CompletedTask;
+        });
 }

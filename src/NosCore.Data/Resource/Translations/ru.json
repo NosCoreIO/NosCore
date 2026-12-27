@@ -3,7 +3,6 @@
   "ACTS_PARTS_PARSED": "Импортировано {0} частей актов.",
   "ADMINISTRATOR": "Администратор",
   "ALREADY_BLACKLISTED": "Уже в черном списке!",
-  "AT_LEAST_ONE_FILE_MISSING": "Как минимум один обязательный файл отсутствует. Попробуйте ещё раз, когда у вас будут все необходимые файлы.",
   "AUTHENTICATED_SUCCESS": {
     "text": "Клиент {0} : {1} успешно авторизован!",
     "note": "check"
@@ -38,8 +37,6 @@
   },
   "CORRUPTED_KEEPALIVE": "Поврежденный пакет Keepalive на клиенте {0}",
   "CORRUPT_PACKET": "Пакет без заголовка поврежден. Контент: {0}",
-  "DATABASE_INITIALIZED": "База данных инициализирована.",
-  "DATABASE_NOT_UPTODATE": "База данных могла устареть. Пожалуйста, проверьте обновления для БД.",
   "DIGNITYLEVELS_LOADED": "Загружено {0} DignityLevels!",
   "DIGNITYLEVELS_MALFORMED": "Диапазоны достоинства в conststring повреждены, ничего не импортировано!",
   "DIGNITYLEVELS_PARSED": "Импортировано {0} DignityLevels!",

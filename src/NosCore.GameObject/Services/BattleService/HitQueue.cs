@@ -137,7 +137,7 @@ public sealed class HitQueue(
                 if (blow.Damage.HitMode == SuPacketHitMode.Miss)
                 {
                     await damageLeechService.DodgedAsync(request.Target);
-                    await onHitBuffService.DodgedAsync(request.Target);
+                    await onHitBuffService.DodgedAsync(request.Origin, request.Target, request.Skill.BCards);
                 }
 
                 request.Completion.TrySetResult(new HitOutcome(HitStatus.Missed, 0, blow.Damage.HitMode, false));

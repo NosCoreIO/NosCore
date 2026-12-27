@@ -16,7 +16,7 @@ public class MatePart(IMateService mateService) : ICharacterPart
 
     public async Task LoadAsync(PlayerComponentBundle player)
     {
-        foreach (var mate in await mateService.LoadAsync(player.CharacterId))
+        foreach (var mate in await mateService.LoadAsync(player.CharacterId, player.Inventory))
         {
             player.Mates[mate.MateTransportId] = mate;
         }

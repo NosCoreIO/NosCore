@@ -165,6 +165,45 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         }
 
         [TestMethod]
+        public async Task TheRaidStartsForTheOthersWhenOneCannotBeTakenIn()
+        {
+            await new Spec("When one player cannot be taken in, the raid still starts for the others")
+                .GivenAsync(TheSignUpOpensAsync)
+                .AndAsync(EveryPlayerSignsUpAsync)
+                .And(Player_CannotBeTakenIn, 0)
+                .WhenAsync(TheSignUpClosesOnARaidAsync)
+                .Then(TheRaidShouldHaveStarted)
+                .And(Player_ShouldSeeTheWaitWindow_, 1, BsInfoMode.Close)
+                .And(Player_ShouldBeInTheRaid, 1)
+                .And(Player_ShouldBeInTheRaid, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoFallsBeforeTheirTurnStaysOutAndStopsWaiting()
+        {
+            await new Spec("A player who falls after the sign-up closed but before their turn to be moved stays out, and their wait closes")
+                .GivenAsync(TheSignUpOpensAsync)
+                .AndAsync(EveryPlayerSignsUpAsync)
+                .And(Player_FallsAsAnotherIsTakenIn, 2)
+                .WhenAsync(TheSignUpClosesOnARaidAsync)
+                .Then(Player_ShouldNotBeInTheRaid, 2)
+                .And(Player_ShouldSeeTheWaitWindow_, 2, BsInfoMode.Close)
+                .And(Player_ShouldBeInTheRaid, 1)
+                .ExecuteAsync();
+        }
+
+        private void Player_FallsAsAnotherIsTakenIn(int player) =>
+            _mapChange.Setup(m => m.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()))
+                .Callback(() => _players[player].Character.IsAlive = false)
+                .Returns(Task.CompletedTask);
+
+        private void Player_CannotBeTakenIn(int player) =>
+            _transformation.Setup(t => t.ChangeMonsterFormAsync(_players[player], It.IsAny<int>())).ThrowsAsync(new TimeoutException());
+
+        private void TheRaidShouldHaveStarted() => Assert.IsTrue(Run.IsUnderWay);
+
+        [TestMethod]
         public async Task WithdrawingKeepsThePlayerOut()
         {
             await new Spec("A player who withdraws sees the wait window close, is told so and is not taken to the room")

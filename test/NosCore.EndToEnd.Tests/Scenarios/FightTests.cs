@@ -9,6 +9,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets;
@@ -26,6 +27,7 @@ using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -562,6 +564,84 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsTrue(await alice.NoneSinceAsync<SuPacket>(fell, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.SecondCaster
                 && p.SkillVnum == WorldData.CasterSkill, TimeSpan.FromSeconds(1)), "the fallen caster's skill never lands");
         }
+
+        [TestMethod]
+        public async Task AMonsterCallsItsHelpersFromACellApartAndStrikesNobodyWithTheCall()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, WorldData.CallerX, WorldData.CallerY + 5, c => c.Level = 90);
+            await using var alice = await Harness.EnterAsync(player);
+
+            await alice.ExpectSinceAsync<InPacket>(0, _ => alice.Since<InPacket>(0)
+                .Where(p => p.VisualType == VisualType.Monster && p.VNum == WorldData.HelperVNum.ToString())
+                .DistinctBy(p => p.VisualId).Count() == WorldData.HelpersCalled, "the helpers");
+
+            Assert.IsTrue(await alice.NoneSinceAsync<SuPacket>(0, p => p.TargetVisualType == VisualType.Player
+                && p.TargetId == alice.CharacterId, TimeSpan.FromSeconds(1)), "the call strikes nobody");
+        }
+
+        [TestMethod]
+        public async Task AnNpcThatStandsAtItsPlaceGoesBackThereAfterAFight()
+        {
+            // The monster appears two cells left of the game master and one above.
+            var master = await Harness.AddPlayerAsync("Gm", WorldData.Meadow, WorldData.GuardX + 7, WorldData.GuardY + 1,
+                authority: AuthorityType.GameMaster);
+            await using var gm = await Harness.EnterAsync(master);
+            var spawning = gm.Mark();
+
+            await gm.SendAsync(new SpawnMonsterPacket { VNum = WorldData.PreyVNum, Count = 1 });
+
+            var prey = await gm.ExpectSinceAsync<InPacket>(spawning, p => p.VisualType == VisualType.Monster
+                && p.VNum == WorldData.PreyVNum.ToString(), "the monster near the guard");
+            await gm.ExpectSinceAsync<SuPacket>(spawning, p => p.VisualType == VisualType.Npc && p.VisualId == WorldData.Guard
+                && p.TargetId == prey.VisualId && !p.TargetIsAlive, "the guard felling it");
+            Assert.IsTrue(gm.Since<MovePacket>(spawning).Any(p => p.VisualType == VisualType.Npc && p.VisualEntityId == WorldData.Guard),
+                "the guard left its place for it");
+            await gm.ExpectSinceAsync<MovePacket>(spawning, p => p.VisualType == VisualType.Npc && p.VisualEntityId == WorldData.Guard
+                && p is { MapX: WorldData.GuardX, MapY: WorldData.GuardY }, "the guard back at its place");
+        }
+
+        [TestMethod]
+        public async Task AMonsterWhoseReachIsCutStrikesOnlyFromCloser()
+        {
+            await using var alice = await HobbleAsync(WorldData.Archer, WorldData.ArcherX - WorldData.ArcherRange, WorldData.ArcherY);
+            var hobbled = alice.Mark();
+            Assert.IsTrue(await alice.NoneSinceAsync(hobbled, BlowOf(WorldData.Archer, alice), TimeSpan.FromSeconds(1.5)),
+                "she stands past the reach it has left");
+            var closer = alice.Mark();
+
+            await Steps.WalkToAsync(alice, WorldData.ArcherX - WorldData.ArcherRange, WorldData.ArcherY,
+                WorldData.ArcherX - WorldData.ArcherRange + WorldData.HobbleCells, WorldData.ArcherY);
+
+            await alice.ExpectSinceAsync(closer, BlowOf(WorldData.Archer, alice), "its blow once she is within it");
+        }
+
+        [TestMethod]
+        public async Task AMonsterPaysMoreMpForItsSkillUnderACardThatMakesSkillsDearer()
+        {
+            await using var alice = await HobbleAsync(WorldData.SecondArcher, WorldData.ArcherX - 2, 92);
+            await alice.ExpectSinceAsync<SuPacket>(0, p => BlowOf(WorldData.SecondArcher, alice)(p) && p.SkillVnum == WorldData.ArcherSkill,
+                "its skill");
+            var asked = alice.Mark();
+
+            await alice.SendAsync(new NcifPacket { Type = VisualType.Monster, TargetId = WorldData.SecondArcher });
+
+            var state = await alice.ExpectSinceAsync<StPacket>(asked, p => p.VisualId == WorldData.SecondArcher, "its state");
+            Assert.AreEqual(WorldData.ArcherMp - 2 * WorldData.ArcherSkillMp, state.CurrentMp);
+        }
+
+        private static async Task<TestClient> HobbleAsync(int monster, short x, short y)
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, x, y);
+            await Harness.TeachAsync(player, WorldData.HobbleSkill);
+            var alice = await Harness.EnterAsync(player);
+            await alice.SendAsync(new UseSkillPacket { CastId = WorldData.HobbleSkillCastId, TargetVisualType = VisualType.Monster, TargetId = monster });
+            await alice.ExpectAsync<BfPacket>(p => p.VisualType == VisualType.Monster && p.VisualId == monster
+                && p.Buff?.BuffId == WorldData.HobbleCard, "the card on the monster");
+            return alice;
+        }
+
+        private static Func<SuPacket, bool> BlowOf(int monster, TestClient target) => p => p.VisualType == VisualType.Monster
+            && p.VisualId == monster && p.TargetVisualType == VisualType.Player && p.TargetId == target.CharacterId;
 
         private static Func<CtPacket, bool> WindingUp(long caster, TestClient target) => p => p.VisualType == VisualType.Monster
             && p.VisualId == caster && p.SkillId == WorldData.CasterSkill && p.TargetId == target.CharacterId;

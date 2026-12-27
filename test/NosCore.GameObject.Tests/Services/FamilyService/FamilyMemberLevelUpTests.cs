@@ -8,11 +8,16 @@ using NosCore.Algorithm.HeroExperienceService;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Messaging.Handlers.Family;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Tests.Shared;
 using SpecLight;
+using Wolverine;
 using CharacterExperience = NosCore.Algorithm.ExperienceService.ExperienceService;
 
 namespace NosCore.GameObject.Tests.Services.FamilyService
@@ -25,7 +30,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         private readonly CharacterExperience _curve = new();
         private TestWorld World;
         private ClientSession _session;
-        private Mock<IFamilyContributionService> _contribution;
+        private Mock<IMessageBus> _bus;
         private ExperienceProgressionService _service;
 
         [TestInitialize]
@@ -33,7 +38,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            _contribution = World.Freeze<Mock<IFamilyContributionService>>();
+            _bus = World.Freeze<Mock<IMessageBus>>();
             _service = World.Create<ExperienceProgressionService>();
         }
 
@@ -88,8 +93,43 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
             await _service.AddExperienceAsync(_session.Character, 0, 0, new HeroExperienceService().GetHeroExperience(9), 0, 0);
 
-            var name = _session.Character.Name;
-            _contribution.Verify(s => s.ChampionLevelledUpAsync(FamilyId, name, 9, 10), Times.Once);
+            var (id, name, level) = (_session.Character.CharacterId, _session.Character.Name, _session.Character.Level);
+            _bus.Verify(b => b.PublishAsync(new FamilyMemberLevelledUpEvent(FamilyId, id, name, level, level, 9, 10, false),
+                It.IsAny<DeliveryOptions?>()), Times.Once);
+        }
+
+        [TestMethod]
+        [DataRow(29, 30, 0, 0, 1, 0, DisplayName = "a level")]
+        [DataRow(90, 90, 9, 10, 0, 1, DisplayName = "a champion level")]
+        [DataRow(90, 91, 9, 10, 1, 1, DisplayName = "both")]
+        public async Task TheFamilyIsToldOfTheKindOfLevelGained(int previous, int level, int previousHero, int hero, int levels, int championLevels)
+        {
+            var contribution = World.Freeze<Mock<IFamilyContributionService>>();
+
+            await World.Create<FamilyMemberLevelledUpHandler>().Handle(new FamilyMemberLevelledUpEvent(FamilyId, 1, "Kin",
+                (byte)previous, (byte)level, (byte)previousHero, (byte)hero, true));
+
+            contribution.Verify(s => s.CharacterLevelledUpAsync(FamilyId, 1, "Kin", (byte)previous, (byte)level, true), Times.Exactly(levels));
+            contribution.Verify(s => s.ChampionLevelledUpAsync(FamilyId, "Kin", (byte)previousHero, (byte)hero), Times.Exactly(championLevels));
+        }
+
+        [TestMethod]
+        [DataRow(true, 1, DisplayName = "a member")]
+        [DataRow(false, 0, DisplayName = "someone who has left the family meanwhile")]
+        public async Task OtherChannelsHearTheMembersLevels(bool stillMember, int told)
+        {
+            if (stillMember)
+            {
+                TheCharacterIsInAFamily();
+            }
+
+            (_session.Character.Level, _session.Character.HeroLevel) = (91, 12);
+            var characterId = _session.Character.CharacterId;
+
+            await World.Create<FamilyMemberLevelChangedHandler>().Handle(new FamilyMemberLevelChangedEvent(characterId));
+
+            World.Freeze<Mock<IPubSubHub>>().Verify(h => h.SendMessageAsync(It.Is<FamilyMemberLevelData>(d => d.FamilyId == FamilyId
+                && d.CharacterId == characterId && d.Level == 91 && d.HeroLevel == 12)), Times.Exactly(told));
         }
 
         private void TheCharacterIsInAFamily() =>
@@ -108,11 +148,11 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             var characterId = _session.Character.CharacterId;
             var name = _session.Character.Name;
-            _contribution.Verify(s => s.CharacterLevelledUpAsync(FamilyId, characterId, name, (byte)previous, (byte)level, false), Times.Once);
+            _bus.Verify(b => b.PublishAsync(new FamilyMemberLevelledUpEvent(FamilyId, characterId, name, (byte)previous, (byte)level, 0, 0, false),
+                It.IsAny<DeliveryOptions?>()), Times.Once);
         }
 
         private void NoFamilyShouldBeTold() =>
-            _contribution.Verify(s => s.CharacterLevelledUpAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<string>(),
-                It.IsAny<byte>(), It.IsAny<byte>(), It.IsAny<bool>()), Times.Never);
+            _bus.Verify(b => b.PublishAsync(It.IsAny<FamilyMemberLevelledUpEvent>(), It.IsAny<DeliveryOptions?>()), Times.Never);
     }
 }

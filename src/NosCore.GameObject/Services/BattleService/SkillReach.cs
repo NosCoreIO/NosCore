@@ -5,10 +5,7 @@
 //
 
 using System;
-using System.Linq;
-using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
-using NosCore.GameObject.BCardEffects.Gauge;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 
@@ -63,25 +60,8 @@ public static class SkillReach
     // Pets, partners and NPCs are never larger than their cell, whatever their kind's data says.
     public static byte SizeOf(IAliveEntity entity) => entity is MonsterComponentBundle monster ? monster.NpcMonster.CellSize : (byte)0;
 
-    // Type 72 subtype 3 and type 119 subtype 2: cells the bearer's cards add to or take from the range of its attacks.
-    public static int RangeBonus(IBuffService buffs, IAliveEntity entity) =>
-        buffs.GetActiveBuffs(entity).SelectMany(b => b.BCards).Sum(b => b.Effect() switch
-        {
-            BCardEffect.FearSkillAttackRangedIncreased => b.FirstData,
-            BCardEffect.FearSkillAttackRangedDecreased => -b.FirstData,
-            BCardEffect.HeatPointsAttackRangeByHeatPoints when entity is PlayerComponentBundle heated => HeatScale.Of(b, heated.GaugePoints),
-            _ => 0,
-        });
-
     public static bool ChangesRange(BCardEffect effect) => effect is BCardEffect.FearSkillAttackRangedIncreased
         or BCardEffect.FearSkillAttackRangedDecreased or BCardEffect.HeatPointsAttackRangeByHeatPoints;
-
-    // Type 65 subtype 1: an attack that strikes an area strikes a wider one.
-    public static short AreaOf(IBuffService buffs, IAliveEntity entity, SkillKind kind, short targetRange) =>
-        kind == SkillKind.Attack && targetRange > 0
-            ? (short)(targetRange + buffs.GetActiveBuffs(entity).SelectMany(b => b.BCards)
-                .Where(b => b.Effect() == BCardEffect.FireCannoneerRangeBuffAoeIncreased).Sum(b => b.FirstData))
-            : targetRange;
 
     // A shortened range still reaches the cell next to the caster.
     private static int Reach(byte range, int rangeBonus) => Math.Max(Math.Max((int)range, MeleeRange) + rangeBonus, MeleeRange);

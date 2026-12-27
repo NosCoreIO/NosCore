@@ -47,13 +47,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             character.Hp = character.MaxHp;
             await _buffs.ApplyPermanentAsync(character, Heat, [HpReduced(8, 1)]);
 
-            World.Clock.Advance(Duration.FromSeconds(1));
-            await _buffs.TickAsync(character);
-            Assert.AreEqual(character.MaxHp, character.Hp);
-
-            World.Clock.Advance(Duration.FromSeconds(1));
+            World.Clock.Advance(Duration.FromSeconds(2));
             await _buffs.TickAsync(character);
             Assert.AreEqual(character.MaxHp - character.MaxHp * 8 / 100, character.Hp);
+
+            World.Clock.Advance(Duration.FromSeconds(2));
+            await _buffs.TickAsync(character);
+            Assert.AreEqual(character.MaxHp - character.MaxHp * 8 / 100 * 2, character.Hp);
         }
 
         [TestMethod]
@@ -63,13 +63,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             character.Hp = character.MaxHp;
             await _buffs.ApplyPermanentAsync(character, Heat, [HpReduced(8, 2)]);
 
-            World.Clock.Advance(Duration.FromSeconds(3));
-            await _buffs.TickAsync(character);
-            Assert.AreEqual(character.MaxHp, character.Hp);
-
-            World.Clock.Advance(Duration.FromSeconds(1));
+            World.Clock.Advance(Duration.FromSeconds(4));
             await _buffs.TickAsync(character);
             Assert.AreEqual(character.MaxHp - character.MaxHp * 8 / 100, character.Hp);
+
+            World.Clock.Advance(Duration.FromSeconds(4));
+            await _buffs.TickAsync(character);
+            Assert.AreEqual(character.MaxHp - character.MaxHp * 8 / 100 * 2, character.Hp);
         }
 
         [TestMethod]
@@ -88,16 +88,86 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task AStepDueWhenTheCardEndsDoesNotCount()
+        public async Task AStepDueAfterTheCardEndsDoesNotCount()
         {
             var character = _session.Character;
             character.Hp = character.MaxHp;
             await _buffs.ApplyAsync(character, new CardDto { CardId = 42, Duration = 20 }, [HpReduced(8, 1)], null);
 
-            World.Clock.Advance(Duration.FromMilliseconds(2300));
+            World.Clock.Advance(Duration.FromSeconds(10));
             await _buffs.TickAsync(character);
 
-            Assert.AreEqual(character.MaxHp, character.Hp);
+            Assert.AreEqual(character.MaxHp - character.MaxHp * 8 / 100, character.Hp);
+        }
+
+        [TestMethod]
+        [DataRow(80, 1, 4)]
+        [DataRow(100, 1, 5)]
+        [DataRow(300, 1, 15)]
+        [DataRow(600, 3, 10)]
+        public async Task ACardLandsOnceForEveryWholeStepItLasts(int duration, int steps, int landings)
+        {
+            for (var bearer = 0; bearer < 20; bearer++)
+            {
+                var monster = Monster(1000, id: 9001 + bearer);
+                await _buffs.ApplyAsync(monster, new CardDto { CardId = 42, Duration = duration },
+                    [Fixed(HpTaken, 10, steps, perLevel: false)], null);
+
+                for (var tick = 0; tick <= duration / 4; tick++)
+                {
+                    World.Clock.Advance(Duration.FromMilliseconds(400));
+                    await _buffs.TickAsync(monster);
+                }
+
+                Assert.AreEqual(1000 - 10 * landings, monster.Hp);
+            }
+        }
+
+        [TestMethod]
+        public async Task CardsThatLandedApartHurtTheirBearerAtTheSameTime()
+        {
+            var monster = Monster(1000);
+            await _buffs.ApplyAsync(monster, Bleeding, [Fixed(HpTaken, 10, steps: 1, perLevel: false)], null);
+            World.Clock.Advance(Duration.FromMilliseconds(700));
+            await _buffs.TickAsync(monster);
+            await _buffs.ApplyAsync(monster, Poison, [Fixed(HpTaken, 1, steps: 1, perLevel: false)], null);
+
+            var losses = new List<int>();
+            for (var tick = 0; tick < 100; tick++)
+            {
+                var before = monster.Hp;
+                World.Clock.Advance(Duration.FromMilliseconds(100));
+                await _buffs.TickAsync(monster);
+                losses.Add(before - monster.Hp);
+            }
+
+            CollectionAssert.AreEqual(new[] { 11, 11, 11, 11, 11 }, losses.Where(loss => loss > 0).ToList());
+        }
+
+        [TestMethod]
+        public async Task TheFirstLossComesAnywhereInTheFirstStep()
+        {
+            var bearers = Enumerable.Range(9001, 20).Select(id => Monster(1000, id: id)).ToList();
+            foreach (var bearer in bearers)
+            {
+                await _buffs.ApplyAsync(bearer, Bleeding, [Fixed(HpTaken, 10, steps: 1, perLevel: false)], null);
+            }
+
+            var waits = new HashSet<int>();
+            for (var tick = 1; tick <= 5; tick++)
+            {
+                World.Clock.Advance(Duration.FromMilliseconds(400));
+                foreach (var bearer in bearers.Where(bearer => bearer.Hp == 1000))
+                {
+                    await _buffs.TickAsync(bearer);
+                    if (bearer.Hp < 1000)
+                    {
+                        waits.Add(tick);
+                    }
+                }
+            }
+
+            CollectionAssert.AreEquivalent(new[] { 1, 2, 3, 4, 5 }, waits.ToList());
         }
 
         [TestMethod]
@@ -349,11 +419,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var victim = Monster(5000);
             await _buffs.ApplyAsync(victim, Bleeding, [Fixed(HpTaken, 30, steps: 2, perLevel: false)], Monster(100, level: 42, id: 9002));
 
-            World.Clock.Advance(Duration.FromSeconds(3));
-            await _buffs.TickAsync(victim);
-            Assert.AreEqual(5000, victim.Hp);
-
-            World.Clock.Advance(Duration.FromSeconds(1));
+            World.Clock.Advance(Duration.FromSeconds(4));
             await _buffs.TickAsync(victim);
             Assert.AreEqual(4970, victim.Hp);
         }

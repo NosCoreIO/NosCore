@@ -8,8 +8,6 @@ namespace NosCore.Database.Entities
 {
     public class BoxInstance : SpecialistInstance
     {
-        public short? HoldingVNum { get; set; }
-
         public byte HoldingStarRating { get; set; }
     }
 }

@@ -15,22 +15,23 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Raid
 {
-    public class RdPacketHandler(IRaidTeamService raidTeams) : PacketHandler<RdPacket>, IWorldPacketHandler
+    public class RdPacketHandler(IRaidTeamService raidTeams, IRaidBoardService raidBoard) : PacketHandler<RdPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(RdPacket packet, ClientSession session)
         {
             return packet.Type switch
             {
                 // The leader names who to invite; the invited player answers with the leader's id.
-                RdPacketType.Join when packet.Parameter == null && session.Character.Group.Raid != null =>
-                    raidTeams.InviteAsync(session, packet.CharacterId),
-                RdPacketType.Join => raidTeams.JoinAsync(session, packet.CharacterId),
+                RdPacketType.Join when packet.CharacterId is { } invited && packet.Parameter == null && session.Character.Group.Raid != null =>
+                    raidTeams.InviteAsync(session, invited),
+                RdPacketType.Join when packet.CharacterId is { } leader => raidTeams.JoinAsync(session, leader),
                 // A raid under way is left by its exit button, not through the team window.
                 RdPacketType.Leave when session.Character.Group.RaidRun != null =>
                     session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.OnlyUseOnGeneralMap)),
                 RdPacketType.Leave => raidTeams.LeaveAsync(session),
-                RdPacketType.Kick => raidTeams.KickAsync(session, packet.CharacterId, packet.Parameter != null),
+                RdPacketType.Kick when packet.CharacterId is { } kicked => raidTeams.KickAsync(session, kicked, packet.Parameter != null),
                 RdPacketType.Disband => raidTeams.DisbandAsync(session),
+                RdPacketType.ShowListedTeam when packet.LeaderName is { } name => raidBoard.ShowTeamAsync(session, name),
                 _ => Task.CompletedTask
             };
         }

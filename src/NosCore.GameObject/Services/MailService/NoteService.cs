@@ -15,6 +15,7 @@ using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
@@ -59,14 +60,20 @@ namespace NosCore.GameObject.Services.MailService
             }
 
             var serverId = session.Character.ServerId;
-            var dest = await characterDao.FirstOrDefaultAsync(s => s.Name == receiverName && s.ServerId == serverId && s.State == CharacterState.Active);
+            var dest = await MapExecutor.StepAwayAsync(() =>
+                characterDao.FirstOrDefaultAsync(s => s.Name == receiverName && s.ServerId == serverId && s.State == CharacterState.Active));
             if (dest == null)
             {
                 await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CanNotFindPlayer));
                 return;
             }
 
-            await mailHub.SendMailAsync(GiftHelper.GenerateMailRequest(clock, session.Character, dest.CharacterId, null, null, null, null, null, null, title, text));
+            if (!await mailHub.SendMailAsync(GiftHelper.GenerateMailRequest(clock, session.Character, dest.CharacterId, null, null, null, null, null, null, title, text)))
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SorryThisIsCurrentlyUnavailable));
+                return;
+            }
+
             await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.NoteSent));
         }
 

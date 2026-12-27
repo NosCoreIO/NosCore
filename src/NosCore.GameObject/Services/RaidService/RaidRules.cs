@@ -26,21 +26,11 @@ namespace NosCore.GameObject.Services.RaidService
                 ? worn.Refusal
                 : null;
 
-        public static Game18NConstString? JoinRefusal(Group team, Group joinerGroup)
+        public static Game18NConstString? TeamRefusal(Group team)
         {
             if (team.RaidRun != null)
             {
                 return Game18NConstString.RaidAlreadyStarted;
-            }
-
-            if (joinerGroup.Raid != null)
-            {
-                return Game18NConstString.AlreadyMemberOfAnotherTeam;
-            }
-
-            if (joinerGroup.Count > 1)
-            {
-                return Game18NConstString.PartyMembersNotAllowedToBeTeamMembers;
             }
 
             var maximum = team.Raid?.Definition?.TeamSizeMaximum is > 0 and var size ? size : (byte)team.Type;

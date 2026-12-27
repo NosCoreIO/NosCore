@@ -17,6 +17,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FactionWarService;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -28,6 +29,7 @@ using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.ServerPackets.Portals;
 using NosCore.Tests.Shared;
 using SpecLight;
+using Wolverine;
 
 namespace NosCore.GameObject.Tests.Services.FactionWarService
 {
@@ -40,7 +42,7 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
         private ClientSession _demon;
         private ClientSession _elsewhere;
         private MapInstance _camp;
-        private Mock<IFamilyContributionService> _familyContributions;
+        private Mock<IMessageBus> _bus;
         private (Act4RaidType? Raid, System.Guid? Opening) _openRaid;
 
         [TestInitialize]
@@ -69,7 +71,7 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
             });
             World.MapSpots.Single(s => s.MapSpotType == MapSpotType.Act4RaidGate).MapId = TestWorld.TestMapId;
             World.Inject(new List<MapTypeMapDto> { new() { MapId = TestWorld.ShopMapId, MapTypeId = MapTypeType.Act42 } });
-            _familyContributions = World.Freeze<Mock<IFamilyContributionService>>();
+            _bus = World.Freeze<Mock<IMessageBus>>();
             _service = World.Create<GameObject.Services.FactionWarService.FactionWarService>();
         }
 
@@ -412,7 +414,7 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
         private void Family_ShouldHaveBeenToldOf_DefeatedEnemies(long familyId, int kills)
         {
             var killer = _angel.Character.CharacterId;
-            _familyContributions.Verify(s => s.GlacernonEnemyDefeatedAsync(familyId, killer), Times.Exactly(kills));
+            _bus.Verify(b => b.PublishAsync(new GlacernonEnemyDefeatedEvent(familyId, killer), It.IsAny<DeliveryOptions?>()), Times.Exactly(kills));
         }
 
         private async Task TheAngelKillsTheDemon_Times(int kills)

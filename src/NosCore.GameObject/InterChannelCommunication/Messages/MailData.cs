@@ -17,7 +17,7 @@ using System.Globalization;
 
 namespace NosCore.GameObject.InterChannelCommunication.Messages
 {
-    public class MailData : IMessage
+    public class MailData : IOrderedMessage
     {
         public string? ReceiverName { get; set; }
         public string? SenderName { get; set; }
@@ -104,6 +104,8 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
                 Message = MailDto.Message
             };
         }
+
+        public string Subject => $"mail:{OwnerId}";
 
         public Guid Id { get; set; } = Guid.NewGuid();
     }

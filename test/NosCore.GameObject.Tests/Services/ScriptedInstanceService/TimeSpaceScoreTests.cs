@@ -417,6 +417,19 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task APlayerWhoIsGoneWhenTheRunFailsDoesNotKeepTheOthersFromHearingOfIt()
+        {
+            await new Spec("When one of three players leaves the world while the failure is told, both others are still counted as failed")
+                .GivenAsync(ATimeSpaceThatFails)
+                .AndAsync(ASecondPlayerHasEntered)
+                .AndAsync(ASecondPlayerHasEntered)
+                .And(AnotherPlayerLeavesAsTheFirstFailureIsRecorded)
+                .WhenAsync(TheExitIsReached)
+                .Then(TheFailureShouldBeRecordedFor_Players, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnExperienceAwardThatFailsHalfwayStillTakesTheStoneAndRecordsTheClear()
         {
             await new Spec("When the award throws after adding the experience, the stone is still taken, the clear recorded and the experience added once")
@@ -619,6 +632,26 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             World.SessionRegistry.UpdateCharacter(_second.Channel?.Id ?? string.Empty, _second.Character.CharacterId, _room.MapInstanceId);
             await _run.EnteredAsync(_second, _room.MapInstanceId);
         }
+
+        private void AnotherPlayerLeavesAsTheFirstFailureIsRecorded()
+        {
+            var left = false;
+            _gameEvents.Setup(e => e.RaiseAsync(It.IsAny<TimeSpaceFailedEvent>())).Returns((TimeSpaceFailedEvent _) =>
+            {
+                if (!left)
+                {
+                    left = true;
+                    var next = _run.Players().Skip(1).First();
+                    var world = next.Character.World;
+                    world.DestroyEntity(next.Character.Entity);
+                }
+
+                return Task.CompletedTask;
+            });
+        }
+
+        private void TheFailureShouldBeRecordedFor_Players(int players) =>
+            _gameEvents.Verify(e => e.RaiseAsync(It.IsAny<TimeSpaceFailedEvent>()), Times.Exactly(players));
 
         private void TheSecondPlayerShouldBeRewarded()
         {

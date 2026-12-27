@@ -33,12 +33,11 @@ public class RobberGangRaid : BossRaidScript
         Objective(ObjectiveKind.UseObject, LeverOff, 7);
         Reward(1877, 1);
         Reputation(2400);
-        HudValue(25);
         Loot(13264, 19000, 20000);
 
         var hideout = Room(2591, 0, 2);
         var pass = Room(2592, 0, 1);
-        var bossRoom = Room(2593, 0, 0);
+        var bossRoom = BossRoom(2593, 0, 0);
         var (hideoutToPass, passToHideout) = hideout.Connect(HideoutDoor, pass, PassFromHideout);
         // The way back out of Ibrahim's room never opens.
         var (passToBossRoom, _) = pass.Connect(PassDoor, bossRoom, BossRoomDoor);
@@ -89,8 +88,7 @@ public class RobberGangRaid : BossRaidScript
         pass.Decoy(new Spot(205, 206), LeverOff, LeverOn);
         pass.Decoy(new Spot(202, 204), LeverOff, LeverOn);
 
-        bossRoom.ClearedAfter(1, Ibrahim)
-            .Spawn(Monster(Ibrahim).At(63, 59).Boss())
+        bossRoom.Spawn(Monster(Ibrahim).At(63, 59).Boss())
             .Spawn(Pack(Hunter, (62, 58), (64, 58)))
             .Spawn(Pack(Shoran, (68, 62)))
             .Spawn(Pack(Shay, (59, 62)));

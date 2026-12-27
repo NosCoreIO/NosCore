@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
@@ -112,10 +113,7 @@ namespace NosCore.GameObject.Services.GroupService
                 ArgumentType = 12,
                 Game18NArguments = new Game18NArguments(2) { (int)vNum, (int)Game18NConstString.AllPartyMembers }
             };
-            foreach (var member in hunter.Group.MembersInJoiningOrder)
-            {
-                await member.SendPacketAsync(line);
-            }
+            await hunter.Group.MembersInJoiningOrder.ForEachPlayerAsync(member => member.SendPacketAsync(line));
         }
 
         public async Task WelcomeAsync(PlayerComponentBundle joiner, bool formed, PlayerComponentBundle leader)

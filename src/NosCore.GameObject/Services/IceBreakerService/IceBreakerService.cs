@@ -17,6 +17,7 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.EventService;
 using NosCore.GameObject.Services.LobbyService;
 using NosCore.GameObject.Services.BroadcastService;
@@ -51,6 +52,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
         IIceBreakerRewardService rewardService,
         IOptions<WorldConfiguration> worldConfiguration,
         ILogger<IceBreakerService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time,
+        ISignUpService signUps, IEngagementService engagements,
         IPenaltyService penaltyService, IClock clock) : IIceBreakerService, ISingletonService
     {
         public const string Script = "ice-breaker";
@@ -76,7 +78,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
         private DateTimeOffset? _freeSince = time.GetUtcNow();
 
         private ActivityLobby<ClientSession, ScriptedInstanceRun> Lobby =>
-            LazyInitializer.EnsureInitialized(ref _lobby, () => new ActivityLobby<ClientSession, ScriptedInstanceRun>(new Activity(this), time));
+            LazyInitializer.EnsureInitialized(ref _lobby, () => new ActivityLobby<ClientSession, ScriptedInstanceRun>(new Activity(this), time, signUps));
 
         public bool IsRunning => Lobby.IsRunning;
 
@@ -113,14 +115,15 @@ namespace NosCore.GameObject.Services.IceBreakerService
             }
 
             var character = session.Character;
-            if (_signUpMap is not { } mapInstance)
+            // Held until they are inside: an Icebreaker closed on its last empty moment would keep the fee.
+            using var held = _signUpRun?.TryHoldOpen();
+            if (held == null || _signUpMap is not { } mapInstance)
             {
                 await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotJoinStartedIceBreaker));
                 return;
             }
 
-            if (character.MapInstance?.Kind.IsOpenWorld != true || !character.IsAlive
-                || mapInstance.Sessions.Count >= MaxPlayers)
+            if (!engagements.Allows(session, Undertaking.JoinIcebreaker) || mapInstance.Sessions.Count >= MaxPlayers)
             {
                 return;
             }
@@ -161,6 +164,8 @@ namespace NosCore.GameObject.Services.IceBreakerService
         private sealed class Activity(IceBreakerService service) : ILobbyActivity<ClientSession, ScriptedInstanceRun>
         {
             public TimeSpan SignUpTime => IceBreakerService.SignUpTime;
+
+            public Engagement SignedUpAs => Engagement.SignedUpForMiniGame;
 
             public Task<bool> PrepareAsync() => service.PrepareAsync();
 
@@ -220,19 +225,16 @@ namespace NosCore.GameObject.Services.IceBreakerService
             _signUpMap = mapInstance;
             var levelMinimum = rewardService.GetLevelMinimum(bracket);
             var levelMaximum = rewardService.GetLevelMaximum(bracket);
-            foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity
-                         && s.Character.Level >= levelMinimum && s.Character.Level <= levelMaximum
-                         && s.Character.MapInstance?.Kind.IsOpenWorld == true))
-            {
-                await session.SendPacketAsync(new QnamliPacket
+            await sessionRegistry.GetSessions().WherePlayer(p => p.Level >= levelMinimum && p.Level <= levelMaximum
+                && p.MapInstance?.Kind.IsOpenWorld == true).ForEachPlayerAsync((session, _) =>
+                session.SendPacketAsync(new QnamliPacket
                 {
                     Type = QnamlType.IceBreaker,
                     YesPacket = new NosCore.Packets.ClientPackets.UI.GuriPacket { Type = GuriPacketType.IceBreaker },
                     Question = Game18NConstString.AskJoinIcebreaker,
                     ArgumentType = 4,
                     Game18NArguments = { rewardService.GetEntryFee(bracket) },
-                });
-            }
+                }));
 
             return true;
         }
@@ -274,15 +276,14 @@ namespace NosCore.GameObject.Services.IceBreakerService
             public async Task TickAsync(ScriptedInstanceRun run)
             {
                 await _falls.ShowStandingUpAsync(run);
-                foreach (var session in run.Players().Where(s => s.HasPlayerEntity && run.IsDown(s.Character.CharacterId)).ToList())
-                {
-                    await run.BroadcastAsync(session.Character.GenerateEff(FrozenEffect));
-                }
+                await run.Players().ForEachPlayerAsync((_, player) =>
+                    run.IsDown(player.CharacterId) ? run.BroadcastAsync(player.GenerateEff(FrozenEffect)) : Task.CompletedTask);
             }
 
             public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
             {
                 service.Ended();
+                var paying = Task.CompletedTask;
                 if (state == EndStateType.Success)
                 {
                     var winners = run.Players()
@@ -291,11 +292,13 @@ namespace NosCore.GameObject.Services.IceBreakerService
                     await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, winners.Count == 0
                         ? Game18NConstString.EverybodyIsFrozen
                         : Game18NConstString.IceBreakerOver));
-                    await winners.PayBeforeTheyLeaveAsync(paid =>
+                    paying = winners.PayBeforeTheyLeaveAsync(paid =>
                         paid.ForEveryPlayerAtOnceAsync((_, winner) => service.RewardAsync(bracket, winner)));
+                    await Task.WhenAny(paying);
                 }
 
                 await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReturnToStartingPosition));
+                await paying;
             }
 
             public Task ReturnAsync(ClientSession session) => _falls.TakeHomeAsync(session, () => service.ReturnAsync(session));

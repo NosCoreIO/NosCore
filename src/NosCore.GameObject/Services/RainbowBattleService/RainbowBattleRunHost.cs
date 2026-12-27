@@ -58,6 +58,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
         public void Join(long characterId, RainbowBattleTeamType team) => _members[team].Add(characterId);
 
+        public void Withdraw(long characterId, RainbowBattleTeamType team) => _members[team].Remove(characterId);
+
         public bool CanCapture(long crystalId, RainbowBattleTeamType team) =>
             _crystals.TryGetValue(crystalId, out var crystal) && crystal.Holder != team;
 
@@ -173,12 +175,11 @@ namespace NosCore.GameObject.Services.RainbowBattleService
         {
             await _falls.ShowStandingUpAsync(run);
             var now = clock.GetCurrentInstant();
-            foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
+            await run.Players().ForEachPlayerAsync(async (_, player) =>
             {
-                var player = session.Character;
                 if (player.RainbowBattleThawsAt is not { } thawsAt)
                 {
-                    continue;
+                    return;
                 }
 
                 if (now >= thawsAt)
@@ -189,7 +190,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 {
                     await run.BroadcastAsync(player.GenerateEff(IceBreakerService.IceBreakerService.FrozenEffect));
                 }
-            }
+            });
 
             _scoresAt ??= now.Plus(Duration.FromTimeSpan(ScoringInterval));
             if (now >= _scoresAt)
@@ -231,7 +232,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 _ => Game18NConstString.Draw,
             }));
             var finishers = new List<(long? FamilyId, long CharacterId, RainbowBattleTeamType Team)>();
-            await run.Players().PayBeforeTheyLeaveAsync(players => players.ForEachPlayerAsync(async (_, player) =>
+            var paying = run.Players().PayBeforeTheyLeaveAsync(players => players.ForEachPlayerAsync(async (_, player) =>
             {
                 if (player.RainbowBattleTeam is not { } team)
                 {
@@ -253,7 +254,9 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 }
             }));
 
+            await Task.WhenAny(paying);
             await messageBus.PublishAsync(new RainbowBattleEndedEvent(Finishers(finishers, winner)));
+            await paying;
         }
 
         public async Task PlayerLeftAsync(ScriptedInstanceRun run, long characterId)
@@ -385,16 +388,11 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             _members[team]
                 .Select(sessionRegistry.GetSessionByCharacterId)
                 .OfType<ClientSession>()
-                .Where(s => s.HasPlayerEntity && s.Character.RainbowBattleTeam == team)
-                .Select(s => s.Character);
+                .WherePlayer(p => p.RainbowBattleTeam == team)
+                .Characters();
 
-        private async Task SendAsync(RainbowBattleTeamType team, NosCore.Packets.Interfaces.IPacket packet)
-        {
-            foreach (var player in Players(team).ToList())
-            {
-                await player.SendPacketAsync(packet);
-            }
-        }
+        private Task SendAsync(RainbowBattleTeamType team, NosCore.Packets.Interfaces.IPacket packet) =>
+            Players(team).ForEachPlayerAsync(player => player.SendPacketAsync(packet));
 
         private static RainbowBattleTeamType Opponent(RainbowBattleTeamType team) =>
             team == RainbowBattleTeamType.Red ? RainbowBattleTeamType.Blue : RainbowBattleTeamType.Red;

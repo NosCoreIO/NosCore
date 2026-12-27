@@ -106,6 +106,36 @@ between keeps half of it: `TakeOutAsync`/`PutInAsync` when this server stores th
 `ITransferService`, a payout to several players `PayBeforeTheyLeaveAsync`. `ActionsSavedInStepsTests`
 and `OwnedDataWritesTests` fail on code that goes around them.
 
+### Waiting while others stand on the map
+
+A packet holds its player's map while it is handled, and nobody there moves until it lets go. Wrap a whole database read or
+write in `MapExecutor.StepAwayAsync`; what the handler read before may have changed when it comes back, so check it again.
+Take a lock that other packets wait for inside that same step, never around it. `HeldMapGuard` logs a database command sent while a
+map is held, and `HeldMapCheck` fails the end-to-end scenario that sets it off; `MasterBus` steps away by itself.
+A map's own step and a reward paid on a player's map cannot let go: publish a message (`FamilyMemberLevelledUpEvent`) for what has to wait there.
+
+### Serving several players
+
+A player can leave while the ones before them are served, and `session.Character` then throws. Go over players with
+`ForEachPlayerAsync` and pick them with `WherePlayer` or `Characters()`: whoever left is passed over and the others still
+get their turn. `PlayersServedInTurnTests` fails on a loop or a query that does it by hand.
+
+### Starting something while busy
+
+Whatever a player starts or is taken into (a party, a raid team, an arena, an event, a time-space, a ship, a trade, a shop)
+is an `Undertaking`, which answers for each `Engagement` they can be busy with. Ask `IEngagementService` before starting it
+and again after any wait, never with a check of your own. A new `Engagement` does not compile until every undertaking answers
+for it, `EngagementServiceTests` fails on code that puts a player in a group, an event, a time-space, a trade or a shop
+without asking, and `documentation/engagements.verified.md` draws the table.
+
+### Changing a piece of gear
+
+Whatever is done to a piece (an upgrade, a bet, a shell, runes, a fairy's effects) is an `Improvement`, which answers for each
+`GearCondition` the piece can be in: bound to someone else, a partner's, champion, damaged and so on. Ask its `RefusalFor` before
+changing the piece, never with a check of your own; an `UpgradeOperation` names its improvement and is asked for. A new `GearCondition`
+does not compile until every improvement answers for it, `ImprovementTests` fails on code that changes a piece without asking and on a
+new yes or no of an item that nobody reads, and `documentation/improvements.verified.md` draws the table.
+
 ### Giving an item
 
 An item reaches a player through `IItemDeliveryService`. `GiveAsync` is for what was won or paid for: it always arrives,
@@ -235,6 +265,8 @@ dotnet test NosCore.sln
 - **End-to-end scenarios** start every world with `TestClock: true`; move time with
   `Harness.Stack.AdvanceClockAsync(channel, by)` instead of waiting. The flag stays off outside
   tests.
+- **Coming back**: after each end-to-end scenario its players log in again, and `ComingBackCheck` fails it when a window shows something
+  else than before. Refresh the window while the character plays, or store what is missing; leave a packet out only with its reason.
 - **Instances** (time-spaces, raids, Act 4 raids, ships, scheduled events) are C# scripts in
   `instances/`, described in `documentation/instance-scripts.md`. A raid gate's script is named in
   `RaidGateScripts`; an event's times are in `configuration/world.yml`. A missing script means the
@@ -253,6 +285,13 @@ dotnet test NosCore.sln
 - **Card effects and the client's sentences**: `CardEffectWordingTests` fails when an effect changes the hits of the other side, or adds
   points where the client says a percentage. It reads `documentation/dat/BCard.dat.md`: bring its sentences up to date after a client
   update, before trusting one. A sentence that does not say whose hits it means needs its reason in the test.
+- **Who a card effect works on**: `CardEffectBearerTests` measures each effect on a player, a partner, a pet and a monster and writes
+  `documentation/card-effect-bearers.verified.md`. An effect that leaves one of them out fails it until it works there or its reason is
+  in the test. What cards make of a cast (MP, cooldown, cast time, range, area) comes from `ICastTermsService`, whoever casts.
+- **What a new character holds**: `StartingCharacterTests` creates each class at each start from `configuration/world.yml` and writes
+  `documentation/starting-characters.verified.md`. Gear it cannot wear, a weapon without ammunition, a missing training course or a row
+  only some classes have fails it until it is fixed or its reason is in the test. An item or a course the starts did not give before
+  needs its row in `StartingGameData`.
 - **Changing what a player's clients show** (a level, the class, the gender) goes through
   `IPlayerRefreshService.ShowAsync(player, change)`, never a hand-picked list of packets. Its table is drawn in
   `documentation/player-refresh.verified.md`; a new kind of change is a `PlayerChange` and its windows.

@@ -29,7 +29,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
     public class InventoryServiceConcurrencyTests
     {
         private readonly WorldConfiguration _config = new()
-        { Database = new(), MasterCommunication = new(), BackpackSize = 3, MaxItemAmount = 999 };
+        { Database = new(), BackpackSize = 3, MaxItemAmount = 999 };
 
         private Func<bool>? _hook;
         private Thread? _testThread;

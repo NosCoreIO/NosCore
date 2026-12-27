@@ -41,6 +41,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var late = await Harness.EnterAsync(latecomer, Channel);
             var started = before.Mark();
             await before.SendAsync(new EventPacket { EventType = EventType.SheepFarm });
+            await before.ExpectSinceAsync<MsgiPacket>(started, p => p.Type == MessageType.EventRegistration
+                && p.Message == Game18NConstString.CanNowRegisterForTheSheepFarmRaid, "the call to register");
             await before.ExpectSinceAsync<QnamliPacket>(started, q => q.Question == Game18NConstString.WantToJoinTheSheepFarmRaid,
                 "the question");
 

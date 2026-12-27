@@ -176,6 +176,16 @@ namespace NosCore.GameObject.Tests.Services.MailService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task CharactersWithoutMailTakeNoRoom()
+        {
+            await TheRegistryIsStartedAsync();
+
+            Assert.AreEqual(0, _registry.GetMails(SenderId, false).Count);
+            Assert.AreSame(_registry.GetMails(SenderId, false), _registry.GetMails(ReceiverId, true));
+            Assert.IsFalse(_registry.RemoveMail(SenderId, false, 0, out _));
+        }
+
         private async Task TheStoredParcelIsShownTwiceAtOnce()
         {
             var parcel = _storedMails.Single();

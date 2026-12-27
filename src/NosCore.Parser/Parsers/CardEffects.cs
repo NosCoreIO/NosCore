@@ -19,8 +19,16 @@ namespace NosCore.Parser.Parsers
             [131] = [new(BCardEffect.IncreaseFairyElement, 30, 0)],
             // The first attack out of an Ambush turns it into the seven seconds of the Ambush Raid.
             [559] = [new(BCardEffect.SniperAttackProduceChance, 100, 560)],
-            // Magical Fetters break with the first blow that hurts.
-            [608] = [new(BCardEffect.BuffEndsAfterHitCount, 1, 608)],
+            // Magical Fetters break with the first blow that hurts, which opens the five element skills to their bearer.
+            [608] =
+            [
+                new(BCardEffect.BuffEndsAfterHitCount, 1, 608),
+                new(BCardEffect.MeditationSkillCausingChance, 100, 1191),
+                new(BCardEffect.MeditationSkillCausingChance, 100, 1192),
+                new(BCardEffect.MeditationSkillCausingChance, 100, 1193),
+                new(BCardEffect.MeditationSkillCausingChance, 100, 1194),
+                new(BCardEffect.MeditationSkillCausingChance, 100, 1195),
+            ],
             // Call of the Wild brings a fallen Sun Wolf back.
             [909] = [new(BCardEffect.BossMonstersSkillSunWolfResurrected, 100, 0)],
         };

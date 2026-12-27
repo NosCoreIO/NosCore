@@ -5,6 +5,7 @@
 //
 
 
+using NosCore.GameObject.Services.EngagementService;
 using NodaTime;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
@@ -34,8 +35,9 @@ namespace NosCore.GameObject.Services.MoritiusShipService
         IRandomProvider random,
         IMapSpotCatalog mapSpots,
         IClock clock,
-        IMapEntryService mapEntryService)
-        : ScriptedShipService<(MoritiusShip Ship, long PassengerId)>(scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock),
+        IMapEntryService mapEntryService,
+        IEngagementService engagements)
+        : ScriptedShipService<(MoritiusShip Ship, long PassengerId)>(scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock, engagements),
             IMoritiusShipService, ISingletonService
     {
         public const string MukrashScript = "moritius-ship-mukrash";
@@ -53,7 +55,7 @@ namespace NosCore.GameObject.Services.MoritiusShipService
         public async Task BoardAsync(ClientSession session, MoritiusShip ship)
         {
             var character = session.Character;
-            if (character.MapInstance?.Kind.IsOpenWorld != true || !character.IsAlive)
+            if (!Engagements.Allows(session, Undertaking.BoardShip))
             {
                 return;
             }
@@ -69,7 +71,7 @@ namespace NosCore.GameObject.Services.MoritiusShipService
                 Sailings.TryRemove(sailed, out _);
             }
 
-            if (await BoardAsync(session, (ship, character.VisualId), null))
+            if (await TakeAboardAsync(session, (ship, character.VisualId), null))
             {
                 await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow,
                     Game18NConstString.TransportToMoritiusShortly, 4, (long)CrossingTime(ship).TotalSeconds));

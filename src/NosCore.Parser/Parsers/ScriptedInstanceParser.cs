@@ -80,6 +80,14 @@ namespace NosCore.Parser.Parsers
                 Collect(new ScriptedInstanceDto { MapId = mapId, PositionX = x, PositionY = y, Type = ScriptedInstanceType.Raid });
             }
 
+            // The capture and the gate list are the only sources of entrances, so a stored one neither yields was put on the
+            // wrong map or cell by an earlier import.
+            if (packets.Count > 0)
+            {
+                await scriptedInstanceDao.TryDeleteAsync(stored.Values.Where(s => !seen.Contains((s.MapId, s.PositionX, s.PositionY)))
+                    .Select(s => s.ScriptedInstanceId).ToList()).OrThrowAsync();
+            }
+
             await scriptedInstanceDao.TryInsertOrUpdateAsync(found).OrThrowAsync();
             logger.LogInformation(logLanguage[LogLanguageKey.TIMESPACES_PARSED], found.Count);
             return;
