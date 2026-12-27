@@ -391,8 +391,9 @@ jobs:
 
   # The branch protection requires a check named build; it passes only when every lane did.
   # It only reads the shards' result, so it takes the small runner rather than waiting for a full one.
+  # A cancelled run skips it: the run that replaces it cannot start before this one is over.
   build:
-    if: always() && github.event_name != 'push'
+    if: ${{ !cancelled() && github.event_name != 'push' }}
     needs: [tests]
     runs-on: ubuntu-slim
     steps:
