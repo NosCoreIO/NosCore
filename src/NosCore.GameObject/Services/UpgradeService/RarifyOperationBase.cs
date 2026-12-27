@@ -180,10 +180,15 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
         }
 
         // A guaranteed scroll lands on one of the rarities, in the proportions of a plain bet.
-        var guaranteed = state.ChampionScroll?.Material == MaterialType.GuaranteedChampionBlessingScroll;
-        var rnd = roll * (guaranteed ? gamble.GetThreshold(1) : gamble.RollRange);
+        if (state.ChampionScroll?.Material == MaterialType.GuaranteedChampionBlessingScroll)
+        {
+            state.NewRare = gamble.PickRarity(roll * gamble.GetThreshold(1));
+            return UpgradeOutcome.Success;
+        }
+
+        var rnd = roll * gamble.RollRange;
         var champion = state.ChampionScroll is not null || (state.Amulet is { } worn && IsChampionAmulet(worn));
-        var chanceFactor = state.ChampionScroll is not null && !guaranteed ? gamble.BlessingAmuletMultiplier : state.Amulet?.ItemInstance.Item.Effect
+        var chanceFactor = state.ChampionScroll is not null ? gamble.BlessingAmuletMultiplier : state.Amulet?.ItemInstance.Item.Effect
             is ItemEffectType.RedAmulet or ItemEffectType.Heroic or ItemEffectType.RandomHeroic
             ? gamble.BlessingAmuletMultiplier
             : 1;
@@ -195,7 +200,7 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
                 continue;
             }
             // Scroll protection: skip any band that doesn't improve the current rare.
-            if (IsProtected && !guaranteed && rare <= state.OriginalRare)
+            if (IsProtected && rare <= state.OriginalRare)
             {
                 continue;
             }

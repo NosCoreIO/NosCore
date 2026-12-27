@@ -3549,6 +3549,8 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 - [ ] With only the event copies of the Lower SP Protection Scroll (9463) and the Full Moon Crystal
       (9131) in the bag, a protected upgrade of a +0 card goes ahead and spends one of each; the
       Higher one (9464) does the same from +10
+- [ ] A +15 card at job level 60 is refused with "The specialist card can only be upgraded further from
+      job level 61."; at job level 61 the attempt is rolled
 
 ### Event specialist card upgrade
 
@@ -3592,6 +3594,9 @@ Double-click each one away from any NPC. Existing databases need one parser run 
       than before, and is spent. Ordinary gear is refused in both
 - [ ] Blessed Resistance Scroll (13885) with two pairs of gloves: the window shows a rate of 100 %
       and Combine gives one pair at the summed level and spends one scroll
+- [ ] Combine two pairs of Steam Gloves (8653): they combine. Put Steam Gloves with Rusty Steam Gloves
+      (8803): "Cannot be used." shows, and nothing is spent. The same goes for every pair whose
+      description says it can only be combined with the same item
 - [ ] Divine Soulstone (13884): double-click it, then click a card below +15 in the bag. It asks
       first, then the card is +15 with at least job level 51. A card at +15 is refused
 - [ ] Blue Soulstone (1620) on one of the first four cards of a class, Silver (13473) on the fifth to
@@ -3633,6 +3638,10 @@ Double-click each one away from any NPC. Existing databases need one parser run 
       keeps the item instead of destroying it
 - [ ] Double-click a Lower (1363) or Higher (1364) SP Protection Scroll: the protected card upgrade
       window opens
+- [ ] Double-click a Dragon Card Protection Scroll (9287 or 9465) and upgrade a card from +15 to +19: a
+      destroyed soul is saved, and one of these scrolls is spent. A Higher scroll does not protect these levels
+- [ ] Open the window with a premium scroll (9497, 9498 or 9499): the attempt spends that scroll and half
+      the gold, feathers and Full Moon Crystals. The window still shows the full price
 - [ ] The event copies (9458, 9459, 9463, 9464) open the same windows as the scrolls they copy, and
       with only event copies in the bag each upgrade or gamble there spends one of them
 - [ ] At Teoman the plain upgrade window opens, and an upgrade there spends no scroll
@@ -5827,6 +5836,12 @@ The Consumables Recipe (1241) makes Attack Potions from itself, 5 Empty Bottles,
 - [ ] Malcolm Mix's Cella Powder asks for 140 Gillion Stones and gives 999 Cella Powder at once
 - [ ] Any Raid Token of the Act 1-3 family (Mother Cuby to Massive Slade, or the Act 1-3 Token)
       opens the same list
+- [ ] Orc Loa Weapons Production Scroll (5751): "Keep options" and "Random options" stand in place of
+      Produce. Both give a piece of rarity 1 to 8 without its upgrade level. Keep carries the shell, its
+      upgrades and the runes over; Random rolls new shell effects and drops the rest
+- [ ] Do the same with a piece that has no shell effects: "Equipment to be sacrificed must have options to
+      be able to start production.", and nothing is spent
+- [ ] The scrolls that make champion gear from level 85 gear (5885, 5886, 5887) keep the Produce button
 
 ### NPC exchanges
 
