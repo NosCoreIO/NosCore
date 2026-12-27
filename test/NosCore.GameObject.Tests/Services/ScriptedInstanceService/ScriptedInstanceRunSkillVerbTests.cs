@@ -60,6 +60,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private static readonly Dictionary<short, SkillSounds> Sounds = new() { [Dive] = new SkillSounds(1722, 1723) };
 
+        private static readonly SkillJumps Jumps = new(7, [Dive]);
+
         [TestInitialize]
         public async Task SetupAsync()
         {
@@ -93,7 +95,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             var run = Run(new Script
             {
-                Enter = r => r.Summon(1, new MonsterSpawn(Dragon, new Spot(0, 0), OrderedSkills: [Dive], Sounds: Sounds),
+                Enter = r => r.Summon(1, new MonsterSpawn(Dragon, new Spot(0, 0), OrderedSkills: [Dive], Sounds: Sounds, Jumps: Jumps),
                     new MonsterSpawn(Grunt, new Spot(3, 3)))
             });
             await run.StartAsync();
@@ -119,6 +121,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             CollectionAssert.AreEqual(new[] { Dive }, TheDragon.HeldSkills?.ToArray());
             Assert.AreEqual(new SkillSounds(1722, 1723), TheDragon.SkillSounds?[Dive]);
+            Assert.AreEqual(Jumps, TheDragon.Jumps);
             Assert.IsNull(_first.EnumerateMonsters().Single(m => m.VNum == Grunt).HeldSkills);
         }
 

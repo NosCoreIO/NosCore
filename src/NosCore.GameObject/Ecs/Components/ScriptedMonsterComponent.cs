@@ -19,7 +19,7 @@ public record struct ScriptedMonsterComponent(bool IsBonus, Action<IInstanceRun>
     IReadOnlyList<HpThreshold> HpThresholds, bool IsTarget, IReadOnlyList<short>? HeldSkills = null,
     IReadOnlyDictionary<short, SkillSounds>? SkillSounds = null, short? OrderedSkill = null, Leap? Leap = null,
     Action<IInstanceRun>? KillStep = null, short? SummonSpread = null, byte FallsAtPercent = 0,
-    bool IsNewcomer = false);
+    bool IsNewcomer = false, SkillJumps? Jumps = null);
 
 // A monster in the air: the skill it is winding up, whom it leapt at and, once it is settled, the cell it comes down on.
 public readonly record struct Leap(short SkillVNum, VisualType TargetVisualType, long TargetVisualId, (short X, short Y)? Landing = null);

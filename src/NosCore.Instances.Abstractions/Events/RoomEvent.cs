@@ -290,22 +290,6 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
-        // The living monster of that kind jumps to a cell within reach of where it stands and lands with one of
-        // the skills, picked at random; landed runs on the cell it lands on, in the same step.
-        public RoomEvent Jump(short vNum, short reach, short[] skills, Action<RoomEvent, Spot>? landed = null)
-        {
-            ArgumentOutOfRangeException.ThrowIfZero(skills.Length, nameof(skills));
-            if (Run.WhereIs(_room.Key, vNum) is not { } from)
-            {
-                return this;
-            }
-
-            var to = Run.RandomCell(_room.Key, from, reach);
-            Run.Jump(_room.Key, vNum, to, skills[Random.Shared.Next(skills.Length)]);
-            landed?.Invoke(this, to);
-            return this;
-        }
-
         // Moves the players standing within radius of the spot, with their pets and partners, to another cell.
         public RoomEvent Teleport(Spot from, short radius, Spot to)
         {

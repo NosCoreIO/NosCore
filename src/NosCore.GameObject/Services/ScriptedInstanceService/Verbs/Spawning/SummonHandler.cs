@@ -52,6 +52,7 @@ public sealed class SummonHandler(IMonsterLevelService monsterLevels) : IScriptV
                 monster.SkillSounds = spawn.Sounds;
                 monster.SummonSpread = spawn.SummonSpread;
                 monster.FallsAtPercent = spawn.FallsAtPercent;
+                monster.Jumps = spawn.Jumps;
                 monster.IsNewcomer = mapInstance.MapInstanceType == MapInstanceType.TimeSpaceInstance;
                 if (spawn.Dialog != 0 && !run.IsDialogClosed(verb.Room, spawn.Dialog))
                 {

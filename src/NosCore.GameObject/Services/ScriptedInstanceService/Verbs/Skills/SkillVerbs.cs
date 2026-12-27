@@ -15,5 +15,3 @@ public sealed record LeapVerb(int Room, short VNum, short Skill);
 public sealed record MarkLandingVerb(int Room, short VNum, short Effect);
 
 public sealed record LandVerb(int Room, short VNum);
-
-public sealed record JumpVerb(int Room, short VNum, Spot To, short Skill);

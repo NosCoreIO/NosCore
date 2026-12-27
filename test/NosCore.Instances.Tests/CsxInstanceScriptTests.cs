@@ -262,8 +262,6 @@ namespace NosCore.Instances.Tests
 
         public void Land(int room, short vNum) => Calls.Add($"land({room},{vNum})");
 
-        public void Jump(int room, short vNum, Spot to, short skill) => Calls.Add($"jump({room},{vNum},{to.X},{to.Y},{skill})");
-
         public Dictionary<short, Spot> Positions { get; } = [];
 
         public Spot? WhereIs(int room, short vNum) => Positions.TryGetValue(vNum, out var at) ? at : null;
@@ -1786,22 +1784,17 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task TheChickenKingJumpsWhileChicksDropOnPlayers()
+        public async Task ChicksDropOnPlayersWhileTheChickenKingFights()
         {
             var script = await LoadAsync("raid-chicken-king");
             var run = new RecordingRun { Elapsed = TimeSpan.FromMinutes(5), PlayerCell = new Spot(10, 10) };
-            run.Positions[388] = new Spot(19, 20);
 
             script.OnRoomEntered(run, 2);
 
-            CollectionAssert.AreEquivalent(new[] { 303.0, 306.0, 480.0 }, run.Scheduled.Select(s => s.At.TotalSeconds).ToList());
-            foreach (var (_, step) in run.Scheduled.OrderBy(s => s.At).Take(2).ToList())
-            {
-                step(run);
-            }
+            CollectionAssert.AreEquivalent(new[] { 303.0, 480.0 }, run.Scheduled.Select(s => s.At.TotalSeconds).ToList());
+            run.Scheduled.MinBy(s => s.At).Step(run);
 
             Assert.AreEqual(4, run.Summoned.Count(m => m.VNum == 416));
-            StringAssert.StartsWith(run.Calls.Single(c => c.StartsWith("jump(")), "jump(2,388,");
             Assert.IsFalse(run.Summoned.Any(m => m.VNum == 390), "his landing skills lay the eggs");
             var reinforcement = run.Scheduled.First(s => s.At == TimeSpan.FromMinutes(8));
             reinforcement.Step(run);

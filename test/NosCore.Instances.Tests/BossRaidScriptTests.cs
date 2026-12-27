@@ -162,13 +162,12 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public void AJumpLandsWithinReachAndItsStepsSpawnAroundTheLanding()
+        public void AMonsterIsToldWhichSkillsItJumpsWith()
         {
-            new Spec("The boss jumps from where it stands and eggs come around the cell it lands on")
-                .Given(TheBossStandsAt_, new Spot(10, 10))
-                .And(EnteringTheHallMakesTheBossJumpAndLay_EggsAroundTheLanding, 4)
+            new Spec("The boss comes in knowing the skills it jumps with and how far")
+                .Given(EnteringTheHallBringsABossThatJumpsWith, new short[] { 8, 9 })
                 .When(TheHallIsEntered)
-                .Then(TheCallsShouldBe_, new[] { "jump(1,59,13,7,8)", "summon(1,58,58,58,58)" })
+                .Then(TheBossShouldJumpWith_, new short[] { 8, 9 })
                 .Execute();
         }
 
@@ -285,8 +284,15 @@ namespace NosCore.Instances.Tests
 
         private void APlayerStandsAt_(Spot at) => _run.PlayerCell = at;
 
-        private void EnteringTheHallMakesTheBossJumpAndLay_EggsAroundTheLanding(int eggs) =>
-            _hall.OnEnter(fight => fight.Jump(Boss, 3, [8], (landed, at) => landed.Spawn(Declared.Mob(Grunt).Around(at.X, at.Y, 2).Count(eggs))));
+        private void EnteringTheHallBringsABossThatJumpsWith(short[] skills) =>
+            _hall.OnEnter(fight => fight.Spawn(Declared.Mob(Grunt).At(1, 1).JumpsWith(3, skills)));
+
+        private void TheBossShouldJumpWith_(short[] skills)
+        {
+            var jumps = _run.Summoned.Single().Jumps;
+            Assert.AreEqual((short)3, jumps?.Reach);
+            CollectionAssert.AreEqual(skills, jumps?.Skills.ToArray());
+        }
 
         private void EnteringTheHallDropsAGruntOnAPlayerAndAGuardNearTheBoss() =>
             _hall.OnEnter(fight => fight.Spawn(Declared.Mob(Grunt).OnAPlayer(1), Declared.Mob(Guard).Near(Boss, 2)));
