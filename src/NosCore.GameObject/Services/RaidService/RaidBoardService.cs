@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using NosCore.Core.Services.IdService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
@@ -36,9 +37,12 @@ namespace NosCore.GameObject.Services.RaidService
     }
 
     public sealed class RaidBoardService(ISessionRegistry sessionRegistry, IIdService<Group> groupIdService, IRaidTeamService raidTeams,
-        IRaidTeamBroadcastService teamBroadcast)
+        IRaidTeamBroadcastService teamBroadcast, IClock clock)
         : IRaidBoardService
     {
+        // Recordings show a leader's call repeated after 28 seconds; one repeated sooner than this only floods the channel.
+        private static readonly Duration CallInterval = Duration.FromSeconds(10);
+
         // The third field of a raid team's call for members, as traces show it for a normal and a hardcore raid.
         private const byte RaidCall = 11;
         private const byte HardcoreRaidCall = 13;
@@ -116,14 +120,16 @@ namespace NosCore.GameObject.Services.RaidService
         private ClientSession? LeaderNamed(string name) =>
             sessionRegistry.GetSession(s => s.HasPlayerEntity && s.Character.Name == name);
 
-        // Everyone outside the team is asked once whether to join; yes opens the raid board.
+        // Everyone outside the team is asked whether to join; yes opens the raid board.
         private async Task CallForMembersAsync(ClientSession leader, Group team)
         {
-            if (team.Raid?.Definition?.BossVNum is not { } boss)
+            var now = clock.GetCurrentInstant();
+            if (team.Raid?.Definition?.BossVNum is not { } boss || now - team.MembersCalledAt < CallInterval)
             {
                 return;
             }
 
+            team.MembersCalledAt = now;
             var call = new Qnamli2Packet
             {
                 Type = QnamlType.RaidListing,

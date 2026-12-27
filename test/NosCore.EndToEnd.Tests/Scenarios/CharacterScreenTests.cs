@@ -72,6 +72,24 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [DataRow(HairStyleType.JellyRolls, HairColorType.DarkPurple)]
+        [DataRow(HairStyleType.HairStyleA, HairColorType.Black)]
+        public async Task HairThatIsSoldIsNotGivenOnTheCreationScreen(HairStyleType style, HairColorType color)
+        {
+            var player = await Harness.AddPlayerAsync("Alice");
+            await using var client = Harness.Client(player);
+            await client.ConnectAsync();
+            var asked = client.Mark();
+            var request = NewCharacter("New" + player.Name);
+            request.HairStyle = style;
+            request.HairColor = color;
+
+            await client.SendAsync(request);
+
+            Assert.IsTrue(await client.NoneSinceAsync<ClistPacket>(asked, null, TimeSpan.FromSeconds(1)), "no character is created");
+        }
+
+        [TestMethod]
         public async Task ACreationThatCannotBeStoredLeavesNothingBehind()
         {
             var player = await Harness.AddPlayerAsync("Alice");

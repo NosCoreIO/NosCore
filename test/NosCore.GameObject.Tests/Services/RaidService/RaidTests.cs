@@ -733,6 +733,21 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        [DataRow(9, 1)]
+        [DataRow(10, 2)]
+        public async Task ListingATeamAgainCallsTheOthersOnlyAfterTenSeconds(int seconds, int calls)
+        {
+            await new Spec("A team taken off the raid board and listed again calls the other players again, but not within ten seconds")
+                .GivenAsync(ATeamOf_Async, 2)
+                .AndAsync(TheLeaderListsTheTeamAsync)
+                .AndAsync(TheLeaderUnlistsTheTeamAsync)
+                .And(TheClockAdvances_Seconds, seconds)
+                .WhenAsync(TheLeaderListsTheTeamAsync)
+                .Then(Player_WasCalled_Times, 2, calls)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AKickedMemberIsOutOfTheTeam()
         {
             await new Spec("The leader can kick a member before the raid starts")
@@ -1675,6 +1690,8 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private void Player_IsAskedToOpenTheRaid(int player) =>
             Assert.IsTrue(_players[player].LastPackets.OfType<QnaiPacket>()
                 .Any(s => s.Question == Game18NConstString.AskCreateRaidMap && s.YesPacket is MkRaidPacket));
+
+        private void TheClockAdvances_Seconds(int seconds) => World.Clock.Advance(Duration.FromSeconds(seconds));
 
         private Task TheLeaderListsTheTeamAsync() => _board.ListAsync(Leader);
 
