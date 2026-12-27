@@ -129,18 +129,21 @@ namespace NosCore.GameObject.Services.RaidService
             }
 
             if (team.IsHardcore && run.BossVNum is { } boss && team.LeaderId is { } leaderId
-                && sessionRegistry.GetSessionByCharacterId(leaderId) is { HasPlayerEntity: true } leader)
+                && sessionRegistry.TryGetCharacter(leaderId, out var leader))
             {
                 await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.STeamHasCompletedTheHardcore,
-                    14, leader.Character.Name, boss));
+                    14, leader.Name, boss));
             }
 
-            var helped = await PayHelpersAsync(winners);
+            // One member's failed payment costs neither the other members nor their families anything.
+            var helped = new HashSet<long>();
+            var payingHelpers = PayHelpersAsync(winners, helped);
+            await Task.WhenAny(payingHelpers);
             var familyWinners = winners
                 .Select(w => w.FamilyId is { } familyId ? new RaidWinner(familyId, w.CharacterId, helped.Contains(w.CharacterId)) : null)
                 .OfType<RaidWinner>()
                 .ToList();
-            await winners.Select(w => w.Session).ForEveryPlayerAtOnceAsync(async (member, player) =>
+            var paying = winners.Select(w => w.Session).ForEveryPlayerAtOnceAsync(async (member, player) =>
             {
                 if (raid.Definition is { } limited)
                 {
@@ -155,6 +158,7 @@ namespace NosCore.GameObject.Services.RaidService
                 }
             });
 
+            await Task.WhenAny(paying);
             if (Ranking(run, winners) is { } ranking)
             {
                 foreach (var member in winners)
@@ -169,6 +173,8 @@ namespace NosCore.GameObject.Services.RaidService
                     _falls.Count == 0,
                     run.BossFacedAt is { } facedAt && run.WonAt - facedAt <= BossRush));
             }
+
+            await Task.WhenAll(payingHelpers, paying);
         }
 
         // Once the raid is over, each member leaves the team as they are sent back, and their HUD is cleared then.
@@ -348,12 +354,11 @@ namespace NosCore.GameObject.Services.RaidService
                 .FirstOrDefault();
 
         // The winners above the recommended level who helped in this raid for the first time today.
-        private async Task<HashSet<long>> PayHelpersAsync(IReadOnlyCollection<Winner> winners)
+        private async Task PayHelpersAsync(IReadOnlyCollection<Winner> winners, HashSet<long> helped)
         {
-            var helped = new HashSet<long>();
             if (raid.Definition is not { } definition)
             {
-                return helped;
+                return;
             }
 
             var recommended = winners.Count(w => !w.IsHelper);
@@ -375,8 +380,6 @@ namespace NosCore.GameObject.Services.RaidService
                     await itemDelivery.GiveAsync(helper, itemProvider.Create(gift.VNum, gift.Amount));
                 }
             });
-
-            return helped;
         }
 
         // The players who did the most damage to the boss whose death won the raid, highest first. Only players

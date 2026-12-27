@@ -1010,6 +1010,28 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task TheOthersAreRewardedWhenAHelpersRewardFails()
+        {
+            await new Spec("When a helper's reward cannot be given, the other winners still get theirs")
+                .Given(AHelpCannotBeRecorded)
+                .AndAsync(ATeamOf_Async, 4)
+                .And(Player_IsLevel_, 3, (byte)91)
+                .AndAsync(TheLeaderStartsAsync)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_Holds_Boxes_, 0, BoxesWon)
+                .And(Player_Holds_Boxes_, 1, BoxesWon)
+                .ExecuteAsync();
+        }
+
+        private void AHelpCannotBeRecorded()
+        {
+            World.Freeze<Mock<IRaidHelpService>>()
+                .Setup(h => h.TryRecord(It.IsAny<PlayerComponentBundle>(), It.IsAny<short>()))
+                .Throws(new TimeoutException());
+            CreateRaids();
+        }
+
+        [TestMethod]
         public async Task AHelperBesideTwoRecommendedWinnersGetsNoCertificate()
         {
             await new Spec("A member above the level range gets no helper reward when fewer than three winners were of the recommended level")

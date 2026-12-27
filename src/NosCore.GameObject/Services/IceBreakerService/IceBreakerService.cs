@@ -113,14 +113,15 @@ namespace NosCore.GameObject.Services.IceBreakerService
             }
 
             var character = session.Character;
-            if (_signUpMap is not { } mapInstance)
+            // Held until they are inside: an Icebreaker closed on its last empty moment would keep the fee.
+            using var held = _signUpRun?.TryHoldOpen();
+            if (held == null || _signUpMap is not { } mapInstance)
             {
                 await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotJoinStartedIceBreaker));
                 return;
             }
 
-            if (character.MapInstance?.Kind.IsOpenWorld != true || !character.IsAlive
-                || mapInstance.Sessions.Count >= MaxPlayers)
+            if (!session.CanJoin() || mapInstance.Sessions.Count >= MaxPlayers)
             {
                 return;
             }
@@ -278,6 +279,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
             public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
             {
                 service.Ended();
+                var paying = Task.CompletedTask;
                 if (state == EndStateType.Success)
                 {
                     var winners = run.Players()
@@ -286,11 +288,13 @@ namespace NosCore.GameObject.Services.IceBreakerService
                     await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, winners.Count == 0
                         ? Game18NConstString.EverybodyIsFrozen
                         : Game18NConstString.IceBreakerOver));
-                    await winners.PayBeforeTheyLeaveAsync(paid =>
+                    paying = winners.PayBeforeTheyLeaveAsync(paid =>
                         paid.ForEveryPlayerAtOnceAsync((_, winner) => service.RewardAsync(bracket, winner)));
+                    await Task.WhenAny(paying);
                 }
 
                 await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReturnToStartingPosition));
+                await paying;
             }
 
             public Task ReturnAsync(ClientSession session) => _falls.TakeHomeAsync(session, () => service.ReturnAsync(session));

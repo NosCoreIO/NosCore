@@ -193,7 +193,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
             await players.Except(signedUp).ForEachPlayerAsync((session, _) =>
                 session.SendPacketAsync(new EsfPacket { Event = EsfEventType.AsgobasInstantCombat }));
 
-            var joining = signedUp.Where(s => s.IsInGame).WherePlayer(p => p.IsAlive && p.MapInstance?.Kind.IsOpenWorld == true);
+            var joining = signedUp.Where(s => s.IsInGame && s.CanJoin());
             return GroupIntoRooms(joining, _brackets).ToList();
         }
 
@@ -209,7 +209,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
             var arenaKey = script.Definition.Rooms[0].Key;
             var arena = run.Rooms[arenaKey];
             var start = new Spot(script.Definition.StartX, script.Definition.StartY);
-            await room.Players.ForEachPlayerAsync(async (session, _) =>
+            await run.TakeInAndStartAsync(room.Players, async (session, _) =>
             {
                 var cell = run.RandomCell(arenaKey, start, ArrivalSpread);
                 await mapChangeService.ChangeMapInstanceAsync(session, arena, cell.X, cell.Y);

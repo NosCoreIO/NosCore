@@ -230,16 +230,13 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
             // Read again: someone may have cancelled while the others were told.
             var joining = sessionRegistry.GetSessionsOf(Lobby.Entrants)
-                .Where(CanJoin)
+                .Where(s => s.CanJoin())
                 .ToList();
             await sessionRegistry.GetSessionsOf(entrants).Except(joining).ForEachPlayerAsync((session, _) =>
                 session.SendPacketAsync(Waiting(BsInfoMode.Close, 0)));
 
             return joining.Count == 0 ? [] : [joining];
         }
-
-        private static bool CanJoin(ClientSession session) =>
-            session.TryGetCharacter(out var player) && player.IsAlive && player.MapInstance?.Kind.IsOpenWorld == true;
 
         private async Task<bool> LaunchAsync(Flock players)
         {
@@ -255,15 +252,8 @@ namespace NosCore.GameObject.Services.SheepFarmService
                 return false;
             }
 
-            await run.EnterAndStartAsync(players, async (session, player) =>
+            await run.TakeInAndStartAsync(players, async (session, player) =>
             {
-                // Whoever left, fell or went elsewhere while the others were taken in stays out.
-                using var turn = await session.PacketLock.AcquireAsync();
-                if (!CanJoin(session))
-                {
-                    return;
-                }
-
                 if (player.UseSp)
                 {
                     await transformationService.RemoveSpAsync(session);
@@ -279,18 +269,23 @@ namespace NosCore.GameObject.Services.SheepFarmService
                 await WearTheRaidsLookAsync(session);
                 var (x, y) = RandomCell(room);
                 await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
-            }, async (session, player) =>
+            }, async (session, _) =>
             {
-                if (player.SheepFarm == null)
-                {
-                    return;
-                }
-
                 await session.SendPacketAsync(new SrlstPacket { Type = SrlstType.Open });
                 await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
-            });
+            }, TurnedAwayAsync);
 
             return true;
+        }
+
+        private async Task TurnedAwayAsync(ClientSession session)
+        {
+            await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
+            if (session.TryGetCharacter(out var player) && player.SheepFarm != null)
+            {
+                player.SheepFarm = null;
+                await transformationService.RemoveMonsterFormAsync(session);
+            }
         }
 
         private Task WearTheRaidsLookAsync(ClientSession session) =>

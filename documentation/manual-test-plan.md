@@ -4377,6 +4377,8 @@ Two clients, A and B.
       counts (`mlvisit`: in all, today)
 - [ ] A opens their miniland, B visits, A closes it: B is sent back to their own map and A's
       miniland keeps working on the next visit
+- [ ] A locks the miniland at the moment B enters it: B may see it for an instant, then is back on their own
+      map, told that the owner closed the Miniland, and is not left inside
 - [ ] Lock your miniland, take away an object that stands in it, log out and in again and walk
       in: the object is not standing there, and it is still in the miniland inventory
 - [ ] Visit a miniland whose introduction has spaces in it: the line across the screen on

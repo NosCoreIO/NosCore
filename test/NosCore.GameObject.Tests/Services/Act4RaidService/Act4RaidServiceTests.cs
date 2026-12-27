@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Messaging.Events;
+using Wolverine;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -229,6 +231,25 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             Assert.AreEqual(1, _runs.Count);
             Assert.AreEqual(500, _session.Character.Act4Points);
             Assert.AreEqual(Game18NConstString.PortalHasClosed, _session.LastPackets.OfType<MsgiPacket>().Last().Message);
+        }
+
+        [TestMethod]
+        public async Task AWinIsStoredEvenWhenItsRewardFails()
+        {
+            World.Freeze<Mock<IMessageBus>>()
+                .Setup(b => b.PublishAsync(It.IsAny<GlacernonRaidWonEvent>(), It.IsAny<DeliveryOptions?>()))
+                .Throws(new TimeoutException());
+            _service = World.Create<GameObject.Services.Act4RaidService.Act4RaidService>();
+            await _service.UseGateAsync(_session, confirmed: true);
+            var run = _runs.Single();
+
+            await Assert.ThrowsExactlyAsync<TimeoutException>(() => run.Host.EndedAsync(run, EndStateType.Success));
+            await _service.StoreWinsAsync();
+
+            _session.Character.Act4Points = 500;
+            _service = World.Create<GameObject.Services.Act4RaidService.Act4RaidService>();
+            Assert.IsTrue(await _service.UseGateAsync(_session, confirmed: true));
+            Assert.AreEqual(1, _runs.Count);
         }
 
         [TestMethod]

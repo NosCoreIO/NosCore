@@ -25,7 +25,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
 
             public string? Refuses { get; init; }
 
-            public bool Throws { get; init; }
+            public bool Throws { get; set; }
 
             public string? FailsToLaunch { get; init; }
 
@@ -241,6 +241,24 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
 
             Assert.AreEqual("open, closed a, failed, ended", string.Join(", ", activity.Calls));
             Assert.IsFalse(lobby.IsSignedUp(1));
+        }
+
+        [TestMethod]
+        public async Task ARollingLobbyGoesOnAfterARoundThatFails()
+        {
+            var activity = new Activity { Every = TimeSpan.FromSeconds(10), Throws = true };
+            var lobby = new ActivityLobby<string, string>(activity, _clock);
+            activity.Lobby = lobby;
+
+            Assert.IsTrue(lobby.TryStart(false));
+            await UntilAsync(() => activity.Calls.Contains("failed") && _clock.ArmedTimers > 0);
+            activity.Throws = false;
+            Assert.IsTrue(lobby.TrySignUp(1, "a"));
+            _clock.AdvanceSeconds(10);
+            await UntilAsync(() => activity.Calls.Contains("launch a"));
+            await CloseAsync(lobby);
+
+            Assert.AreEqual("open, failed, launch a, closed, ended", string.Join(", ", activity.Calls));
         }
 
         [TestMethod]

@@ -67,16 +67,28 @@ namespace NosCore.GameObject.Services.MapChangeService
             await ChangeMapInstanceAsync(session, mapInstance.MapInstanceId, mapX, mapY);
         }
 
-        public async Task ChangeMapAsync(ClientSession session, short mapId, short mapX, short mapY, IPacket arrivalNotice)
+        public Task ChangeMapAsync(ClientSession session, short mapId, short mapX, short mapY, IPacket arrivalNotice) =>
+            SendAwayAsync(session, session.Character.MapInstanceId, () => ChangeMapAsync(session, mapId, mapX, mapY), arrivalNotice);
+
+        // Whoever has left the map by their turn stays where they are.
+        private async Task SendAwayAsync(ClientSession session, Guid from, Func<Task> move, IPacket notice)
         {
             if (MapExecutor.IsInsideAny)
             {
-                RunDetached(() => ChangeMapAsync(session, mapId, mapX, mapY, arrivalNotice));
+                RunDetached(() => SendAwayAsync(session, from, move, notice));
                 return;
             }
 
-            await ChangeMapAsync(session, mapId, mapX, mapY);
-            await session.SendPacketAsync(arrivalNotice);
+            using (await session.PacketLock.AcquireUnlessHeldAsync())
+            {
+                if (!session.PlayerIs(player => player.MapInstanceId == from))
+                {
+                    return;
+                }
+
+                await move();
+                await session.SendPacketAsync(notice);
+            }
         }
 
         public Task ChangeMapInstanceAsync(ClientSession session, Guid mapInstanceId, int? mapX = null, int? mapY = null) =>

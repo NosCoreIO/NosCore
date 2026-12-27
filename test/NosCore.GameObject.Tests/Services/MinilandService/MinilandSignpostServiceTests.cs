@@ -108,6 +108,23 @@ public class MinilandSignpostServiceTests
     }
 
     [TestMethod]
+    [DataRow(MinilandState.Lock)]
+    [DataRow(MinilandState.Private)]
+    public async Task AVisitorArrivingAsTheMinilandClosesIsSentBack(MinilandState closed)
+    {
+        _mapChange.Setup(s => s.ChangeMapInstanceAsync(_visitor, World.MinilandId, 5, 8)).Callback(() =>
+        {
+            _visitor.Character.MapInstanceId = World.MinilandId;
+            _miniland.State = closed;
+        }).Returns(Task.CompletedTask);
+
+        await _service.VisitAsync(_visitor, _signpost);
+
+        _mapChange.Verify(s => s.ChangeMapAsync(_visitor, It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>(),
+            It.Is<InfoiPacket>(p => p.Message == Game18NConstString.KickOwnerClosedTheMiniland)), Times.Once);
+    }
+
+    [TestMethod]
     public async Task APrivateMinilandLetsAFriendOfItsOwnerIn()
     {
         _miniland.State = MinilandState.Private;

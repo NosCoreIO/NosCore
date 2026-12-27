@@ -66,7 +66,8 @@ public sealed class MinilandSignpostService(IMapInstanceRegistry mapInstanceRegi
             return true;
         }
 
-        if (ownerId != visitor.Character.CharacterId)
+        var isOwner = ownerId == visitor.Character.CharacterId;
+        if (!isOwner)
         {
             switch (miniland.State)
             {
@@ -85,9 +86,19 @@ public sealed class MinilandSignpostService(IMapInstanceRegistry mapInstanceRegi
             }
         }
 
-        if (mapSpots.Find(MapSpotType.MinilandArrival) is { } arrival)
+        if (mapSpots.Find(MapSpotType.MinilandArrival) is not { } arrival)
+        {
+            return true;
+        }
+
+        if (isOwner)
         {
             await mapChangeService.ChangeMapInstanceAsync(visitor, miniland.MapInstanceId, arrival.MapX, arrival.MapY);
+        }
+        else
+        {
+            await mapChangeService.EnterMinilandAsync(visitor, miniland, arrival,
+                () => IsFriendAsync(ownerId, visitor.Character.CharacterId));
         }
 
         return true;

@@ -221,8 +221,15 @@ namespace NosCore.GameObject.Services.Act4RaidService
         private async Task WonAsync(RaidHost host, ScriptedInstanceRun run, ScriptedInstanceDefinition definition)
         {
             var winners = run.Players().ToList();
-            await RewardAsync(host, run, definition);
-            _unstoredWins.Enqueue((host, winners));
+            try
+            {
+                await RewardAsync(host, run, definition);
+            }
+            finally
+            {
+                // Not stored, the family could win the same raid again.
+                _unstoredWins.Enqueue((host, winners));
+            }
         }
 
         // The win is stored in the same save as the first winner's reward, so a server that stops in between keeps

@@ -79,8 +79,7 @@ namespace NosCore.GameObject.Services.LobbyService
                 }
                 catch (Exception e)
                 {
-                    activity.Failed(e);
-                    NosCoreMetrics.RecordFailure(FailureBoundary.EventRun);
+                    Report(e);
                 }
                 finally
                 {
@@ -118,7 +117,16 @@ namespace NosCore.GameObject.Services.LobbyService
                 {
                     while (time.GetUtcNow() < ClosesAt)
                     {
-                        await MatchAndLaunchAsync();
+                        try
+                        {
+                            await MatchAndLaunchAsync();
+                        }
+                        catch (Exception e)
+                        {
+                            // The next round still matches those waiting.
+                            Report(e);
+                        }
+
                         await DelayUntilAsync(Min(time.GetUtcNow() + every, ClosesAt));
                     }
 
@@ -151,10 +159,15 @@ namespace NosCore.GameObject.Services.LobbyService
                 catch (Exception e)
                 {
                     // The other matches still have their players waiting.
-                    activity.Failed(e);
-                    NosCoreMetrics.RecordFailure(FailureBoundary.EventRun);
+                    Report(e);
                 }
             }
+        }
+
+        private void Report(Exception e)
+        {
+            activity.Failed(e);
+            NosCoreMetrics.RecordFailure(FailureBoundary.EventRun);
         }
 
         public async Task DelayUntilAsync(DateTimeOffset due)
