@@ -20,12 +20,10 @@ namespace NosCore.MasterServer
             ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : BackgroundService
     {
-        private readonly MasterConfiguration _masterConfiguration = masterConfiguration.Value;
-
         protected override Task ExecuteAsync(CancellationToken stoppingToken)
         {
             logger.LogInformation(logLanguage[LogLanguageKey.SUCCESSFULLY_LOADED]);
-            ConsoleHelper.AppendTitle($@" - WebApi : {_masterConfiguration.WebApi}");
+            ConsoleHelper.AppendTitle($@" - Port : {masterConfiguration.Value.Port}");
 
             return Task.CompletedTask;
         }

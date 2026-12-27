@@ -46,6 +46,7 @@ public sealed class PersistenceModule : Autofac.Module
             builder.RegisterBuildCallback(scope =>
             {
                 using var context = scope.Resolve<DbContext>();
+                DatabaseReadiness.EnsureReachable(context.Database);
                 context.Database.AdoptSquashedHistory();
                 // Migrate() diffs the whole model against the snapshot before it looks at the history,
                 // which costs seconds on every start of an up-to-date database.

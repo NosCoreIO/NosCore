@@ -55,7 +55,7 @@ namespace NosCore.GameObject.Tests.Services.LoginService
             Session = await World.CreateSessionAsync();
             AuthHttpClient = new Mock<IAuthHub>().WithoutGuessLimit();
             PubSubHub = World.PubSubHub;
-            LoginConfiguration = Options.Create(new LoginConfiguration { Database = new(), MasterCommunication = new() });
+            LoginConfiguration = Options.Create(new LoginConfiguration { Database = new() });
             SessionRefHolder = new SessionRefHolder();
             ChannelHub = new Mock<IChannelHub>();
             SessionRefHolder[Session.Channel.NotNull().Id] = new RegionTypeMapping(Session.SessionId, RegionType.EN);

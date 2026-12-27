@@ -17,8 +17,10 @@ using JasperFx.CodeGeneration.Model;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using NodaTime;
 using NodaTime.Serialization.SystemTextJson;
+using NosCore.Core.Hosting;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Messaging.Events;
@@ -92,10 +94,11 @@ namespace NosCore.GameObject.Messaging
         }
 
         // `codegen` writes the server's handlers into its project instead of starting it.
-        public static async Task RunOrGenerateHandlersAsync(this IHost host, string[] args)
+        public static async Task RunOrGenerateHandlersAsync(this IHost host, string[] args, string portVariable)
         {
             if (args is not ["codegen", ..])
             {
+                new ServerPort(host.Services.GetRequiredService<IOptions<ServerConfiguration>>().Value.Port, portVariable).EnsureFree();
                 await host.RunAsync();
                 return;
             }

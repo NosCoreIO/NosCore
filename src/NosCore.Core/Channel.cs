@@ -11,8 +11,6 @@ namespace NosCore.Core
 {
     public class Channel
     {
-        public WebApiConfiguration? MasterCommunication { get; set; }
-
         public required string ClientName { get; set; }
 
         public ServerType ClientType { get; set; }
