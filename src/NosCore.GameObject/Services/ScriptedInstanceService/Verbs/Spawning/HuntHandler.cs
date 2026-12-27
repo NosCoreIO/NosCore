@@ -34,7 +34,7 @@ public sealed class HuntHandler : IScriptVerbHandler<HuntVerb>
             var monster = mapInstance.SpawnMonster(npcMonster, x, y, true, isHostile: true);
             if (prey is { } hunted)
             {
-                run.Aggro.AddThreat(monster, hunted, 1);
+                run.Aggro.Engage(monster, hunted);
             }
 
             return mapInstance.SendPacketAsync(monster.GenerateIn());

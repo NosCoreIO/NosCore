@@ -33,7 +33,7 @@ public sealed class MarchOnSoldierBehaviour(
                 && monster.MapInstance is { } map && random.Next(0, 100) < MarchChance
                 && RandomSoldier(map) is { } soldier)
             {
-                aggroService.AddThreat(monster, soldier, 1);
+                aggroService.Engage(monster, soldier);
                 target = targets.CurrentTarget(monster);
             }
         }

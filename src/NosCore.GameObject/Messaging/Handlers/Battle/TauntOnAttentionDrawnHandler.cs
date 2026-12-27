@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
                     && Hostility.CanAttack(monster, bearer)
                     && (monster.IsHostile || aggroService.Current(monster).HasTarget))
                 {
-                    aggroService.Taunt(monster, bearer);
+                    aggroService.TurnOn(monster, bearer);
                 }
             }
 

@@ -2452,7 +2452,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             player.Character.PositionY = 1;
             await run.EnteredAsync(player, _first.MapInstanceId);
             var escort = _first.EnumerateNpcs().Single();
-            World.Create<AggroService>().AddThreat(escort, _first.EnumerateMonsters().Single(), 10);
+            World.Create<AggroService>().Engage(escort, _first.EnumerateMonsters().Single());
 
             await run.TickAsync();
 

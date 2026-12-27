@@ -374,7 +374,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var monster = SpawnMonster(4, 1);
             PlacePlayer(4, 2);
-            _aggro.AddThreat(monster, _session.Character, 5);
+            _aggro.Engage(monster, _session.Character);
             _session.Character.Invisible = true;
 
             await _ai.TickAsync(monster);
@@ -420,7 +420,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsFalse(await _ai.TickAsync(monster));
             SwingsAtThePlayer(Times.Never());
 
-            _aggro.AddThreat(monster, _session.Character, 5);
+            _aggro.Engage(monster, _session.Character);
 
             Assert.IsTrue(await _ai.TickAsync(monster));
             SwingsAtThePlayer(Times.Once());
@@ -442,7 +442,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(noticed, await ai.TickAsync(monster));
 
-            _aggro.AddThreat(monster, _session.Character, 5);
+            _aggro.Engage(monster, _session.Character);
 
             Assert.IsTrue(await ai.TickAsync(monster));
         }
@@ -470,7 +470,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsFalse(await _ai.TickAsync(monster));
             SwingsAtThePlayer(Times.Never());
 
-            _aggro.AddThreat(monster, _session.Character, 5);
+            _aggro.Engage(monster, _session.Character);
 
             Assert.IsTrue(await _ai.TickAsync(monster));
             SwingsAtThePlayer(Times.Once());
@@ -485,7 +485,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsFalse(await _ai.TickAsync(monster));
             SwingsAtThePlayer(Times.Never());
 
-            _aggro.AddThreat(monster, _session.Character, 5);
+            _aggro.Engage(monster, _session.Character);
 
             Assert.IsTrue(await _ai.TickAsync(monster));
             SwingsAtThePlayer(Times.Once());
@@ -537,7 +537,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _session.Character.Mates[pet.MateTransportId] = pet;
             await pet.SpawnAsync(_session.Character, _map, 4, 2, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
 
-            _aggro.AddThreat(monster, pet.Entity.NotNull(), 5);
+            _aggro.Engage(monster, pet.Entity.NotNull());
 
             Assert.IsTrue(await _ai.TickAsync(monster));
             var petId = pet.MateTransportId;
@@ -553,7 +553,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var pet = TestMates.Pet(_session.Character.CharacterId);
             _session.Character.Mates[pet.MateTransportId] = pet;
             await pet.SpawnAsync(_session.Character, _map, 4, 2, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
-            _aggro.AddThreat(monster, pet.Entity.NotNull(), 5);
+            _aggro.Engage(monster, pet.Entity.NotNull());
             _battle.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()))
                 .Returns(async () =>
                 {
@@ -596,7 +596,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                     new List<NpcMonsterDto> { new() { NpcMonsterVNum = 2, MaxHp = 100, Level = 5 } }));
             var guard = _map.EnumerateNpcs().Single();
 
-            _aggro.AddThreat(monster, guard, 5);
+            _aggro.Engage(monster, guard);
 
             Assert.IsTrue(await _ai.TickAsync(monster));
             _battle.Verify(b => b.Hit(It.IsAny<IAliveEntity>(),
@@ -738,7 +738,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var monster = SpawnMonster(4, 1, m => m.CanWalk = false);
             PlacePlayer(4, 5);
-            _aggro.AddThreat(monster, _session.Character, 1);
+            _aggro.Engage(monster, _session.Character);
 
             var acted = await _ai.TickAsync(monster);
 
@@ -753,7 +753,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var monster = SpawnMonster(4, 1);
             monster.PositionY = 6;
             PlacePlayer(4, 6);
-            _aggro.AddThreat(monster, _session.Character, 1);
+            _aggro.Engage(monster, _session.Character);
             _session.Character.Hp = 0;
             _session.Character.IsAlive = false;
 
@@ -813,6 +813,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             leaver.Character.MapInstance = _map;
             leaver.Character.PositionX = 5;
             leaver.Character.PositionY = 1;
+            RollsAre(99);
             Hurt(monster, leaver.Character, 50);
             Hurt(monster, _session.Character, 25);
             Assert.AreEqual(leaver.Character.VisualId, _aggro.Current(monster).TargetVisualId, "the first one to hurt it keeps its attention");
@@ -822,6 +823,49 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsTrue(await _ai.TickAsync(monster));
             SwingsAtThePlayer(Times.Once());
             Assert.AreEqual(_session.Character.VisualId, _aggro.Current(monster).TargetVisualId);
+        }
+
+        [TestMethod]
+        [DataRow((short)2, MapInstanceType.TimeSpaceInstance, 14, true)]
+        [DataRow((short)2, MapInstanceType.TimeSpaceInstance, 15, false)]
+        [DataRow((short)3, MapInstanceType.TimeSpaceInstance, 24, true)]
+        [DataRow((short)3, MapInstanceType.TimeSpaceInstance, 25, false)]
+        [DataRow((short)2, MapInstanceType.RaidInstance, 32, true)]
+        [DataRow((short)2, MapInstanceType.RaidInstance, 33, false)]
+        [DataRow((short)3, MapInstanceType.RaidInstance, 66, true)]
+        [DataRow((short)3, MapInstanceType.RaidInstance, 67, false)]
+        public async Task AMonsterStruckBySomebodyElseTurnsOnThemNowAndThen(short away, MapInstanceType place, int roll, bool turns)
+        {
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer((short)(4 + away), 1);
+            var other = await World.CreateSessionAsync();
+            _map.MapInstanceType = place;
+            _aggro.Engage(monster, _session.Character);
+            RollsAre(roll);
+
+            Hurt(monster, other.Character, 1);
+
+            Assert.AreEqual(turns ? other.Character.VisualId : _session.Character.VisualId, _aggro.Current(monster).TargetVisualId);
+        }
+
+        [TestMethod]
+        public async Task HoweverHardAndOftenItIsStruckAMonsterWeighsItOncePerBlowOfItsOwn()
+        {
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 2);
+            var other = await World.CreateSessionAsync();
+            _aggro.Engage(monster, _session.Character);
+            RollsAre(99);
+            Hurt(monster, other.Character, 1);
+            RollsAre(0);
+
+            Hurt(monster, other.Character, 30000);
+            var beforeItsBlow = _aggro.Current(monster).TargetVisualId;
+            _aggro.KeepFighting(monster, _session.Character.VisualType, _session.Character.VisualId);
+            Hurt(monster, other.Character, 1);
+
+            Assert.AreEqual((_session.Character.VisualId, other.Character.VisualId),
+                (beforeItsBlow, _aggro.Current(monster).TargetVisualId));
         }
 
         [TestMethod]
@@ -921,7 +965,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var monster = SpawnMonster(4, 1);
             PlacePlayer(4, 7);
-            _aggro.AddThreat(monster, _session.Character, 1);
+            _aggro.Engage(monster, _session.Character);
 
             await _ai.TickAsync(monster);
             Assert.AreEqual((short)4, monster.PositionY, "chase speed 9 covers 3 cells a second");
@@ -938,7 +982,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var monster = SpawnMonster(4, 1);
             PlacePlayer(4, 7);
-            _aggro.AddThreat(monster, _session.Character, 1);
+            _aggro.Engage(monster, _session.Character);
             await _ai.TickAsync(monster);
 
             World.Clock.Advance(Duration.FromMilliseconds(200));
@@ -953,7 +997,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var monster = SpawnMonster(4, 1);
             monster.Speed = 1;
             PlacePlayer(4, 7);
-            _aggro.AddThreat(monster, _session.Character, 1);
+            _aggro.Engage(monster, _session.Character);
             await _ai.TickAsync(monster);
             Assert.AreEqual((short)2, monster.PositionY);
 
@@ -1012,7 +1056,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var (fighting, idle) = SpawnGroup(GroupAttackType.SameRace, m => m.Race = 2, m => m.Race = 2);
             PlacePlayer(4, 4);
-            _aggro.AddThreat(fighting, _session.Character, 5);
+            _aggro.Engage(fighting, _session.Character);
 
             Assert.IsTrue(await _ai.TickAsync(idle));
             SwingsAtThePlayerFrom(idle, Times.Once());
@@ -1024,7 +1068,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var (fighting, idle) = SpawnGroup(GroupAttackType.SameRace, m => m.Race = 2, m => { m.Race = 2; m.NoticeRange = 10; });
             PlacePlayer(10, 5);
             await HoldAsync(BCardEffect.QuestInvisibleBeyondFiveSpaces);
-            _aggro.AddThreat(fighting, _session.Character, 5);
+            _aggro.Engage(fighting, _session.Character);
 
             Assert.IsFalse(await _ai.TickAsync(idle));
             SwingsAtThePlayerFrom(idle, Times.Never());
@@ -1035,7 +1079,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var (fighting, idle) = SpawnGroup(GroupAttackType.SameRace, m => m.Race = 2, m => m.Race = 3);
             PlacePlayer(4, 4);
-            _aggro.AddThreat(fighting, _session.Character, 5);
+            _aggro.Engage(fighting, _session.Character);
 
             Assert.IsFalse(await _ai.TickAsync(idle));
             SwingsAtThePlayerFrom(idle, Times.Never());
@@ -1046,7 +1090,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var (fighting, idle) = SpawnGroup(GroupAttackType.SameIcon, m => m.IconId = 7, m => m.IconId = 7);
             PlacePlayer(4, 4);
-            _aggro.AddThreat(fighting, _session.Character, 5);
+            _aggro.Engage(fighting, _session.Character);
 
             Assert.IsTrue(await _ai.TickAsync(idle));
             SwingsAtThePlayerFrom(idle, Times.Once());
@@ -1061,7 +1105,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 m.NoticeRange = 1;
             });
             PlacePlayer(4, 2);
-            _aggro.AddThreat(fighting, _session.Character, 5);
+            _aggro.Engage(fighting, _session.Character);
 
             Assert.IsFalse(await _ai.TickAsync(idle));
             SwingsAtThePlayerFrom(idle, Times.Never());
@@ -1093,7 +1137,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var ai = Ai(catalog: catalog.Object, random: random.Object, skills: new SkillCatalog([new SkillDto { SkillVNum = 567, Range = 1, TargetType = 1, HitType = hitType, TargetRange = 10 }]));
             var monster = SpawnMonster(4, 1, m => m.CanWalk = false);
             PlacePlayer(4, 5);
-            _aggro.AddThreat(monster, _session.Character, 10);
+            _aggro.Engage(monster, _session.Character);
 
             await ai.TickAsync(monster);
 
@@ -1110,7 +1154,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var ai = AiWithSkill(new SkillDto { SkillVNum = 474, Range = range, TargetType = 0, Kind = kind, Cooldown = 150 });
             var monster = SpawnMonster(4, 1, m => m.CanWalk = false);
             PlacePlayer(4, 5);
-            _aggro.AddThreat(monster, _session.Character, 10);
+            _aggro.Engage(monster, _session.Character);
 
             await ai.TickAsync(monster);
 
@@ -1125,7 +1169,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var ai = AiWithSkill(new SkillDto { SkillVNum = 491, Range = 0, TargetType = 1, HitType = 1, TargetRange = area, Cooldown = 50 });
             var monster = SpawnMonster(4, 1, m => m.CanWalk = false);
             PlacePlayer(4, 3);
-            _aggro.AddThreat(monster, _session.Character, 10);
+            _aggro.Engage(monster, _session.Character);
 
             await ai.TickAsync(monster);
 
@@ -1150,7 +1194,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 m.BasicRange = 3;
             });
             PlacePlayer(4, playerY);
-            _aggro.AddThreat(monster, _session.Character, 10);
+            _aggro.Engage(monster, _session.Character);
 
             await ai.TickAsync(monster);
 
@@ -1200,7 +1244,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 m.RaceType = (byte)kind;
             });
             PlacePlayer(4, 2);
-            _aggro.AddThreat(monster, _session.Character, 10);
+            _aggro.Engage(monster, _session.Character);
 
             await _ai.TickAsync(monster);
 
@@ -1747,7 +1791,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private async Task RunAwayAsync(MonsterComponentBundle monster)
         {
             World.Clock.Advance(Duration.FromSeconds(1));
-            _aggro.AddThreat(monster, _session.Character, 5);
+            _aggro.Engage(monster, _session.Character);
             await _buffs.ApplyAsync(monster, new CardDto { CardId = 2336, Duration = 20 }, new[]
             {
                 new BCardDto { Type = BCardEffect.SpecialActionsRunAway.Type(), SubType = BCardEffect.SpecialActionsRunAway.SubType() }
@@ -1861,8 +1905,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void Hurt(MonsterComponentBundle monster, IAliveEntity attacker, int damage)
         {
             monster.HitList[attacker.Entity] = damage;
-            _aggro.AddThreat(monster, attacker, damage);
+            World.Create<MonsterTargetResolver>().StruckBy(monster, attacker);
         }
+
+        private void RollsAre(int roll) => _random.Setup(r => r.Next(0, 100)).Returns(roll);
 
         private void AcceptSwings(bool accepted) =>
             _battle.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()))

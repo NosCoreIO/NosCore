@@ -7,11 +7,13 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.PathFinder.Interfaces;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.BattleService.MonsterBehaviours;
@@ -21,6 +23,9 @@ public interface IMonsterTargetResolver
     // The aggro target. Once it is gone, dead or hidden the aggro is dropped and passes to whoever
     // else has hurt the entity most and is still there to fight; null when nobody is.
     IAliveEntity? CurrentTarget(INonPlayableEntity entity);
+
+    // Somebody struck the entity. One that is fighting somebody else may turn on them, whatever the blow did.
+    void StruckBy(INonPlayableEntity entity, IAliveEntity attacker);
 
     // Monsters, NPCs and players each number their ids on their own, so the id alone can
     // name several entities on one map.
@@ -35,9 +40,20 @@ public sealed class MonsterTargetResolver(
     IAggroService aggroService,
     ISessionRegistry sessionRegistry,
     INpcCombatCatalog catalog,
-    IBuffService buffService) : IMonsterTargetResolver, ISingletonService
+    IBuffService buffService,
+    IRandomProvider random,
+    IHeuristic distanceCalculator) : IMonsterTargetResolver, ISingletonService
 {
     private const int UnseenBeyond = 5;
+
+    private const int BesideIt = 2;
+
+    // Counted in the traces for each blow a monster strikes after somebody other than its target has
+    // struck it. How hard they struck makes no difference.
+    private const int TurnsFromBesideIt = 15;
+    private const int TurnsFromFurther = 25;
+    private const int TurnsFromBesideItInRaid = 33;
+    private const int TurnsFromFurtherInRaid = 67;
 
     public IAliveEntity? CurrentTarget(INonPlayableEntity entity)
     {
@@ -52,8 +68,23 @@ public sealed class MonsterTargetResolver(
 
         if (NextAttacker(entity) is not { } next) return null;
 
-        aggroService.AddThreat(entity, next.Attacker, next.Damage);
-        return next.Attacker;
+        aggroService.Engage(entity, next);
+        return next;
+    }
+
+    public void StruckBy(INonPlayableEntity entity, IAliveEntity attacker)
+    {
+        var aggro = aggroService.Current(entity);
+        if (!aggro.HasTarget || (aggro.TargetVisualId == attacker.VisualId && aggro.TargetVisualType == attacker.VisualType))
+        {
+            aggroService.Engage(entity, attacker);
+            return;
+        }
+
+        if (aggroService.TryDistract(entity) && random.RollsPercent(ChanceToTurn(entity, aggro)))
+        {
+            aggroService.TurnOn(entity, attacker);
+        }
     }
 
     public bool IsHiddenFrom(INonPlayableEntity entity, IAliveEntity target) =>
@@ -105,20 +136,30 @@ public sealed class MonsterTargetResolver(
         }
     }
 
+    private int ChanceToTurn(INonPlayableEntity entity, AggroSnapshot aggro)
+    {
+        var isBesideIt = Resolve(entity, aggro.TargetVisualType, aggro.TargetVisualId) is { } target
+            && distanceCalculator.GetDistance((entity.PositionX, entity.PositionY), (target.PositionX, target.PositionY)) <= BesideIt;
+        return entity.MapInstance?.MapInstanceType is MapInstanceType.RaidInstance or MapInstanceType.FamilyRaidInstance
+            ? isBesideIt ? TurnsFromBesideItInRaid : TurnsFromFurtherInRaid
+            : isBesideIt ? TurnsFromBesideIt : TurnsFromFurther;
+    }
+
     private bool CanFight(INonPlayableEntity entity, [NotNullWhen(true)] IAliveEntity? target) =>
         target is { IsAlive: true } && !IsHiddenFrom(entity, target);
 
     // An attacker whose blow landed while the entity was busy with someone else holds no aggro,
     // and would otherwise be forgotten when that someone leaves.
-    private (IAliveEntity Attacker, int Damage)? NextAttacker(INonPlayableEntity entity)
+    private IAliveEntity? NextAttacker(INonPlayableEntity entity)
     {
         var world = entity.MapInstance?.EcsWorld;
         if (world == null) return null;
 
-        (IAliveEntity Attacker, int Damage)? best = null;
+        IAliveEntity? best = null;
+        var most = 0;
         foreach (var (handle, damage) in entity.HitList)
         {
-            if (damage <= (best?.Damage ?? 0) || !world.IsAlive(handle)
+            if (damage <= most || !world.IsAlive(handle)
                 || world.TryGetComponent<EntityIdentityComponent>(handle) is not { } identity
                 || identity.VisualType == entity.VisualType)
             {
@@ -128,7 +169,8 @@ public sealed class MonsterTargetResolver(
             var attacker = Resolve(entity, identity.VisualType, identity.VisualId);
             if (CanFight(entity, attacker))
             {
-                best = (attacker, damage);
+                best = attacker;
+                most = damage;
             }
         }
 

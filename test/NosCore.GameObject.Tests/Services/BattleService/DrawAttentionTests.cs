@@ -46,14 +46,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task AMonsterFightingAFriendTurnsOnTheBearerEveryTwoSeconds()
         {
             var monster = MonsterAt(10, 14, isHostile: true);
-            _aggro.AddThreat(monster, _friend.Character, 500);
+            _aggro.Engage(monster, _friend.Character);
 
             await HoldAsync();
             var whenItLands = Target(monster);
             await PassAsync(2);
             var afterTwoSeconds = Target(monster);
             _aggro.Clear(monster);
-            _aggro.AddThreat(monster, _friend.Character, 500);
+            _aggro.Engage(monster, _friend.Character);
             await PassAsync(2);
 
             Assert.AreEqual((_friend.Character.VisualId, _bearer.Character.VisualId, _bearer.Character.VisualId),
@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var fighting = MonsterAt(10, 12, isHostile: false);
             var idle = MonsterAt(12, 10, isHostile: false);
-            _aggro.AddThreat(fighting, _friend.Character, 500);
+            _aggro.Engage(fighting, _friend.Character);
 
             await HoldAsync();
             await PassAsync(2);

@@ -12,12 +12,13 @@ namespace NosCore.GameObject.Ecs.Components;
 
 // Aggro bookkeeping for monsters/pets. TargetVisualId 0 means "no target". UntilLeash is
 // the moment aggro drops if the target has not been seen/hit again, giving the AI a
-// natural cooldown without a separate timer.
+// natural cooldown without a separate timer. IsDistracted is set once somebody else's blow has been
+// weighed, until the entity strikes again.
 public record struct AggroComponent(
     VisualType TargetVisualType,
     long TargetVisualId,
-    int ThreatScore,
-    Instant UntilLeash) : IMapScopedComponent<AggroComponent>
+    Instant UntilLeash,
+    bool IsDistracted = false) : IMapScopedComponent<AggroComponent>
 {
-    public static AggroComponent Fresh => new(VisualType.Object, 0, 0, Instant.MinValue);
+    public static AggroComponent Fresh => new(VisualType.Object, 0, Instant.MinValue);
 }

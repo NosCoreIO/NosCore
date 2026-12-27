@@ -31,7 +31,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _aggro = new AggroService(_clock);
             var world = new MapWorld(_clock);
             _monster = new MonsterComponentBundle(
-                world.Exclusive(w => w.Create(new AggroComponent(VisualType.Object, 0, 0, Instant.MinValue))), world);
+                world.Exclusive(w => w.Create(AggroComponent.Fresh)), world);
         }
 
         private static IAliveEntity Attacker(long visualId)
@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public void AMonsterWithoutThreatHasNoTarget()
+        public void AMonsterNobodyStruckHasNoTarget()
         {
             Assert.IsFalse(_aggro.Current(_monster).HasTarget);
         }
@@ -51,54 +51,50 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public void TheFirstAttackerBecomesTheTarget()
         {
-            _aggro.AddThreat(_monster, Attacker(7), 10);
+            _aggro.Engage(_monster, Attacker(7));
 
             var snapshot = _aggro.Current(_monster);
 
             Assert.IsTrue(snapshot.HasTarget);
             Assert.AreEqual(7, snapshot.TargetVisualId);
-            Assert.AreEqual(10, snapshot.ThreatScore);
         }
 
         [TestMethod]
-        public void TheSameAttackerAccumulatesThreat()
+        public void AMonsterAlreadyFightingStaysOnItsTarget()
         {
-            var attacker = Attacker(7);
+            _aggro.Engage(_monster, Attacker(7));
 
-            _aggro.AddThreat(_monster, attacker, 10);
-            _aggro.AddThreat(_monster, attacker, 15);
+            _aggro.Engage(_monster, Attacker(8));
 
-            Assert.AreEqual(25, _aggro.Current(_monster).ThreatScore);
+            Assert.AreEqual(7, _aggro.Current(_monster).TargetVisualId);
         }
 
         [TestMethod]
-        public void AttackerWhoDoesNotOutdoTheTargetByTheStickyBonusDoesNotTakeOver()
+        public void AMonsterTurnsOnSomebodyElseWhateverItWasFighting()
         {
-            _aggro.AddThreat(_monster, Attacker(7), 50);
+            _aggro.Engage(_monster, Attacker(7));
 
-            _aggro.AddThreat(_monster, Attacker(8), 150);
+            _aggro.TurnOn(_monster, Attacker(8));
 
-            var snapshot = _aggro.Current(_monster);
-            Assert.AreEqual(7, snapshot.TargetVisualId);
-            Assert.AreEqual(49, snapshot.ThreatScore, "the incumbent's threat ages down by one");
+            Assert.AreEqual(8, _aggro.Current(_monster).TargetVisualId);
         }
 
         [TestMethod]
-        public void AnAttackerBeyondTheStickyBonusTakesTheTarget()
+        public void AMonsterIsDistractedOnceBetweenTwoOfItsBlows()
         {
-            _aggro.AddThreat(_monster, Attacker(7), 50);
+            _aggro.Engage(_monster, Attacker(7));
 
-            _aggro.AddThreat(_monster, Attacker(8), 151);
+            var first = _aggro.TryDistract(_monster);
+            var again = _aggro.TryDistract(_monster);
+            _aggro.KeepFighting(_monster, VisualType.Player, 7);
 
-            var snapshot = _aggro.Current(_monster);
-            Assert.AreEqual(8, snapshot.TargetVisualId);
-            Assert.AreEqual(151, snapshot.ThreatScore);
+            Assert.AreEqual((true, false, true), (first, again, _aggro.TryDistract(_monster)));
         }
 
         [TestMethod]
-        public void TheTargetLapsesAfterSixteenSecondsWithoutNewThreat()
+        public void TheTargetLapsesAfterSixteenSecondsWithoutABlow()
         {
-            _aggro.AddThreat(_monster, Attacker(7), 10);
+            _aggro.Engage(_monster, Attacker(7));
 
             _clock.Advance(Duration.FromSeconds(15));
             Assert.IsTrue(_aggro.Current(_monster).HasTarget);
@@ -108,13 +104,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public void NewThreatRestartsTheSixteenSeconds()
+        public void ANewBlowRestartsTheSixteenSeconds()
         {
             var attacker = Attacker(7);
-            _aggro.AddThreat(_monster, attacker, 10);
+            _aggro.Engage(_monster, attacker);
             _clock.Advance(Duration.FromSeconds(15));
 
-            _aggro.AddThreat(_monster, attacker, 1);
+            _aggro.Engage(_monster, attacker);
             _clock.Advance(Duration.FromSeconds(15));
 
             Assert.IsTrue(_aggro.Current(_monster).HasTarget);
@@ -123,42 +119,33 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public void ATargetThatGotAwayIsForgottenWhoeverElseHitsTheMonster()
         {
-            _aggro.AddThreat(_monster, Attacker(7), 500);
+            _aggro.Engage(_monster, Attacker(7));
             _clock.Advance(Duration.FromSeconds(15));
 
-            _aggro.AddThreat(_monster, Attacker(8), 10);
+            _aggro.Engage(_monster, Attacker(8));
             _clock.Advance(Duration.FromSeconds(1));
 
             Assert.IsFalse(_aggro.Current(_monster).HasTarget);
         }
 
         [TestMethod]
-        public void OnceTheTargetIsForgottenTheNextAttackerTakesItsPlaceHoweverWeakTheBlow()
+        public void OnceTheTargetIsForgottenTheNextAttackerTakesItsPlace()
         {
-            _aggro.AddThreat(_monster, Attacker(7), 500);
+            _aggro.Engage(_monster, Attacker(7));
             _clock.Advance(Duration.FromSeconds(16));
 
-            _aggro.AddThreat(_monster, Attacker(8), 10);
+            _aggro.Engage(_monster, Attacker(8));
 
             var snapshot = _aggro.Current(_monster);
             Assert.AreEqual(8, snapshot.TargetVisualId);
-            Assert.AreEqual(10, snapshot.ThreatScore);
         }
 
         [TestMethod]
         public void ClearingDropsTheTargetAtOnce()
         {
-            _aggro.AddThreat(_monster, Attacker(7), 10);
+            _aggro.Engage(_monster, Attacker(7));
 
             _aggro.Clear(_monster);
-
-            Assert.IsFalse(_aggro.Current(_monster).HasTarget);
-        }
-
-        [TestMethod]
-        public void NoDamageAddsNoThreat()
-        {
-            _aggro.AddThreat(_monster, Attacker(7), 0);
 
             Assert.IsFalse(_aggro.Current(_monster).HasTarget);
         }

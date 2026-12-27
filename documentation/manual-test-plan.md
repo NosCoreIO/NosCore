@@ -3059,6 +3059,8 @@ Check how often gold falls with a normal build. To check the amounts outside the
 - [ ] In a time-space, monsters of a peaceful kind come for you all the same: in The Kovolt
       Riot (time-space 9) the Happy Miners of the first room notice you and attack before you
       hit them, while the Happy Miners of Western Mine 1 leave you alone
+- [ ] In time-space 81 (level 81; drink a Strong Ice Flower Oil first), shoot a Blaze Hound that is fighting an allied guard: it mostly
+      stays on the guard however hard you hit, and turns on you after about one in five of its own blows
 - [ ] Hit one miner among several (Chicken Farm Path or Mine 1): the other miners within their
       notice range join the fight. Wolves do the same for their pack, but a fox next to them
       does not

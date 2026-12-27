@@ -135,7 +135,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var enemy = _map.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 2, MaxHp = 1000 }, PlantedBomb().PositionX, PlantedBomb().PositionY, false);
             World.UseReal<IAggroService, AggroService>();
-            World.Create<IAggroService>().AddThreat(PlantedBomb(), enemy, 10);
+            World.Create<IAggroService>().Engage(PlantedBomb(), enemy);
             return Task.CompletedTask;
         }
 

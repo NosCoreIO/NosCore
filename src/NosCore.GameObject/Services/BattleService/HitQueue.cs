@@ -356,7 +356,7 @@ public sealed class HitQueue(
 
             if (request.Skill.ProvokesTargets || DrawsAttention(request.Skill.BCards))
             {
-                aggroService.Taunt(target, request.Origin);
+                aggroService.TurnOn(target, request.Origin);
             }
         }
 
