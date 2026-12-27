@@ -21,6 +21,7 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
 {
@@ -55,6 +56,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _world = new MapWorld(_clock);
             _target = new MonsterComponentBundle(
                 _world.Exclusive(w => w.Create(
+                    new EntityIdentityComponent(1, VisualType.Monster),
                     new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
                     new NpcStateComponent())),
                 _world);
@@ -153,6 +155,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var service = new BuffService(_clock, catalog.Object, _random.Object, new Mock<IDebuffResistanceService>().Object, new Mock<IGameEventDispatcher>().Object, new Mock<ITargetResolver>().Object);
             var immune = new MonsterComponentBundle(
                 _world.Exclusive(w => w.Create(
+                    new EntityIdentityComponent(1, VisualType.Monster),
                     new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
                     new NpcStateComponent { NpcMonster = new NpcMonsterDto { CantDebuff = true } })),
                 _world);

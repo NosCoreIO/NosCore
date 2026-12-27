@@ -21,6 +21,7 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
 {
@@ -83,6 +84,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var world = new MapWorld(clock);
             _target = new MonsterComponentBundle(
                 world.Exclusive(w => w.Create(
+                    new EntityIdentityComponent(1, VisualType.Monster),
                     new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
                     new NpcStateComponent { NpcMonster = new NpcMonsterDto() },
                     new NpcDataComponent(1, 0, 1, 0, 0, 0))),

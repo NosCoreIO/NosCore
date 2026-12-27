@@ -24,7 +24,12 @@ public sealed record BuffInstance(
     bool Static = false)
 {
     private static readonly Duration PulseStep = Duration.FromSeconds(2);
+    private const long RhythmSpread = 7_654_321;
+    private const int RhythmSteps = 30;
     private static readonly Duration AuraStep = Duration.FromMilliseconds(1500);
+
+    // Every card of one bearer pulses on the bearer's own rhythm, whenever the card landed.
+    public Instant RhythmFrom { get; init; } = StartedAt;
 
     // The periodic BCards have fired for every step up to this instant.
     public Instant PulsedUntil { get; init; } = StartedAt;
@@ -81,22 +86,22 @@ public sealed record BuffInstance(
 
     public byte Level { get; init; }
 
-    // A BCard with ThirdData set fires every ThirdData x 2 seconds while the buff lasts.
-    public long PulsesDue(BCardDto bCard, Instant now)
+    // The odd number of ticks keeps a beat from falling on the very instant a card starts or ends, so a card
+    // pulses once for each whole step it lasts.
+    public static Instant RhythmOf(long bearerId) =>
+        Instant.FromUnixTimeTicks((bearerId * RhythmSpread % (PulseStep * RhythmSteps).BclCompatibleTicks) | 1);
+
+    // A BCard with ThirdData set fires on every ThirdData-th beat of two seconds while the buff lasts.
+    public long PulsesDue(BCardDto bCard, Instant now) => bCard.ThirdData <= 0 ? 0 : Beats(bCard, PulsedUntil, now);
+
+    // How many times the BCard has fired since the buff started.
+    public long PulsesFired(BCardDto bCard) => bCard.ThirdData <= 0 ? 0 : Beats(bCard, StartedAt, PulsedUntil);
+
+    private long Beats(BCardDto bCard, Instant after, Instant until)
     {
-        if (bCard.ThirdData <= 0)
-        {
-            return 0;
-        }
-
         var interval = PulseStep.BclCompatibleTicks * bCard.ThirdData;
-        return (now - StartedAt).BclCompatibleTicks / interval
-            - (PulsedUntil - StartedAt).BclCompatibleTicks / interval;
+        return (until - RhythmFrom).BclCompatibleTicks / interval - (after - RhythmFrom).BclCompatibleTicks / interval;
     }
-
-    // How many of the BCard's intervals have fired since the buff started.
-    public long PulsesFired(BCardDto bCard) =>
-        bCard.ThirdData <= 0 ? 0 : (PulsedUntil - StartedAt).BclCompatibleTicks / (PulseStep.BclCompatibleTicks * bCard.ThirdData);
 
     public static bool IsAura(BCardDto bCard) =>
         bCard.Effect() is BCardEffect.AreaDamageEachSecond or BCardEffect.AreaBuffEachSecond

@@ -3148,6 +3148,9 @@ amount is "per level", the level is that of whoever inflicted the card, not the 
 - [ ] Let a Hell's Guard Dog (level 38, map 10) hit you until the Heavy Bleeding icon appears:
       a red 152 (4 per level of the dog) rises from your character every 2 seconds for 20
       seconds, and the HP bar drops with it
+- [ ] Count the numbers of a whole Heavy Bleeding: ten, the first anywhere in the first two seconds. A 10-second card
+      gives five
+- [ ] Carry two such cards that landed at different moments, each every 2 seconds: their numbers rise at the same time
 - [ ] The bleeding never kills: at 1 HP the numbers stop and the character stays alive
 - [ ] Let a Hellhound (monster 377) hit you again while its Burn (card 64) is on you: the `bf`
       shows the full 20 seconds again and the icon lasts 20 seconds from that hit, while the red
