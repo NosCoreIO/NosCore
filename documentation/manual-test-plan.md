@@ -6530,6 +6530,8 @@ Same setup as above. "K" is kills, "D" is deaths and "CK" is the current kill st
       the kills and deaths since login
 - [ ] In a group, the board adds "Battle Record in Party" with the group's kills and deaths in the
       arena
+- [ ] Form a party inside the arena: the party line appears at once for both; leave it, or disconnect: it
+      goes away at once for the one left behind
 - [ ] Walk out of the arena: the board closes
 - [ ] Not verifiable yet: the Family Arena board label (type 2) has not been checked in the client
 
@@ -9216,8 +9218,19 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
       left, while a spectator keeps the buffs they had
 - [ ] The HUD shows "Arena of Talents" with Zenas 0 vs 0 Erenia, both teams' fighters (own team on
       top) and "Zenas" or "Erenia" in the chat
-- [ ] After 15 seconds the first fighter of each team is put in the ring, a countdown and
-      "START!!" play, the clock shows 5:00 and the current fighters' names turn gold
+- [ ] The clock starts at 1:00, "Another 1 minutes until the start of the battle. Good luck!" and
+      "Choose the sequence of the fighting participants, otherwise it will be set randomly." show, and
+      three green tiles marked I, II and III light up on each team's bench
+- [ ] Standing on a tile turns it red and puts the fighter first, second or third in their own team's
+      list; the other team's list keeps its question marks. Stepping off turns the tile green again and
+      empties the place, and a teammate standing on a taken tile gets nothing
+- [ ] The tiles of the other team give no place
+- [ ] After a minute the tiles disappear, whoever stood on none gets one of the free places at random,
+      and both teams' lists show in fighting order. The first fighter of each team is put in the ring, a
+      countdown and "START!!" play, the clock shows 5:00 and the current fighters' names turn gold
+- [ ] While registered, inviting somebody to a party says "You cannot create groups during
+      registration.", and inviting somebody who is registered or fighting says "Player cannot join the
+      party."; during a match an invitation says "Cannot form a party while in a battle."
 - [ ] Before the countdown ends, and from the bench at any time, nobody can be hit; once it ends
       the two ring fighters hit each other and the HP bars in the HUD follow
 - [ ] A fighter whose HP reaches zero: "X has defeated Y." shows, they stand up with full HP on
@@ -9255,6 +9268,7 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
       and players can be hit only where they could before
 - [ ] The match runs from `instances/talent-arena.csx`: setting its preparation to 30 seconds and
       restarting the world server makes the first fighters wait 30 seconds, with the HUD clock to match
+      and no line about the minutes left
 
 ### Arena of Masters
 

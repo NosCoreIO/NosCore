@@ -48,7 +48,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             {
                 foreach (var trigger in Enum.GetValues<FighterTrigger>())
                 {
-                    var fighter = new TalentArenaFighter(new TalentArenaSeat(1, Guid.Empty, 0, 0), ArenaTeamType.Zenas, 0);
+                    var fighter = new TalentArenaFighter(new TalentArenaSeat(1, Guid.Empty, 0, 0), ArenaTeamType.Zenas);
                     foreach (var step in way)
                     {
                         Assert.IsTrue(fighter.TryFire(step));

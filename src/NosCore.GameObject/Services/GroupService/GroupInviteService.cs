@@ -16,7 +16,9 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.BlackListService;
+using NosCore.GameObject.Services.ArenaService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.TalentArenaService;
 using NosCore.Networking;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.Enumerations;
@@ -25,7 +27,8 @@ using NosCore.Packets.ServerPackets.UI;
 namespace NosCore.GameObject.Services.GroupService;
 
 public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blacklistCache, IIdService<Group> groupIdService,
-        ISessionRegistry sessionRegistry, IGroupLootService groupLootService)
+        ISessionRegistry sessionRegistry, IGroupLootService groupLootService, ITalentArenaService talentArena,
+        IArenaBoardService arenaBoard)
     : IGroupInviteService, ISingletonService
 {
     public static readonly Duration InviteLifetime = Duration.FromSeconds(30);
@@ -57,6 +60,16 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
         if (invited.Shop != null)
         {
             return new GroupInviteRefusal(Game18NConstString.CannotAcceptCharacterWhileShop);
+        }
+
+        if (ArenaRefusal(inviter) is { } arenaRefusal)
+        {
+            return new GroupInviteRefusal(arenaRefusal);
+        }
+
+        if (ArenaRefusal(invited) != null)
+        {
+            return new GroupInviteRefusal(Game18NConstString.CannotJoinParty);
         }
 
         if (inviter.Group.IsGroupFull)
@@ -168,6 +181,13 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
             return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
         }
 
+        // Either of them can have registered since the invite.
+        if ((ArenaRefusal(invited) ?? (ArenaRefusal(inviter) != null ? Game18NConstString.CannotJoinParty : null)) is { } arenaRefusal)
+        {
+            await invited.SendPacketAsync(I18NPackets.Infoi(arenaRefusal));
+            return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
+        }
+
         // The inviter can stand on another map and may be the one who joins, so the handler gives its own map back
         // for the change: a map's work may not write another map's player.
         var result = await MapExecutor.StepAwayAsync(() => JoinAsync(invited, inviter));
@@ -189,6 +209,7 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
         var group = invited.Group;
         await group.MemberIdsInJoiningOrder.Select(sessionRegistry.GetSessionByCharacterId).OfType<ClientSession>()
             .ForEachPlayerAsync((_, member) => member.SendPartyPanelAsync());
+        await arenaBoard.RefreshAsync(group.MembersInJoiningOrder);
 
         await invited.MapInstance.SendPacketAsync(group.GeneratePidx(invited));
         return result;
@@ -256,6 +277,12 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
         groupIdService.Items[group.GroupId] = group;
         return result;
     }
+
+    // The Arena of Talents puts its teams together itself, from players who registered alone.
+    private Game18NConstString? ArenaRefusal(PlayerComponentBundle player) =>
+        player.TalentArenaTeam != null ? Game18NConstString.NoGroupInBattle
+        : talentArena.IsRegistered(player.CharacterId) ? Game18NConstString.CantPartyDuringQueue
+        : null;
 
     private static bool IsLeaving(PlayerComponentBundle player) => player.HasLeft || player.IsDisconnecting;
 

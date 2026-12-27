@@ -315,7 +315,7 @@ from midnight shifted by `Offset`, and announces itself with a countdown first.
 | `WithRecordCost(gold)` | The gold a record challenge asks before entry |
 | `WithLives(n)` | Deaths the party can afford |
 | `WithObjective(kind, vnum, n)`, `WithKillAllMonsters()`, `WithNpcToProtect()` | The mission window's goals |
-| `WithSide(entry, bench, ring)` | A side of a bout arena, such as the Talent Arena |
+| `WithSide(entry, bench, ring, orderTiles…)` | A side of a bout arena, such as the Talent Arena, and the tiles its fighters stand on to choose who fights first, second and third |
 | `WithBase(from, to)` | A team's base area, such as in Rainbow Battle |
 
 ### Triggers

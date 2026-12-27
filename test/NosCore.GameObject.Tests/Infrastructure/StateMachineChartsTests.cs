@@ -57,7 +57,7 @@ namespace NosCore.GameObject.Tests.Infrastructure
         {
             var world = await TestWorld.CreateAsync();
             var player = (await world.CreateSessionAsync()).Character;
-            var fighter = new TalentArenaFighter(new TalentArenaSeat(1, Guid.Empty, 0, 0), ArenaTeamType.Zenas, 0);
+            var fighter = new TalentArenaFighter(new TalentArenaSeat(1, Guid.Empty, 0, 0), ArenaTeamType.Zenas);
 
             return
             [

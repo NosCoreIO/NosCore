@@ -80,7 +80,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
             ? LazyInitializer.EnsureInitialized(ref _masters, () => new ActivityLobby<Registrant, Pairing>(new Activity(this, kind), time))
             : LazyInitializer.EnsureInitialized(ref _talents, () => new ActivityLobby<Registrant, Pairing>(new Activity(this, kind), time));
 
-        private bool IsRegistered(long characterId) =>
+        public bool IsRegistered(long characterId) =>
             _launching.ContainsKey(characterId) || Lobby(ArenaKind.Talents).IsSignedUp(characterId) || Lobby(ArenaKind.Masters).IsSignedUp(characterId);
 
         private bool TryOpen(ArenaKind kind)
