@@ -303,6 +303,19 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)1859)]
+        [DataRow((short)1924)]
+        public async Task ItemParser_TheEventBagsLastThirtyDays(short vnum)
+        {
+            CreateTestFile(CreateItemData(vnum: vnum));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(30, _savedItems.Single().EffectValue);
+        }
+
+        [TestMethod]
         [DataRow((short)5372, 6, 387)]
         [DataRow((short)9824, 5, 4002)]
         [DataRow((short)5837, 14, 663)]
