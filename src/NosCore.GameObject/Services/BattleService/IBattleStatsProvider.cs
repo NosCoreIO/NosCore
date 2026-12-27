@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService.Model;
 
@@ -15,4 +16,7 @@ namespace NosCore.GameObject.Services.BattleService;
 public interface IBattleStatsProvider
 {
     CombatStats GetStats(IAliveEntity entity);
+
+    // The character window: worn gear, specialist card, medals and passive skills, but none of the cards running on the player.
+    CombatStats GetSheet(PlayerComponentBundle player);
 }

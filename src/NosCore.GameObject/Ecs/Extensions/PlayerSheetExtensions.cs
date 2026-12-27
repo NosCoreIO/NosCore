@@ -186,11 +186,10 @@ public static class PlayerSheetExtensions
         };
     }
 
-    // The character window shows what combat uses, worn gear and active effects included. Combat
-    // keeps a debuffed attack or defence below zero, but the window stops each at 0.
+    // Worn gear can take an attack or defence below zero, but the window stops each at 0.
     public static ScPacket GenerateSc(this PlayerComponentBundle player, IBattleStatsProvider battleStatsProvider)
     {
-        var stats = battleStatsProvider.GetStats(player);
+        var stats = battleStatsProvider.GetSheet(player);
         var (mainType, secondaryType) = player.Class switch
         {
             CharacterClassType.Archer => (AttackType.Ranged, AttackType.Melee),
