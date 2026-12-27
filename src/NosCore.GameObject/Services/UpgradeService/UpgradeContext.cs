@@ -41,9 +41,13 @@ public sealed record MaterialCost(short VNum, short Amount, bool OnSuccessOnly =
     // Set when any item of that material will do, such as the event copy of a scroll.
     public MaterialType Material { get; init; }
 
+    // The event copies of a scroll only work on gear bound to the player.
+    public bool ForBoundGear { get; init; }
+
     public static MaterialCost Of(IItemCatalog catalog, MaterialType material, short amount, bool onSuccessOnly = false) =>
         new(catalog.GetMaterialVNum(material), amount, onSuccessOnly) { Material = material };
 
     public bool IsMetBy(IItemInstance item) =>
-        item.ItemVNum == VNum || (Material != MaterialType.None && item.Item.Material == Material);
+        (ForBoundGear || !item.Item.OnlyForBoundItems)
+        && (item.ItemVNum == VNum || (Material != MaterialType.None && item.Item.Material == Material));
 }

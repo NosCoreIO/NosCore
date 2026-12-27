@@ -3643,7 +3643,9 @@ Double-click each one away from any NPC. Existing databases need one parser run 
 - [ ] Open the window with a premium scroll (9497, 9498 or 9499): the attempt spends that scroll and half
       the gold, feathers and Full Moon Crystals. The window still shows the full price
 - [ ] The event copies (9458, 9459, 9463, 9464) open the same windows as the scrolls they copy, and
-      with only event copies in the bag each upgrade or gamble there spends one of them
+      with only event copies in the bag each upgrade or gamble there spends one of them. 9458 and 9459
+      only work on gear bound to the character: any other gear is refused with "Can only be used on items
+      that are bound to your character" and nothing is spent
 - [ ] At Teoman the plain upgrade window opens, and an upgrade there spends no scroll
 - [ ] The gold scroll window (`wopen 43`) asks for half the gold and Cella Powder of the plain
       upgrade (40 000 gold and 110 Cella at +5), and the upgrade takes exactly that

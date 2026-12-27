@@ -1238,17 +1238,19 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        public async Task ItemParser_OnlyTheEventAmuletsAreLimitedToBoundItems()
+        public async Task ItemParser_OnlyTheEventAmuletsAndScrollsAreLimitedToBoundItems()
         {
             var content = string.Join("\n#========================================================\n",
                 CreateItemData(vnum: 8541), CreateItemData(vnum: 8542), CreateItemData(vnum: 8543),
-                CreateItemData(vnum: 8544), CreateItemData(vnum: 282), CreateItemData(vnum: 4264));
+                CreateItemData(vnum: 8544), CreateItemData(vnum: 282), CreateItemData(vnum: 4264),
+                CreateItemData(vnum: 1218), CreateItemData(vnum: 9458), CreateItemData(vnum: 9459),
+                CreateItemData(vnum: 9460), CreateItemData(vnum: 9461), CreateItemData(vnum: 9463));
             CreateTestFile(content);
 
             var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ParseAsync(_tempFolder);
 
-            CollectionAssert.AreEquivalent(new short[] { 8541, 8542, 8543, 8544 },
+            CollectionAssert.AreEquivalent(new short[] { 8541, 8542, 8543, 8544, 9458, 9459, 9460, 9461 },
                 _savedItems.Where(i => i.OnlyForBoundItems).Select(i => i.VNum).ToList());
         }
 
