@@ -654,7 +654,7 @@ same damage means only one of the two is being read.
       Dragon Gems (2630) now and then. In the Land of Life (2750 and 2751) souls (2283 to 2285), cellons (1023 to 1025),
       Dragon Gems and Runic Dragon Powder (2660) fall too. On the Act 9 maps (264 to 283) and the Act 10 maps (293 to 307, not 299)
       the common loot falls besides each monster's own items
-- [ ] After a re-parse, kill many monsters in the desert (maps 171 to 189, 193, 194, 197 and 198): Sea View Gloves (4038)
+- [ ] After a re-parse, kill many monsters in the desert (maps 171 to 176, 178, 180 to 189, 193, 194, 197 and 198): Sea View Gloves (4038)
       and Boots (4043) fall now and then. On maps 191, 192, 195 and 196 the Black Stone Leather pair (4039, 4044) falls instead,
       with crystals (2357 and 2360, or 2359) and, on 191 and 192, pumpkin stones (2367 to 2369)
 
@@ -3026,7 +3026,8 @@ Check how often gold falls with a normal build. To check the amounts outside the
 
 - [ ] On a map without a gold multiplier (Act 1 or Act 2, for instance), a monster at your level that is level 32
       or lower and leaves you alone until you hit it drops gold about every other kill, 4 to 12 per monster level
-- [ ] A monster up to level 31 that attacks on sight never drops gold, and any other one drops it about four kills in a hundred
+- [ ] At your level, a monster up to level 31 that attacks on sight and walks never drops gold, and one of level 33 or higher
+      drops it about four kills in a hundred
 - [ ] On an Act 3.2, Act 5.2, Act 6 or Oasis map the same monster level's band is five times
       that, 20 to 60 gold per level, in steps of 5; on an Act 4.2 map it is twice that, 8 to 24
       per level

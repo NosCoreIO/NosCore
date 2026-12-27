@@ -154,9 +154,20 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task NoMapRollsTheSameItemTwice()
         {
+            _maps.Clear();
+            _maps.AddRange(Enumerable.Range(1, 3000).Select(id => new MapDto { MapId = (short)id }));
+            var mapTypes = new List<MapTypeMapDto>();
+            var mapTypeDao = DaoMock.Create<MapTypeMapDto, short>();
+            mapTypeDao.Setup(x => x.LoadAllAsync()).ReturnsAsync([]);
+            mapTypeDao.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MapTypeMapDto>>()))
+                .Callback<IEnumerable<MapTypeMapDto>>(rows => mapTypes.AddRange(rows))
+                .ReturnsAsync(true);
+            await new MapTypeMapParser(mapTypeDao.Object, _mapDao).InsertMapTypeMapsAsync();
             await new DropParser(_dropDaoMock.Object, _mapDao).InsertDropAsync();
 
-            var twice = _savedDrops.GroupBy(d => (d.VNum, d.MapTypeId, d.MapId)).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+            var ofTypes = mapTypes.Join(_savedDrops, m => (MapTypeType?)m.MapTypeId, d => d.MapTypeId, (m, d) => (m.MapId, d.VNum));
+            var ofMaps = _maps.Join(_savedDrops, m => (short?)m.MapId, d => d.MapId, (m, d) => (m.MapId, d.VNum));
+            var twice = ofTypes.Concat(ofMaps).GroupBy(d => d).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
 
             Assert.AreEqual(0, twice.Count, string.Join(", ", twice));
         }
