@@ -377,7 +377,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return false;
             }
 
-            await run.ExitReachedAsync(room.MapInstanceId);
+            if (!run.IsVisitedBy(character))
+            {
+                await run.ExitReachedAsync(room.MapInstanceId);
+            }
+
             return true;
         }
 

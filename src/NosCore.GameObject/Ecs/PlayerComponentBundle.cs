@@ -61,6 +61,7 @@ namespace NosCore.GameObject.Ecs;
     typeof(MinigameSessionComponent),
     typeof(HitListComponent),
     typeof(WayHomeComponent),
+    typeof(RunVisitComponent),
     typeof(SkillResetComponent),
     typeof(FactionComponent),
     typeof(SkillComboComponent),

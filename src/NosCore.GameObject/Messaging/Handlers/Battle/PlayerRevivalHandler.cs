@@ -32,8 +32,9 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
             player.IsSitting = false;
             await player.ClearMealAsync();
 
+            // Whoever only visits a run falls as on the open world, which costs its players nothing.
             await gameEventDispatcher.RaiseAsync(new PlayerFellEvent(player, evt.Killer,
-                player.MapInstance?.MapInstanceType ?? MapInstanceType.BaseMapInstance));
+                player.VisitedRun == null && player.MapInstance is { } map ? map.MapInstanceType : MapInstanceType.BaseMapInstance));
         }
     }
 }
