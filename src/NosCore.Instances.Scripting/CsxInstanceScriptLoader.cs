@@ -26,10 +26,10 @@ namespace NosCore.Instances.Scripting
         // Roslyn costs ~1.3s to warm up and ~85ms a script after that, so compiling every
         // instance at boot would be about eleven seconds for no benefit. Compiled on first
         // use instead, then kept. A failed or missing load is forgotten, so a fixed or added file loads
-        // on the next try.
+        // on the next try. Compiling runs on its own thread, so a caller can wait without holding its map.
         public async Task<IInstanceScript?> LoadAsync(string name)
         {
-            var entry = _scripts.GetOrAdd(name, key => new Lazy<Task<IInstanceScript?>>(() => CompileAsync(key)));
+            var entry = _scripts.GetOrAdd(name, key => new Lazy<Task<IInstanceScript?>>(() => Task.Run(() => CompileAsync(key))));
             try
             {
                 var script = await entry.Value;

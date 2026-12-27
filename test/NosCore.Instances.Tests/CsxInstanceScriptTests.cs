@@ -357,6 +357,15 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task CompilingAScriptDoesNotKeepTheCallerAsync()
+        {
+            var loading = Loader().LoadAsync("timespace-sample");
+
+            Assert.IsFalse(loading.IsCompleted);
+            Assert.IsNotNull(await loading);
+        }
+
+        [TestMethod]
         public async Task TheScriptDescribesItsRooms()
         {
             var script = await LoadAsync("timespace-sample");
