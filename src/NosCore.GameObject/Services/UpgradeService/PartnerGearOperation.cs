@@ -94,7 +94,7 @@ public sealed class PartnerGearOperation(IInventoryService inventoryService, IRa
 
     private static InventoryItemInstance? LoadGear(ClientSession session, UpgradePacket packet) =>
         packet.InventoryType == PocketType.Equipment && LoadSource(session, packet) is { ItemInstance: WearableInstance gear } source
-        && IsWeaponOrArmor(gear) && !gear.Item.IsPartnerGear()
+        && IsWeaponOrArmor(gear)
             ? source
             : null;
 }
