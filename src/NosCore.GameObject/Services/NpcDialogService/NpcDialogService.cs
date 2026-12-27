@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NodaTime;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.Data.StaticEntities;
@@ -16,18 +15,16 @@ using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.NpcDialogService
 {
-    public class NpcDialogService(IHeuristic distanceCalculator, IClock clock, ISessionRegistry sessionRegistry)
+    public class NpcDialogService(IHeuristic distanceCalculator, ISessionRegistry sessionRegistry)
         : INpcDialogService, ISingletonService
     {
         private const int MaxDistance = 5;
 
         public void Open(PlayerComponentBundle player, IAliveEntity owner, NpcDialogWindow window) =>
-            player.NpcDialog = new NpcDialog(window, owner.VisualType, owner.VisualId,
-                player.MapInstanceId, clock.GetCurrentInstant());
+            player.NpcDialog = new NpcDialog(window, owner.VisualType, owner.VisualId, player.MapInstanceId);
 
         public void OpenRemotely(PlayerComponentBundle player, NpcDialogWindow window, byte? shopType = null, ItemDto? item = null) =>
-            player.NpcDialog = new NpcDialog(window, null, 0,
-                player.MapInstanceId, clock.GetCurrentInstant(), shopType, item);
+            player.NpcDialog = new NpcDialog(window, null, 0, player.MapInstanceId, shopType, item);
 
         public bool IsWithinReach(PlayerComponentBundle player, IAliveEntity owner) =>
             owner.MapInstanceId == player.MapInstanceId

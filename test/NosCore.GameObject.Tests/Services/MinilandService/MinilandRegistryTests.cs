@@ -8,7 +8,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.GameObject.Services.MinilandService;
 using SpecLight;
 using System;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Tests.Services.MinilandService
@@ -73,44 +72,12 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task ContainsCharacterShouldReturnTrueWhenExists()
-        {
-            await new Spec("Contains character should return true when exists")
-                .Given(MinilandIsRegistered)
-                .When(CheckingContainsCharacter)
-                .Then(ContainsShouldBeTrue)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task ContainsCharacterShouldReturnFalseWhenNotExists()
-        {
-            await new Spec("Contains character should return false when not exists")
-                .When(CheckingContainsUnknownCharacter)
-                .Then(ContainsShouldBeFalse)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task GetAllShouldReturnAllMinilands()
-        {
-            await new Spec("Get all should return all minilands")
-                .Given(MultipleMinilandsAreRegistered)
-                .When(GettingAllMinilands)
-                .Then(AllMinilandsShouldBeReturned)
-                .ExecuteAsync();
-        }
-
         private Miniland TestMiniland;
         private Miniland? ResultMiniland;
         private Miniland? UnregisteredMiniland;
         private bool UnregisterResult;
-        private bool ContainsResult;
-        private int MinilandCount;
         private readonly Guid TestMapInstanceId = Guid.NewGuid();
         private const long TestCharacterId = 1;
-        private const long TestCharacterId2 = 2;
 
         private void MinilandIsCreated()
         {
@@ -125,14 +92,6 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         {
             MinilandIsCreated();
             Registry.Register(TestCharacterId, TestMiniland);
-        }
-
-        private void MultipleMinilandsAreRegistered()
-        {
-            TestMiniland = new Miniland { MapInstanceId = TestMapInstanceId, OwnerId = TestCharacterId };
-            var miniland2 = new Miniland { MapInstanceId = Guid.NewGuid(), OwnerId = TestCharacterId2 };
-            Registry.Register(TestCharacterId, TestMiniland);
-            Registry.Register(TestCharacterId2, miniland2);
         }
 
         private void RegisteringMiniland()
@@ -158,21 +117,6 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         private void UnregisteringMiniland()
         {
             UnregisterResult = Registry.Unregister(TestCharacterId, out UnregisteredMiniland);
-        }
-
-        private void CheckingContainsCharacter()
-        {
-            ContainsResult = Registry.ContainsCharacter(TestCharacterId);
-        }
-
-        private void CheckingContainsUnknownCharacter()
-        {
-            ContainsResult = Registry.ContainsCharacter(9999);
-        }
-
-        private void GettingAllMinilands()
-        {
-            MinilandCount = Registry.GetAll().Count();
         }
 
         private void MinilandShouldBeRetrievable()
@@ -203,21 +147,6 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         {
             var result = Registry.GetByCharacterId(TestCharacterId);
             Assert.IsNull(result);
-        }
-
-        private void ContainsShouldBeTrue()
-        {
-            Assert.IsTrue(ContainsResult);
-        }
-
-        private void ContainsShouldBeFalse()
-        {
-            Assert.IsFalse(ContainsResult);
-        }
-
-        private void AllMinilandsShouldBeReturned()
-        {
-            Assert.AreEqual(2, MinilandCount);
         }
     }
 }

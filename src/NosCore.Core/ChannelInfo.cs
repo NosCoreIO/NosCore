@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NodaTime;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.Core
@@ -18,8 +17,6 @@ namespace NosCore.Core
         public string? DisplayHost { get; set; }
         public ushort? DisplayPort { get; set; }
         public int ConnectedAccountLimit { get; set; }
-
-        public Instant LastPing { get; set; }
 
         public ServerType Type { get; set; }
         public bool IsMaintenance { get; set; }

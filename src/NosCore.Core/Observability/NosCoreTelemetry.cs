@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -22,10 +21,8 @@ namespace NosCore.Core.Observability
         // Lines wait in memory for the collector and most installations run none.
         private const int WaitingLogLines = 10_000;
 
-        public const string ActivitySourceName = "NosCore";
         public const string MeterName = "NosCore";
 
-        public static readonly ActivitySource ActivitySource = new(ActivitySourceName);
         public static readonly Meter Meter = new(MeterName);
 
         // Configured via standard OTEL env vars: OTEL_SERVICE_NAME,
@@ -37,7 +34,6 @@ namespace NosCore.Core.Observability
                 .ConfigureResource(rb => rb.AddService(defaultServiceName))
                 .WithTracing(t =>
                 {
-                    t.AddSource(ActivitySourceName);
                     t.AddHttpClientInstrumentation();
                     t.AddEntityFrameworkCoreInstrumentation();
                     if (includeAspNetCore)

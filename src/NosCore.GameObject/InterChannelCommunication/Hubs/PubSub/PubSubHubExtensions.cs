@@ -97,17 +97,6 @@ public static class PubSubHubExtensions
 
     // For telling others about something already done: a master that does not answer is counted by the
     // metrics, and does not fail what was done.
-    public static async Task AnnounceAsync(this IPubSubHub pubSubHub, List<IMessage> messages)
-    {
-        try
-        {
-            await pubSubHub.SendMessagesAsync(messages);
-        }
-        catch (MasterUnavailableException)
-        {
-        }
-    }
-
     public static async Task AnnounceAsync(this IPubSubHub pubSubHub, IMessage message)
     {
         try

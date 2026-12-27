@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Algorithm.FamilyUpgradeService;
 using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Mapping;
 using NodaTime;
@@ -18,7 +17,6 @@ using NosCore.Data.WebApi;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.ItemStorage;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using System;
 using System.Collections.Generic;
@@ -34,15 +32,12 @@ namespace NosCore.GameObject.Services.WarehouseService
         IDao<IItemInstanceDto?, Guid> itemInstanceDao,
         IDao<CharacterDto, long> characterDao,
         IDaoTransactionScope transactionScope,
-        IItemCatalog itemCatalog,
-        IFamilyUpgradeService familyUpgradeService)
+        IItemCatalog itemCatalog)
         : IWarehouseService
     {
         // The changes that come through WarehouseHub run one at a time. A channel's deposit or withdrawal does
         // not take this lock: it writes with the character, and the database refuses whichever of two conflicting changes commits last.
         private static readonly AsyncLock Mutations = new();
-
-        private const int DefaultWarehouseSize = 68;
 
         private Task<T?> ChangeAsync<T>(Func<Task<T?>> change) => MapExecutor.StepAwayAsync(() => ChangeInTurnAsync(change));
 
@@ -57,15 +52,6 @@ namespace NosCore.GameObject.Services.WarehouseService
             }
 
             return result;
-        }
-
-        public int GetMaxSlots(WarehouseType warehouseType)
-        {
-            return warehouseType switch
-            {
-                WarehouseType.FamilyWareHouse => familyUpgradeService.GetWarehouseSize(familyUpgradeService.MaxLevel),
-                _ => DefaultWarehouseSize
-            };
         }
 
         public async Task<List<WarehouseLink>> GetItemsAsync(Guid? id, long? ownerId, WarehouseType warehouseType, byte? slot)
@@ -217,17 +203,6 @@ namespace NosCore.GameObject.Services.WarehouseService
             return items.FirstOrDefault(i => i.Slot == slot);
         }
 
-        public async Task<short?> GetFreeSlotAsync(long ownerId, WarehouseType warehouseType)
-        {
-            var items = await GetWarehouseItemsAsync(ownerId, warehouseType);
-            var maxSlots = GetMaxSlots(warehouseType);
-
-            return SlotStorageHelper.FindFreeSlot(
-                items,
-                item => item.Slot,
-                maxSlots);
-        }
-
         public async Task<bool> WithdrawItemAsync(Guid id)
         {
             using var held = await Mutations.AcquireAsync();
@@ -318,19 +293,6 @@ namespace NosCore.GameObject.Services.WarehouseService
                 WarehouseId = warehouse.Id
             };
             return await warehouseItemDao.TryInsertOrUpdateAsync(warehouseItem) != null;
-        }
-
-        public async Task<bool> DepositItemAsync(long ownerId, WarehouseType warehouseType, IItemInstance itemInstance)
-        {
-            using var held = await Mutations.AcquireAsync();
-            var freeSlot = await GetFreeSlotAsync(ownerId, warehouseType);
-            if (!freeSlot.HasValue)
-            {
-                return false;
-            }
-
-            var dto = GameObjectMapper.ToItemInstanceDto(itemInstance);
-            return await DepositItemAsync(ownerId, warehouseType, dto, freeSlot.Value);
         }
 
         public Task<bool> MoveItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot) =>

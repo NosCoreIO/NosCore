@@ -6,7 +6,6 @@
 
 using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Linq;
 
 namespace NosCore.GameObject.Services.MinilandService
@@ -20,10 +19,6 @@ namespace NosCore.GameObject.Services.MinilandService
 
         public Miniland? GetByMapInstanceId(Guid mapInstanceId) =>
             _minilands.Values.FirstOrDefault(s => s.MapInstanceId == mapInstanceId);
-
-        public IEnumerable<Miniland> GetAll() => _minilands.Values;
-
-        public bool ContainsCharacter(long characterId) => _minilands.ContainsKey(characterId);
 
         public void Register(long characterId, Miniland miniland) =>
             _minilands.TryAdd(characterId, miniland);

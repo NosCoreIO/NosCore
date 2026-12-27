@@ -9,7 +9,6 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -32,8 +31,7 @@ namespace NosCore.GameObject.Services.MapChangeService
 {
     public class MapChangeService(IMapInstanceAccessorService mapInstanceAccessorService, IClock clock,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, ILogger<MapChangeService> logger,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguageLocalizer,
-            ISessionRegistry sessionRegistry, IGameEventDispatcher gameEvents,
+            IGameEventDispatcher gameEvents,
             ScriptedInstanceService.IScriptedInstanceService scriptedInstanceService,
             ChannelService.IChannelService channelService, ExchangeService.IExchangeService exchangeService,
             IEnumerable<IMapArrivalStep> arrivalSteps, IMateRevivalService mateRevivalService)
@@ -68,7 +66,7 @@ namespace NosCore.GameObject.Services.MapChangeService
             if (mapInstance == null)
             {
                 logger.LogError(
-                    logLanguageLocalizer[LogLanguageKey.MAP_DONT_EXIST], mapId);
+                    logLanguage[LogLanguageKey.MAP_DONT_EXIST], mapId);
                 return false;
             }
 
@@ -187,7 +185,7 @@ namespace NosCore.GameObject.Services.MapChangeService
             {
                 if (newMapInstance == null || newMapInstance.Executor.IsClosed)
                 {
-                    logger.LogError(logLanguageLocalizer[LogLanguageKey.MAP_DONT_EXIST], newMapInstance?.Map.MapId.ToString() ?? mapInstanceId.ToString());
+                    logger.LogError(logLanguage[LogLanguageKey.MAP_DONT_EXIST], newMapInstance?.Map.MapId.ToString() ?? mapInstanceId.ToString());
                     return false;
                 }
 
@@ -413,15 +411,6 @@ namespace NosCore.GameObject.Services.MapChangeService
             location.MoveTo(to.EcsWorld, mateEntity);
             from.EcsWorld.Forward(oldEntity, location);
             from.EcsWorld.DestroyEntity(oldEntity);
-        }
-
-        public async Task ChangeMapByCharacterIdAsync(long characterId, short mapId, short mapX, short mapY)
-        {
-            var sender = sessionRegistry.GetSenderByCharacterId(characterId);
-            if (sender is ClientSession session)
-            {
-                await ChangeMapAsync(session, mapId, mapX, mapY);
-            }
         }
     }
 }

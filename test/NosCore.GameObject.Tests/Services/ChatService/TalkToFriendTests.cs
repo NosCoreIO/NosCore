@@ -216,8 +216,6 @@ namespace NosCore.GameObject.Tests.Services.ChatService
         private void FriendIsOnSameChannel()
         {
             var friendCharacter = FriendSession.Character;
-            SessionRegistry.Setup(x => x.GetCharacter(It.IsAny<System.Func<PlayerComponentBundle, bool>>()))
-                .Returns(friendCharacter);
             SessionRegistry.Setup(x => x.TryGetCharacter(It.IsAny<System.Func<PlayerComponentBundle, bool>>(), out friendCharacter))
                 .Returns(true);
         }

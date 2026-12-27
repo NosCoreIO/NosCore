@@ -5,7 +5,6 @@
 //
 
 using NosCore.Core.Observability;
-using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.Interfaces;
@@ -114,11 +113,6 @@ namespace NosCore.GameObject.Services.BroadcastService
             }
         }
 
-        private IEnumerable<SessionInfo> OnMap(Guid mapInstanceId) =>
-            _sessionsByMapInstanceId.TryGetValue(mapInstanceId, out var onMap)
-                ? onMap.Select(pair => pair.Value).Where(s => s.MapInstanceId == mapInstanceId)
-                : [];
-
         public void Unregister(string channelId)
         {
             SessionInfo? session;
@@ -161,18 +155,12 @@ namespace NosCore.GameObject.Services.BroadcastService
             }
         }
 
-        public IPacketSender? GetSenderByChannelId(string channelId)
-        {
-            return _sessionsByChannelId.TryGetValue(channelId, out var session) ? session.Sender : null;
-        }
-
         public IPacketSender? GetSenderByCharacterId(long characterId)
         {
-            if (_channelIdByCharacterId.TryGetValue(characterId, out var channelId))
-            {
-                return GetSenderByChannelId(channelId);
-            }
-            return null;
+            return _channelIdByCharacterId.TryGetValue(characterId, out var channelId)
+                && _sessionsByChannelId.TryGetValue(channelId, out var session)
+                    ? session.Sender
+                    : null;
         }
 
         public ClientSession? GetSessionByCharacterId(long characterId)
@@ -229,11 +217,6 @@ namespace NosCore.GameObject.Services.BroadcastService
             }
         }
 
-        public IEnumerable<SessionInfo> GetSessionsByMapInstance(Guid mapInstanceId)
-        {
-            return OnMap(mapInstanceId);
-        }
-
         public IEnumerable<ClientSession> GetClientSessionsByMapInstance(Guid mapInstanceId)
         {
             if (!_sessionsByMapInstanceId.TryGetValue(mapInstanceId, out var onMap))
@@ -248,15 +231,6 @@ namespace NosCore.GameObject.Services.BroadcastService
                     yield return client;
                 }
             }
-        }
-
-        public PlayerComponentBundle GetCharacter(Func<PlayerComponentBundle, bool> predicate)
-        {
-            if (TryGetCharacter(predicate, out var character))
-            {
-                return character;
-            }
-            throw new InvalidOperationException("Character not found");
         }
 
         public bool TryGetCharacter(Func<PlayerComponentBundle, bool> predicate, out PlayerComponentBundle character)
@@ -286,23 +260,13 @@ namespace NosCore.GameObject.Services.BroadcastService
             }
         }
 
-        public IEnumerable<SessionInfo> GetSessionsByGroup(long groupId)
-        {
-            return AllSessions.Where(s => s.GroupId == groupId);
-        }
-
         public IEnumerable<SessionInfo> GetAllSessions()
         {
             return AllSessions;
         }
 
-        public Task BroadcastPacketAsync(IPacket packet) => BroadcastAsync(Playing, packet);
-
-        public Task BroadcastPacketAsync(IPacket packet, string excludeChannelId) =>
-            BroadcastAsync(Playing.Where(s => s.ChannelId != excludeChannelId), packet);
-
-        private Task BroadcastAsync(IEnumerable<SessionInfo> sessions, IPacket packet) =>
-            Task.WhenAll(sessions.Select(async s =>
+        public Task BroadcastPacketAsync(IPacket packet) =>
+            Task.WhenAll(Playing.Select(async s =>
             {
                 try
                 {
@@ -322,19 +286,6 @@ namespace NosCore.GameObject.Services.BroadcastService
             {
                 await session.Disconnect();
             }
-        }
-
-        public List<Subscriber> GetConnectedAccounts()
-        {
-            return AllSessions.Select(s =>
-            {
-                var clientSession = s.Sender as ClientSession;
-                return new Subscriber
-                {
-                    Name = s.AccountName,
-                    ConnectedCharacter = clientSession?.PlayedCharacter
-                };
-            }).ToList();
         }
     }
 }

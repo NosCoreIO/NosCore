@@ -153,8 +153,7 @@ public sealed class MovementService(IHeuristic distanceCalculator, ILogger<Movem
         await character.MapInstance.SendPacketAsync(character.GenerateMove(),
             new EveryoneBut(session.ConnectedChannel.Id));
 
-        await gameEvents.RaiseAsync(new CharacterMovedEvent(
-            character, character.MapX, character.MapY, character.MapId));
+        await gameEvents.RaiseAsync(new CharacterMovedEvent(character));
         return WalkResult.Accepted;
     }
 

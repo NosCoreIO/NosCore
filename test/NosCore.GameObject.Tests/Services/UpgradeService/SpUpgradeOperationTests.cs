@@ -439,7 +439,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private void ThePremiumScrollOpensTheWindow()
         {
             Hold(PremiumScroll, 30, MaterialType.PremiumLowerSpProtectionScroll);
-            _session.Character.NpcDialog = new NpcDialog(NpcDialogWindow.Upgrade, null, 0, Guid.Empty, default, OpenedBy: new ItemDto
+            _session.Character.NpcDialog = new NpcDialog(NpcDialogWindow.Upgrade, null, 0, Guid.Empty, OpenedBy: new ItemDto
             {
                 VNum = PremiumScroll, Material = MaterialType.PremiumLowerSpProtectionScroll
             });

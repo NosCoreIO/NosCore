@@ -16,6 +16,5 @@ namespace NosCore.GameObject.Services.MapChangeService
         Task<bool> TryChangeMapAsync(ClientSession session, short mapId, short mapX, short mapY);
         // The client closes an open message box while it loads a map, so the notice follows the arrival.
         Task ChangeMapAsync(ClientSession session, short mapId, short mapX, short mapY, IPacket arrivalNotice);
-        Task ChangeMapByCharacterIdAsync(long characterId, short mapId, short mapX, short mapY);
     }
 }

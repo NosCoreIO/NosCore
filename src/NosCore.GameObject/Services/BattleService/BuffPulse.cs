@@ -167,7 +167,7 @@ public sealed class BuffPulse(IBuffService buffService, ICardCatalog cardCatalog
                 }
                 else
                 {
-                    BCardEffectDispatch.ApplyPulse(new BCardPulseContext(pulse, bCard, buff, times));
+                    BCardEffectDispatch.ApplyPulse(new BCardPulseContext(pulse, bCard, times));
                 }
             }
         }

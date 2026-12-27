@@ -310,7 +310,4 @@ public sealed class EquipmentStatsService(
 
     private static int Sum(short? instanceValue, short itemValue) =>
         (instanceValue ?? 0) + itemValue;
-
-    private static int Sum(byte? instanceValue, byte itemValue) =>
-        (instanceValue ?? 0) + itemValue;
 }
