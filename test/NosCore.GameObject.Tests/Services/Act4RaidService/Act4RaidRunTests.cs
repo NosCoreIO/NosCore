@@ -250,7 +250,8 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             Assert.IsTrue(_session.Character.IsAlive);
             Assert.AreEqual(_session.Character.MaxHp, _session.Character.Hp);
             Assert.AreEqual(200, _session.Character.Act4Points);
-            Assert.AreEqual(200, _session.LastPackets.OfType<ScrPacket>().Single().CombatPointsLeft, "the record box");
+            PacketAssert.AreEqual(new ScrPacket { MonthlyCombatPoints = 1200, CombatPointsLeft = 200 },
+                _session.LastPackets.OfType<ScrPacket>().Single());
             VerifySentBack(Times.Never());
         }
 
@@ -349,6 +350,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         {
             Assert.IsTrue(GameObject.Services.MapChangeService.MapChangeService.MovePlayer(_session, World.GetBaseMap(0), _room, 1, 1));
             _session.Character.Act4Points = points;
+            _session.Character.MonthlyAct4Points = points;
             _session.Character.Hp = 0;
             _session.Character.IsAlive = false;
             return _run.PlayerDownAsync(_session.Character);

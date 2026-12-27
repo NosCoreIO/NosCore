@@ -98,9 +98,9 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
 
             var rankings = await TheDaysRankingsAsync();
 
-            Assert.AreEqual(CharacterRankingBuildService.PopularityPlaces, rankings.Popularity.Count);
-            Assert.AreEqual(CharacterRankingBuildService.ReputationPlaces, rankings.Reputation.Count);
-            Assert.AreEqual(CharacterRankingBuildService.CombatPointsPlaces, rankings.CombatPoints.Count);
+            Assert.AreEqual(RankedPlacesService.PopularityPlaces, rankings.Popularity.Count);
+            Assert.AreEqual(RankedPlacesService.ReputationPlaces, rankings.Reputation.Count);
+            Assert.AreEqual(RankedPlacesService.CombatPointsPlaces, rankings.CombatPoints.Count);
             Assert.AreEqual("C120", rankings.Popularity[0].Name);
         }
 
@@ -253,7 +253,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
                 Compliment = compliment,
                 MonthlyReputation = reputation,
                 RankingMonthAt = lastRankingMonth ?? World.Clock.GetCurrentInstant(),
-                Act4Points = points,
+                MonthlyAct4Points = points,
                 Act4ResetAt = lastAct4Reset ?? World.Clock.GetCurrentInstant(),
                 ServerId = (byte)(World.WorldConfiguration.Value.ServerId + (otherServer ? 1 : 0))
             }).OrThrowAsync();

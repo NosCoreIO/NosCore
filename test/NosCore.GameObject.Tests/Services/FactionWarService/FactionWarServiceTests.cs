@@ -622,7 +622,7 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
             Assert.AreEqual(kills, session.Character.Act4Kill);
             Assert.AreEqual(deaths, session.Character.Act4Dead);
             Assert.AreEqual(points, session.Character.Act4Points);
-            PacketAssert.AreEqual(new ScrPacket { Kills = kills, Deaths = deaths, MonthlyCombatPoints = points, CombatPointsLeft = points },
+            PacketAssert.AreEqual(new ScrPacket { Kills = kills, Deaths = deaths, MonthlyCombatPoints = session.Character.MonthlyAct4Points, CombatPointsLeft = points },
                 session.LastPackets.OfType<ScrPacket>().Last());
         }
 
