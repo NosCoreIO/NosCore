@@ -13,9 +13,9 @@ using System.Threading.Tasks;
 namespace NosCore.PacketHandlers.Family
 {
     public class FamilyTodayPacketHandler(IFamilyManagementService familyManagementService)
-        : PacketHandler<FamilyTodayPacket>, IWorldPacketHandler
+        : FamilyRequestHandler<FamilyTodayPacket>, IWorldPacketHandler
     {
-        public override Task ExecuteAsync(FamilyTodayPacket packet, ClientSession session) =>
+        protected override Task ExecuteInFamilyAsync(FamilyTodayPacket packet, ClientSession session) =>
             familyManagementService.SetDailyMessageAsync(session, packet.Message);
     }
 }

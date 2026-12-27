@@ -26,6 +26,7 @@ using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System.Linq;
@@ -197,6 +198,10 @@ namespace NosCore.GameObject.Services.ChatService
             if (friendlist.All(s => s.CharacterId != friendId))
             {
                 logger.LogWarning(logLanguage[LogLanguageKey.USER_IS_NOT_A_FRIEND]);
+                await session.SendPacketAsync(new InfoPacket
+                {
+                    Message = gameLanguageLocalizer[LanguageKey.NOT_IN_FRIENDLIST, session.Account.Language]
+                });
                 return;
             }
 

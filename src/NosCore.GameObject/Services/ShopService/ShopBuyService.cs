@@ -16,6 +16,7 @@ using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Data.StaticEntities;
 using NosCore.Shared.Enumerations;
@@ -46,7 +47,7 @@ namespace NosCore.GameObject.Services.ShopService
                     // A seller on the way out has already left the map; what is still on the shelf goes home with them.
                     if (seller.IsDisconnecting)
                     {
-                        return Task.CompletedTask;
+                        return TellGoneAsync(clientSession);
                     }
 
                     aliveEntity = seller;
@@ -65,7 +66,7 @@ namespace NosCore.GameObject.Services.ShopService
             {
                 if (aliveEntity.Shop is not { } shop)
                 {
-                    return Task.CompletedTask;
+                    return visualType == VisualType.Player ? TellGoneAsync(clientSession) : Task.CompletedTask;
                 }
 
                 if (!npcDialogService.IsOpenWith(clientSession.Character, aliveEntity, NpcDialogWindow.Shop))
@@ -94,9 +95,12 @@ namespace NosCore.GameObject.Services.ShopService
             }
 
             logger.LogWarning(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], visualId);
-            return Task.CompletedTask;
-
+            return visualType == VisualType.Player ? TellGoneAsync(clientSession) : Task.CompletedTask;
         }
+
+        // The seller closed the shop or left while the buyer was still looking at the shelf.
+        private static Task TellGoneAsync(ClientSession buyer) =>
+            buyer.SendPacketAsync(new SMemoiPacket { Type = SMemoType.FailPlayer, Message = Game18NConstString.ItemAlreadySold });
 
         // The client buys a skill with no amount; the replace question answers with the same purchase
         // carrying an amount of one.

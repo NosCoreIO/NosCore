@@ -18,6 +18,9 @@ namespace NosCore.PacketHandlers.Command
         (IMaintenanceService maintenanceService, IGameLanguageLocalizer gameLanguageLocalizer) : PacketHandler<SetMaintenancePacket>,
             IWorldPacketHandler
     {
+        // The maintenance announces itself to everyone.
+        public override bool OwesAnAnswer => false;
+
         public override async Task ExecuteAsync(SetMaintenancePacket setMaintenancePacket, ClientSession session)
         {
             await maintenanceService.SetMaintenanceAsync(setMaintenancePacket.IsGlobal, setMaintenancePacket.MaintenanceMode,

@@ -63,6 +63,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("rest", "the client only sits its own player and pets")]
         public async Task NobodyCanMakeAnotherPlayerSit()
         {
             await using var bob = await Harness.EnterAsync("Bob", x: 82, y: 116);

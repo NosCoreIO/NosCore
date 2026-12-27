@@ -541,6 +541,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             Assert.IsTrue(await bob.NoneSinceAsync<IPacket>(tried, Moves, TimeSpan.FromSeconds(1)), "nothing is bought");
             Assert.IsFalse(alice.Since(asked).Any(Moves), "nothing is sold");
+            await bob.ExpectSinceAsync(tried, Memo(SMemoType.FailPlayer, Game18NConstString.ItemAlreadySold), "told that it is gone");
         }
 
         [TestMethod]
@@ -583,8 +584,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.ExpectSinceAsync<OutPacket>(leaving, p => p.VisualType == VisualType.Player && p.VisualId == sellerId, "the seller leaving");
             var tried = bob.Mark();
             await bob.SendAsync(Buy(sellerId, 1));
-            Assert.IsTrue(await bob.NoneSinceAsync<IPacket>(tried, p => p is IvnPacket or GoldPacket or SMemoiPacket or NInvPacket, TimeSpan.FromSeconds(1)),
+            Assert.IsTrue(await bob.NoneSinceAsync<IPacket>(tried, p => p is IvnPacket or GoldPacket or NInvPacket, TimeSpan.FromSeconds(1)),
                 "nothing is bought from someone who has left");
+            await bob.ExpectSinceAsync(tried, Memo(SMemoType.FailPlayer, Game18NConstString.ItemAlreadySold), "told that it is gone");
 
             var returned = bob.Mark();
             await using var back = await Harness.ComeBackAsync(seller);
@@ -711,6 +713,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
                 Assert.IsTrue(await carol.NoneSinceAsync<IPacket>(late, Moves, TimeSpan.FromSeconds(1)),
                     "nothing is left for the second buyer");
+                await carol.ExpectSinceAsync(late, Memo(SMemoType.FailPlayer, Game18NConstString.ItemAlreadySold), "told that it is gone");
             }
 
             await using var aliceBack = await Harness.ComeBackAsync(seller);

@@ -47,6 +47,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("ncif", "the client only selects what it shows")]
         public async Task SelectingAMonsterOnAnotherMapShowsNothing()
         {
             await using var alice = await Harness.EnterAsync("Alice");

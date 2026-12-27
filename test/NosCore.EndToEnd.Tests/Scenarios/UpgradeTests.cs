@@ -161,6 +161,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("up_gr", "no upgrade window is open")]
         public async Task NothingIsUpgradedWithoutTheUpgradeWindowOpen()
         {
             var player = await SmithingAsync(b => b.PityGauge = (short)Costs.PityGaugeMaximum);
@@ -311,6 +312,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("up_gr", "the blacksmith does not offer the window")]
         public async Task TheBlacksmithDoesNotRunAProtectedUpgrade()
         {
             var player = await SmithingAsync(b => b.PityGauge = (short)Costs.PityGaugeMaximum);

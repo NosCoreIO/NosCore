@@ -13,6 +13,8 @@ namespace NosCore.PacketHandlers.NoAction
 {
     public class LbsPacketHandler : PacketHandler<LbsPacket>, IWorldPacketHandler
     {
+        public override bool OwesAnAnswer => false;
+
         public override Task ExecuteAsync(LbsPacket packet, ClientSession clientSession)
         {
             return Task.CompletedTask;

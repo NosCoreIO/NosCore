@@ -203,6 +203,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("req_exc", "the trade already closed on both sides")]
         public async Task TakingAPortalEndsAnOpenTradeForBothSides()
         {
             await using var alice = await Harness.EnterAsync("Alice", x: 89, y: 116, configure: c => c.Gold = 1000);
@@ -282,6 +283,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("req_exc", "the trade already closed on both sides")]
         public async Task ATradeCancelledBeforeItIsSettledMovesNothing()
         {
             await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116, configure: c => c.Gold = 1000);

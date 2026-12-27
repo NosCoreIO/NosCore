@@ -7,6 +7,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
+using NosCore.Data.Dto;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.PacketHandlers.Family;
@@ -35,6 +36,11 @@ namespace NosCore.PacketHandlers.Tests.Family
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
+            Session.Character.Family = new GameObject.Services.FamilyService.Family
+            {
+                Name = "Testers",
+                Members = [new FamilyCharacterDto { CharacterId = Session.Character.CharacterId, Authority = FamilyAuthority.Head }]
+            };
             Management = World.Freeze<Mock<IFamilyManagementService>>();
             Foundation = World.Freeze<Mock<IFamilyFoundationService>>();
         }

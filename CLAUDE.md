@@ -121,6 +121,14 @@ and a mate's through `Introduce` or `ShowAsync`: a plain `in` plays the summon c
 Something new that others see on a player joins `PlayerLook.OnceVisible`. `SeenAlikeCheck` fails an end-to-end scenario in which two
 players on one map were told different things about a third.
 
+### Answering every request
+
+Whatever a player's client sends ends with a word to someone: what changed, or the line that says why not. A handler whose client
+shows it by itself overrides `OwesAnAnswer`; a single request rightly met with silence calls `RequestInProgress.Settle()`. Any other
+silence is counted (`noscore.packets.unanswered`), and `AnsweredCheck` fails the end-to-end scenario that sent it unless it carries a
+`SilentRequest` with the reason. A handler whose request holds the client still until it is answered implements `IClientWaits`, which
+lets the client go when nothing else did. What only a family's members ask for is a `FamilyRequestHandler`.
+
 ### Serving several players
 
 A player can leave while the ones before them are served, and `session.Character` then throws. Go over players with
