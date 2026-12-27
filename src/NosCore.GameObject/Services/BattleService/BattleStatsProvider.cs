@@ -523,6 +523,8 @@ public sealed class BattleStatsProvider(
         // IsLevelScaled + IsLevelDivided together means "first/level",
         // IsLevelScaled alone means "first * level". Default path uses FirstData as-is.
         if (!card.IsLevelScaled) return card.FirstData;
+        // The client writes a share of a bar as "(Player Level/5)%", but gives the same 20 % at every level.
+        if (card.IsLevelDivided && card.FirstData > 0 && BCardVitals.TryGet(card.Effect(), out var vital) && vital.Basis != VitalBasis.Fixed) return 100 / card.FirstData;
         if (card.IsLevelDivided) return card.FirstData == 0 ? 0 : Math.Max(1, level / Math.Max(1, card.FirstData));
         return card.FirstData * Math.Max(1, level);
     }
