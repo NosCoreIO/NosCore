@@ -17,7 +17,7 @@ using System.Linq;
 
 namespace NosCore.GameObject.Services.ProductionService
 {
-    // The product is a new piece: neither the upgrade level nor the owner of the sacrificed one carries over.
+    // The product is a new piece without the upgrade level of the sacrificed one. Kept options stay bound to their owner.
     public class ChampionProductionService(IItemGenerationService itemProvider, IGambleService gamble, IRandomProvider random)
         : IChampionProductionService, ISingletonService
     {
@@ -40,6 +40,7 @@ namespace NosCore.GameObject.Services.ProductionService
                 made.ShellUpgrades = gear.ShellUpgrades?.ToList();
                 made.IsShellDissolved = gear.IsShellDissolved;
                 made.Runes = gear.Runes?.ToList();
+                made.BoundCharacterId = gear.BoundCharacterId;
                 made.IsRuneDamaged = gear.IsRuneDamaged;
                 made.IsRuneDissolved = gear.IsRuneDissolved;
             }

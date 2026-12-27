@@ -41,6 +41,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
         private const short OldBow = 7001;
         private const short NewBow = 7002;
         private const short OrdinaryBow = 7003;
+        private const long ShellOwner = 4242;
 
         private TestWorld World;
         private ClientSession _session;
@@ -84,6 +85,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                 .WhenAsync(TheNewBowIsMadeWith_, PdtseOption.KeepOptions)
                 .Then(TheOldBowIsGone)
                 .And(TheNewBowHasTheShellAndRunes)
+                .And(TheNewBowIsBoundTo_, (long?)ShellOwner)
                 .And(TheNewBowIsNotUpgraded)
                 .ExecuteAsync();
         }
@@ -98,6 +100,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                 .WhenAsync(TheNewBowIsMadeWith_, PdtseOption.RandomOptions)
                 .Then(TheOldBowIsGone)
                 .And(TheNewBowHasNoRunesNorShellUpgrades)
+                .And(TheNewBowIsBoundTo_, (long?)null)
                 .And(TheNewBowIsNotUpgraded)
                 .ExecuteAsync();
         }
@@ -170,6 +173,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
             piece.ChangeOptions([new EquipmentOptionDto { Type = 16, Level = 1, Value = 56 }]);
             piece.Upgrade = 9;
             piece.ShellRarity = 7;
+            piece.BoundCharacterId = ShellOwner;
             piece.ShellUpgrades = [2];
             piece.Runes = [new CarvedRune((RuneType)1, 3, true)];
         }
@@ -196,8 +200,11 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
             Assert.AreEqual(3, piece.Runes.NotNull().Single().Level);
         }
 
+        private void TheNewBowIsBoundTo_(long? owner) => Assert.AreEqual(owner, NewPiece().BoundCharacterId);
+
         private void TheNewBowHasNoRunesNorShellUpgrades()
         {
+            Assert.IsFalse(NewPiece().EquipmentOptions?.Any(o => o.Value == 56) ?? false);
             Assert.IsFalse(NewPiece().Runes is { Count: > 0 });
             Assert.IsFalse(NewPiece().ShellUpgrades is { Count: > 0 });
         }
