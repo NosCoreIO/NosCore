@@ -83,20 +83,10 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
 
     protected override bool ClosesWindow => false;
 
-    // Trace-driven message ids (NosCore.Packets.Game18NConstString):
-    //   147 GambleSuccessful               → "Gamble successful! Rarity level: %d"
-    //   146 GambleItemDisappeared          → "The item was destroyed as the rarity level change failed!"
-    //  1079 RarityUnchangedProtectionScroll → "The rarity level remains unchanged thanks to the protection scroll."
-    // Previous implementation used 547 (Amulet-specific success copy) and 1398 (precondition
-    // "must be rarity 0"), which made failures look like gate rejections post-gold-deduction.
     protected override Game18NConstString SuccessMessage => Game18NConstString.GambleSuccessful;
 
-    // Unprotected failure: item destroyed. Protected variant routes through ProtectedSave instead
-    // of Failure, so FailureMessage only needs the destroy copy.
     protected override Game18NConstString FailureMessage => Game18NConstString.GambleItemDisappeared;
 
-    // Protected failure: scroll absorbs the destroy, item stays at its original rare.
-    // `GambleFailedButSurvived` is the say line and `RarityUnchangedProtectionScroll` the dialog.
     protected override Game18NConstString ProtectedSaveMessage =>
         Game18NConstString.RarityUnchangedProtectionScroll;
 
