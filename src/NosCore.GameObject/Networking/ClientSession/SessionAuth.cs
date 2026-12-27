@@ -133,12 +133,18 @@ namespace NosCore.GameObject.Networking.ClientSession
                 return false;
             }
 
-            if (_remoteAddress is { } remoteAddress)
+            try
             {
-                await authHub.RegisterSessionIpAsync(Account.Name, _ipRegistration, remoteAddress);
+                if (HasClaim && _remoteAddress is { } remoteAddress)
+                {
+                    await authHub.RegisterSessionIpAsync(Account.Name, _ipRegistration, remoteAddress);
+                }
+            }
+            finally
+            {
+                await ReleaseIfLeavingAsync(subscriber);
             }
 
-            await ReleaseIfLeavingAsync(subscriber);
             return true;
         }
 
@@ -148,8 +154,14 @@ namespace NosCore.GameObject.Networking.ClientSession
             if (Volatile.Read(ref _release) is { } release)
             {
                 await release;
-                await authHub.UnregisterSessionIpAsync(Account.Name, _ipRegistration);
-                await pubSubHub.UnsubscribeAsync(subscriber.Id);
+                try
+                {
+                    await authHub.UnregisterSessionIpAsync(Account.Name, _ipRegistration);
+                }
+                finally
+                {
+                    await pubSubHub.UnsubscribeAsync(subscriber.Id);
+                }
             }
         }
 

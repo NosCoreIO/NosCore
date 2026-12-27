@@ -12,7 +12,9 @@ using Moq;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
+using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Shared.I18N;
@@ -127,6 +129,43 @@ namespace NosCore.GameObject.Tests.Networking
         {
             Assert.IsFalse(MasterHoldsTheAccount);
             Assert.IsFalse(MasterHoldsTheAddress);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task ATimedOutAddressUpdateDoesNotKeepALateClaim(bool afterRestart)
+        {
+            await TheSessionHasClaimedItsAccountFrom_(Address);
+            var channel = new Mock<IChannelHub>();
+            channel.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(true, false, 1));
+            var timeout = new MasterUnavailableException("address", new TimeoutException());
+            if (afterRestart)
+            {
+                PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(false);
+                AuthHub.Setup(h => h.RegisterSessionIpAsync("alpha", It.IsAny<Guid>(), Address))
+                    .Returns(async () =>
+                    {
+                        await Auth.ReleaseAsync();
+                        throw timeout;
+                    });
+            }
+            else
+            {
+                PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).Returns(async () =>
+                {
+                    await Auth.ReleaseAsync();
+                    AuthHub.Setup(h => h.UnregisterSessionIpAsync("alpha", It.IsAny<Guid>())).ThrowsAsync(timeout);
+                    return true;
+                });
+            }
+
+            var subscriber = new Subscriber { Id = 1, Name = Auth.Account.Name };
+            var failure = await Assert.ThrowsExactlyAsync<MasterUnavailableException>(
+                () => Auth.PublishCharacterAsync(subscriber, channel.Object, TimeProvider.System));
+
+            Assert.AreSame(timeout, failure);
+            PubSubHub.Verify(h => h.UnsubscribeAsync(1), Times.Exactly(2));
         }
 
         private void TheMasterGaveTheAccountToAnotherSession() =>
