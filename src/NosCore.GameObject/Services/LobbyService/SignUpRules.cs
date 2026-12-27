@@ -32,17 +32,16 @@ namespace NosCore.GameObject.Services.LobbyService
             IEnumerable<ClientSession> signedUp, Undertaking undertaking)
         {
             var free = new List<ClientSession>();
-            foreach (var session in signedUp)
+            await signedUp.ForEachPlayerAsync((session, _) =>
             {
-                if (engagements.Allows(session, undertaking))
+                if (!engagements.Allows(session, undertaking))
                 {
-                    free.Add(session);
+                    return engagements.TellWhyNotAsync(session, undertaking);
                 }
-                else
-                {
-                    await engagements.TellWhyNotAsync(session, undertaking);
-                }
-            }
+
+                free.Add(session);
+                return Task.CompletedTask;
+            });
 
             return free;
         }
