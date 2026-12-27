@@ -98,7 +98,7 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
         skill.LastUse = ReadyAt(character, skill) is { } readyAt && readyAt > now ? readyAt : now;
         character.LastSkillUse = now;
         skill.CommittedCooldown = cooldown
-            ?? (skill.Skill is { } cast ? Cooldown(character, cast.Cooldown, cast.Type, cast.CastId) : null);
+            ?? (skill.Skill is { } cast ? Cooldown(character, cast.SkillVNum, cast.Cooldown, cast.Type, cast.CastId) : null);
         var forgiven = skill.IsCooldownForgiven;
         skill.IsCooldownForgiven = false;
         if (skill.Skill is { } used
@@ -159,13 +159,13 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
     public bool IsCasting(PlayerComponentBundle character) => character.CastEndsAt > clock.GetCurrentInstant();
 
     public Duration CooldownOf(PlayerComponentBundle character, CharacterSkill skill) =>
-        skill.CommittedCooldown ?? Cooldown(character, skill.Skill.Cooldown, skill.Skill.Type, skill.Skill.CastId);
+        skill.CommittedCooldown ?? Cooldown(character, skill.Skill.SkillVNum, skill.Skill.Cooldown, skill.Skill.Type, skill.Skill.CastId);
 
     // In the traces no card or gear changes the pace of the basic attack.
-    public Duration Cooldown(PlayerComponentBundle character, short cooldown, byte skillType, long castId) =>
+    public Duration Cooldown(PlayerComponentBundle character, short skillVNum, short cooldown, byte skillType, long castId) =>
         Duration.FromMilliseconds(castId == BasicAttackCastId
             ? cooldown * 100
-            : castTerms.CooldownMs(character, cooldown * 100, DamageCalculator.KindOf(skillType, character.Class)));
+            : castTerms.CooldownMs(character, skillVNum, cooldown * 100, DamageCalculator.KindOf(skillType, character.Class)));
 
     // Each cast with a weapon that takes ammunition spends one shot; an empty weapon first opens a box from the bag.
     private async Task ShootAsync(PlayerComponentBundle character, WearableInstance weapon)

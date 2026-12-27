@@ -33,5 +33,5 @@ public interface ISkillCastService
     // Whether a skill with a cast time is still winding up.
     bool IsCasting(PlayerComponentBundle character);
 
-    Duration Cooldown(PlayerComponentBundle character, short cooldown, byte skillType, long castId);
+    Duration Cooldown(PlayerComponentBundle character, short skillVNum, short cooldown, byte skillType, long castId);
 }

@@ -75,7 +75,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var clock = new FakeClock(Instant.FromUtc(2026, 1, 1, 0, 0));
             _world = new MapWorld(clock);
             _target = Entity();
-            _caster = Entity();
+            _caster = Entity(id: 2);
 
             _resistance = new Mock<IDebuffResistanceService>();
             _service = new BuffService(clock,
@@ -84,10 +84,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         // A bundle carrying only the three components the buff path reads. MapInstance comes off
         // NpcStateComponent and is left null, so ApplyAsync stores the buff and sends no packet.
-        private IAliveEntity Entity(bool immuneToDebuffs = false, ElementType element = ElementType.Neutral) =>
+        private IAliveEntity Entity(bool immuneToDebuffs = false, ElementType element = ElementType.Neutral, long id = 1) =>
             new MonsterComponentBundle(
                 _world.Exclusive(w => w.Create(
-                    new EntityIdentityComponent(1, VisualType.Monster),
+                    new EntityIdentityComponent(id, VisualType.Monster),
                     new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
                     new NpcDataComponent(333, 0, 1, 0, 0, 0),
                     new NpcStateComponent { NpcMonster = new NpcMonsterDto { CantDebuff = immuneToDebuffs, Element = (byte)element } })),
@@ -111,6 +111,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             CollectionAssert.AreEqual(StunCardEffects,
                 (System.Collections.ICollection)System.Linq.Enumerable.First(buff).BCards);
             Assert.AreSame(_caster, System.Linq.Enumerable.First(buff).Caster);
+        }
+
+        [TestMethod]
+        [DataRow(BCardRecipient.Enemy, 1, false)]
+        [DataRow(BCardRecipient.EnemiesInArea, 1, false)]
+        [DataRow(BCardRecipient.Enemy, 0, true)]
+        [DataRow(BCardRecipient.EnemiesInArea, 0, true)]
+        [DataRow(BCardRecipient.EveryoneHit, 1, true)]
+        public async Task AMonstersCardIsHeldBackOnMostBlowsUnlessItIsForEveryoneHit(BCardRecipient recipient, int roll, bool lands)
+        {
+            RollGives(0);
+            _random.Setup(r => r.Next(0, 30)).Returns(roll);
+            var line = Declares(BCardEffect.BuffChanceCausing, 100, StunCardId);
+            line.Recipient = recipient;
+
+            await Inflict(line);
+
+            Assert.AreEqual(lands, _service.HasBuff(_target, StunCardId));
         }
 
         [TestMethod]

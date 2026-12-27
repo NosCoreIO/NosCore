@@ -84,6 +84,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var catalog = new Mock<INpcCombatCatalog>();
             catalog.Setup(c => c.GetNpcBCards(It.IsAny<short>())).Returns([]);
             catalog.Setup(c => c.GetSkills(It.IsAny<short>())).Returns([]);
+            catalog.Setup(c => c.GetSkillBCards(It.IsAny<short>())).Returns([]);
             return catalog;
         }
 

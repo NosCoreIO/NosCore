@@ -33,6 +33,11 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
     private const int TauntEffect = 4968;
     private const int SendBackChance = 50;
 
+    // In the packet traces about 10 500 blows, landed or not, put 26 of a monster's own cards on a player where their
+    // chances alone would give some 770, and its skills' lines for the same recipients 3 where they would give 68. Lines
+    // for everyone hit land at their full chance, on the same player and from monsters of the same level. Why is unknown.
+    private const int BlowsPerMonsterCard = 30;
+
     // Lines without an interval act once, when the card lands: the HP and MP changes of types 22, 23
     // and 37, and the 37/51 spread.
     public async Task ActOnceAsync(IAliveEntity target, BuffInstance buff)
@@ -222,6 +227,11 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
                 continue;
             }
 
+            if (IsHeldBack(target, caster, bCard) && randomProvider.Next(0, BlowsPerMonsterCard) != 0)
+            {
+                continue;
+            }
+
             // Sacrifice's own card goes to whoever casts it: they take the blows meant for its target.
             var recipient = effect == BCardEffect.MeditationSkillSacrifice ? caster : target;
             if (recipient == null || !randomProvider.RollsPercent(Chance(bCard, effect, recipient)))
@@ -252,6 +262,11 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
             await buffService.RemoveAsync(target, spirit);
         }
     }
+
+    private static bool IsHeldBack(IAliveEntity target, IAliveEntity? caster, BCardDto bCard) =>
+        caster is INonPlayableEntity and not MateComponentBundle && (caster.VisualType, caster.VisualId) != (target.VisualType, target.VisualId)
+        && bCard.Recipient is BCardRecipient.Enemy or BCardRecipient.EnemiesInArea
+        && bCard.Effect() == BCardEffect.BuffChanceCausing;
 
     private static async Task ShowTauntAsync(IAliveEntity taunted, IAliveEntity caster)
     {

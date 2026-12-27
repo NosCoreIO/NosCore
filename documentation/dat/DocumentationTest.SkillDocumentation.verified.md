@@ -102,7 +102,7 @@ Columns 5 to 34 continue the CELL area pattern for the few skills whose area doe
 
 | DTO property | Type | Source | Description |
 |---|---|---|---|
-| BCards | ICollection`1 | BASIC (5 rows) or DATA | One BCard per BASIC row (slot, type, subtype, first, second, third; a 0 third puts it on the caster). Courses and tomes have none: their TYPE[3] kind and DATA amounts give them |
+| BCards | ICollection`1 | BASIC (5 rows) or DATA | One BCard per BASIC row (slot, type, subtype, first, second, who it lands on: 0 and 2 the caster, 1 the target, 3 everyone hit, 4 everyone in the area, 5 the group). Courses and tomes have none: their TYPE[3] kind and DATA amounts give them |
 | CellPattern | String | CELL[4..93] + COST[5..34] | Area cells as dx,dy pairs: thirty (dx, dy, on) triples in CELL, continued in COST for the few larger areas |
 | CellsAroundTarget | Boolean | CELL[94] | 1 centres the area on the target instead of the caster |
 | Combo | ICollection`1 | FCOMBO | A switch, then five (hit, animation, effect) steps of the combo chain; the client never reads it |

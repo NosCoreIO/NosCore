@@ -106,7 +106,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task ABlowShowsWhatTheCastersCardsLeaveOfTheCooldown()
         {
             World.Freeze<Mock<ISkillCastService>>()
-                .Setup(s => s.Cooldown(It.IsAny<PlayerComponentBundle>(), 20, It.IsAny<byte>(), CastId))
+                .Setup(s => s.Cooldown(It.IsAny<PlayerComponentBundle>(), It.IsAny<short>(), 20, It.IsAny<byte>(), CastId))
                 .Returns(Duration.FromMilliseconds(1600));
             Resolves(Skill(0) with { Cooldown = 20 });
             Map.LastPackets.Clear();

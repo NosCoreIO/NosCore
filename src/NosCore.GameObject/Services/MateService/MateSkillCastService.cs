@@ -52,7 +52,7 @@ namespace NosCore.GameObject.Services.MateService
             // Both are settled before the blow, so a card the skill itself gives only counts from the next cast.
             var mpCost = castTerms.MpCost(entity, skill.MpCost);
             var kind = DamageCalculator.KindOf(skill.Type, CharacterClassType.Adventurer, skill.UsesSecondaryWeapon);
-            var cooldown = Duration.FromMilliseconds(Math.Max(MinimumCooldownMs, castTerms.CooldownMs(entity, skill.Cooldown * 100, kind)));
+            var cooldown = Duration.FromMilliseconds(Math.Max(MinimumCooldownMs, castTerms.CooldownMs(entity, skill.SkillVNum, skill.Cooldown * 100, kind)));
             if (entity.Mp < mpCost)
             {
                 return false;

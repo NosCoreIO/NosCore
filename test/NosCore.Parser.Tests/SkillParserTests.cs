@@ -99,7 +99,8 @@ namespace NosCore.Parser.Tests
             (int dx, int dy)[]? cells = null,
             (int dx, int dy)[]? tailCells = null,
             bool cellsAroundTarget = false,
-            string firstBasic = "0\t0\t0\t0\t0\t0")
+            string firstBasic = "0\t0\t0\t0\t0\t0",
+            byte kind = 0)
         {
             return $"\tVNUM\t{skillVNum}\r\n" +
                    $"\tNAME\t{name}\r\n" +
@@ -107,7 +108,7 @@ namespace NosCore.Parser.Tests
                    $"\tCOST\t{cpCost}\t{price}\t0{Triples(tailCells, 30)}\r\n" +
                    $"\tLEVEL\t{levelMinimum}\t-1\t-1\t-1\t-1\r\n" +
                    $"\tEFFECT\t0\t{castEffect}\t{castAnimation}\t{effect}\t{attackAnimation}\t0\t0\t0\t0\r\n" +
-                   $"\tTARGET\t{targetType}\t{hitType}\t{range}\t{targetRange}\t0\r\n" +
+                   $"\tTARGET\t{targetType}\t{hitType}\t{range}\t{targetRange}\t{kind}\r\n" +
                    $"\tDATA\t{upgradeSkill}\t{upgradeType}\t{dataThird}\t0\t{castTime}\t{cooldown}\t0\t0\t{mpCost}\t0\t{itemVNum}\t0\t0\t0\t0\r\n" +
                    $"\tBASIC\t{firstBasic}\r\n" +
                    "\tBASIC\t1\t0\t0\t0\t0\t0\r\n" +
@@ -169,6 +170,22 @@ namespace NosCore.Parser.Tests
             return _savedSkills;
         }
 
+        [TestMethod]
+        [DataRow(0, 0, true, DisplayName = "A line of the skill itself")]
+        [DataRow(2, 0, true, DisplayName = "An attack's line for its caster")]
+        [DataRow(2, 2, false, DisplayName = "A support skill's line for its caster's side")]
+        [DataRow(1, 0, false, DisplayName = "A line for the target")]
+        [DataRow(3, 0, false, DisplayName = "A line for everyone hit")]
+        [DataRow(4, 0, false, DisplayName = "A line for everyone in the area")]
+        public async Task TheLastColumnOfALineTellsWhoItLandsOn(int recipient, int kind, bool onCaster)
+        {
+            await ParseOneAsync(CreateSkillData(skillVNum: 746, skillType: 4, kind: (byte)kind,
+                firstBasic: $"0\t25\t0\t40\t20\t{recipient}"));
+
+            var line = _savedBCards.Single();
+            Assert.AreEqual(((BCardRecipient)recipient, onCaster), (line.Recipient, line.AppliesToCaster));
+        }
+
         // Lunar Eclipse's own line says which effect follows but leaves both cards out.
         [TestMethod]
         public async Task ALineThatNamesNoCardGetsItsCards()
@@ -185,6 +202,16 @@ namespace NosCore.Parser.Tests
             await ParseOneAsync(CreateSkillData(skillVNum: 1786, skillType: 1));
 
             Assert.AreEqual(BCardEffect.NoDefeatAndNoDamageDecreaseHpNoKill, _savedBCards.Single().Effect());
+        }
+
+        [TestMethod]
+        [DataRow((short)1062, true)]
+        [DataRow((short)1063, false)]
+        public async Task ASkillWhoseCooldownCannotBeReducedSaysSo(short skillVNum, bool isFixed)
+        {
+            await ParseOneAsync(CreateSkillData(skillVNum: skillVNum, skillType: 1));
+
+            Assert.AreEqual(isFixed, _savedBCards.Any(b => b.Effect() == BCardEffect.SpecialDamageAndExplosionsCooldownNotReducible));
         }
 
         [TestMethod]
