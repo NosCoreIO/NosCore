@@ -84,7 +84,7 @@ public class TimeSpace31 : TimeSpaceScript
                 .Unlock(room6ToRoom7)
                 .Dialog(6142));
 
-        room7.Spawn(Npc(307).At(14, 15), Npc(315).At(7, 11));
+        room7.Spawn(Npc(307).At(14, 15).Protected(), Npc(315).At(7, 11).Protected());
         room7.OnEnter(r => r.Dialog(6143))
             .OnDialogClosed(6143, r => r
                 .Spawn(

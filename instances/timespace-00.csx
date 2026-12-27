@@ -66,7 +66,7 @@ public class TimeSpace0 : TimeSpaceScript
         timedRoom.OnKills(1, r => r.Spawn(Monster(24).At(16, 17)));
 
         var (guardToWay, _) = guardRoom.Connect(new(14, 1), way, new(14, 28));
-        guardRoom.Spawn(Npc(320).At(14, 14));
+        guardRoom.Spawn(Npc(320).At(14, 14).Protected());
         guardRoom.OnEnter(r => r.Dialog(8013))
             .OnDialogClosed(8013, r => r
                 .Spawn(Monster(25).At(15, 12), Monster(24).At(11, 14))
