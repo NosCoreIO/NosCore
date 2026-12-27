@@ -78,6 +78,8 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 {
                     GiftItems = [new InstanceGift(GiftVNum, 2)],
                     ConsolationItems = [new InstanceGift(ConsolationVNum, 1)],
+                    Reputation = 200,
+                    ConsolationReputation = 20,
                 };
             }
         }
@@ -194,6 +196,8 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 .And(_ShouldHaveWon_Lost_, ArenaTeamType.Zenas, 0, 1)
                 .And(_ShouldHold_Of_, ArenaTeamType.Erenia, (short)2, GiftVNum)
                 .And(_ShouldHold_Of_, ArenaTeamType.Zenas, (short)1, ConsolationVNum)
+                .And(_ShouldHaveEarned_Reputation, ArenaTeamType.Erenia, 200L)
+                .And(_ShouldHaveEarned_Reputation, ArenaTeamType.Zenas, 20L)
                 .ExecuteAsync();
         }
 
@@ -1038,6 +1042,14 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             {
                 Assert.AreEqual(amount, (short)player.Character.Inventory.Values
                     .Where(i => i.ItemInstance.ItemVNum == vNum).Sum(i => i.ItemInstance.Amount));
+            }
+        }
+
+        private void _ShouldHaveEarned_Reputation(ArenaTeamType team, long amount)
+        {
+            foreach (var player in Side(team))
+            {
+                Assert.AreEqual(amount, player.Character.Reputation);
             }
         }
 

@@ -16,6 +16,7 @@ using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.PenaltyService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
@@ -33,7 +34,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
     // One battle's teams, crystals and score. Every hook runs on the run's own queue, one at a time.
     public sealed class RainbowBattleRunHost(ScriptedInstanceDefinition definition, ISessionRegistry sessionRegistry,
         IMapChangeService mapChangeService, IItemDeliveryService itemDelivery, IItemGenerationService itemGenerationService,
-        IRandomProvider random, IClock clock, Wolverine.IMessageBus messageBus) : IInstanceRunHost
+        IPenaltyService penaltyService, IRandomProvider random, IClock clock, Wolverine.IMessageBus messageBus) : IInstanceRunHost
     {
         private readonly Dictionary<RainbowBattleTeamType, List<long>> _members = new()
         {
@@ -240,7 +241,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 }
 
                 // Coins should go only to players with enough activity points, but that threshold
-                // and any reward besides the coins are unknown, so every finisher is rewarded.
+                // is unknown, so every finisher is rewarded.
                 finishers.Add((player.Family?.FamilyId, player.CharacterId, team));
                 var won = winner == team;
                 if (winner != null)
@@ -252,6 +253,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 {
                     await itemDelivery.GiveAsync(player, itemGenerationService.Create(gift.VNum, gift.Amount));
                 }
+
+                await player.GainReputationAsync(penaltyService, won ? definition.Reputation : definition.ConsolationReputation);
             }));
 
             await Task.WhenAny(paying);

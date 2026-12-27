@@ -11,6 +11,7 @@ using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.PenaltyService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Instances.Abstractions;
 using System.Collections.Generic;
@@ -27,11 +28,12 @@ namespace NosCore.GameObject.Services.TalentArenaService
         IBuffService buffService, IClock clock, IItemDeliveryService itemDelivery, IItemGenerationService itemGenerationService,
         ITalentArenaMatchCatalog catalog, IPartnerSpecialistService partnerSpecialistService, IPetSkillBarService petSkillBarService,
         IMateBlessingService mateBlessingService, IPartnerSkillCatalog partnerSkillCatalog, IRandomProvider random,
-        ICardCatalog cardCatalog) : ITalentArenaMatchProvider, ISingletonService
+        ICardCatalog cardCatalog, IPenaltyService penaltyService) : ITalentArenaMatchProvider, ISingletonService
     {
         public TalentArenaMatch For(ScriptedInstanceDefinition definition, ArenaKind kind,
             IReadOnlyList<TalentArenaSeat> zenas, IReadOnlyList<TalentArenaSeat> erenia) =>
             new(definition, kind, zenas, erenia, sessionRegistry, mapChangeService, buffService, clock, itemDelivery,
-                itemGenerationService, catalog, partnerSpecialistService, petSkillBarService, mateBlessingService, partnerSkillCatalog, random, cardCatalog);
+                itemGenerationService, catalog, partnerSpecialistService, petSkillBarService, mateBlessingService, partnerSkillCatalog, random, cardCatalog,
+                penaltyService);
     }
 }
