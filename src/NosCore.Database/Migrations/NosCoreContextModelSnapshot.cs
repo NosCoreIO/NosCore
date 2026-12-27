@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227095939_LargeTableIndexes";
+    public override string LastMigrationId => "20261227121600_SingleMapDrops";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1031,6 +1031,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<int>("DropChance")
                     .HasColumnType("integer");
 
+                b.Property<short?>("MapId")
+                    .HasColumnType("smallint");
+
                 b.Property<short?>("MapTypeId")
                     .HasColumnType("smallint");
 
@@ -1041,6 +1044,8 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint");
 
                 b.HasKey("DropId");
+
+                b.HasIndex("MapId");
 
                 b.HasIndex("MapTypeId");
 
@@ -5376,6 +5381,11 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("NosCore.Database.Entities.Drop", b =>
             {
+                b.HasOne("NosCore.Database.Entities.Map", "Map")
+                    .WithMany("Drops")
+                    .HasForeignKey("MapId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("NosCore.Database.Entities.MapType", "MapType")
                     .WithMany("Drops")
                     .HasForeignKey("MapTypeId")
@@ -5393,6 +5403,8 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Item");
+
+                b.Navigation("Map");
 
                 b.Navigation("MapType");
 
@@ -6600,6 +6612,8 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("NosCore.Database.Entities.Map", b =>
             {
                 b.Navigation("Character");
+
+                b.Navigation("Drops");
 
                 b.Navigation("MapMonster");
 

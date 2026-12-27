@@ -28,6 +28,8 @@ namespace NosCore.Parser.Tests
     {
         private Mock<IDao<DropDto, short>> _dropDaoMock;
         private List<DropDto> _savedDrops;
+        private readonly List<MapDto> _maps = [new() { MapId = 22 }, new() { MapId = 181 }, new() { MapId = 191 }, new() { MapId = 195 }];
+        private IDao<MapDto, short> _mapDao;
 
         [TestInitialize]
         public void Setup()
@@ -38,12 +40,15 @@ namespace NosCore.Parser.Tests
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<DropDto>>()))
                 .Callback<IEnumerable<DropDto>>(d => _savedDrops.AddRange(d))
                 .ReturnsAsync(true);
+            var maps = DaoMock.Create<MapDto, short>();
+            maps.Setup(x => x.LoadAllAsync()).ReturnsAsync(_maps);
+            _mapDao = maps.Object;
         }
 
         [TestMethod]
         public void GenerateDropDtoPropagatesAllFields()
         {
-            var parser = new DropParser(_dropDaoMock.Object);
+            var parser = new DropParser(_dropDaoMock.Object, _mapDao);
 
             var dto = parser.GenerateDropDto(
                 vnum: 1012,
@@ -62,7 +67,7 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public void GenerateDropDtoAcceptsNullMonsterVNumForMapWideDrops()
         {
-            var parser = new DropParser(_dropDaoMock.Object);
+            var parser = new DropParser(_dropDaoMock.Object, _mapDao);
 
             var dto = parser.GenerateDropDto(
                 vnum: 2282,
@@ -78,7 +83,7 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task InsertDropAsyncEmitsDropsForEveryMajorActMapType()
         {
-            var parser = new DropParser(_dropDaoMock.Object);
+            var parser = new DropParser(_dropDaoMock.Object, _mapDao);
             await parser.InsertDropAsync();
 
             foreach (var mapType in new[]
@@ -101,7 +106,7 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task InsertDropAsyncEmitsGoldDropOnEveryMajorAct()
         {
-            var parser = new DropParser(_dropDaoMock.Object);
+            var parser = new DropParser(_dropDaoMock.Object, _mapDao);
             await parser.InsertDropAsync();
 
             const short goldVNum = 1012;
@@ -130,7 +135,7 @@ namespace NosCore.Parser.Tests
         [DataRow(5881, MapTypeType.Act61D, DisplayName = "Dark Energy Stone")]
         public async Task TheItemsOfAMapTypeDropThereOnce(int vnum, MapTypeType mapType)
         {
-            await new DropParser(_dropDaoMock.Object).InsertDropAsync();
+            await new DropParser(_dropDaoMock.Object, _mapDao).InsertDropAsync();
 
             Assert.AreEqual(1, _savedDrops.Count(d => d.VNum == vnum && d.MapTypeId == mapType));
         }
@@ -141,7 +146,7 @@ namespace NosCore.Parser.Tests
         [DataRow(2118, MapTypeType.Act51, DisplayName = "Cooking ingredient of the desert")]
         public async Task AMapWideItemDropsOnItsFields(int vnum, MapTypeType mapType)
         {
-            await new DropParser(_dropDaoMock.Object).InsertDropAsync();
+            await new DropParser(_dropDaoMock.Object, _mapDao).InsertDropAsync();
 
             Assert.AreEqual(1, _savedDrops.Count(d => d.VNum == vnum && d.MapTypeId == mapType));
         }
@@ -149,11 +154,33 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task NoMapRollsTheSameItemTwice()
         {
-            await new DropParser(_dropDaoMock.Object).InsertDropAsync();
+            await new DropParser(_dropDaoMock.Object, _mapDao).InsertDropAsync();
 
-            var twice = _savedDrops.GroupBy(d => (d.VNum, d.MapTypeId)).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+            var twice = _savedDrops.GroupBy(d => (d.VNum, d.MapTypeId, d.MapId)).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
 
             Assert.AreEqual(0, twice.Count, string.Join(", ", twice));
+        }
+
+        [TestMethod]
+        [DataRow(22, new[] { 1238, 1240 }, DisplayName = "Recipes of the first Act 2 maps")]
+        [DataRow(181, new[] { 4038, 4043 }, DisplayName = "Gloves and boots of the desert")]
+        [DataRow(191, new[] { 2357, 2360, 2367, 2368, 2369, 4039, 4044 }, DisplayName = "Crystals, stones and leather of the courtyard")]
+        [DataRow(195, new[] { 2359, 4039, 4044 }, DisplayName = "Crystal and leather of the temple")]
+        public async Task ItemsOfASingleMapDropOnlyThere(int mapId, int[] vNums)
+        {
+            await new DropParser(_dropDaoMock.Object, _mapDao).InsertDropAsync();
+
+            CollectionAssert.AreEquivalent(vNums, _savedDrops.Where(d => d.MapId == mapId).Select(d => (int)d.VNum).ToList());
+        }
+
+        [TestMethod]
+        public async Task ItemsOfAMapThatIsNotStoredAreLeftOut()
+        {
+            _maps.Clear();
+
+            await new DropParser(_dropDaoMock.Object, _mapDao).InsertDropAsync();
+
+            Assert.IsFalse(_savedDrops.Any(d => d.MapId != null));
         }
 
         [TestMethod]
@@ -161,7 +188,7 @@ namespace NosCore.Parser.Tests
         [DataRow(MapTypeType.Oasis)]
         public async Task RaidSealsDropInActTwoAndTheOasis(MapTypeType mapType)
         {
-            await new DropParser(_dropDaoMock.Object).InsertDropAsync();
+            await new DropParser(_dropDaoMock.Object, _mapDao).InsertDropAsync();
 
             CollectionAssert.AreEquivalent(new[] { 5853, 5854, 5855 },
                 _savedDrops.Where(d => d.MapTypeId == mapType && d.VNum is >= 5853 and <= 5855).Select(d => (int)d.VNum).ToList());
@@ -172,7 +199,7 @@ namespace NosCore.Parser.Tests
         {
             var options = new DbContextOptionsBuilder<NosCoreContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
             var dropDao = new Dao<Database.Entities.Drop, DropDto, short>(NullLogger<Dao<Database.Entities.Drop, DropDto, short>>.Instance, TestLocalizers.DaoLog, () => new NosCoreContext(options), EntityMapper.Instance);
-            var parser = new DropParser(dropDao);
+            var parser = new DropParser(dropDao, _mapDao);
             await dropDao.TryInsertOrUpdateAsync(parser.GenerateDropDto(1012, 1, 24, 5000, 0)).OrThrowAsync();
 
             await parser.InsertDropAsync();
@@ -189,7 +216,7 @@ namespace NosCore.Parser.Tests
         {
             var options = new DbContextOptionsBuilder<NosCoreContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
             var dropDao = new Dao<Database.Entities.Drop, DropDto, short>(NullLogger<Dao<Database.Entities.Drop, DropDto, short>>.Instance, TestLocalizers.DaoLog, () => new NosCoreContext(options), EntityMapper.Instance);
-            var parser = new DropParser(dropDao);
+            var parser = new DropParser(dropDao, _mapDao);
             await parser.InsertDropAsync();
             var ids = dropDao.LoadAll().Select(s => s.DropId).OrderBy(s => s).ToList();
             var gold = dropDao.LoadAll().First(s => s.VNum == 1012 && s.MapTypeId == MapTypeType.Act1);

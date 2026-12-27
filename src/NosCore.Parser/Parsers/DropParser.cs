@@ -13,7 +13,7 @@ using System.Linq;
 using System.Threading.Tasks;
 namespace NosCore.Parser.Parsers
 {
-    public class DropParser(IDao<DropDto, short> dropDao) : IImporter
+    public class DropParser(IDao<DropDto, short> dropDao, IDao<MapDto, short> mapDao) : IImporter
     {
         public Task ImportAsync(ImportInput input) => InsertDropAsync();
 
@@ -36,6 +36,22 @@ namespace NosCore.Parser.Parsers
             ]),
             (MapTypeType.Act9, []),
             (MapTypeType.Act10, []),
+        ];
+
+        // Loot of single maps within a map type. No drop of most of these was ever counted, so their chances are estimates.
+        private static readonly (short[] MapIds, (short VNum, int Chance)[] Loot)[] SingleMaps =
+        [
+            ([10, 11, 12, 80], [(1010, 600)]),
+            ([80], [(1237, 100), (1239, 100), (5722, 100)]),
+            ([20, 21, 22], [(1238, 30), (1240, 30)]),
+            (
+                [171, 172, 173, 174, 175, 176, 178, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 193, 194, 197, 198],
+                [(4038, 200), (4043, 200)]
+            ),
+            ([191, 192, 195, 196], [(4039, 200), (4044, 200)]),
+            ([191, 192], [(2360, 1000), (2367, 300), (2368, 300), (2369, 300)]),
+            ([191], [(2357, 1000)]),
+            ([195, 196], [(2359, 1000)]),
         ];
 
         public DropDto GenerateDropDto(short vnum, int amount, short? monsterVNum, int dropChance, MapTypeType mapTypeId)
@@ -571,6 +587,11 @@ namespace NosCore.Parser.Parsers
             };
             drops.AddRange(LateActs.SelectMany(late => CommonFieldLoot.Concat(late.OwnLoot)
                 .Select(loot => GenerateDropDto(loot.VNum, loot.Amount, null, loot.Chance, late.MapType))));
+            var knownMaps = (await mapDao.LoadAllAsync()).Select(map => map.MapId).ToHashSet();
+            drops.AddRange(from maps in SingleMaps
+                           from mapId in maps.MapIds.Where(knownMaps.Contains)
+                           from loot in maps.Loot
+                           select new DropDto { VNum = loot.VNum, Amount = 1, DropChance = loot.Chance, MapId = mapId });
             await DropRows.SyncAsync(dropDao, (await dropDao.Where(s => s.MonsterVNum == null).ToListAsync()), drops);
         }
     }

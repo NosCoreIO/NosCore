@@ -21,6 +21,7 @@ namespace NosCore.Database.Entities
         public Map()
         {
             Character = new HashSet<Character>();
+            Drops = new HashSet<Drop>();
             MapMonster = new HashSet<MapMonster>();
             MapNpc = new HashSet<MapNpc>();
             Portal = new HashSet<Portal>();
@@ -40,6 +41,8 @@ namespace NosCore.Database.Entities
         public virtual ICollection<Character> Character { get; set; }
 
         public required byte[] Data { get; set; }
+
+        public virtual ICollection<Drop> Drops { get; set; }
 
         // The map whose grid the client loads for this one, when the server shows a grid under several
         // ids, each its own map with its own NPCs (the soulstone rooms 2107 and 2112 share grid 2107).

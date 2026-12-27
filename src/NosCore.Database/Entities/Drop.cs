@@ -23,6 +23,11 @@ namespace NosCore.Database.Entities
 
         public short VNum { get; set; }
 
+        // The one map every monster drops it on, for loot narrower than a map type.
+        public short? MapId { get; set; }
+
+        public virtual Map? Map { get; set; }
+
         public virtual MapType? MapType { get; set; }
 
         public MapTypeType? MapTypeId { get; set; }
