@@ -86,6 +86,27 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         }
 
         [TestMethod]
+        [DataRow(HairStyleType.HairStyleC, HairColorType.DarkPurple)]
+        [DataRow(HairStyleType.FrenchBraid, HairColorType.DarkPurple)]
+        [DataRow(HairStyleType.HairStyleA, HairColorType.LightYellow)]
+        public async Task HairThatTheCreationScreenDoesNotOfferIsRefused(HairStyleType style, HairColorType color)
+        {
+            await new Spec("A hairstyle or a colour that is bought with an item cannot be taken for free on the creation screen")
+                .WhenAsync(CreatingCharacterWithHair__, style, color)
+                .ThenAsync(CharacterShouldNotExist)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheLastHairOfTheCreationScreenIsAccepted()
+        {
+            await new Spec("The second hairstyle and the tenth colour are on the creation screen")
+                .WhenAsync(CreatingCharacterWithHair__, HairStyleType.HairStyleB, HairColorType.PinkRed)
+                .ThenAsync(CharacterShouldExist)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ACreatedCharacterBelongsToTheWorldsServer()
         {
             await new Spec("A character created on a world with ServerId 1 is stored on server 1, where the character list looks")
@@ -353,6 +374,9 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         {
             await Service.CreateAsync(Session, Request(TestCharacterName));
         }
+
+        private Task CreatingCharacterWithHair__(HairStyleType style, HairColorType color) =>
+            Service.CreateAsync(Session, Request(TestCharacterName) with { HairStyle = style, HairColor = color });
 
         private async Task CreatingCharacterWithInvalidName()
         {

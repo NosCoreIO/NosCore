@@ -248,6 +248,24 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.AreEqual(leaderPlayer.Name, team.Members?.Single()?.Name);
         }
 
+        [TestMethod]
+        public async Task ListingATeamOverAndOverAsksAPlayerOnce()
+        {
+            await using var leader = await LeaderWithATeamAsync("Pest");
+            await using var carol = await Harness.EnterAsync(await AtTheGateAsync("Carol", 22));
+            var listed = carol.Mark();
+
+            for (var i = 0; i < 5; i++)
+            {
+                await leader.SendAsync(new RlPacket { Type = RlPacketType.WantToRegister });
+                await leader.SendAsync(new RlPacket { Type = RlPacketType.WantToUnregister });
+            }
+
+            await leader.HandledAsync();
+            await carol.HandledAsync();
+            Assert.AreEqual(1, carol.Since<Qnamli2Packet>(listed).Count(p => p.Type == QnamlType.RaidListing));
+        }
+
         private static async Task<TestClient> LeaderWithATeamAsync(string name)
         {
             var leaderPlayer = await AtTheGateAsync(name, WorldData.RaidGateX);

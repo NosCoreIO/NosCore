@@ -58,6 +58,9 @@ namespace NosCore.GameObject.Services.GroupService
         // Whether the raid team's leader has put it on the raid listing board.
         public bool Listed { get; set; }
 
+        // Who has been asked to join from the raid board, so that listing the team again does not ask them again.
+        public ConcurrentDictionary<long, byte> Called { get; } = new();
+
         public bool IsGroupFull => Count >= (long)Type;
 
         public new bool IsEmpty => Count <= 1;

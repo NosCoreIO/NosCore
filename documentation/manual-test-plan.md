@@ -8623,6 +8623,7 @@ confirms "Do you want to create the raid map?".
 - [ ] A registers the team (`rl 1`): D, outside any team, gets a notification icon; opening it asks
       "Following player seeks members for the Mother Cuby Raid: A", and yes opens the raid board. B,
       in A's team, gets no icon
+- [ ] A takes the team off the board and registers it again: D, who was already asked, gets no second icon
 - [ ] A registers the team (`rl 1`): D, outside any team, sends `rl 0` and gets A's team with A's
       name, level and class, the raid and the member count
 - [ ] D clicks A's team on the board: the client asks the server who is in it (`rd 6 A`) and gets the raid, its
@@ -9806,6 +9807,11 @@ Run the WebApi, the master, the login server and two world servers (two channels
       appears and nothing else is missing
 - [ ] A second client already on the map sees the character appear once, without it
       disappearing first
+
+### The hair picked for a new character
+
+- [ ] Create a character with each of the two hairstyles and with the first and the last of the ten colours: all are
+      created with the hair that was picked
 
 ### A character creation that fails
 

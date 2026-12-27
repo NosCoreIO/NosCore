@@ -733,6 +733,18 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task TakingATeamOffTheBoardAndListingItAgainCallsNobodyTwice()
+        {
+            await new Spec("Taking a team off the raid board and listing it again does not ask a player who was already asked")
+                .GivenAsync(ATeamOf_Async, 2)
+                .AndAsync(TheLeaderListsTheTeamAsync)
+                .AndAsync(TheLeaderUnlistsTheTeamAsync)
+                .WhenAsync(TheLeaderListsTheTeamAsync)
+                .Then(Player_WasCalled_Times, 2, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AKickedMemberIsOutOfTheTeam()
         {
             await new Spec("The leader can kick a member before the raid starts")
