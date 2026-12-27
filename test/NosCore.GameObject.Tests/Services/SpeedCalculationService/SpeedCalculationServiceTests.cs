@@ -210,14 +210,14 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
         }
 
         [TestMethod]
-        public async Task ARootedCharacterHasNoSpeed()
+        public async Task ARootedCharacterKeepsTheirSpeed()
         {
             SpeedService.Setup(x => x.GetSpeed(CharacterClassType.Archer)).Returns((byte)12);
             var character = (await World.CreateSessionAsync()).Character;
             character.Class = CharacterClassType.Archer;
             Buffs.Setup(b => b.HasEffect(character, BCardEffect.MoveMovementImpossible)).Returns(true);
 
-            Assert.AreEqual(0, SpeedCalculationService.CalculateSpeed(character));
+            Assert.AreEqual(12, SpeedCalculationService.CalculateSpeed(character));
         }
 
         [TestMethod]

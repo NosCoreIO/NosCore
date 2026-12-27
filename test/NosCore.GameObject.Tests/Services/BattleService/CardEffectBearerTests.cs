@@ -235,8 +235,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             void Add(string name, string value) => measured[name] = measured.GetValueOrDefault(name) + ";" + value;
         }
 
+        // A player held in place is told so beside a speed that stays the same.
         private byte Speed(IAliveEntity bearer) => bearer is PlayerComponentBundle player
-            ? Speeds.CalculateSpeed(player)
+            ? player.GenerateCond().NoMove ? (byte)0 : Speeds.CalculateSpeed(player)
             : Speeds.CalculateSpeed((INonPlayableEntity)bearer);
 
         private async Task<string> MaximumAsync(IAliveEntity bearer)

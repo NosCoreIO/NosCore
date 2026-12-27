@@ -5,21 +5,18 @@
 //
 
 using NosCore.GameObject.Services.BroadcastService;
-using NosCore.Packets.ServerPackets.Player;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
-using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
-using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.SpeedCalculationService;
 
 namespace NosCore.GameObject.Messaging.Handlers.Battle
 {
     [UsedImplicitly]
-    public sealed class MovementConditionHandler(ISpeedCalculationService speedCalculationService, IBuffService buffService,
+    public sealed class MovementConditionHandler(ISpeedCalculationService speedCalculationService,
         ISessionRegistry sessionRegistry)
     {
         [UsedImplicitly]
@@ -29,11 +26,11 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
             {
                 case PlayerComponentBundle character:
                     character.Speed = speedCalculationService.CalculateSpeed(character);
-                    return character.SendPacketAsync(Condition(character));
+                    return character.SendPacketAsync(character.GenerateCond());
                 case MateComponentBundle mate:
                     mate.Speed = speedCalculationService.CalculateSpeed(mate);
                     return mate.Mate.IsTeamMember && mate.Owner(sessionRegistry) is { } owner
-                        ? owner.SendPacketAsync(Condition(mate))
+                        ? owner.SendPacketAsync(mate.GenerateCond())
                         : Task.CompletedTask;
                 case INonPlayableEntity entity:
                     entity.Speed = speedCalculationService.CalculateSpeed(entity);
@@ -41,14 +38,6 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
                 default:
                     return Task.CompletedTask;
             }
-        }
-
-        private CondPacket Condition(IAliveEntity entity)
-        {
-            var cond = entity.GenerateCond();
-            cond.NoAttack |= buffService.HasEffect(entity, BCardEffect.SpecialAttackNoAttack);
-            cond.NoMove |= buffService.HasEffect(entity, BCardEffect.MoveMovementImpossible);
-            return cond;
         }
     }
 }
