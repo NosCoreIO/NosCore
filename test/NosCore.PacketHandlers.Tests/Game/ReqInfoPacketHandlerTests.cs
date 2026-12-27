@@ -233,6 +233,20 @@ namespace NosCore.PacketHandlers.Tests.Game
             }, NoscorePocketType.Equipment, 6);
 
         [TestMethod]
+        [DataRow(999_999L, PerfumeAnswer.Accepted)]
+        [DataRow(null, PerfumeAnswer.Refused)]
+        public async Task ThePerfumeWindowShowsThePriceOfSomeoneElsesItem(long? owner, PerfumeAnswer answer)
+        {
+            Session.Character.Hold(new WearableInstance(new Item { VNum = 1, Type = NoscorePocketType.Equipment },
+                Mock.Of<ILogger<WearableInstance>>(), World.LogLanguageLocalizer) { BoundCharacterId = owner },
+                NoscorePocketType.Equipment, 6);
+
+            await ExecuteAsync(new ReqInfoPacket { ReqType = ReqInfoType.ItemInfo, TargetVNum = 6 });
+
+            PacketAssert.AreEqual(new RInfoPacket { Answer = answer }, Session.LastPackets.OfType<RInfoPacket>().Single());
+        }
+
+        [TestMethod]
         public async Task MapEntityInfoReqForUnsupportedVisualTypeIsQuietNoOp()
         {
             // VisualType.Player via req_info 6 is currently unwired — the handler drops at

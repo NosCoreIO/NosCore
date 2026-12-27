@@ -19,6 +19,7 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.ProductionService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -42,6 +43,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
         private const short Product = 1013;
         private const short Scroll = 1014;
         private const byte ScrollSlot = 9;
+        private const short OtherScroll = 1016;
         private const short ScrollProduct = 1015;
         private const short Filler = 1258;
         private const short Sword = 1;
@@ -73,7 +75,8 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                 new ItemDto { VNum = Weapon, Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon, EquipmentSlot = EquipmentType.SecondaryWeapon },
                 new ItemDto { VNum = Armour, Type = NoscorePocketType.Equipment, ItemType = ItemType.Armor, EquipmentSlot = EquipmentType.Armor },
                 new ItemDto { VNum = BronzeSword, Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon },
-                new ItemDto { VNum = Tools, Type = NoscorePocketType.Main, ItemType = ItemType.Production, Effect = ItemEffectType.OpenProduction }
+                new ItemDto { VNum = Tools, Type = NoscorePocketType.Main, ItemType = ItemType.Production, Effect = ItemEffectType.OpenProduction },
+                new ItemDto { VNum = OtherScroll, Type = NoscorePocketType.Main, ItemType = ItemType.Production, Effect = ItemEffectType.OpenProduction }
             ]);
             _itemProvider = World.GenerateItemProvider();
             World.Inject(new List<RecipeDto>
@@ -81,18 +84,21 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                 new() { RecipeId = 1, ScrollVNum = Scroll, ItemVNum = ScrollProduct, Amount = 1 },
                 new() { RecipeId = 2, ScrollVNum = Scroll, ItemVNum = 1, Amount = 0 },
                 new() { RecipeId = 3, MapNpcId = NpcId, ItemVNum = Product, Amount = 2 },
-                new() { RecipeId = 4, ScrollVNum = Tools, ItemVNum = BronzeSword, Amount = 1 }
+                new() { RecipeId = 4, ScrollVNum = Tools, ItemVNum = BronzeSword, Amount = 1 },
+                new() { RecipeId = 5, ScrollVNum = OtherScroll, ItemVNum = ScrollProduct, Amount = 1 }
             });
             World.Inject(new List<RecipeItemDto>
             {
                 new() { RecipeId = 1, ItemVNum = Material, Amount = 3 },
                 new() { RecipeId = 3, ItemVNum = Material, Amount = 5 },
                 new() { RecipeId = 4, ItemVNum = Tools, Amount = 1 },
-                new() { RecipeId = 4, ItemVNum = Material, Amount = 1 }
+                new() { RecipeId = 4, ItemVNum = Material, Amount = 1 },
+                new() { RecipeId = 5, ItemVNum = Material, Amount = 1 }
             });
             _gameEvents = World.Freeze<Mock<IGameEventDispatcher>>();
             _quests = World.Freeze<Mock<IQuestService>>();
             World.UseReal<IChampionProductionService, ChampionProductionService>();
+            World.UseReal<INpcDialogService, GameObject.Services.NpcDialogService.NpcDialogService>();
             _service = World.Create<GameObject.Services.ProductionService.ProductionService>();
         }
 
@@ -226,6 +232,26 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                 .And(TheCharacterShouldHave_ScrollProducts, 0)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        [DataRow(Scroll, 1)]
+        [DataRow(OtherScroll, 3)]
+        public async Task TheScrollWhoseWindowIsOpenGivesTheRecipe(int used, int materialsLeft)
+        {
+            await new Spec("Two scrolls that make the same item each take the materials their own window shows")
+                .Given(TheCharacterHoldsTheScroll)
+                .And(TheCharacterHoldsTheOtherScroll)
+                .And(TheCharacterHas_Materials, (short)4)
+                .AndAsync(Scroll_IsUsed, (short)used)
+                .WhenAsync(TheScrollItemIsProduced)
+                .Then(TheCharacterShouldHave_Materials, materialsLeft)
+                .And(TheCharacterShouldHave_ScrollProducts, 1)
+                .ExecuteAsync();
+        }
+
+        private void TheCharacterHoldsTheOtherScroll() => _session.Character.Hold(_itemProvider.Create(OtherScroll), NoscorePocketType.Main, 10);
+
+        private Task Scroll_IsUsed(short scroll) => _service.OpenScrollAsync(_session, ScrollSlot, scroll);
 
         [TestMethod]
         public async Task ProducingAnnouncesWhatWasMade()
