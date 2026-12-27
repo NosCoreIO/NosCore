@@ -249,7 +249,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task ListingATeamOverAndOverAsksAPlayerOnce()
+        public async Task ListingATeamOverAndOverDoesNotFloodThePlayers()
         {
             await using var leader = await LeaderWithATeamAsync("Pest");
             await using var carol = await Harness.EnterAsync(await AtTheGateAsync("Carol", 22));

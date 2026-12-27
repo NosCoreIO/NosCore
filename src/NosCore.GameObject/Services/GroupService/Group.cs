@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using NosCore.Core.Concurrency;
 using NosCore.GameObject.Ecs;
 using NosCore.Data.Enumerations.Group;
@@ -58,8 +59,8 @@ namespace NosCore.GameObject.Services.GroupService
         // Whether the raid team's leader has put it on the raid listing board.
         public bool Listed { get; set; }
 
-        // Who has been asked to join from the raid board, so that listing the team again does not ask them again.
-        public ConcurrentDictionary<long, byte> Called { get; } = new();
+        // When the raid board last asked the other players to join the team.
+        public Instant? MembersCalledAt { get; set; }
 
         public bool IsGroupFull => Count >= (long)Type;
 
