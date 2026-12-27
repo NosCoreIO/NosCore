@@ -47,31 +47,23 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             await run.Host.ReturnAsync(session);
         }
 
+        // The run may answer only once the player is outside, so what leaving costs never depends on its answer.
         // The waiting time and the dignity come once the player is back outside.
         private async Task GiveUpAsync(ClientSession session, TimeSpaceRunHost host, ScriptedInstanceRun run)
         {
-            var (refused, gaveUp) = (false, false);
-            await run.RunHostAsync(async () =>
-            {
-                if (!await giveUp.TakeSeedsAsync(session))
-                {
-                    refused = true;
-                    return;
-                }
-
-                gaveUp = true;
-                host.GiveUp(run, session.Character);
-            });
-            if (refused)
+            if (!await giveUp.TakeSeedsAsync(session))
             {
                 return;
             }
 
-            await host.ReturnAsync(session);
-            if (gaveUp)
+            var quitterId = session.Character.CharacterId;
+            await run.RunHostAsync(() =>
             {
-                await giveUp.PenalizeAsync(session);
-            }
+                host.GiveUp(run, quitterId);
+                return Task.CompletedTask;
+            });
+            await host.ReturnAsync(session);
+            await giveUp.PenalizeAsync(session);
         }
 
         // The client's exit question promises the entry items back to whoever leaves at the starting point.
