@@ -55,6 +55,7 @@ namespace NosCore.GameObject.Services.BattleService
         IFollowUpSkillService followUpSkills,
         IStanceService stances,
         IMeditationService meditation,
+        ICardOfferService cardOffers,
         IOnyxDragonService onyxDragonService,
         ISavedLocationService savedLocations,
         IBattleStatsProvider statsProvider,
@@ -944,6 +945,7 @@ namespace NosCore.GameObject.Services.BattleService
             {
                 await followUpSkills.OfferAsync(player, skill);
                 await meditation.FollowCastAsync(player, skill);
+                await cardOffers.FollowCastAsync(player, skill);
                 await sunWolves.FollowCastAsync(player, skill, target);
             }
 
@@ -1037,7 +1039,7 @@ namespace NosCore.GameObject.Services.BattleService
         private async Task<bool> RefusesSkillAsync(IAliveEntity origin, HitArguments arguments)
         {
             if (origin is not PlayerComponentBundle player || arguments.Skill != null
-                || !(stances.Refuses(player, arguments.SkillId) || await followUpSkills.RefusesAsync(player, arguments.SkillId)))
+                || !(stances.Refuses(player, arguments.SkillId) || cardOffers.Refuses(player, arguments.SkillId) || await followUpSkills.RefusesAsync(player, arguments.SkillId)))
             {
                 return false;
             }

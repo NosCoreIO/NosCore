@@ -57,6 +57,7 @@ namespace NosCore.GameObject.Services.TransformationService
         {
             var character = session.Character;
             character.TransformBack();
+            character.OfferingCardId = 0;
             if (!character.IsVehicled)
             {
                 character.Morph = 0;
