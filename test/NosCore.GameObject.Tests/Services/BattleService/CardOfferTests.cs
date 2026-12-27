@@ -57,7 +57,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             }
 
             World.Freeze<Mock<ISkillCastService>>()
-                .Setup(s => s.Cooldown(It.IsAny<PlayerComponentBundle>(), It.IsAny<short>(), It.IsAny<byte>(), It.IsAny<long>()))
+                .Setup(s => s.Cooldown(It.IsAny<PlayerComponentBundle>(), It.IsAny<short>(), It.IsAny<short>(), It.IsAny<byte>(), It.IsAny<long>()))
                 .Returns(Duration.FromSeconds(12));
             _session.LastPackets.Clear();
         }

@@ -18,7 +18,7 @@ using NosCore.GameObject.Services.BattleService.Model;
 
 namespace NosCore.GameObject.Services.BattleService;
 
-public sealed class CastTermsService(IHeldEffectService heldEffects, IBuffService buffService) : ICastTermsService, ISingletonService
+public sealed class CastTermsService(IHeldEffectService heldEffects, IBuffService buffService, INpcCombatCatalog catalog) : ICastTermsService, ISingletonService
 {
     private const int MaximumCooldownDecrease = 80;
     private const int HundredthMilliseconds = 10;
@@ -32,7 +32,7 @@ public sealed class CastTermsService(IHeldEffectService heldEffects, IBuffServic
     public static int ShareOfCost(int cost, int percent) => (cost * Math.Max(0, percent) + 99) / 100;
 
     // Clients are told a cooldown in tenths of a second, rounded up.
-    public int CooldownMs(IAliveEntity caster, int milliseconds, AttackKind kind)
+    public int CooldownMs(IAliveEntity caster, short skillVNum, int milliseconds, AttackKind kind)
     {
         var held = heldEffects.Of(caster);
         var percent = Percent(caster, held, BCardEffect.MoraleSkillCooldownIncreased, BCardEffect.MoraleSkillCooldownDecreased);
@@ -41,7 +41,10 @@ public sealed class CastTermsService(IHeldEffectService heldEffects, IBuffServic
             percent += Percent(caster, held, BCardEffect.AbsorbedSpiritMagicCooldownIncreased, BCardEffect.AbsorbedSpiritMagicCooldownDecreased);
         }
 
-        var tenths = Math.Ceiling(milliseconds * (100 + Math.Max(-MaximumCooldownDecrease, percent)) / 10000d);
+        var maximumDecrease = catalog.GetSkillBCards(skillVNum).Any(b => b.Effect() == BCardEffect.SpecialDamageAndExplosionsCooldownNotReducible)
+            ? 0
+            : MaximumCooldownDecrease;
+        var tenths = Math.Ceiling(milliseconds * (100 + Math.Max(-maximumDecrease, percent)) / 10000d);
         return (int)tenths * 100;
     }
 

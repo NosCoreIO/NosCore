@@ -33,7 +33,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var buffs = new Mock<IBuffService>();
             buffs.Setup(b => b.GetActiveBuffs(caster))
                 .Returns([new BuffInstance(572, BuffType.Bad, null, Instant.MinValue, Instant.MaxValue, bCards)]);
-            return new CastTermsService(Mock.Of<IHeldEffectService>(), buffs.Object).CastTimeMs(caster, castTime, kind);
+            return new CastTermsService(Mock.Of<IHeldEffectService>(), buffs.Object, Mock.Of<INpcCombatCatalog>()).CastTimeMs(caster, castTime, kind);
         }
 
         [TestMethod]

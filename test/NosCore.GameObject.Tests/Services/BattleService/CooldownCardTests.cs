@@ -182,6 +182,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(BCardEffect.MoraleSkillCooldownDecreased, 10)]
+        [DataRow(BCardEffect.MoraleSkillCooldownIncreased, 13)]
+        public async Task AFixedCooldownIsNeverShortenedButCanBeLengthened(BCardEffect effect, int seconds)
+        {
+            await new Spec("A skill whose cooldown cannot be reduced keeps it, and still waits longer under a card that slows it")
+                .Given(TheSkillHasAFixedCooldown)
+                .AndAsync(TheCharacterHolds_, Card(effect, 30))
+                .Then(ATenSecondCooldownShouldLast_Seconds, seconds)
+                .ExecuteAsync();
+        }
+
+        private void TheSkillHasAFixedCooldown() =>
+            World.Freeze<Mock<INpcCombatCatalog>>().Setup(c => c.GetSkillBCards(Dto.SkillVNum)).Returns(
+                [Card(BCardEffect.SpecialDamageAndExplosionsCooldownNotReducible, 0)]);
+
+        [TestMethod]
         public async Task AnUpgradeCanResetTheCooldownOfTheSkillItStrengthens()
         {
             await new Spec("A learned upgrade that names its base skill can clear that skill's cooldown on a cast")
@@ -371,6 +387,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                           && readyAt <= World.Clock.GetCurrentInstant());
 
         private void ATenSecondCooldownShouldLast_Seconds(int seconds) =>
-            Assert.AreEqual(Duration.FromSeconds(seconds), World.Create<SkillCastService>().Cooldown(Session.Character, Dto.Cooldown, Dto.Type, Dto.CastId));
+            Assert.AreEqual(Duration.FromSeconds(seconds), World.Create<SkillCastService>().Cooldown(Session.Character, Dto.SkillVNum, Dto.Cooldown, Dto.Type, Dto.CastId));
     }
 }

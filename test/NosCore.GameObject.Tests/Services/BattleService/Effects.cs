@@ -4,7 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using AutoFixture;
+using Moq;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.SkillService;
@@ -36,6 +39,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             new HeldEffectService(buffs, Lasting(equipment, passives));
 
         public static ICastTermsService Terms(IBuffService buffs, IEquipmentStatsService equipment) =>
-            new CastTermsService(Held(buffs, equipment), buffs);
+            new CastTermsService(Held(buffs, equipment), buffs,
+                Mock.Of<INpcCombatCatalog>(c => c.GetSkillBCards(It.IsAny<short>()) == Array.Empty<BCardDto>()));
     }
 }

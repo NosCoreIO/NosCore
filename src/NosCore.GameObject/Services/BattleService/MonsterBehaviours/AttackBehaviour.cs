@@ -106,7 +106,7 @@ public sealed class AttackBehaviour(
         SkillVnum: dto.SkillVNum,
         CastId: dto.CastId,
         SkillRange: Reach(entity, dto),
-        CooldownMs: Math.Max(BasicCooldownStepMs, castTerms.CooldownMs(entity,
+        CooldownMs: Math.Max(BasicCooldownStepMs, castTerms.CooldownMs(entity, dto.SkillVNum,
             dto.Cooldown * BasicCooldownStepMs, KindOf(dto))),
         CastTimeMs: CastTimeMs(entity, dto),
         Skill: dto,

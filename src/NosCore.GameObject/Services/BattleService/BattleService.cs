@@ -780,7 +780,7 @@ namespace NosCore.GameObject.Services.BattleService
         private short CooldownOf(IAliveEntity origin, SkillInfo skill, HitArguments arguments)
         {
             var cooldown = arguments.Cooldown
-                ?? (origin is PlayerComponentBundle player ? skillCastService.Cooldown(player, skill.Cooldown, skill.Type, skill.CastId) : null);
+                ?? (origin is PlayerComponentBundle player ? skillCastService.Cooldown(player, skill.SkillVnum, skill.Cooldown, skill.Type, skill.CastId) : null);
             return cooldown is { } left ? (short)(left.TotalMilliseconds / 100) : skill.Cooldown;
         }
 

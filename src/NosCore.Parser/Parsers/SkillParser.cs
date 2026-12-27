@@ -318,7 +318,7 @@ namespace NosCore.Parser.Parsers
 
         private static void AddFollowUps(short skillVNum, List<BCardDto> list)
         {
-            foreach (var followUp in SkillFollowUps.BySkillVNum.GetValueOrDefault(skillVNum, []))
+            foreach (var followUp in SkillFollowUps.Of(skillVNum))
             {
                 var line = followUp.IsExtraLine ? null : list.Find(b => b.Effect() == followUp.Effect);
                 if (line == null)

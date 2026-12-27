@@ -24,7 +24,7 @@ public static class SharedCooldown
         foreach (var skill in skills)
         {
             var now = clock.GetCurrentInstant();
-            var cooldown = skillCastService.Cooldown(player, skill.Skill.Cooldown, skill.Skill.Type, skill.Skill.CastId);
+            var cooldown = skillCastService.Cooldown(player, skill.Skill.SkillVNum, skill.Skill.Cooldown, skill.Skill.Type, skill.Skill.CastId);
             skill.LastUse = now;
             skill.CommittedCooldown = cooldown;
             player.PendingResets[skill.Skill.CastId] = now.Plus(cooldown);

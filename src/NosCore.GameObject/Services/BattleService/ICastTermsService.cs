@@ -15,7 +15,8 @@ public interface ICastTermsService
 {
     int MpCost(IAliveEntity caster, int cost);
 
-    int CooldownMs(IAliveEntity caster, int milliseconds, AttackKind kind);
+    // A skill can refuse to have its cooldown shortened; it can still be lengthened.
+    int CooldownMs(IAliveEntity caster, short skillVNum, int milliseconds, AttackKind kind);
 
     int CastTimeMs(IAliveEntity caster, int castTime, AttackKind kind);
 

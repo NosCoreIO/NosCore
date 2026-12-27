@@ -188,6 +188,16 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)1062, true)]
+        [DataRow((short)1063, false)]
+        public async Task ASkillWhoseCooldownCannotBeReducedSaysSo(short skillVNum, bool isFixed)
+        {
+            await ParseOneAsync(CreateSkillData(skillVNum: skillVNum, skillType: 1));
+
+            Assert.AreEqual(isFixed, _savedBCards.Any(b => b.Effect() == BCardEffect.SpecialDamageAndExplosionsCooldownNotReducible));
+        }
+
+        [TestMethod]
         [DataRow((short)1791, (short)2672, DisplayName = "Advanced Tame")]
         [DataRow((short)1787, (short)0, DisplayName = "Tame")]
         public async Task OnlyAdvancedTameSpendsALure(short skillVNum, short expected)

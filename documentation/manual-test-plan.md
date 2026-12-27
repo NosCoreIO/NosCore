@@ -1224,6 +1224,8 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Power of Unyielding (34/51) lowers the damage taken more the lower the HP bar is
 - [ ] Power of Resistance (35/51) lowers the damage taken once per debuff on the character, up to its cap
 - [ ] Light of Judgement (81/31) lengthens only the cooldowns of magic skills
+- [ ] Under Divine Will (17/42, -80%) a Holy Mage's Holy Cross (895) comes back in a fifth of its cooldown, but
+      Shining Effect (894), whose cooldown cannot be reduced, still takes its full 20 seconds
 
 ### Magic armour, critical reflection and loa damage — BCard types 107/11, 108/11 and 109
 
