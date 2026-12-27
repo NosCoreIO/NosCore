@@ -10,6 +10,7 @@ using NosCore.Algorithm.ReputationService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Miniland;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
@@ -69,7 +70,7 @@ namespace NosCore.GameObject.Services.MinilandService
     public class MinigameService(IInventoryService inventoryService, IItemGenerationService itemProvider, IMinigameRewardService minigameRewards,
         IClock clock, IItemCatalog itemCatalog, IItemDeliveryService itemDelivery, IHeldEffectService heldEffects,
         IMinilandService minilandProvider, IMinilandPointService minilandPoints,
-        IReputationService reputationService) : IMinigameService
+        IReputationService reputationService, IEquipmentStatsService equipmentStats) : IMinigameService
     {
         public Task AnswerAsync(ClientSession session, MinigamePacket packet)
         {
@@ -271,10 +272,13 @@ namespace NosCore.GameObject.Services.MinilandService
                 return;
             }
 
+            var increase = equipmentStats.Resolve(table.Session.Character).MinigameRewardPercent;
+            short Amount(MinigameRewardDto reward) => (short)(reward.Amount * (100 + increase) / 100);
+
             // As with a batch, each possible reward must fit before one is drawn.
             foreach (var possible in minigameRewards.GetRewards(table.MinigameVNum, tier))
             {
-                if (!await itemDelivery.HasRoomForAsync(table.Session.Character, [itemProvider.Create(possible.ItemVNum, possible.Amount)]))
+                if (!await itemDelivery.HasRoomForAsync(table.Session.Character, [itemProvider.Create(possible.ItemVNum, Amount(possible))]))
                 {
                     return;
                 }
@@ -286,11 +290,12 @@ namespace NosCore.GameObject.Services.MinilandService
                 return;
             }
 
+            var amount = Amount(reward);
             table.Instance.DurabilityPoint = Math.Max(0, table.Instance.DurabilityPoint - minigameRewards.GetDurabilityCost(table.MinigameVNum, tier));
-            await table.Session.SendPacketAsync(new MloRwPacket { Amount = reward.Amount, VNum = reward.ItemVNum });
+            await table.Session.SendPacketAsync(new MloRwPacket { Amount = amount, VNum = reward.ItemVNum });
             table.Miniland.MinilandPoint -= cost;
             await table.Session.SendPacketAsync(new MinilandPointPacket { MinilandPoint = table.Miniland.MinilandPoint, Unknown = 100 });
-            await itemDelivery.GiveAsync(table.Session.Character, itemProvider.Create(reward.ItemVNum, reward.Amount));
+            await itemDelivery.GiveAsync(table.Session.Character, itemProvider.Create(reward.ItemVNum, amount));
 
             if (table.Miniland.MapInstanceId != table.Session.Character.MapInstanceId)
             {

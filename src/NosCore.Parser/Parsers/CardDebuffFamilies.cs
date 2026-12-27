@@ -9,7 +9,8 @@ using NosCore.Data.Enumerations.Buff;
 
 namespace NosCore.Parser.Parsers
 {
-    // A family has a card group for the monsters' skills and another for the weapon shells; freeze has one for both.
+    // A family has a card group for the monsters' skills and another for the weapon shells; the last four have one
+    // group each.
     public static class CardDebuffFamilies
     {
         public static readonly IReadOnlyDictionary<short, DebuffFamily> ByGroupId = new Dictionary<short, DebuffFamily>
@@ -19,6 +20,9 @@ namespace NosCore.Parser.Parsers
             [4] = DebuffFamily.Blackout,
             [124] = DebuffFamily.Blackout,
             [125] = DebuffFamily.Freeze,
+            [46] = DebuffFamily.HandOfDeath,
+            [28] = DebuffFamily.Blind,
+            [51] = DebuffFamily.Shock,
         };
     }
 }

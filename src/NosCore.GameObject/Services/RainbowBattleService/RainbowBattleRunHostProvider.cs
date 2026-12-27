@@ -11,6 +11,7 @@ using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Instances.Abstractions;
 
 namespace NosCore.GameObject.Services.RainbowBattleService
@@ -21,10 +22,11 @@ namespace NosCore.GameObject.Services.RainbowBattleService
     }
 
     public sealed class RainbowBattleRunHostProvider(ISessionRegistry sessionRegistry, IMapChangeService mapChangeService,
-        IItemDeliveryService itemDelivery, IItemGenerationService itemGenerationService, IRandomProvider random, IClock clock,
-        Wolverine.IMessageBus messageBus) : IRainbowBattleRunHostProvider, ISingletonService
+        IItemDeliveryService itemDelivery, IItemGenerationService itemGenerationService, IPenaltyService penaltyService,
+        IRandomProvider random, IClock clock, Wolverine.IMessageBus messageBus) : IRainbowBattleRunHostProvider, ISingletonService
     {
         public RainbowBattleRunHost For(ScriptedInstanceDefinition definition) =>
-            new(definition, sessionRegistry, mapChangeService, itemDelivery, itemGenerationService, random, clock, messageBus);
+            new(definition, sessionRegistry, mapChangeService, itemDelivery, itemGenerationService, penaltyService, random, clock,
+                messageBus);
     }
 }

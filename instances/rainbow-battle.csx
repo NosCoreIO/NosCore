@@ -24,7 +24,9 @@ public class RainbowBattle : InstanceScript
             .WithBase(new Spot(0, 25), new Spot(1, 50))
             .WithBase(new Spot(117, 27), new Spot(118, 57))
             .WithReward(2361, 3)
+            .WithReputation(1000)
             .WithConsolation(2361, 1)
+            .WithConsolationReputation(500)
             .Build();
     }
 

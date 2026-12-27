@@ -881,6 +881,17 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        [DataRow("rainbow-battle", 1000, 500)]
+        [DataRow("talent-arena", 200, 20)]
+        public async Task BothSidesOfATeamEventEarnReputation(string name, int won, int lost)
+        {
+            var definition = (await LoadAsync(name)).Definition;
+
+            Assert.AreEqual(won, definition.Reputation);
+            Assert.AreEqual(lost, definition.ConsolationReputation);
+        }
+
+        [TestMethod]
         public async Task ABoutOpensFiveSecondsAfterTheFightersAreCalled()
         {
             var script = await LoadAsync("talent-arena");
