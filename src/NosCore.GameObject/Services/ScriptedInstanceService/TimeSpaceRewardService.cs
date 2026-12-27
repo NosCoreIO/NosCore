@@ -30,6 +30,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             if (character.MapInstance is not { } map
                 || scriptedInstanceService.GetRun(map.MapInstanceId) is not { Host: TimeSpaceRunHost host } run
                 || host.Entrance.Definition is not { } definition
+                || run.IsVisitedBy(character)
                 || !host.KnowsFirstClears
                 || !run.TryOpenChest(character.CharacterId))
             {

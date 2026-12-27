@@ -73,7 +73,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         internal IEnumerable<PlayerComponentBundle> PlayersOf(MapInstance room) =>
             _sessionRegistry.GetClientSessionsByMapInstance(room.MapInstanceId)
-                .Characters();
+                .Characters()
+                .Where(player => !IsVisitedBy(player));
 
         internal MonsterStrength? StrengthOf(short vNum) =>
             _script.Definition.MonsterLevels.TryGetValue(vNum, out var strength) ? strength : null;

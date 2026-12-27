@@ -237,7 +237,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         }
 
         internal IEnumerable<ClientSession> SessionsIn(int room) =>
-            _sessionRegistry.GetClientSessionsByMapInstance(_rooms[room].MapInstanceId).Where(s => s.HasPlayerEntity).ToList();
+            _sessionRegistry.GetClientSessionsByMapInstance(_rooms[room].MapInstanceId).WherePlayer(player => !IsVisitedBy(player)).ToList();
 
         internal Task ShowObjectiveAsync(ClientSession session, LanguageKey objective)
         {

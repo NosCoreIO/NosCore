@@ -1629,6 +1629,17 @@ Two players on one map, the first with the Czech client.
 - [ ] The help window of the typed commands lists them in the client's language, some as two words. Type
       `$Skupina pozvání <name>`: the client answers that the other player was invited, not that the person is unknown
 
+### A GM visiting a time-space or a raid
+
+A GM account and a player inside a time-space with one life, such as time-space 21 (map 4, cell 121, 26).
+
+- [ ] The GM types `$Teleport <player>` and lands beside them; `$Kill` then asks the GM the open world's
+      revival question, and the player's time-space goes on with no "Mission Fail" window and no dignity lost
+- [ ] The GM answers at the save point and leaves the time-space; the player still plays
+- [ ] The GM comes back and stays until the player wins: only the player gets the score window and the reward,
+      and both are sent back outside
+- [ ] The same in a raid: the lives left on the raid window do not change when the GM falls
+
 ### A party split between a time-space and the field
 
 - [ ] With one member inside a time-space, hunt a monster both have a quest for, from either side: both quest windows

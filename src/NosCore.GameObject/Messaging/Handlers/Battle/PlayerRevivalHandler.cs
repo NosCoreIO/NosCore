@@ -31,8 +31,9 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
             // The killing blow leaves a seated player sitting; whoever comes back gets up standing.
             await (player.IsSitting ? player.StandUpAsync() : player.ClearMealAsync());
 
+            // Whoever only visits a run falls as on the open world, which costs its players nothing.
             await gameEventDispatcher.RaiseAsync(new PlayerFellEvent(player, evt.Killer,
-                player.MapInstance?.MapInstanceType ?? MapInstanceType.BaseMapInstance));
+                player.VisitedRun == null && player.MapInstance is { } map ? map.MapInstanceType : MapInstanceType.BaseMapInstance));
         }
     }
 }

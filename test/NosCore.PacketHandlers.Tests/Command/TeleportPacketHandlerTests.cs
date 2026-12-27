@@ -136,11 +136,11 @@ namespace NosCore.PacketHandlers.Tests.Command
 
         private void MapChangeInstanceCalledWithCoords_(int expectedX, int expectedY)
         {
-            MapChangeService.Verify(x => x.ChangeMapInstanceAsync(
+            MapChangeService.Verify(x => x.VisitAsync(
                 Session,
                 It.IsAny<System.Guid>(),
-                It.Is<int?>(v => v == expectedX),
-                It.Is<int?>(v => v == expectedY)), Times.Once);
+                expectedX,
+                expectedY), Times.Once);
         }
 
         private void MapChangeByIdCalledWithMapAndCoords_(short expectedMapId, short expectedX, short expectedY)
@@ -190,11 +190,11 @@ namespace NosCore.PacketHandlers.Tests.Command
 
         private void MapChangeServiceShouldBeCalled()
         {
-            MapChangeService.Verify(x => x.ChangeMapInstanceAsync(
+            MapChangeService.Verify(x => x.VisitAsync(
                 It.IsAny<ClientSession>(),
                 It.IsAny<System.Guid>(),
-                It.IsAny<int?>(),
-                It.IsAny<int?>()), Times.Once);
+                It.IsAny<int>(),
+                It.IsAny<int>()), Times.Once);
         }
 
         private void MapChangeByIdShouldBeCalled()
@@ -213,11 +213,11 @@ namespace NosCore.PacketHandlers.Tests.Command
 
         private void NoMapChangeShouldOccur()
         {
-            MapChangeService.Verify(x => x.ChangeMapInstanceAsync(
+            MapChangeService.Verify(x => x.VisitAsync(
                 It.IsAny<ClientSession>(),
                 It.IsAny<System.Guid>(),
-                It.IsAny<int?>(),
-                It.IsAny<int?>()), Times.Never);
+                It.IsAny<int>(),
+                It.IsAny<int>()), Times.Never);
             MapChangeService.Verify(x => x.ChangeMapAsync(
                 It.IsAny<ClientSession>(),
                 It.IsAny<short?>(),

@@ -684,6 +684,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return RunAsync(async () =>
             {
                 var room = RoomOf(mapInstanceId);
+                if (session.PlayerIs(IsVisitedBy))
+                {
+                    ShowClock(session);
+                    return;
+                }
+
                 var discovered = room != null && _visited.Add(room.Value);
                 (int Room, RoomClock Clock)? ticking = room is { } clocked && _roomClocks.TryGetValue(clocked, out var roomClock)
                     ? (clocked, roomClock)
@@ -765,19 +771,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     _pending.Add(() => session.SendPacketAsync(roomClockPacket));
                 }
 
-                if (_clockEndsAt != null && !IsOver && !_clockBroadcastQueued)
-                {
-                    var clockPacket = GenerateClock();
-                    // The talk this arrival opens is registered by an earlier queued step, so the hold is decided when sending.
-                    _pending.Add(async () =>
-                    {
-                        await session.SendPacketAsync(clockPacket);
-                        if (HeldForTalk)
-                        {
-                            await session.SendPacketAsync(Hold);
-                        }
-                    });
-                }
+                ShowClock(session);
 
                 if (arriving && room is { } reached)
                 {
@@ -785,6 +779,25 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     _pending.Add(() => OnRoom(reachedRoom, () => AnnounceHeldLinesAsync(reachedRoom)));
                     _pending.Add(() => OnRoom(reachedRoom, () => session.SendPacketsAsync(BossBars(reachedRoom))));
                     _pending.Add(() => _host.ArrivedAsync(this, session, reached));
+                }
+            });
+        }
+
+        private void ShowClock(ClientSession session)
+        {
+            if (_clockEndsAt == null || IsOver || _clockBroadcastQueued)
+            {
+                return;
+            }
+
+            var clockPacket = GenerateClock();
+            // The talk an arrival opens is registered by an earlier queued step, so the hold is decided when sending.
+            _pending.Add(async () =>
+            {
+                await session.SendPacketAsync(clockPacket);
+                if (HeldForTalk)
+                {
+                    await session.SendPacketAsync(Hold);
                 }
             });
         }
@@ -866,7 +879,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 if (!_bosses.IsEmpty)
                 {
                     if (BossFacedAt == null && !IsOver && _bosses.Keys.Any(boss =>
-                        _sessionRegistry.GetClientSessionsByMapInstance(boss.Room.MapInstanceId).Any()))
+                        PlayersOf(boss.Room).Any()))
                     {
                         BossFacedAt = now;
                     }
@@ -899,7 +912,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 if (_returnAt is { } returnAt && now >= returnAt)
                 {
                     _returnAt = null;
-                    _pending.Add(ReturnEveryoneAsync);
+                    _pending.Add(() => ReturnEveryoneAsync(_host.ReturnAsync));
                 }
             });
         }
@@ -1151,8 +1164,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return null;
         }
 
-        public IEnumerable<ClientSession> Players() =>
+        // Who plays the run: what it counts, asks, rewards and charges for.
+        public IEnumerable<ClientSession> Players() => Everyone().Where(session => !session.PlayerIs(IsVisitedBy));
+
+        // The players and whoever only came to look, for what empties the rooms.
+        private IEnumerable<ClientSession> Everyone() =>
             _rooms.Values.SelectMany(room => _sessionRegistry.GetClientSessionsByMapInstance(room.MapInstanceId));
+
+        public bool IsVisitedBy(PlayerComponentBundle player) => player.VisitedRun == this;
 
         public async Task BroadcastAsync(IPacket packet)
         {
@@ -1162,7 +1181,16 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
         }
 
-        private Task ReturnEveryoneAsync() => Players().ForEachPlayerAsync((session, _) => _host.ReturnAsync(session));
+        // The host stands its own players up before it sends them back; nobody else does it for a visitor.
+        public Task ReturnEveryoneAsync(Func<ClientSession, Task> sendBack) => Everyone().ForEachPlayerAsync(async (session, player) =>
+        {
+            if (IsVisitedBy(player) && !player.IsAlive)
+            {
+                await player.ReviveInPlaceAsync(percent: 0);
+            }
+
+            await sendBack(session);
+        });
 
         // A script that throws or never returns is abandoned: a stuck script cannot be stopped,
         // so its verbs are shut off, the run fails, and everyone is sent back as after any

@@ -29,7 +29,7 @@ namespace NosCore.PacketHandlers.Command
             {
                 if (sessionRegistry.TryGetCharacter(s => s.Name == teleportPacket.TeleportArgument, out var targetSession))
                 {
-                    return mapChangeService.ChangeMapInstanceAsync(session, targetSession.MapInstanceId, targetSession.PositionX,
+                    return mapChangeService.VisitAsync(session, targetSession.MapInstanceId, targetSession.PositionX,
                         targetSession.PositionY);
                 }
 
