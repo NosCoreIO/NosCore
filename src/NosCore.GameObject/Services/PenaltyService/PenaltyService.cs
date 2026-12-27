@@ -16,6 +16,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 
 namespace NosCore.GameObject.Services.PenaltyService
 {
@@ -47,7 +48,7 @@ namespace NosCore.GameObject.Services.PenaltyService
 
         public async Task<bool> IsRunningForCharacterAsync(long characterId, PenaltyType penalty)
         {
-            var character = await characterDao.FirstOrDefaultAsync(c => c.CharacterId == characterId);
+            var character = await MapExecutor.StepAwayAsync(() => characterDao.FirstOrDefaultAsync(c => c.CharacterId == characterId));
             return character != null && await LatestEndAsync(character.AccountId, penalty) != null;
         }
 
@@ -58,20 +59,23 @@ namespace NosCore.GameObject.Services.PenaltyService
                 return null;
             }
 
-            var character = await characterDao.FirstOrDefaultAsync(c =>
-                c.Name == characterName && c.ServerId == serverId && c.State == CharacterState.Active);
-            return character == null ? null : await accountDao.FirstOrDefaultAsync(a => a.AccountId == character.AccountId);
+            return await MapExecutor.StepAwayAsync(async () =>
+            {
+                var character = await characterDao.FirstOrDefaultAsync(c =>
+                    c.Name == characterName && c.ServerId == serverId && c.State == CharacterState.Active);
+                return character == null ? null : await accountDao.FirstOrDefaultAsync(a => a.AccountId == character.AccountId);
+            });
         }
 
         public bool MayPunish(AccountDto moderator, AccountDto target) =>
             target.AccountId != moderator.AccountId && target.Authority < moderator.Authority;
 
         public async Task<int> CountAsync(long accountId, PenaltyType penalty) =>
-            await penaltyLogDao.Where(s => s.AccountId == accountId && s.Penalty == penalty).CountAsync();
+            await MapExecutor.StepAwayAsync(() => penaltyLogDao.Where(s => s.AccountId == accountId && s.Penalty == penalty).CountAsync());
 
         public async Task GiveAsync(long accountId, PenaltyType penalty, Instant end, string reason, string adminName)
         {
-            await penaltyLogDao.TryInsertOrUpdateAsync(new PenaltyLogDto
+            await MapExecutor.StepAwayAsync(() => penaltyLogDao.TryInsertOrUpdateAsync(new PenaltyLogDto
             {
                 AccountId = accountId,
                 Penalty = penalty,
@@ -79,14 +83,15 @@ namespace NosCore.GameObject.Services.PenaltyService
                 DateEnd = end,
                 Reason = reason,
                 AdminName = adminName,
-            }).OrThrowAsync();
+            }).OrThrowAsync());
             _snapshots.TryRemove(accountId, out _);
         }
 
         public async Task<bool> LiftAsync(long accountId, PenaltyType penalty)
         {
             var now = clock.GetCurrentInstant();
-            var running = await penaltyLogDao.Where(s => s.AccountId == accountId && s.Penalty == penalty && s.DateEnd > now).ToListAsync();
+            var running = await MapExecutor.StepAwayAsync(() =>
+                penaltyLogDao.Where(s => s.AccountId == accountId && s.Penalty == penalty && s.DateEnd > now).ToListAsync());
             if (running.Count == 0)
             {
                 return false;
@@ -97,7 +102,7 @@ namespace NosCore.GameObject.Services.PenaltyService
                 log.DateEnd = now;
             }
 
-            await penaltyLogDao.TryInsertOrUpdateAsync(running).OrThrowAsync();
+            await MapExecutor.StepAwayAsync(() => penaltyLogDao.TryInsertOrUpdateAsync(running).OrThrowAsync());
             _snapshots.TryRemove(accountId, out _);
             return true;
         }
@@ -116,7 +121,7 @@ namespace NosCore.GameObject.Services.PenaltyService
 
         private async Task<Snapshot> ReadAsync(long accountId, Instant now)
         {
-            var ends = (await penaltyLogDao.Where(s => s.AccountId == accountId && s.DateEnd > now).ToListAsync())
+            var ends = (await MapExecutor.StepAwayAsync(() => penaltyLogDao.Where(s => s.AccountId == accountId && s.DateEnd > now).ToListAsync()))
                 .GroupBy(s => s.Penalty)
                 .ToDictionary(g => g.Key, g => g.Max(s => s.DateEnd));
             return new Snapshot(now, ends);

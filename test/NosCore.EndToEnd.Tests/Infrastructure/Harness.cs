@@ -47,6 +47,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
         }
 
+        public static bool HasStarted => _stack != null;
+
         public static TestDatabase Database =>
             _database ?? throw new InvalidOperationException(_unavailable ?? "The database was not created.");
 

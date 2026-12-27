@@ -106,6 +106,13 @@ between keeps half of it: `TakeOutAsync`/`PutInAsync` when this server stores th
 `ITransferService`, a payout to several players `PayBeforeTheyLeaveAsync`. `ActionsSavedInStepsTests`
 and `OwnedDataWritesTests` fail on code that goes around them.
 
+### Waiting while others stand on the map
+
+A packet holds its player's map while it is handled, and nobody there moves until it lets go. Wrap a whole database read or
+write in `MapExecutor.StepAwayAsync`; what the handler read before may have changed when it comes back, so check it again.
+Take a lock that other packets wait for inside that same step, never around it. `HeldMapGuard` logs a database command sent while a
+map is held, and `HeldMapCheck` fails the end-to-end scenario that sets it off; `MasterBus` steps away by itself.
+
 ### Serving several players
 
 A player can leave while the ones before them are served, and `session.Character` then throws. Go over players with

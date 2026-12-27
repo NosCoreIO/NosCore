@@ -9721,6 +9721,9 @@ Run the WebApi, the master, the login server and two world servers (two channels
       a second login prompt, also when the login server was started before the channels
 - [ ] On an account with MFA set, log in through the launcher: the launcher asks for the
       code, the game does not ask again, and changing channel does not ask either
+- [ ] Not verifiable yet: that nobody else on the map stands still while one player changes channel, claims a parcel or
+      opens the family ranking. The wait is only as long as the database takes, a few milliseconds on a healthy one, so
+      the end-to-end scenarios check it instead
 
 ### Entering the game
 

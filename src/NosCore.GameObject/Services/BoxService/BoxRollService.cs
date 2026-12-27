@@ -15,6 +15,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 
 namespace NosCore.GameObject.Services.BoxService
 {
@@ -23,12 +24,12 @@ namespace NosCore.GameObject.Services.BoxService
     {
         public async Task<IReadOnlyList<RollGeneratedItemDto>?> RollAsync(IItemInstance box, PlayerComponentBundle opener)
         {
-            var sets = (await rollGeneratedItemDao.Where(r =>
+            var sets = (await MapExecutor.StepAwayAsync(() => rollGeneratedItemDao.Where(r =>
                     r.OriginalItemVNum == box.ItemVNum
                     && r.MinimumOriginalItemRare <= box.Rare
                     && r.MaximumOriginalItemRare >= box.Rare
                     && r.OriginalItemDesign == box.Design
-                    && r.Probability > 0).ToListAsync())
+                    && r.Probability > 0).ToListAsync()))
                 .GroupBy(r => r.RollGroup)
                 .OrderBy(g => g.Key)
                 .Select(g => g.OrderBy(r => r.ItemGeneratedVNum).ToList())

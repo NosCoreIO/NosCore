@@ -87,7 +87,7 @@ public sealed class ComplimentService(IClock clock, ISessionRegistry sessionRegi
         await CountAsync(target, 1, now);
         try
         {
-            stored = await saveService.SaveTogetherAsync(character, target);
+            stored = await MapExecutor.StepAwayAsync(() => saveService.SaveTogetherAsync(character, target));
         }
         finally
         {

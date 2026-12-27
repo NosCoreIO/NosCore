@@ -14,6 +14,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemInfoService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Packets.Interfaces;
 
@@ -37,7 +38,7 @@ public sealed class BazaarListingInfoService(IDao<IItemInstanceDto?, Guid> itemI
         }
 
         var ids = listings.Select(s => s.ItemInstance.Id).ToHashSet();
-        var items = (await itemInstanceDao.Where(s => ids.Contains(s.Id)).ToListAsync()).OfType<IItemInstanceDto>()
+        var items = (await MapExecutor.StepAwayAsync(() => itemInstanceDao.Where(s => ids.Contains(s.Id)).ToListAsync())).OfType<IItemInstanceDto>()
             .Select(itemProvider.Convert).ToList();
         await shellOptionService.AttachAsync(items);
         return items.ToDictionary(s => s.Id, s => itemInfoService.GenerateInfo(s));

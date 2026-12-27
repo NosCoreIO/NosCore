@@ -141,7 +141,7 @@ namespace NosCore.GameObject.Services.ChannelService
             var saved = false;
             try
             {
-                saved = await saveService.SaveAsync(clientSession);
+                saved = await MapExecutor.StepAwayAsync(() => saveService.SaveAsync(clientSession));
             }
             finally
             {

@@ -64,7 +64,7 @@ namespace NosCore.GameObject.Services.ShipService
         // A run without an opening time starts when its first passenger enters.
         protected async Task<bool> BoardAsync(ClientSession session, TSailing sailing, Instant? openedAt)
         {
-            if (await GetOrCreateDeckAsync(sailing, openedAt) is not { } deck
+            if (await MapExecutor.StepAwayAsync(() => GetOrCreateDeckAsync(sailing, openedAt)) is not { } deck
                 || mapInstanceAccessorService.GetMapInstance(deck) is not { } ship
                 || _scripts[ScriptOf(sailing)].Definition.Deck is not { } area)
             {
