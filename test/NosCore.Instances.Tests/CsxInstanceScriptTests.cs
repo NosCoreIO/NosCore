@@ -1166,6 +1166,18 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task TheGhostsOfTheDenFightGlacerusOnTheTeamsSide()
+        {
+            var script = await LoadAsync("raid-glacerus");
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+
+            Assert.IsTrue(run.SummonedNpcs.All(n => n.IsAlly));
+            CollectionAssert.AreEqual(new[] { (2100, 8), (2101, 5), (2102, 10) },
+                run.SummonedNpcs.GroupBy(n => (int)n.VNum).OrderBy(g => g.Key).Select(g => (g.Key, g.Count())).ToArray());
+        }
+
+        [TestMethod]
         public async Task TheGinsengFarmStaysShutUntilTheLeversAndTheMonsterGoalAreDone()
         {
             var script = await LoadAsync("raid-ginseng");

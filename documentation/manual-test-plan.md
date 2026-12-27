@@ -8769,8 +8769,9 @@ to 99 first.
       wins a Raid Box of Glacerus (4772)
 - [ ] Opened with the Raid Seal of Hardcore Glacerus (13269) instead, the win is announced to every player
       on the channel
-- [ ] Not verifiable yet: whether the ghosts the packet trace shows around Glacerus fight for or
-      against the team, so the den has Glacerus alone
+- [ ] 23 ghosts stand in the den: eight Ghosts of the Garrison (2100), five of the Bodyguard (2101) and ten
+      Archers (2102). They go for Glacerus with the team, talk while they fight and cannot be attacked by the
+      team; his blows land on them as well and some of them fall
 
 #### Lord Draco
 
