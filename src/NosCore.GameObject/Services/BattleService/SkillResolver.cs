@@ -150,11 +150,11 @@ public sealed class SkillResolver : ISkillResolver
     {
         // Class and specialist skills reuse the same cast ids (Ice Bolt and Volcano's Magma Plating are both 3),
         // so only the set the character can cast right now is searched: the specialist's while transformed,
-        // the class's otherwise.
+        // the class's otherwise. Tattoos are in both.
         var transformed = character.UseSp;
         var owned = character.Skills?.Values
             .Where(s => s.Skill != null && !s.Skill.IsPassive() && s.Skill.CastId == castId
-                && s.Skill.IsSpecialist() == transformed)
+                && s.Skill.IsHeldWhile(transformed))
             .ToList();
         if (owned == null) return null;
         return owned.FirstOrDefault(s => s.Skill.UpgradeSkill == 0)

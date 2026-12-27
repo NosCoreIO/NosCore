@@ -58,6 +58,10 @@ namespace NosCore.GameObject.Services.SkillService
         // Specialist card skills start at the pyjama card's class.
         public static bool IsSpecialist(this SkillDto skill) => skill.Class >= 32;
 
+        // A specialist's skills replace those of the class while transformed; a tattoo stays on the skin either way.
+        public static bool IsHeldWhile(this SkillDto skill, bool transformed) =>
+            skill.IsTattoo() || skill.IsSpecialist() == transformed;
+
         // A class's two basic attacks are its active skills with cast ids 0 and 1.
         public static bool IsBasicAttackOf(this SkillDto skill, CharacterClassType @class) =>
             skill.SkillType == 1 && skill.Class == (byte)@class && skill.CastId is 0 or 1;
