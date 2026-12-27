@@ -1219,11 +1219,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        [DataRow((byte)7, 1)]
-        [DataRow((byte)1, 0)]
-        public async Task ASkillStrikingAroundTheMonsterReachesAsFarAsItsArea(byte area, int casts)
+        [DataRow((byte)0, (byte)7, 1)]
+        [DataRow((byte)0, (byte)1, 0)]
+        [DataRow((byte)50, (byte)1, 1)]
+        [DataRow((byte)25, (byte)0, 1)]
+        public async Task ASkillStrikingAroundTheMonsterReachesAsFarAsItsAreaOrItsRange(byte range, byte area, int casts)
         {
-            var ai = AiWithSkill(new SkillDto { SkillVNum = 491, Range = 0, TargetType = 1, HitType = 1, TargetRange = area, Cooldown = 50 });
+            var ai = AiWithSkill(new SkillDto { SkillVNum = 491, Range = range, TargetType = 1, HitType = 1, TargetRange = area, Cooldown = 50 });
             var monster = SpawnMonster(4, 1, m => m.CanWalk = false);
             PlacePlayer(4, 3);
             _aggro.Engage(monster, _session.Character);

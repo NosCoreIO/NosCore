@@ -369,8 +369,9 @@ namespace NosCore.GameObject.Services.BattleService
         private async Task StrikeAroundAsync(IAliveEntity origin, MapInstance mapInstance, SkillInfo skill)
         {
             await ShowOnItselfAsync(origin, skill);
-            IReadOnlyList<IAliveEntity> targets = skill.TargetRange > 0
-                ? targetResolver.ResolveArea(origin, mapInstance, origin.PositionX, origin.PositionY, skill)
+            var area = skill.AreaAroundCaster;
+            IReadOnlyList<IAliveEntity> targets = area > 0
+                ? targetResolver.ResolveArea(origin, mapInstance, origin.PositionX, origin.PositionY, skill with { TargetRange = area })
                 : [];
             for (var i = 0; i < targets.Count; i++)
             {

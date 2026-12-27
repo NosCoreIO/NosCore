@@ -12,6 +12,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations.Battle;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -172,6 +173,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(_monster.VisualId, Map.LastPackets.OfType<SuPacket>().Single().TargetId);
             _hits.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task AStrikeOnTheFarLandsAsFarAsItIsCast()
+        {
+            var far = new BCardDto
+            {
+                Type = BCardEffect.BossMonstersSkillInflictDamageAfter.Type(),
+                SubType = BCardEffect.BossMonstersSkillInflictDamageAfter.SubType(),
+                FirstData = 7,
+                SecondData = 70,
+            };
+            Resolves(Skill(10) with { TargetType = OnItself, HitType = TargetHitType.SingleTargetHitCombo, Range = 25, BCards = [far] });
+            _targets.Setup(r => r.ResolveArea(_monster, Map, _monster.PositionX, _monster.PositionY, It.Is<SkillInfo>(s => s.TargetRange == 25)))
+                .Returns(new IAliveEntity[] { _player.Character });
+
+            await _battle.Hit(_monster, _player.Character, new HitArguments { SkillId = CastId });
+
+            _hits.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Once);
         }
 
         [TestMethod]
