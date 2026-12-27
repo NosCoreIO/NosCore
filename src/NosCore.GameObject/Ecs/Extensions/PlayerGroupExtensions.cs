@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Networking.SessionGroup;
@@ -15,8 +16,15 @@ public static class PlayerGroupExtensions
     public static void JoinGroup(this PlayerComponentBundle characterEntity, Group group)
     {
         characterEntity.Group = group;
-        characterEntity.GroupRequestCharacterIds.Clear();
+        characterEntity.ResetGroupInvitations();
         group.JoinGroup(characterEntity);
+    }
+
+    // Every solo group has the same group id, even after joining and leaving a party.
+    public static void ResetGroupInvitations(this PlayerComponentBundle player)
+    {
+        player.GroupMembershipId = Guid.NewGuid();
+        player.GroupRequestCharacterIds.Clear();
     }
 
     // Leaves them in a group of their own. Called under the group membership lock.

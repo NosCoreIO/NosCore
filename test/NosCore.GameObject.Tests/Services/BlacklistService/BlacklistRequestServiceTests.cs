@@ -82,6 +82,29 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
         }
 
         [TestMethod]
+        public async Task BlockingAPlayerCancelsInvitationsBeforeConfirmingTheBlock()
+        {
+            await TargetIsOnline();
+            var player = Session.Character;
+            var target = TargetSession.Character;
+            player.GroupRequestCharacterIds[target.CharacterId] = new(player, target);
+            target.GroupRequestCharacterIds[player.CharacterId] = new(target, player);
+            BlacklistCache.Setup(s => s.RefreshAsync(It.IsAny<PlayerComponentBundle>()))
+                .Callback(() =>
+                {
+                    Assert.IsEmpty(player.GroupRequestCharacterIds);
+                    Assert.IsEmpty(target.GroupRequestCharacterIds);
+                    Assert.IsFalse(Session.LastPackets.OfType<InfoiPacket>().Any(p => p.Message == Game18NConstString.CharacterBlacklisted));
+                })
+                .ReturnsAsync([new CharacterRelationStatus { CharacterId = target.CharacterId }]);
+
+            await BlacklistingTargetCharacter();
+
+            TheBlacklistShouldBeReloaded();
+            TheCharacterIsTold_(Game18NConstString.CharacterBlacklisted);
+        }
+
+        [TestMethod]
         public async Task BlacklistingAFriendIsRefused()
         {
             await new Spec("Blacklisting a friend is refused")

@@ -35,7 +35,7 @@ even when its packets are covered here.
 | Warehouses: depositing and withdrawing, the pet basket, the family warehouse and its permissions | `WarehouseTests` |
 | The bag: moving, splitting and merging stacks, sorting, wearing and taking off, costumes, potions, dropping, destroying | `InventoryTests` |
 | The bank: depositing, withdrawing and its fee, every limit, a window that is not open | `BankTests` |
-| Groups: inviting, declining, leaving, disbanding, a full group, a member leaving the world, shared experience | `GroupTests` |
+| Groups: delayed invitations, declining, blocking, leaving, disbanding, a full group, a member leaving the world, shared experience | `GroupTests` |
 | Fights: a monster hitting back, death and what the dead cannot do, both revivals, range, cooldown and MP, an attack on an NPC, a taunt drawing a monster off another player, a charge sliding its caster, a monster forgetting a target that got away | `FightTests` |
 | Sacrifice cast on a friendly player: the card for its target and the one for its caster | `SacrificeTests` |
 | Loot: whose a drop is, loot in turn and shared loot, how far a drop can be picked up from | `LootTests` |
@@ -10544,8 +10544,11 @@ get their objective. Two members of the same family, one on each team, take part
 - [ ] Leave the invitation open for five and a half minutes, then press Yes. Both players see the party form.
 - [ ] Invite someone while alone, then join a party of two. Have one of the original members leave.
       When the player you invited presses Yes on the old invitation, they stay alone and the party still has two members.
-- [ ] Invite someone while both of you are alone. Have them join another party before pressing Yes.
-      You stay alone. Send a fresh invitation and have them accept it. You join their party.
+- [ ] Invite someone while both of you are alone. Have them form a party with one other player before pressing Yes.
+      You stay alone. After five seconds, send a fresh invitation and have them accept it. You take the third place.
+- [ ] Repeat with the recipient leaving that party before answering. Only a fresh invitation forms a party.
+- [ ] While alone, invite two players five seconds apart. After the first accepts, the second needs a fresh invitation.
+- [ ] Blacklist the other player before answering an invitation. Accepting it leaves both players alone.
 - [ ] Leave another invitation open for several minutes, then press No. The inviter sees the refusal once.
 - [ ] Invite the same player twice within 5 seconds: the second try shows the wait line with the seconds left
 

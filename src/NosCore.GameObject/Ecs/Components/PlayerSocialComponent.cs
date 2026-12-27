@@ -9,6 +9,7 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.ExchangeService;
 using NosCore.GameObject.Services.FamilyService;
+using NosCore.GameObject.Services.GroupService;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -16,7 +17,8 @@ using System.Collections.Generic;
 namespace NosCore.GameObject.Ecs.Components;
 
 public record struct PlayerSocialComponent(
-    ConcurrentDictionary<long, long> GroupRequestCharacterIds,
+    ConcurrentDictionary<long, GroupInvitation> GroupRequestCharacterIds,
+    Guid GroupMembershipId,
     Instant? LastGroupRequest,
     Family? Family,
     ConcurrentDictionary<long, long> FamilyRequestCharacterIds,
