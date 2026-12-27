@@ -62,17 +62,17 @@ namespace NosCore.PacketHandlers.Tests.Command
             await new Spec("Kicking an offline player should show error message")
                 .Given(TheTargetIsOffline)
                 .WhenAsync(KickingTheTarget)
-                .Then(ShouldReceiveUnknownCharacterMessage)
+                .Then(ShouldBeToldThePlayerIsNotLoggedIn)
                 .ExecuteAsync();
         }
 
         [TestMethod]
         public async Task KickingOnlinePlayerShouldKickThem()
         {
-            await new Spec("Kicking online player should kick them and send nothing back")
+            await new Spec("Kicking online player should kick them and tell the moderator")
                 .WhenAsync(KickingTheTarget)
                 .Then(TargetShouldBeKicked)
-                .And(NoPacketShouldBeSent)
+                .And(TheModeratorShouldBeToldItIsDone)
                 .ExecuteAsync();
         }
 
@@ -110,6 +110,10 @@ namespace NosCore.PacketHandlers.Tests.Command
         private void TheModeratorShouldBeToldOff() =>
             Assert.AreEqual(SayColorType.Red, Session.LastPackets.OfType<SayPacket>().Single().Type);
 
-        private void NoPacketShouldBeSent() => Assert.AreEqual(0, Session.LastPackets.Count);
+        private void TheModeratorShouldBeToldItIsDone() =>
+            Assert.AreEqual(SayColorType.Green, Session.LastPackets.OfType<SayPacket>().Single().Type);
+
+        private void ShouldBeToldThePlayerIsNotLoggedIn() =>
+            Assert.AreEqual(Game18NConstString.PlayerIsNotLoggedIn, Session.LastPackets.OfType<InfoiPacket>().Single().Message);
     }
 }

@@ -72,12 +72,7 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
         {
             logger.LogWarning(logLanguage[LogLanguageKey.HANDLER_NOT_FOUND], packetHeader);
             Refused("no_handler");
-            return;
-        }
-
-        if (!processedPacket.IsValid)
-        {
-            Refused("invalid");
+            await ShowCommandHelpAsync(processedPacket, session);
             return;
         }
 
@@ -93,12 +88,28 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
             return;
         }
 
+        if (!processedPacket.IsValid)
+        {
+            Refused("invalid");
+            await ShowCommandHelpAsync(processedPacket, session);
+            return;
+        }
+
         var started = Stopwatch.GetTimestamp();
         if (await ExecuteHandlerAsync(handler, processedPacket, session, isFromNetwork, attr))
         {
             var header = new KeyValuePair<string, object?>("packet.header", packetHeader);
             NosCoreMetrics.PacketsHandled.Add(1, header);
             NosCoreMetrics.PacketDuration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds, header);
+        }
+    }
+
+    private static async Task ShowCommandHelpAsync(IPacket packet, ClientSession session)
+    {
+        if (packet.Header?.StartsWith('$') == true && session.HasPlayerEntity
+            && CommandCatalog.HelpFor(packet.Header, session.Account.Authority) is { } help)
+        {
+            await session.SendPacketAsync(session.Character.GenerateSay(help, SayColorType.Yellow));
         }
     }
 

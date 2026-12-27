@@ -81,6 +81,7 @@ namespace NosCore.PacketHandlers.Tests.Command
 
             ShouldHaveGiven(PenaltyType.Banned, World.Clock.GetCurrentInstant().Plus(Duration.FromDays(3)), string.Empty);
             World.PubSubHub.Verify(s => s.DisconnectAccountAsync(_target.Name), Times.Once);
+            Assert.AreEqual(3 * 24 * 60, _moderator.LastPackets.OfType<Msgi2Packet>().Single().Game18NArguments[1]);
         }
 
         [TestMethod]
@@ -110,11 +111,15 @@ namespace NosCore.PacketHandlers.Tests.Command
         [TestMethod]
         public async Task UnbanningAndUnmutingLiftTheirOwnPenalty()
         {
+            _penalties.Setup(s => s.LiftAsync(_target.AccountId, PenaltyType.Banned)).ReturnsAsync(true);
+
             await World.Create<UnbanPacketHandler>().ExecuteAsync(new UnbanPacket { Name = TargetName }, _moderator);
             await World.Create<UnmutePacketHandler>().ExecuteAsync(new UnmutePacket { Name = TargetName }, _moderator);
 
             _penalties.Verify(s => s.LiftAsync(_target.AccountId, PenaltyType.Banned), Times.Once);
             _penalties.Verify(s => s.LiftAsync(_target.AccountId, PenaltyType.Muted), Times.Once);
+            CollectionAssert.AreEqual(new[] { SayColorType.Green, SayColorType.Yellow },
+                _moderator.LastPackets.OfType<SayPacket>().Select(p => p.Type).ToArray());
         }
 
         [TestMethod]

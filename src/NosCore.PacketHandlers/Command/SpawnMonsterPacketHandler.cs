@@ -24,6 +24,7 @@ namespace NosCore.PacketHandlers.Command
         {
             if (npcMonsters.GetNpcMonster(spawnPacket.VNum) is not { } npcMonster)
             {
+                await session.CannotFindAsync(spawnPacket.VNum);
                 return;
             }
 

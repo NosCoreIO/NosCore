@@ -24,8 +24,11 @@ namespace NosCore.PacketHandlers.Command
         {
             if (!await remoteCharacterService.KickAccountAsync(account.Name))
             {
-                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.UnknownCharacter));
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerIsNotLoggedIn));
+                return;
             }
+
+            await session.ConfirmAsync(GameLanguageLocalizer, kickPacket, kickPacket.Name);
         }
     }
 }

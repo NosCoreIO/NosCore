@@ -4,6 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.Data.Enumerations.Character;
+using NosCore.Data.Dto;
+using NosCore.Dao.Interfaces;
 using NodaTime;
 using NosCore.GameObject.Ecs;
 using NosCore.Data.Enumerations;
@@ -27,11 +31,12 @@ public interface IRemoteCharacterService
     // By account, because a character name is only unique on its own server.
     Task<bool> KickAccountAsync(string accountName);
 
-    Task<bool> SendGiftAsync(PlayerComponentBundle sender, string? characterName, short vnum, short amount, sbyte rare,
+    Task<bool> SendGiftAsync(PlayerComponentBundle sender, string characterName, short vnum, short amount, sbyte rare,
         byte upgrade);
 }
 
-public sealed class RemoteCharacterService(IPubSubHub pubSubHub, IMailHub mailHub, IClock clock)
+public sealed class RemoteCharacterService(IPubSubHub pubSubHub, IMailHub mailHub, IClock clock,
+    IDao<CharacterDto, long> characterDao)
     : IRemoteCharacterService
 {
     public async Task<bool> UpdateStatAsync(string characterName, UpdateStatActionType actionType, long value)
@@ -64,18 +69,19 @@ public sealed class RemoteCharacterService(IPubSubHub pubSubHub, IMailHub mailHu
         return true;
     }
 
-    public async Task<bool> SendGiftAsync(PlayerComponentBundle sender, string? characterName, short vnum, short amount,
+    public async Task<bool> SendGiftAsync(PlayerComponentBundle sender, string characterName, short vnum, short amount,
         sbyte rare, byte upgrade)
     {
-        var receiver = await FindAsync(characterName);
-        if (receiver?.ConnectedCharacter is not { } connected)
+        var serverId = sender.ServerId;
+        var receiver = await MapExecutor.StepAwayAsync(() => characterDao.FirstOrDefaultAsync(c =>
+            c.Name == characterName && c.ServerId == serverId && c.State == CharacterState.Active));
+        if (receiver == null)
         {
             return false;
         }
 
-        await mailHub.SendMailAsync(GiftHelper.GenerateMailRequest(clock, sender, connected.Id, null,
+        return await mailHub.SendMailAsync(GiftHelper.GenerateMailRequest(clock, sender, receiver.CharacterId, null,
             vnum, amount, rare, upgrade, null, null, null));
-        return true;
     }
 
     private async Task<Subscriber?> FindAsync(string? characterName)

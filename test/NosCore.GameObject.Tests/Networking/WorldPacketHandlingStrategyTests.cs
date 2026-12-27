@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.ExchangeService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -133,6 +135,36 @@ namespace NosCore.GameObject.Tests.Networking
                 .WhenAsync(AGameMasterCommandArrives)
                 .Then(Packet_ShouldNotHaveRun, nameof(SetMaintenancePacket))
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(AuthorityType.GameMaster, 1)]
+        [DataRow(AuthorityType.User, 0)]
+        public async Task ACommandWithoutItsArgumentsIsAnsweredWithItsHelp(AuthorityType authority, int answers)
+        {
+            AccountAuthorityIs_(authority);
+            ThePlayerIsInTheGame();
+
+            await FromNetwork(new SetMaintenancePacket { Header = "$SetMaintenance", TypedArguments = 0 });
+
+            Packet_ShouldNotHaveRun(nameof(SetMaintenancePacket));
+            NoCommandShouldBeRecorded();
+            Assert.AreEqual(answers, Session.LastPackets.OfType<SayPacket>().Count(p => p.Message == new SetMaintenancePacket().Help()));
+        }
+
+        [TestMethod]
+        [DataRow("$SetGold", AuthorityType.GameMaster, "$SetGold Gold [Name]")]
+        [DataRow("$Nothing", AuthorityType.GameMaster, "$Help")]
+        [DataRow("$SetGold", AuthorityType.User, null)]
+        [DataRow("nothing", AuthorityType.GameMaster, null)]
+        public async Task ALineThatCannotBeReadAsACommandIsAnsweredToStaff(string header, AuthorityType authority, string? answer)
+        {
+            AccountAuthorityIs_(authority);
+            ThePlayerIsInTheGame();
+
+            await FromNetwork(new UnresolvedPacket { Header = header });
+
+            Assert.AreEqual(answer, Session.LastPackets.OfType<SayPacket>().SingleOrDefault()?.Message);
         }
 
         [TestMethod]

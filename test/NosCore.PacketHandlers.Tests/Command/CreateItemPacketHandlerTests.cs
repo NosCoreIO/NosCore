@@ -53,12 +53,12 @@ namespace NosCore.PacketHandlers.Tests.Command
         }
 
         [TestMethod]
-        public async Task ARefusedItemSendsNothing()
+        public async Task ARefusedItemShowsTheHelp()
         {
-            await new Spec("A refused item sends nothing")
+            await new Spec("A refused item shows the arguments")
                 .Given(TheGrantReturns_, new ItemGrantResult(ItemGrantOutcome.Refused))
                 .WhenAsync(CreatingItem)
-                .Then(NoPacketShouldBeSent)
+                .Then(TheHelpShouldBeShown)
                 .ExecuteAsync();
         }
 
@@ -111,7 +111,8 @@ namespace NosCore.PacketHandlers.Tests.Command
         private void TheGrantShouldReceiveThePacketValues() =>
             ItemGrantService.Verify(x => x.Grant(It.IsAny<PlayerComponentBundle>(), 1012, (short?)5, (byte?)3), Times.Once);
 
-        private void NoPacketShouldBeSent() => Assert.AreEqual(0, Session.LastPackets.Count);
+        private void TheHelpShouldBeShown() =>
+            Assert.AreEqual(new CreateItemPacket().Help(), Session.LastPackets.OfType<SayPacket>().Single().Message);
 
         private void ShouldReceive_(Game18NConstString message) =>
             Assert.AreEqual(message, Session.LastPackets.OfType<MsgiPacket>().Single().Message);

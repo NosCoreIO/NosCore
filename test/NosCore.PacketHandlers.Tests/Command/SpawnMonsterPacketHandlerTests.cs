@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.Enumerations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -83,6 +85,7 @@ namespace NosCore.PacketHandlers.Tests.Command
                 .Given(TheRequestedCountIs_, 5)
                 .WhenAsync(Spawning)
                 .Then(NewMonstersShouldBeOnTheMap_, 0)
+                .And(TheGameMasterShouldBeToldItIsNotFound)
                 .ExecuteAsync();
         }
 
@@ -113,6 +116,9 @@ namespace NosCore.PacketHandlers.Tests.Command
             Level = 1,
             Speed = 5,
         };
+
+        private void TheGameMasterShouldBeToldItIsNotFound() =>
+            Assert.AreEqual(Game18NConstString.CanNotFind, Session.LastPackets.OfType<Infoi2Packet>().Single().Message);
 
         private void TheTemplateExists() =>
             Catalog.Setup(c => c.GetNpcMonster(It.IsAny<int>())).Returns(Template());

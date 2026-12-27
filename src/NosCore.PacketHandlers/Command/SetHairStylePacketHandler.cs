@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using System;
 using System.Threading.Tasks;
 using NosCore.Data.CommandPackets;
 using NosCore.GameObject.Infrastructure;
@@ -18,12 +17,6 @@ namespace NosCore.PacketHandlers.Command
     {
         public override async Task ExecuteAsync(SetHairStylePacket packet, ClientSession session)
         {
-            if (!Enum.IsDefined(typeof(HairStyleType), packet.Style) ||
-                packet.Style > (byte)HairStyleType.HairStyleB)
-            {
-                return;
-            }
-
             var character = session.Character;
             character.HairStyle = (HairStyleType)packet.Style;
 

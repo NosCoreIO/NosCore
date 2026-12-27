@@ -15,9 +15,12 @@ namespace NosCore.PacketHandlers.Command
     public class ChangeChannelPacketHandler(IChannelService loginService) : PacketHandler<ChangeChannelPacket>,
         IWorldPacketHandler
     {
-        public override Task ExecuteAsync(ChangeChannelPacket changeClassPacket, ClientSession session)
+        public override async Task ExecuteAsync(ChangeChannelPacket changeClassPacket, ClientSession session)
         {
-            return loginService.MoveChannelAsync(session, changeClassPacket.ChannelNumber);
+            if (!await loginService.MoveChannelAsync(session, changeClassPacket.ChannelNumber))
+            {
+                await session.CannotFindAsync(changeClassPacket.ChannelNumber);
+            }
         }
     }
 }

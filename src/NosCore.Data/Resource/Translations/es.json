@@ -20,6 +20,8 @@
   "DONE": "¡Análisis terminado!",
   "DROP_MAP_FULL": "¡Hay demasiados objetos en este mapa! Intentelo de nuevo más tarde.",
   "CANNOT_PUNISH_ACCOUNT": "No puedes sancionar una cuenta con autoridad igual o superior, ni la tuya.",
+  "COMMAND_DONE": "Hecho: {0}",
+  "NO_PENALTY_TO_LIFT": "{0} no tiene ninguna sanción de ese tipo activa.",
   "ENTER_PATH": "Por favor, introduzca el directorio de los archivos para comenzar el análisis.",
   "ERROR_CHANGE_MAP": "El personaje cambió mientras se cambiaba de mapa. No abuse de los comandos.",
   "GROUPREQUESTTYPE_UNKNOWN": {

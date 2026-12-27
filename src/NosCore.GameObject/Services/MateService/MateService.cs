@@ -36,11 +36,11 @@ namespace NosCore.GameObject.Services.MateService
         ITeamPresenceService teamPresence, ICardCatalog cardCatalog) : IMateService
     {
 
-        public async Task GiveAsync(PlayerComponentBundle owner, short vnum, MateType mateType, byte level)
+        public async Task<bool> GiveAsync(PlayerComponentBundle owner, short vnum, MateType mateType, byte level)
         {
             if (npcMonsters.GetNpcMonster(vnum) is not { } monster)
             {
-                return;
+                return false;
             }
 
             var joins = !owner.Mates.Values.Any(m => m.MateType == mateType && m.IsTeamMember);
@@ -65,6 +65,7 @@ namespace NosCore.GameObject.Services.MateService
 
             await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
             await teamPresence.ShowTeamAsync(owner);
+            return true;
         }
 
         public async Task<List<Mate>> LoadAsync(long characterId, Inventory ownerInventory)

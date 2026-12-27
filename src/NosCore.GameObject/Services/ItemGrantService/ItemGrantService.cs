@@ -96,6 +96,11 @@ public sealed class ItemGrantService(IInventoryService inventoryService, ILogger
         }
         else if (designOrAmount.HasValue && !upgradeArgument.HasValue)
         {
+            if (designOrAmount.Value < 1)
+            {
+                return ItemGrantOutcome.Refused;
+            }
+
             amount = designOrAmount.Value > worldConfiguration.Value.MaxItemAmount
                 ? worldConfiguration.Value.MaxItemAmount : designOrAmount.Value;
         }

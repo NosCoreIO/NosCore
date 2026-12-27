@@ -4,6 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Linq;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.Enumerations;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.CommandPackets;
@@ -54,6 +57,7 @@ namespace NosCore.PacketHandlers.Tests.Command
             await World.Create<BuffCommandPacketHandler>().ExecuteAsync(new BuffCommandPacket { CardId = 9999 }, Session);
 
             Buffs.VerifyNoOtherCalls();
+            Assert.AreEqual(Game18NConstString.CanNotFind, Session.LastPackets.OfType<Infoi2Packet>().Single().Message);
         }
     }
 }

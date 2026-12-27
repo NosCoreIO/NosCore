@@ -13,6 +13,7 @@ namespace NosCore.Data.CommandPackets
     public partial class SizePacket : CommandPacket
     {
         [PacketIndex(0)]
+        [HelpName("Player|Npc|Monster")]
         public VisualType VisualType { get; set; }
 
         [PacketIndex(1)]

@@ -32,6 +32,8 @@
   "DONE": "Laden abgeschlossen!",
   "DROP_MAP_FULL": "Es befinden sich zu viele Items auf der Karte! Versuch es später nocheinmal!",
   "CANNOT_PUNISH_ACCOUNT": "Du kannst kein Konto mit gleicher oder höherer Berechtigung bestrafen, auch nicht dein eigenes.",
+  "COMMAND_DONE": "Erledigt: {0}",
+  "NO_PENALTY_TO_LIFT": "Für {0} läuft keine solche Strafe.",
   "ENTER_PATH": "Bitte gib das Verzeichnis mit den Dateien zum laden an.",
   "ERROR_CHANGE_MAP": "Charakter während des Kartenwechsels geändert. Missbrauche keine Befehle.",
   "FRIEND_REQUEST_DISCONNECTED": "Deine Freundschaftsanfrage wurde nicht gesendet, da der Spieler nicht Online ist.",

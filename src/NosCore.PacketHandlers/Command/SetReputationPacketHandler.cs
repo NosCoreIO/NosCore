@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.I18N;
 using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
@@ -14,8 +15,8 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Command
 {
-    public class SetReputationPacketHandler(IRemoteCharacterService remoteCharacterService)
-        : SelfOrRemoteStatHandler<SetReputationPacket>(remoteCharacterService, UpdateStatActionType.UpdateReputation)
+    public class SetReputationPacketHandler(IRemoteCharacterService remoteCharacterService, IGameLanguageLocalizer gameLanguageLocalizer)
+        : SelfOrRemoteStatHandler<SetReputationPacket>(remoteCharacterService, gameLanguageLocalizer, UpdateStatActionType.UpdateReputation)
     {
         protected override long Value(SetReputationPacket packet) => packet.Reputation;
 

@@ -36,6 +36,8 @@ namespace NosCore.DtoGenerator
                     .AppendLine($"    partial class {packet.ClassName}")
                     .AppendLine("    {")
                     .AppendLine($"        public override string Help() => {SymbolDisplay.FormatLiteral(packet.Help, true)};")
+                    .AppendLine()
+                    .AppendLine($"        protected override int RequiredArguments => {packet.Required};")
                     .AppendLine("    }")
                     .AppendLine("}")
                     .ToString();
@@ -43,7 +45,7 @@ namespace NosCore.DtoGenerator
             });
         }
 
-        private static (string Namespace, string ClassName, string Help)? Describe(INamedTypeSymbol type, AttributeData header, CancellationToken ct)
+        private static (string Namespace, string ClassName, string Help, int Required)? Describe(INamedTypeSymbol type, AttributeData header, CancellationToken ct)
         {
             if (header.ConstructorArguments.Length == 0 || header.ConstructorArguments[0].Value is not string identification
                 || type.GetMembers("Help").Any(member => !member.IsImplicitlyDeclared))
@@ -56,23 +58,26 @@ namespace NosCore.DtoGenerator
                     .Where(attribute => attribute.AttributeClass?.ToDisplayString() == IndexAttribute
                         && attribute.ConstructorArguments.Length > 0 && attribute.ConstructorArguments[0].Value is int)
                     .Take(1)
-                    .Select(index => (position: (int)(index.ConstructorArguments[0].Value ?? 0), text: Argument(property, index))))
+                    .Select(index => (position: (int)(index.ConstructorArguments[0].Value ?? 0), name: Name(property), optional: IsOptional(property, index))))
                 .OrderBy(argument => argument.position)
-                .Select(argument => argument.text);
+                .ToList();
 
             ct.ThrowIfCancellationRequested();
             return (type.ContainingNamespace.ToDisplayString(), type.Name,
-                string.Join(" ", new[] { identification }.Concat(arguments)));
+                string.Join(" ", new[] { identification }.Concat(arguments.Select(argument => argument.optional ? $"[{argument.name}]" : argument.name))),
+                arguments.Count(argument => !argument.optional));
         }
 
-        private static string Argument(IPropertySymbol property, AttributeData index)
-        {
-            var name = property.GetAttributes()
+        private static string Name(IPropertySymbol property) =>
+            property.GetAttributes()
                 .FirstOrDefault(attribute => attribute.AttributeClass?.ToDisplayString() == HelpNameAttribute)?
-                .ConstructorArguments.FirstOrDefault().Value as string ?? property.Name;
-            var optional = index.NamedArguments.Any(argument => argument.Key == "IsOptional" && argument.Value.Value is true)
-                || property.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
-            return optional ? $"[{name}]" : name;
-        }
+                .ConstructorArguments.FirstOrDefault().Value as string
+            ?? (property.Type is INamedTypeSymbol { TypeKind: TypeKind.Enum } values
+                ? string.Join("|", values.GetMembers().OfType<IFieldSymbol>().Where(field => field.IsConst).Select(field => field.Name))
+                : property.Name);
+
+        private static bool IsOptional(IPropertySymbol property, AttributeData index) =>
+            index.NamedArguments.Any(argument => argument.Key == "IsOptional" && argument.Value.Value is true)
+            || property.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
     }
 }

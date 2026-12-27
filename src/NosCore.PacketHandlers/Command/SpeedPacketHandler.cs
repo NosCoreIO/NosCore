@@ -19,7 +19,7 @@ namespace NosCore.PacketHandlers.Command
         {
             if ((speedPacket.Speed <= 0) || (speedPacket.Speed >= 60))
             {
-                return session.SendPacketAsync(session.Character.GenerateSay(speedPacket.Help(), SayColorType.Yellow));
+                return session.ShowHelpAsync(speedPacket);
             }
 
             session.Character.Speed = speedPacket.Speed;

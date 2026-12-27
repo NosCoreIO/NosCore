@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.ComponentModel.DataAnnotations;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Packets.Attributes;
 using NosCore.Shared.Enumerations;
@@ -21,6 +22,7 @@ namespace NosCore.Data.CommandPackets
         public MateType MateType { get; set; }
 
         [PacketIndex(2, IsOptional = true)]
+        [Range(1, byte.MaxValue)]
         public byte? Level { get; set; }
     }
 }

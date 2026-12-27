@@ -4,6 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.ServerPackets.Shop;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.Enumerations;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.CommandPackets;
@@ -26,6 +30,7 @@ namespace NosCore.PacketHandlers.Tests.Command
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
+            World.WorldConfiguration.Value.MaxBankGoldAmount = 6_000_000;
             Handler = World.Create<SetBankGoldPacketHandler>();
         }
 
@@ -35,6 +40,7 @@ namespace NosCore.PacketHandlers.Tests.Command
             await new Spec("The given amount is put in the bank")
                 .WhenAsync(SettingBankGold_, 5_000_000)
                 .Then(BankGoldShouldBe_, 5_000_000)
+                .And(TheNewBalanceShouldBeShown)
                 .ExecuteAsync();
         }
 
@@ -47,6 +53,17 @@ namespace NosCore.PacketHandlers.Tests.Command
                 .Then(BankGoldShouldBe_, 0)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task TheBankHoldsNoMoreThanItsCeiling()
+        {
+            await SettingBankGold_(7_000_000);
+
+            BankGoldShouldBe_(6_000_000);
+        }
+
+        private void TheNewBalanceShouldBeShown() =>
+            Assert.AreEqual(Game18NConstString.BalanceBank, Session.LastPackets.OfType<SMemoi2Packet>().Single().Message);
 
         private void TheBankHolds_(int value) => Session.Character.BankGold = value;
 

@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.ComponentModel.DataAnnotations;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.Attributes;
 using NosCore.Shared.Enumerations;
 
@@ -13,6 +15,7 @@ namespace NosCore.Data.CommandPackets
     public partial class SetHairStylePacket : CommandPacket
     {
         [PacketIndex(0)]
+        [Range((int)HairStyleType.HairStyleA, (int)HairStyleType.HairStyleB)]
         public byte Style { get; set; }
     }
 }

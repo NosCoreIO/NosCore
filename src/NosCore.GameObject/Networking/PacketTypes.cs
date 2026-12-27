@@ -34,7 +34,8 @@ namespace NosCore.GameObject.Networking
             .Where(p => LibraryHeaders.Value.Contains(HeaderOf(p)))
             .ToList();
 
-        public static IDeserializer WorldDeserializer() => new LocalVariantDeserializer(new Deserializer(World()), LocalVariants());
+        public static IDeserializer WorldDeserializer() =>
+            new CommandDeserializer(new LocalVariantDeserializer(new Deserializer(World()), LocalVariants()));
 
         public static ISerializer WorldSerializer() => new Serializer(World().Concat(LocalVariants()));
 

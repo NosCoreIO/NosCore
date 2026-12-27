@@ -15,7 +15,7 @@ namespace NosCore.Data.CommandPackets
     public partial class SetHeroLevelCommandPacket : CommandPacket, ICharacterCommandPacket
     {
         [PacketIndex(0)]
-        [Range(1, byte.MaxValue)]
+        [Range(0, byte.MaxValue)]
         public byte Level { get; set; }
 
         [PacketIndex(1, IsOptional = true)]

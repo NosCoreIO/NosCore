@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.ItemGenerationService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.GameObject.Ecs;
 using Moq;
@@ -36,6 +38,7 @@ namespace NosCore.PacketHandlers.Tests.Command
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             RemoteCharacters = World.Freeze<Mock<IRemoteCharacterService>>();
+            World.Freeze<Mock<IItemCatalog>>().Setup(c => c.GetItem(1012)).Returns(new Item { VNum = 1012 });
             Handler = World.Create<GiftPacketHandler>();
         }
 
@@ -59,11 +62,31 @@ namespace NosCore.PacketHandlers.Tests.Command
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AGiftWithoutANameGoesToTheSender()
+        {
+            var own = Session.Character.Name;
+
+            await SendingGiftTo_(null);
+
+            RemoteCharacters.Verify(x => x.SendGiftAsync(It.IsAny<PlayerComponentBundle>(), own, 1012, 10, 5, 7),
+                Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AnItemThatDoesNotExistIsNotSent()
+        {
+            await Handler.ExecuteAsync(new GiftPacket { CharacterName = "TargetPlayer", VNum = 32000, Amount = 1 }, Session);
+
+            Assert.AreEqual(Game18NConstString.ItemDoesNotExist, Session.LastPackets.OfType<MsgiPacket>().Single().Message);
+            RemoteCharacters.VerifyNoOtherCalls();
+        }
+
         private void TargetPlayerIsOnline() =>
             RemoteCharacters.Setup(x => x.SendGiftAsync(It.IsAny<PlayerComponentBundle>(), "TargetPlayer", It.IsAny<short>(),
                 It.IsAny<short>(), It.IsAny<sbyte>(), It.IsAny<byte>())).ReturnsAsync(true);
 
-        private Task SendingGiftTo_(string name) =>
+        private Task SendingGiftTo_(string? name) =>
             Handler.ExecuteAsync(new GiftPacket { CharacterName = name, VNum = 1012, Amount = 10, Rare = 5, Upgrade = 7 },
                 Session);
 

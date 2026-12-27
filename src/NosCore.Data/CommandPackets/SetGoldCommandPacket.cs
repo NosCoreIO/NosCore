@@ -15,7 +15,7 @@ namespace NosCore.Data.CommandPackets
     public partial class SetGoldCommandPacket : CommandPacket, ICharacterCommandPacket
     {
         [PacketIndex(0)]
-        [Range(1, 1000000000)]
+        [Range(0, 1000000000)]
         public long Gold { get; set; }
 
         [PacketIndex(1, IsOptional = true)]

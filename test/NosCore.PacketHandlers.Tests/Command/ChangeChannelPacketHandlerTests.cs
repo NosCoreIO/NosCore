@@ -4,6 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Linq;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.Enumerations;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.CommandPackets;
@@ -41,6 +44,14 @@ namespace NosCore.PacketHandlers.Tests.Command
                 .WhenAsync(ChangingChannelTo_, 3)
                 .Then(MoveChannelAsyncShouldBeCalledWith_, 3)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AChannelThatDoesNotExistIsNotFound()
+        {
+            await ChangingChannelTo_(99);
+
+            Assert.AreEqual(Game18NConstString.CanNotFind, Session.LastPackets.OfType<Infoi2Packet>().Single().Message);
         }
 
         private async Task ChangingChannelTo_(int channelNumber)

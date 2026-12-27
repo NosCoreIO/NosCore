@@ -3,6 +3,7 @@
 // | | ' | \/ |`._`.| \_| \/ | v / _|
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
+using NosCore.Core.I18N;
 using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Networking.ClientSession;
@@ -12,8 +13,8 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Command
 {
-    public class ChangeClassPacketHandler(IRemoteCharacterService remoteCharacterService, IClassChangeService classChangeService)
-        : SelfOrRemoteStatHandler<ChangeClassPacket>(remoteCharacterService, UpdateStatActionType.UpdateClass)
+    public class ChangeClassPacketHandler(IRemoteCharacterService remoteCharacterService, IGameLanguageLocalizer gameLanguageLocalizer, IClassChangeService classChangeService)
+        : SelfOrRemoteStatHandler<ChangeClassPacket>(remoteCharacterService, gameLanguageLocalizer, UpdateStatActionType.UpdateClass)
     {
         protected override long Value(ChangeClassPacket packet) => (byte)packet.ClassType;
 
