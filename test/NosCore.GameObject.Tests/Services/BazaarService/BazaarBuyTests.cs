@@ -191,6 +191,17 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         }
 
         [TestMethod]
+        public async Task ABuyerWhoCollidesWithAnotherStillGetsWhatIsLeft()
+        {
+            await new Spec("Two buyers of one stack collide, and the second still buys from what is left")
+                .Given(CharacterHasGold_, 5000L)
+                .And(AnotherBuyerTakesFromTheStackFirst)
+                .WhenAsync(BuyingItemFromBazaar)
+                .Then(ShouldReceiveBoughtItemMessage)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheSellerIsToldWhatSold()
         {
             await new Spec("The seller, wherever they play, reads which item sold and how many")
@@ -300,6 +311,24 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         }
 
         private const long SellerId = 4242;
+
+        private void AnotherBuyerTakesFromTheStackFirst()
+        {
+            var buyerId = Session.Character.CharacterId;
+            BazaarHttpClient.SetupSequence(b => b.GetBazaar(0, null, null, null, null, null, null, null, null))
+                .ReturnsAsync([Stack(amount: 2, revision: 0)])
+                .ReturnsAsync([Stack(amount: 1, revision: 1)]);
+            Listings.SetupSequence(s => s.SellAsync(0, buyerId, 1, 50))
+                .ReturnsAsync((IItemInstance?)null)
+                .ReturnsAsync(World.GenerateItemProvider().Create(1012, 1));
+        }
+
+        private static BazaarLink Stack(short amount, int revision) => new()
+        {
+            SellerName = "test",
+            BazaarItem = new BazaarItemDto { Price = 50, Amount = 2, SellerId = SellerId, Revision = revision },
+            ItemInstance = new ItemInstanceDto { ItemVNum = 1012, Amount = amount }
+        };
 
         private void TheSellerIsToldOfTheSale()
         {

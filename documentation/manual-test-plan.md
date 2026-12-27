@@ -5815,7 +5815,7 @@ IconVNum = slot puts an inventory slot on it.
       listing shows, not only listings of the first item the name matches
 - [ ] With more than 50 listings, page 2 continues the price order of page 1 instead of repeating it
 - [ ] Listings come in item-name order (in the client's language), then by the chosen price or
-      amount order; an expired or sold-out listing does not show; the last page holds only the
+      amount order (the amount is what is left, as the list shows); an expired or sold-out listing does not show; the last page holds only the
       remainder
 - [ ] With a medal and more than 30 listings, the Administration tab pages through every one of them,
       oldest first, and choosing a status lists only those, starting from page 1
@@ -5855,6 +5855,11 @@ IconVNum = slot puts an inventory slot on it.
       minus 5 %
 - [ ] Change the price of a listing, then buy it from a window opened before the change: the buyer
       sees "The offer has been updated" and nothing is charged
+- [ ] In the Administration tab press Change and keep the price, then ask for more than 2 000 000 without a medal: the
+      first is confirmed, the second refused with the limit, and your listings stay on screen both times
+- [ ] Let a NosMerchant medal run out with the NosBazaar open and list an item: "Your NosMerchant Medal has expired. Close
+      the NosBazaar menu and open it again." and the item and the gold stay
+- [ ] Two buyers press Buy at the same moment on a stack that holds enough for both: both get their items
 - [ ] A listing whose usage time has run out (an item listed before this rule existed): buying it
       shows "The offer has been updated" and nothing is charged
 - [ ] Log out and back in on both characters: the bought item, the returned rest and the gold are kept

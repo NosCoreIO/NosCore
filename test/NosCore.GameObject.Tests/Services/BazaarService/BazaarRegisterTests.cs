@@ -60,12 +60,12 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         }
 
         [TestMethod]
-        public async Task RegisteringNonExistentItemShouldBeIgnored()
+        public async Task RegisteringNonExistentItemShouldFail()
         {
-            await new Spec("Registering non existent item should be ignored")
+            await new Spec("Registering non existent item should fail")
                 .Given(CharacterHasGold_, 500000L)
                 .WhenAsync(AttemptingToRegisterAnItem)
-                .Then(NoPacketShouldBeSent)
+                .Then(ShouldBeToldTheItemsAreNotHeld)
                 .ExecuteAsync();
         }
 
@@ -152,7 +152,20 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 .Given(CharacterHasGold_, 5000000L)
                 .And(CharacterHasItem_, (short)1012)
                 .WhenAsync(AttemptingToRegisterForExtendedDuration)
-                .Then(NoPacketShouldBeSent)
+                .Then(ShouldBeToldTheMedalExpired)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMedalThatRanOutWithTheWindowOpenListsNothing()
+        {
+            await new Spec("A listing at the medal's fee is refused once the medal has run out")
+                .Given(CharacterHasGold_, 5000000L)
+                .And(CharacterHasItem_, (short)1012)
+                .WhenAsync(RegisteringWithTheMedalTheWindowStillShows)
+                .Then(ShouldBeToldTheMedalExpired)
+                .And(TheItemShouldStillBeHeld)
+                .And(_GoldShouldBeLeft, 5000000L)
                 .ExecuteAsync();
         }
 
@@ -214,7 +227,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 .Given(CharacterHasGold_, 5000000L)
                 .And(CharacterHasItem_, (short)1012)
                 .WhenAsync(AttemptingToRegister_Items, 2)
-                .Then(NoPacketShouldBeSent)
+                .Then(ShouldBeToldTheItemsAreNotHeld)
                 .ExecuteAsync();
         }
 
@@ -257,6 +270,23 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         private void ShouldBeToldTheFeeCannotBePaid()
         {
             ShouldReceiveMessage(Game18NConstString.NoGoldToPayFee);
+        }
+
+        private async Task RegisteringWithTheMedalTheWindowStillShows()
+        {
+            var listing = CreateCRegPacket();
+            listing.MedalUsed = 1;
+            await Trade.ListAsync(Session, listing);
+        }
+
+        private void ShouldBeToldTheMedalExpired()
+        {
+            ShouldReceiveModalMessage(Game18NConstString.NosMerchantExpired);
+        }
+
+        private void ShouldBeToldTheItemsAreNotHeld()
+        {
+            ShouldReceiveModalMessage(Game18NConstString.NoItemsToListThem);
         }
 
         private void ShouldBeToldTheItemCannotBeListed()

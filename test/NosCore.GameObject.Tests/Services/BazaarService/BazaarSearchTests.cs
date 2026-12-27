@@ -184,5 +184,23 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             CollectionAssert.AreEqual(_links.Skip(4).Take(4).ToList(), secondPage);
             Assert.AreEqual(2, lastPage.Count);
         }
+
+        [TestMethod]
+        [DataRow(2, new short[] { 5, 20, 50 })]
+        [DataRow(3, new short[] { 50, 20, 5 })]
+        public void SortingByAmountGoesByWhatIsLeft(int order, short[] expected)
+        {
+            _links.Clear();
+            foreach (var (listed, left) in new (short, short)[] { (50, 50), (200, 5), (20, 20) })
+            {
+                List(Potion, new ItemInstanceDto { ItemVNum = Potion, Amount = left });
+                _links[^1].BazaarItem.Amount = listed;
+                _links[^1].BazaarItem.Duration = 24;
+            }
+
+            var found = _service.SearchBazaar(new BazaarSearch { OrderFilter = (byte)order, ItemVNumFilter = [], PageSize = 30 });
+
+            CollectionAssert.AreEqual(expected, found.Select(s => s.ItemInstance.Amount).ToArray());
+        }
     }
 }

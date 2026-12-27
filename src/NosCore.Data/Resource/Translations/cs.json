@@ -106,7 +106,6 @@
   "ALREADY_EXCHANGE": "Již jste ve výměně.",
   "BAZAAR_DELETE_ERROR": "Nepodařilo se smazat položku bazaru.",
   "BAZAAR_BUY_ERROR": "Failed to buy bazaar item.",
-  "BAZAAR_MOD_ERROR": "Failed to modify bazaar item.",
   "SHOPSKILLS_LOADED": "{0} Shop Skills loaded.",
   "QUEST_PRIZES_PARSED": "{0} Quest Prizes Parsed!",
   "ACTS_PARTS_PARSED": "{0} Acts Parts Parsed!",

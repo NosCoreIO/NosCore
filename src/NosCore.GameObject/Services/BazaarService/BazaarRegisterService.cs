@@ -5,13 +5,11 @@
 //
 
 using NodaTime;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NosCore.Algorithm.BazaarFeeService;
 using NosCore.Core.Configuration;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
-using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Networking.ClientSession;
@@ -20,10 +18,10 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Bazaar;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
-using NosCore.Shared.I18N;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -41,8 +39,8 @@ namespace NosCore.GameObject.Services.BazaarService
 
     // A seller putting an item up for sale, and changing the price of a listing nothing was sold from yet.
     public class BazaarRegisterService(IBagTransferService bag, IBazaarHub bazaarHub, IBazaarListingService listings,
-            IOptions<WorldConfiguration> configuration, ILogger<BazaarRegisterService> logger,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IBazaarFeeService bazaarFeeService, IBazaarListService bazaarList,
+            IOptions<WorldConfiguration> configuration,
+            IBazaarFeeService bazaarFeeService, IBazaarListService bazaarList,
             IMinilandService minilandService, IPlayerActionLogService playerActionLog, IClock clock)
         : IBazaarRegisterService
     {
@@ -50,8 +48,15 @@ namespace NosCore.GameObject.Services.BazaarService
         {
             var medal = session.Character.BazaarMedal;
             if (listing.Amount <= 0 || listing.Price < 0 || listing.Price > long.MaxValue / listing.Amount
-                || listing.Durability.Days() is not { } days || (medal == null && listing.Durability > BazaarListingDuration.OneDay))
+                || listing.Durability.Days() is not { } days)
             {
+                return;
+            }
+
+            // The window offers what a medal gives for as long as it stays open, also once the medal has run out.
+            if (medal == null && (listing.MedalUsed != 0 || listing.Durability > BazaarListingDuration.OneDay))
+            {
+                await session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.NosMerchantExpired));
                 return;
             }
 
@@ -67,6 +72,7 @@ namespace NosCore.GameObject.Services.BazaarService
             var bazar = session.Character.Inventory.LoadBySlotAndType(listing.Slot, pocket);
             if ((bazar?.ItemInstance == null) || (listing.Amount > bazar.ItemInstance.Amount))
             {
+                await session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.NoItemsToListThem));
                 return;
             }
 
@@ -120,48 +126,42 @@ namespace NosCore.GameObject.Services.BazaarService
             await session.SendPacketAsync(new RCRegPacket { Type = VisualType.Player });
         }
 
+        // The client blanks its own listings until they are sent again, so a refused change needs them as well.
         public async Task ChangePriceAsync(ClientSession session, CModPacket packet)
         {
-            var bzs = await bazaarHub.GetBazaar(packet.BazaarId, null, null, null, null, null, null, null, null);
-            var bz = bzs.FirstOrDefault();
-            if ((bz == null) || (bz.BazaarItem?.SellerId != session.Character.CharacterId) ||
-                (bz.BazaarItem?.Price == packet.NewPrice))
+            var refusal = await TryChangePriceAsync(session, packet);
+            await bazaarList.SendOwnListingsAsync(session, new CSListPacket { Index = 0, Filter = BazaarStatusType.Default });
+            await session.SendPacketAsync(refusal ?? (IPacket)session.Character.GenerateSayi(SayColorType.Yellow,
+                Game18NConstString.NewSellingPrice, 4, packet.NewPrice));
+        }
+
+        private async Task<ModaliPacket?> TryChangePriceAsync(ClientSession session, CModPacket packet)
+        {
+            var offerUpdated = I18NPackets.Modali(1, Game18NConstString.OfferUpdated);
+            var bz = (await bazaarHub.GetBazaar(packet.BazaarId, null, null, null, null, null, null, null, null)).FirstOrDefault();
+            if (bz?.BazaarItem is not { } listing || bz.ItemInstance is not { } item || listing.SellerId != session.Character.CharacterId)
             {
-                logger.LogWarning(logLanguage[LogLanguageKey.BAZAAR_MOD_ERROR]);
-                return;
+                return offerUpdated;
             }
 
-            if (bz.BazaarItem?.Amount != bz.ItemInstance?.Amount)
+            if (listing.Amount != item.Amount)
             {
-                await session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.CannotChangePriceSoldItems));
-                return;
+                return I18NPackets.Modali(1, Game18NConstString.CannotChangePriceSoldItems);
             }
 
-            if (packet.NewPrice < 0 || packet.Amount <= 0 || packet.NewPrice > long.MaxValue / packet.Amount)
+            if (packet.NewPrice < 0 || packet.Amount != listing.Amount || packet.NewPrice > long.MaxValue / packet.Amount)
             {
-                return;
+                return offerUpdated;
             }
 
             if (RefusePrice(packet.NewPrice, packet.Amount, session.Character.BazaarMedal != null) is { } refusal)
             {
-                await session.SendPacketAsync(refusal);
-                return;
+                return refusal;
             }
 
-            if (bz.BazaarItem?.Amount == packet.Amount)
-            {
-                var changed = await listings.ChangePriceAsync(packet.BazaarId, session.Character.CharacterId, packet.NewPrice);
-                await bazaarList.RefreshAsync(packet.BazaarId);
-                if (changed)
-                {
-                    await bazaarList.SendOwnListingsAsync(session, new CSListPacket { Index = 0, Filter = BazaarStatusType.Default });
-                    await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NewSellingPrice,
-                        4, packet.NewPrice));
-                    return;
-                }
-            }
-
-            await session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.OfferUpdated));
+            var changed = await listings.ChangePriceAsync(packet.BazaarId, session.Character.CharacterId, packet.NewPrice);
+            await bazaarList.RefreshAsync(packet.BazaarId);
+            return changed ? null : offerUpdated;
         }
 
         // A seller collects a whole sale at once, so a listing never asks for more than a character can carry.
