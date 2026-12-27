@@ -112,8 +112,8 @@ public sealed class MovementService(IHeuristic distanceCalculator, ILogger<Movem
         var travelTime = 2500 / speed * distance;
         if (travelTime > 1000 * (SpeedDiffAllowed + 1))
         {
-            logger.LogError(logLanguage[LogLanguageKey.SPEED_INVALID], character.VisualId);
-            return WalkResult.Rejected;
+            logger.LogWarning(logLanguage[LogLanguageKey.SPEED_INVALID], character.VisualId);
+            return WalkResult.Refused;
         }
 
         var previousMove = character.LastMove;

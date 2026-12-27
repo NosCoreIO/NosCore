@@ -30,7 +30,8 @@ public static class DelayExtensions
     private static void TrackDelay(this PlayerComponentBundle player, DelayPacketType type, int delay, object target, Instant now)
     {
         player.PendingDelayType = type;
-        player.PendingDelayReadyAt = now + Duration.FromMilliseconds(delay);
+        player.PendingDelayLength = Duration.FromMilliseconds(delay);
+        player.PendingDelayReadyAt = now + player.PendingDelayLength;
         player.PendingDelayTarget = target;
     }
 
@@ -48,9 +49,17 @@ public static class DelayExtensions
         return true;
     }
 
-    // A step breaks a bar in progress; one pulling a map object is answered in the chat.
+    // A step breaks a bar in progress; one pulling a map object is answered in the chat. The client ends a
+    // bar it draws when its player walks, so one it completes after a step was drawn later than that step,
+    // as over a slow connection. A bar on an item then only has to run its full length from the step on.
     public static Task CancelDelayByMovingAsync(this PlayerComponentBundle player, Instant now)
     {
+        if (player.PendingDelayType is DelayPacketType.Locomotion or DelayPacketType.ItemInUse)
+        {
+            player.PendingDelayReadyAt = now + player.PendingDelayLength;
+            return Task.CompletedTask;
+        }
+
         var pulling = player.PendingDelayType == DelayPacketType.Button && player.PendingDelayTarget is MapButton
             && now < player.PendingDelayReadyAt;
         player.CancelDelay();

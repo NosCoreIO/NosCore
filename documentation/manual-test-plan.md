@@ -320,6 +320,7 @@ confirms it. The server log line `walk dropped` names every refused packet.
       minute each: the character never snaps back and the log shows no `walk dropped`
 - [ ] Do the same on a vehicle, and with a speed buff active: no snap-back
 - [ ] Let a speed buff run out, or dismount, in the middle of a long walk: the walk carries on
+- [ ] On a laggy connection, use a mount in the last step of a walk: once the bar has filled, the character rides
 - [ ] Click a monster to attack it while riding: nothing is cast and no MP goes, and the next attack after
       dismounting works straight away
 - [ ] Use a Speed Booster (5119) on foot: "Can only be used if you are mounted." shows in yellow in the
@@ -329,8 +330,9 @@ confirms it. The server log line `walk dropped` names every refused packet.
 - [ ] Walk along and around walls, through doorways and round corners: nothing is refused
 - [ ] In the Mine Plains (map 3), stand at (165, 127) and click the ground at (166, 135): the character slips
       between the two blocked corners at (164, 129) and (165, 130) and is not pulled back
-- [ ] On a laggy connection (throttle the client's network), walk for a while: an occasional
-      snap-back is acceptable, a steady stream of them is not
+- [ ] On a laggy connection (throttle the client's network), walk for a while: no snap-back, not even
+      after the connection hung for three seconds. Where players fight or compete, a pause longer
+      than half a second may put the character back
 - [ ] Cast skills while walking: the casts land and the character is not pulled back
 - [ ] Not verifiable from a stock client: packets sent faster than the character walks, or to a
       cell behind a wall, are refused and the client is put back on the server's cell

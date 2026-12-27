@@ -19,14 +19,22 @@ public static class WalkAllowance
 
     private const double LatencyMilliseconds = 500;
 
+    // What a connection that hung held back arrives all at once. Where players compete the
+    // same head start would carry a cheater out of reach.
+    private const double HungLineMilliseconds = 5000;
+
     public static double Cost(int cells, byte speed) =>
         cells == 0 ? 0 : speed == 0 ? double.PositiveInfinity : cells * MillisecondsPerCellAtSpeedOne / speed;
 
     // One packet may carry the client up to speed / 2 cells ahead of where it stands.
-    public static double Burst(byte speed) => speed == 0 ? 0 : Cost(speed / 2 + 1, speed) + LatencyMilliseconds;
+    private static double Stride(byte speed) => speed == 0 ? 0 : Cost(speed / 2 + 1, speed) + LatencyMilliseconds;
+
+    private static double Burst(byte speed, bool playersCompete) =>
+        playersCompete || speed == 0 ? Stride(speed) : Cost(speed / 2 + 1, speed) + HungLineMilliseconds;
 
     public static double OwedAfter(double owed, double elapsedMilliseconds, double cost) =>
         Math.Max(0, owed - Math.Max(0, elapsedMilliseconds) * RateTolerance) + cost;
 
-    public static bool IsAffordable(double owed, byte speed) => owed <= Burst(speed);
+    public static bool IsAffordable(double owed, double cost, byte speed, bool playersCompete) =>
+        cost <= Stride(speed) && owed <= Burst(speed, playersCompete);
 }

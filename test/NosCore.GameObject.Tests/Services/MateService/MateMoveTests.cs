@@ -126,10 +126,10 @@ namespace NosCore.GameObject.Tests.Services.MateService
         [TestMethod]
         public async Task OrdersSentAtOnceDoNotAddUp()
         {
-            await new Spec("A pet ordered many cells in one moment takes only as many as one step allows")
+            await new Spec("A pet ordered many cells in one moment takes only as many as a hung connection can have held back")
                 .GivenAsync(APetOutAt_, (short)5, (short)5)
-                .WhenAsync(OrderingBackAndForth_Times, 20)
-                .Then(ItShouldHaveWalked_Cells, 8)
+                .WhenAsync(OrderingBackAndForth_Times, 40)
+                .Then(ItShouldHaveWalked_Cells, 26)
                 .ExecuteAsync();
         }
 
@@ -148,8 +148,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             await new Spec("An escort cannot be rushed ahead either")
                 .Given(AnEscortLedBy_At_, _session, (short)5, (short)5)
-                .WhenAsync(OrderingTheEscortBackAndForth_Times, 20)
-                .Then(ItShouldHaveWalked_Cells, 8)
+                .WhenAsync(OrderingTheEscortBackAndForth_Times, 40)
+                .Then(ItShouldHaveWalked_Cells, 26)
                 .ExecuteAsync();
         }
 

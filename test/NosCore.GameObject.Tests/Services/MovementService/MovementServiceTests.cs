@@ -303,12 +303,52 @@ namespace NosCore.GameObject.Tests.Services.MovementService
         }
 
         [TestMethod]
+        public async Task WalksHeldBackByAHungConnectionAreAllAccepted()
+        {
+            await new Spec("Walks of three seconds that arrive together after the connection hung are all accepted")
+                .Given(CharacterIsAt_WithSpeed_, (short)0, (short)0, (byte)10)
+                .WhenAsync(WalkingTo_, (short)5, (short)0)
+                .AndAsync(WalkingTo_, (short)5, (short)5)
+                .AndAsync(WalkingTo_, (short)0, (short)5)
+                .Then(CharacterShouldBeAt_, (short)0, (short)5)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WalksHeldBackByAHungConnectionAreRefusedWherePlayersFight()
+        {
+            await new Spec("Where players fight each other, walks of three seconds that arrive together are cut short")
+                .Given(CharacterIsAt_WithSpeed_, (short)0, (short)0, (byte)10)
+                .And(PlayersFightOnTheMap)
+                .WhenAsync(WalkingTo_, (short)5, (short)0)
+                .AndAsync(WalkingTo_, (short)5, (short)5)
+                .AndAsync(WalkingTo_, (short)0, (short)5)
+                .Then(TheLastWalkShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        private void PlayersFightOnTheMap() => Session.Character.MapInstance.IsPvp = true;
+
+        [TestMethod]
+        public async Task ALongStretchAtAnOldLowerSpeedIsRefusedWithoutDisconnecting()
+        {
+            await new Spec("A stretch too long for the lower speed it claims, as after a refused walk, only puts the character back")
+                .Given(CharacterIsAt_WithSpeed_, (short)0, (short)0, (byte)20)
+                .WhenAsync(WalkAsync, (short)7, (short)0, (short)8, (byte)1)
+                .Then(CharacterShouldBeAt_, (short)0, (short)0)
+                .And(TheLastWalkShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task PacketsFasterThanTheCharacterCanWalkAreRefused()
         {
-            await new Spec("A second walk packet arriving before the first stretch could have been walked is refused")
+            await new Spec("Walk packets that arrive together are refused beyond what a hung connection can have held back")
                 .Given(CharacterIsAt_WithSpeed_, (short)0, (short)0, (byte)4)
                 .WhenAsync(WalkingTo_, (short)3, (short)0)
                 .AndAsync(WalkingTo_, (short)6, (short)0)
+                .AndAsync(WalkingTo_, (short)3, (short)0)
+                .AndAsync(WalkingTo_, (short)0, (short)0)
                 .Then(CharacterShouldBeAt_, (short)3, (short)0)
                 .And(TheLastWalkShouldBeRefused)
                 .ExecuteAsync();
@@ -529,11 +569,13 @@ namespace NosCore.GameObject.Tests.Services.MovementService
         [TestMethod]
         public async Task WalkingInterruptsABarInProgress()
         {
-            await new Spec("A step taken during a delay bar cancels it")
+            await new Spec("A step taken during a five-second bar keeps it from completing at its time")
                 .Given(CharacterIsOnMap)
                 .AndAsync(ADelayBarIsRunning)
+                .And(SecondsPass_, 2)
                 .WhenAsync(WalkingToValidPosition)
-                .Then(TheBarShouldNotCompleteAfterFiveSeconds)
+                .And(SecondsPass_, 3)
+                .Then(TheBarShouldNotComplete)
                 .ExecuteAsync();
         }
 
@@ -548,9 +590,10 @@ namespace NosCore.GameObject.Tests.Services.MovementService
             }, BarTarget, World.Clock.GetCurrentInstant());
         }
 
-        private void TheBarShouldNotCompleteAfterFiveSeconds()
+        private void SecondsPass_(int seconds) => World.Clock.AdvanceSeconds(seconds);
+
+        private void TheBarShouldNotComplete()
         {
-            World.Clock.AdvanceSeconds(5);
             Assert.IsFalse(Session.Character.TryCompleteDelay(NosCore.Packets.Enumerations.DelayPacketType.ItemInUse,
                 BarTarget, World.Clock.GetCurrentInstant()));
         }

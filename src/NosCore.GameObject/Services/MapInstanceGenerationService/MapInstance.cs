@@ -201,6 +201,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         // Glacernon: angels and demons fight each other here, and nobody else.
         public bool IsAct4 { get; set; }
 
+        public bool PlayersCompete => IsPvp || IsAct4 || Kind.PlayersCompete;
+
         // Acts 8, 9 and 10, whose monsters some cards hit harder; 0 anywhere else.
         public byte ExpansionAct { get; set; }
 

@@ -14,7 +14,7 @@ namespace NosCore.GameObject.Tests.Services.MovementService
     {
         // Walks a long way in the longest stretches a packet may carry, each packet arriving after
         // the stretch before it took to walk, scaled by how early the client is.
-        private static bool LongWalkIsAccepted(byte speed, double earliness)
+        private static bool LongWalkIsAccepted(byte speed, double earliness, bool playersCompete = false)
         {
             var stretch = speed / 2 + 1;
             var owed = 0D;
@@ -23,7 +23,7 @@ namespace NosCore.GameObject.Tests.Services.MovementService
             {
                 var cost = WalkAllowance.Cost(stretch, speed);
                 owed = WalkAllowance.OwedAfter(owed, elapsed, cost);
-                if (!WalkAllowance.IsAffordable(owed, speed))
+                if (!WalkAllowance.IsAffordable(owed, cost, speed, playersCompete))
                 {
                     return false;
                 }
@@ -55,12 +55,39 @@ namespace NosCore.GameObject.Tests.Services.MovementService
         public void WalkingAtTwiceThePaceIsRefused(int speed)
         {
             Assert.IsFalse(LongWalkIsAccepted((byte)speed, 0.5));
+            Assert.IsFalse(LongWalkIsAccepted((byte)speed, 0.5, playersCompete: true));
         }
 
         [TestMethod]
         public void ACharacterWithNoSpeedCannotStep()
         {
-            Assert.IsFalse(WalkAllowance.IsAffordable(WalkAllowance.OwedAfter(0, 10_000, WalkAllowance.Cost(1, 0)), 0));
+            var cost = WalkAllowance.Cost(1, 0);
+            Assert.IsFalse(WalkAllowance.IsAffordable(WalkAllowance.OwedAfter(0, 10_000, cost), cost, 0, false));
+        }
+
+        [TestMethod]
+        [DataRow(11, 4500, false, true)]
+        [DataRow(40, 4500, false, true)]
+        [DataRow(11, 9000, false, false)]
+        [DataRow(11, 4500, true, false)]
+        [DataRow(11, 400, true, true)]
+        public void WhatAHungConnectionHeldBackIsWalkedAtOnceWherePlayersDoNotCompete(int speed, int hungMilliseconds, bool playersCompete, bool accepted)
+        {
+            var stretch = WalkAllowance.Cost(speed / 2, (byte)speed);
+            var owed = 0D;
+            for (var walked = 0D; walked < hungMilliseconds; walked += stretch)
+            {
+                owed = WalkAllowance.OwedAfter(owed, 0, stretch);
+            }
+
+            Assert.AreEqual(accepted, WalkAllowance.IsAffordable(owed, stretch, (byte)speed, playersCompete));
+        }
+
+        [TestMethod]
+        public void ASingleStepIsNeverLongerThanOnePacketCarries()
+        {
+            var cost = WalkAllowance.Cost(20, 11);
+            Assert.IsFalse(WalkAllowance.IsAffordable(cost, cost, 11, false));
         }
     }
 }

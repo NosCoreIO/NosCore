@@ -11,5 +11,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
     public sealed class RainbowBattleKind : InstanceKind
     {
         public override MapInstanceType Type => MapInstanceType.RainbowBattleInstance;
+
+        public override bool PlayersCompete => true;
     }
 }

@@ -66,6 +66,34 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AStepThatArrivesAfterTheBarStartedOnlyDelaysIt()
+        {
+            await new Spec("A mount called while the last step is still on its way completes a full bar after that step")
+                .GivenAsync(ALocomotionBarStartsFor_, _vehicle)
+                .And(Milliseconds_Pass, 400)
+                .AndAsync(ThePlayerSteps)
+                .And(Milliseconds_Pass, 3000)
+                .When(CompletingTheLocomotionBarFor_, _vehicle)
+                .Then(TheBarShouldComplete)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABarDoesNotCompleteUnlessThePlayerStoodStillForItsLength()
+        {
+            await new Spec("A player who walks during the bar cannot complete it at the time it would have ended")
+                .GivenAsync(ALocomotionBarStartsFor_, _vehicle)
+                .And(Milliseconds_Pass, 1000)
+                .AndAsync(ThePlayerSteps)
+                .And(Milliseconds_Pass, 2900)
+                .When(CompletingTheLocomotionBarFor_, _vehicle)
+                .Then(TheBarShouldNotComplete)
+                .ExecuteAsync();
+        }
+
+        private Task ThePlayerSteps() => _session.Character.CancelDelayByMovingAsync(World.Clock.GetCurrentInstant());
+
         private Task ALocomotionBarStartsFor_(Guid target)
         {
             return _session.Character.StartDelayAsync(new DelayPacket

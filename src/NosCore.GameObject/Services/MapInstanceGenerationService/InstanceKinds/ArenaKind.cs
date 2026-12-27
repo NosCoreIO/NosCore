@@ -11,5 +11,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
     public sealed class ArenaKind : InstanceKind
     {
         public override MapInstanceType Type => MapInstanceType.ArenaInstance;
+
+        public override bool PlayersCompete => true;
     }
 }
