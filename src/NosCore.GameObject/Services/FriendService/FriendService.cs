@@ -33,14 +33,14 @@ namespace NosCore.GameObject.Services.FriendService
 
         public async Task<LanguageKey> AddFriendAsync(long characterId, long secondCharacterId, FinsPacketType friendsPacketType)
         {
+            using var _ = await RelationLock.Instance.AcquireAsync();
             var accounts = await pubSubHub.GetWorldSubscribersAsync(channelHub);
             var character = accounts.FirstOrDefault(s => s.ConnectedCharacter?.Id == characterId);
             var targetCharacter = accounts.FirstOrDefault(s => s.ConnectedCharacter?.Id == secondCharacterId);
-
-            using var _ = await RelationLock.Instance.AcquireAsync();
+            friendRequestRegistry.ForgetThoseWhoLeft(accounts.Select(PartyOf).ToHashSet());
             var friendRequest = friendRequestRegistry.GetRequestsForCharacter(character?.ConnectedCharacter?.Id ?? 0)
-                .Where(s => s.Value.ReceiverId == character?.ConnectedCharacter?.Id &&
-                           s.Value.SenderId == targetCharacter?.ConnectedCharacter?.Id).ToList();
+                .Where(s => s.Value.Receiver.CharacterId == character?.ConnectedCharacter?.Id &&
+                           s.Value.Sender.CharacterId == targetCharacter?.ConnectedCharacter?.Id).ToList();
             if ((character != null) && (targetCharacter != null))
             {
                 if (character.ChannelId != targetCharacter.ChannelId)
@@ -96,10 +96,10 @@ namespace NosCore.GameObject.Services.FriendService
                     }
 
                     var alreadyRequested = friendRequestRegistry.GetRequestsForCharacter(characterId)
-                        .Any(s => s.Value.SenderId == characterId && s.Value.ReceiverId == secondCharacterId);
+                        .Any(s => s.Value.Sender.CharacterId == characterId && s.Value.Receiver.CharacterId == secondCharacterId);
                     if (!alreadyRequested)
                     {
-                        friendRequestRegistry.RegisterRequest(Guid.NewGuid(), characterId, secondCharacterId);
+                        friendRequestRegistry.RegisterRequest(Guid.NewGuid(), new FriendRequest(PartyOf(character), PartyOf(targetCharacter)));
                     }
 
                     return LanguageKey.FRIEND_REQUEST_SENT;
@@ -131,10 +131,10 @@ namespace NosCore.GameObject.Services.FriendService
                 }
             }
 
-            // One of the two left the world: the request they shared can no longer be answered.
-            DropRequestsBetween(characterId, secondCharacterId);
             return LanguageKey.USER_NOT_CONNECTED;
         }
+
+        private static FriendRequestParty PartyOf(Subscriber player) => new(player.ConnectedCharacter?.Id ?? 0, player.Id);
 
         private static CharacterRelationDto NewFriend(long characterId, long friendId) => new()
         {
@@ -147,7 +147,7 @@ namespace NosCore.GameObject.Services.FriendService
         private void DropRequestsBetween(long characterId, long secondCharacterId)
         {
             foreach (var request in friendRequestRegistry.GetRequestsForCharacter(characterId)
-                .Where(s => s.Value == (secondCharacterId, characterId) || s.Value == (characterId, secondCharacterId)).ToList())
+                .Where(s => s.Value.Sender.CharacterId == secondCharacterId || s.Value.Receiver.CharacterId == secondCharacterId).ToList())
             {
                 friendRequestRegistry.UnregisterRequest(request.Key);
             }

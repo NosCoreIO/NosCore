@@ -61,8 +61,8 @@ namespace NosCore.GameObject.Tests.Services.FriendService
             for (var round = 0; round < Rounds; round++)
             {
                 await ForgetEveryRelationAsync();
-                Requests.RegisterRequest(Guid.NewGuid(), Characters[0], Characters[1]);
-                Requests.RegisterRequest(Guid.NewGuid(), Characters[1], Characters[0]);
+                Requests.RegisterRequest(Guid.NewGuid(), new FriendRequest(new(Characters[0], 0), new(Characters[1], 0)));
+                Requests.RegisterRequest(Guid.NewGuid(), new FriendRequest(new(Characters[1], 0), new(Characters[0], 0)));
 
                 await AtOnceAsync(
                     () => Friends().AddFriendAsync(Characters[0], Characters[1], FinsPacketType.Accepted),
@@ -116,7 +116,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
             for (var round = 0; round < Rounds; round++)
             {
                 await ForgetEveryRelationAsync();
-                Requests.RegisterRequest(Guid.NewGuid(), Characters[0], Characters[1]);
+                Requests.RegisterRequest(Guid.NewGuid(), new FriendRequest(new(Characters[0], 0), new(Characters[1], 0)));
 
                 await AtOnceAsync(
                     () => Friends().AddFriendAsync(Characters[1], Characters[0], FinsPacketType.Accepted),
@@ -138,8 +138,8 @@ namespace NosCore.GameObject.Tests.Services.FriendService
                     await RelateAsync(Characters[0], 1000 + i, CharacterRelationType.Friend);
                 }
 
-                Requests.RegisterRequest(Guid.NewGuid(), Characters[0], Characters[1]);
-                Requests.RegisterRequest(Guid.NewGuid(), Characters[0], Characters[2]);
+                Requests.RegisterRequest(Guid.NewGuid(), new FriendRequest(new(Characters[0], 0), new(Characters[1], 0)));
+                Requests.RegisterRequest(Guid.NewGuid(), new FriendRequest(new(Characters[0], 0), new(Characters[2], 0)));
 
                 var answers = await AtOnceAsync(
                     () => Friends().AddFriendAsync(Characters[1], Characters[0], FinsPacketType.Accepted),

@@ -69,7 +69,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
             TargetSession = await World.CreateSessionAsync();
             var friendRequestHolder = World.Create<FriendRequestRegistry>();
             friendRequestHolder.RegisterRequest(Guid.NewGuid(),
-                TargetSession.Character.CharacterId, Session.Character.CharacterId);
+                new FriendRequest(new(TargetSession.Character.CharacterId, 0), new(Session.Character.CharacterId, 0)));
             World.PubSubHub.Setup(s => s.GetSubscribersAsync())
                 .ReturnsAsync(new List<Subscriber>(){
                     new Subscriber

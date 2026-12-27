@@ -465,6 +465,26 @@ namespace NosCore.GameObject.Tests.Services.FriendService
         }
 
         [TestMethod]
+        [DataRow(1L, 0L)]
+        [DataRow(0L, 1L)]
+        public async Task ARequestEndsWhenEitherSideLeavesTheGame(long askerSession, long askedSession)
+        {
+            await BothPlayersAreOnlineSameChannel();
+            FriendRequestExists();
+            PubSubHub.Setup(s => s.GetSubscribersAsync())
+                .ReturnsAsync(new List<Subscriber>
+                {
+                    new Subscriber { Id = askedSession, ChannelId = 1, ConnectedCharacter = new Character { Id = CharacterId } },
+                    new Subscriber { Id = askerSession, ChannelId = 1, ConnectedCharacter = new Character { Id = TargetCharacterId } }
+                });
+
+            var result = await Service.AddFriendAsync(CharacterId, TargetCharacterId, FinsPacketType.Requested);
+
+            Assert.AreEqual(LanguageKey.FRIEND_REQUEST_SENT, result);
+            Assert.AreEqual(CharacterId, FriendRequestHolder.GetRequestsForCharacter(CharacterId).Single().Value.Sender.CharacterId);
+        }
+
+        [TestMethod]
         public async Task AOneSidedFriendshipIsNotDeleted()
         {
             await BothPlayersAreOnlineSameChannel();
@@ -516,7 +536,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
 
         private void FriendRequestExists()
         {
-            FriendRequestHolder.RegisterRequest(Guid.NewGuid(), TargetCharacterId, CharacterId);
+            FriendRequestHolder.RegisterRequest(Guid.NewGuid(), new FriendRequest(new(TargetCharacterId, 0), new(CharacterId, 0)));
         }
 
         private async Task PlayersAreAlreadyFriends()

@@ -13,15 +13,23 @@ namespace NosCore.GameObject.Services.FriendService
 {
     public class FriendRequestRegistry : IFriendRequestRegistry
     {
-        private readonly ConcurrentDictionary<Guid, (long SenderId, long ReceiverId)> _friendRequests = new();
+        private readonly ConcurrentDictionary<Guid, FriendRequest> _friendRequests = new();
 
-        public IEnumerable<KeyValuePair<Guid, (long SenderId, long ReceiverId)>> GetRequestsForCharacter(long characterId) =>
-            _friendRequests.Where(s => s.Value.ReceiverId == characterId || s.Value.SenderId == characterId);
+        public IEnumerable<KeyValuePair<Guid, FriendRequest>> GetRequestsForCharacter(long characterId) =>
+            _friendRequests.Where(s => s.Value.Receiver.CharacterId == characterId || s.Value.Sender.CharacterId == characterId);
 
-        public void RegisterRequest(Guid requestId, long senderId, long receiverId) =>
-            _friendRequests[requestId] = (senderId, receiverId);
+        public void RegisterRequest(Guid requestId, FriendRequest request) =>
+            _friendRequests[requestId] = request;
 
         public bool UnregisterRequest(Guid requestId) =>
             _friendRequests.TryRemove(requestId, out _);
+
+        public void ForgetThoseWhoLeft(IReadOnlySet<FriendRequestParty> online)
+        {
+            foreach (var request in _friendRequests.Where(s => !online.Contains(s.Value.Sender) || !online.Contains(s.Value.Receiver)))
+            {
+                _friendRequests.TryRemove(request);
+            }
+        }
     }
 }

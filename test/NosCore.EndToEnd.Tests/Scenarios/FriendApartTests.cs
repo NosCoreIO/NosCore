@@ -139,13 +139,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.Town, 80, 116);
             var bobPlayer = await Harness.AddPlayerAsync("Bob", WorldData.Town, 81, 116);
             await FriendsAsync(alicePlayer, bobPlayer, CharacterRelationType.Spouse);
-            await using var bob = await EnterAsync(bobPlayer, channel: 1);
-            await using var alice = await EnterAsync(alicePlayer);
+            await using var bob = await EnterAsync(bobPlayer);
+            await using var alice = await EnterAsync(alicePlayer, channel: 1);
             var leaving = alice.Mark();
 
             await alice.SendAsync(new ClientGuriPacket { Type = GuriPacketType.FriendshipWings, Argument = 1, VisualId = bob.CharacterId });
             await alice.ExpectSinceAsync<DelayPacket>(leaving, null, "the bar");
-            await Harness.Stack.AdvanceClockAsync(0, TimeSpan.FromSeconds(4));
+            await Harness.Stack.AdvanceClockAsync(1, TimeSpan.FromSeconds(5));
             await alice.SendAsync(new ClientGuriPacket { Type = GuriPacketType.FriendshipWings, Argument = 2, VisualId = bob.CharacterId });
 
             await alice.ExpectSinceAsync<MsgiPacket>(leaving, p => p.Message == Game18NConstString.FriendInDifferentPlace, "why she stays");
