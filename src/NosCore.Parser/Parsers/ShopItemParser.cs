@@ -29,6 +29,8 @@ namespace NosCore.Parser.Parsers
             var shopitems = new List<ShopItemDto>();
             byte type = 0;
             var shopdb = await shopDao.LoadAllAsync();
+            var items = (await itemDao.LoadAllAsync()).Select(s => s.VNum).ToHashSet();
+            var opened = new HashSet<int>();
             foreach (var packet in packets)
             {
                 if (packet is ShoppingPacket shopping)
@@ -50,12 +52,18 @@ namespace NosCore.Parser.Parsers
 
                 foreach (var item in sold.OfType<NInvItemSubPacket>())
                 {
+                    opened.Add(shop.ShopId);
+                    if (item.VNum == short.MinValue || !items.TryGetValue(short.Abs(item.VNum), out var vnum))
+                    {
+                        continue;
+                    }
+
                     var sitem = new ShopItemDto
                     {
                         ShopId = shop.ShopId,
                         Type = type,
                         Slot = (byte)item.Slot,
-                        ItemVNum = item.VNum,
+                        ItemVNum = vnum,
                         Rare = item.UpgradeDesign != null ? (short)(item.RareAmount ?? -1) : (short)0,
                         Upgrade = item.UpgradeDesign is { } upgrade ? (byte)upgrade : (byte)0
                     };
@@ -78,8 +86,6 @@ namespace NosCore.Parser.Parsers
                 }
             }
 
-            var opened = shopitems.Select(s => s.ShopId).ToHashSet();
-            var items = (await itemDao.LoadAllAsync()).Select(s => s.VNum).ToHashSet();
             var dialogs = (await mapNpcDao.LoadAllAsync()).ToDictionary(s => s.MapNpcId, s => s.Dialog);
             foreach (var shop in shopdb.Where(s => !opened.Contains(s.ShopId)))
             {

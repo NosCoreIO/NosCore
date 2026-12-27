@@ -41,7 +41,8 @@ namespace NosCore.Parser.Tests
             var mapNpcDao = DaoMock.Create<MapNpcDto, int>();
             mapNpcDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(() => [new MapNpcDto { MapNpcId = 1894, VNum = 1364, Dialog = _dialog }]);
             var itemDao = DaoMock.Create<ItemDto, short>();
-            itemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync([new ItemDto { VNum = 2082 }, new ItemDto { VNum = 2083 }]);
+            itemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(new short[] { 1012, 2024, 2082, 2083, 2084, 3002, 3069 }
+                .Select(vnum => new ItemDto { VNum = vnum }).ToList());
             var shopItemDao = DaoMock.Create<ShopItemDto, int>();
             shopItemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<ShopItemDto>());
             shopItemDao.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<ShopItemDto>>()))
@@ -73,6 +74,46 @@ namespace NosCore.Parser.Tests
             ]);
 
             Assert.AreEqual(2084, _saved.Single().ItemVNum);
+        }
+
+        [TestMethod]
+        public async Task BothSignsOfAnItemVNumGiveOneEntryPerShop()
+        {
+            await _parser.InsertShopItemsAsync([
+                Captured.ItemShop(1893,
+                    new NInvItemSubPacket { Type = PocketType.Miniland, Slot = 0, VNum = -3002 },
+                    new NInvItemSubPacket { Type = PocketType.Miniland, Slot = 1, VNum = 3069 }),
+                Captured.ItemShop(1893, new NInvItemSubPacket { Type = PocketType.Miniland, Slot = 0, VNum = 3002 }),
+                Captured.ItemShop(1894, new NInvItemSubPacket { Type = PocketType.Miniland, Slot = 0, VNum = -3002 })
+            ]);
+
+            CollectionAssert.AreEqual(new[] { (12, 0, 3002), (12, 1, 3069), (13, 0, 3002) },
+                _saved.Select(s => (s.ShopId, (int)s.Slot, (int)s.ItemVNum)).ToList());
+        }
+
+        [TestMethod]
+        public async Task UnknownItemsLeaveNoGapsInTheShop()
+        {
+            await _parser.InsertShopItemsAsync([
+                Captured.ItemShop(1893,
+                    new NInvItemSubPacket { VNum = -9999 },
+                    new NInvItemSubPacket { Slot = 1, VNum = short.MinValue },
+                    new NInvItemSubPacket { Slot = 2, VNum = -3069 })
+            ]);
+
+            var item = _saved.Single();
+            Assert.AreEqual(3069, item.ItemVNum);
+            Assert.AreEqual(0, item.Slot);
+        }
+
+        [TestMethod]
+        public async Task AShopShowingOnlyUnknownItemsDoesNotTakeItsDialogsStock()
+        {
+            _dialog = 450;
+
+            await _parser.InsertShopItemsAsync([Captured.ItemShop(1894, new NInvItemSubPacket { VNum = -9999 })]);
+
+            Assert.IsEmpty(_saved);
         }
 
         [TestMethod]
