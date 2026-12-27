@@ -6,13 +6,12 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NodaTime;
-using NodaTime.Testing;
 using NosCore.Core;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
 using SpecLight;
 using System;
 using System.Collections.Generic;
@@ -36,14 +35,15 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private bool Asked;
 
         [TestInitialize]
-        public void Setup()
+        public async Task SetupAsync()
         {
+            var world = await TestWorld.CreateAsync();
             var clients = Clients = new MasterClientList();
             clients.Channels[SenderChannel] = new ChannelInfo { Host = "127.0.0.1", Type = ServerType.WorldServer };
             clients.Channels[OtherChannel] = new ChannelInfo { Host = "127.0.0.1", Type = ServerType.WorldServer };
             clients.Channels[LoginChannel] = new ChannelInfo { Host = "127.0.0.1", Type = ServerType.LoginServer };
 
-            var bus = new Mock<IMessageBus>();
+            var bus = world.Freeze<Mock<IMessageBus>>();
             foreach (var channel in clients.Channels.Keys)
             {
                 var endpoint = new Mock<IDestinationEndpoint>();
@@ -51,7 +51,9 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 bus.Setup(b => b.EndpointFor(Messaging.NewsQueueUri(channel))).Returns(endpoint.Object);
             }
 
-            Hub = new PubSubHub(clients, bus.Object, Messaging, new FakeClock(Instant.FromUtc(2026, 1, 1, 0, 0)));
+            world.Inject(clients);
+            world.Inject(Messaging);
+            Hub = world.Create<PubSubHub>();
         }
 
         [TestMethod]

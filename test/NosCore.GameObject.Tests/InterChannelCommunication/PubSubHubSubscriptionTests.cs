@@ -4,16 +4,16 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Moq;
 using NodaTime;
 using NodaTime.Testing;
 using NosCore.Core;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.Services.AuthService;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -23,7 +23,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Wolverine;
 
 namespace NosCore.GameObject.Tests.InterChannelCommunication
 {
@@ -34,16 +33,19 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private const string Channel2 = "world-2";
 
         private readonly FakeClock Clock = new(Instant.FromUtc(2026, 1, 1, 0, 0));
+        private TestWorld World;
         private MasterClientList Clients;
         private PubSubHub Hub;
+        private AuthHub Auth;
         private bool Result;
         private bool[] RaceResults = [];
         private List<Subscriber> Subscribers = new();
         private Exception? Failure;
 
         [TestInitialize]
-        public void Setup()
+        public async Task SetupAsync()
         {
+            World = await TestWorld.CreateAsync();
             Clients = new MasterClientList { StartedAt = Clock.GetCurrentInstant() };
             Clock.Advance(ChannelHub.ReturnWindow);
             foreach (var (key, id) in new[] { (Channel1, 1), (Channel2, 2) })
@@ -52,7 +54,57 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 Clients.ConnectedAccounts[key] = new ConcurrentDictionary<long, Subscriber>();
             }
 
-            Hub = new PubSubHub(Clients, new Mock<IMessageBus>().Object, new MessagingConfiguration(), Clock);
+            World.Inject(Clients);
+            World.Inject<IClock>(Clock);
+            World.Inject(new MessagingConfiguration());
+            World.Inject<IAuthCodeService>(World.Create<AuthCodeService>());
+            Auth = World.Create<AuthHub>();
+            Hub = World.Create<PubSubHub>();
+        }
+
+        [TestMethod]
+        public async Task ASlowDepartureLeavesTheFullTimeToReconnect()
+        {
+            Clients.Channels[Channel2].ConnectedAccountLimit = 1;
+            Session_OnChannel_ChoseCharacter_(2, Channel1, 42);
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync("Alice", [2], 2, true, false));
+
+            Assert.IsNull(await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2));
+            Clock.Advance(AuthCodeService.ChannelChangeLifetime);
+            Assert.IsNull(await Auth.ReserveChannelChangeAsync("Bob", [2], 3, true, false));
+            Assert.IsTrue(Hub.Unsubscribe(Channel1, 2));
+            Assert.AreEqual(Clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime, Clients.Expected[42].Until);
+
+            Clock.Advance(AuthCodeService.ChannelChangeLifetime - Duration.FromSeconds(1));
+            Assert.IsTrue((await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2))?.MfaValidated);
+            Assert.IsNull(await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2));
+            Assert.IsNull(await Auth.ReserveChannelChangeAsync("Bob", [2], 3, true, false));
+            Clock.Advance(Duration.FromSeconds(1));
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync("Bob", [2], 3, true, false));
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task ACancellationOrALostSourceCannotLeaveAPlaceHeld(bool cancel)
+        {
+            Clients.Channels[Channel2].ConnectedAccountLimit = 1;
+            AccountIsSubscribed_WithSession_OnChannel_("Alice", 2, Channel1);
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync("Alice", [2], 2, true, false));
+
+            if (cancel)
+            {
+                await Auth.CancelChannelChangeAsync("Alice");
+                Assert.IsTrue(Hub.Unsubscribe(Channel1, 2));
+            }
+            else
+            {
+                Channel_IsRemoved(Channel1);
+                Clock.Advance(AuthCodeService.ChannelChangeLifetime);
+            }
+
+            Assert.IsNull(await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2));
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync("Bob", [2], 3, true, false));
         }
 
         [TestMethod]
@@ -308,9 +360,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
 
         private void Session_IsUnsubscribedFromChannel_(long sessionId, string channel) => Hub.Unsubscribe(channel, sessionId);
 
-        private void Channel_IsRemoved(string channel) =>
-            new ChannelHub(NullLogger<ChannelHub>.Instance, Clients, TestLocalizers.Log,
-                new FakeClock(Instant.FromUtc(2026, 1, 1, 0, 0))).RemoveChannel(channel);
+        private void Channel_IsRemoved(string channel) => World.Create<ChannelHub>().RemoveChannel(channel);
 
         private async Task TwoSessionsOfTheSameAccountSubscribeAtOnce()
         {

@@ -19,7 +19,8 @@ namespace NosCore.GameObject.Services.AuthService
 
         // False when the accounts connected to the channel and the places already reserved on it reach the limit.
         bool TryReserveChannelChange(string accountName, long channelId, int sessionId, bool mfaValidated,
-            IEnumerable<string> connectedAccounts, int limit);
+            IEnumerable<string> connectedAccounts, int limit, Func<bool>? stillPreparing = null);
+        bool StartChannelChange(string accountName, long sessionId);
         void CancelChannelChange(string accountName);
         WorldEntryGrant? ConsumeChannelChange(string accountName, long channelId, int sessionId);
 

@@ -25,9 +25,7 @@ namespace NosCore.GameObject.Services.AuthService
 
         private readonly ConcurrentDictionary<string, Expiring<string>> _authCodes = new();
         private readonly ConcurrentDictionary<string, Expiring<ReadyEntry>> _readyForAuth = new();
-        private readonly ConcurrentDictionary<string, Expiring<ChannelChangeEntry>> _channelChanges = new();
-        // Outlives the redeem, so a player still on the way from the redeem to their subscription keeps the place.
-        private readonly ConcurrentDictionary<string, Expiring<long>> _channelPlaces = new();
+        private readonly Dictionary<string, ChannelChangeEntry> _channelChanges = new();
         private readonly object _reserving = new();
         // Counted here so that the web API and every server share them. Passwords count per address as
         // well, so that guessing from elsewhere cannot lock a player out.
@@ -73,13 +71,19 @@ namespace NosCore.GameObject.Services.AuthService
         // The client reconnects with the session number the login server gave it, which no one else
         // knows, so only that client can pick the hand-over up.
         public bool TryReserveChannelChange(string accountName, long channelId, int sessionId, bool mfaValidated,
-            IEnumerable<string> connectedAccounts, int limit)
+            IEnumerable<string> connectedAccounts, int limit, Func<bool>? stillPreparing = null)
         {
             lock (_reserving)
             {
-                RemoveExpired(_channelChanges);
-                RemoveExpired(_channelPlaces);
-                var occupants = _channelPlaces.Where(p => p.Value.Value == channelId).Select(p => p.Key)
+                foreach (var (account, change) in _channelChanges)
+                {
+                    if (IsExpired(change.ExpiresAt) && change.StillPreparing?.Invoke() != true)
+                    {
+                        _channelChanges.Remove(account);
+                    }
+                }
+
+                var occupants = _channelChanges.Where(p => p.Value.ChannelId == channelId).Select(p => p.Key)
                     .Union(connectedAccounts)
                     .Count(name => name != accountName);
                 if (occupants >= limit)
@@ -87,9 +91,24 @@ namespace NosCore.GameObject.Services.AuthService
                     return false;
                 }
 
-                var expiresAt = clock.GetCurrentInstant() + ChannelChangeLifetime;
-                _channelPlaces[accountName] = new Expiring<long>(channelId, expiresAt);
-                _channelChanges[accountName] = new Expiring<ChannelChangeEntry>(new ChannelChangeEntry(channelId, sessionId, mfaValidated), expiresAt);
+                _channelChanges[accountName] = new ChannelChangeEntry(channelId, sessionId, mfaValidated,
+                    clock.GetCurrentInstant() + ChannelChangeLifetime, stillPreparing);
+                return true;
+            }
+        }
+
+        // Saving on the old channel must not spend any of the time the client has to reconnect.
+        public bool StartChannelChange(string accountName, long sessionId)
+        {
+            lock (_reserving)
+            {
+                if (!_channelChanges.TryGetValue(accountName, out var entry) || entry.SessionId != sessionId
+                    || entry.StillPreparing?.Invoke() != true)
+                {
+                    return false;
+                }
+
+                _channelChanges[accountName] = entry with { StillPreparing = null, ExpiresAt = clock.GetCurrentInstant() + ChannelChangeLifetime };
                 return true;
             }
         }
@@ -98,23 +117,24 @@ namespace NosCore.GameObject.Services.AuthService
         {
             lock (_reserving)
             {
-                _channelChanges.TryRemove(accountName, out _);
-                _channelPlaces.TryRemove(accountName, out _);
+                _channelChanges.Remove(accountName);
             }
         }
 
         public WorldEntryGrant? ConsumeChannelChange(string accountName, long channelId, int sessionId)
         {
-            if (!_channelChanges.TryGetValue(accountName, out var entry) || entry.Value.ChannelId != channelId
-                || entry.Value.SessionId != sessionId)
+            lock (_reserving)
             {
-                return null;
-            }
+                if (!_channelChanges.TryGetValue(accountName, out var entry) || entry.ChannelId != channelId
+                    || entry.SessionId != sessionId || entry.StillPreparing != null || entry.Redeemed || IsExpired(entry.ExpiresAt))
+                {
+                    return null;
+                }
 
-            return _channelChanges.TryRemove(new KeyValuePair<string, Expiring<ChannelChangeEntry>>(accountName, entry))
-                && !IsExpired(entry.ExpiresAt)
-                    ? new WorldEntryGrant(entry.Value.MfaValidated)
-                    : null;
+                // Keep the place while the player goes from redeeming the grant to subscribing.
+                _channelChanges[accountName] = entry with { Redeemed = true };
+                return new WorldEntryGrant(entry.MfaValidated);
+            }
         }
 
         public bool TryPasswordGuess(string accountName, string address) => _passwordGuesses.TryGuess(GuessKey(accountName, address));
@@ -175,6 +195,7 @@ namespace NosCore.GameObject.Services.AuthService
 
         private sealed record ReadyEntry(long SessionId, bool MfaValidated);
 
-        private sealed record ChannelChangeEntry(long ChannelId, int SessionId, bool MfaValidated);
+        private sealed record ChannelChangeEntry(long ChannelId, int SessionId, bool MfaValidated, Instant ExpiresAt,
+            Func<bool>? StillPreparing, bool Redeemed = false);
     }
 }

@@ -45,11 +45,15 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
             var subscribers = masterClientList.ConnectedAccounts.Values.SelectMany(accounts => accounts.Values).ToList();
             var channels = masterClientList.Channels.Values.ToLookup(c => c.Id);
             long? cameFrom = masterClientList.LeftForGlacernon.TryGetValue(accountName, out var left) ? left : null;
+            // A channel returning after a drop can claim the same account and session again.
+            Func<bool>? stillPreparing = masterClientList.AccountClaims.TryGetValue(accountName, out var source) && source.SessionId == sessionId
+                ? () => masterClientList.AccountClaims.TryGetValue(accountName, out var current) && ReferenceEquals(current, source)
+                : null;
             var reserved = channelIds.OrderByDescending(id => id == cameFrom)
                 .SelectMany(id => channels[id])
                 .FirstOrDefault(channel => authCodeService.TryReserveChannelChange(accountName, channel.Id, sessionId, mfaValidated,
                     subscribers.Where(s => s.ChannelId == channel.Id).Select(s => s.Name).OfType<string>(),
-                    ignoreLimit ? int.MaxValue : channel.ConnectedAccountLimit));
+                    ignoreLimit ? int.MaxValue : channel.ConnectedAccountLimit, stillPreparing));
             if (reserved == null)
             {
                 return Task.FromResult<long?>(null);
@@ -61,7 +65,11 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
                 masterClientList.LeftForGlacernon[accountName] = mover.ChannelId;
             }
 
-            masterClientList.Expect(mover?.ConnectedCharacter, clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime);
+            if (stillPreparing == null)
+            {
+                masterClientList.Expect(mover?.ConnectedCharacter, clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime);
+            }
+
             return Task.FromResult<long?>(reserved.Id);
         }
 

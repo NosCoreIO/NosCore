@@ -7,6 +7,7 @@
 using NodaTime;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Services.AuthService;
 using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Generic;
@@ -18,7 +19,8 @@ using IMessage = NosCore.GameObject.InterChannelCommunication.Messages.IMessage;
 
 namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
 {
-    public class PubSubHub(MasterClientList masterClientList, IMessageBus bus, MessagingConfiguration messaging, IClock clock)
+    public class PubSubHub(MasterClientList masterClientList, IMessageBus bus, MessagingConfiguration messaging, IClock clock,
+        IAuthCodeService authCodeService)
         : IPubSubHub
     {
         // A handler's own bus sends once the handler is over, side by side with its answer: whoever got the answer
@@ -115,8 +117,14 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
 
             if (subscriber.Name != null)
             {
-                masterClientList.AccountClaims.TryRemove(
-                    new KeyValuePair<string, AccountClaim>(subscriber.Name, new AccountClaim(channelKey, id)));
+                var claim = new AccountClaim(channelKey, id);
+                if (masterClientList.AccountClaims.TryGetValue(subscriber.Name, out var owner) && owner == claim
+                    && authCodeService.StartChannelChange(subscriber.Name, id))
+                {
+                    masterClientList.Expect(subscriber.ConnectedCharacter, clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime);
+                }
+
+                masterClientList.AccountClaims.TryRemove(new KeyValuePair<string, AccountClaim>(subscriber.Name, claim));
             }
 
             return true;
