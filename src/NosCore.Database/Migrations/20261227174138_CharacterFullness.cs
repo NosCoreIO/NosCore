@@ -147,6 +147,12 @@ public partial class _20261227174138_CharacterFullness : Migration
             table: "Character",
             sql: "\"Fullness\" = 0");
 
+        // The previous parser left these cards without a standing trigger. Card.Trigger is a smallint.
+        migrationBuilder.Sql("""
+            UPDATE "Card" SET "Trigger" = 0
+            WHERE "Trigger" IN (9, 10, 11)
+            """);
+
         migrationBuilder.DropColumn(
             name: "Fullness",
             table: "Character");

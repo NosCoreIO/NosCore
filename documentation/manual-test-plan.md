@@ -5383,8 +5383,10 @@ missing, the character keeps the dish. Check the triggers on cards 861 to 863 an
 
 A downgrade stops at `BackUpAndClearFullnessBeforeDowngrade` if any character has a nonzero
 balance. Stop the worlds, back up each character's ID and Fullness together and verify the backup
-before clearing the balances. Keep that backup through the downgrade. Reapplying the migration
-starts everyone at zero, so restore the saved balances before reopening the worlds.
+before clearing the balances. The downgrade removes the three Full Belly triggers. Check that
+cards 861, 862 and 863 have trigger 0 before restarting an older world. Keep the backup through
+the downgrade. Reapply the migration, import the cards again and restore the saved balances
+before reopening the updated worlds.
 
 - [ ] Start with an empty gauge. Eat Bacoom Tail Crispy Noodles (2585) while standing. The eating effect plays
       and Full Belly I appears with 460 points. The dish's timed effect ends first. After about 66 seconds the gauge
