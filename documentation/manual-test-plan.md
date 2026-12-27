@@ -1088,9 +1088,9 @@ Boss skills declaring 90% should take most of a bar in one hit. Greedy Fafnir's 
 
 Holy Hammer (skill 876) and Holy Cross (skill 895) put it on their target with a 70% chance.
 
+- [ ] It only lands on a monster of the shadow element; one of any other element never shows it
 - [ ] A monster of the shadow element hits you for less while it bears the card, and for its usual damage once
       it ends
-- [ ] The card does not change the damage of a monster of another element
 
 ### Damage bonuses by place — BCard type 131 subtype 11, type 90 subtypes 21 and 41
 
@@ -6409,7 +6409,7 @@ Add an HP and an MP option to a necklace, ring or bracelet, then wear it.
 - [ ] Sitting with an HP or MP recovery option, each tick refills that many more points than without it
 - [ ] With a critical damage decrease option, a monster's critical hit takes that percentage off its
       critical bonus
-- [ ] With an MP consumption option, every skill costs that percentage less MP
+- [ ] With an MP consumption option, every skill costs that percentage less MP, rounded up: 16 % off 60 MP leaves 51
 - [ ] The same jewel left in the bag changes nothing
 
 ### Shells
