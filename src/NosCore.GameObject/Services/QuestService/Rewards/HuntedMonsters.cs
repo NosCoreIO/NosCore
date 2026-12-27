@@ -5,6 +5,7 @@
 //
 
 using System.Collections.Generic;
+using System.Linq;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Packets.Enumerations;
@@ -31,6 +32,8 @@ public static class HuntedMonsters
 
         return hunted;
     }
+
+    public static long Kills(CharacterQuest quest, INpcMonsterCatalog npcMonsters) => Of(quest, npcMonsters).Sum(h => (long)h.Kills);
 
     public static long Percent(long total, int percent) => total * percent / 100;
 

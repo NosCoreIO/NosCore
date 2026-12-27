@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Algorithm.ExperienceService;
+using NosCore.Algorithm.HeroExperienceService;
 using NosCore.Algorithm.JobExperienceService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.StaticEntities;
@@ -175,15 +176,50 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
-        public async Task ANegativeLevelMeansTheCharactersOwnLevel()
+        public async Task ANegativeLevelIsStillThatLevelsBar()
         {
             Character.Level = 83;
             Prize(new QuestRewardDto { RewardType = QuestRewardType.Experience, Data = -80, Amount = 4 });
 
             await GiveAsync();
 
-            var expected = World.Create<ExperienceService>().GetExperience(83) / 100 * 4;
+            var expected = World.Create<ExperienceService>().GetExperience(80) / 100 * 4;
             Experience.Verify(e => e.AddExperienceAsync(Character, expected, 0, 0, 0, 0));
+        }
+
+        [TestMethod]
+        public async Task ANegativeJobLevelIsStillThatLevelsBar()
+        {
+            Character.JobLevel = 83;
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.JobExperience, Data = -80, Amount = 4 });
+
+            await GiveAsync();
+
+            var expected = World.Create<JobExperienceService>().GetJobExperience(Character.Class, 80) / 100 * 4;
+            Experience.Verify(e => e.AddExperienceAsync(Character, 0, expected, 0, 0, 0));
+        }
+
+        [TestMethod]
+        public async Task ANegativeChampionLevelIsStillThatLevelsBar()
+        {
+            Character.HeroLevel = 12;
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.HeroExperience, Data = -60, Amount = 2 });
+
+            await GiveAsync();
+
+            var expected = World.Create<HeroExperienceService>().GetHeroExperience(60) / 100 * 2;
+            Experience.Verify(e => e.AddExperienceAsync(Character, 0, 0, expected, 0, 0));
+        }
+
+        [TestMethod]
+        public async Task SomeoneWithoutAChampionLevelGetsNoChampionExperience()
+        {
+            Character.HeroLevel = 0;
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.HeroExperience, Data = -60, Amount = 2 });
+
+            await GiveAsync();
+
+            Experience.VerifyNoOtherCalls();
         }
 
         [TestMethod]
@@ -373,8 +409,9 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
-        public async Task ExperiencePerKillCountsEveryKilledMonster()
+        public async Task ExperiencePerKillCountsEveryKillAtTheCharactersLevel()
         {
+            Character.Level = 76;
             Hunt(24, 10, 150, 20, 4);
             Hunt(25, 12, 200, 30, 2);
             Prize(new QuestRewardDto { RewardType = QuestRewardType.ExperiencePerKill, Amount = 50 });
@@ -382,8 +419,8 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             await GiveAsync();
 
-            Experience.Verify(e => e.AddExperienceAsync(Character, (4 * 150 + 2 * 200) / 2, 0, 0, 0, 0));
-            Experience.Verify(e => e.AddExperienceAsync(Character, 0, 4 * 20 + 2 * 30, 0, 0, 0));
+            Experience.Verify(e => e.AddExperienceAsync(Character, 6 * 76 * 60 / 2, 0, 0, 0, 0));
+            Experience.Verify(e => e.AddExperienceAsync(Character, 0, 6 * 105, 0, 0, 0));
         }
 
         [TestMethod]

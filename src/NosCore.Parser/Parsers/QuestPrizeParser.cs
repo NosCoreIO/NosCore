@@ -87,7 +87,7 @@ namespace NosCore.Parser.Parsers
             type is QuestRewardType.EtcMainItem or QuestRewardType.WearItem or QuestRewardType.ClassItem;
 
         // Data is the item vnum, the target level, or for the experience kinds the level whose bar the percentage
-        // applies to (negative: the character's own level).
+        // applies to (negative: an experience event leaves the prize alone).
         private static int ImportData(Dictionary<string, string[][]> chunk) => RewardType(chunk) switch
         {
             QuestRewardType.Experience or QuestRewardType.JobExperience or QuestRewardType.HeroExperience => Column(chunk, 2) ?? 0,
