@@ -1694,7 +1694,7 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
 - [ ] With a two-player team that both wear the stone, have the member take it off, then start the
       raid at the gate: it does not start and the member is told the line
 - [ ] Put the stone on: a line in the chat says how many times you can still take part in the "Glacerus the
-      Ice Cold" raid today, 5 before any win; joining a team and entering the raid show it again
+      Ice Cold" raid today, 5 before any win; joining a team and entering the raid show it again, in red
 - [ ] With at least five members who all wear the stone, win the raid: the line says 4. After a member's fifth win of the day the gate refuses the team and that member reads
       the yellow daily-limit line
 
@@ -4600,7 +4600,11 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
       the stack shows 2
 - [ ] Enter more than the stack holds: the whole stack opens and the slot empties
 - [ ] With a stack of raid boxes in the Raid Inventory (bag, ADDITIONAL tab, skull icon), double-click
-      it, enter 3 and confirm: three rewards arrive and the Raid Inventory stack drops by three
+      it, enter 3 and confirm: three rewards arrive, one red "Received ... item." line each, and the Raid
+      Inventory stack drops by three
+- [ ] Double-click the last raid box of a stack: "Open the treasure chest?" is asked; No keeps the box, Yes opens it
+- [ ] Double-click a box that gives a random item (`$CreateItem 5951`): it opens at once, the "You have received" line
+      is red and no reward window opens. The same for a random box in the Raid Inventory (`$CreateItem 1877`)
 - [ ] With room for only one reward, open three: one box opens, the not-enough-space message
       appears and the other two stay
 - [ ] `$CreateItem 1042` (Regular Box), drop it and press pick-up on it: instead of going into the
@@ -4619,7 +4623,7 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
       five cards came out the same, the not-enough-space message appears and the game stays
 - [ ] Use a title item and a speaker: both still work as before
 - [ ] `$CreateItem 1401` (Legendary Treasure Chest) and double-click it: the chest opens at once,
-      the reward window shows one item from the list in its description, and the chest is gone
+      a red line names one item from the list in its description, and the chest is gone
 - [ ] `$CreateItem 5183` (Black Bushi Costume Set) and double-click it, confirming the "Use the
       item." box: the costume and the hat both arrive in Equipment with one "received" line each,
       and the set is gone; with the Equipment pocket full the set stays and the not-enough-space
@@ -8393,7 +8397,7 @@ The raid's gate is the swirling portal its `ScriptedInstance` row places on a ma
 stands at the top of Jelly Entrance, 2510 at 20,5). "A starts" means A steps on that gate and
 confirms "Do you want to create the raid map?".
 
-- [ ] A uses the seal: "You are the raid leader" appears, the seal is gone from the inventory
+- [ ] A uses the seal: "You are the raid leader" appears in the middle of the screen and in yellow in the chat, the seal is gone from the inventory
 - [ ] A uses a second seal: "Already Raid Leader." shows in green in the chat and the seal stays; a member of
       A's team who uses one reads "Already member of the team."
 - [ ] A uses the Raid Seal of Hardcore Mother Cuby (13259) instead: "You are the raid leader" appears and
@@ -8414,7 +8418,8 @@ confirms "Do you want to create the raid map?".
       until A says yes. Then C is told they were kicked and A reads "C kicked from the team." as a
       yellow chat line
 - [ ] B joins again, then C joins: A and B read "C has joined the team." as a yellow chat line
-- [ ] A disbands the team before starting: every member is told the team was disbanded
+- [ ] A disbands the team before starting: every member reads in red in the chat that the team was disbanded; if the
+      team was on the raid board, A also gets "Removed from the raid list."
 - [ ] A leaves while B and C stay: B becomes the leader and everyone is told
 - [ ] With only A and B, A starts: "too few raid members" appears and nobody moves
 - [ ] With D on another map, A starts: "all raid members should be on" appears
@@ -8523,8 +8528,8 @@ confirms "Do you want to create the raid map?".
       after the win, their team window and bars are gone
 - [ ] On Jelly Entrance the gate shows at the top of the path; Chicken Farm Path shows its gate at
       19,3 and Castra's Gate its own at 24,3
-- [ ] D, in no raid team, steps on the gate: "A team must first be created for the raid." appears
-- [ ] B steps on the gate: "Team leader must lead the raid." appears. A team opened with another
+- [ ] D, in no raid team, steps on the gate: "A team must first be created for the raid." shows in a bubble over D
+- [ ] B steps on the gate: "Team leader must lead the raid." shows in a bubble over B. A team opened with another
       raid's seal gets "The raid does not match the seal."
 - [ ] A uses the seal: the "Raid team" panel opens on the right with A alone, out of 15
 - [ ] B joins, then C leaves: every member's panel adds B, then drops C, with A first
@@ -8978,7 +8983,8 @@ countdown starts five minutes before; from then until the raid is over `$Event S
 that the event is already running). Use at least two characters standing on a world map, one of
 them on a specialist card. The map (2009) and the sheep (monster 9) come from a parse.
 
-- [ ] At the slot the question "Do you want to join the Sheep Farm raid?" opens; a character inside a
+- [ ] At the slot the call to register for the Sheep Farm raid shows and the question "Do you want to join the Sheep
+      Farm raid?" opens; a character inside a
       time-space is not asked
 - [ ] Answering yes opens the wait window with about 29 seconds on it; its cancel button closes it,
       says the registration was withdrawn, and that character stays where it is

@@ -49,15 +49,15 @@ namespace NosCore.GameObject.Services.RaidService
             var team = character.Group;
             if (team.Raid == null)
             {
-                await MessageAsync(session, Game18NConstString.CreateTeamFirst);
+                await SayAsync(session, Game18NConstString.CreateTeamFirst);
             }
             else if (team.Raid.ScriptedInstanceId != gate.ScriptedInstanceId)
             {
-                await MessageAsync(session, Game18NConstString.RaidDoNotMatchSeal);
+                await SayAsync(session, Game18NConstString.RaidDoNotMatchSeal);
             }
             else if (team.LeaderId != character.CharacterId)
             {
-                await MessageAsync(session, Game18NConstString.LeaderMustLeadRaid);
+                await SayAsync(session, Game18NConstString.LeaderMustLeadRaid);
             }
             else
             {
@@ -70,6 +70,10 @@ namespace NosCore.GameObject.Services.RaidService
 
             return true;
         }
+
+        // In a bubble over the player's own head.
+        private static Task SayAsync(ClientSession session, Game18NConstString refusal) =>
+            session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.BubbleOnly, refusal));
 
         private ScriptedInstance? Gate(PlayerComponentBundle character) =>
             character.MapInstance.Kind.IsOpenWorld
@@ -164,7 +168,7 @@ namespace NosCore.GameObject.Services.RaidService
                 await (session == leader
                     ? mapChangeService.EnterInstanceAsync(session, firstRoom, start.X, start.Y, gate)
                     : mapChangeService.ChangeMapInstanceAsync(session, firstRoom, start.X, start.Y));
-                await raidWins.TellWinsLeftAsync(player, definition);
+                await raidWins.TellWinsLeftAsync(player, definition, SayColorType.Red);
             });
         }
 

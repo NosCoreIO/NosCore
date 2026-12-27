@@ -127,12 +127,12 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
-            await leader.SendPacketAsync(character.Inventory.LoadBySlotAndType(seal.Slot, seal.Type)
-                .GeneratePocketChange(seal.Type.ToPocketType(), seal.Slot));
-
-            await MessageAsync(leader, Game18NConstString.YouAreRaidLeader);
             await leader.SendPacketsAsync(TeamPackets(raid, character.CharacterId));
             await teamBroadcast.RefreshAsync(character.Group);
+            await leader.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.YouAreRaidLeader));
+            await MessageAsync(leader, Game18NConstString.YouAreRaidLeader);
+            await leader.SendPacketAsync(character.Inventory.LoadBySlotAndType(seal.Slot, seal.Type)
+                .GeneratePocketChange(seal.Type.ToPocketType(), seal.Slot));
             if (character.HasWonRaid)
             {
                 await leader.SendPacketAsync(new QnaiPacket
@@ -253,7 +253,7 @@ namespace NosCore.GameObject.Services.RaidService
 
             if (team.Raid?.Definition is { } joined)
             {
-                await raidWins.TellWinsLeftAsync(joiner.Character, joined);
+                await raidWins.TellWinsLeftAsync(joiner.Character, joined, SayColorType.Red);
             }
 
             await joiner.SendPacketAsync(character.GenerateSayi2(SayColorType.Yellow, Game18NConstString.JoinedToTeam, 1, leader.Character.Name));
@@ -411,6 +411,13 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
+            if (team.Listed)
+            {
+                team.Listed = false;
+                await leader.SendPacketAsync(RaidBoard(RlPacketType.WantToUnregister, groupIdService.Items.Values, sessionRegistry));
+                await leader.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.RemovedFromRaidList));
+            }
+
             await DissolveAsync(team, Game18NConstString.TeamDisbanded);
         }
 
@@ -543,14 +550,13 @@ namespace NosCore.GameObject.Services.RaidService
                 }
             });
 
-            await members.ForEachPlayerAsync(async (member, _) =>
+            await members.ForEachPlayerAsync(async (member, character) =>
             {
+                await member.SendPacketsAsync(LeftTeamPackets(team.Raid));
                 if (told != null)
                 {
-                    await MessageAsync(member, told.Value);
+                    await member.SendPacketAsync(character.GenerateSayi(SayColorType.Red, told.Value));
                 }
-
-                await member.SendPacketsAsync(LeftTeamPackets(team.Raid));
             });
         }
 

@@ -63,11 +63,11 @@ namespace NosCore.GameObject.Services.RaidService
             return refused;
         }
 
-        public async Task TellWinsLeftAsync(PlayerComponentBundle member, ScriptedInstanceDefinition definition)
+        public async Task TellWinsLeftAsync(PlayerComponentBundle member, ScriptedInstanceDefinition definition, SayColorType color)
         {
             if (definition is { WinsPerDay: > 0 })
             {
-                await SendWinsLeftAsync(member, definition, WinsLeft(member, definition.Id, definition.WinsPerDay));
+                await SendWinsLeftAsync(member, definition, WinsLeft(member, definition.Id, definition.WinsPerDay), color);
             }
         }
 
@@ -88,18 +88,19 @@ namespace NosCore.GameObject.Services.RaidService
             if (definition is { WinsPerDay: > 0 })
             {
                 await SendWinsLeftAsync(winner.Character, definition,
-                    CountWin(winner.Character, definition.Id, definition.WinsPerDay));
+                    CountWin(winner.Character, definition.Id, definition.WinsPerDay), SayColorType.Yellow);
             }
         }
 
-        private static Task SendWinsLeftAsync(PlayerComponentBundle member, ScriptedInstanceDefinition definition, byte left) =>
-            SendLimitLineAsync(member, Game18NConstString.DailyEntriesLimitInfo, definition, left);
+        private static Task SendWinsLeftAsync(PlayerComponentBundle member, ScriptedInstanceDefinition definition, byte left,
+            SayColorType color) =>
+            SendLimitLineAsync(member, Game18NConstString.DailyEntriesLimitInfo, definition, left, color);
 
         private static Task SendLimitLineAsync(PlayerComponentBundle member, Game18NConstString line,
-            ScriptedInstanceDefinition definition, byte left) => definition switch
+            ScriptedInstanceDefinition definition, byte left, SayColorType color = SayColorType.Yellow) => definition switch
             {
-                { RaidName: { } name } => member.SendPacketAsync(member.GenerateSayi(SayColorType.Yellow, line, RaidByText, (short)name, left)),
-                { BossVNum: { } boss } => member.SendPacketAsync(member.GenerateSayi(SayColorType.Yellow, line, RaidByBoss, boss, left)),
+                { RaidName: { } name } => member.SendPacketAsync(member.GenerateSayi(color, line, RaidByText, (short)name, left)),
+                { BossVNum: { } boss } => member.SendPacketAsync(member.GenerateSayi(color, line, RaidByBoss, boss, left)),
                 _ => Task.CompletedTask
             };
 

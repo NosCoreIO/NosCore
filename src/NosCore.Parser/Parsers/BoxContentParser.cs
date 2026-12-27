@@ -39,7 +39,7 @@ namespace NosCore.Parser.Parsers
                     continue;
                 }
 
-                item.Effect = box.Effect;
+                item.Effect = box.Effect == ItemEffectType.BoxEffect && IsRaidReward(item) ? ItemEffectType.SimpleRaidBox : box.Effect;
                 item.EffectValue = box.EffectValue ?? item.EffectValue;
                 item.LevelMinimum = box.LevelMinimum ?? item.LevelMinimum;
                 boxes.Add(item);
@@ -68,6 +68,12 @@ namespace NosCore.Parser.Parsers
             await rollGeneratedItemDao.TryInsertOrUpdateAsync(rolls).OrThrowAsync();
             logger.LogInformation(logLanguage[LogLanguageKey.BOX_CONTENTS_PARSED], boxes.Count, rolls.Count);
         }
+
+        // Item.dat gives the simple boxes of the Act 4 raids the number that partner skins have.
+        private static bool IsRaidReward(ItemDto item) => item.Effect is ItemEffectType.SimpleRaidBox or ItemEffectType.ApplySkinPartner
+            or ItemEffectType.LegendaryRaidBox or ItemEffectType.PhenomenalRaidBox
+            or ItemEffectType.LegendaryHardcoreAct4RaidBox or ItemEffectType.PhenomenalHardcoreAct4RaidBox
+            or ItemEffectType.LegendaryAct4RaidBox;
 
         // Raid number 0 is also what boxes outside any raid carry, so it never names a raid here.
         private static BoxContent? RaidBoxOf(ItemDto item) =>

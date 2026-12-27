@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
@@ -21,12 +22,14 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
+using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.BoxEffect)]
     [OnItemEffect(ItemEffectType.ClassBox)]
+    [OnItemEffect(ItemEffectType.SimpleRaidBox)]
     public sealed class BoxEffectHandler(IInventoryService inventoryService, IItemGenerationService itemProvider, IBoxRollService boxRoll)
     {
         [UsedImplicitly]
@@ -35,6 +38,23 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var source = evt.InventoryItem;
             var session = evt.ClientSession;
             var character = session.Character;
+            var isRaidBox = source.ItemInstance.Item.Effect == ItemEffectType.SimpleRaidBox;
+            if (isRaidBox && evt.Packet.Mode == 0)
+            {
+                await session.SendPacketAsync(new QnaiPacket
+                {
+                    YesPacket = new ClientGuriPacket
+                    {
+                        Type = source.Type == NoscorePocketType.Raid ? GuriPacketType.UseBoxItemStack : GuriPacketType.UseBoxItem,
+                        Argument = (int)ItemEffectType.SimpleRaidBox,
+                        VisualId = source.Slot,
+                        Data = source.ItemInstance.ItemVNum,
+                    },
+                    Question = Game18NConstString.OpenChestQuestion,
+                });
+                return;
+            }
+
             var boxRare = source.ItemInstance.Rare;
             if (await boxRoll.RollAsync(source.ItemInstance, character) is not { } chosen)
             {
@@ -74,13 +94,21 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
             foreach (var row in chosen)
             {
-                await session.SendPacketAsync(new RdiPacket
+                if (isRaidBox)
                 {
-                    ItemVNum = row.ItemGeneratedVNum,
-                    Amount = row.ItemGeneratedAmount,
-                });
-                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
-                    2, row.ItemGeneratedVNum.ToString(), row.ItemGeneratedAmount));
+                    await session.SendPacketAsync(new RdiPacket
+                    {
+                        ItemVNum = row.ItemGeneratedVNum,
+                        Amount = row.ItemGeneratedAmount,
+                    });
+                    await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.ReceivedItem,
+                        2, row.ItemGeneratedVNum.ToString()));
+                }
+                else
+                {
+                    await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.ReceivedThisItem,
+                        2, row.ItemGeneratedVNum.ToString(), row.ItemGeneratedAmount));
+                }
             }
 
             await session.SendPacketAsync(inventory.LoadBySlotAndType(source.Slot, source.Type)

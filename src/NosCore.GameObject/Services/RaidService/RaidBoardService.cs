@@ -85,7 +85,7 @@ namespace NosCore.GameObject.Services.RaidService
 
             team.Listed = false;
             await leader.SendPacketAsync(Board(RlPacketType.WantToUnregister));
-            await MessageAsync(leader, Game18NConstString.RemovedFromRaidList);
+            await leader.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.RemovedFromRaidList));
         }
 
         // A listed team takes anyone who asks from the board, without an invitation.
@@ -121,33 +121,6 @@ namespace NosCore.GameObject.Services.RaidService
             await outsiders.ForEachPlayerAsync((session, _) => session.SendPacketAsync(call));
         }
 
-        private ServerRlPacket Board(RlPacketType mode)
-        {
-            var teams = new List<ServerRlSubPacket?>();
-            foreach (var team in groupIdService.Items.Values.Where(s => s is { Listed: true, Raid: not null, RaidRun: null }))
-            {
-                if (team.LeaderId is not { } head
-                    || sessionRegistry.GetSessionByCharacterId(head) is not { HasPlayerEntity: true } leader)
-                {
-                    continue;
-                }
-
-                teams.Add(new ServerRlSubPacket
-                {
-                    RaidId = team.Raid?.Definition?.Id ?? 0,
-                    LevelMinimum = team.Raid?.EffectiveLevelMinimum ?? 0,
-                    LevelMaximum = team.Raid?.EffectiveLevelMaximum ?? 0,
-                    LeaderName = leader.Character.Name,
-                    LeaderLevel = leader.Character.Level,
-                    LeaderMorph = Morph(leader.Character),
-                    LeaderClass = leader.Character.Class,
-                    LeaderGender = leader.Character.Gender,
-                    MemberCount = (short)team.Count,
-                    LeaderHeroLevel = leader.Character.HeroLevel
-                });
-            }
-
-            return new ServerRlPacket { Mode = (byte)mode, Teams = teams };
-        }
+        private ServerRlPacket Board(RlPacketType mode) => RaidBoard(mode, groupIdService.Items.Values, sessionRegistry);
     }
 }

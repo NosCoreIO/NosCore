@@ -73,6 +73,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short AdventurerBlade = 4103;
 
         // A box made to lie on a map, opened where it lies; it holds two pebbles.
+        public const short RaidBox = 4105;
         public const short GroundBox = 4104;
         public const short GroundBoxPebbles = 2;
         public const short Bench = 3001;
@@ -958,6 +959,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             });
             context.Add(new Item
             {
+                VNum = RaidBox, Name = "raidbox", Type = NoscorePocketType.Main, ItemType = ItemType.Special, IsRaidItem = true,
+                Effect = ItemEffectType.SimpleRaidBox
+            });
+            context.Add(new Item
+            {
                 VNum = ClassBox, Name = "classbox", Type = NoscorePocketType.Main, ItemType = ItemType.Special,
                 Effect = ItemEffectType.ClassBox
             });
@@ -1208,6 +1214,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new RollGeneratedItem
             {
                 OriginalItemVNum = Box, ItemGeneratedVNum = Pebble, ItemGeneratedAmount = BoxPebbles, Probability = 1, MaximumOriginalItemRare = 8
+            });
+            context.Add(new RollGeneratedItem
+            {
+                OriginalItemVNum = RaidBox, ItemGeneratedVNum = Seed, ItemGeneratedAmount = BoxSeeds, Probability = 1, MaximumOriginalItemRare = 8
             });
             context.Add(new RollGeneratedItem
             {

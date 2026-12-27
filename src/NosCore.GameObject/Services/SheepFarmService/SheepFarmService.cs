@@ -208,13 +208,17 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
         private async Task<bool> InviteAsync()
         {
-            await sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ForEachPlayerAsync((session, _) =>
-                session.SendPacketAsync(new QnamliPacket
+            await sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ForEachPlayerAsync(async (session, _) =>
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.EventRegistration,
+                    Game18NConstString.CanNowRegisterForTheSheepFarmRaid));
+                await session.SendPacketAsync(new QnamliPacket
                 {
                     Type = QnamlType.SheepFarm,
                     YesPacket = new NosCore.Packets.ClientPackets.UI.GuriPacket { Type = GuriPacketType.SheepFarmJoin },
                     Question = Game18NConstString.WantToJoinTheSheepFarmRaid,
-                }));
+                });
+            });
 
             return true;
         }

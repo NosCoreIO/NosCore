@@ -16,6 +16,7 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Networking.ClientSession;
@@ -674,6 +675,8 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
 
         private void _ShouldBeAskedToJoin(ClientSession session)
         {
+            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.EventRegistration, Game18NConstString.CanNowRegisterForTheSheepFarmRaid),
+                session.LastPackets.OfType<MsgiPacket>().Single(p => p.Type == MessageType.EventRegistration));
             var question = session.LastPackets.OfType<QnamliPacket>().Single();
             Assert.IsTrue(question.IsValid);
             Assert.AreEqual(QnamlType.SheepFarm, question.Type);
