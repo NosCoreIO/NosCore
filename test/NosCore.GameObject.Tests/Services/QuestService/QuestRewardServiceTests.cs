@@ -327,13 +327,16 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
-        public async Task AFailedParcelCountLeavesTheRewardForTheNextClaim()
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task AFailedParcelCountLeavesTheRewardForTheNextClaim(bool wrapped)
         {
             Tracked.ObjectivesCompletedOn = World.Clock.GetCurrentInstant();
             Character.Quests.TryAdd(System.Guid.NewGuid(), Tracked);
             TheBagIsFull();
+            var timeout = new System.TimeoutException();
             Parcels.SetupSequence(p => p.CountAsync(Character.CharacterId))
-                .ThrowsAsync(new System.TimeoutException()).ReturnsAsync(0);
+                .ThrowsAsync(wrapped ? new Npgsql.NpgsqlException("Read timed out", timeout) : timeout).ReturnsAsync(0);
             Prize(new QuestRewardDto { RewardType = QuestRewardType.WearItem, Data = 1, SecondData = 1012, Amount = 1 });
             World.Random.Setup(r => r.Next(0, 2)).Returns(0);
             World.Inject<IQuestRewardService>(World.Create<QuestRewardService>());

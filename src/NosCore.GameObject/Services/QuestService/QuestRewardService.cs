@@ -66,7 +66,7 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
         {
             return await itemDelivery.HasRoomForEveryDrawAsync(character, draws.ToArray()) ? prizes : null;
         }
-        catch (TimeoutException ex)
+        catch (Exception ex) when (ex.GetBaseException() is TimeoutException)
         {
             logger.LogError(ex, logLanguage[LogLanguageKey.QUEST_REWARD_CHECK_FAILED], questId, character.CharacterId);
             await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SorryThisIsCurrentlyUnavailable));
