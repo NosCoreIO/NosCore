@@ -80,8 +80,8 @@ namespace NosCore.GameObject.Services.BazaarService
             {
                 0 => byName.ThenBy(s => s.BazaarItem.Price),
                 1 => byName.ThenByDescending(s => s.BazaarItem.Price),
-                2 => byName.ThenBy(s => s.BazaarItem.Amount),
-                3 => byName.ThenByDescending(s => s.BazaarItem.Amount),
+                2 => byName.ThenBy(s => s.ItemInstance.Amount),
+                3 => byName.ThenByDescending(s => s.ItemInstance.Amount),
                 _ => byName
             };
 

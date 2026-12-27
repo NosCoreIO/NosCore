@@ -141,7 +141,6 @@ namespace NosCore.Data.Enumerations.I18N
         CATCH_UP_FAILED,
         BAZAAR_LISTING_NOT_REFRESHED,
         BAZAAR_BUY_ERROR,
-        BAZAAR_MOD_ERROR,
         DIRECT_ACCESS_OBJECT_DETECTED,
         TRY_OLD_AUTH,
         SHOPSKILLS_LOADED,

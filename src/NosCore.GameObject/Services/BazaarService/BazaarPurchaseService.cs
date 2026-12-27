@@ -47,9 +47,8 @@ namespace NosCore.GameObject.Services.BazaarService
                 return;
             }
 
-            var bz = (await bazaarHub.GetBazaar(purchase.BazaarId, null, null, null, null, null, null, null, null)).FirstOrDefault();
-            if ((bz?.BazaarItem == null) || (bz.ItemInstance == null) || (bz.BazaarItem.SellerId == session.Character.CharacterId)
-                || (purchase.Price != bz.BazaarItem.Price) || (bz.ItemInstance.Amount < purchase.Amount))
+            var characterId = session.Character.CharacterId;
+            if (await FindOfferAsync(purchase, characterId) is not { } bz)
             {
                 await SendOfferUpdatedAsync(session);
                 return;
@@ -69,14 +68,13 @@ namespace NosCore.GameObject.Services.BazaarService
                 return;
             }
 
-            var characterId = session.Character.CharacterId;
-            var (state, placed) = await bag.PutInAsync(session, async () =>
-                await listings.SellAsync(purchase.BazaarId, characterId, purchase.Amount, purchase.Price) is { } bought
-                    ? new BagArrival(bought, -price)
-                    : null);
-            if (state != BagTransferState.NoRoom)
+            var (state, placed) = await TakeAsync();
+            // Buyers of the same stack collide even when it holds enough for all of them.
+            while (state == BagTransferState.Refused && await FindOfferAsync(purchase, characterId) is { } left
+                && left.BazaarItem.Revision != bz.BazaarItem.Revision)
             {
-                await bazaarList.RefreshAsync(purchase.BazaarId);
+                bz = left;
+                (state, placed) = await TakeAsync();
             }
 
             switch (state)
@@ -120,6 +118,27 @@ namespace NosCore.GameObject.Services.BazaarService
                     await bazaarList.SearchAsync(session, new CBListPacket { Index = 0, ItemVNumFilter = new List<short>() });
                     return;
             }
+
+            async Task<BagTransfer> TakeAsync()
+            {
+                var transfer = await bag.PutInAsync(session, async () =>
+                    await listings.SellAsync(purchase.BazaarId, characterId, purchase.Amount, purchase.Price) is { } bought
+                        ? new BagArrival(bought, -price)
+                        : null);
+                if (transfer.State != BagTransferState.NoRoom)
+                {
+                    await bazaarList.RefreshAsync(purchase.BazaarId);
+                }
+
+                return transfer;
+            }
+        }
+
+        private async Task<BazaarLink?> FindOfferAsync(CBuyPacket purchase, long buyerId)
+        {
+            var link = (await bazaarHub.GetBazaar(purchase.BazaarId, null, null, null, null, null, null, null, null)).FirstOrDefault();
+            return link is { BazaarItem: { } listing, ItemInstance: { } item } && listing.SellerId != buyerId
+                && listing.Price == purchase.Price && item.Amount >= purchase.Amount ? link : null;
         }
 
         private static Task SendOfferUpdatedAsync(ClientSession session) =>

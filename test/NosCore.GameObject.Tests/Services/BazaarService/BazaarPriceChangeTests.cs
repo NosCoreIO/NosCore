@@ -13,6 +13,8 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Auction;
+using NosCore.Packets.ServerPackets.Bazaar;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -70,24 +72,26 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 }});
             BazaarHttpClient.Setup(b => b.GetBazaar(1, null, null, null, null, null, null, null, null)).ReturnsAsync(new List<BazaarLink>());
             var characterId = Session.Character.CharacterId;
-            Listings.Setup(b => b.ChangePriceAsync(2, characterId, 70)).ReturnsAsync(true);
+            Listings.Setup(b => b.ChangePriceAsync(2, characterId, It.IsAny<long>())).ReturnsAsync(true);
         }
 
         [TestMethod]
-        public async Task ModifyingNonExistentItemShouldBeIgnored()
+        public async Task ModifyingNonExistentItemShouldShowOfferUpdated()
         {
-            await new Spec("Modifying non existent item should be ignored")
+            await new Spec("Modifying non existent item should show offer updated")
                 .WhenAsync(ModifyingNonExistentItemAsync)
-                .Then(NoPacketShouldBeSent)
+                .Then(ShouldReceiveOfferUpdatedMessage)
+                .And(TheOwnListingsShouldBeSentAgain)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task ModifyingOtherSellersItemShouldBeIgnored()
+        public async Task ModifyingOtherSellersItemShouldShowOfferUpdated()
         {
-            await new Spec("Modifying other sellers item should be ignored")
+            await new Spec("Modifying other sellers item should show offer updated")
                 .WhenAsync(ModifyingOtherSellersItemAsync)
-                .Then(NoPacketShouldBeSent)
+                .Then(ShouldReceiveOfferUpdatedMessage)
+                .And(ThePriceShouldNotBeStored)
                 .ExecuteAsync();
         }
 
@@ -97,6 +101,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             await new Spec("Modifying sold item should show error")
                 .WhenAsync(ModifyingSoldItemAsync)
                 .Then(ShouldReceiveCannotChangePriceMessage)
+                .And(TheOwnListingsShouldBeSentAgain)
                 .ExecuteAsync();
         }
 
@@ -110,11 +115,12 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         }
 
         [TestMethod]
-        public async Task ModifyingToSamePriceShouldBeIgnored()
+        public async Task KeepingTheSamePriceIsConfirmed()
         {
-            await new Spec("Modifying to same price should be ignored")
+            await new Spec("Keeping the same price is confirmed")
                 .WhenAsync(ModifyingToSamePriceAsync)
-                .Then(NoPacketShouldBeSent)
+                .Then(ShouldReceiveNewPriceMessage, 60L)
+                .And(TheOwnListingsShouldBeSentAgain)
                 .ExecuteAsync();
         }
 
@@ -123,7 +129,8 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         {
             await new Spec("Modifying price should succeed")
                 .WhenAsync(ModifyingPriceSuccessfullyAsync)
-                .Then(ShouldReceiveNewPriceMessage)
+                .Then(ShouldReceiveNewPriceMessage, 70L)
+                .And(TheOwnListingsShouldBeSentAgain)
                 .ExecuteAsync();
         }
 
@@ -133,6 +140,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             await new Spec("Raising price above the cap without medal should be refused")
                 .WhenAsync(RaisingPriceAboveTheCapAsync)
                 .Then(ShouldReceiveMaxPriceMessage)
+                .And(TheOwnListingsShouldBeSentAgain)
                 .And(ThePriceShouldNotBeStored)
                 .ExecuteAsync();
         }
@@ -156,10 +164,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             Listings.Verify(b => b.ChangePriceAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>()), Times.Never);
         }
 
-        private void NoPacketShouldBeSent()
-        {
-            Assert.IsNull(Session.LastPackets.FirstOrDefault());
-        }
+        private void TheOwnListingsShouldBeSentAgain() => Assert.AreEqual(1, Session.LastPackets.OfType<RcsListPacket>().Count());
 
         private async Task ModifyingNonExistentItemAsync()
         {
@@ -221,14 +226,14 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             });
         }
 
-        private void ShouldReceiveNewPriceMessage()
+        private void ShouldReceiveNewPriceMessage(long price)
         {
             var packet = (SayiPacket?)Session.LastPackets.FirstOrDefault(s => s is SayiPacket);
             Assert.IsTrue(packet?.VisualType == VisualType.Player &&
                 packet?.VisualId == Session.Character.CharacterId &&
                 packet?.Type == SayColorType.Yellow &&
                 packet?.Message == Game18NConstString.NewSellingPrice &&
-                packet?.ArgumentType == 4 && (long?)packet?.Game18NArguments[0] == 70);
+                packet?.ArgumentType == 4 && (long?)packet?.Game18NArguments[0] == price);
         }
     }
 }

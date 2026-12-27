@@ -115,7 +115,6 @@
   "USER_NOT_CONNECTED": "Ce joueur n'est pas connecté.",
   "BAZAAR_BUY_ERROR": "Erreur d'achat dans le NosBazaar.",
   "BAZAAR_DELETE_ERROR": "Erreur lors de la suppression de NosBazaar.",
-  "BAZAAR_MOD_ERROR": "Erreur lors du changement de lot dans le NosBazaar.",
   "DIRECT_ACCESS_OBJECT_DETECTED": "Accès direct à l'objet détecté : {0} - {1}.",
   "NOT_IN_FRIENDLIST": "L'utilisateur n'est pas dans la liste d'amis.",
   "SHOPSKILLS_LOADED": "{0} ShopSkills chargés !",
