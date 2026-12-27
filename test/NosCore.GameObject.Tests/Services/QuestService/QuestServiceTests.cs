@@ -234,7 +234,15 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .WhenAsync(TakingQuest_, questId)
                 .Then(Quest_ShouldBeDone_, questId, true)
                 .And(QuestCompletedShouldBeRaisedFor_, questId)
+                .And(TheOpeningTalkShouldShowBeforeTheQuestEnds_, questId)
                 .ExecuteAsync();
+        }
+
+        private void TheOpeningTalkShouldShowBeforeTheQuestEnds_(short questId)
+        {
+            var sent = Session.LastPackets.Where(p => p is QstlistPacket or QstiPacket).ToList();
+            Assert.IsTrue((sent[0] as QstlistPacket)?.QuestSubPackets.Single(q => q?.QuestId == questId)?.QuestToShowInfo);
+            Assert.IsInstanceOfType<QstiPacket>(sent[1]);
         }
 
         [TestMethod]
@@ -1632,7 +1640,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private void OnlyTheNewQuestShouldShowItsDialog()
         {
-            var list = Session.LastPackets.OfType<NosCore.Packets.ServerPackets.Quest.QstlistPacket>().Last().QuestSubPackets;
+            var list = Session.LastPackets.OfType<QstlistPacket>().Last().QuestSubPackets;
             Assert.IsTrue(list.Single(q => q?.QuestId == 10)?.QuestToShowInfo);
             Assert.IsFalse(list.Single(q => q?.QuestId == 5)?.QuestToShowInfo);
         }
