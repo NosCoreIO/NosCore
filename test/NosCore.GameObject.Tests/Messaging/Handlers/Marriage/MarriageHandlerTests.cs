@@ -184,10 +184,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
         {
             Befriend();
             await ProposeAsync(Give(_proposer, ArrowVNum, ItemEffectType.MarriageProposal), 2);
-            World.SessionRegistry.Unregister(_proposer.ConnectedChannel.Id);
+            _sessionRegistry.Setup(s => s.GetSessionByCharacterId(_proposerId)).Returns(() => null);
 
             await AnswerAsync(1);
 
+            _friendHub.Verify(s => s.MarryAsync(It.IsAny<long>(), It.IsAny<long>()), Times.Never);
             Assert.IsTrue(_beloved.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.CannotAcceptProposal));
         }
 

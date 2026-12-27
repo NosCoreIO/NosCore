@@ -6255,7 +6255,11 @@ own message, in the client's language.
       friend." and A gets no dialog. Turn it back on and the request goes through
 - [ ] Same with B on a different channel: the friend block still applies
 - [ ] With friend off, A adds B: B is asked and a yes makes them friends
-- [ ] B adds A, and A turns friend off with the question still open: A's Confirm still makes them friends
+- [ ] Not friends, and A's friend option back on: B adds A, and A turns friend off with the question still open. A's
+      Confirm still makes them friends
+- [ ] Not friends, and A's friend option back on: A ticks "Reject Friend" in the Messenger's friend list: B's request is refused with the same line and A
+      gets no dialog. Unticked, B's request arrives. The option in the options window stays on throughout, and after A
+      logs in again the box is unticked and requests arrive
 - [ ] A turns whisper off; B whispers A: B sees "This person does not want to receive
       whispers." and A receives nothing. Repeat with B on another channel. Turn it back on
       and the whisper arrives
@@ -6437,8 +6441,10 @@ family invite) and the miniland owner (for the miniland invite, with two Seeds o
       Delete one friend and the request goes through
       on A and nothing reaches B. Repeat the whisper with A on another channel
 - [ ] A blacklists B and does the same towards B: still refused, as before
-- [ ] A invites B to a party, the family, a time-space or a trade, or to A's Miniland, then blacklists B with the
-      question still open: B's Confirm does nothing, and the same when B blacklists A before confirming
+- [ ] With neither blacklisted, A invites B to a party, the family, a time-space or a trade, or to A's Miniland, then
+      blacklists B with the question still open: B's Confirm does nothing. Clear the blacklist and repeat with B
+      blacklisting A before confirming, and once with B on another channel while A blacklists: a family question
+      answered after coming back does nothing
 - [ ] B removes A from the blacklist: the whisper arrives and every invite opens its dialog
       again
 - [ ] A and C, with no blacklist between them, whisper each other: the message arrives

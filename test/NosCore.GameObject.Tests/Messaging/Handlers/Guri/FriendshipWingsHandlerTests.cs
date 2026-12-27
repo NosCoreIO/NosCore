@@ -22,7 +22,6 @@ using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapChangeService;
-using NosCore.GameObject.Services.SubscriberCacheService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
@@ -45,7 +44,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private Mock<IFriendHub> _friendHub;
         private Mock<ISessionRegistry> _sessionRegistry;
         private Mock<IMapChangeService> _mapChangeService;
-        private Mock<ISubscriberCacheService> _subscriberCache;
         private FriendshipWingsHandler _handler;
 
         [TestInitialize]
@@ -64,7 +62,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             _friendHub.Setup(s => s.GetFriendsAsync(It.IsAny<long>())).ReturnsAsync(new List<CharacterRelationStatus>());
             _sessionRegistry = World.Freeze<Mock<ISessionRegistry>>();
             _mapChangeService = World.Freeze<Mock<IMapChangeService>>();
-            _subscriberCache = World.Freeze<Mock<ISubscriberCacheService>>();
             _handler = World.Create<FriendshipWingsHandler>();
         }
 
@@ -176,7 +173,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         {
             await new Spec("When the friend is not in the game the player is told and keeps the wings")
                 .Given(CharacterHasWings)
-                .And(TheOtherCharacterIsAFriend)
+                .And(TheOtherCharacterIsAnOfflineFriend)
                 .AndAsync(TheBarHasRun)
                 .WhenAsync(SendingArgument_, 2)
                 .Then(YourFriendIsOfflineShouldBeShown)
@@ -191,7 +188,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             await new Spec("When the friend plays on another channel the player is told so and keeps the wings")
                 .Given(CharacterHasWings)
                 .And(TheOtherCharacterIsAFriend)
-                .And(TheFriendIsOnAnotherChannel)
                 .AndAsync(TheBarHasRun)
                 .WhenAsync(SendingArgument_, 2)
                 .Then(TheFriendIsInADifferentPlaceShouldBeShown)
@@ -379,13 +375,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private void TheOtherCharacterIsTheSpouse() => TheOtherCharacterIs(CharacterRelationType.Spouse);
 
-        private void TheOtherCharacterIs(CharacterRelationType relation)
+        private void TheOtherCharacterIs(CharacterRelationType relation, bool isConnected = true)
         {
             var selfId = _session.Character.CharacterId;
             var friendId = _friend.Character.CharacterId;
             _friendHub.Setup(s => s.GetFriendsAsync(selfId)).ReturnsAsync(new List<CharacterRelationStatus>
             {
-                new() { CharacterId = friendId, RelationType = relation, IsConnected = true }
+                new() { CharacterId = friendId, RelationType = relation, IsConnected = isConnected }
             });
         }
 
@@ -428,11 +424,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private void NoFriendshipWingsShouldBeSaid() =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.NoFriendshipWings));
 
-        private void TheFriendIsOnAnotherChannel()
-        {
-            var friend = new Subscriber { ChannelId = 2, ConnectedCharacter = new Character { Id = _friend.Character.CharacterId } };
-            _subscriberCache.Setup(s => s.FindAsync(It.Is<Func<Subscriber, bool>>(matches => matches(friend)))).ReturnsAsync(friend);
-        }
+        private void TheOtherCharacterIsAnOfflineFriend() => TheOtherCharacterIs(CharacterRelationType.Friend, isConnected: false);
 
         private void TheFriendIsInADifferentPlaceShouldBeShown() =>
             Assert.AreEqual(Game18NConstString.FriendInDifferentPlace, _session.LastPackets.OfType<MsgiPacket>().Single().Message);

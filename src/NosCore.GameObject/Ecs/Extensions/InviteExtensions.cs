@@ -43,14 +43,8 @@ public static class InviteExtensions
         return true;
     }
 
-    // A question one of them still has open can no longer be answered with a yes.
-    public static void WithdrawInvitesWith(this PlayerComponentBundle player, PlayerComponentBundle other)
-    {
-        WithdrawInvites(player, other.CharacterId);
-        WithdrawInvites(other, player.CharacterId);
-    }
-
-    private static void WithdrawInvites(PlayerComponentBundle inviter, long invitedId)
+    // A question the invited player still has open can no longer be answered with a yes.
+    public static void WithdrawInvitesTo(this PlayerComponentBundle inviter, long invitedId)
     {
         inviter.GroupRequestCharacterIds.TryRemove(invitedId, out _);
         inviter.FamilyRequestCharacterIds.TryRemove(invitedId, out _);

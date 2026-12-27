@@ -17,7 +17,6 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapEntryService;
-using NosCore.GameObject.Services.SubscriberCacheService;
 using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -30,7 +29,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
     [UsedImplicitly]
     [OnGuri(GuriPacketType.FriendshipWings)]
     public sealed class FriendshipWingsHandler(IInventoryService inventoryService, IFriendHub friendHub, ISessionRegistry sessionRegistry,
-        IMapChangeService mapChangeService, IClock clock, IMapEntryService mapEntryService, ISubscriberCacheService subscriberCache)
+        IMapChangeService mapChangeService, IClock clock, IMapEntryService mapEntryService)
     {
         private const int Request = 1;
         private const int Travel = 2;
@@ -47,7 +46,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 
             var session = evt.ClientSession;
             var character = session.Character;
-            var relation = (await friendHub.GetFriendsAsync(character.CharacterId)).FirstOrDefault(f => f.CharacterId == friendId)?.RelationType;
+            var status = (await friendHub.GetFriendsAsync(character.CharacterId)).FirstOrDefault(f => f.CharacterId == friendId);
+            var relation = status?.RelationType;
             var needsWings = relation != CharacterRelationType.Spouse;
             var wings = needsWings
                 ? character.Inventory.Values.FirstOrDefault(i => i.ItemInstance.Item.Effect == ItemEffectType.FriendshipWings)
@@ -86,8 +86,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 
             if (!sessionRegistry.TryGetCharacter(friendId, out var friend))
             {
-                var onAnotherChannel = await subscriberCache.FindAsync(s => s.ConnectedCharacter?.Id == friendId) != null;
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, onAnotherChannel
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, status?.IsConnected == true
                     ? Game18NConstString.FriendInDifferentPlace
                     : Game18NConstString.YourFriendIsOffline));
                 return;

@@ -161,7 +161,7 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
             const long somebodyElse = 99;
             foreach (var id in new[] { invited.CharacterId, somebodyElse })
             {
-                inviter.GroupRequestCharacterIds[id] = World.Clock.GetCurrentInstant();
+                inviter.GroupRequestCharacterIds[id] = new(inviter, invited);
                 inviter.FamilyRequestCharacterIds[id] = 1;
                 inviter.MinilandInviteCharacterIds[id] = id;
                 inviter.TimeSpaceInviteRooms[id] = Guid.NewGuid();
@@ -181,6 +181,18 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
             {
                 CollectionAssert.AreEqual(new[] { somebodyElse }, open.ToArray());
             }
+        }
+
+        [TestMethod]
+        public async Task BlacklistingSomeoneWhoChangedChannelWithdrawsTheirInvite()
+        {
+            await TargetIsOnline();
+            Session.Character.FamilyRequestCharacterIds[TargetSession.Character.CharacterId] = 1;
+            World.SessionRegistry.Unregister(TargetSession.ConnectedChannel.Id);
+
+            await BlacklistingTargetCharacter();
+
+            Assert.IsTrue(Session.Character.FamilyRequestCharacterIds.IsEmpty);
         }
 
         [TestMethod]
