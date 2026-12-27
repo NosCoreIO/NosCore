@@ -39,8 +39,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             var current = buffService.GetActiveBuffs(character).FirstOrDefault(b => b.CardId == card.CardId);
             var left = current == null ? Duration.Zero : current.ExpiresAt - clock.GetCurrentInstant();
-            // A static buff's TIME column counts 0.6 s steps.
-            var maximum = Duration.FromMilliseconds(card.Duration * 600L);
+            var maximum = card.StaticDuration();
             if (left >= maximum)
             {
                 return;

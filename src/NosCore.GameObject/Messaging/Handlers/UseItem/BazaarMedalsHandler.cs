@@ -8,7 +8,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NodaTime;
-using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
@@ -40,15 +39,9 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             var itemInstance = evt.InventoryItem;
-            session.Character.StaticBonusList.Add(new StaticBonusDto
-            {
-                CharacterId = session.Character.CharacterId,
-                ItemVNum = itemInstance.ItemInstance.Item.VNum,
-                DateEnd = clock.GetCurrentInstant().Plus(Duration.FromDays(itemInstance.ItemInstance.Item.EffectValue)),
-                StaticBonusType = effect == ItemEffectType.SilverNosMerchantUpgrade
-                    ? StaticBonusType.BazaarMedalSilver
-                    : StaticBonusType.BazaarMedalGold
-            });
+            session.Character.AddStaticBonus(
+                effect == ItemEffectType.SilverNosMerchantUpgrade ? StaticBonusType.BazaarMedalSilver : StaticBonusType.BazaarMedalGold,
+                itemInstance.ItemInstance.Item, clock.GetCurrentInstant().Plus(Duration.FromDays(itemInstance.ItemInstance.Item.EffectValue)));
             await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Green, Game18NConstString.EffectActivated, 2, itemInstance.ItemInstance.Item.VNum.ToString()));
 
             await session.Character.UseUpOneAsync(inventoryService, itemInstance);

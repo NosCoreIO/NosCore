@@ -29,12 +29,12 @@ using SpecLight;
 namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 {
     [TestClass]
-    public class BackPackHandlerTests
+    public class BackPackTests
     {
         private TestWorld World;
         private const short BackpackVNum = 1272;
         private ClientSession _session;
-        private BackPackHandler _handler;
+        private StorageUpgradeHandler _handler;
         private InventoryItemInstance _item;
 
         [TestInitialize]
@@ -42,7 +42,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            _handler = World.Create<BackPackHandler>();
+            _handler = World.Create<StorageUpgradeHandler>();
         }
 
         [TestMethod]
