@@ -4979,6 +4979,7 @@ NosVille, (150, 109) is a fishing spot and (148, 109) is not. The card needs the
       fish bites, the rod bends. Reel In then puts a fish in the bag, and a first catch is announced.
 - [ ] Reel In before a bite brings nothing, and a fish left on the line until the icon goes eats the bait.
 - [ ] With Bait Fishing up, a cast spends no bait.
+- [ ] Covert Fishing on a spot hides the angler from monsters; off a spot it is refused with "You can't fish here!".
 - [ ] An archer without arrows can fish.
 - [ ] With the last missing fish of a ground, the chat names the ground's levels ("levels 1-50"), and its title comes by post.
 - [ ] The fish log shows how many of each fish were caught and the biggest one, also after signing in again.
