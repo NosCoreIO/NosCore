@@ -790,6 +790,9 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             AddOption(armour, ArmorShellOptionType.ReducedAllBlackouts, 20);
             AddOption(armour, ArmorShellOptionType.ReducedFreeze, 15);
             AddOption(armour, ArmorShellOptionType.ReducedBind, 10);
+            AddOption(armour, ArmorShellOptionType.ReducedHandOfDeath, 12);
+            AddOption(armour, ArmorShellOptionType.ReducedBlind, 13);
+            AddOption(armour, ArmorShellOptionType.ReducedShock, 14);
             AddOption(armour, ArmorShellOptionType.ReducedAllNegativeEffects, 5);
 
             var resistances = (_service.Resolve(_session.Character).DebuffFamilyResistances ?? Array.Empty<DebuffFamilyResistance>())
@@ -800,6 +803,9 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
                 (DebuffFamily.Bleeding, 2, 25),
                 (DebuffFamily.Blackout, byte.MaxValue, 20),
                 (DebuffFamily.Freeze, 2, 15),
+                (DebuffFamily.HandOfDeath, byte.MaxValue, 12),
+                (DebuffFamily.Blind, byte.MaxValue, 13),
+                (DebuffFamily.Shock, byte.MaxValue, 14),
                 (null, byte.MaxValue, 5),
             }, resistances);
         }

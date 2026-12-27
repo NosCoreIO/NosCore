@@ -12,6 +12,9 @@ namespace NosCore.Data.Enumerations.Buff
         None = 0,
         Bleeding = 1,
         Blackout = 2,
-        Freeze = 3
+        Freeze = 3,
+        HandOfDeath = 4,
+        Blind = 5,
+        Shock = 6
     }
 }

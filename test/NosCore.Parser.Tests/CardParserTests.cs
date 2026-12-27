@@ -143,6 +143,19 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)59, (short)46, DebuffFamily.HandOfDeath)]
+        [DataRow((short)37, (short)28, DebuffFamily.Blind)]
+        [DataRow((short)70, (short)51, DebuffFamily.Shock)]
+        public async Task CardParser_NamesTheFamilyOfAnEffectWithOneCard(short cardId, short group, DebuffFamily family)
+        {
+            CreateTestFile(CreateCardData(cardId: cardId, group: group));
+
+            await World.Create<CardParser>().InsertCardsAsync(_tempFolder);
+
+            Assert.AreEqual(family, _savedCards.Single().DebuffFamily);
+        }
+
+        [TestMethod]
         public async Task CardParser_NamesTheDebuffFamilyAndTheShellOptionOfEachCard()
         {
             CreateTestFile(CreateCardData(cardId: 190, group: 122) + "\r\n" + CreateCardData(cardId: 7, group: 4) + "\r\n"

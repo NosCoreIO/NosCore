@@ -69,12 +69,8 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         private static readonly Dictionary<ArmorShellOptionType, string> Reasons = new (string Why, ArmorShellOptionType[] Options)[]
         {
             ("No recording shows which cards it resists.",
-            [
-                ArmorShellOptionType.ReducedHandOfDeath, ArmorShellOptionType.ReducedBlind, ArmorShellOptionType.ReducedBind, ArmorShellOptionType.ReducedWeakenDefence,
-                ArmorShellOptionType.ReducedShock, ArmorShellOptionType.ReducedParalysis, ArmorShellOptionType.ReducedAllNegativeEffects
-            ]),
+            [ArmorShellOptionType.ReducedBind, ArmorShellOptionType.ReducedWeakenDefence, ArmorShellOptionType.ReducedParalysis]),
             ("No recording shows whether its value is a chance or a share of the damage.", [ArmorShellOptionType.RecoverDamageTakenAsHp]),
-            ("No recording shows how a reward of one item is rounded.", [ArmorShellOptionType.IncreasedMinigameRewards]),
             ("No recording shows whether it stops the whole hit or its elemental share.",
             [
                 ArmorShellOptionType.PvpImmuneToFire, ArmorShellOptionType.PvpImmuneToWater, ArmorShellOptionType.PvpImmuneToLight, ArmorShellOptionType.PvpImmuneToShadow
