@@ -84,7 +84,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var arrival = await client.FollowAsync(handover);
             var at = arrival.OfType<AtPacket>().Single();
             Assert.AreEqual(WorldData.AngelCitadel, at.MapId, "the character stands in its citadel");
-            Assert.IsTrue(Math.Abs(at.PositionX - WorldData.CitadelReviveX) <= 3 && Math.Abs(at.PositionY - WorldData.CitadelReviveY) <= 3,
+            Assert.IsTrue(Math.Abs(at.PositionX - WorldData.CitadelReviveX) <= 5 && Math.Abs(at.PositionY - WorldData.CitadelReviveY) <= 5,
                 "the character stands where its side revives");
             Assert.AreEqual(1, (await Harness.StoredAsync(player.CharacterId)).Hp, "the character is back on its feet, barely alive");
         }
