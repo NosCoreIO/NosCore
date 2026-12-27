@@ -13,6 +13,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.Packets.Enumerations;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
 using System;
@@ -113,7 +114,7 @@ namespace NosCore.GameObject.Services.ItemGenerationService
                                 Upgrade = upgrade,
                                 Design = design
                             };
-                            if (wear.Rare != 0)
+                            if (wear.Rare != 0 && itemToCreate.EquipmentSlot is EquipmentType.MainWeapon or EquipmentType.SecondaryWeapon or EquipmentType.Armor)
                             {
                                 wear.SetRarityPoint(rarityPoints, random);
                             }
