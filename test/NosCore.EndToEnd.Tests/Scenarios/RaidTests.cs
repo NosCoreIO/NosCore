@@ -188,7 +188,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AListedTeamIsConfirmedAndALeaverIsNamedInTheChat()
         {
-            var leaderPlayer = await AtTheGateAsync("Lister", WorldData.RaidGateX);
+            var leaderPlayer = await AtTheGateAsync("Poster", WorldData.RaidGateX);
             await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
             await using var leader = await Harness.EnterAsync(leaderPlayer);
             var leaver = await AtTheGateAsync("Leaver", 22);
@@ -242,6 +242,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await carol.SendAsync(new RlPacket());
             var board = await carol.ExpectSinceAsync<ServerRlPacket>(answered, null, "yes opens the raid board");
             Assert.AreEqual(1, board.Teams?.Count, "the calling team is on the board");
+            var clicked = carol.Mark();
+            await carol.SendAsync(new RdPacket { Type = RdPacketType.ShowListedTeam, LeaderName = leaderPlayer.Name });
+            var team = await carol.ExpectSinceAsync<RdlstvPacket>(clicked, null, "clicking the team shows its members");
+            Assert.AreEqual(leaderPlayer.Name, team.Members?.Single()?.Name);
         }
 
         private static async Task<TestClient> LeaderWithATeamAsync(string name)

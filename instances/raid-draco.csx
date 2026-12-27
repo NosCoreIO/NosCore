@@ -32,17 +32,15 @@ public class DracoRaid : BossRaidScript
         Reward(9871, 1);
         Special(2522, 1);
         Reputation(2250);
-        HudValue(25);
         Loot([new(13268, 1, 1), new(1021, 3, 1), new(1022, 2, 1), new(1009, 5, 3), new(1010, 5, 1),
             new(1012, 5, 3), new(1013, 5, 3), new(2511, 3, 1), new(2348, 3, 1)], new ItemPile(1046, 8, 20000));
 
         var cave = Room(214, 0, 1);
-        var lair = Room(220, 0, 0);
+        var lair = BossRoom(220, 0, 0);
         var (way, _) = cave.Connect(new Spot(16, 1), lair, new Spot(21, 41));
         cave.Lever(new Spot(16, 19)).OnUse(pulled => pulled.Unlock(way).Say(Game18NConstString.ADoorHasOpened));
 
-        lair.ClearedAfter(1, LordDraco)
-            .Spawn(Monster(LordDraco).At(22, 13).Boss().Holds(Leap, NeverSeen)
+        lair.Spawn(Monster(LordDraco).At(22, 13).Boss().Holds(Leap, NeverSeen)
                 .Sound(Breath, new(1719, 1720)).Sound(Leap, new(1722, 1723)).Sound(AfterLanding, new(1432)));
 
         lair.OnEnter(fight =>

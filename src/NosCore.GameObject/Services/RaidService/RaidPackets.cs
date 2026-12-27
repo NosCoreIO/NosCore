@@ -71,7 +71,22 @@ namespace NosCore.GameObject.Services.RaidService
             var levelMinimum = raid?.EffectiveLevelMinimum ?? 0;
             var levelMaximum = raid?.EffectiveLevelMaximum ?? 0;
             var raidId = raid?.Definition?.Id ?? 0;
-            var rows = members.Select(c => (RdlstSubPacket?)new RdlstSubPacket
+            var rows = MemberRows(members, falls);
+            return raid?.Definition?.UsesRaidfPackets == true
+                ? new RdlstfPacket { LevelMinimum = levelMinimum, LevelMaximum = levelMaximum, RaidId = raidId, Members = rows }
+                : new RdlstPacket { LevelMinimum = levelMinimum, LevelMaximum = levelMaximum, RaidId = raidId, Members = rows };
+        }
+
+        public static RdlstvPacket ListedTeam(ScriptedInstance? raid, IEnumerable<PlayerComponentBundle> members) => new()
+        {
+            LevelMinimum = raid?.EffectiveLevelMinimum ?? 0,
+            LevelMaximum = raid?.EffectiveLevelMaximum ?? 0,
+            RaidId = raid?.Definition?.Id ?? 0,
+            Members = MemberRows(members, null)
+        };
+
+        private static List<RdlstSubPacket?> MemberRows(IEnumerable<PlayerComponentBundle> members, IReadOnlyDictionary<long, int>? falls) =>
+            members.Select(c => (RdlstSubPacket?)new RdlstSubPacket
             {
                 Level = c.Level,
                 Morph = Morph(c),
@@ -82,10 +97,6 @@ namespace NosCore.GameObject.Services.RaidService
                 CharacterId = c.CharacterId,
                 HeroLevel = c.HeroLevel
             }).ToList();
-            return raid?.Definition?.UsesRaidfPackets == true
-                ? new RdlstfPacket { LevelMinimum = levelMinimum, LevelMaximum = levelMaximum, RaidId = raidId, Members = rows }
-                : new RdlstPacket { LevelMinimum = levelMinimum, LevelMaximum = levelMaximum, RaidId = raidId, Members = rows };
-        }
 
         public static IEnumerable<IPacket> MemberStats(ScriptedInstance? raid, IReadOnlyCollection<PlayerComponentBundle> members)
         {

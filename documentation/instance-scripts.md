@@ -256,7 +256,7 @@ supplies its entrance monsters, where the boss door lands players and each wave 
 
 A seal raid described room by room derives from `BossRaidScript`, which takes its id, title and boss. It is
 declared like a time-space, with `Teams(min, max)`, `HelperReward(vnum, amount)`, `AlsoStart(x, y)` (another start cell the members are dealt
-between), `WinsPerDay(n)`, `HudValue(n)`, `InAct6()`, `Loot(ownItem, leastGold, mostGold)` (or `Loot(items, gold…)` for a fixed one) and
+between), `WinsPerDay(n)`, `BossRoom(map, x, y)` (the room whose counter shows the boss to hunt), `HudValue(n)` (25 unless the raid says otherwise), `InAct6()`, `Loot(ownItem, leastGold, mostGold)` (or `Loot(items, gold…)` for a fixed one) and
 `Gate(room, way, levers…)` (the way opens once the room is cleared and every lever is used; `QuietGate` opens it
 without the door line, and `Gate(room, [way, back], levers…)` opens several at once) on top; the run is won when the boss falls, its items thrown around the cell it fell on six seconds later and its gold two seconds after them, and lost when the clock
 runs out. A fight that comes back again and again is a round under `Every`, with its spawns drawn `Anywhere`

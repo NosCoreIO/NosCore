@@ -359,6 +359,28 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task ClickingAListedTeamShowsWhoIsInIt()
+        {
+            await new Spec("A player who clicks a team on the board sees its raid and its members")
+                .GivenAsync(Player_UsesTheSealAsync, 0)
+                .AndAsync(TheLeaderListsTheTeamAsync)
+                .AndAsync(Player_JoinsFromTheBoardAsync, 1)
+                .WhenAsync(Player_ClicksTheTeamAsync, 2)
+                .Then(Player_SeesTheListedTeam_, 2, new[] { 0, 1 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ClickingATeamThatIsNoLongerListedShowsNothing()
+        {
+            await new Spec("A team taken off the board since is not shown")
+                .GivenAsync(Player_UsesTheSealAsync, 0)
+                .WhenAsync(Player_ClicksTheTeamAsync, 1)
+                .Then(Player_SeesNoListedTeam, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnUnlistedTeamTakesNobodyFromTheBoard()
         {
             await new Spec("A team that is not on the board cannot be joined from it")
@@ -1666,6 +1688,21 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private Task Player_JoinsFromTheBoardAsync(int player) =>
             _board.JoinListedAsync(_players[player], Leader.Character.Name);
+
+        private Task Player_ClicksTheTeamAsync(int player) => _board.ShowTeamAsync(_players[player], Leader.Character.Name);
+
+        private void Player_SeesTheListedTeam_(int player, int[] members)
+        {
+            var team = _players[player].LastPackets.OfType<RdlstvPacket>().Single();
+            Assert.AreEqual(Team.Raid?.Definition?.Id, team.RaidId);
+            Assert.AreEqual(Team.Raid?.EffectiveLevelMinimum ?? 0, team.LevelMinimum);
+            Assert.AreEqual(Team.Raid?.EffectiveLevelMaximum ?? 0, team.LevelMaximum);
+            CollectionAssert.AreEqual(members.Select(m => _players[m].Character.Name).ToList(),
+                (team.Members ?? []).Select(m => m?.Name).ToList());
+        }
+
+        private void Player_SeesNoListedTeam(int player) =>
+            Assert.IsFalse(_players[player].LastPackets.OfType<RdlstvPacket>().Any());
 
         private void Player_SeesTheTeam_(int player, int[] members)
         {
