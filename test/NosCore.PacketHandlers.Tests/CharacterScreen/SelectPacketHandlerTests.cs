@@ -36,7 +36,6 @@ using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using NosCore.Networking.SessionGroup;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using SpecLight;
 using System;
 using System.Collections.Generic;
@@ -74,8 +73,10 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         {
             const string key = "world-1";
             var clients = new MasterClientList();
-            var channels = new ChannelHub(NullLogger<ChannelHub>.Instance, clients, TestLocalizers.Log, World.Clock);
-            var subscriptions = new PubSubHub(clients, new Mock<Wolverine.IMessageBus>().Object, new MessagingConfiguration(), World.Clock);
+            World.Inject(clients);
+            World.Inject(new MessagingConfiguration());
+            var channels = World.Create<ChannelHub>();
+            var subscriptions = World.Create<PubSubHub>();
             var channel = new Channel { ClientName = key, Host = "127.0.0.1", Port = 1337, ClientType = ServerType.WorldServer };
             await channels.Bind(key, channel);
             World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(() => channels.PingChannel(key));
