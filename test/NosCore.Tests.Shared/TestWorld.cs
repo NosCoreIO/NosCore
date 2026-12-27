@@ -188,6 +188,7 @@ namespace NosCore.Tests.Shared
             Fixture.UseReal<GameObject.Services.BattleService.ILastingEffectService, GameObject.Services.BattleService.LastingEffectService>();
             Fixture.UseReal<GameObject.Services.BattleService.IHeldEffectService, GameObject.Services.BattleService.HeldEffectService>();
             Fixture.UseReal<GameObject.Services.BattleService.ICastTermsService, GameObject.Services.BattleService.CastTermsService>();
+            Fixture.UseReal<GameObject.Services.MateService.ITeamPresenceService, GameObject.Services.MateService.TeamPresenceService>();
             Fixture.UseReal<GameObject.Services.BattleService.INpcMonsterCatalog, GameObject.Services.BattleService.NpcMonsterCatalog>();
             Fixture.UseReal<GameObject.Services.FishingService.IFishingCatalog, GameObject.Services.FishingService.FishingCatalog>();
             Fixture.UseReal<GameObject.Services.FishingService.IFishingService, GameObject.Services.FishingService.FishingService>();

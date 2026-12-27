@@ -5153,6 +5153,9 @@ Have such a pet in the team and a second client on the map.
 - [ ] Log in with an Otter in the team: its skill bar shows Sushi Party then Smackeroo, and the
       third slot is empty
 - [ ] With a pet that has no skill of its own (a Chicken, 333) in the team: no pet skill bar
+- [ ] Without a pet in the team, catch one that has a skill, such as a Baby Panda: its skill bar appears with Panda
+      Roll as soon as it stands beside you
+- [ ] Put that pet in a bead, or let it be knocked out until it goes home: its skill bar goes away
 - [ ] With the Otter beside a monster, select the monster and press Smackeroo (Shift+S): the
       Otter plays the skill, the damage number shows on both screens, the monster's bar drops
       and the Otter's MP in the party panel goes down by 20

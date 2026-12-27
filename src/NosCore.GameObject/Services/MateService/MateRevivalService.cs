@@ -44,6 +44,7 @@ namespace NosCore.GameObject.Services.MateService
         IPartnerSkillCatalog partnerSkillCatalog,
         IPetSkillBarService petSkillBarService,
         IMateBlessingService mateBlessingService,
+        ITeamPresenceService teamPresence,
         IMinilandRegistry minilandRegistry,
         IRandomProvider random,
         IGameEventDispatcher gameEvents,
@@ -243,7 +244,7 @@ namespace NosCore.GameObject.Services.MateService
             await mateBlessingService.EndAsync(owner, mate);
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
             await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
-            await owner.SendPartyPanelAsync();
+            await teamPresence.ShowTeamAsync(owner);
         }
     }
 }

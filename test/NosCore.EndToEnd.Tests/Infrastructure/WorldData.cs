@@ -250,7 +250,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // A creature to own as a pet: it has mana, and one skill of its own for its skill bar that takes
         // a moment to cast and three seconds to come back.
         public const short PetVNum = 10;
-        public const short PetSkill = 220;
+        public const short PetSkill = 320;
         public const short PetSkillMp = 40;
         public const short PetSkillCooldown = 30;
         public const short PetBasicCooldown = 20;
@@ -408,9 +408,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short AftermathCard = 82;
 
         // Adventurer skills that put a card on their caster, or take one off.
-        public const short DispelSkill = 240;
+        public const short DispelSkill = 340;
         public const short DispelSkillCastId = 18;
-        public const short HasteSkill = 241;
+        public const short HasteSkill = 341;
         public const short HasteSkillCastId = 19;
         public const short HasteCard = 83;
         public const short SprintSkill = 242;

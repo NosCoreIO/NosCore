@@ -31,7 +31,8 @@ namespace NosCore.GameObject.Services.MateService
     public class MateService(IDao<MateDto, long> mateDao, INpcMonsterCatalog npcMonsters,
         IIdService<Mate> mateIdService, IMateStatsService mateStatsService,
         ILogger<MateService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-        IPartnerSkillCatalog partnerSkillCatalog, ILoyaltyService loyaltyService, IGameEventDispatcher gameEvents) : IMateService
+        IPartnerSkillCatalog partnerSkillCatalog, ILoyaltyService loyaltyService, IGameEventDispatcher gameEvents,
+        ITeamPresenceService teamPresence) : IMateService
     {
 
         public async Task GiveAsync(PlayerComponentBundle owner, short vnum, MateType mateType, byte level)
@@ -62,7 +63,7 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
-            await owner.SendPartyPanelAsync();
+            await teamPresence.ShowTeamAsync(owner);
         }
 
         public async Task<List<Mate>> LoadAsync(long characterId)

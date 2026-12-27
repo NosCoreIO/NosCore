@@ -17,6 +17,9 @@ namespace NosCore.GameObject.Services.MateService
         /// <summary>Does nothing while the owner still rides or hides.</summary>
         Task BringBackAsync(PlayerComponentBundle owner);
 
+        /// <summary>Shows the owner who is in the team, after a mate joined or left it.</summary>
+        Task ShowTeamAsync(PlayerComponentBundle owner);
+
         Task SetHidingAsync(PlayerComponentBundle player, CamouflageType hiding);
     }
 }

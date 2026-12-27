@@ -241,6 +241,8 @@ dotnet test NosCore.sln
 - **End-to-end scenarios** start every world with `TestClock: true`; move time with
   `Harness.Stack.AdvanceClockAsync(channel, by)` instead of waiting. The flag stays off outside
   tests.
+- **Coming back**: after each end-to-end scenario its players log in again, and `ComingBackCheck` fails it when a window shows something
+  else than before. Refresh the window while the character plays, or store what is missing; leave a packet out only with its reason.
 - **Instances** (time-spaces, raids, Act 4 raids, ships, scheduled events) are C# scripts in
   `instances/`, described in `documentation/instance-scripts.md`. A raid gate's script is named in
   `RaidGateScripts`; an event's times are in `configuration/world.yml`. A missing script means the
