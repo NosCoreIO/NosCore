@@ -280,6 +280,33 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
+        [DataRow((byte)0, SpecialistUpgradeMaterial.Souls, MaterialType.GreenSoul, Game18NConstString.NotEnoughGreenSouls)]
+        [DataRow((byte)5, SpecialistUpgradeMaterial.Souls, MaterialType.RedSoul, Game18NConstString.NotEnoughRedSouls)]
+        [DataRow((byte)10, SpecialistUpgradeMaterial.Souls, MaterialType.BlueSoul, Game18NConstString.NotEnoughBlueSouls)]
+        [DataRow((byte)0, SpecialistUpgradeMaterial.DragonParts, MaterialType.DragonSkin, Game18NConstString.NotEnoughIngredients)]
+        [DataRow((byte)5, SpecialistUpgradeMaterial.DragonParts, MaterialType.DragonBlood, Game18NConstString.NotEnoughIngredients)]
+        [DataRow((byte)10, SpecialistUpgradeMaterial.DragonParts, MaterialType.DragonHeart, Game18NConstString.NotEnoughIngredients)]
+        [DataRow((byte)5, SpecialistUpgradeMaterial.HeroSouls, MaterialType.AncientHerosSoul, Game18NConstString.NotEnoughIngredients)]
+        [DataRow((byte)10, SpecialistUpgradeMaterial.HeroSouls, MaterialType.GleamingAncientHerosSoul, Game18NConstString.NotEnoughIngredients)]
+        public async Task EachCardAsksForItsOwnSouls(byte upgrade, SpecialistUpgradeMaterial kind, MaterialType soul, Game18NConstString line)
+        {
+            PlaceCard(upgrade: upgrade, spLevel: 99, kind);
+            Hold(UpgradeMaterials.VNum(MaterialType.AngelsFeather), 0);
+            Hold(UpgradeMaterials.VNum(MaterialType.FullMoonCrystal), 1);
+            Roll(0.999);
+
+            await UpgradeAsync(_unprotected);
+            Assert.AreEqual(line, Sayi().Message);
+            Assert.AreEqual(upgrade, _card.Upgrade);
+
+            Hold(UpgradeMaterials.VNum(soul), 2);
+            await UpgradeAsync(_unprotected);
+
+            Assert.AreEqual(upgrade + 1, _card.Upgrade);
+            Assert.IsTrue(Count(UpgradeMaterials.VNum(soul)) < 100);
+        }
+
+        [TestMethod]
         public async Task ADestroyedCardIsRefused()
         {
             PlaceCard(upgrade: 3, spLevel: 30);

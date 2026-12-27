@@ -81,7 +81,7 @@ namespace NosCore.PacketHandlers.Shops
                     target = null;
                     break;
                 default:
-                    logger.LogWarning(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN], packet.Type);
+                    logger.LogWarning(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN], packet.VisualType);
                     return Task.CompletedTask;
             }
 

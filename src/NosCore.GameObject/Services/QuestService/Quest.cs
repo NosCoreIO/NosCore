@@ -51,11 +51,12 @@ namespace NosCore.GameObject.Services.QuestService
 
         // Main quests take the first five quest window slots and secondary quests the four after the story slot.
         // A secondary quest that follows another through its link keeps that quest's slot; a main one takes the first free slot.
+        // The slot of a quest done before the last login is not kept.
         public static byte FreeSlot(IEnumerable<CharacterQuest> quests, bool secondary, byte? previous = null,
             IEnumerable<byte>? offered = null)
         {
             var taken = TakenSlots(quests, offered);
-            var candidates = previous is { } slot && secondary ? new[] { (int)slot }.Concat(SlotRange(secondary)) : SlotRange(secondary);
+            var candidates = secondary && previous is { } slot and > StorySlot ? new[] { (int)slot }.Concat(SlotRange(secondary)) : SlotRange(secondary);
             return (byte)candidates.Concat(Enumerable.Range(0, 10)).FirstOrDefault(s => s != StorySlot && !taken.Contains((byte)s));
         }
 

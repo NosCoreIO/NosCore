@@ -36,6 +36,8 @@ using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using NosCore.Packets.ServerPackets.Inventory;
 using ChangeChannelPacket = NosCore.Data.CommandPackets.ChangeChannelPacket;
+using KillPacket = NosCore.Data.CommandPackets.KillPacket;
+using TeleportPacket = NosCore.Data.CommandPackets.TeleportPacket;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -125,6 +127,35 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 Message = Game18NConstString.DignityReduced, ArgumentType = 4, Game18NArguments = { -GiveUpDignity }
             }, await quitter.ExpectSinceAsync<SayiPacket>(leaving, p => p.Message == Game18NConstString.DignityReduced));
             Assert.IsTrue(await quitter.NoneSinceAsync<ScorePacket>(entering, null, TimeSpan.Zero), "a run given up is not scored");
+        }
+
+        [TestMethod]
+        public async Task AGameMasterWhoFallsWhileVisitingCostsTheRunNothing()
+        {
+            var (client, arrived, entering) = await EnterSampleAsync("Runner");
+            await using var runner = client;
+            await StartTheClockAsync(runner, arrived, entering);
+            var master = await Harness.AddPlayerAsync("Gm", authority: AuthorityType.GameMaster);
+            await using var gm = await Harness.EnterAsync(master);
+            var visiting = gm.Mark();
+            await gm.SendAsync(new TeleportPacket { TeleportArgument = (await runner.ExpectSinceAsync<CInfoPacket>(0)).Name });
+            await gm.ExpectSinceAsync<AtPacket>(visiting, p => p.CharacterId == gm.CharacterId
+                && p.PositionX == LairX && p.PositionY == LairY, "the game master beside the runner");
+            var falling = runner.Mark();
+            var asked = gm.Mark();
+
+            await gm.SendAsync(new KillPacket());
+
+            await gm.ExpectSinceAsync<DlgiPacket>(asked, p => p.Question is Game18NConstString.ContinueHereFree
+                or Game18NConstString.ContinueHereTenSeeds, "the revival question of the open world");
+            Assert.IsTrue(await runner.NoneSinceAsync<ScoreFailedPacket>(falling, null, TimeSpan.FromSeconds(1)),
+                "the runner still plays");
+
+            var leaving = gm.Mark();
+            await gm.SendAsync(new RevivalPacket { Type = RevivalType.AtSavePoint });
+            await gm.ExpectSinceAsync<AtPacket>(leaving, p => p.CharacterId == gm.CharacterId, "the game master at the save point");
+            Assert.IsTrue(await runner.NoneSinceAsync<ScoreFailedPacket>(falling, null, TimeSpan.FromSeconds(1)),
+                "the runner still plays once the game master is gone");
         }
 
         [TestMethod]

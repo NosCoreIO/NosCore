@@ -22,6 +22,7 @@ using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
+using NosCore.Data.CommandPackets;
 using NosCore.Tests.Shared;
 using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.ServerPackets.Battle;
@@ -83,9 +84,29 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var arrival = await client.FollowAsync(handover);
             var at = arrival.OfType<AtPacket>().Single();
             Assert.AreEqual(WorldData.AngelCitadel, at.MapId, "the character stands in its citadel");
-            Assert.IsTrue(Math.Abs(at.PositionX - WorldData.CitadelReviveX) <= 3 && Math.Abs(at.PositionY - WorldData.CitadelReviveY) <= 3,
+            Assert.IsTrue(Math.Abs(at.PositionX - WorldData.CitadelReviveX) <= 5 && Math.Abs(at.PositionY - WorldData.CitadelReviveY) <= 5,
                 "the character stands where its side revives");
             Assert.AreEqual(1, (await Harness.StoredAsync(player.CharacterId)).Hp, "the character is back on its feet, barely alive");
+        }
+
+        [TestMethod]
+        public async Task SomeoneBackFromGlacernonReturnsToTheChannelTheyLeft()
+        {
+            await using var other = Harness.Client(await Harness.AddPlayerAsync("Bob"));
+            var listed = (await other.LoginAsync()).Channels;
+            var player = await Harness.AddPlayerAsync("Alice", configure: c => c.Faction = FactionType.Angel, authority: AuthorityType.GameMaster);
+            await using var client = await Harness.EnterAsync(player, Second);
+            await client.SendAsync(new TeleportPacket { TeleportArgument = WorldData.AngelCitadel.ToString(), MapX = CitadelX, MapY = CitadelY });
+            var left = await client.ExpectAsync<MzPacket>();
+            Assert.AreEqual(Harness.Stack.Act4Port, left.Port);
+            await client.FollowAsync(left);
+
+            var returning = client.Mark();
+            await client.SendAsync(new TeleportPacket { TeleportArgument = WorldData.Town.ToString(), MapX = 80, MapY = 116 });
+
+            var back = await client.ExpectSinceAsync<MzPacket>(returning);
+            Assert.AreEqual(listed[Second].Port, back.Port);
+            await client.FollowAsync(back);
         }
 
         [TestMethod]

@@ -57,7 +57,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
-            await questService.AddQuestAsync(session.Character, QuestActionType.Achieve, quest.QuestId);
+            await questService.RetakeQuestAsync(session.Character, QuestActionType.Achieve, quest.QuestId);
         }
     }
 }

@@ -35,6 +35,7 @@ namespace NosCore.GameObject.Services.MapItemGenerationService
         {
             if (clientSession.Character.IsVehicled)
             {
+                await EndPickUpAsync(clientSession, getPacket);
                 return;
             }
 
@@ -46,11 +47,7 @@ namespace NosCore.GameObject.Services.MapItemGenerationService
                 if (getPacket.PickerType == VisualType.Player
                     && !await mapButtonService.PressAsync(clientSession.Character, getPacket.VisualId))
                 {
-                    await clientSession.SendPacketAsync(new CancelPacket
-                    {
-                        Type = CancelPacketType.CancelPicking,
-                        TargetId = getPacket.VisualId
-                    });
+                    await EndPickUpAsync(clientSession, getPacket);
                 }
 
                 return;
@@ -82,6 +79,7 @@ namespace NosCore.GameObject.Services.MapItemGenerationService
             var canpick = distanceCalculator.GetDistance(pickerPosition, (mapItem.PositionX, mapItem.PositionY)) < 8;
             if (!canpick)
             {
+                await EndPickUpAsync(clientSession, getPacket);
                 return;
             }
 
@@ -100,6 +98,14 @@ namespace NosCore.GameObject.Services.MapItemGenerationService
                 mapItem.ItemInstance,
                 getPacket,
                 mapItem.ForQuest));
+        }
+
+        private static async Task EndPickUpAsync(ClientSession session, GetPacket request)
+        {
+            if (request.PickerType == VisualType.Player)
+            {
+                await session.SendPacketAsync(new CancelPacket { Type = CancelPacketType.CancelPicking, TargetId = request.VisualId });
+            }
         }
     }
 }

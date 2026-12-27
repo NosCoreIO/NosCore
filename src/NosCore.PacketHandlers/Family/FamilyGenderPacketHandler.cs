@@ -13,9 +13,11 @@ using System.Threading.Tasks;
 namespace NosCore.PacketHandlers.Family
 {
     public class FamilyGenderPacketHandler(IFamilyManagementService familyManagementService)
-        : PacketHandler<FamilyGenderPacket>, IWorldPacketHandler
+        : FamilyRequestHandler<FamilyGenderPacket>, IWorldPacketHandler
     {
-        public override Task ExecuteAsync(FamilyGenderPacket packet, ClientSession session) =>
+        protected override bool IsForTheHeadOnly => true;
+
+        protected override Task ExecuteInFamilyAsync(FamilyGenderPacket packet, ClientSession session) =>
             familyManagementService.SetHeadGenderAsync(session, packet.Gender);
     }
 }

@@ -104,6 +104,8 @@ namespace NosCore.GameObject.Services.InstantCombatService
             }
 
             Lobby.TrySignUp(session.Character.CharacterId, session.Character.CharacterId);
+            // They hear of it again when the battle starts.
+            RequestInProgress.Settle();
         }
 
         public bool IsSignedUp(ClientSession session) => session.HasPlayerEntity && Lobby.IsSignedUp(session.Character.CharacterId);
@@ -260,7 +262,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
             }));
         }
 
-        private Task SendEveryoneBackAsync(ScriptedInstanceRun run) => run.Players().ForEachPlayerAsync(async (session, _) =>
+        private Task SendEveryoneBackAsync(ScriptedInstanceRun run) => run.ReturnEveryoneAsync(async session =>
         {
             await ReturnAsync(session);
             await session.SendPacketAsync(run.FailReason is { } reason

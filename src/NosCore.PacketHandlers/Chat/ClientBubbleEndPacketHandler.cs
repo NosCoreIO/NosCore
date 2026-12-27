@@ -14,6 +14,8 @@ namespace NosCore.PacketHandlers.Chat
     // The client has taken its own bubble down; an announcement after this one is no longer relayed.
     public class ClientBubbleEndPacketHandler : PacketHandler<ClientBubbleEndPacket>, IWorldPacketHandler
     {
+        public override bool OwesAnAnswer => false;
+
         public override Task ExecuteAsync(ClientBubbleEndPacket packet, ClientSession session)
         {
             session.Character.SpeechBubble = null;

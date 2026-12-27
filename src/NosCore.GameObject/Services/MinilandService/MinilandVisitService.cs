@@ -7,6 +7,7 @@
 using NodaTime;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.BlackListService;
@@ -116,6 +117,7 @@ public class MinilandVisitService(IInventoryService inventoryService, ISessionRe
         // A miniland invitation's Cancel answers with a non-player type: it only drops the invitation.
         if (answer != VisualType.Player)
         {
+            RequestInProgress.Settle();
             if (ownerOnline)
             {
                 owner.MinilandInviteCharacterIds.TryRemove(character.CharacterId, out _);

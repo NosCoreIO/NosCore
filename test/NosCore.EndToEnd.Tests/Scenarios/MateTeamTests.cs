@@ -61,6 +61,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("n_run", "the client waits for the bar")]
         public async Task ASummonCutShortOfItsBarBringsNoPet()
         {
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 59, 59);

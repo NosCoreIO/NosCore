@@ -80,12 +80,12 @@ namespace NosCore.PacketHandlers.Tests.Shops
         }
 
         [TestMethod]
-        public async Task BuyingFromNonExistentPlayerShouldBeIgnored()
+        public async Task BuyingFromAPlayerWhoHasLeftSaysTheItemIsGone()
         {
-            await new Spec("Buying from non existent player should be ignored")
+            await new Spec("Buying from a player who has left says the item is gone")
                 .Given(CharacterIsOnMap)
                 .WhenAsync(BuyingFromNonExistentPlayer)
-                .Then(NoErrorPacketShouldBeSent)
+                .Then(TheItemShouldBeSaidToBeGone)
                 .ExecuteAsync();
         }
 
@@ -447,6 +447,10 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 Amount = 1
             }, Session);
         }
+
+        private void TheItemShouldBeSaidToBeGone() =>
+            PacketAssert.AreEqual(new SMemoiPacket { Type = SMemoType.FailPlayer, Message = Game18NConstString.ItemAlreadySold },
+                Session.LastPackets.OfType<SMemoiPacket>().Single());
 
         private void NoErrorPacketShouldBeSent()
         {

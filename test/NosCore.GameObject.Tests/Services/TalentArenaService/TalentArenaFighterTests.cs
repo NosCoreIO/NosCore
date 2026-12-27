@@ -39,6 +39,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             [(FighterState.Helping, FighterTrigger.Leave)] = FighterState.Left,
             [(FighterState.Fighting, FighterTrigger.Fall)] = FighterState.Defeated,
             [(FighterState.Fighting, FighterTrigger.Leave)] = FighterState.Left,
+            [(FighterState.Defeated, FighterTrigger.Leave)] = FighterState.Left,
         };
 
         [TestMethod]

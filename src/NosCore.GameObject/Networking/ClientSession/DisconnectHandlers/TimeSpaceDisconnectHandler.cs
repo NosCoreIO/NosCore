@@ -23,7 +23,7 @@ public class TimeSpaceDisconnectHandler(IScriptedInstanceService scriptedInstanc
         }
 
         var run = scriptedInstanceService.GetRun(mapInstance.MapInstanceId);
-        if (run != null && !await scriptedInstanceService.DisposeIfEmptyAsync(run, session))
+        if (run != null && !await scriptedInstanceService.DisposeIfEmptyAsync(run, session) && !run.IsVisitedBy(character))
         {
             run.PlayerLeft(character.CharacterId);
         }

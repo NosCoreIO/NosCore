@@ -60,7 +60,7 @@ namespace NosCore.Persistence.Tests
         [TestMethod]
         public async Task ExistingContributionPointsCountTowardsTheMonth()
         {
-            await _context.GetService<IMigrator>().MigrateAsync("20261227133323_ExtraPartnerPockets");
+            await _context.GetService<IMigrator>().MigrateAsync("20261227150351_ShellDebuffFamilies");
             await _context.InsertExistingColumnsAsync(new Map { MapId = 1, Data = [], Name = "map" });
             await _context.InsertExistingColumnsAsync(new Account { AccountId = 1, Name = "account", Password = "password" });
             await _context.InsertExistingColumnsAsync(new Character

@@ -13,9 +13,9 @@ using System.Threading.Tasks;
 namespace NosCore.PacketHandlers.Family
 {
     public class FamilyHeadPacketHandler(IFamilyManagementService familyManagementService)
-        : PacketHandler<FamilyHeadPacket>, IWorldPacketHandler
+        : FamilyRequestHandler<FamilyHeadPacket>, IWorldPacketHandler
     {
-        public override Task ExecuteAsync(FamilyHeadPacket packet, ClientSession session) =>
+        protected override Task ExecuteInFamilyAsync(FamilyHeadPacket packet, ClientSession session) =>
             familyManagementService.ChangeAuthorityAsync(session, packet.CharacterName,
                 Data.Enumerations.Family.FamilyAuthority.Head);
     }

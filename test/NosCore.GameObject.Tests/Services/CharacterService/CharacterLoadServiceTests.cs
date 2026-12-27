@@ -5,6 +5,7 @@
 //
 
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Tests.Services.BattleService;
 using NosCore.Database.Mapping;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -116,7 +117,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
 
             // The test localizer answers with the key and the language.
             Assert.AreEqual("[SUPPORTFR]", player.NamePrefix);
-            Assert.AreEqual($"[SUPPORTFR]{player.Name}", player.GenerateIn().Name);
+            Assert.AreEqual($"[SUPPORTFR]{player.Name}", player.Drawn().Name);
         }
 
         [TestMethod]
@@ -125,7 +126,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             var player = await LoadAsync();
 
             Assert.AreEqual(string.Empty, player.NamePrefix);
-            Assert.AreEqual(player.Name, player.GenerateIn().Name);
+            Assert.AreEqual(player.Name, player.Drawn().Name);
         }
 
         [TestMethod]
@@ -345,7 +346,8 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                     new QuestDto { QuestId = StoryQuest },
                     new QuestDto { QuestId = 2000, IsSecondary = true },
                 ],
-                [new QuestObjectiveDto { QuestObjectiveId = KillObjective, QuestId = 1000 }]));
+                [new QuestObjectiveDto { QuestObjectiveId = KillObjective, QuestId = 1000 }],
+                new NpcTalkButtonCatalog([])));
             return await World.Create<CharacterLoadService>().LoadAsync(Session, await OwnRowAsync());
         }
 

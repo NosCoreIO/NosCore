@@ -12,9 +12,9 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Family
 {
-    public class FamilyLeavePacketHandler(IFamilyMembershipService familyMembershipService) : PacketHandler<FamilyLeavePacket>, IWorldPacketHandler
+    public class FamilyLeavePacketHandler(IFamilyMembershipService familyMembershipService) : FamilyRequestHandler<FamilyLeavePacket>, IWorldPacketHandler
     {
-        public override Task ExecuteAsync(FamilyLeavePacket packet, ClientSession session) =>
+        protected override Task ExecuteInFamilyAsync(FamilyLeavePacket packet, ClientSession session) =>
             familyMembershipService.LeaveAsync(session);
     }
 }

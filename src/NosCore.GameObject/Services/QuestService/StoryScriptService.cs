@@ -279,7 +279,7 @@ namespace NosCore.GameObject.Services.QuestService
             return script.StepType switch
             {
                 "q_complete" => await questService.ValidateQuestAsync(character, script.Argument1 ?? 0),
-                "quest" => await questService.AddStoryQuestAsync(character, type, script.Argument1 ?? 0),
+                "quest" => await questService.RetakeQuestAsync(character, type, script.Argument1 ?? 0),
                 "q_pay" => await questService.PayQuestAsync(character, script.Argument1 ?? 0),
                 // The client waits out the seconds before it answers.
                 "time" => true,

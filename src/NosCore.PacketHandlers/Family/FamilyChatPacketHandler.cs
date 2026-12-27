@@ -14,9 +14,9 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Family
 {
-    public class FamilyChatPacketHandler(IPubSubHub pubSubHub, IPenaltyService penaltyService) : PacketHandler<FamilyChatPacket>, IWorldPacketHandler
+    public class FamilyChatPacketHandler(IPubSubHub pubSubHub, IPenaltyService penaltyService) : FamilyRequestHandler<FamilyChatPacket>, IWorldPacketHandler
     {
-        public override async Task ExecuteAsync(FamilyChatPacket familyChatPacket, ClientSession session)
+        protected override async Task ExecuteInFamilyAsync(FamilyChatPacket familyChatPacket, ClientSession session)
         {
             var family = session.Character.Family;
             if (family == null || string.IsNullOrWhiteSpace(familyChatPacket.Message)

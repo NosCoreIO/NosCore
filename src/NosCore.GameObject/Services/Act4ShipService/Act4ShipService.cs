@@ -139,7 +139,7 @@ namespace NosCore.GameObject.Services.Act4ShipService
             var paid = false;
             try
             {
-                var act4Channel = await channelService.GetChannelHostingAsync(true);
+                var act4Channel = await channelService.GetAct4ChannelAsync();
                 if (!await character.TrySpendGoldAsync(cost))
                 {
                     await MapChange.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY);

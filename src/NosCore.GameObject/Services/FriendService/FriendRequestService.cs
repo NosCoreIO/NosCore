@@ -11,6 +11,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Packets.ClientPackets.Relations;
@@ -87,6 +88,7 @@ namespace NosCore.GameObject.Services.FriendService
         {
             if (!sessionRegistry.TryGetCharacter(s => s.VisualId == finsPacket.CharacterId, out var targetCharacter))
             {
+                await TellGoneAsync(session, finsPacket.Type);
                 return;
             }
 
@@ -149,10 +151,28 @@ namespace NosCore.GameObject.Services.FriendService
                 // The other character left the world before the answer reached the friend service.
                 case LanguageKey.USER_NOT_CONNECTED:
                 case LanguageKey.FRIEND_REQUEST_ANSWERED:
+                    await TellGoneAsync(session, finsPacket.Type);
                     break;
 
                 default:
                     throw new ArgumentException();
+            }
+        }
+
+        // The player asked about, or the request answered, is no longer there.
+        private static Task TellGoneAsync(ClientSession session, FinsPacketType type)
+        {
+            switch (type)
+            {
+                case FinsPacketType.Requested:
+                    return session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerIsNotLoggedIn));
+
+                case FinsPacketType.Accepted:
+                    return session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.YouCanNoLongerAccept));
+
+                default:
+                    RequestInProgress.Settle();
+                    return Task.CompletedTask;
             }
         }
     }

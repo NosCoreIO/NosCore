@@ -129,6 +129,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("tit_eq", "the window does not list the title")]
         public async Task ATitleNotLearntCannotBeShown()
         {
             await using var alice = await Harness.EnterAsync("Alice");

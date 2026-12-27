@@ -15,9 +15,9 @@ using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 namespace NosCore.PacketHandlers.Family
 {
     public class FamilyKeeperPacketHandler(IFamilyManagementService familyManagementService)
-        : PacketHandler<FamilyKeeperPacket>, IWorldPacketHandler
+        : FamilyRequestHandler<FamilyKeeperPacket>, IWorldPacketHandler
     {
-        public override Task ExecuteAsync(FamilyKeeperPacket packet, ClientSession session) =>
+        protected override Task ExecuteInFamilyAsync(FamilyKeeperPacket packet, ClientSession session) =>
             packet.Action switch
             {
                 FamilyKeeperAction.Appointment => familyManagementService.ChangeAuthorityAsync(session, packet.CharacterName, FamilyAuthority.Manager),

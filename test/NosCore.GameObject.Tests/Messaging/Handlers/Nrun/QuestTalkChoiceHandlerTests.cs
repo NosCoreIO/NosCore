@@ -161,6 +161,19 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         }
 
         [TestMethod]
+        public async Task AChoiceAskedAgainFinishesItsQuestAgain()
+        {
+            Has(GamblingDebts, World.Clock.GetCurrentInstant());
+            Has(GamblingDebts, null);
+
+            await AskTeodorAsync();
+
+            QuestService.Verify(q => q.CompleteQuestAsync(It.IsAny<PlayerComponentBundle>(),
+                It.Is<CharacterQuest>(c => c.QuestId == GamblingDebts && c.CompletedOn == null)), Times.Once);
+            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, Negotiations), Times.Once);
+        }
+
+        [TestMethod]
         public async Task AskingTeodorHandsOutNegotiations()
         {
             Has(GamblingDebts, null);

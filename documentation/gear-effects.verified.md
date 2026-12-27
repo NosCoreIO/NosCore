@@ -71,14 +71,14 @@ is taken as landing where only then something changes. What shows in no hit is n
 | ReducedAllBleeding |  |  |  |  |  | DebuffFamilyResistances |
 | ReducedBlackout |  |  |  |  |  | DebuffFamilyResistances |
 | ReducedAllBlackouts |  |  |  |  |  | DebuffFamilyResistances |
-| ReducedHandOfDeath |  |  |  |  |  | No recording shows which cards it resists. |
+| ReducedHandOfDeath |  |  |  |  |  | DebuffFamilyResistances |
 | ReducedFreeze |  |  |  |  |  | DebuffFamilyResistances |
-| ReducedBlind |  |  |  |  |  | No recording shows which cards it resists. |
+| ReducedBlind |  |  |  |  |  | DebuffFamilyResistances |
 | ReducedBind |  |  |  |  |  | No recording shows which cards it resists. |
 | ReducedWeakenDefence |  |  |  |  |  | No recording shows which cards it resists. |
-| ReducedShock |  |  |  |  |  | No recording shows which cards it resists. |
+| ReducedShock |  |  |  |  |  | DebuffFamilyResistances |
 | ReducedParalysis |  |  |  |  |  | No recording shows which cards it resists. |
-| ReducedAllNegativeEffects |  |  |  |  |  | No recording shows which cards it resists. |
+| ReducedAllNegativeEffects |  |  |  |  |  | DebuffFamilyResistances |
 | IncreasedHpRecoveryWhileResting |  |  |  |  |  | RestingHpRecovery |
 | IncreasedNaturalHpRecovery |  |  |  |  |  | RecoveryHpRecoveryIncreased 20 |
 | IncreasedMpRecoveryWhileResting |  |  |  |  |  | RestingMpRecovery |
@@ -92,7 +92,7 @@ is taken as landing where only then something changes. What shows in no hit is n
 | IncreasedAllResistances |  |  | 1710 → 1500 (Fire, Ranged) | 1098 → 989 (Fire, Melee) |  |  |
 | ReducedDignityLoss |  |  |  |  |  | DignityLossReduction |
 | ReducedProductionPointConsumption |  |  |  |  |  | DecreaseProductionPointConsume 20 |
-| IncreasedMinigameRewards |  |  |  |  |  | No recording shows how a reward of one item is rounded. |
+| IncreasedMinigameRewards |  |  |  |  |  | MinigameRewardPercent |
 | IncreasedItemRecovery |  |  |  |  |  | FoodRecoveryPercent |
 | PvpIncreasedOverallDefence |  |  |  | 1098 → 1046 (Fire, Melee) |  |  |
 | PvpDodgeMelee |  |  |  | 1871 → 0 (Fire, Melee, lucky) |  |  |

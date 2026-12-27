@@ -8,8 +8,8 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Packets.Enumerations;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
@@ -34,9 +34,9 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         }
 
         [TestMethod]
-        public void TheWindowShowsTheStatsCombatUses()
+        public void TheWindowShowsTheSheet()
         {
-            _stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(default(CombatStats) with
+            _stats.Setup(s => s.GetSheet(It.IsAny<PlayerComponentBundle>())).Returns(default(CombatStats) with
             {
                 MinHit = 120, MaxHit = 150, HitRate = 40, CriticalChance = 4, CriticalRate = 70, MeleeUpgrade = 5,
                 MinDistance = 80, MaxDistance = 95, DistanceRate = 33, RangedUpgrade = 3,
@@ -67,9 +67,9 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         }
 
         [TestMethod]
-        public void ADebuffedAttackOrDefenceShowsAsZeroRatherThanBelow()
+        public void ANegativeAttackOrDefenceShowsAsZero()
         {
-            _stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(default(CombatStats) with
+            _stats.Setup(s => s.GetSheet(It.IsAny<PlayerComponentBundle>())).Returns(default(CombatStats) with
             {
                 MinHit = -1, MaxHit = 7, MinDistance = -4, MaxDistance = -2,
                 Defence = -18, DistanceDefence = -16, MagicDefence = -18, FireResistance = -5,

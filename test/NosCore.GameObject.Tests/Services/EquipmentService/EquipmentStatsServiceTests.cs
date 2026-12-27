@@ -558,6 +558,34 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         }
 
         [TestMethod]
+        [DataRow(FairyOptionType.MpIncreased, BCardEffect.MaxHpmpMaximumMpIncreased)]
+        [DataRow(FairyOptionType.HpIncreasedPercent, BCardEffect.MaxHpmpIncreasesMaximumHp)]
+        [DataRow(FairyOptionType.MpIncreasedPercent, BCardEffect.MaxHpmpIncreasesMaximumMp)]
+        [DataRow(FairyOptionType.CriticalDamageTakenReduced, BCardEffect.CriticalDamageFromCriticalDecreased)]
+        [DataRow(FairyOptionType.CriticalChanceTakenReduced, BCardEffect.CriticalReceivingDecreased)]
+        [DataRow(FairyOptionType.DefenceIncreased, BCardEffect.DefenceAllIncreased)]
+        [DataRow(FairyOptionType.DefenceIncreasedPercent, BCardEffect.DodgeAndDefencePercentDefenceIncreased)]
+        [DataRow(FairyOptionType.CriticalDamageIncreased, BCardEffect.CriticalDamageIncreased)]
+        [DataRow(FairyOptionType.CriticalChanceIncreased, BCardEffect.CriticalInflictingIncreased)]
+        [DataRow(FairyOptionType.ExperienceIncreased, BCardEffect.ItemExpIncreased)]
+        [DataRow(FairyOptionType.HeroExperienceIncreased, BCardEffect.IncreaseHeroXpReceived)]
+        [DataRow(FairyOptionType.PvpDamageTakenReduced, BCardEffect.LeonaPassiveSkillDefenceIncreasedInPvp)]
+        [DataRow(FairyOptionType.PvpAttackIncreased, BCardEffect.LeonaPassiveSkillAttackIncreasedInPvp)]
+        [DataRow(FairyOptionType.ResistancesIncreased, BCardEffect.ElementResistanceAllIncreased)]
+        [DataRow(FairyOptionType.FairyElementIncreased, BCardEffect.IncreaseFairyElement)]
+        [DataRow(FairyOptionType.AttackIncreased, BCardEffect.AttackPowerAllAttacksIncreased)]
+        [DataRow(FairyOptionType.AttackIncreasedPercent, BCardEffect.IncreaseAllAttack)]
+        [DataRow(FairyOptionType.GoldIncreased, BCardEffect.ItemIncreaseEarnedGold)]
+        public void EachFairyOptionBecomesItsEffect(FairyOptionType option, BCardEffect effect)
+        {
+            AddOption(Wear(EquipmentType.Fairy, FairyVnum), (byte)option, 7);
+
+            var card = _service.Resolve(_session.Character).BCards.NotNull().Single();
+
+            Assert.AreEqual((effect, 7), (card.Effect(), (int)card.FirstData));
+        }
+
+        [TestMethod]
         public void AFairyBoundToSomeoneElseGivesNoneOfItsOptions()
         {
             var fairy = Wear(EquipmentType.Fairy, FairyVnum);
@@ -762,16 +790,33 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             AddOption(armour, ArmorShellOptionType.ReducedAllBlackouts, 20);
             AddOption(armour, ArmorShellOptionType.ReducedFreeze, 15);
             AddOption(armour, ArmorShellOptionType.ReducedBind, 10);
+            AddOption(armour, ArmorShellOptionType.ReducedHandOfDeath, 12);
+            AddOption(armour, ArmorShellOptionType.ReducedBlind, 13);
+            AddOption(armour, ArmorShellOptionType.ReducedShock, 14);
+            AddOption(armour, ArmorShellOptionType.ReducedAllNegativeEffects, 5);
 
             var resistances = (_service.Resolve(_session.Character).DebuffFamilyResistances ?? Array.Empty<DebuffFamilyResistance>())
                 .Select(r => (r.Family, r.MaxLevel, r.Percent)).ToList();
 
-            CollectionAssert.AreEquivalent(new[]
+            CollectionAssert.AreEquivalent(new (DebuffFamily?, byte, int)[]
             {
-                (DebuffFamily.Bleeding, (byte)2, 25),
+                (DebuffFamily.Bleeding, 2, 25),
                 (DebuffFamily.Blackout, byte.MaxValue, 20),
-                (DebuffFamily.Freeze, (byte)2, 15),
+                (DebuffFamily.Freeze, 2, 15),
+                (DebuffFamily.HandOfDeath, byte.MaxValue, 12),
+                (DebuffFamily.Blind, byte.MaxValue, 13),
+                (DebuffFamily.Shock, byte.MaxValue, 14),
+                (null, byte.MaxValue, 5),
             }, resistances);
+        }
+
+        [TestMethod]
+        public void AWornArmoursMinigameShellOptionRaisesTheRewards()
+        {
+            var armour = Wear(EquipmentType.Armor, ArmourVnum);
+            AddOption(armour, ArmorShellOptionType.IncreasedMinigameRewards, 50);
+
+            Assert.AreEqual(50, _service.Resolve(_session.Character).MinigameRewardPercent);
         }
 
         [TestMethod]

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.Act4RaidService;
 using NosCore.GameObject.Networking.ClientSession;
@@ -35,9 +36,10 @@ namespace NosCore.GameObject.Services.MovementService
                     return;
                 }
 
-                if (!await act4RaidService.UseGateAsync(session, confirmed))
+                if (!await act4RaidService.UseGateAsync(session, confirmed) && !await raidGate.UseGateAsync(session))
                 {
-                    await raidGate.UseGateAsync(session);
+                    // Nothing stands here: the portal closed, or the player was held back on the way to it.
+                    RequestInProgress.Settle();
                 }
 
                 return;

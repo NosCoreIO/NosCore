@@ -280,6 +280,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("gbox", "no bank is open")]
         public async Task TheBankDoesNothingForSomeoneWhoHasNotOpenedIt()
         {
             var player = await CustomerAsync(gold: 5_000, banked: 0);
@@ -298,6 +299,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("gbox", "no bank is open any more")]
         public async Task TheBankClosesForSomeoneWhoWalksAwayFromIt()
         {
             var player = await CustomerAsync(gold: 5_000, banked: 0);

@@ -189,7 +189,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 new QuestObjectiveDto { QuestId = 5007, FirstData = 1103, ThirdData = 12 }
             };
 
-            var catalog = new GameObject.Services.QuestService.QuestCatalog(Quests, QuestObjectives);
+            var catalog = new GameObject.Services.QuestService.QuestCatalog(Quests, QuestObjectives, new NpcTalkButtonCatalog([]));
             Service = new GameObject.Services.QuestService.QuestService(
                 Scripts,
                 catalog,

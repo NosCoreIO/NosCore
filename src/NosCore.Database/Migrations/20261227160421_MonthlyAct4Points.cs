@@ -1,11 +1,11 @@
-using Microsoft.EntityFrameworkCore.Migrations;
+﻿using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace NosCore.Database.Migrations;
 
 /// <inheritdoc />
-public partial class _20261227143828_MonthlyAct4Points : Migration
+public partial class _20261227160421_MonthlyAct4Points : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

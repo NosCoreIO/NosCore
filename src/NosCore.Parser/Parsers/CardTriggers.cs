@@ -17,6 +17,8 @@ namespace NosCore.Parser.Parsers
             [61] = CardTrigger.MissionEnded,
             [169] = CardTrigger.ArenaRevival,
             [319] = CardTrigger.SpouseInGroup,
+            [490] = CardTrigger.ArenaTeamOfOneClass,
+            [491] = CardTrigger.ArenaTeamOfThreeClasses,
             [684] = CardTrigger.LowLevelCharacter,
             [1420] = CardTrigger.BlowAbsorbed,
             [1424] = CardTrigger.LowChampionLevelCharacter,

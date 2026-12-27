@@ -15,6 +15,8 @@ namespace NosCore.PacketHandlers.Friend
     public class FoptPacketHandler(ICharacterOptionService characterOptions)
         : PacketHandler<FoptPacket>, IWorldPacketHandler
     {
+        public override bool OwesAnAnswer => false;
+
         public override Task ExecuteAsync(FoptPacket foptPacket, ClientSession session) =>
             characterOptions.RejectFriendRequestsAsync(session, foptPacket.RejectFriendRequests);
     }

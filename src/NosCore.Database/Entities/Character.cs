@@ -157,6 +157,10 @@ namespace NosCore.Database.Entities
 
         public Instant MasterArenaResetAt { get; set; }
 
+        public int TalentEntriesLeft { get; set; }
+
+        public Instant TalentEntriesResetAt { get; set; }
+
         public Instant SpPointsRefilledAt { get; set; }
 
         public Instant Act4ResetAt { get; set; }

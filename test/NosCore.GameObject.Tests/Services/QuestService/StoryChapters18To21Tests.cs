@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.QuestService.Handlers;
 using NosCore.Packets;
@@ -82,7 +83,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 World.Create<TransmitGoldQuestHandler>(),
             ];
             Service = new GameObject.Services.QuestService.QuestService(Scripts,
-                new GameObject.Services.QuestService.QuestCatalog(Quests, Objectives),
+                new GameObject.Services.QuestService.QuestCatalog(Quests, Objectives, new NpcTalkButtonCatalog([])),
                 NullLogger<GameObject.Services.QuestService.QuestService>.Instance, World.Clock, World.LogLanguageLocalizer,
                 Handlers, new Mock<IGameEventDispatcher>().Object, new Mock<IQuestRewardService>().Object,
                 new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object);

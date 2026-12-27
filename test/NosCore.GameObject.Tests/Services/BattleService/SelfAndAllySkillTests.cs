@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Battle;
+using NosCore.Data.Enumerations.Group;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -25,6 +26,7 @@ using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -743,6 +745,79 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Then(TheCasterShouldStandAt_, (short)20, (short)18)
                 .And(TheCasterShouldHaveAMarkAt_, (short)20, (short)18)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMassTeleportBringsTheGroupAndItsPetsAlong()
+        {
+            await new Spec("The return takes the party members around the caster to the stored cell, with the pets of both")
+                .Given(TheAllyIsInTheCastersGroup)
+                .And(TheCasterStandsAt_Facing_, (short)10, (short)10, (byte)0)
+                .And(TheSkillTeleportsTheGroupToTheSavedLocation)
+                .AndAsync(TheCasterCastsItOn_, "caster")
+                .And(TheCasterStandsAt_Facing_, (short)14, (short)12, (byte)0)
+                .AndAsync(TheCasterAndTheAllyHaveAPetOutAt_, (short)13)
+                .And(TheCasterCarriesTheMarkingCard)
+                .WhenAsync(TheCasterCastsItOn_, "caster")
+                .Then(Everyone_ShouldStandAt_, new[] { "caster", "ally", "caster's pet", "ally's pet" }, (short)10, (short)10)
+                .And(EachPetShouldBeTakenAwayAndShownAgain)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMassTeleportLeavesAGroupMemberOutOfRange()
+        {
+            await new Spec("A party member further from the caster than the skill reaches stays where they are, and so does their pet")
+                .Given(TheAllyIsInTheCastersGroup)
+                .And(TheCasterStandsAt_Facing_, (short)10, (short)10, (byte)0)
+                .And(TheSkillTeleportsTheGroupToTheSavedLocation)
+                .AndAsync(TheCasterCastsItOn_, "caster")
+                .And(TheCasterStandsAt_Facing_, (short)20, (short)10, (byte)0)
+                .AndAsync(TheCasterAndTheAllyHaveAPetOutAt_, (short)13)
+                .And(TheCasterCarriesTheMarkingCard)
+                .WhenAsync(TheCasterCastsItOn_, "caster")
+                .Then(Everyone_ShouldStandAt_, new[] { "caster", "caster's pet" }, (short)10, (short)10)
+                .And(Everyone_ShouldStandAt_, new[] { "ally" }, (short)12, (short)10)
+                .And(Everyone_ShouldStandAt_, new[] { "ally's pet" }, (short)13, (short)10)
+                .ExecuteAsync();
+        }
+
+        private void TheAllyIsInTheCastersGroup()
+        {
+            var group = new GameObject.Services.GroupService.Group(GroupType.Group, World.SessionGroupFactory);
+            group.JoinGroup(_caster.Character);
+            group.JoinGroup(_ally.Character);
+            _caster.Character.Group = group;
+            _ally.Character.Group = group;
+        }
+
+        private void Everyone_ShouldStandAt_(string[] who, short x, short y)
+        {
+            foreach (var name in who)
+            {
+                var at = PositionOf(name);
+                Assert.AreEqual((x, y), (at.PositionX, at.PositionY), name);
+            }
+        }
+
+        private IAliveEntity PositionOf(string who) => who switch
+        {
+            "caster" => _caster.Character,
+            "ally" => _ally.Character,
+            _ => new[] { _caster, _ally }.SelectMany(s => s.Character.Mates.Values)
+                .Single(m => m.MateTransportId == _pets[who]).Entity.NotNull(),
+        };
+
+        private void EachPetShouldBeTakenAwayAndShownAgain()
+        {
+            foreach (var pet in _pets.Values)
+            {
+                var shown = _map.LastPackets.Where(p => p is OutPacket { VisualType: VisualType.Npc } o && o.VisualId == pet
+                    || p is InPacket { VisualType: VisualType.Npc } i && i.VisualId == pet).ToList();
+                Assert.IsInstanceOfType<OutPacket>(shown[0]);
+                var back = (InPacket)shown[1];
+                Assert.AreEqual(((short)10, (short)10), (back.PositionX, back.PositionY));
+            }
         }
 
         private const short MarkingCard = 620;

@@ -25,6 +25,7 @@ public static class QuestLinks
         };
 
     // The first quest of the line that starts here the character has yet to do, or null once all are done.
+    // One that ends on a choice is to do again until a quest it leads to is held or done.
     public static QuestDto? FirstToDo(this IQuestCatalog quests, PlayerComponentBundle character, QuestDto first)
     {
         var done = character.Quests.Values.Where(q => q.CompletedOn != null && !q.Quest.IsRepeatable)
@@ -38,7 +39,20 @@ public static class QuestLinks
                 return null;
             }
 
-            quest = quest.NextQuestFor(character.Class) is { } next ? quests.GetQuest(next) : null;
+            if (quest.NextQuestFor(character.Class) is { } next)
+            {
+                quest = quests.GetQuest(next);
+                continue;
+            }
+
+            var choices = quests.GetChoices(quest.QuestId);
+            var chosen = choices.FirstOrDefault(c => character.Quests.Values.Any(q => q.QuestId == c.QuestId));
+            if (choices.Count > 0 && chosen == null)
+            {
+                return quest;
+            }
+
+            quest = chosen;
         }
 
         return quest;

@@ -29,6 +29,7 @@ namespace NosCore.PacketHandlers.Tests.Family
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
+            Session.Character.Family = new GameObject.Services.FamilyService.Family { Name = "Testers", Members = [] };
             Management = World.Freeze<Mock<IFamilyManagementService>>();
         }
 

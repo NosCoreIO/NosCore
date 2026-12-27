@@ -29,6 +29,7 @@ using NosCore.Tests.Shared;
 using SpecLight;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Interfaces;
 using NosCore.GameObject.Ecs.Extensions;
@@ -206,6 +207,102 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
                 .And(TheBoxIsGoneFromTheMap)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ABoxWhoseRewardsDoNotFitStaysOnTheGround()
+        {
+            await new Spec("A box whose rewards have no room in the bag says so and stays where it lies")
+                .Given(ABoxHolding_LiesNextToTheCharacter, NormalWood)
+                .And(TheBagIsFull)
+                .AndAsync(TheCharacterPicksItUp)
+                .And(TheBarRunsOut)
+                .WhenAsync(TheBarSendsItsFollowUp)
+                .Then(TheCharacterIsToldThereIsNoSpace)
+                .And(TheBagDoesNotHold_, NormalWood)
+                .And(TheBoxStaysOnTheMap)
+                .And(NothingIsReceived)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABoxIsNotDrawnWhileOneOfItsRewardsHasNoRoom()
+        {
+            await new Spec("A box one of whose rewards has no room stays shut, so a refusal cannot be used to draw again")
+                .Given(ABoxHoldingEither_Or_LiesNextToTheCharacter, Stick, NormalWood)
+                .And(TheBagIsFull)
+                .AndAsync(TheCharacterPicksItUp)
+                .And(TheBarRunsOut)
+                .WhenAsync(TheBarSendsItsFollowUp)
+                .Then(TheCharacterIsToldThereIsNoSpace)
+                .And(TheBagDoesNotHold_, Stick)
+                .And(TheBoxStaysOnTheMap)
+                .ExecuteAsync();
+        }
+
+        private void ABoxHoldingEither_Or_LiesNextToTheCharacter(short first, short second)
+        {
+            ABoxHolding_And_LiesNextToTheCharacter(first, second);
+            _contents[1].RollGroup = 1;
+        }
+
+        [TestMethod]
+        public async Task APetLeavesABoxAlone()
+        {
+            await new Spec("A pet trying to pick up a box neither starts a bar nor opens it")
+                .Given(ABoxHolding_LiesNextToTheCharacter, NormalWood)
+                .WhenAsync(APetPicksItUp)
+                .Then(NoBarIsStarted)
+                .And(TheBoxStaysOnTheMap)
+                .And(TheBagDoesNotHold_, NormalWood)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFollowUpForABoxAlreadyTakenOpensNothing()
+        {
+            await new Spec("The bar's follow-up for a box that has left the map opens nothing")
+                .Given(ABoxHolding_LiesNextToTheCharacter, NormalWood)
+                .AndAsync(TheCharacterPicksItUp)
+                .And(TheBarRunsOut)
+                .And(TheBoxLeavesTheMap)
+                .WhenAsync(TheBarSendsItsFollowUpForTheTakenBox)
+                .Then(TheBagDoesNotHold_, NormalWood)
+                .And(NothingIsReceived)
+                .ExecuteAsync();
+        }
+
+        private void TheBagIsFull()
+        {
+            World.FillPocketWith(_session.Character, Filler);
+        }
+
+        private void TheCharacterIsToldThereIsNoSpace() =>
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NotEnoughSpace },
+                _session.LastPackets.OfType<MsgiPacket>().Single());
+
+        private void NothingIsReceived() =>
+            _gameEvents.Verify(e => e.RaiseAsync(It.IsAny<ItemsReceivedEvent>()), Times.Never);
+
+        private Task APetPicksItUp()
+        {
+            var box = _session.Character.MapInstance.TryGetMapItem(_boxId).NotNull();
+            return World.Create<MapBoxHandler>().Handle(new MapItemPickedUpEvent(_session, _boxId, RegularBox, box.Amount,
+                box.ItemInstance, new GetPacket { PickerType = VisualType.Npc, PickerId = 1, VisualId = _boxId }));
+        }
+
+        private void NoBarIsStarted() => Assert.IsFalse(_session.LastPackets.OfType<DelayPacket>().Any());
+
+        private void TheBoxLeavesTheMap()
+        {
+            _takenBox = _session.Character.MapInstance.TryGetMapItem(_boxId).NotNull().ItemInstance;
+            Assert.IsTrue(_session.Character.MapInstance.TryRemoveMapItem(_boxId));
+        }
+
+        private IItemInstance? _takenBox;
+
+        private Task TheBarSendsItsFollowUpForTheTakenBox() =>
+            World.Create<MapBoxHandler>().Handle(new MapItemPickedUpEvent(_session, _boxId, RegularBox, 1, _takenBox,
+                new GetPacket { PickerType = VisualType.Player, PickerId = _session.Character.CharacterId, VisualId = _boxId, IsDelayed = 1 }));
 
         private void AnEmptyBoxLiesNextToTheCharacter()
         {

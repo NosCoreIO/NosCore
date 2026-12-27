@@ -192,6 +192,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("u_ps", "the skill bar shows the cooldown")]
         public async Task APartnerSkillCentredOnThePartnerWaitsForItsCooldown()
         {
             var (alice, partner) = await EnterWithATransformedPartnerAsync("Alice");

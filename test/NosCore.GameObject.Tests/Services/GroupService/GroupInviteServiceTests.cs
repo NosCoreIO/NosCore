@@ -345,6 +345,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             {
                 await Invites.DeclineAsync(recipient, sender);
                 Assert.AreEqual(GroupAcceptOutcome.Ignored, (await Invites.AcceptAsync(recipient, sender)).Outcome);
+                Assert.IsTrue(Sessions[0].LastPackets.OfType<InfoiPacket>().Any(p => p.Message == Game18NConstString.YouCanNoLongerAccept));
                 Assert.AreEqual(1, recipient.Group.Count);
             }
 

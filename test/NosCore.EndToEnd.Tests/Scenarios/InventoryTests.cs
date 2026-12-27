@@ -557,6 +557,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("u_i", "the item has nothing to use")]
         public async Task SomethingThatCannotBeWornStaysInTheBag()
         {
             var player = await Harness.AddPlayerAsync("Alice");
@@ -740,6 +741,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("u_i", "the full bar says it")]
         public async Task APotionIsNotUsedUpAtFullHp()
         {
             var player = await Harness.AddPlayerAsync("Alice");
@@ -849,6 +851,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [SilentRequest("u_i", "the card on the player says it")]
         public async Task APotionUnderACardThatHoldsEveryRecoveryStaysInTheBag()
         {
             var player = await Harness.AddPlayerAsync("Alice", configure: c => c.Hp = 100);
