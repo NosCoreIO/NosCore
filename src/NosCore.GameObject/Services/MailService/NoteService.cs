@@ -66,7 +66,12 @@ namespace NosCore.GameObject.Services.MailService
                 return;
             }
 
-            await mailHub.SendMailAsync(GiftHelper.GenerateMailRequest(clock, session.Character, dest.CharacterId, null, null, null, null, null, null, title, text));
+            if (!await mailHub.SendMailAsync(GiftHelper.GenerateMailRequest(clock, session.Character, dest.CharacterId, null, null, null, null, null, null, title, text)))
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SorryThisIsCurrentlyUnavailable));
+                return;
+            }
+
             await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.NoteSent));
         }
 
