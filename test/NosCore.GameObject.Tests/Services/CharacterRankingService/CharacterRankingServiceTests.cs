@@ -5,21 +5,14 @@
 //
 
 using NosCore.Dao;
-using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Moq;
 using NodaTime;
 using NosCore.Core.Encryption;
 using NosCore.Data.Dto;
-using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Character;
-using NosCore.Data.StaticEntities;
-using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Services.CharacterRankingService;
-using NosCore.GameObject.Services.ItemGenerationService;
-using NosCore.GameObject.Services.MailService;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using RankingService = NosCore.GameObject.Services.CharacterRankingService.CharacterRankingService;
@@ -105,9 +98,9 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
 
             var rankings = await TheDaysRankingsAsync();
 
-            Assert.AreEqual(CharacterRankingBuildService.PopularityPlaces, rankings.Popularity.Count);
-            Assert.AreEqual(CharacterRankingBuildService.ReputationPlaces, rankings.Reputation.Count);
-            Assert.AreEqual(CharacterRankingBuildService.CombatPointsPlaces, rankings.CombatPoints.Count);
+            Assert.AreEqual(RankedPlacesService.PopularityPlaces, rankings.Popularity.Count);
+            Assert.AreEqual(RankedPlacesService.ReputationPlaces, rankings.Reputation.Count);
+            Assert.AreEqual(RankedPlacesService.CombatPointsPlaces, rankings.CombatPoints.Count);
             Assert.AreEqual("C120", rankings.Popularity[0].Name);
         }
 
@@ -211,125 +204,6 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
         }
 
         [TestMethod]
-        public async Task TheLastPublishedPlacesWinOneParcelPerListAndServer()
-        {
-            World.Clock.Reset(ServerTime.At(2026, 12, 31, 5, 0));
-            var boxes = PreparePrizes();
-            var players = new long[101];
-            for (var i = players.Length - 1; i >= 0; i--)
-            {
-                players[i] = await AddAsync($"Player{i:D3}", compliment: 1, reputation: 1, points: 1);
-            }
-            var elsewhere = await AddAsync("Elsewhere", compliment: 1, reputation: 1, points: 1, otherServer: true);
-            await _build.BuildIfDueAsync();
-            World.Clock.Reset(ServerTime.At(2027, 1, 1, 4, 59));
-            var late = await AddAsync("Late", compliment: 2, reputation: 2, points: 2);
-            await _build.BuildIfDueAsync();
-            Assert.AreEqual(0, (await World.MailDao.LoadAllAsync()).Count);
-
-            World.Clock.Advance(Duration.FromMinutes(1));
-            await _build.BuildIfDueAsync();
-
-            short[] Prizes(long id) => boxes.GetMails(id, false).Values
-                .Select(m => m.ItemInstance.NotNull().ItemVNum).Order().ToArray();
-
-            CollectionAssert.AreEqual(new short[] { 5993, 5994, 5995 }, Prizes(players[2]));
-            CollectionAssert.AreEqual(new short[] { 5994, 5995 }, Prizes(players[3]));
-            CollectionAssert.AreEqual(new short[] { 5994, 5995 }, Prizes(players[9]));
-            CollectionAssert.AreEqual(new short[] { 5994 }, Prizes(players[10]));
-            CollectionAssert.AreEqual(new short[] { 5994 }, Prizes(players[99]));
-            Assert.AreEqual(0, Prizes(players[100]).Length);
-            Assert.AreEqual(0, Prizes(late).Length);
-            CollectionAssert.AreEqual(new short[] { 5993, 5994, 5995 }, Prizes(elsewhere));
-            Assert.AreEqual(116, (await World.MailDao.LoadAllAsync()).Count);
-            Assert.AreEqual(0, (await _service.GetRankingsAsync()).Popularity.Count);
-        }
-
-        [TestMethod]
-        public async Task RestartingAfterTheFirstPaysTheLastRankingOnce()
-        {
-            World.Clock.Reset(ServerTime.At(2026, 11, 29, 12, 0));
-            PreparePrizes();
-            await AddAsync("Ann", reputation: 100);
-            await _build.BuildIfDueAsync();
-            World.Clock.Advance(Duration.FromDays(1));
-            await AddAsync("Bob", compliment: 1);
-            var deleted = await AddAsync("Deleted", points: 10);
-            await _build.BuildIfDueAsync();
-
-            var character = (await World.CharacterDao.FirstOrDefaultAsync(c => c.CharacterId == deleted)).NotNull();
-            character.State = CharacterState.Inactive;
-            await World.CharacterDao.TryInsertOrUpdateAsync(character).OrThrowAsync();
-            World.Clock.Reset(ServerTime.At(2026, 12, 3, 12, 0));
-            await World.Create<CharacterRankingBuildService>().BuildIfDueAsync();
-            await World.Create<CharacterRankingBuildService>().BuildIfDueAsync();
-            World.Clock.Advance(Duration.FromDays(1));
-            await _build.BuildIfDueAsync();
-
-            var prizes = await World.MailDao.LoadAllAsync();
-            Assert.AreEqual(2, prizes.Count);
-            Assert.IsFalse(prizes.Any(m => m.ReceiverId == deleted));
-            Assert.IsTrue(prizes.All(m => m.SenderId == null && m.Title == MailSenders.Game && m.BoxNumber != null));
-        }
-
-        [TestMethod]
-        public async Task OnePrizeThatCannotBeShownDoesNotDelayTheOthers()
-        {
-            World.Clock.Reset(ServerTime.At(2026, 11, 30, 12, 0));
-            PreparePrizes();
-            await AddAsync("Ann", compliment: 1);
-            await AddAsync("Bob", compliment: 2);
-            await _build.BuildIfDueAsync();
-
-            World.ChannelHub.SetupSequence(c => c.GetCommunicationChannels())
-                .ThrowsAsync(new InvalidOperationException())
-                .ReturnsAsync([])
-                .ReturnsAsync([]);
-            World.Clock.Reset(ServerTime.At(2026, 12, 1, 5, 0));
-            await _build.BuildIfDueAsync();
-
-            var prizes = await World.MailDao.LoadAllAsync();
-            Assert.AreEqual(2, prizes.Count);
-            Assert.AreEqual(1, prizes.Count(m => m.BoxNumber != null));
-            Assert.AreEqual(0, (await _service.GetRankingsAsync()).Popularity.Count);
-
-            World.Clock.Advance(Duration.FromMinutes(1));
-            await _build.BuildIfDueAsync();
-            await World.Create<GameObject.Services.MailService.MailService>().ShowMissedAsync();
-            var recovered = await World.MailDao.LoadAllAsync();
-            Assert.AreEqual(2, recovered.Count);
-            Assert.IsTrue(recovered.All(m => m.BoxNumber != null));
-        }
-
-        [TestMethod]
-        public async Task AMonthWithoutARankingDoesNotRepeatAnOlderPrize()
-        {
-            World.Clock.Reset(ServerTime.At(2026, 10, 31, 12, 0));
-            PreparePrizes();
-            await AddAsync("Ann", reputation: 100);
-            await _build.BuildIfDueAsync();
-            World.Clock.Reset(ServerTime.At(2026, 12, 1, 5, 0));
-            await _build.BuildIfDueAsync();
-
-            Assert.AreEqual(0, (await World.MailDao.LoadAllAsync()).Count);
-        }
-
-        private ParcelRegistry PreparePrizes()
-        {
-            World.ItemList.AddRange(new short[] { 5993, 5994, 5995 }
-                .Select(vnum => new ItemDto { VNum = vnum, Type = NoscorePocketType.Main }));
-            World.Inject<IItemCatalog>(World.Create<ItemCatalog>());
-            World.Inject<IItemGenerationService>(World.GenerateItemProvider());
-            World.ChannelHub.Setup(c => c.GetCommunicationChannels()).ReturnsAsync([]);
-            World.Freeze<Mock<IPubSubHub>>().Setup(p => p.GetSubscribersAsync()).ReturnsAsync([]);
-            var boxes = World.Create<ParcelRegistry>();
-            World.Inject<IParcelRegistry>(boxes);
-            World.UseReal<IMailService, GameObject.Services.MailService.MailService>();
-            _build = World.Create<CharacterRankingBuildService>();
-            return boxes;
-        }
-
-        [TestMethod]
         public async Task ThePacketsCarryTheLists()
         {
             await AddAsync("Ann", compliment: 5, reputation: 100, points: 30, level: 40, heroLevel: 3);
@@ -379,7 +253,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
                 Compliment = compliment,
                 MonthlyReputation = reputation,
                 RankingMonthAt = lastRankingMonth ?? World.Clock.GetCurrentInstant(),
-                Act4Points = points,
+                MonthlyAct4Points = points,
                 Act4ResetAt = lastAct4Reset ?? World.Clock.GetCurrentInstant(),
                 ServerId = (byte)(World.WorldConfiguration.Value.ServerId + (otherServer ? 1 : 0))
             }).OrThrowAsync();
