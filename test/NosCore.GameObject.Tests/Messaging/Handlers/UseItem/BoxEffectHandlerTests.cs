@@ -126,13 +126,49 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task ARandomBoxInTheRaidPocketOpensAtOnce()
+        {
+            await new Spec("A box that is no raid's reward opens at once from the raid pocket too, without the reward window")
+                .Given(ABoxIsHeldIn_, NoscorePocketType.Raid, ItemEffectType.BoxEffect)
+                .WhenAsync(UsingTheItem)
+                .Then(BoxStackCountShouldBe_, (short)0)
+                .And(NoRdiPacketShouldBeSent)
+                .And(TheRedLineShouldBe_, Game18NConstString.ReceivedThisItem)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABagBoxOpenedFromItsWindowShowsNoReward()
+        {
+            await new Spec("A box of the bag opened with a chosen count gets the red line with its amount and no reward window")
+                .Given(BoxInInventoryWithEffect_, ItemEffectType.BoxEffect)
+                .And(RollPoolIs_, new List<RollGeneratedItemDto> { Row(RewardVNum, 0) })
+                .WhenAsync(OpeningTheBox)
+                .Then(BoxStackCountShouldBe_, (short)0)
+                .And(NoRdiPacketShouldBeSent)
+                .And(TheRedLineShouldBe_, Game18NConstString.ReceivedThisItem)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ARaidBoxAsksBeforeItOpens()
         {
             await new Spec("Using the last raid box of a stack asks whether to open it, and the yes names the box")
-                .Given(ARaidBoxIsHeld)
+                .Given(ARaidBoxIsHeldIn_, NoscorePocketType.Raid)
                 .WhenAsync(UsingTheItem)
                 .Then(BoxStackCountShouldBe_, (short)1)
-                .And(TheOpeningIsAsked)
+                .And(TheOpeningIsAskedWith_, GuriPacketType.UseBoxItemStack)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARaidBoxMovedToTheBagAsksToo()
+        {
+            await new Spec("A raid box moved to the bag asks as well, and the yes opens it there")
+                .Given(ARaidBoxIsHeldIn_, NoscorePocketType.Main)
+                .WhenAsync(UsingTheItem)
+                .Then(BoxStackCountShouldBe_, (short)1)
+                .And(TheOpeningIsAskedWith_, GuriPacketType.UseBoxItem)
                 .ExecuteAsync();
         }
 
@@ -140,7 +176,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         public async Task AnOpenedRaidBoxShowsWhatItGave()
         {
             await new Spec("A raid box opened after its question shows the reward's window and a red line without the amount")
-                .Given(ARaidBoxIsHeld)
+                .Given(ARaidBoxIsHeldIn_, NoscorePocketType.Raid)
                 .WhenAsync(OpeningTheBox)
                 .Then(BoxStackCountShouldBe_, (short)0)
                 .And(RdiPacketShouldBeSentFor_, RewardVNum)
@@ -151,7 +187,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         [TestMethod]
         public async Task ASetIsGivenWhole()
         {
-            await new Spec("Every line of the rolled set is given, each with its own Rdi")
+            await new Spec("Every line of the rolled set is given, each with its own line")
                 .Given(BoxInInventoryWithEffect_, ItemEffectType.BoxEffect)
                 .And(RollPoolIs_, new List<RollGeneratedItemDto>
                 {
@@ -217,19 +253,21 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void ReceivedLinesShouldBeSent_(int count) =>
             Assert.AreEqual(count, _session.LastPackets.OfType<SayiPacket>().Count(p => p.Message == Game18NConstString.ReceivedThisItem));
 
-        private void ARaidBoxIsHeld()
+        private void ARaidBoxIsHeldIn_(NoscorePocketType pocket) => ABoxIsHeldIn_(pocket, ItemEffectType.SimpleRaidBox);
+
+        private void ABoxIsHeldIn_(NoscorePocketType pocket, ItemEffectType effect)
         {
-            var box = new Item { VNum = BoxVNum, Type = NoscorePocketType.Raid, Effect = ItemEffectType.BoxEffect };
-            _item = _session.Character.Hold(new ItemInstance(box) { Amount = 1, Rare = 0, Design = 0 }, NoscorePocketType.Raid, 0);
+            var box = new Item { VNum = BoxVNum, Type = NoscorePocketType.Main, IsRaidItem = true, Effect = effect };
+            _item = _session.Character.Hold(new ItemInstance(box) { Amount = 1, Rare = 0, Design = 0 }, pocket, 0);
             RollPoolIs_([Row(RewardVNum, 0)]);
         }
 
-        private void TheOpeningIsAsked() =>
+        private void TheOpeningIsAskedWith_(GuriPacketType opening) =>
             PacketAssert.AreEqual(new QnaiPacket
             {
                 YesPacket = new NosCore.Packets.ClientPackets.UI.GuriPacket
                 {
-                    Type = GuriPacketType.UseBoxItemStack, Argument = 304, VisualId = 0, Data = BoxVNum
+                    Type = opening, Argument = 304, VisualId = 0, Data = BoxVNum
                 },
                 Question = Game18NConstString.OpenChestQuestion
             }, _session.LastPackets.OfType<QnaiPacket>().Single());

@@ -18,9 +18,8 @@ using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
-    // Opening a stack of raid boxes asks how many to open, then sends the box's effect, slot, vnum
-    // and that count, or no count for the last box, which the server asked about; each one opens as if it had been used on its own. The bag sends guri 300, the raid
-    // inventory window guri 301 with a slot of its own pocket.
+    // The window that asks how many boxes to open sends the box's slot, vnum and that count; the yes to the server's
+    // own question sends no count. The bag sends guri 300, the raid inventory window guri 301 with a slot of its own pocket.
     [UsedImplicitly]
     [OnGuri(GuriPacketType.UseBoxItem)]
     [OnGuri(GuriPacketType.UseBoxItemStack)]
@@ -48,7 +47,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             for (var opened = 0; opened < count; opened++)
             {
                 var box = inventory.LoadBySlotAndType(slot, pocket);
-                if (box?.ItemInstance.Item is not { Effect: ItemEffectType.BoxEffect } || box.ItemInstance.ItemVNum != vnum)
+                if (box?.ItemInstance.Item is not { Effect: ItemEffectType.BoxEffect or ItemEffectType.SimpleRaidBox } || box.ItemInstance.ItemVNum != vnum)
                 {
                     return;
                 }

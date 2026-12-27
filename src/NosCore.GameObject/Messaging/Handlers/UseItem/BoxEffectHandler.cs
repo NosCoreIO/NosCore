@@ -29,26 +29,24 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.BoxEffect)]
     [OnItemEffect(ItemEffectType.ClassBox)]
+    [OnItemEffect(ItemEffectType.SimpleRaidBox)]
     public sealed class BoxEffectHandler(IInventoryService inventoryService, IItemGenerationService itemProvider, IBoxRollService boxRoll)
     {
-        // The first field of a guri that opens a box, as the client's own "how many to open?" window writes it.
-        private const int BoxOpening = 304;
-
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
             var source = evt.InventoryItem;
             var session = evt.ClientSession;
             var character = session.Character;
-            var wasAsked = evt.Packet.Mode != 0;
-            if (source.Type == NoscorePocketType.Raid && !wasAsked)
+            var isRaidBox = source.ItemInstance.Item.Effect == ItemEffectType.SimpleRaidBox;
+            if (isRaidBox && evt.Packet.Mode == 0)
             {
                 await session.SendPacketAsync(new QnaiPacket
                 {
                     YesPacket = new ClientGuriPacket
                     {
-                        Type = GuriPacketType.UseBoxItemStack,
-                        Argument = BoxOpening,
+                        Type = source.Type == NoscorePocketType.Raid ? GuriPacketType.UseBoxItemStack : GuriPacketType.UseBoxItem,
+                        Argument = (int)ItemEffectType.SimpleRaidBox,
                         VisualId = source.Slot,
                         Data = source.ItemInstance.ItemVNum,
                     },
@@ -96,7 +94,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
             foreach (var row in chosen)
             {
-                if (wasAsked)
+                if (isRaidBox)
                 {
                     await session.SendPacketAsync(new RdiPacket
                     {

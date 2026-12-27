@@ -71,7 +71,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task TheLastRaidBoxAsksAndOpensOnYes()
         {
             var player = await Harness.AddPlayerAsync("Alice");
-            await Harness.GiveAsync(player, WorldData.Box, 1, pocket: NoscorePocketType.Raid);
+            await Harness.GiveAsync(player, WorldData.RaidBox, 1, pocket: NoscorePocketType.Raid);
             await using var alice = await Harness.EnterAsync(player);
 
             var used = alice.Mark();

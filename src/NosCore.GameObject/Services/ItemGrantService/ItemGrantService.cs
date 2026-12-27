@@ -52,14 +52,14 @@ public sealed class ItemGrantService(IInventoryService inventoryService, ILogger
             return ItemGrantOutcome.Refused;
         }
 
-        if (iteminfo.IsColored || (iteminfo.Effect == ItemEffectType.BoxEffect))
+        if (iteminfo.IsColored || iteminfo.Effect is ItemEffectType.BoxEffect or ItemEffectType.SimpleRaidBox)
         {
             if (designOrAmount.HasValue)
             {
                 design = (byte)designOrAmount.Value;
             }
 
-            rare = upgradeArgument.HasValue && (iteminfo.Effect == ItemEffectType.BoxEffect)
+            rare = upgradeArgument.HasValue && iteminfo.Effect is ItemEffectType.BoxEffect or ItemEffectType.SimpleRaidBox
                 ? (sbyte)upgradeArgument.Value : rare;
         }
         else if (iteminfo.Type == NoscorePocketType.Equipment)

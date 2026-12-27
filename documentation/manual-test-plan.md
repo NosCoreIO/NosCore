@@ -4604,7 +4604,7 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
       Inventory stack drops by three
 - [ ] Double-click the last raid box of a stack: "Open the treasure chest?" is asked; No keeps the box, Yes opens it
 - [ ] Double-click a box that gives a random item (`$CreateItem 5951`): it opens at once, the "You have received" line
-      is red and no reward window opens
+      is red and no reward window opens. The same for a random box in the Raid Inventory (`$CreateItem 1877`)
 - [ ] With room for only one reward, open three: one box opens, the not-enough-space message
       appears and the other two stay
 - [ ] `$CreateItem 1042` (Regular Box), drop it and press pick-up on it: instead of going into the
@@ -4623,7 +4623,7 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
       five cards came out the same, the not-enough-space message appears and the game stays
 - [ ] Use a title item and a speaker: both still work as before
 - [ ] `$CreateItem 1401` (Legendary Treasure Chest) and double-click it: the chest opens at once,
-      the reward window shows one item from the list in its description, and the chest is gone
+      a red line names one item from the list in its description, and the chest is gone
 - [ ] `$CreateItem 5183` (Black Bushi Costume Set) and double-click it, confirming the "Use the
       item." box: the costume and the hat both arrive in Equipment with one "received" line each,
       and the set is gone; with the Equipment pocket full the set stays and the not-enough-space
