@@ -1598,6 +1598,13 @@ Have a jewel bound to you and a timed amulet whose time has started.
 - [ ] List each in the NosBazaar: "This item cannot be listed." and it stays in the bag, with no fee taken
 - [ ] Offer one in a trade and press Registered: the trade closes and the chat says "Some items cannot be traded."
 
+### Typed commands in every language
+
+Two players on one map, the first with the Czech client.
+
+- [ ] The help window of the typed commands lists them in the client's language, some as two words. Type
+      `$Skupina pozvání <name>`: the client answers that the other player was invited, not that the person is unknown
+
 ### A party split between a time-space and the field
 
 - [ ] With one member inside a time-space, hunt a monster both have a quest for, from either side: both quest windows
