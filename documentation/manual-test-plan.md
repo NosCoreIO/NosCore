@@ -652,7 +652,9 @@ same damage means only one of the two is being read.
 - [ ] The same amount comes off a player's own hits: with the same weapon and skill, a level 90
       monster takes 450 less than its defence and level alone explain, critical or not. A very weak
       hit still does 1 to 5
-- [ ] A level 60 monster hitting another monster or an NPC adds nothing either
+- [ ] A level 60 monster hitting another monster adds nothing either; hitting an NPC it adds the same as on a player
+- [ ] In time-space 39 the Ugly Spearmen (253, dark, level 55) take about 490 to 860 off Kliff (319), who has no
+      element, with each non-critical hit from a distance, not up to 940
 - [ ] Stand between two or three Fire Vampies (58) or Strong Fire Vampies (59) and let them hit
       you: no hit paralyses you (no `cond` with no-attack and no `bf` with card 194), and you can
       attack back between their hits

@@ -774,6 +774,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(plain, Hit(monster with { IsNpc = true }, npc, MeleeSkill));
         }
 
+        [TestMethod]
+        [DataRow(true, (byte)0, 250, DisplayName = "An NPC without an element")]
+        [DataRow(true, (byte)4, 750, DisplayName = "An NPC of the weak element")]
+        [DataRow(false, (byte)0, 325, DisplayName = "A monster without an element")]
+        public void AnNpcWithoutAnElementTakesAMonstersElementPlainly(bool isNpc, byte element, int elementalShare)
+        {
+            var monster = StatsBuilder.Default() with { IsMonster = true, HitRate = 999, MinHit = 400, MaxHit = 400, Element = 3 };
+            var target = StatsBuilder.Default() with { IsMonster = true, IsNpc = isNpc, Element = element };
+
+            Assert.AreEqual(Hit(monster, target, MeleeSkill) + elementalShare, Hit(monster with { ElementRate = 50 }, target, MeleeSkill));
+        }
+
         // A level 1 chicken: close defence 18, ranged 17, magic 13, no dodge.
         private static CombatStats Chicken() => StatsBuilder.Default() with
         {
