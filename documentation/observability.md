@@ -25,7 +25,7 @@ servers to produce them; reading them takes one of the two tools below.
 | `noscore.pathfinding.duration` | histogram, ms | | One monster path search |
 
 The refusal reasons are `flood`, `keepalive`, `corrupt`, `no_handler`, `invalid`, `in_shop`,
-`before_mfa`, `without_character`, `in_game`, `authority`, `dead` and `sender_state`. Each
+`before_mfa`, `without_character`, `in_game`, `authority`, `dead`, `sender_state` and `master_unavailable`. Each
 matches a log line of the world server, so a rise in one points to the lines to read.
 
 Instances of one map (time-spaces, raids) share its `map.id`, so their gauges overwrite each
