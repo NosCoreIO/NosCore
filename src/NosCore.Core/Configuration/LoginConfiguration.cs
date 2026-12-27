@@ -13,9 +13,6 @@ namespace NosCore.Core.Configuration
     public class LoginConfiguration : ServerConfiguration
     {
         [Required]
-        public required WebApiConfiguration MasterCommunication { get; set; }
-
-        [Required]
         public required SqlConnectionConfiguration Database { get; set; }
 
         public ClientVersionSubPacket? ClientVersion { get; set; }

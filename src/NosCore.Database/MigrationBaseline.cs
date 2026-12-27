@@ -35,21 +35,6 @@ namespace NosCore.Database
             }
         }
 
-        public static async Task AdoptSquashedHistoryAsync(this DatabaseFacade database, CancellationToken cancellationToken = default)
-        {
-            var history = database.GetService<IHistoryRepository>();
-            if (!await history.ExistsAsync(cancellationToken))
-            {
-                return;
-            }
-
-            var applied = (await history.GetAppliedMigrationsAsync(cancellationToken)).Select(r => r.MigrationId).ToList();
-            if (Adoption(database, applied) is { } insert)
-            {
-                await database.ExecuteSqlRawAsync(insert, cancellationToken);
-            }
-        }
-
         private static string? Adoption(DatabaseFacade database, IReadOnlyCollection<string> applied)
         {
             var baseline = database.GetMigrations().First();

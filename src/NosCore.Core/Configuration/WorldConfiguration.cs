@@ -16,9 +16,6 @@ namespace NosCore.Core.Configuration
     public class WorldConfiguration : ServerConfiguration
     {
         [Required]
-        public required WebApiConfiguration MasterCommunication { get; set; }
-
-        [Required]
         public required SqlConnectionConfiguration Database { get; set; }
 
         [Range(1, short.MaxValue)]

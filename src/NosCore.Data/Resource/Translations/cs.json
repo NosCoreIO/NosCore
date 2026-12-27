@@ -2,7 +2,6 @@
   "ACCOUNT_ARRIVED": "Účet se SessionID {0} se připojil",
   "ADMINISTRATOR": "Administrátor",
   "ALREADY_BLACKLISTED": "Již je na Černé Listině!",
-  "AT_LEAST_ONE_FILE_MISSING": "Nejméně jeden z požadovaných souborů chybí",
   "AUTHENTICATED_SUCCESS": {
     "text": "Klient {0} : {1} byl úspěšně ověřen!",
     "note": "check"
@@ -18,8 +17,6 @@
   "CLIENT_DISCONNECTED": "Klient se odpojil. ClientId = {SessionId}",
   "CORRUPTED_KEEPALIVE": "Poškozený KeepAlive vna klientovi {0}",
   "CORRUPT_PACKET": "Paket bez hlavičky je poškozen. Obsah: {0}",
-  "DATABASE_INITIALIZED": "Databáze byla Initializována",
-  "DATABASE_NOT_UPTODATE": "Databáze nemusí být aktuální. Zvažte aktualizaci",
   "DIGNITYLEVELS_LOADED": "Načteno {0} DignityLevels!",
   "DIGNITYLEVELS_MALFORMED": "Pásma důstojnosti v conststring jsou poškozená, nic nebylo importováno!",
   "DIGNITYLEVELS_PARSED": "Bylo nahráno {0} DignityLevels!",
@@ -127,7 +124,6 @@
   "PACKET_USED_WHILE_NOT_ON_LOGIN": "Packet used while not on login: {0}",
   "PACKET_HANDLING_ERROR": "Error handling packet.",
   "MFA_INCORRECT": "MFA verification incorrect.",
-  "DATABASE_ERROR": "Database error occurred.",
   "UNBOUND_ITEM_DETECTED": "Unbound item detected.",
   "UNHANDLED_REQINFO_TYPE": "Neznámý typ req_info: {0}",
   "UNHANDLED_UPGRADE_TYPE": "Neznámý typ vylepšení: {0}",

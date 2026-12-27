@@ -2,7 +2,7 @@
   "ACCOUNT_ARRIVED": "Account with SessionId {0} has arrived.",
   "ADMINISTRATOR": "Administrator",
   "ALREADY_BLACKLISTED": "Already in blacklist!",
-  "AT_LEAST_ONE_FILE_MISSING": "At least one of the required files are missing, try again when you have all the required files.",
+  "INPUT_FILE_MISSING": "{File} is missing. Run the parser again once the folder holds every file NosCore.ParserInputGenerator writes.",
   "AUTHENTICATED_SUCCESS": {
     "text": "Client {0} : {1} authenticated successfully!",
     "note": "check"
@@ -19,8 +19,6 @@
   "CONNECTION_LOST": "Connection lost with channel {ChannelId} ({ChannelName}).",
   "CORRUPTED_KEEPALIVE": "Corrupted Keepalive on client {0}",
   "CORRUPT_PACKET": "Packet without a header is corrupt. Content: {0}",
-  "DATABASE_INITIALIZED": "Database has been initialized.",
-  "DATABASE_NOT_UPTODATE": "Database may not be up to date. Please consider updating your database.",
   "DIGNITYLEVELS_LOADED": "{0} DignityLevels Loaded!",
   "DIGNITYLEVELS_MALFORMED": "conststring dignity bands are malformed, nothing imported!",
   "DIGNITYLEVELS_PARSED": "{0} DignityLevels Parsed!",
@@ -182,7 +180,6 @@
   "ALREADY_CONNECTED": "Account {AccountName} already connected.",
   "PACKET_HANDLING_ERROR": "Error handling packet.",
   "MFA_INCORRECT": "MFA verification incorrect.",
-  "DATABASE_ERROR": "Database error occurred.",
   "UNBOUND_ITEM_DETECTED": "Unbound item detected.",
   "UNHANDLED_REQINFO_TYPE": "Unhandled req_info type: {0}",
   "UNHANDLED_UPGRADE_TYPE": "Unhandled upgrade type: {0}",

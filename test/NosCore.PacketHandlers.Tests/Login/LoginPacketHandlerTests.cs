@@ -26,7 +26,7 @@ namespace NosCore.PacketHandlers.Tests.Login
         private TestWorld World;
         private ClientSession Session;
         private Mock<ILoginService> Login;
-        private readonly LoginConfiguration Configuration = new() { Database = new(), MasterCommunication = new() };
+        private readonly LoginConfiguration Configuration = new() { Database = new() };
 
         [TestInitialize]
         public async Task SetupAsync()

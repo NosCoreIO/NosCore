@@ -87,7 +87,6 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
                 Options.Create(new WorldConfiguration
                 {
                     Database = new(),
-                    MasterCommunication = new(),
                     BackpackSize = 48,
                     MaxItemAmount = 999,
                     MaxGoldAmount = 1_000_000_000,
@@ -123,7 +122,6 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
                 Options.Create(new WorldConfiguration
                 {
                     Database = new(),
-                    MasterCommunication = new(),
                     BackpackSize = 48,
                     MaxItemAmount = 999,
                     MaxGoldAmount = 1_000_000_000,

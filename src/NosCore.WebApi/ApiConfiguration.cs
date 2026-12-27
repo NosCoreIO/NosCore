@@ -12,9 +12,6 @@ namespace NosCore.WebApi
     public class ApiConfiguration : ServerConfiguration
     {
         [Required]
-        public required WebApiConfiguration MasterCommunication { get; set; }
-
-        [Required]
         public required SqlConnectionConfiguration Database { get; set; }
     }
 }

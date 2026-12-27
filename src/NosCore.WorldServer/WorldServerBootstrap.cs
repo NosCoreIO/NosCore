@@ -100,7 +100,7 @@ namespace NosCore.WorldServer
             services.AddOptions<WorldConfiguration>().Bind(conf).ValidateDataAnnotations();
             services.AddOptions<ServerConfiguration>().Bind(conf).ValidateDataAnnotations();
             services.AddOptions<PacketLimitConfiguration>().Bind(conf.GetSection("PacketLimit")).ValidateDataAnnotations();
-            services.AddOptions<WebApiConfiguration>().Bind(conf.GetSection(nameof(LoginConfiguration.MasterCommunication))).ValidateDataAnnotations();
+            services.AddOptions<HashingConfiguration>().Bind(conf);
 
             Logger.PrintHeader(ConsoleText);
             CultureInfo.DefaultThreadCurrentCulture = new(worldConfiguration.Language.ToString());
@@ -134,7 +134,6 @@ namespace NosCore.WorldServer
                 var configuration = c.Resolve<IOptions<WorldConfiguration>>();
                 return new Channel
                 {
-                    MasterCommunication = configuration.Value.MasterCommunication,
                     ClientName = configuration.Value.ServerName ?? throw new InvalidOperationException("ServerName is not configured."),
                     ClientType = ServerType.WorldServer,
                     ConnectedAccountLimit = configuration.Value.ConnectedAccountLimit,
@@ -190,7 +189,7 @@ namespace NosCore.WorldServer
 
         public static async Task Main(string[] args)
         {
-            await ProcessBoundary.RunAsync<DatabaseNotReadyException>(() => BuildHost(args).RunOrGenerateHandlersAsync(args), true);
+            await ProcessBoundary.RunAsync<StartupRefusedException>(() => BuildHost(args).RunOrGenerateHandlersAsync(args, "WORLD_PORT"), true);
         }
 
         private static IHost BuildHost(string[] args)
