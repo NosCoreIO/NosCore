@@ -49,6 +49,7 @@ namespace NosCore.PacketHandlers.Tests.Parcel
             MailHub = World.Freeze<Mock<IMailHub>>();
             MailHub.Setup(s => s.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>()))
                 .ReturnsAsync(new List<MailData>());
+            MailHub.Setup(s => s.SendMailAsync(It.IsAny<MailRequest>())).ReturnsAsync(true);
             World.UseReal<INoteService, NoteService>();
             Handler = World.Create<PstClientPacketHandler>();
         }
@@ -125,6 +126,17 @@ namespace NosCore.PacketHandlers.Tests.Parcel
                 .WhenAsync(SendingANoteTo_With_, "receiver", "hello")
                 .Then(TheNoteIsSentToTheOtherPlayer)
                 .And(TheSenderIsTold_In_, Game18NConstString.NoteSent, SayColorType.Red)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANoteThatCouldNotBeStoredIsNotConfirmed()
+        {
+            await new Spec("A note that could not be stored is not confirmed")
+                .GivenAsync(AnotherPlayerExistsAsync)
+                .And(NotesCannotBeStored)
+                .WhenAsync(SendingANoteTo_With_, "receiver", "hello")
+                .Then(OnlyThatItIsUnavailableIsTold)
                 .ExecuteAsync();
         }
 
@@ -230,6 +242,13 @@ namespace NosCore.PacketHandlers.Tests.Parcel
                 && r.Mail.Message == "hello"
                 && r.VNum == null)), Times.Once);
         }
+
+        private void NotesCannotBeStored() =>
+            MailHub.Setup(s => s.SendMailAsync(It.IsAny<MailRequest>())).ReturnsAsync(false);
+
+        private void OnlyThatItIsUnavailableIsTold() =>
+            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SorryThisIsCurrentlyUnavailable),
+                Session.LastPackets.Single());
 
         private void NoNoteIsSent() =>
             MailHub.Verify(s => s.SendMailAsync(It.IsAny<MailRequest>()), Times.Never);

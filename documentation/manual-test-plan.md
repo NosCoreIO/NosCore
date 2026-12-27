@@ -5575,6 +5575,9 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
 - [ ] Send a note to a character that is online: the note icon lights up for them at once, the
       note is in their received box, and the sender has it in the sent box
 - [ ] Send a note to a character that is offline: it is in their box when they next log in
+- [ ] With `CREATE FUNCTION no_mail() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''no''; END'` and
+      `CREATE TRIGGER no_mail BEFORE INSERT ON "Mail" FOR EACH ROW EXECUTE FUNCTION no_mail()` in the database, send a
+      note: "Sorry, this is currently unavailable." shows, "Note has been sent." does not. Drop the trigger again
 - [ ] Open a received note: its text shows, and it is marked read after a relog
 - [ ] Send a gift: the receiver gets one parcel and the sender finds the gift in the sent box, not
       the receiver
