@@ -8,8 +8,12 @@ using Autofac;
 using Autofac.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Core.Hosting;
 using NosCore.Core.I18N;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.Resource;
+using NosCore.Shared.Configuration;
+using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System;
 using System.Globalization;
@@ -21,6 +25,27 @@ namespace NosCore.Core.Tests
     public class TranslationLocalizerTests
     {
         private readonly TranslationLocalizer _localizer = new();
+
+        [TestMethod]
+        [DoNotParallelize]
+        public void TheServerUsesItsConfiguredLanguageForFormattingAndTranslations()
+        {
+            var ui = CultureInfo.DefaultThreadCurrentUICulture;
+            var current = CultureInfo.DefaultThreadCurrentCulture;
+            try
+            {
+                CultureInfo.DefaultThreadCurrentUICulture = new CultureInfo("pl");
+                new LanguageConfiguration { Language = RegionType.FR }.ApplyHostLanguage();
+
+                Assert.AreEqual("fr", CultureInfo.DefaultThreadCurrentCulture?.Name);
+                Assert.AreEqual("fr", CultureInfo.DefaultThreadCurrentUICulture?.Name);
+            }
+            finally
+            {
+                CultureInfo.DefaultThreadCurrentUICulture = ui;
+                CultureInfo.DefaultThreadCurrentCulture = current;
+            }
+        }
 
         [TestMethod]
         public void ATranslatedKeyIsReadInTheThreadsLanguage() =>
@@ -53,6 +78,8 @@ namespace NosCore.Core.Tests
         public void EveryContainerReadsTheGeneratedTranslations()
         {
             var services = new ServiceCollection().AddLogging().AddI18NLogs().AddTranslations();
+            services.AddTransient<ILogLanguageLocalizer<LanguageKey>, LogLanguageLocalizer<LanguageKey, LocalizedResources>>();
+            services.AddTransient<IGameLanguageLocalizer, GameLanguageLocalizer>();
             var builder = new ContainerBuilder();
             builder.Populate(services);
             using var autofac = builder.Build();
@@ -61,7 +88,12 @@ namespace NosCore.Core.Tests
             foreach (var provider in new IServiceProvider[] { microsoft, new AutofacServiceProvider(autofac) })
             {
                 var localizer = provider.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>();
-                InLanguage("fr", () => Assert.AreEqual("Le compte 7 s'est connecté.", localizer[LogLanguageKey.ACCOUNT_ARRIVED, 7].Value));
+                var player = provider.GetRequiredService<IGameLanguageLocalizer>();
+                InLanguage("fr", () =>
+                {
+                    Assert.AreEqual("Channel", player[LanguageKey.CHANNEL, RegionType.EN].Value);
+                    Assert.AreEqual("Le compte 7 s'est connecté.", localizer[LogLanguageKey.ACCOUNT_ARRIVED, 7].Value);
+                });
             }
         }
 

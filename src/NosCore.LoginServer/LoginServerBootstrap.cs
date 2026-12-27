@@ -51,7 +51,6 @@ using NosCore.Shared.I18N;
 using Serilog;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -66,6 +65,7 @@ namespace NosCore.LoginServer
         {
             var loginConfiguration = conf.Get<LoginConfiguration>()
                 ?? throw new InvalidOperationException("The LoginConfiguration section could not be read.");
+            loginConfiguration.ApplyHostLanguage();
             var model = DatabaseReadiness.EnsureUpToDate(loginConfiguration.Database.ConnectionString);
             services.AddNosCoreContext(loginConfiguration.Database.ConnectionString, model);
             services.AddSystemClock();
@@ -75,7 +75,6 @@ namespace NosCore.LoginServer
             services.AddOptions<HashingConfiguration>().Bind(conf);
 
             Logger.PrintHeader(ConsoleText);
-            CultureInfo.DefaultThreadCurrentCulture = new(loginConfiguration.Language.ToString());
         }
 
         private static void InitializeContainer(ContainerBuilder containerBuilder)

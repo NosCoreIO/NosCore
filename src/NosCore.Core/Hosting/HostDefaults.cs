@@ -5,17 +5,26 @@
 //
 
 using System;
+using System.Globalization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using NosCore.Core.Time;
+using NosCore.Shared.Configuration;
 
 namespace NosCore.Core.Hosting
 {
     public static class HostDefaults
     {
+        public static void ApplyHostLanguage(this LanguageConfiguration configuration)
+        {
+            var culture = new CultureInfo(configuration.Language.ToString());
+            CultureInfo.DefaultThreadCurrentCulture = culture;
+            CultureInfo.DefaultThreadCurrentUICulture = culture;
+        }
+
         public static IServiceCollection AddSystemClock(this IServiceCollection services) =>
             services.AddClock(TimeProvider.System);
 

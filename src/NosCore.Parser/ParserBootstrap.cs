@@ -24,7 +24,6 @@ using NosCore.Shared.Configuration;
 using NosCore.Shared.I18N;
 using Serilog;
 using System;
-using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 
@@ -40,11 +39,11 @@ namespace NosCore.Parser
             var conf = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "logger.yml", "parser.yml" });
             var parserConfiguration = conf.Get<ParserConfiguration>()
                 ?? throw new InvalidOperationException("The ParserConfiguration section could not be read.");
+            parserConfiguration.ApplyHostLanguage();
             services.AddNosCoreContext(parserConfiguration.Database.ConnectionString);
             services.AddOptions<ParserConfiguration>().Bind(conf).ValidateDataAnnotations();
             Logger.GetLoggerConfiguration().CreateLogger();
             Logger.PrintHeader(ConsoleText);
-            CultureInfo.DefaultThreadCurrentCulture = new(parserConfiguration.Language.ToString());
         }
 
         private static void InitializeContainer(ContainerBuilder containerBuilder)

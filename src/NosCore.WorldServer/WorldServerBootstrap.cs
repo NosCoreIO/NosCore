@@ -81,7 +81,6 @@ using Wolverine;
 using System;
 using System.IO;
 using System.Collections.Generic;
-using System.Globalization;
 using NosCore.GameObject.Generated;
 using System.Linq;
 using System.Reflection;
@@ -98,6 +97,7 @@ namespace NosCore.WorldServer
         {
             var worldConfiguration = conf.Get<WorldConfiguration>()
                 ?? throw new InvalidOperationException("The WorldConfiguration section could not be read.");
+            worldConfiguration.ApplyHostLanguage();
             var model = DatabaseReadiness.EnsureUpToDate(worldConfiguration.Database.ConnectionString);
             services.AddNosCoreContext(worldConfiguration.Database.ConnectionString, model);
 #if DEBUG
@@ -109,7 +109,6 @@ namespace NosCore.WorldServer
             services.AddOptions<HashingConfiguration>().Bind(conf);
 
             Logger.PrintHeader(ConsoleText);
-            CultureInfo.DefaultThreadCurrentCulture = new(worldConfiguration.Language.ToString());
         }
 
         // Game events and NPC dialog choices are dispatched by NosCore itself, so Wolverine
