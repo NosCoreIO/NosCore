@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Messaging.Events;
@@ -19,6 +20,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Miniland;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 
@@ -40,7 +42,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            _miniland = new Miniland { MinilandPoint = 100 };
+            _miniland = new Miniland { MinilandPoint = 100, MinilandPointRefreshedAt = World.Clock.GetCurrentInstant() };
             var characterId = _session.Character.CharacterId;
             World.Freeze<Mock<IMinilandService>>()
                 .Setup(s => s.GetMiniland(characterId)).Returns(_miniland);
@@ -72,6 +74,20 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.AreEqual(1600, _miniland.MinilandPoint);
             Assert.AreEqual(1, _session.Character.Inventory.CountItem(CouponVNum));
             Assert.AreEqual(Game18NConstString.ExceedMaxProductionLevel, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+        }
+
+        [TestMethod]
+        public async Task ACouponUsedAfterMidnightIsNotLostWithThePointsOfTheDayBefore()
+        {
+            _miniland.MinilandPointRefreshedAt = World.Clock.GetCurrentInstant() - Duration.FromDays(1);
+            _miniland.DailyVisitCount = 3;
+            Give(ItemEffectType.ProductionCoupon, points: 500);
+
+            await UseAsync();
+
+            Assert.AreEqual(2000, _miniland.MinilandPoint);
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(CouponVNum));
+            Assert.AreEqual(0, _session.LastPackets.OfType<MlvisitPacket>().Single().DailyVisits);
         }
 
         [TestMethod]

@@ -19,11 +19,7 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
         public Task Handle(ResetMasterArenaMessage _)
         {
             var now = clock.GetCurrentInstant();
-            return sessionRegistry.ForEachPlayerAsync(session =>
-            {
-                session.Character.ResetMasterArenaIfDue(now);
-                return Task.CompletedTask;
-            });
+            return sessionRegistry.ForEachPlayerAsync(session => session.Character.StartMasterArenaSeasonIfDueAsync(now));
         }
     }
 }

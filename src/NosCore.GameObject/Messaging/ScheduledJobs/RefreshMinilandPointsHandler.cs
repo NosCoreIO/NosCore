@@ -8,11 +8,9 @@ using NosCore.Algorithm.MinilandPointService;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NodaTime;
-using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.PenaltyService;
-using NosCore.Packets.ServerPackets.Miniland;
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
@@ -28,20 +26,10 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
         public Task Handle(RefreshMinilandPointsMessage _)
         {
             var now = clock.GetCurrentInstant();
-            return sessionRegistry.ForEachPlayerAsync(async session =>
-            {
-                if (minilandRegistry.GetByCharacterId(session.Character.CharacterId) is not { } miniland
-                    || miniland.RefreshDailyPoints(now, minilandPoints) is not { } earned)
-                {
-                    return;
-                }
-
-                await session.SendPacketAsync(new MinilandPointPacket { MinilandPoint = miniland.MinilandPoint, Unknown = 100 });
-                if (earned > 0)
-                {
-                    await session.Character.GainReputationAsync(penaltyService, earned);
-                }
-            });
+            return sessionRegistry.ForEachPlayerAsync(session =>
+                minilandRegistry.GetByCharacterId(session.Character.CharacterId) is { } miniland
+                    ? session.Character.StartMinilandDayIfDueAsync(miniland, now, minilandPoints, penaltyService)
+                    : Task.CompletedTask);
         }
     }
 }

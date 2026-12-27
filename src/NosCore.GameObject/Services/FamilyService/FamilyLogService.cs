@@ -96,6 +96,22 @@ namespace NosCore.GameObject.Services.FamilyService
                 && s.Timestamp >= since).AnyAsync());
         }
 
+        public async Task FollowRenameAsync(long familyId, string previousName, string name)
+        {
+            var since = FamilyDay.StartOf(clock.GetCurrentInstant());
+            var counted = await familyLogDao.Where(s => s.FamilyId == familyId
+                && (s.FamilyLogType == FamilyLogType.DailyMessage || s.FamilyLogType == FamilyLogType.WareHouseRemoved)
+                && s.FirstArgument == previousName
+                && s.Timestamp >= since).ToListAsync();
+            foreach (var log in counted)
+            {
+                log.FirstArgument = name;
+            }
+
+            // The new name stands even if this fails.
+            _ = await familyLogDao.TryInsertOrUpdateAsync(counted);
+        }
+
         private static IQueryable<FamilyLogDto> Newest(IQueryable<FamilyLogDto> lines, int count) =>
             lines.OrderByDescending(s => s.Timestamp).ThenByDescending(s => s.FamilyLogId).Take(count);
 

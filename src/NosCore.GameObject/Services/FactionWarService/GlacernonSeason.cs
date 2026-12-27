@@ -9,6 +9,10 @@ using NodaTime;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.Networking;
+using NosCore.Packets.Enumerations;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.FactionWarService;
 
@@ -35,5 +39,19 @@ public static class GlacernonSeason
         var cleared = false;
         character.Update((ref Act4RecordComponent record) => cleared = ResetAct4IfDue(ref record, now));
         return cleared;
+    }
+
+    // Asked before points are earned or spent as well: until the minute's job runs they would still join last month's.
+    public static async Task StartSeasonIfDueAsync(this PlayerComponentBundle character, Instant now)
+    {
+        if (!character.ResetAct4IfDue(now))
+        {
+            return;
+        }
+
+        await character.SendPacketAsync(character.GenerateScr());
+        await character.SendPacketsAsync(
+            [I18NPackets.Msgi(MessageType.Default, Game18NConstString.ContributionAndBattleStatsReset),
+             character.GenerateSayi(SayColorType.Yellow, Game18NConstString.ContributionAndBattleStatsReset)]);
     }
 }

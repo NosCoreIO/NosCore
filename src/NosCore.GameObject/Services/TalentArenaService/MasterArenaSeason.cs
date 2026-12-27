@@ -9,6 +9,10 @@ using NodaTime;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.Networking;
+using NosCore.Packets.Enumerations;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.TalentArenaService
 {
@@ -25,8 +29,9 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 return false;
             }
 
+            var hadRecord = record.MasterPoints != 0 || record.MasterTicket != 0;
             record = record with { MasterPoints = 0, MasterTicket = 0, MasterArenaResetAt = now };
-            return true;
+            return hadRecord;
         }
 
         public static bool ResetMasterArenaIfDue(this PlayerComponentBundle character, Instant now)
@@ -35,5 +40,12 @@ namespace NosCore.GameObject.Services.TalentArenaService
             character.Update((ref ArenaRecordComponent record) => reset = ResetMasterArenaIfDue(ref record, now));
             return reset;
         }
+
+        public static Task StartMasterArenaSeasonIfDueAsync(this PlayerComponentBundle character, Instant now) =>
+            character.ResetMasterArenaIfDue(now)
+                ? character.SendPacketsAsync(
+                    [I18NPackets.Msgi(MessageType.Default, Game18NConstString.ArenaMasterHighscoreAndEntriesReset),
+                     character.GenerateSayi(SayColorType.Yellow, Game18NConstString.ArenaMasterHighscoreAndEntriesReset)])
+                : Task.CompletedTask;
     }
 }

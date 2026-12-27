@@ -195,9 +195,9 @@ namespace NosCore.GameObject.Services.TalentArenaService
             await player.Group.Keys.Where(k => k.Item1 == VisualType.Player)
                 .Select(k => Session(k.Item2)).OfType<ClientSession>()
                 .WherePlayer(m => m.MapInstanceId == player.MapInstanceId)
-                .ForEachPlayerAsync((_, member) =>
+                .ForEachPlayerAsync(async (_, member) =>
                 {
-                    member.ResetMasterArenaIfDue(now);
+                    await member.StartMasterArenaSeasonIfDueAsync(now);
                     ticketsShort |= member.MasterTicket < 1;
                     party.Add(new Registrant(member.CharacterId, member.MapInstanceId, member.PositionX, member.PositionY)
                     {
@@ -205,7 +205,6 @@ namespace NosCore.GameObject.Services.TalentArenaService
                         Team = team,
                         SecondsLeft = (int)SearchTime.TotalSeconds,
                     });
-                    return Task.CompletedTask;
                 });
             if (party.Count != TalentArenaTeams.TeamSize)
             {

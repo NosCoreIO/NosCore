@@ -89,6 +89,35 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
         }
 
         [TestMethod]
+        public async Task AKillInTheFirstMinuteOfAMonthCountsForThatMonth()
+        {
+            await new Spec("A kill made before the monthly job has run starts the month and stays in it")
+                .Given(BothSidesFoughtLastMonth)
+                .WhenAsync(TheAngelKillsTheDemon_Times, 1)
+                .Then(OnlyTheNewKillIsOnRecord)
+                .ExecuteAsync();
+        }
+
+        private void BothSidesFoughtLastMonth()
+        {
+            foreach (var character in new[] { _angel.Character, _demon.Character })
+            {
+                character.Act4ResetAt = World.Clock.GetCurrentInstant() - NodaTime.Duration.FromDays(40);
+                character.Act4Points = 500;
+                character.Act4Kill = 20;
+                character.Act4Dead = 20;
+            }
+        }
+
+        private void OnlyTheNewKillIsOnRecord()
+        {
+            Assert.AreEqual((1, 0), (_angel.Character.Act4Kill, _angel.Character.Act4Dead));
+            Assert.AreEqual((0, 1, 0), (_demon.Character.Act4Kill, _demon.Character.Act4Dead, _demon.Character.Act4Points));
+            Assert.IsTrue(_angel.Character.Act4Points is > 0 and < 500);
+            Assert.IsFalse(_angel.Character.ResetAct4IfDue(World.Clock.GetCurrentInstant()), "the monthly job has nothing left to clear");
+        }
+
+        [TestMethod]
         public async Task KillsDoNotCountWhileMukrajuIsOut()
         {
             await new Spec("A side waiting on Lord Mukraju gains nothing from more kills")

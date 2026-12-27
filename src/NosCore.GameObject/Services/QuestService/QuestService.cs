@@ -161,8 +161,23 @@ namespace NosCore.GameObject.Services.QuestService
                 return false;
             }
 
+            ForgetEarlierRuns(character, charQuest);
             await gameEvents.RaiseAsync(new QuestCompletedEvent(character, charQuest));
             return true;
+        }
+
+        // Only the last run says whether a quest is open again; kept, the others would pile up with every day.
+        private static void ForgetEarlierRuns(PlayerComponentBundle character, CharacterQuest done)
+        {
+            if (!done.Quest.IsRepeatable)
+            {
+                return;
+            }
+
+            foreach (var (id, _) in character.Quests.Where(q => q.Value.QuestId == done.QuestId && q.Value.CompletedOn < done.CompletedOn).ToList())
+            {
+                character.Quests.TryRemove(id, out _);
+            }
         }
 
         public Task PayPassedStoryQuestsAsync(PlayerComponentBundle character) =>
@@ -394,6 +409,7 @@ namespace NosCore.GameObject.Services.QuestService
             if (!waitsForClaim)
             {
                 await questRewardService.GiveAsync(character, quest);
+                ForgetEarlierRuns(character, quest);
                 await gameEvents.RaiseAsync(new QuestCompletedEvent(character, quest));
             }
         }

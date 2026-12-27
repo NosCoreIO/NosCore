@@ -156,10 +156,13 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
 
         var guardianCalled = AddProgress(killer.Faction, war.PlayerKillProgress, out _);
 
+        var now = clock.GetCurrentInstant();
+        await killer.StartSeasonIfDueAsync(now);
+        await victim.StartSeasonIfDueAsync(now);
         killer.Act4Kill++;
         victim.Act4Dead++;
         victim.Act4Points = Math.Max(0, victim.Act4Points - war.PointsLostPerDeath);
-        killer.EarnContribution(war.GetPlayerKillPoints(killer.Level, killer.HeroLevel, victim.Level, victim.HeroLevel), clock.GetCurrentInstant());
+        killer.EarnContribution(war.GetPlayerKillPoints(killer.Level, killer.HeroLevel, victim.Level, victim.HeroLevel), now);
 
         await killer.SendPacketAsync(killer.GenerateScr());
         await victim.SendPacketAsync(victim.GenerateScr());
@@ -202,7 +205,9 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
             return false;
         }
 
-        killer.EarnContribution(war.GetMonsterKillPoints(AreaOf(killer.MapInstance.Map.MapId)), clock.GetCurrentInstant());
+        var now = clock.GetCurrentInstant();
+        await killer.StartSeasonIfDueAsync(now);
+        killer.EarnContribution(war.GetMonsterKillPoints(AreaOf(killer.MapInstance.Map.MapId)), now);
         await killer.SendPacketAsync(killer.GenerateScr());
         var guardianCalled = AddProgress(killer.Faction, war.MonsterKillProgress, out var percentageChanged);
         if (guardianCalled != null)

@@ -6792,7 +6792,10 @@ month to make one due without waiting.
 - [ ] Log out, set `MasterArenaResetAt` of another character with points to last month, and open
       the rankings with a third character: that offline character is not listed
 - [ ] Use a ticket again: one entry is added and stays after the next minute passes
-- [ ] Not verifiable yet: the client's own notice of the monthly reset, the "Last winner of the
+- [ ] Set `MasterArenaResetAt` and `Act4ResetAt` of a character with points in both to last month and log in: the client says
+      right away that the contribution points and battle history and the Arena of Masters' high score and entries were
+      reset, the record box shows zeros, and logging in again says nothing
+- [ ] Not verifiable yet: the "Last winner of the
       month" places and the monthly prizes, which no trace shows
 
 ---
