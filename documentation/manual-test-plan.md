@@ -2983,6 +2983,12 @@ As a swordsman with the Battle Monk card (`$CreateItem 4497`), transformed:
 
 - [ ] Cast Meditation: three icons show beside the character. Click one: its spirit starts and the other two
       go on cooldown with it
+- [ ] Cast Meditation and take the card off: the three icons leave the screen with it
+
+As an archer with the Scout card (`$CreateItem 4498`), transformed, Lightning Reload on the quicklist:
+
+- [ ] Cast it on a monster that survives and keep pressing the same key: three follow-ups come, then the key shows
+      Lightning Reload again. The Seer's Blade Changer (`$CreateItem 4491`, a mage) ends after five
 
 As a martial artist with the Draconic Fist card (`$CreateItem 4486`), transformed:
 
