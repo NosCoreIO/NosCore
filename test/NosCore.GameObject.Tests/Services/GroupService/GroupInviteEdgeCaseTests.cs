@@ -11,10 +11,11 @@ using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
 using NosCore.GameObject.Services.GroupService;
-using NosCore.GameObject.Services.TalentArenaService;
+using NosCore.GameObject.Services.LobbyService;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -32,7 +33,6 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         private TestWorld World;
         private readonly List<ClientSession> _sessions = new();
         private GroupInviteService _invites;
-        private Mock<ITalentArenaService> _talentArena;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -51,7 +51,6 @@ namespace NosCore.GameObject.Tests.Services.GroupService
                 _sessions.Add(session);
             }
 
-            _talentArena = World.Freeze<Mock<ITalentArenaService>>();
             _invites = World.UseReal<IGroupLootService, GroupLootService>().Create<GroupInviteService>();
         }
 
@@ -115,7 +114,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         private void Registers(int session)
         {
             var registrant = _sessions[session].Character.CharacterId;
-            _talentArena.Setup(a => a.IsRegistered(registrant)).Returns(true);
+            World.Create<ISignUpService>().Add(Mock.Of<ISignUpList>(l => l.SignedUpAs == Engagement.WaitingForArenaMatch && l.Holds(registrant)));
         }
 
         [TestMethod]

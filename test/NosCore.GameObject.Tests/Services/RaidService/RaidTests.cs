@@ -18,6 +18,8 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.LobbyService;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.EquipmentService;
@@ -473,6 +475,42 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .WhenAsync(Player_UsesTheSealAsync, 0)
                 .Then(Player_SeesTheRefusal_, 0, Game18NConstString.LeavePartyToFormTeam)
                 .And(Player_StillHasTheSeal, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWaitingForAnArenaMatchCannotOpenARaid()
+        {
+            await new Spec("A player who waits for an arena match cannot open a raid team, and keeps the seal")
+                .Given(Player_WaitsForAnArenaMatch, 0)
+                .WhenAsync(Player_UsesTheSealAsync, 0)
+                .Then(Player_SeesTheRefusal_, 0, Game18NConstString.CantPartyDuringQueue)
+                .And(Player_StillHasTheSeal, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWaitingForAnArenaMatchCannotBeInvitedToARaid()
+        {
+            await new Spec("The leader who invites a player waiting for an arena match is told they cannot join")
+                .GivenAsync(Player_UsesTheSealAsync, 0)
+                .And(Player_WaitsForAnArenaMatch, 2)
+                .WhenAsync(TheLeaderInvites_Async, 2)
+                .Then(Player_IsNotAskedToJoin, 2)
+                .And(TheLeaderSaidInTheChat_, Game18NConstString.CannotJoinParty)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoWaitsForAnArenaMatchSinceTheInviteDoesNotJoin()
+        {
+            await new Spec("A player who registered for the arena after the invite is refused when they answer it")
+                .GivenAsync(Player_UsesTheSealAsync, 0)
+                .AndAsync(TheLeaderInvites_Async, 2)
+                .And(Player_WaitsForAnArenaMatch, 2)
+                .WhenAsync(Player_AnswersTheLeaderAsync, 2)
+                .Then(Player_IsNotInTheTeam, 2)
+                .And(Player_WasTold_, 2, Game18NConstString.CantPartyDuringQueue)
                 .ExecuteAsync();
         }
 
@@ -1651,6 +1689,12 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             {
                 _players[player].Character.JoinGroup(party);
             }
+        }
+
+        private void Player_WaitsForAnArenaMatch(int player)
+        {
+            var id = _players[player].Character.CharacterId;
+            World.Create<ISignUpService>().Add(Mock.Of<ISignUpList>(l => l.SignedUpAs == Engagement.WaitingForArenaMatch && l.Holds(id)));
         }
 
         private void Player_StillHasTheSeal(int player) =>

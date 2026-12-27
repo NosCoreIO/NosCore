@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.LobbyService;
 using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
@@ -34,6 +35,8 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
             public ActivityLobby<string, string>? Lobby { get; set; }
 
             public List<string> Calls { get; } = [];
+
+            public Engagement SignedUpAs => Engagement.SignedUpForMiniGame;
 
             public TimeSpan SignUpTime => TimeSpan.FromSeconds(30);
 
@@ -94,6 +97,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
         }
 
         private readonly TestClock _clock = new(Instant.FromUtc(2026, 1, 1, 12, 0));
+        private readonly SignUpService _signUps = new();
 
         private static async Task UntilAsync(Func<bool> condition)
         {
@@ -119,7 +123,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
         [TestMethod]
         public void NobodySignsUpBeforeTheLobbyOpens()
         {
-            var lobby = new ActivityLobby<string, string>(new Activity(), _clock);
+            var lobby = new ActivityLobby<string, string>(new Activity(), _clock, _signUps);
 
             Assert.IsFalse(lobby.TrySignUp(1, "a"));
             Assert.AreEqual(LobbyPhase.Idle, lobby.Phase);
@@ -129,7 +133,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
         public async Task EntrantsOfTheSignUpAreMatchedAndLaunchedOnceItCloses()
         {
             var activity = new Activity();
-            var lobby = new ActivityLobby<string, string>(activity, _clock);
+            var lobby = new ActivityLobby<string, string>(activity, _clock, _signUps);
 
             Assert.IsTrue(lobby.TryStart(false));
             await UntilAsync(() => lobby.IsOpen);
@@ -148,7 +152,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
         public async Task AWithdrawnEntrantIsLeftOut()
         {
             var activity = new Activity();
-            var lobby = new ActivityLobby<string, string>(activity, _clock);
+            var lobby = new ActivityLobby<string, string>(activity, _clock, _signUps);
             Assert.IsTrue(lobby.TryStart(false));
             await UntilAsync(() => lobby.IsOpen);
             lobby.TrySignUp(1, "a");
@@ -163,7 +167,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
         [TestMethod]
         public async Task OnlyOneRunGoesAtATime()
         {
-            var lobby = new ActivityLobby<string, string>(new Activity(), _clock);
+            var lobby = new ActivityLobby<string, string>(new Activity(), _clock, _signUps);
 
             Assert.IsTrue(lobby.TryStart(false));
             Assert.IsFalse(lobby.TryStart(false));
@@ -175,7 +179,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
         public async Task TheCountdownComesBeforeTheSignUp()
         {
             var activity = new Activity();
-            var lobby = new ActivityLobby<string, string>(activity, _clock);
+            var lobby = new ActivityLobby<string, string>(activity, _clock, _signUps);
 
             Assert.IsTrue(lobby.TryStart(true));
             await UntilAsync(() => activity.Calls.Count == 1);
@@ -190,7 +194,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
         public async Task AnActivityThatCannotRunNeverOpens()
         {
             var activity = new Activity { Prepares = false };
-            var lobby = new ActivityLobby<string, string>(activity, _clock);
+            var lobby = new ActivityLobby<string, string>(activity, _clock, _signUps);
 
             Assert.IsTrue(lobby.TryStart(true));
             await CloseAsync(lobby);
@@ -202,7 +206,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
         public async Task ARefusedLaunchLeavesTheOtherMatchesUnlaunched()
         {
             var activity = new Activity { Refuses = "a" };
-            var lobby = new ActivityLobby<string, string>(activity, _clock);
+            var lobby = new ActivityLobby<string, string>(activity, _clock, _signUps);
             Assert.IsTrue(lobby.TryStart(false));
             await UntilAsync(() => lobby.IsOpen);
             lobby.TrySignUp(1, "a");
@@ -217,7 +221,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
         public async Task AMatchThatFailsToLaunchDoesNotStopTheOthers()
         {
             var activity = new Activity { FailsToLaunch = "a" };
-            var lobby = new ActivityLobby<string, string>(activity, _clock);
+            var lobby = new ActivityLobby<string, string>(activity, _clock, _signUps);
             Assert.IsTrue(lobby.TryStart(false));
             await UntilAsync(() => lobby.IsOpen);
             lobby.TrySignUp(1, "a");
@@ -232,7 +236,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
         public async Task AFailureIsReportedAndTheLobbyShuts()
         {
             var activity = new Activity { Throws = true };
-            var lobby = new ActivityLobby<string, string>(activity, _clock);
+            var lobby = new ActivityLobby<string, string>(activity, _clock, _signUps);
             Assert.IsTrue(lobby.TryStart(false));
             await UntilAsync(() => lobby.IsOpen);
             lobby.TrySignUp(1, "a");
@@ -247,7 +251,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
         public async Task ARollingLobbyGoesOnAfterARoundThatFails()
         {
             var activity = new Activity { Every = TimeSpan.FromSeconds(10), Throws = true };
-            var lobby = new ActivityLobby<string, string>(activity, _clock);
+            var lobby = new ActivityLobby<string, string>(activity, _clock, _signUps);
             activity.Lobby = lobby;
 
             Assert.IsTrue(lobby.TryStart(false));
@@ -265,7 +269,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
         public async Task ARollingLobbyMatchesItsEntrantsAsTheyCome()
         {
             var activity = new Activity { Every = TimeSpan.FromSeconds(10) };
-            var lobby = new ActivityLobby<string, string>(activity, _clock);
+            var lobby = new ActivityLobby<string, string>(activity, _clock, _signUps);
             activity.Lobby = lobby;
 
             Assert.IsTrue(lobby.TryStart(false));

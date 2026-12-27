@@ -4865,7 +4865,7 @@ WHERE "ItemVNum" IN (4115, 1012)
 - [ ] Lead a raid team at a raid gate (`/mnt/project-files/item-effects/reset-teamstone.sh`: Buddy
       uses the Mother Cuby seal on Jelly Entrance and invites Tester on Chicken Farm Path) and use a
       Team Stone: every member, the leader included, is moved to a random spot on the gate's map
-      and one stone is used up
+      and one stone is used up; a member inside a time-space or an event, or fallen, stays where they are
 - [ ] Use it as a team member, outside a raid team or away from a raid gate: nothing happens and
       the stone stays
 
@@ -9059,6 +9059,9 @@ them on a specialist card. The map (2009) and the sheep (monster 9) come from a 
       time-space is not asked
 - [ ] Answering yes opens the wait window with about 29 seconds on it; its cancel button closes it,
       says the registration was withdrawn, and that character stays where it is
+- [ ] Answer yes, then open a raid team before the wait is over: that character is not taken to the farm. The same goes for
+      Dodge Meteor and the Bushi King. Signing up for a second mini-game while waiting for one says "You are already
+      registered for another mini-game."
 - [ ] When the wait is over every character that said yes stands on the farm on a cell of its own,
       looking like a sheep to itself and to the others, off its specialist card and with no buff left;
       the ranking window is open and empty
@@ -9234,6 +9237,8 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
       the arena, and a character in a group is refused
 - [ ] Register, then `$Kill` yourself in the arena and leave the revival question open until the match
       starts: you enter the ring on your feet with full HP and MP, and can fight when called
+- [ ] While registered, use a raid seal: "You cannot create groups during registration." shows, no raid team opens and the
+      seal stays. A raid leader without members is refused by Tei Ken, and so is a raid team of three by the Arena of Masters
 - [ ] Registering opens the Arena of Talents window with "Search for registered team" and a 5:00
       clock; three characters within five levels become a team ("Found registered team")
 - [ ] Cancel alone closes the window; Cancel with teammates asks whether to leave first, and the

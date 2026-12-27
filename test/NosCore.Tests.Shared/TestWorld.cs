@@ -185,6 +185,9 @@ namespace NosCore.Tests.Shared
             Fixture.Inject(ItemList);
             Fixture.Inject(Ladders);
             Fixture.UseReal<IItemCatalog, ItemCatalog>();
+            // One instance, as on a channel, so whoever asks sees every lobby.
+            Fixture.Inject<GameObject.Services.LobbyService.ISignUpService>(new GameObject.Services.LobbyService.SignUpService());
+            Fixture.UseReal<GameObject.Services.EngagementService.IEngagementService, GameObject.Services.EngagementService.EngagementService>();
             Fixture.UseReal<GameObject.Services.BattleService.ILastingEffectService, GameObject.Services.BattleService.LastingEffectService>();
             Fixture.UseReal<GameObject.Services.BattleService.IHeldEffectService, GameObject.Services.BattleService.HeldEffectService>();
             Fixture.UseReal<GameObject.Services.BattleService.ICastTermsService, GameObject.Services.BattleService.CastTermsService>();

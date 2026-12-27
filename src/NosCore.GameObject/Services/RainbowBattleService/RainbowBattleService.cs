@@ -11,6 +11,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.EventService;
 using NosCore.GameObject.Services.LobbyService;
 using NosCore.GameObject.Services.MapChangeService;
@@ -37,7 +38,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
         IMapChangeService mapChangeService,
         ISessionRegistry sessionRegistry,
         IRainbowBattleRunHostProvider runHosts,
-        ILogger<RainbowBattleService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time)
+        ILogger<RainbowBattleService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time,
+        ISignUpService signUps, IEngagementService engagements)
         : IRainbowBattleService, ISingletonService
     {
         public const string Script = "rainbow-battle";
@@ -53,7 +55,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
         private ActivityLobby<long, Lineup>? _lobby;
 
         private ActivityLobby<long, Lineup> Lobby =>
-            LazyInitializer.EnsureInitialized(ref _lobby, () => new ActivityLobby<long, Lineup>(new Activity(this), time));
+            LazyInitializer.EnsureInitialized(ref _lobby, () => new ActivityLobby<long, Lineup>(new Activity(this), time, signUps));
 
         public bool IsRunning => Lobby.IsRunning;
 
@@ -105,7 +107,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 return;
             }
 
-            if (player.MapInstance?.Kind.IsOpenWorld != true || !player.IsAlive)
+            if (!await engagements.MaySignUpAsync(session, Undertaking.SignUpForBattle))
             {
                 return;
             }
@@ -138,6 +140,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
         private sealed class Activity(RainbowBattleService service) : ILobbyActivity<long, Lineup>
         {
             public TimeSpan SignUpTime => RainbowBattleService.SignUpTime;
+
+            public Engagement SignedUpAs => Engagement.SignedUpForBattle;
 
             public Task<bool> PrepareAsync() => service.PrepareAsync();
 
@@ -220,7 +224,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
             var ready = new Dictionary<long, ClientSession>();
             var levels = new List<(long CharacterId, byte Level, byte HeroLevel)>();
-            await registered.Where(s => s.CanJoin()).ForEachPlayerAsync((session, player) =>
+            await registered.Where(s => engagements.Allows(s, Undertaking.PlayBattle)).ForEachPlayerAsync((session, player) =>
             {
                 levels.Add((player.CharacterId, player.Level, player.HeroLevel));
                 ready[player.CharacterId] = session;
@@ -248,7 +252,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             }
 
             var teams = players.ToDictionary(p => p.Session, p => p.Team);
-            await run.TakeInAndStartAsync(teams.Keys, async (session, player) =>
+            await run.TakeInAndStartAsync(session => engagements.Allows(session, Undertaking.PlayBattle), teams.Keys, async (session, player) =>
             {
                 var team = teams[session];
                 host.Join(player.CharacterId, team);

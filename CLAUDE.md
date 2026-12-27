@@ -119,6 +119,13 @@ A player can leave while the ones before them are served, and `session.Character
 `ForEachPlayerAsync` and pick them with `WherePlayer` or `Characters()`: whoever left is passed over and the others still
 get their turn. `PlayersServedInTurnTests` fails on a loop or a query that does it by hand.
 
+### Starting something while busy
+
+Whatever a player starts or is taken into (a party, a raid team, an arena, an event) is an `Undertaking`, which answers for
+each `Engagement` they can be busy with. Ask `IEngagementService` before starting it and again after any wait, never with a
+check of your own. A new `Engagement` does not compile until every undertaking answers for it, `EngagementServiceTests` fails on
+code that puts a player in a group or an event without asking, and `documentation/engagements.verified.md` draws the table.
+
 ### Giving an item
 
 An item reaches a player through `IItemDeliveryService`. `GiveAsync` is for what was won or paid for: it always arrives,

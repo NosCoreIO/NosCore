@@ -20,6 +20,8 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.LobbyService;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -150,6 +152,35 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
                 .AndAsync(_SignsUpAsync, _other)
                 .WhenAsync(TheSignUpClosesAsync)
                 .Then(_ShouldBeTold_, _hunter, Game18NConstString.YouCantRegisterWhileYoureOnRaid)
+                .And(_ShouldNotBeAHunter, _hunter)
+                .And(_ShouldBeAHunter, _other)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WhoJoinsARaidTeamAfterSigningUpStaysOut()
+        {
+            await new Spec("A player who signs up and then joins a raid team is not taken into the farm")
+                .GivenAsync(TheSignUpOpensAsync)
+                .AndAsync(_SignsUpAsync, _hunter)
+                .AndAsync(_SignsUpAsync, _other)
+                .And(_IsInARaidTeam, _hunter)
+                .WhenAsync(TheSignUpClosesAsync)
+                .Then(_ShouldNotBeAHunter, _hunter)
+                .And(_ShouldBeAHunter, _other)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WhoWaitsForAnotherMiniGameCannotSignUp()
+        {
+            await new Spec("A player signed up for another mini-game is told so and stays out of the farm")
+                .GivenAsync(TheSignUpOpensAsync)
+                .And(_WaitsForAnotherMiniGame, _hunter)
+                .AndAsync(_SignsUpAsync, _hunter)
+                .AndAsync(_SignsUpAsync, _other)
+                .WhenAsync(TheSignUpClosesAsync)
+                .Then(_ShouldBeTold_, _hunter, Game18NConstString.YouAreAlreadyRegisteredForAnotherMiniGame)
                 .And(_ShouldNotBeAHunter, _hunter)
                 .And(_ShouldBeAHunter, _other)
                 .ExecuteAsync();
@@ -581,6 +612,12 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         {
             await _service.CatchAsync(session, VisualType.Monster, _sheep.VisualId);
             await Task.Delay(100);
+        }
+
+        private void _WaitsForAnotherMiniGame(ClientSession session)
+        {
+            var id = session.Character.CharacterId;
+            World.Create<ISignUpService>().Add(Mock.Of<ISignUpList>(l => l.SignedUpAs == Engagement.SignedUpForMiniGame && l.Holds(id)));
         }
 
         private void _IsInARaidTeam(ClientSession session) => session.Character.Group.Raid = new ScriptedInstance();

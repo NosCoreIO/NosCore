@@ -5,6 +5,7 @@
 //
 
 using NosCore.Core.Observability;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.EventService;
 using System;
 using System.Collections.Concurrent;
@@ -17,14 +18,27 @@ namespace NosCore.GameObject.Services.LobbyService
 {
     // The sign-up every scheduled activity goes through: an optional countdown, a sign-up window during which
     // players enter, then matching and launching. One run of it goes at a time.
-    public sealed class ActivityLobby<TEntrant, TMatch>(ILobbyActivity<TEntrant, TMatch> activity, TimeProvider time)
+    public sealed class ActivityLobby<TEntrant, TMatch> : ISignUpList
     {
+        private readonly ILobbyActivity<TEntrant, TMatch> _activity;
+        private readonly TimeProvider _time;
         private readonly ConcurrentDictionary<long, (long Order, TEntrant Entrant)> _entrants = new();
         private readonly Lock _signUp = new();
         private long _signUps;
         private int _phase;
         private long _closesAt;
         private int _running;
+
+        public ActivityLobby(ILobbyActivity<TEntrant, TMatch> activity, TimeProvider time, ISignUpService signUps)
+        {
+            _activity = activity;
+            _time = time;
+            signUps.Add(this);
+        }
+
+        public Engagement SignedUpAs => _activity.SignedUpAs;
+
+        public bool Holds(long characterId) => IsSignedUp(characterId) || _activity.IsLaunching(characterId);
 
         public LobbyPhase Phase => (LobbyPhase)Volatile.Read(ref _phase);
 
@@ -85,7 +99,7 @@ namespace NosCore.GameObject.Services.LobbyService
                 {
                     Enter(LobbyPhase.Idle);
                     _entrants.Clear();
-                    activity.Ended();
+                    _activity.Ended();
                     Volatile.Write(ref _running, 0);
                 }
             });
@@ -96,7 +110,7 @@ namespace NosCore.GameObject.Services.LobbyService
         {
             try
             {
-                if (!await activity.PrepareAsync())
+                if (!await _activity.PrepareAsync())
                 {
                     return;
                 }
@@ -104,18 +118,18 @@ namespace NosCore.GameObject.Services.LobbyService
                 if (withCountdown)
                 {
                     Enter(LobbyPhase.Announcing);
-                    await EventCountdown.RunAsync(time, activity.AnnounceAsync);
+                    await EventCountdown.RunAsync(_time, _activity.AnnounceAsync);
                     Open();
                 }
 
-                if (!await activity.OpenAsync(ClosesAt))
+                if (!await _activity.OpenAsync(ClosesAt))
                 {
                     return;
                 }
 
-                if (activity.MatchEvery is { } every)
+                if (_activity.MatchEvery is { } every)
                 {
-                    while (time.GetUtcNow() < ClosesAt)
+                    while (_time.GetUtcNow() < ClosesAt)
                     {
                         try
                         {
@@ -127,13 +141,13 @@ namespace NosCore.GameObject.Services.LobbyService
                             Report(e);
                         }
 
-                        await DelayUntilAsync(Min(time.GetUtcNow() + every, ClosesAt));
+                        await DelayUntilAsync(Min(_time.GetUtcNow() + every, ClosesAt));
                     }
 
                     return;
                 }
 
-                await activity.WhileOpenAsync(this, ClosesAt);
+                await _activity.WhileOpenAsync(this, ClosesAt);
                 await DelayUntilAsync(ClosesAt);
                 Enter(LobbyPhase.Matching);
                 await MatchAndLaunchAsync();
@@ -141,17 +155,17 @@ namespace NosCore.GameObject.Services.LobbyService
             finally
             {
                 Enter(LobbyPhase.Matching);
-                await activity.ClosedAsync(Entrants);
+                await _activity.ClosedAsync(Entrants);
             }
         }
 
         private async Task MatchAndLaunchAsync()
         {
-            foreach (var match in await activity.MatchAsync(Entrants))
+            foreach (var match in await _activity.MatchAsync(Entrants))
             {
                 try
                 {
-                    if (!await activity.LaunchAsync(match))
+                    if (!await _activity.LaunchAsync(match))
                     {
                         return;
                     }
@@ -166,22 +180,22 @@ namespace NosCore.GameObject.Services.LobbyService
 
         private void Report(Exception e)
         {
-            activity.Failed(e);
+            _activity.Failed(e);
             NosCoreMetrics.RecordFailure(FailureBoundary.EventRun);
         }
 
         public async Task DelayUntilAsync(DateTimeOffset due)
         {
-            var left = due - time.GetUtcNow();
+            var left = due - _time.GetUtcNow();
             if (left > TimeSpan.Zero)
             {
-                await Task.Delay(left, time);
+                await Task.Delay(left, _time);
             }
         }
 
         private void Open()
         {
-            Interlocked.Exchange(ref _closesAt, (time.GetUtcNow() + activity.SignUpTime).UtcTicks);
+            Interlocked.Exchange(ref _closesAt, (_time.GetUtcNow() + _activity.SignUpTime).UtcTicks);
             Enter(LobbyPhase.SignUp);
         }
 

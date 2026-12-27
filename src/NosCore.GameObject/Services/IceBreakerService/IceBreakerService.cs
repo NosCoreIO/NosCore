@@ -17,6 +17,7 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.EventService;
 using NosCore.GameObject.Services.LobbyService;
 using NosCore.GameObject.Services.BroadcastService;
@@ -51,6 +52,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
         IIceBreakerRewardService rewardService,
         IOptions<WorldConfiguration> worldConfiguration,
         ILogger<IceBreakerService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time,
+        ISignUpService signUps, IEngagementService engagements,
         IPenaltyService penaltyService, IClock clock) : IIceBreakerService, ISingletonService
     {
         public const string Script = "ice-breaker";
@@ -76,7 +78,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
         private DateTimeOffset? _freeSince = time.GetUtcNow();
 
         private ActivityLobby<ClientSession, ScriptedInstanceRun> Lobby =>
-            LazyInitializer.EnsureInitialized(ref _lobby, () => new ActivityLobby<ClientSession, ScriptedInstanceRun>(new Activity(this), time));
+            LazyInitializer.EnsureInitialized(ref _lobby, () => new ActivityLobby<ClientSession, ScriptedInstanceRun>(new Activity(this), time, signUps));
 
         public bool IsRunning => Lobby.IsRunning;
 
@@ -121,7 +123,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
                 return;
             }
 
-            if (!session.CanJoin() || mapInstance.Sessions.Count >= MaxPlayers)
+            if (!engagements.Allows(session, Undertaking.JoinIcebreaker) || mapInstance.Sessions.Count >= MaxPlayers)
             {
                 return;
             }
@@ -162,6 +164,8 @@ namespace NosCore.GameObject.Services.IceBreakerService
         private sealed class Activity(IceBreakerService service) : ILobbyActivity<ClientSession, ScriptedInstanceRun>
         {
             public TimeSpan SignUpTime => IceBreakerService.SignUpTime;
+
+            public Engagement SignedUpAs => Engagement.SignedUpForMiniGame;
 
             public Task<bool> PrepareAsync() => service.PrepareAsync();
 

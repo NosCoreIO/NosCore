@@ -8,11 +8,14 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Event;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Instance;
+using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Arena;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
@@ -264,6 +267,24 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await alice.ExpectSinceAsync<InfoiPacket>(inviting, null, "the refusal"));
             PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.CannotJoinParty },
                 await bob.ExpectSinceAsync<InfoiPacket>(invited, null, "the refusal"));
+        }
+
+        [TestMethod]
+        public async Task ARegisteredPlayerCannotOpenARaid()
+        {
+            await using var alice = await ArenaTests.InTheArenaAsync("Alice", AuthorityType.GameMaster,
+                prepare: p => Harness.GiveAsync(p, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main));
+            await alice.SendAsync(new EventPacket { EventType = EventType.TalentArena });
+            await ArenaTests.RegisterAsync(alice, NrunRunnerType.ArenaRegisterTalent);
+            await alice.ExpectAsync<BSInfoPacket>(p => p.Mode == BsInfoMode.Open, "the search window");
+            var opening = alice.Mark();
+
+            await alice.SendAsync(new UseItemPacket
+            {
+                VisualType = VisualType.Player, VisualId = alice.CharacterId, Type = PocketType.Main, Slot = 0, Mode = 0, Parameter = 0
+            });
+
+            await alice.ExpectSinceAsync<SayiPacket>(opening, p => p.Message == Game18NConstString.CantPartyDuringQueue, "the refusal");
         }
 
         [TestMethod]

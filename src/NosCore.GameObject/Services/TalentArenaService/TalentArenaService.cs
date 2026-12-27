@@ -26,6 +26,7 @@ using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations.Event;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.EventService;
 using System.Globalization;
 using NosCore.Shared.Enumerations;
@@ -49,7 +50,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
         ISessionRegistry sessionRegistry,
         IRandomProvider random,
         IChannelHub channelHub, Channel channel,
-        ILogger<TalentArenaService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time, IClock clock,
+        ILogger<TalentArenaService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time,
+        ISignUpService signUps, IEngagementService engagements, IClock clock,
         IOptions<WorldConfiguration> worldConfiguration, ITalentArenaMatchProvider matchProvider, ITalentArenaMatchCatalog matches,
         ILevelRequirementService levelRequirementService) : ITalentArenaService, ISingletonService
     {
@@ -77,10 +79,11 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
         // Each arena is a lobby of its own that stays open for its opening time and matches its entrants every tick.
         private ActivityLobby<Registrant, Pairing> Lobby(ArenaKind kind) => kind == ArenaKind.Masters
-            ? LazyInitializer.EnsureInitialized(ref _masters, () => new ActivityLobby<Registrant, Pairing>(new Activity(this, kind), time))
-            : LazyInitializer.EnsureInitialized(ref _talents, () => new ActivityLobby<Registrant, Pairing>(new Activity(this, kind), time));
+            ? LazyInitializer.EnsureInitialized(ref _masters, () => new ActivityLobby<Registrant, Pairing>(new Activity(this, kind), time, signUps))
+            : LazyInitializer.EnsureInitialized(ref _talents, () => new ActivityLobby<Registrant, Pairing>(new Activity(this, kind), time, signUps));
 
-        public bool IsRegistered(long characterId) =>
+        // Waiting for a match of either arena, or being taken into one.
+        private bool IsRegistered(long characterId) =>
             _launching.ContainsKey(characterId) || Lobby(ArenaKind.Talents).IsSignedUp(characterId) || Lobby(ArenaKind.Masters).IsSignedUp(characterId);
 
         private bool TryOpen(ArenaKind kind)
@@ -134,17 +137,16 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 return;
             }
 
-            if (player.Group.Count > 1)
-            {
-                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.TeamMembersCantUseArena));
-                return;
-            }
-
             await _lock.WaitAsync();
             try
             {
-                if (player.TalentArenaTeam != null || IsRegistered(player.CharacterId))
+                if (engagements.RefusalFor(player, Undertaking.RegisterForArenaOfTalents) is { } refusal)
                 {
+                    if (refusal.Line is { } line)
+                    {
+                        await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, line));
+                    }
+
                     return;
                 }
 
@@ -220,10 +222,12 @@ namespace NosCore.GameObject.Services.TalentArenaService
             await _lock.WaitAsync();
             try
             {
-                if (party.Any(m => IsRegistered(m.CharacterId)
-                        || Session(m.CharacterId)?.PlayerIs(p => p.TalentArenaTeam != null) == true))
+                var refusals = party.Select(m => Session(m.CharacterId)).OfType<ClientSession>().Characters()
+                    .Select(member => engagements.RefusalFor(member, Undertaking.RegisterForArenaOfMasters));
+                if (refusals.FirstOrDefault(r => r != null) is { } refusal)
                 {
-                    await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.AmongTheUsersThereArePlayersWhoAreAlreadyRegistered));
+                    await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default,
+                        refusal.Line ?? Game18NConstString.AmongTheUsersThereArePlayersWhoAreAlreadyRegistered));
                     return;
                 }
 
@@ -340,6 +344,10 @@ namespace NosCore.GameObject.Services.TalentArenaService
         private sealed class Activity(TalentArenaService service, ArenaKind kind) : ILobbyActivity<Registrant, Pairing>
         {
             public TimeSpan SignUpTime => OpenLengthOf(kind);
+
+            public Engagement SignedUpAs => Engagement.WaitingForArenaMatch;
+
+            public bool IsLaunching(long characterId) => service._launching.ContainsKey(characterId);
 
             public TimeSpan? MatchEvery => Tick;
 

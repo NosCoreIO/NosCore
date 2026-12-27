@@ -13,6 +13,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -65,15 +66,15 @@ namespace NosCore.GameObject.Services.RaidService
 
     public sealed class RaidTeamService(IScriptedInstanceService scriptedInstanceService, ISessionRegistry sessionRegistry,
             ISessionGroupFactory sessionGroupFactory, IIdService<Group> groupIdService, IRaidTeamBroadcastService teamBroadcast,
-            IItemCatalog itemCatalog, IBlacklistCacheService blacklistCache, IRaidWinService raidWins)
+            IItemCatalog itemCatalog, IBlacklistCacheService blacklistCache, IRaidWinService raidWins, IEngagementService engagements)
         : IRaidTeamService
     {
         public async Task OpenAsync(ClientSession leader, InventoryItemInstance seal)
         {
             var character = leader.Character;
-            if (character.Group.Raid != null)
+            if (character.Group.Raid != null && OpenRefusal(character) is { } inRaid)
             {
-                await RefuseSealAsync(leader, InRaidRefusal(character));
+                await RefuseSealAsync(leader, inRaid);
                 return;
             }
 
@@ -96,15 +97,17 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
-            Game18NConstString? refusal = null;
+            Game18NConstString? refusal;
             using (await Group.MembershipLock.AcquireAsync())
             {
-                if (character.Group.Count > 1 || character.Group.Raid != null)
+                refusal = OpenRefusal(character);
+                if (refusal == null)
                 {
-                    refusal = character.Group.Raid != null ? InRaidRefusal(character) : Game18NConstString.LeavePartyToFormTeam;
-                }
-                else if (character.Inventory.TryConsume(seal, 1))
-                {
+                    if (!character.Inventory.TryConsume(seal, 1))
+                    {
+                        return;
+                    }
+
                     character.Group.LeaveGroup(character);
                     var team = new Group(GroupType.Team, sessionGroupFactory)
                     {
@@ -114,10 +117,6 @@ namespace NosCore.GameObject.Services.RaidService
                     };
                     groupIdService.Items[team.GroupId] = team;
                     character.JoinGroup(team);
-                }
-                else
-                {
-                    return;
                 }
             }
 
@@ -145,8 +144,13 @@ namespace NosCore.GameObject.Services.RaidService
             await WarnAboveLevelAsync(leader, character.Group, raid);
         }
 
-        private static Game18NConstString InRaidRefusal(PlayerComponentBundle character) =>
-            character.Group.LeaderId == character.CharacterId ? Game18NConstString.AlreadyRaidLeader : Game18NConstString.AlreadyTeamMember;
+        private Game18NConstString? OpenRefusal(PlayerComponentBundle character) =>
+            character.Group.Raid != null && character.Group.LeaderId == character.CharacterId
+                ? Game18NConstString.AlreadyRaidLeader
+                : BusyRefusal(character, Undertaking.OpenRaidTeam);
+
+        private Game18NConstString? BusyRefusal(PlayerComponentBundle character, Undertaking undertaking) =>
+            engagements.RefusalFor(character, undertaking) is { } refusal ? refusal.Line ?? Game18NConstString.CannotJoinParty : null;
 
         private static Task RefuseSealAsync(ClientSession session, Game18NConstString refusal) =>
             session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Green, refusal));
@@ -186,7 +190,7 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
-            var refusal = RaidRules.JoinRefusal(team, target.Character.Group);
+            var refusal = RaidRules.TeamRefusal(team) ?? BusyRefusal(target.Character, Undertaking.BeInvitedToRaidTeam);
             if (refusal != null)
             {
                 await leader.SendPacketAsync(leader.Character.GenerateSayi(SayColorType.Yellow, refusal.Value));
@@ -235,7 +239,7 @@ namespace NosCore.GameObject.Services.RaidService
                 }
 
                 refusal = team.Raid == null ? Game18NConstString.RaidDoesNotExist
-                    : RaidRules.JoinRefusal(team, character.Group) ?? RaidRules.WornRefusal(team.Raid, character);
+                    : RaidRules.TeamRefusal(team) ?? BusyRefusal(character, Undertaking.JoinRaidTeam) ?? RaidRules.WornRefusal(team.Raid, character);
                 if (refusal == null)
                 {
                     character.Group.LeaveGroup(character);

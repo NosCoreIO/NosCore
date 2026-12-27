@@ -17,6 +17,7 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.EventService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -59,7 +60,8 @@ namespace NosCore.GameObject.Services.SheepFarmService
         IHeuristic distanceCalculator,
         IRandomProvider random,
         IClock clock,
-        ILogger<SheepFarmService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time)
+        ILogger<SheepFarmService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time,
+        ISignUpService signUps, IEngagementService engagements)
         : ISheepFarmService, ISingletonService
     {
         public const string Script = "sheep-farm";
@@ -103,7 +105,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
         private ActivityLobby<long, Flock>? _lobby;
 
         private ActivityLobby<long, Flock> Lobby => LazyInitializer.EnsureInitialized(ref _lobby,
-            () => new ActivityLobby<long, Flock>(new Activity(this), time));
+            () => new ActivityLobby<long, Flock>(new Activity(this), time, signUps));
 
         public bool IsRunning => Lobby.IsRunning;
 
@@ -122,8 +124,8 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
         public async Task SignUpAsync(ClientSession session)
         {
-            if (!session.HasPlayerEntity || session.Character.MapInstance?.Kind.IsOpenWorld != true
-                || !session.Character.IsAlive || await session.RefusesRaidTeamAsync()
+            if (!session.HasPlayerEntity || Lobby.IsSignedUp(session.Character.CharacterId)
+                || !await engagements.MaySignUpAsync(session, Undertaking.SignUpForMiniGame)
                 || !Lobby.TrySignUp(session.Character.CharacterId, session.Character.CharacterId))
             {
                 return;
@@ -173,6 +175,8 @@ namespace NosCore.GameObject.Services.SheepFarmService
         private sealed class Activity(SheepFarmService service) : ILobbyActivity<long, Flock>
         {
             public TimeSpan SignUpTime => SheepFarmService.SignUpTime;
+
+            public Engagement SignedUpAs => Engagement.SignedUpForMiniGame;
 
             public Task<bool> PrepareAsync() => service.PrepareAsync();
 
@@ -230,7 +234,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
             // Read again: someone may have cancelled while the others were told.
             var joining = sessionRegistry.GetSessionsOf(Lobby.Entrants)
-                .Where(s => s.CanJoin())
+                .Where(s => engagements.Allows(s, Undertaking.PlayMiniGame))
                 .ToList();
             await sessionRegistry.GetSessionsOf(entrants).Except(joining).ForEachPlayerAsync((session, _) =>
                 session.SendPacketAsync(Waiting(BsInfoMode.Close, 0)));
@@ -252,7 +256,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
                 return false;
             }
 
-            await run.TakeInAndStartAsync(players, async (session, player) =>
+            await run.TakeInAndStartAsync(session => engagements.Allows(session, Undertaking.PlayMiniGame), players, async (session, player) =>
             {
                 if (player.UseSp)
                 {

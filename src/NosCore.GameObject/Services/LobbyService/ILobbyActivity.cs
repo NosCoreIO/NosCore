@@ -5,6 +5,7 @@
 //
 
 using NosCore.Packets.Enumerations;
+using NosCore.GameObject.Services.EngagementService;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -16,6 +17,12 @@ namespace NosCore.GameObject.Services.LobbyService
     public interface ILobbyActivity<TEntrant, TMatch>
     {
         TimeSpan SignUpTime { get; }
+
+        // What its entrants are busy with until they are launched.
+        Engagement SignedUpAs { get; }
+
+        // Whether the player is out of the lobby but not in their match yet.
+        bool IsLaunching(long characterId) => false;
 
         // Set for a lobby that matches its entrants as they come, this often, instead of once when it closes.
         TimeSpan? MatchEvery => null;
