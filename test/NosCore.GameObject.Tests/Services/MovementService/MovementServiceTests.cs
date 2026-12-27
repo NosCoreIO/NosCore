@@ -569,11 +569,13 @@ namespace NosCore.GameObject.Tests.Services.MovementService
         [TestMethod]
         public async Task WalkingInterruptsABarInProgress()
         {
-            await new Spec("A step taken during a delay bar cancels it")
+            await new Spec("A step taken during a five-second bar keeps it from completing at its time")
                 .Given(CharacterIsOnMap)
                 .AndAsync(ADelayBarIsRunning)
+                .And(SecondsPass_, 2)
                 .WhenAsync(WalkingToValidPosition)
-                .Then(TheBarShouldNotCompleteAfterFiveSeconds)
+                .And(SecondsPass_, 3)
+                .Then(TheBarShouldNotComplete)
                 .ExecuteAsync();
         }
 
@@ -588,9 +590,10 @@ namespace NosCore.GameObject.Tests.Services.MovementService
             }, BarTarget, World.Clock.GetCurrentInstant());
         }
 
-        private void TheBarShouldNotCompleteAfterFiveSeconds()
+        private void SecondsPass_(int seconds) => World.Clock.AdvanceSeconds(seconds);
+
+        private void TheBarShouldNotComplete()
         {
-            World.Clock.AdvanceSeconds(5);
             Assert.IsFalse(Session.Character.TryCompleteDelay(NosCore.Packets.Enumerations.DelayPacketType.ItemInUse,
                 BarTarget, World.Clock.GetCurrentInstant()));
         }

@@ -317,6 +317,7 @@ confirms it. The server log line `walk dropped` names every refused packet.
       minute each: the character never snaps back and the log shows no `walk dropped`
 - [ ] Do the same on a vehicle, and with a speed buff active: no snap-back
 - [ ] Let a speed buff run out, or dismount, in the middle of a long walk: the walk carries on
+- [ ] On a laggy connection, use a mount in the last step of a walk: once the bar has filled, the character rides
 - [ ] Click a monster to attack it while riding: nothing is cast and no MP goes, and the next attack after
       dismounting works straight away
 - [ ] Use a Speed Booster (5119) on foot: "Can only be used if you are mounted." shows in yellow in the
