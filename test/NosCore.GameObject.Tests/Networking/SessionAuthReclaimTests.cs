@@ -147,6 +147,8 @@ namespace NosCore.GameObject.Tests.Networking
                     .Returns(async () =>
                     {
                         await Auth.ReleaseAsync();
+                        AuthHub.Setup(h => h.UnregisterSessionIpAsync("alpha", It.IsAny<Guid>()))
+                            .ThrowsAsync(new MasterUnavailableException("cleanup", new TimeoutException()));
                         throw timeout;
                     });
             }
@@ -161,12 +163,17 @@ namespace NosCore.GameObject.Tests.Networking
             }
 
             var subscriber = new Subscriber { Id = 1, Name = Auth.Account.Name };
-            var departures = 0;
-            var failure = await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() =>
-                Auth.PublishCharacterAsync(subscriber, channel.Object, TimeProvider.System, () => Task.FromResult(++departures)));
+            var publication = Auth.PublishCharacterAsync(subscriber, channel.Object, TimeProvider.System);
+            if (afterRestart)
+            {
+                var failure = await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => publication);
+                Assert.AreSame(timeout, failure);
+            }
+            else
+            {
+                Assert.IsTrue(await publication);
+            }
 
-            Assert.AreSame(timeout, failure);
-            Assert.AreEqual(1, departures);
             PubSubHub.Verify(h => h.UnsubscribeAsync(1), Times.Exactly(2));
         }
 

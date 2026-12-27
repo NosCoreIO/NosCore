@@ -73,44 +73,43 @@ namespace NosCore.GameObject.Services.CharacterService
                 ConnectedCharacter = chosen
             };
 
-            async Task ReportDepartureAsync()
-            {
-                try
-                {
-                    await presenceHub.CharacterLeftAsync(chosen, session.SessionId, Occurrence.Now(clock));
-                }
-                catch (Exception ex)
-                {
-                    logger.LogWarning(ex, logLanguage[LogLanguageKey.DISCONNECT_STEP_FAILED], nameof(IPresenceHub), session.SessionId);
-                }
-            }
-
-            if (!await session.Auth.PublishCharacterAsync(subscriber, channelHub, time, ReportDepartureAsync))
-            {
-                if (!session.IsClosing)
-                {
-                    await session.DisconnectAsync();
-                }
-
-                return;
-            }
-
-            // Disconnect may still be waiting for this packet's lock. Without a loaded player it won't report the departure.
-            if (session.IsClosing || session.Channel?.IsClosed == true || !session.Auth.HasClaim)
-            {
-                await ReportDepartureAsync();
-                return;
-            }
-
             Ecs.PlayerComponentBundle character;
+            var loaded = false;
             try
             {
+                if (!await session.Auth.PublishCharacterAsync(subscriber, channelHub, time))
+                {
+                    if (!session.IsClosing)
+                    {
+                        await session.DisconnectAsync();
+                    }
+
+                    return;
+                }
+
+                // The socket can close while the disconnect handler is still waiting for this packet's lock.
+                if (session.IsClosing || session.Channel?.IsClosed == true || !session.Auth.HasClaim)
+                {
+                    return;
+                }
+
                 character = await characterLoadService.LoadAsync(session, characterDto);
+                loaded = true;
             }
-            catch
+            finally
             {
-                await ReportDepartureAsync();
-                throw;
+                // A channel-wide reclaim can also publish this choice. Only a loaded player has a disconnect handler.
+                if (!loaded && session.Auth.HasPublishedCharacter)
+                {
+                    try
+                    {
+                        await presenceHub.CharacterLeftAsync(chosen, session.SessionId, Occurrence.Now(clock));
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogWarning(ex, logLanguage[LogLanguageKey.DISCONNECT_STEP_FAILED], nameof(IPresenceHub), session.SessionId);
+                    }
+                }
             }
 
             await characterInitializationService.InitializeAsync(character);

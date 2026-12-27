@@ -127,6 +127,33 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
+        public async Task ATimeoutAfterTheChannelReclaimedTheCharacterReportsTheDeparture()
+        {
+            TheMasterForgotTheSignIn();
+            TheMasterAcceptsTheReclaim_(true);
+            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(false, false, null));
+            var timers = World.Clock.ArmedTimers;
+            var selection = SelectingCharacterInSlot_(1);
+            await World.Clock.WhenArmedAsync(timers).WaitAsync(TimeSpan.FromSeconds(5));
+
+            Assert.IsTrue(await Session.Auth.ReclaimAsync(new Subscriber
+            {
+                Id = Session.SessionId,
+                Name = Session.Account.Name,
+                ConnectedCharacter = Session.PlayedCharacter.NotNull()
+            }));
+            World.ChannelHub.Setup(h => h.Ping()).ReturnsAsync(new PingChannelReply(true, false, 1));
+            World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>()))
+                .ThrowsAsync(new MasterUnavailableException("reclaim", new TimeoutException()));
+
+            await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() =>
+                World.Clock.PassUntilAsync(selection).WaitAsync(TimeSpan.FromSeconds(5)));
+
+            Presence.Verify(h => h.CharacterLeftAsync(It.IsAny<Character>(), Session.SessionId, It.IsAny<Occurrence>()), Times.Once);
+            Assert.IsFalse(Session.HasPlayerEntity);
+        }
+
+        [TestMethod]
         public async Task ATimedOutAddressAfterPublicationReportsTheDeparture()
         {
             TheMasterForgotTheSignIn();

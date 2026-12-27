@@ -34,6 +34,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         private readonly Guid _ipRegistration = Guid.NewGuid();
         private string? _remoteAddress;
         private Task? _release;
+        private volatile bool _publishedCharacter;
 
         [AllowNull]
         public AccountDto Account
@@ -43,6 +44,8 @@ namespace NosCore.GameObject.Networking.ClientSession
         }
 
         public bool HasAccount => _account != null;
+
+        internal bool HasPublishedCharacter => _publishedCharacter;
 
         internal bool HasClaim => _subscribedSessionId != null && Volatile.Read(ref _release) == null;
 
@@ -74,8 +77,7 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         // A master restart can fall between the claim and the world registering this session.
         // The channel then missed it when it reclaimed its players.
-        public async Task<bool> PublishCharacterAsync(Subscriber subscriber, IChannelHub channelHub, TimeProvider time,
-            Func<Task> reportDeparture)
+        public async Task<bool> PublishCharacterAsync(Subscriber subscriber, IChannelHub channelHub, TimeProvider time)
         {
             if (!HasClaim)
             {
@@ -98,17 +100,8 @@ namespace NosCore.GameObject.Networking.ClientSession
                 return false;
             }
 
-            // Friends can already see this character, even while the address update is in flight.
-            try
-            {
-                await FinishClaimAsync(subscriber, restoreAddress: !published);
-                return true;
-            }
-            catch
-            {
-                await reportDeparture();
-                throw;
-            }
+            await FinishClaimAsync(subscriber, restoreAddress: !published);
+            return true;
         }
 
         private async Task<bool> ReclaimAfterBindingAsync(Subscriber subscriber, IChannelHub channelHub, TimeProvider time)
@@ -155,6 +148,11 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         private async Task FinishClaimAsync(Subscriber subscriber, bool restoreAddress)
         {
+            if (subscriber.ConnectedCharacter != null)
+            {
+                _publishedCharacter = true;
+            }
+
             try
             {
                 if (restoreAddress && HasClaim && _remoteAddress is { } remoteAddress)
@@ -174,14 +172,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             if (Volatile.Read(ref _release) is { } release)
             {
                 await release;
-                try
-                {
-                    await authHub.UnregisterSessionIpAsync(Account.Name, _ipRegistration);
-                }
-                finally
-                {
-                    await pubSubHub.UnsubscribeAsync(subscriber.Id);
-                }
+                await RemoveRegistrationAsync(subscriber.Id);
             }
         }
 
@@ -196,21 +187,27 @@ namespace NosCore.GameObject.Networking.ClientSession
         {
             try
             {
-                if (_account is { } account)
-                {
-                    try { await authHub.UnregisterSessionIpAsync(account.Name, _ipRegistration); }
-                    catch (Exception ex) { CountFailure(); logger.LogWarning(ex, logLanguage[LogLanguageKey.SESSION_IP_UNREGISTER_FAILED], account.Name); }
-                }
-                if (_subscribedSessionId is { } subscribedSessionId)
-                {
-                    _subscribedSessionId = null;
-                    try { await pubSubHub.UnsubscribeAsync(subscribedSessionId); }
-                    catch (Exception ex) { CountFailure(); logger.LogWarning(ex, logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], subscribedSessionId); }
-                }
+                var id = _subscribedSessionId;
+                _subscribedSessionId = null;
+                await RemoveRegistrationAsync(id);
             }
             finally
             {
                 done.TrySetResult();
+            }
+        }
+
+        private async Task RemoveRegistrationAsync(long? id)
+        {
+            if (_account is { } account)
+            {
+                try { await authHub.UnregisterSessionIpAsync(account.Name, _ipRegistration); }
+                catch (Exception ex) { CountFailure(); logger.LogWarning(ex, logLanguage[LogLanguageKey.SESSION_IP_UNREGISTER_FAILED], account.Name); }
+            }
+            if (id is { } subscribedSessionId)
+            {
+                try { await pubSubHub.UnsubscribeAsync(subscribedSessionId); }
+                catch (Exception ex) { CountFailure(); logger.LogWarning(ex, logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], subscribedSessionId); }
             }
         }
 
