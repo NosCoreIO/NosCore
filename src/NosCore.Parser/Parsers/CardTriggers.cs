@@ -20,6 +20,9 @@ namespace NosCore.Parser.Parsers
             [490] = CardTrigger.ArenaTeamOfOneClass,
             [491] = CardTrigger.ArenaTeamOfThreeClasses,
             [684] = CardTrigger.LowLevelCharacter,
+            [861] = CardTrigger.FullBellyI,
+            [862] = CardTrigger.FullBellyII,
+            [863] = CardTrigger.FullBellyIII,
             [1420] = CardTrigger.BlowAbsorbed,
             [1424] = CardTrigger.LowChampionLevelCharacter,
         };

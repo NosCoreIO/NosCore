@@ -113,7 +113,7 @@ public sealed class StandingCardService(IEnumerable<IStandingCardRule> rules, IB
     private Task ApplyAsync(PlayerComponentBundle character, IStandingCardRule rule, CardDto card)
     {
         var bCards = cards.GetCardBCards(card.CardId);
-        return rule.RunsOut
+        return rule.UsesBuffIcon
             ? buffs.ApplyAsync(character, card, bCards, character)
             : buffs.ApplyPermanentAsync(character, card, bCards);
     }

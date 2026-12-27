@@ -91,6 +91,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         // Kept in the etc pocket like the seeds, but food, so a sort puts it after them.
         public const short Kebab = 9200;
+        public const short FriedStrawberries = 2570;
+        public const short FullBelly = 861;
         public const int ChestSlots = 4;
         public const short ShopkeeperX = 84;
         public const short ShopkeeperY = 118;
@@ -930,6 +932,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new MinigameReward { MinigameRewardId = 2, MinigameVNum = Quarry, Level = 1, ItemVNum = Pebble, Amount = QuarryPebbles });
             context.Add(new MinigameBox { MinigameBoxId = 1, MinigameVNum = Quarry, Level = 0, DurabilityCost = 10 });
             context.Add(new MinigameBox { MinigameBoxId = 2, MinigameVNum = Quarry, Level = 1, DurabilityCost = 15 });
+            context.Add(new Item { VNum = FriedStrawberries, Name = "fried strawberries", Type = NoscorePocketType.Etc, ItemType = ItemType.Food });
+            context.Add(new BCard { ItemVNum = FriedStrawberries, Type = BCardType.CardType.FairyXpIncrease, SubType = 41, FirstData = 16_000, SecondData = 1 });
+            context.Add(new Card { CardId = FullBelly, Name = "full belly", Trigger = CardTrigger.FullBellyI, GroupId = FullBelly });
             context.Add(new Item { VNum = Kebab, Name = "kebab", Type = NoscorePocketType.Etc, ItemType = ItemType.Food, Hp = 300, Mp = 300 });
             // A weapon that may change hands, unlike what an adventurer starts with.
             context.Add(new Item

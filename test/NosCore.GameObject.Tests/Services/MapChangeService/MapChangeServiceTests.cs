@@ -95,6 +95,19 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         private NosCore.GameObject.Services.ExchangeService.IExchangeService Exchange;
 
         [TestMethod]
+        [DataRow(0)]
+        [DataRow(38_482)]
+        public async Task ArrivalShowsTheCurrentFullnessEvenWhenEmpty(int points)
+        {
+            Session.Character.Fullness = points;
+            Session.LastPackets.Clear();
+
+            await Service.ChangeMapInstanceAsync(Session, World.GetBaseMap(1).MapInstanceId, 12, 12);
+
+            PacketAssert.AreEqual(new FoodPacket { FoodValue = points }, Session.LastPackets.OfType<FoodPacket>().Single());
+        }
+
+        [TestMethod]
         public async Task ChangingMapClosesAnOpenTradeForBothSides()
         {
             var partner = await World.CreateSessionAsync();

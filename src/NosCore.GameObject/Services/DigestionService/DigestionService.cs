@@ -59,6 +59,7 @@ public sealed class DigestionService(
     public async Task TickPlayerAsync(PlayerComponentBundle player)
     {
         var state = player.Digestion;
+        bool showFullness;
         (int Hp, int Mp, int Sp) food;
         (int Hp, int Mp) snack;
 
@@ -85,23 +86,29 @@ public sealed class DigestionService(
             // Stepping by the interval keeps a two second rhythm whatever the length of a map tick; after a
             // stall it restarts from now so the missed ticks do not land all at once.
             state.LastTick = now - state.LastTick < TickInterval * 2 ? state.LastTick + TickInterval : now;
-            if (state.Food.IsEmpty && state.Snack.IsEmpty)
-            {
-                return;
-            }
-
-            food = state.Food.Tick(FoodCap);
-            snack = state.Snack.Tick();
+            showFullness = player.TickFullness();
+            food = state.Food.IsEmpty ? default : state.Food.Tick(FoodCap);
+            snack = state.Snack.IsEmpty ? default : state.Snack.Tick();
         }
         finally
         {
             state.Lock.Release();
         }
 
+        if (showFullness)
+        {
+            await player.ShowFullnessAsync();
+        }
+
         if (food.Sp > 0 && player.SpPoint < worldConfiguration.Value.MaxSpPoints)
         {
             player.AddSpPoints(food.Sp, worldConfiguration);
             await player.SendPacketAsync(player.GenerateSpPoint(worldConfiguration));
+        }
+
+        if (food.Hp == 0 && food.Mp == 0 && snack == default)
+        {
+            return;
         }
 
         // The team shares in a snack.

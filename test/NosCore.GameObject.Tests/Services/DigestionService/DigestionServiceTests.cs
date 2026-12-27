@@ -55,6 +55,21 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
         }
 
         [TestMethod]
+        public async Task FullnessFallsEvenWhileStandingAndShowsEveryThirdTickAndAtZero()
+        {
+            _session.Character.IsSitting = false;
+            _session.Character.Fullness = 50;
+            foreach (var (points, shown) in new[] { (36, false), (22, false), (8, true), (0, true), (0, false) })
+            {
+                _SecondsPass(2);
+                await TheMapTicks();
+                Assert.AreEqual(points, _session.Character.Fullness);
+                var update = _session.LastPackets.OfType<FoodPacket>().SingleOrDefault();
+                Assert.AreEqual(shown ? points : (int?)null, update?.FoodValue);
+            }
+        }
+
+        [TestMethod]
         public async Task NothingHealsBeforeTwoSeconds()
         {
             await new Spec("A tick due in two seconds does not land after one")

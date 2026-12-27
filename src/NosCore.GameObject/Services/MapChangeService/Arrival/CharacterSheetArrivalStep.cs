@@ -47,6 +47,7 @@ public sealed class CharacterSheetArrivalStep(ILevelService levelService, IBattl
         await session.SendPacketAsync(character.GenerateGidx());
         await session.SendPacketAsync(character.GeneratePairy());
         await session.SendPacketAsync(character.GenerateMinipet());
+        await character.ShowFullnessAsync();
         await session.SendPacketsAsync(newMapInstance.MapDesignObjects.Values.Select(mp => mp.GenerateEffect()));
     }
 }

@@ -239,6 +239,8 @@ namespace NosCore.Database.Entities
 
         public byte Slot { get; set; }
 
+        public int Fullness { get; set; }
+
         public int SpAdditionPoint { get; set; }
 
         // A character created above job level 50 never receives the skill points of the levels it skipped.
