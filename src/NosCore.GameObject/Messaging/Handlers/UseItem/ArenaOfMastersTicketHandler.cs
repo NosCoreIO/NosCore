@@ -26,7 +26,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         public async Task Handle(ItemUsedEvent evt)
         {
             var character = evt.ClientSession.Character;
-            character.ResetMasterArenaIfDue(clock.GetCurrentInstant());
+            await character.StartMasterArenaSeasonIfDueAsync(clock.GetCurrentInstant());
             character.MasterTicket++;
             await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             await evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ArenaMastersEntriesIncreased));

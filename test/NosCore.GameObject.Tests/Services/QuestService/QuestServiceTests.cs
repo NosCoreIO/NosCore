@@ -917,6 +917,18 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task ADailyQuestThatEndsByItselfKeepsOnlyItsLastRun()
+        {
+            await new Spec("A daily quest with nothing to claim leaves one finished run as well")
+                .Given(DailyQuestCompletedYesterday)
+                .And(TheDailyQuestIsReadyToBePaidAgain)
+                .WhenAsync(MeetingTheDailyObjectives)
+                .Then(DailyQuestShouldBeHeldOnce)
+                .And(TheDailyQuestIsDoneToday)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ADailyQuestDoneEarlierTodayCannotBeTakenAgain()
         {
             await new Spec("A daily quest done in the first minutes of the day waits for the next day")
@@ -1625,6 +1637,9 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         private Task PayingTheDailyQuest() => Service.PayQuestAsync(Session.Character, 2);
+
+        private Task MeetingTheDailyObjectives() =>
+            Service.CompleteQuestAsync(Session.Character, Session.Character.Quests.Values.Single(q => q.QuestId == 2 && q.CompletedOn == null));
 
         private void TheDailyQuestIsDoneToday() =>
             Assert.IsTrue(Session.Character.Quests.Values.Single(q => q.QuestId == 2).IsDoneAt(World.Clock.GetCurrentInstant()));

@@ -18,6 +18,7 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Threading.Tasks;
@@ -168,6 +169,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
 
         private const long FamilyId = 7;
         private FamilyLogDto Removal = new();
+        private readonly List<FamilyLogDto> SavedLogs = [];
 
         private void TheCharacterTookFromTheFamilyWarehouse()
         {
@@ -177,6 +179,8 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 FirstArgument = ExistingCharacter.Name, Timestamp = World.Clock.GetCurrentInstant()
             };
             var logs = DaoMock.Create<FamilyLogDto, long>();
+            logs.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<FamilyLogDto>>()))
+                .Callback((IEnumerable<FamilyLogDto> saved) => SavedLogs.AddRange(saved)).ReturnsAsync(true);
             logs.Setup(s => s.Where(It.IsAny<Expression<Func<FamilyLogDto, bool>>>()))
                 .Returns((Expression<Func<FamilyLogDto, bool>> p) => new[] { Removal }.Where(p.Compile()).ToList().AsAsyncQueryable());
             var members = DaoMock.Create<FamilyCharacterDto, long>();
@@ -188,7 +192,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             Service = World.Create<CharacterRenameService>();
         }
 
-        private void TheRemovalIsFiledUnderTheNewName() => Assert.AreEqual(NewCharacterName, Removal.FirstArgument);
+        private void TheRemovalIsFiledUnderTheNewName() => Assert.AreEqual(NewCharacterName, SavedLogs.Single().FirstArgument);
 
         private async Task ACharacterOnServer_IsNamedTheNewName(byte serverId)
         {

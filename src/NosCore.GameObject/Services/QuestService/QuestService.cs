@@ -409,6 +409,7 @@ namespace NosCore.GameObject.Services.QuestService
             if (!waitsForClaim)
             {
                 await questRewardService.GiveAsync(character, quest);
+                ForgetEarlierRuns(character, quest);
                 await gameEvents.RaiseAsync(new QuestCompletedEvent(character, quest));
             }
         }
