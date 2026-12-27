@@ -12,7 +12,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Battle;
-using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.MonsterBehaviours;
 
 namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
 {
@@ -20,31 +20,42 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
     public class MonsterAggroHandlerTests
     {
         [TestMethod]
-        public async Task DamageOnMonsterBumpsAggro()
+        public async Task DamageOnAMonsterIsWeighed()
         {
-            var aggro = new Mock<IAggroService>();
-            var handler = new MonsterAggroHandler(aggro.Object);
+            var targets = new Mock<IMonsterTargetResolver>();
+            var handler = new MonsterAggroHandler(targets.Object);
 
             var monster = new Mock<INonPlayableEntity>();
             var player = new Mock<IAliveEntity>().Object;
 
             await handler.Handle(new EntityDamagedEvent(player, monster.Object, 42, false, 1, 43));
 
-            aggro.Verify(a => a.AddThreat(monster.Object, player, 42), Times.Once);
+            targets.Verify(a => a.StruckBy(monster.Object, player), Times.Once);
         }
 
         [TestMethod]
         public async Task DamageOnPlayerDoesNothing()
         {
-            var aggro = new Mock<IAggroService>();
-            var handler = new MonsterAggroHandler(aggro.Object);
+            var targets = new Mock<IMonsterTargetResolver>();
+            var handler = new MonsterAggroHandler(targets.Object);
 
             var attacker = new Mock<IAliveEntity>().Object;
             var victim = new Mock<IAliveEntity>().Object;
 
             await handler.Handle(new EntityDamagedEvent(attacker, victim, 10, false, 1, 11));
 
-            aggro.Verify(a => a.AddThreat(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<int>()), Times.Never);
+            targets.Verify(a => a.StruckBy(It.IsAny<INonPlayableEntity>(), It.IsAny<IAliveEntity>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task ABlowWithoutDamageDoesNothing()
+        {
+            var targets = new Mock<IMonsterTargetResolver>();
+
+            await new MonsterAggroHandler(targets.Object).Handle(new EntityDamagedEvent(
+                new Mock<IAliveEntity>().Object, new Mock<INonPlayableEntity>().Object, 0, false, 43, 43));
+
+            targets.VerifyNoOtherCalls();
         }
     }
 }

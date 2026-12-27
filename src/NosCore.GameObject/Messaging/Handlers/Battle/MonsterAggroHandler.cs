@@ -8,25 +8,25 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
-using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.MonsterBehaviours;
 
 namespace NosCore.GameObject.Messaging.Handlers.Battle
 {
-    // When a monster takes damage, bump its aggro toward the attacker. Players getting
+    // A monster that takes damage may turn on the attacker. Players getting
     // hit is ignored here — player UI/combat feedback is handled by the SuPacket
     // broadcast in BattleService.
     [UsedImplicitly]
-    public sealed class MonsterAggroHandler(IAggroService aggroService)
+    public sealed class MonsterAggroHandler(IMonsterTargetResolver targets)
     {
         [UsedImplicitly]
         public Task Handle(EntityDamagedEvent evt)
         {
-            if (evt.Target is not INonPlayableEntity)
+            if (evt.Target is not INonPlayableEntity struck || evt.Damage <= 0)
             {
                 return Task.CompletedTask;
             }
 
-            aggroService.AddThreat(evt.Target, evt.Attacker, evt.Damage);
+            targets.StruckBy(struck, evt.Attacker);
             return Task.CompletedTask;
         }
     }

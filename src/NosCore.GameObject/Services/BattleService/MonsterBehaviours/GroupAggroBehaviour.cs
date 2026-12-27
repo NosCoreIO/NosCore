@@ -29,7 +29,7 @@ public sealed class GroupAggroBehaviour(
         if (target == null && entity.NpcMonster.GroupAttack != (byte)GroupAttackType.None
             && TargetOfGroup(entity) is { } groupTarget)
         {
-            aggroService.AddThreat(entity, groupTarget, 1);
+            aggroService.Engage(entity, groupTarget);
             target = targets.CurrentTarget(entity);
         }
 

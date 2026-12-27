@@ -48,7 +48,7 @@ public sealed class NoticeBehaviour(
             return BehaviourOutcome.PassOn(target);
         }
 
-        aggroService.AddThreat(entity, noticed, 1);
+        aggroService.Engage(entity, noticed);
         target = targets.CurrentTarget(entity);
         var player = noticed switch
         {

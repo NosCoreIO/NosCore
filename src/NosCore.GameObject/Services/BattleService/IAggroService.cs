@@ -10,16 +10,20 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Services.BattleService;
 
 // Tracks a monster's current aggro target. The move/attack AI (run from the map's life
-// loop) reads Current() to decide whether to pursue a player; combat pushes threat via
-// AddThreat() every time the monster takes damage. Leash duration is the grace window
+// loop) reads Current() to decide whom to pursue. Leash duration is the grace window
 // after which the monster forgets its last target if nothing else happened.
 public interface IAggroService
 {
     AggroSnapshot Current(IAliveEntity entity);
 
-    void AddThreat(IAliveEntity mob, IAliveEntity attacker, int damage);
+    // Makes it the target of a mob that has none; a mob already fighting somebody else stays on them.
+    void Engage(IAliveEntity mob, IAliveEntity target);
 
-    void Taunt(IAliveEntity mob, IAliveEntity taunter);
+    // The mob drops whoever it is fighting for this one.
+    void TurnOn(IAliveEntity mob, IAliveEntity target);
+
+    // True once between two blows of the mob: the moment it may turn on somebody else who struck it.
+    bool TryDistract(IAliveEntity mob);
 
     // A blow the mob lands on its own target keeps the fight going as much as one it takes.
     void KeepFighting(IAliveEntity mob, VisualType targetType, long targetId);
@@ -27,4 +31,4 @@ public interface IAggroService
     void Clear(IAliveEntity mob);
 }
 
-public readonly record struct AggroSnapshot(VisualType TargetVisualType, long TargetVisualId, int ThreatScore, bool HasTarget);
+public readonly record struct AggroSnapshot(VisualType TargetVisualType, long TargetVisualId, bool HasTarget);

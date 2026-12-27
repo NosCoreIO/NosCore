@@ -28,7 +28,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var service = World.Create<AggroService>();
             var mob = World.SpawnMonster();
 
-            service.AddThreat(mob, session.Character, 50);
+            service.Engage(mob, session.Character);
             var snapshot = service.Current(mob);
 
             Assert.IsTrue(snapshot.HasTarget);
@@ -37,24 +37,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task AHitWithoutDamageGivesNoTarget()
-        {
-            var session = await World.CreateSessionAsync();
-            var service = World.Create<AggroService>();
-            var mob = World.SpawnMonster();
-
-            service.AddThreat(mob, session.Character, 0);
-
-            Assert.IsFalse(service.Current(mob).HasTarget);
-        }
-
-        [TestMethod]
         public async Task AMonsterStillHittingItsTargetKeepsItPastTheLeash()
         {
             var session = await World.CreateSessionAsync();
             var service = World.Create<AggroService>();
             var mob = World.SpawnMonster();
-            service.AddThreat(mob, session.Character, 1);
+            service.Engage(mob, session.Character);
 
             World.Clock.Advance(Duration.FromSeconds(15));
             service.KeepFighting(mob, session.Character.VisualType, session.Character.VisualId);
@@ -69,7 +57,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var session = await World.CreateSessionAsync();
             var service = World.Create<AggroService>();
             var mob = World.SpawnMonster();
-            service.AddThreat(mob, session.Character, 1);
+            service.Engage(mob, session.Character);
 
             World.Clock.Advance(Duration.FromSeconds(17));
 
@@ -83,7 +71,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var other = await World.CreateSessionAsync();
             var service = World.Create<AggroService>();
             var mob = World.SpawnMonster();
-            service.AddThreat(mob, session.Character, 1);
+            service.Engage(mob, session.Character);
 
             World.Clock.Advance(Duration.FromSeconds(15));
             service.KeepFighting(mob, other.Character.VisualType, other.Character.VisualId);
@@ -98,7 +86,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var session = await World.CreateSessionAsync();
             var service = World.Create<AggroService>();
             var mob = World.SpawnMonster();
-            service.AddThreat(mob, session.Character, 1);
+            service.Engage(mob, session.Character);
 
             World.Clock.Advance(Duration.FromSeconds(17));
             service.KeepFighting(mob, session.Character.VisualType, session.Character.VisualId);

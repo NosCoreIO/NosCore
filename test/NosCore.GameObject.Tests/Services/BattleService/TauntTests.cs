@@ -25,8 +25,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
     [TestClass]
     public class TauntTests
     {
-        private const int BobsThreat = 500;
-
         private TestWorld World;
         private ClientSession _alice;
         private ClientSession _bob;
@@ -58,27 +56,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await new Spec("A taunt turns a monster fighting Bob onto Alice")
                 .Given(TheMonsterIsFightingBob)
                 .WhenAsync(AliceTauntsIt)
-                .Then(TheMonsterShouldBeAfterAlice)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task TheTaunterTakesOverTheThreatBuiltSoFar()
-        {
-            await new Spec("Alice takes over the threat Bob had built")
-                .Given(TheMonsterIsFightingBob)
-                .WhenAsync(AliceTauntsIt)
-                .Then(TheThreatOnTheMonsterShouldBe_, BobsThreat)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task BobCannotWinTheMonsterBackWithASmallerHit()
-        {
-            await new Spec("A hit from Bob that does not beat the threat he had leaves the monster on Alice")
-                .Given(TheMonsterIsFightingBob)
-                .AndAsync(AliceTauntsIt)
-                .When(BobHitsItFor_, BobsThreat)
                 .Then(TheMonsterShouldBeAfterAlice)
                 .ExecuteAsync();
         }
@@ -134,11 +111,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private HitOutcome? _outcome;
 
-        private void TheMonsterIsFightingBob() => _aggro.AddThreat(_monster, _bob.Character, BobsThreat);
+        private void TheMonsterIsFightingBob() => _aggro.Engage(_monster, _bob.Character);
 
         private void AliceWillMiss() => _blow = new DamageResult(0, SuPacketHitMode.Miss);
-
-        private void BobHitsItFor_(int damage) => _aggro.AddThreat(_monster, _bob.Character, damage);
 
         private static BCardDto Taunt() => new()
         {
@@ -177,9 +152,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void TheMonsterShouldStayOnBob() =>
             Assert.AreEqual(_bob.Character.VisualId, _aggro.Current(_monster).TargetVisualId);
-
-        private void TheThreatOnTheMonsterShouldBe_(int threat) =>
-            Assert.AreEqual(threat, _aggro.Current(_monster).ThreatScore);
 
         private void TheHitShouldLand() => Assert.AreEqual(HitStatus.Landed, _outcome?.Status);
     }

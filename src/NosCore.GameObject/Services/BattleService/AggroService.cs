@@ -12,15 +12,11 @@ using NosCore.GameObject.Ecs.Interfaces;
 
 namespace NosCore.GameObject.Services.BattleService;
 
-// Updates the AggroComponent on the mob's ECS entity. We don't recompute threat from the
-// whole HitList every tick — instead each damage event bumps threat for the attacker
-// and replaces the target only when the new threat exceeds the current (with a small
-// sticky bonus so a single big hit doesn't thrash targeting). The leash is refreshed
-// by blows between the mob and its target only, giving the AI ~16s grace before forgetting
-// a target that got away, whoever else hits the mob meanwhile.
+// Keeps the AggroComponent on the mob's ECS entity. The leash is refreshed by blows between the
+// mob and its target only, giving the AI ~16s grace before forgetting a target that got away,
+// whoever else hits the mob meanwhile.
 public sealed class AggroService(IClock clock) : IAggroService
 {
-    private const int StickyBonus = 100;
     private static readonly Duration LeashDuration = Duration.FromSeconds(16);
 
     public AggroSnapshot Current(IAliveEntity entity)
@@ -35,58 +31,39 @@ public sealed class AggroService(IClock clock) : IAggroService
         {
             return default;
         }
-        return new AggroSnapshot(aggro.TargetVisualType, aggro.TargetVisualId, aggro.ThreatScore, true);
+        return new AggroSnapshot(aggro.TargetVisualType, aggro.TargetVisualId, true);
     }
 
-    public void AddThreat(IAliveEntity mob, IAliveEntity attacker, int damage)
-    {
-        if (damage <= 0) return;
-        if (!TryReadAggro(mob, out var aggro, out var world, out var handle)) return;
-
-        var now = clock.GetCurrentInstant();
-        var baseThreat = damage;
-        var isSameTarget = aggro.TargetVisualId == attacker.VisualId && aggro.TargetVisualType == attacker.VisualType;
-
-        int newThreat;
-        long newTargetId;
-        Shared.Enumerations.VisualType newTargetType;
-        var untilLeash = now.Plus(LeashDuration);
-        var hasTarget = aggro.TargetVisualId != 0 && aggro.UntilLeash > now;
-
-        if (hasTarget && isSameTarget)
-        {
-            newThreat = aggro.ThreatScore + baseThreat;
-            newTargetId = aggro.TargetVisualId;
-            newTargetType = aggro.TargetVisualType;
-        }
-        else if (!hasTarget || baseThreat > aggro.ThreatScore + StickyBonus)
-        {
-            newThreat = baseThreat;
-            newTargetId = attacker.VisualId;
-            newTargetType = attacker.VisualType;
-        }
-        else
-        {
-            // Existing target stays but ages down slightly so the mob eventually
-            // re-targets if the incumbent stops hitting.
-            newThreat = System.Math.Max(1, aggro.ThreatScore - 1);
-            newTargetId = aggro.TargetVisualId;
-            newTargetType = aggro.TargetVisualType;
-            untilLeash = aggro.UntilLeash;
-        }
-
-        world.SetComponent(handle, new AggroComponent(newTargetType, newTargetId, newThreat, untilLeash));
-    }
-
-    // The mob turns on the taunter at once, and the taunter inherits the threat the previous
-    // target had built, so winning the mob back takes as much as taking it did.
-    public void Taunt(IAliveEntity mob, IAliveEntity taunter)
+    public void Engage(IAliveEntity mob, IAliveEntity target)
     {
         if (!TryReadAggro(mob, out var aggro, out var world, out var handle)) return;
 
         var now = clock.GetCurrentInstant();
-        var threat = aggro.TargetVisualId != 0 && aggro.UntilLeash > now ? System.Math.Max(1, aggro.ThreatScore) : 1;
-        world.SetComponent(handle, new AggroComponent(taunter.VisualType, taunter.VisualId, threat, now.Plus(LeashDuration)));
+        var isFighting = aggro.TargetVisualId != 0 && aggro.UntilLeash > now;
+        if (!isFighting)
+        {
+            world.SetComponent(handle, new AggroComponent(target.VisualType, target.VisualId, now.Plus(LeashDuration)));
+        }
+        else if (aggro.TargetVisualId == target.VisualId && aggro.TargetVisualType == target.VisualType)
+        {
+            world.SetComponent(handle, aggro with { UntilLeash = now.Plus(LeashDuration) });
+        }
+    }
+
+    public void TurnOn(IAliveEntity mob, IAliveEntity target)
+    {
+        if (!TryReadAggro(mob, out var aggro, out var world, out var handle)) return;
+
+        world.SetComponent(handle, new AggroComponent(target.VisualType, target.VisualId,
+            clock.GetCurrentInstant().Plus(LeashDuration), aggro.IsDistracted));
+    }
+
+    public bool TryDistract(IAliveEntity mob)
+    {
+        if (!TryReadAggro(mob, out var aggro, out var world, out var handle) || aggro.IsDistracted) return false;
+
+        world.SetComponent(handle, aggro with { IsDistracted = true });
+        return true;
     }
 
     public void KeepFighting(IAliveEntity mob, Shared.Enumerations.VisualType targetType, long targetId)
@@ -99,13 +76,13 @@ public sealed class AggroService(IClock clock) : IAggroService
             return;
         }
 
-        world.SetComponent(handle, aggro with { UntilLeash = now.Plus(LeashDuration) });
+        world.SetComponent(handle, aggro with { UntilLeash = now.Plus(LeashDuration), IsDistracted = false });
     }
 
     public void Clear(IAliveEntity mob)
     {
         if (!TryReadAggro(mob, out _, out var world, out var handle)) return;
-        world.SetComponent(handle, new AggroComponent(Shared.Enumerations.VisualType.Object, 0, 0, Instant.MinValue));
+        world.SetComponent(handle, new AggroComponent(Shared.Enumerations.VisualType.Object, 0, Instant.MinValue));
     }
 
     private static bool TryReadAggro(IAliveEntity entity, out AggroComponent aggro, [NotNullWhen(true)] out MapWorld? world, out Arch.Core.Entity handle)

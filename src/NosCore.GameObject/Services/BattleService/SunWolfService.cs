@@ -207,7 +207,7 @@ public sealed class SunWolfService(INpcMonsterCatalog npcMonsters, INpcCombatCat
         }
 
         wolf.Order(skillVNum);
-        aggroService.Taunt(wolf, target);
+        aggroService.TurnOn(wolf, target);
         await map.SendPacketAsync(new GroundEffectPacket
         {
             Effect = OrderEffect,

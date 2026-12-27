@@ -502,7 +502,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
                 kinds.Remove(kind);
                 var cell = ((short)(caster.PositionX + Offset(CloneSpread)), (short)(caster.PositionY + Offset(CloneSpread)));
                 var (x, y) = map.Map.IsWalkable(cell.Item1, cell.Item2) ? cell : (caster.PositionX, caster.PositionY);
-                aggroService.AddThreat(await SpawnAllyAsync(map, caster, kind, x, y), target, 1);
+                aggroService.Engage(await SpawnAllyAsync(map, caster, kind, x, y), target);
             }
         });
     }
