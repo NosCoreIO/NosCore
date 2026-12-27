@@ -223,7 +223,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             try
             {
-                return await _scriptLoader.LoadAsync(script).WaitAsync(_scriptTimeout);
+                var loading = _scriptLoader.LoadAsync(script).WaitAsync(_scriptTimeout);
+
+                // A script compiles on its first use, which can take seconds; a loaded one keeps the map.
+                return loading.IsCompleted ? await loading : await MapExecutor.StepAwayAsync(() => loading);
             }
             catch (Exception exception)
             {

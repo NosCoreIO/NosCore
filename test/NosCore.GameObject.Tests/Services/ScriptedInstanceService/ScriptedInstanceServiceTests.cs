@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using NosCore.Tests.Shared;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Instances.Abstractions;
+using System.Threading;
 using System.Threading.Tasks;
 using System;
 using System.Linq;
@@ -688,6 +689,58 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.IsFalse(await service.AskToStartAsync(session, outOfTheRun));
             Assert.IsFalse(await service.ConfirmStartAsync(session, fromElsewhere, () => Task.CompletedTask));
             Assert.IsFalse(await service.ConfirmStartAsync(session, outOfTheRun, () => Task.CompletedTask));
+        }
+
+        [TestMethod]
+        [Timeout(30_000)]
+        public async Task AScriptStillCompilingLeavesThePlayersMapToOthersAsync()
+        {
+            var compiled = new TaskCompletionSource<IInstanceScript?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var (service, map) = await LoadingAsync(compiled.Task);
+            var workRan = false;
+
+            await Task.WhenAll(
+                map.Executor.RunHandlerAsync(async () =>
+                {
+                    Assert.IsNotNull(await service.LoadScriptAsync(TwoRooms));
+                    Assert.IsTrue(workRan);
+                    Assert.IsTrue(map.Executor.IsCurrent);
+                }),
+                map.Executor.RunAsync(() =>
+                {
+                    workRan = true;
+                    compiled.SetResult(new TwoRoomScript());
+                    return Task.CompletedTask;
+                }));
+        }
+
+        [TestMethod]
+        public async Task AScriptAlreadyCompiledKeepsThePlayersMapAsync()
+        {
+            var (service, map) = await LoadingAsync(Task.FromResult<IInstanceScript?>(new TwoRoomScript()));
+            Task<bool>? others = null;
+            var workRan = false;
+
+            await map.Executor.RunHandlerAsync(async () =>
+            {
+                using (ExecutionContext.SuppressFlow())
+                {
+                    others = Task.Run(() => map.Executor.RunAsync(() => Task.FromResult(workRan = true)));
+                }
+
+                Assert.IsNotNull(await service.LoadScriptAsync(TwoRooms));
+                Assert.IsFalse(workRan);
+            });
+
+            Assert.IsTrue(await others.NotNull());
+        }
+
+        private async Task<(ServiceUnderTest Service, MapInstance Map)> LoadingAsync(Task<IInstanceScript?> script)
+        {
+            var loader = new Mock<IInstanceScriptLoader>();
+            loader.Setup(l => l.LoadAsync(TwoRooms)).Returns(script);
+            var session = await World.CreateSessionAsync();
+            return (Create([], [], new Mock<IMapInstanceGeneratorService>(), loader), session.Character.MapInstance);
         }
     }
 }
