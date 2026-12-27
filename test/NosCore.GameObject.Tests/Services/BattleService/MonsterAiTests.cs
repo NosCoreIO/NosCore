@@ -70,15 +70,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _aggro = World.Create<AggroService>();
             _chatter = new Mock<IMonsterChatterService>();
             _random = new Mock<IRandomProvider>();
-            _catalog = new Mock<INpcCombatCatalog>();
-            _catalog.Setup(c => c.GetNpcBCards(It.IsAny<short>())).Returns(new List<BCardDto>());
-            _catalog.Setup(c => c.GetSkills(It.IsAny<short>())).Returns(new List<NpcMonsterSkillDto>());
+            _catalog = EmptyCatalog();
             _buffs = World.Create<BuffService>();
             World.Inject(_battle.Object);
             World.Inject<IAggroService>(_aggro);
             World.Inject(_chatter.Object);
             World.Inject<IBuffService>(_buffs);
             _ai = Ai();
+        }
+
+        private static Mock<INpcCombatCatalog> EmptyCatalog()
+        {
+            var catalog = new Mock<INpcCombatCatalog>();
+            catalog.Setup(c => c.GetNpcBCards(It.IsAny<short>())).Returns([]);
+            catalog.Setup(c => c.GetSkills(It.IsAny<short>())).Returns([]);
+            return catalog;
         }
 
         private MonsterAi Ai(INpcCombatCatalog? catalog = null, IRandomProvider? random = null,
@@ -379,7 +385,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AMonsterThatSeesHiddenThingsStillAttacksAHiddenPlayer()
         {
-            var catalog = new Mock<INpcCombatCatalog>();
+            var catalog = EmptyCatalog();
             catalog.Setup(c => c.GetNpcBCards(It.IsAny<short>())).Returns(new List<BCardDto>
             {
                 new()
@@ -1067,7 +1073,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [DataRow((byte)0, true, true, 0)]
         public async Task ASkillBuffingTheMonstersAroundItIsCastAtAnyDistance(byte hitType, bool handsOutACard, bool alsoHasAnotherCard, int casts)
         {
-            var catalog = new Mock<INpcCombatCatalog>();
+            var catalog = EmptyCatalog();
             catalog.Setup(c => c.GetSkills(1)).Returns(new List<NpcMonsterSkillDto> { new() { NpcMonsterVNum = 1, SkillVNum = 567, Rate = 100 } });
             var cards = new List<BCardDto>();
             if (handsOutACard)
@@ -1372,6 +1378,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ACardThatShortensTheRangeOfAttacksMakesAMonsterComeCloser()
+        {
+            var monster = SpawnMonster(4, 1, m => m.BasicRange = 5);
+            PlacePlayer(4, 5);
+            await _buffs.ApplyAsync(monster, new CardDto { CardId = 1489, Duration = 600 }, [new BCardDto
+            {
+                CardId = 1489, Type = BCardEffect.FearSkillAttackRangedDecreased.Type(),
+                SubType = BCardEffect.FearSkillAttackRangedDecreased.SubType(), FirstData = 2,
+            }], _session.Character);
+
+            await _ai.TickAsync(monster);
+            SwingsAtThePlayer(Times.Never());
+            Assert.AreNotEqual((short)1, monster.PositionY);
+
+            await _buffs.ClearAsync(monster);
+            World.Clock.Advance(Duration.FromSeconds(5));
+            await _ai.TickAsync(monster);
+            SwingsAtThePlayer(Times.Once());
+        }
+
+        [TestMethod]
         public async Task ABasicAttackSkillReachesAsFarAsTheMonstersBasicRange()
         {
             var skill = new SkillDto { SkillVNum = 1231, CastId = 0, Range = 1, Cooldown = 30 };
@@ -1502,7 +1529,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private MonsterAi AiWithSkills(List<SkillDto> skills, List<NpcMonsterSkillDto> monsterSkills, int chanceRoll = 0,
             Mock<IRandomProvider>? random = null)
         {
-            var catalog = new Mock<INpcCombatCatalog>();
+            var catalog = EmptyCatalog();
             catalog.Setup(c => c.GetSkills(1)).Returns(monsterSkills);
             catalog.Setup(c => c.GetSkillBCards(It.IsAny<short>())).Returns(new List<BCardDto>());
             catalog.Setup(c => c.GetNpcBCards(It.IsAny<short>())).Returns(new List<BCardDto>());
@@ -1518,7 +1545,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ADelayedCastRunsAsWorkOfTheMapOnceTheTickThatStartedItIsOver()
         {
-            var catalog = new Mock<INpcCombatCatalog>();
+            var catalog = EmptyCatalog();
             catalog.Setup(c => c.GetSkills(1)).Returns(new List<NpcMonsterSkillDto>
             {
                 new() { NpcMonsterVNum = 1, SkillVNum = 50, Rate = 100 }
@@ -1550,7 +1577,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ADelayedCastWaitsForTheCastersMap()
         {
-            var catalog = new Mock<INpcCombatCatalog>();
+            var catalog = EmptyCatalog();
             catalog.Setup(c => c.GetSkills(1)).Returns(new List<NpcMonsterSkillDto>
             {
                 new() { NpcMonsterVNum = 1, SkillVNum = 50, Rate = 100 }
@@ -1590,7 +1617,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AMonsterWindingUpASkillStandsStillUntilItsHitResolvesWithoutHoldingUpTheLoop()
         {
-            var catalog = new Mock<INpcCombatCatalog>();
+            var catalog = EmptyCatalog();
             catalog.Setup(c => c.GetSkills(1)).Returns(new List<NpcMonsterSkillDto>
             {
                 new() { NpcMonsterVNum = 1, SkillVNum = 50, Rate = 100 }

@@ -19,7 +19,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Services.MateService
 {
     public sealed class MateAttackService(IBattleService battleService, IHeuristic distanceCalculator, IClock clock,
-        IMateStrikeService strikes, INpcCombatCatalog catalog, ISkillCatalog skillCatalog)
+        IMateStrikeService strikes, INpcCombatCatalog catalog, ISkillCatalog skillCatalog, ICastTermsService castTerms)
         : IMateAttackService
     {
         // Keyed like the monster AI's basic attack, so both paths share one cooldown.
@@ -52,7 +52,8 @@ namespace NosCore.GameObject.Services.MateService
                 ? skillCatalog.GetSkill(basic.SkillVNum)
                 : null;
             var range = Math.Max(npcMonster.BasicRange, skill?.Range ?? 0);
-            if (!SkillReach.IsInReach(SkillReach.TargetedSkill, range, 0, distance, SkillReach.SizeOf(target)))
+            if (!SkillReach.IsInReach(SkillReach.TargetedSkill, range, 0, distance, SkillReach.SizeOf(target),
+                    castTerms.RangeBonus(attacker)))
             {
                 return false;
             }
