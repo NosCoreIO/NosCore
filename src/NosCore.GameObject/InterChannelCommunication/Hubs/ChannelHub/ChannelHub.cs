@@ -208,10 +208,17 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
                 if (masterClientList.ConnectedAccounts.TryRemove(channelKey, out var accounts))
                 {
                     // A channel that is still up claims its players again; the others are gone.
-                    var until = clock.GetCurrentInstant() + ReturnWindow;
+                    var now = clock.GetCurrentInstant();
+                    var until = now + ReturnWindow;
                     foreach (var subscriber in accounts.Values)
                     {
-                        masterClientList.Expect(subscriber.ConnectedCharacter, until);
+                        if (subscriber.ConnectedCharacter is { } character)
+                        {
+                            // A player already travelling to another channel still has that journey to finish.
+                            var returning = new ExpectedCharacter(character, until, subscriber.Registration);
+                            masterClientList.Expected.AddOrUpdate(character.Id, returning, (_, pending) =>
+                                pending.ReturningRegistration == Guid.Empty && pending.Until > now ? pending : returning);
+                        }
                     }
                 }
 

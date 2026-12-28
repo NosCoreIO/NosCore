@@ -11,14 +11,19 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
+using NosCore.Core;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
+using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PresenceHub;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Services.AbsenceService;
 using NosCore.GameObject.Services.FriendService;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -86,6 +91,54 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
                 .WhenAsync(TheOverdueAreAnnounced)
                 .Then(NobodyShouldBeTold)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(false, false)]
+        [DataRow(false, true)]
+        [DataRow(true, false)]
+        public async Task AReclaimedPlayerWhoLeavesBeforeTheNextSweepIsAnnouncedOnce(bool changingChannel, bool earlierDrop)
+        {
+            var channel = World.Create<ChannelHub>();
+            var world = new Channel { ClientName = LeftChannel, Host = "127.0.0.1", ClientType = ServerType.WorldServer };
+            await channel.Bind(LeftChannel, world);
+            var subscriptions = World.Create<PubSubHub>();
+            var player = new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = Guid.NewGuid(), ConnectedCharacter = Traveller
+            };
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
+
+            if (changingChannel)
+            {
+                TheTravellerIsExpectedWithin_Seconds(15);
+            }
+            else if (earlierDrop)
+            {
+                Clients.Expected[Traveller.Id] = new ExpectedCharacter(Traveller, World.Clock.GetCurrentInstant(), Guid.NewGuid());
+            }
+
+            await channel.Bind(LeftChannel, world);
+            Assert.IsTrue(Clients.Expected.ContainsKey(Traveller.Id));
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
+            await World.Create<AuthHub>().UnregisterSessionIpAsync(player.Name, player.Registration);
+
+            World.Clock.Advance(ChannelHub.ReturnWindow);
+            await TheOverdueAreAnnounced();
+            NobodyShouldBeTold();
+            if (changingChannel)
+            {
+                // A channel transfer has no departure report. The destination never sees this player.
+                _SecondsPass(15);
+                await TheOverdueAreAnnounced();
+            }
+            else
+            {
+                await World.Create<PresenceHub>().CharacterLeftAsync(LeftChannel, Traveller, SessionId,
+                    player.Registration, Occurrence.Now(World.Clock));
+            }
+
+            FriendsAndFamilyShouldSeeTheTravellerOffline();
         }
 
         [TestMethod]

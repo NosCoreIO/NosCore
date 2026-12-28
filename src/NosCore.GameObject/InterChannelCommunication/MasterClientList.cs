@@ -175,4 +175,4 @@ public class MasterClientList
 
 public record AccountClaim(string ChannelKey, long SessionId, Guid Registration = default);
 
-public record ExpectedCharacter(Character Character, Instant Until);
+public record ExpectedCharacter(Character Character, Instant Until, Guid ReturningRegistration = default);
