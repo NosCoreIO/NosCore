@@ -2298,7 +2298,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             public Task ReturnAsync(ClientSession session) => Task.CompletedTask;
 
-            public Task MoveAsync(ClientSession session, MapInstance room, short x, short y)
+            public Task MoveAsync(ClientSession session, MapInstance from, MapInstance room, short x, short y)
             {
                 Moved.Add((session.Character.CharacterId, room.MapInstanceId, x, y));
                 return Task.CompletedTask;
@@ -2306,7 +2306,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
-        public async Task BringingEveryoneMovesEachStandingPlayerOfTheRoomIntoTheOtherAsync()
+        public async Task BringingEveryoneMovesEachPlayerOfTheRoomIntoTheOtherEvenTheFallenAsync()
         {
             var host = new MovingHost();
             _host = host;
@@ -2324,7 +2324,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             CollectionAssert.AreEquivalent(new[]
             {
                 (first.Character.CharacterId, _second.MapInstanceId, (short)5, (short)6),
-                (second.Character.CharacterId, _second.MapInstanceId, (short)5, (short)6)
+                (second.Character.CharacterId, _second.MapInstanceId, (short)5, (short)6),
+                (fallen.Character.CharacterId, _second.MapInstanceId, (short)5, (short)6)
             }, host.Moved);
         }
 
@@ -2342,7 +2343,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.EnteredAsync(near, _first.MapInstanceId);
             await run.EnteredAsync(far, _first.MapInstanceId);
 
-            run.Teleport(1, new Spot(0, 0), 1, new Spot(2, 0));
+            run.Teleport(1, new Spot(0, 0), 4, new Spot(2, 0));
             await run.TickAsync();
 
             Assert.AreEqual(((short)2, (short)0), (near.Character.PositionX, near.Character.PositionY));

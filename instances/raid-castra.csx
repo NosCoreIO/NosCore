@@ -78,12 +78,15 @@ public class CastraRaid : BossRaidScript
             .Spawn(Pack(276, (124, 80)))
             .Spawn(Pack(294, (110, 28)));
         Gate(field, way,
-            field.Lever(new Spot(15, 119), LeverOff, LeverOn),
+            SendingLever(new(15, 119), new(22, 65)),
             field.Lever(new Spot(39, 39), LeverOff, LeverOn).OnUse(pulled => pulled.Spawn(SecondLeverCall)),
-            field.Lever(new Spot(76, 29), LeverOff, LeverOn),
+            SendingLever(new(76, 29), new(75, 120)),
             field.Lever(new Spot(78, 117), LeverOff, LeverOn),
             field.Lever(new Spot(167, 155), LeverOff, LeverOn).OnUse(pulled => pulled.Spawn(FifthLeverCall)),
             field.Lever(new Spot(159, 54), LeverOff, LeverOn).OnUse(pulled => pulled.Spawn(SixthLeverCall)));
+
+        IButton SendingLever(Spot at, Spot to) =>
+            field.Lever(at, LeverOff, LeverOn).OnUse(pulled => pulled.Teleport(at, LeverReach, to));
 
         hall.Spawn(Monster(DarkCastra).At(21, 12).Boss())
             .Spawn(Pack(294, (25, 15), (23, 15), (21, 15), (19, 15), (17, 15)))

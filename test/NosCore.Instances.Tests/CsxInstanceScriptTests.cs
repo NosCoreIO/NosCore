@@ -982,7 +982,7 @@ namespace NosCore.Instances.Tests
             CollectionAssert.IsSubsetOf(new[]
             {
                 "button(1,1,79,107,1135,1136,False)", "button(1,2,41,70,1135,1136,False)", "button(1,3,26,162,1135,1136,False)",
-                "button(1,4,86,15,1137,1138,False)", "button(1,5,109,139,1137,1138,False)"
+                "button(1,4,86,15,1137,1138,True)", "button(1,5,109,139,1137,1138,True)"
             }, run.Calls);
             Assert.AreEqual(11, run.Summoned.Count(m => m.VNum == 283));
             Assert.AreEqual(2, run.Summoned.Count(m => m.VNum == 283 && m.OnHpBelow is { Count: 1 }));
@@ -1030,8 +1030,8 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        [DataRow(4, "teleport(1,86,15,4->132,152)")]
-        [DataRow(5, "teleport(1,109,139,4->82,22)")]
+        [DataRow(4, "teleport(1,86,15,10->132,152)")]
+        [DataRow(5, "teleport(1,109,139,10->82,22)")]
         public async Task ATeleportLeverMovesWhoeverPullsIt(int lever, string teleport)
         {
             var script = await LoadAsync("raid-mother-cuby");
@@ -1206,6 +1206,8 @@ namespace NosCore.Instances.Tests
                 script.OnButtonUsed(run, 1, lever);
             }
 
+            Assert.IsFalse(run.Calls.Contains("unlock(1->2)"), "a mandra still standing keeps the farm shut");
+            run.Calls.Clear();
             run.LockerLeft = 0;
             script.OnRoomCleared(run, 1);
 
@@ -1600,10 +1602,10 @@ namespace NosCore.Instances.Tests
             commanders[0].OnDeath!(run);
             Assert.AreEqual("summon(1,2517,2517)", run.Calls.Last());
             commanders[1].OnDeath!(run);
-            Assert.AreEqual("teleport(1,160,217,12->160,165)", run.Calls.Last());
+            Assert.AreEqual("teleport(1,160,217,17->160,165)", run.Calls.Last());
 
             run.Scheduled[1].Step(run);
-            CollectionAssert.AreEqual(new[] { "teleport(1,160,217,12->160,165)", "dismiss(1,2517)" }, run.Calls.TakeLast(2).ToList());
+            CollectionAssert.AreEqual(new[] { "teleport(1,160,217,17->160,165)", "dismiss(1,2517)" }, run.Calls.TakeLast(2).ToList());
         }
 
         [TestMethod]
@@ -1654,7 +1656,7 @@ namespace NosCore.Instances.Tests
                 script.OnButtonUsed(run, 1, lever);
             }
 
-            Assert.AreEqual(0, run.Calls.Count);
+            Assert.IsFalse(run.Calls.Contains("unlock(1->2)"));
         }
 
         [TestMethod]
@@ -1739,7 +1741,7 @@ namespace NosCore.Instances.Tests
             }, script.Definition.Objectives.ToArray());
             CollectionAssert.IsSubsetOf(new[] { "clock(40m)", "targetLocker(1,10)", "monsterLocker(2,1,388)" }, run.Calls);
             Assert.AreEqual(7, run.Calls.Count(c => c.StartsWith("button(1,") && c.EndsWith(",1000,1045,False)")));
-            Assert.AreEqual(12, run.Calls.Count(c => c.StartsWith("button(1,") && c.EndsWith(",1137,1138,True)")));
+            Assert.AreEqual(14, run.Calls.Count(c => c.StartsWith("button(1,") && c.EndsWith(",1137,1138,True)")));
             Assert.AreEqual(10, run.Summoned.Count(m => m.IsTarget && m.VNum == 387));
             Assert.IsTrue(run.Summoned.Single(m => m.VNum == 388).IsBoss);
         }
@@ -1787,11 +1789,24 @@ namespace NosCore.Instances.Tests
             var script = await LoadAsync("raid-chicken-king");
             var run = new RecordingRun { LockerLeft = 10 };
 
-            script.OnButtonUsed(run, 1, 11);
-            run.ButtonsOn.Add(11);
-            script.OnButtonUsed(run, 1, 11);
+            script.OnButtonUsed(run, 1, 12);
+            run.ButtonsOn.Add(12);
+            script.OnButtonUsed(run, 1, 12);
 
-            CollectionAssert.AreEqual(new[] { "teleport(1,76,145,4->68,140)", "teleport(1,76,145,4->68,140)" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { "teleport(1,76,145,10->68,140)", "teleport(1,76,145,10->68,140)" }, run.Calls);
+        }
+
+        [TestMethod]
+        [DataRow(10, "teleport(1,31,114,10->43,146)")]
+        [DataRow(18, "teleport(1,149,42,10->148,63)")]
+        public async Task TheIslandsOfTheFarmHaveAWayBack(int lever, string teleport)
+        {
+            var script = await LoadAsync("raid-chicken-king");
+            var run = new RecordingRun { LockerLeft = 10 };
+
+            script.OnButtonUsed(run, 1, lever);
+
+            CollectionAssert.AreEqual(new[] { teleport }, run.Calls);
         }
 
         [TestMethod]
@@ -1914,6 +1929,7 @@ namespace NosCore.Instances.Tests
 
             script.OnButtonUsed(run, 1, 4);
             Assert.IsFalse(run.Calls.Contains("unlock(1->2)"), "a commander still standing keeps the door shut");
+            run.Calls.Clear();
 
             run.LockerLeft = 0;
             script.OnRoomCleared(run, 1);
@@ -1977,15 +1993,37 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        [DataRow(2, "bringEveryone(1->2,30,117)")]
-        [DataRow(3, "bringEveryone(2->3,63,29)")]
-        public async Task TheTeamFollowsItsFirstMemberThroughEachRobberGangDoor(int room, string brought)
+        [DataRow("raid-mother-cuby", 2, "bringEveryone(1->2,26,40)")]
+        [DataRow("raid-ginseng", 2, "bringEveryone(1->2,31,57)")]
+        [DataRow("raid-castra", 2, "bringEveryone(1->2,21,58)")]
+        [DataRow("raid-chicken-king", 2, "bringEveryone(1->2,17,35)")]
+        [DataRow("raid-draco", 2, "bringEveryone(1->2,21,41)")]
+        [DataRow("raid-robber-gang", 2, "bringEveryone(1->2,30,117)")]
+        [DataRow("raid-robber-gang", 3, "bringEveryone(2->3,63,29)")]
+        public async Task TheTeamFollowsItsFirstMemberThroughEachRaidDoor(string raid, int room, string brought)
         {
             var run = new RecordingRun();
 
-            (await LoadAsync("raid-robber-gang")).OnRoomEntered(run, room);
+            (await LoadAsync(raid)).OnRoomEntered(run, room);
 
-            CollectionAssert.AreEqual(new[] { brought }, run.Calls);
+            Assert.AreEqual(brought, run.Calls.Single(call => call.StartsWith("bringEveryone")));
+        }
+
+        [TestMethod]
+        [DataRow("raid-ginseng", 1, "teleport(1,113,145,10->24,172)")]
+        [DataRow("raid-ginseng", 6, "teleport(1,142,168,10->158,117)")]
+        [DataRow("raid-ginseng", 10, "teleport(1,121,129,10->123,14)")]
+        [DataRow("raid-castra", 1, "teleport(1,15,119,10->22,65)")]
+        [DataRow("raid-castra", 3, "teleport(1,76,29,10->75,120)")]
+        [DataRow("raid-robber-gang", 4, "teleport(1,78,62,10->150,146)")]
+        [DataRow("raid-robber-gang", 8, "teleport(1,49,207,10->112,202)")]
+        public async Task SomeOrdinaryLeversSendWhoeverStandsByThemElsewhere(string raid, int lever, string teleport)
+        {
+            var run = new RecordingRun();
+
+            (await LoadAsync(raid)).OnButtonUsed(run, 1, lever);
+
+            CollectionAssert.Contains(run.Calls, teleport);
         }
 
         [TestMethod]
@@ -2091,6 +2129,7 @@ namespace NosCore.Instances.Tests
             var script = await LoadAsync("raid-draco");
             var run = new RecordingRun();
             script.OnRoomEntered(run, 2);
+            run.Calls.Clear();
 
             RunScheduled(run);
 

@@ -70,7 +70,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public void SpawnWayOut(int room, Spot at) => Do(new SpawnWayOutVerb(room, at));
 
-        public void Teleport(int room, Spot from, short radius, Spot to) => Do(new TeleportVerb(room, from, radius, to));
+        public void Teleport(int room, Spot from, short reach, Spot to) => Do(new TeleportVerb(room, from, reach, to));
 
         public void TeleportRandomPlayers(int room, short count, Spot to, Game18NConstString? says = null) =>
             Do(new TeleportRandomPlayersVerb(room, count, to, says));
