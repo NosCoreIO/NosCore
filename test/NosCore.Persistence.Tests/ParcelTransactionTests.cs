@@ -19,6 +19,8 @@ using NosCore.GameObject.Services.ChannelService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.Instances.Abstractions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking.ClientSession;
@@ -99,7 +101,7 @@ namespace NosCore.Persistence.Tests
                 var item = World.GenerateItemProvider().Create(Potion, Sent);
                 var delivery = World.Create<ItemDeliveryService>();
                 await World.GetBaseMap(1).Executor.RunAsync(() => refund
-                    ? delivery.RefundAsync(Player.Character, item)
+                    ? delivery.RefundEntryAsync(Player.Character, item)
                     : delivery.GiveAsync(Player.Character, item));
                 await using var context = _database.CreateContext();
                 Assert.AreEqual(refund ? 0 : 1, await context.Set<Entities.Mail>().CountAsync(m => !m.IsSenderCopy));
@@ -126,6 +128,39 @@ namespace NosCore.Persistence.Tests
             await TheStoredBagHolds_(Sent);
             await TheStoredBoxHolds_(refund ? 0 : 1);
             Assert.AreEqual(refund ? 0 : 1, await Post.CountAsync(Player.Character.CharacterId));
+            Assert.IsEmpty(Post.Held);
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task OnlyASaveAfterTheTimeSpaceChargeConfirmsTheRefund(bool paid)
+        {
+            TheBagAlreadyHoldsPotions();
+            var saves = World.Create<ISaveService>();
+            Assert.IsTrue(await saves.SaveAsync(Player));
+            var script = new Mock<IInstanceScript>();
+            script.SetupGet(s => s.Definition).Returns(new ScriptedInstanceDefinition { RequiredItems = [new InstanceGift(Potion, Sent)] });
+            var entrance = new ScriptedInstance { Logic = script.Object };
+            await Player.Character.TakeRequiredItemsAsync(World.InventoryService, entrance);
+            TheBagHolds_(0);
+            if (paid)
+            {
+                await saves.SaveIfLiveAsync(Player);
+            }
+
+            await TheStoredBagHolds_(paid ? 0 : Sent);
+            TheCharacterCannotBeSaved();
+            Player.Character.IsDisconnecting = true;
+            World.Inject<IParcelPostService>(Post);
+            await World.Create<ItemDeliveryService>().RefundEntryAsync(Player.Character, World.GenerateItemProvider().Create(Potion, Sent));
+            Assert.IsFalse(await saves.SaveAsync(Player));
+            World.SessionRegistry.Unregister(Player.ConnectedChannel.Id);
+            await Post.RetryAsync(storageOnly: true);
+            await Post.RetryAsync();
+            await TheStoredBagHolds_(paid ? 0 : Sent);
+            await using var context = _database.CreateContext();
+            Assert.AreEqual(paid ? 1 : 0, await context.Set<Entities.Mail>().CountAsync(m => !m.IsSenderCopy));
             Assert.IsEmpty(Post.Held);
         }
 

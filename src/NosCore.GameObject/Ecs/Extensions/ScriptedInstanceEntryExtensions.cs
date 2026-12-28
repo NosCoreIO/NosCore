@@ -32,5 +32,8 @@ public static class ScriptedInstanceEntryExtensions
                 item.VNum, item.Amount));
             await player.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(player, item.VNum, item.Amount));
         }
+
+        // A save while the party waits at the entrance can already have paid for this run.
+        player.Inventory.TimeSpaceEntry = new ItemPayment();
     }
 }

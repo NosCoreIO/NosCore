@@ -120,7 +120,7 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
         {
             if (!bought)
             {
-                await GiveBackAsync(session, payment);
+                await GiveBackAsync(session, payment, paid);
                 if (paid)
                 {
                     await SaveOffMapAsync(session);
@@ -156,12 +156,12 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
         return false;
     }
 
-    private async Task GiveBackAsync(ClientSession session, Payment payment)
+    private async Task GiveBackAsync(ClientSession session, Payment payment, bool paid = false)
     {
         session.Character.TryAddGold(payment.Gold);
         if (payment.Item is { } item)
         {
-            await itemDelivery.ReturnConsumedAsync(session.Character, item, payment.Amount);
+            await itemDelivery.ReturnConsumedAsync(session.Character, item, payment.Amount, paid);
         }
     }
 

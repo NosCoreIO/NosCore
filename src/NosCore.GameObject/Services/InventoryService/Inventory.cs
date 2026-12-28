@@ -13,6 +13,12 @@ using System.Threading;
 
 namespace NosCore.GameObject.Services.InventoryService
 {
+    // A refund can outlive the session that paid for it.
+    public sealed class ItemPayment
+    {
+        internal volatile bool Saved;
+    }
+
     // A character's items by instance id. Every write, and every read that spans several entries,
     // holds Gate, so a writer on another character's behalf cannot interleave with the owner's own.
     public sealed class Inventory : IDictionary<Guid, InventoryItemInstance>
@@ -20,6 +26,8 @@ namespace NosCore.GameObject.Services.InventoryService
         internal ConcurrentDictionary<Guid, InventoryItemInstance> Items { get; } = new();
 
         internal Lock Gate { get; } = new();
+
+        internal volatile ItemPayment? TimeSpaceEntry;
 
         public InventoryItemInstance this[Guid key]
         {

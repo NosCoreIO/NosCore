@@ -14,6 +14,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService.Parts;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.Shared.I18N;
 using System;
 using System.Collections.Generic;
@@ -90,13 +91,28 @@ namespace NosCore.GameObject.Services.SaveService
                     return false;
                 }
 
+                List<ItemPayment>? payments = null;
                 foreach (var character in characters)
                 {
                     saving = character.CharacterId;
+                    // Take the payment before copying the bag. A later entry belongs to a later save.
+                    if (character.Inventory.TimeSpaceEntry is { Saved: false } entry)
+                    {
+                        (payments ??= []).Add(entry);
+                    }
+
                     await StoreAsync(character, fighter);
                 }
 
                 await transaction.CommitAsync();
+                if (payments != null)
+                {
+                    foreach (var payment in payments)
+                    {
+                        payment.Saved = true;
+                    }
+                }
+
                 return true;
             }
             catch (AccountTakenOverException e)

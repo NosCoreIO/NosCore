@@ -86,7 +86,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             foreach (var item in definition.RequiredItems)
             {
-                await itemDeliveryService.RefundAsync(session.Character, itemGenerationService.Create(item.VNum, item.Amount));
+                await itemDeliveryService.RefundEntryAsync(session.Character, itemGenerationService.Create(item.VNum, item.Amount));
             }
         }
     }

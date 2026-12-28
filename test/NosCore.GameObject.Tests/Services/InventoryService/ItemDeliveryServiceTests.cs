@@ -22,6 +22,7 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MailService;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -76,6 +77,30 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             Assert.AreEqual(source.Slot, refreshed[1].Slot);
             Assert.AreEqual((short)1012, refreshed[1].VNum);
             Assert.AreNotEqual(taker.Slot, source.Slot);
+        }
+
+        [TestMethod]
+        public async Task AStoredPaymentIsRefundedWhenThePurchaseAndNextSaveFail()
+        {
+            World.Inject<IItemDeliveryService>(_delivery);
+            var saves = Mock.Get(World.Create<ISaveService>());
+            saves.SetupSequence(s => s.SaveAsync(_session)).ReturnsAsync(true).ReturnsAsync(false);
+            saves.Setup(s => s.SaveAsync(_session, It.IsAny<Func<Task<bool>>>())).ReturnsAsync(false);
+            var item = Holds(1012, 1);
+            var bag = World.Create<BagTransferService>();
+            Assert.IsFalse(await bag.PayThenAsync(_session, new Payment(Item: item), () =>
+            {
+                FillMain();
+                return Task.FromResult(false);
+            }));
+
+            Assert.AreEqual(1, _post.Held.Count);
+            World.SessionRegistry.Unregister(_session.ConnectedChannel.Id);
+            await _post.RetryAsync();
+            await _post.RetryAsync();
+
+            Assert.AreEqual((short)1012, (await ParcelAsync()).ItemVNum);
+            Assert.IsEmpty(_post.Held);
         }
 
         [TestMethod]

@@ -24,6 +24,7 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.Mapping;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.SaveService;
@@ -78,12 +79,12 @@ namespace NosCore.GameObject.Services.MailService
         }
 
         public Task SendAsync(PlayerComponentBundle player, IItemInstance item, short amount) =>
-            SendAsync(player, item, amount, refund: false);
+            SendAsync(player, item, amount, null);
 
-        public Task RefundAsync(PlayerComponentBundle player, IItemInstance item, short amount) =>
-            SendAsync(player, item, amount, refund: true);
+        public Task RefundAsync(PlayerComponentBundle player, IItemInstance item, short amount, ItemPayment? payment = null) =>
+            SendAsync(player, item, amount, payment ?? new ItemPayment());
 
-        private async Task SendAsync(PlayerComponentBundle player, IItemInstance item, short amount, bool refund)
+        private async Task SendAsync(PlayerComponentBundle player, IItemInstance item, short amount, ItemPayment? payment)
         {
             var held = Pack(player, item, amount, MailSenders.Game);
             var owner = player.Sender as ClientSession;
@@ -110,7 +111,7 @@ namespace NosCore.GameObject.Services.MailService
                     }
 
                     // A newer login cannot prove that the old session paid.
-                    waiting = refund && !owner.Departure.Save.Succeeded;
+                    waiting = payment is { Saved: false } && !owner.Departure.Save.Succeeded;
                     return waiting ? held : await StoreAsync(held, InATransactionAsync);
                 });
             }
@@ -126,9 +127,9 @@ namespace NosCore.GameObject.Services.MailService
             }
 
             // A failed attempt can have rolled the debit back too. Retry it with the original player.
-            if (refund && owner != null && !owner.Departure.Save.Succeeded)
+            if (payment is { Saved: false } && owner != null && !owner.Departure.Save.Succeeded)
             {
-                held = held with { WaitingForSession = (originalSession, owner.Departure.Save) };
+                held = held with { WaitingForSession = (originalSession, owner.Departure.Save, payment) };
             }
 
             _held[held.Parcel.Id] = held;
@@ -231,7 +232,7 @@ namespace NosCore.GameObject.Services.MailService
         private async Task<HeldParcel> StoreOnRetryAsync(HeldParcel held)
         {
             var parcel = held with { WaitingForSession = null };
-            if (held.WaitingForSession is not { } owner || owner.Save.Succeeded)
+            if (held.WaitingForSession is not { } owner || owner.Save.Succeeded || owner.Payment.Saved)
             {
                 return await StoreAsync(parcel, InATransactionAsync);
             }
@@ -255,7 +256,7 @@ namespace NosCore.GameObject.Services.MailService
                 return held;
             }
 
-            if (owner.Save.Succeeded)
+            if (owner.Save.Succeeded || owner.Payment.Saved)
             {
                 return await StoreAsync(parcel, InATransactionAsync);
             }
