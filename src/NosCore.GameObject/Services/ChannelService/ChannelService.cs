@@ -153,6 +153,7 @@ namespace NosCore.GameObject.Services.ChannelService
                     return false;
                 }
 
+                var transfer = clientSession.Departure.BeginHandOverSave();
                 try
                 {
                     if (clientSession.IsClosing)
@@ -165,13 +166,14 @@ namespace NosCore.GameObject.Services.ChannelService
                 }
                 finally
                 {
+                    if (!saved && clientSession.HasPlayerEntity)
+                    {
+                        clientSession.Character.HeadedTo = null;
+                    }
+
+                    transfer.SetResult(saved);
                     if (!saved)
                     {
-                        if (clientSession.HasPlayerEntity)
-                        {
-                            clientSession.Character.HeadedTo = null;
-                        }
-
                         await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name);
                     }
                 }

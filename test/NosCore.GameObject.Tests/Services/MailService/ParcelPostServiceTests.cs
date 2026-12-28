@@ -13,7 +13,10 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Dao;
+using NosCore.Core;
 using NosCore.Data.Dto;
+using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
+using NosCore.Packets.Enumerations;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MailService;
@@ -62,8 +65,14 @@ namespace NosCore.GameObject.Tests.Services.MailService
         [TestMethod]
         public async Task AParcelAfterHandOverIsStoredWithoutSavingTheOldCharacter()
         {
-            await _session.HandOverAsync();
+            World.Inject(new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1337 });
+            World.Freeze<Mock<IAuthHub>>().Setup(h => h.ReserveChannelChangeAsync(_session.Account.Name, It.IsAny<List<long>>(),
+                _session.SessionId, It.IsAny<bool>(), It.IsAny<bool>())).ReturnsAsync(2);
             var saves = Mock.Get(World.Create<ISaveService>());
+            saves.Setup(s => s.SaveAsync(_session)).ReturnsAsync(true);
+            var channels = World.Create<GameObject.Services.ChannelService.ChannelService>();
+            Assert.IsTrue(await channels.MoveToMapAsync(_session, new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 },
+                ItModeType.ShipToAct4, 1, 2, 2));
             saves.Setup(s => s.SaveAsync(_session, It.IsAny<Func<Task<bool>>>())).ReturnsAsync(false);
             var item = World.GenerateItemProvider().Create(1012, 5);
 

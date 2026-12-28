@@ -11,7 +11,13 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Core;
 using NosCore.Data.Dto;
+using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
+using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
+using NosCore.GameObject.Services.ChannelService;
+using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
@@ -69,6 +75,46 @@ namespace NosCore.Persistence.Tests
             if (_database is { } database)
             {
                 await database.DisposeAsync();
+            }
+        }
+
+        [TestMethod]
+        public async Task ARefundDuringAStalledReservationAlsoSavesTheEntryCost()
+        {
+            var returning = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var exit = World.Freeze<Mock<IInstanceExitService>>();
+            Player = await World.CreateSessionAsync(disconnectHandlers: [World.Create<TimeSpaceEntryDisconnectHandler>()]);
+            Player.Character.Inventory.Clear();
+            TheBagAlreadyHoldsPotions();
+            Assert.IsTrue(await World.Create<ISaveService>().SaveAsync(Player));
+            await TheStoredBagHolds_(Sent);
+            World.InventoryService.RemoveItemAmountByVNum(Player.Character, Potion, Sent);
+            TheBagHolds_(0);
+            exit.Setup(s => s.ReturnEntryItemsAsync(Player)).Returns(async () =>
+            {
+                await PotionsAreSentToTheBox();
+                returning.SetResult();
+            });
+
+            World.Inject(new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1337 });
+            var reserving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var reserved = new TaskCompletionSource<long?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            World.Freeze<Mock<IAuthHub>>().Setup(h => h.ReserveChannelChangeAsync(Player.Account.Name, It.IsAny<List<long>>(),
+                Player.SessionId, It.IsAny<bool>(), It.IsAny<bool>())).Callback(() => reserving.SetResult()).Returns(reserved.Task);
+            var move = World.Create<ChannelService>().MoveToMapAsync(Player, new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 },
+                ItModeType.ShipToAct4, 1, 2, 2);
+            await reserving.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var closing = Player.OnDisconnectedAsync();
+            try
+            {
+                await returning.Task.WaitAsync(SessionPacketLock.DisconnectTimeout + TimeSpan.FromSeconds(5));
+                await TheStoredBoxHolds_(1);
+                await TheStoredBagHolds_(0);
+            }
+            finally
+            {
+                reserved.SetResult(null);
+                await Task.WhenAll(move, closing).WaitAsync(TimeSpan.FromSeconds(5));
             }
         }
 

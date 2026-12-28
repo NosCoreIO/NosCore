@@ -20,14 +20,25 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         internal Func<bool>? CountsAsSurrender { get; set; }
 
-        internal bool HandOverPending
+        private Task<bool>? _handOverSave;
+
+        // A refund on disconnect must save what was spent with the parcel unless the move already saved it.
+        internal TaskCompletionSource<bool> BeginHandOverSave()
         {
-            get
+            var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (_gate)
             {
-                lock (_gate)
-                {
-                    return _handOver is { IsCompleted: false };
-                }
+                _handOverSave = result.Task;
+            }
+
+            return result;
+        }
+
+        internal Task<bool> HandOverSavedAsync()
+        {
+            lock (_gate)
+            {
+                return _handOverSave ?? Task.FromResult(false);
             }
         }
 
@@ -109,6 +120,7 @@ namespace NosCore.GameObject.Networking.ClientSession
                 CountsAsSurrender = null;
                 _started = false;
                 _handOver = null;
+                _handOverSave = null;
             }
         }
 

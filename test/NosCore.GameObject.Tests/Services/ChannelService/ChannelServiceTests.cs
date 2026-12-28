@@ -503,6 +503,8 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             var reserved = new TaskCompletionSource<long?>(TaskCreationOptions.RunContinuationsAsynchronously);
             Session = await World.CreateSessionAsync(disconnectHandlers:
                 [World.Create<GroupDisconnectHandler>(), World.Create<TimeSpaceChestDisconnectHandler>(), World.Create<TimeSpaceEntryDisconnectHandler>()]);
+            SaveService.Setup(s => s.SaveAsync(Session, It.IsAny<Func<Task<bool>>>()))
+                .Returns((ClientSession _, Func<Task<bool>> store) => store());
             var parcels = World.Create<IParcelPostService>();
             var reward = World.GenerateItemProvider().Create(1012, 1);
             chest.Setup(c => c.OpenChestAsync(Session)).Returns(async () =>
@@ -524,7 +526,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 Assert.IsFalse(closing.IsCompleted);
                 Assert.IsTrue(Session.HasPlayerEntity);
                 Assert.AreEqual(Session.Character.CharacterId, (await World.MailDao.LoadAllAsync()).Single().ReceiverId);
-                SaveService.Verify(s => s.SaveAsync(Session, It.IsAny<Func<Task<bool>>>()), Times.Never);
+                SaveService.Verify(s => s.SaveAsync(Session, It.IsAny<Func<Task<bool>>>()), Times.Once);
             }
             finally
             {
