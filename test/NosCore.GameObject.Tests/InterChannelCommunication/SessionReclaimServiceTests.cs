@@ -4,13 +4,16 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Core;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Messaging.ScheduledJobs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
@@ -99,6 +102,41 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .WhenAsync(TheSessionsAreReclaimed)
                 .Then(TheSessionShouldBeClosed)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AReclaimRefusedAfterSignOutLeavesTheChannelChangeConnected()
+        {
+            const string channel = "world";
+            var clients = new MasterClientList();
+            clients.Channels[channel] = new ChannelInfo { Host = "127.0.0.1" };
+            clients.ConnectedAccounts[channel] = new();
+            var hub = new PubSubHub(clients, Bus.Object, new MessagingConfiguration(), World.Clock);
+            var reclaim = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var signedOut = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>()))
+                .ReturnsAsync((Subscriber player, string? _) => hub.Subscribe(channel, player));
+            World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
+                .Callback<Subscriber, string?>((player, _) => Published.Add(player))
+                .Returns(reclaim.Task);
+            World.PubSubHub.Setup(h => h.UnsubscribeAsync(It.IsAny<long>(), It.IsAny<Guid>()))
+                .Callback<long, Guid>((id, registration) => Assert.IsTrue(hub.Unsubscribe(channel, id, registration)))
+                .Returns(signedOut.Task);
+
+            await TheSessionHasClaimedItsAccount();
+            var binding = TheSessionsAreReclaimed();
+            var transfer = Session.HandOverAsync();
+            Assert.IsFalse(transfer.IsCompleted);
+            Assert.IsEmpty(clients.AccountClaims);
+            var accepted = hub.Subscribe(channel, Published.Single(), World.Clock.GetCurrentInstant());
+            Assert.IsFalse(accepted);
+            reclaim.SetResult(accepted);
+            await binding;
+            signedOut.SetResult(true);
+            await transfer;
+
+            TheSessionShouldStayConnected();
+            Assert.IsEmpty(clients.AccountClaims);
         }
 
         private async Task TheSessionHasClaimedItsAccount()

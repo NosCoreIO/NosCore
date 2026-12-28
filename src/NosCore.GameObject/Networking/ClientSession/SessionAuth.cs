@@ -164,7 +164,8 @@ namespace NosCore.GameObject.Networking.ClientSession
 
                 if (!await SendSubscriptionAsync(subscriber, reclaim: true))
                 {
-                    return false;
+                    // A channel change can have released the claim while we waited. It still has to send the destination.
+                    return !HasClaim;
                 }
 
                 await FinishClaimAsync(subscriber, binding: true);
