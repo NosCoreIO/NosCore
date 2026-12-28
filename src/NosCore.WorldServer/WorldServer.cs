@@ -65,10 +65,11 @@ namespace NosCore.WorldServer
                 await base.StopAsync(cancellationToken);
                 logger.LogInformation(logLanguage[LogLanguageKey.SAVING_ALL]);
                 await Task.WhenAll(sessionRegistry.StopRegistering().Select(LeaveAsync)).WaitAsync(cancellationToken);
+                // Save map rewards deferred by another write before the final world saves.
+                // A refund whose character transaction failed must not be posted on its own.
+                await parcelPost.RetryAsync(waitingOnly: true).WaitAsync(cancellationToken);
                 await factionWarService.SaveAsync();
                 await act4RaidService.StoreWinsAsync();
-                // A parcel can have waited for a handover save past the last scheduled retry.
-                await parcelPost.RetryAsync().WaitAsync(cancellationToken);
             }
             finally
             {

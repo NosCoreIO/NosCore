@@ -127,14 +127,17 @@ namespace NosCore.GameObject.Services.MailService
                 JsonSerializer.Serialize((parcel as IItemWithOptions)?.EquipmentOptions, DetailJson));
         }
 
-        public async Task RetryAsync()
+        public async Task RetryAsync(bool waitingOnly = false)
         {
             await _retrying.WaitAsync();
             try
             {
                 foreach (var held in _held.Values.ToList())
                 {
-                    await RetryAsync(held);
+                    if (!waitingOnly || held.WaitingForSession != null)
+                    {
+                        await RetryAsync(held);
+                    }
                 }
             }
             finally
