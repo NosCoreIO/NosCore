@@ -115,20 +115,13 @@ namespace NosCore.GameObject.Services.InventoryService
             return false;
         }
 
-        public async Task ReturnConsumedAsync(PlayerComponentBundle player, InventoryItemInstance source, short amount, bool paid = false)
+        public async Task ReturnConsumedAsync(PlayerComponentBundle player, InventoryItemInstance source, short amount, ItemPayment? payment = null)
         {
             var (slot, pocket) = (source.Slot, source.Type);
             var (restored, left) = inventoryService.RestoreConsumed(player, source, amount);
             if (left > 0)
             {
-                if (paid)
-                {
-                    await parcelPost.SendAsync(player, source.ItemInstance, left);
-                }
-                else
-                {
-                    await parcelPost.RefundAsync(player, source.ItemInstance, left);
-                }
+                await parcelPost.RefundAsync(player, source.ItemInstance, left, payment);
             }
 
             await player.SendPacketAsync(player.Inventory.LoadBySlotAndType(slot, pocket)

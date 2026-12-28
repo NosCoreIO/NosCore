@@ -209,6 +209,77 @@ namespace NosCore.Persistence.Tests
         }
 
         [TestMethod]
+        public async Task APrizeCanSaveTheBagBeforeATransferIsRefused()
+        {
+            TheBagAlreadyHoldsPotions();
+            var saves = World.Create<ISaveService>();
+            Assert.IsTrue(await saves.SaveAsync(Player));
+            var source = Player.Character.Inventory.Values.Single();
+            var full = new Mock<IInventoryService>();
+            full.Setup(b => b.RestoreConsumed(It.IsAny<InventoryHolder>(), source, Sent)).Returns(([], Sent));
+            World.Inject<IItemDeliveryService>(new ItemDeliveryService(full.Object, Post, World.WorldConfiguration));
+
+            var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var accept = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var transfer = World.Create<BagTransferService>().TakeOutAsync(Player, source, Sent, () =>
+            {
+                started.SetResult();
+                return accept.Task;
+            });
+            try
+            {
+                await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                await AParcelOfPotionsWaits();
+                await TheStoredBagHolds_(0);
+                TheCharacterCannotBeSaved();
+            }
+            finally
+            {
+                accept.TrySetResult(false);
+                await transfer;
+            }
+
+            Assert.IsFalse(await transfer);
+            Assert.IsFalse(await saves.SaveAsync(Player));
+            World.SessionRegistry.Unregister(Player.ConnectedChannel.Id);
+            await Post.RetryAsync();
+            await Post.RetryAsync();
+            await TheStoredBoxHolds_(2);
+            Assert.IsEmpty(Post.Held);
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task AChargeDuringASaveCountsOnlyIfItPrecedesTheBagSnapshot(bool before)
+        {
+            TheBagAlreadyHoldsPotions();
+            Assert.IsTrue(await World.Create<ISaveService>().SaveAsync(Player));
+            var script = new Mock<IInstanceScript>();
+            script.SetupGet(s => s.Definition).Returns(new ScriptedInstanceDefinition { RequiredItems = [new InstanceGift(Potion, Sent)] });
+            var entrance = new ScriptedInstance { Logic = script.Object };
+            var charge = new Mock<ICharacterPart>();
+            charge.SetupGet(p => p.Order).Returns(before ? -101 : -99);
+            var player = Player.Character;
+            charge.Setup(p => p.SaveAsync(player)).Returns(() =>
+                Player.Character.TakeRequiredItemsAsync(World.InventoryService, entrance));
+            World.Inject<IEnumerable<ICharacterPart>>([charge.Object, World.Create<InventoryPart>()]);
+            Assert.IsTrue(await World.Create<SaveService>().SaveAsync(Player));
+            await TheStoredBagHolds_(before ? 0 : Sent);
+
+            TheCharacterCannotBeSaved();
+            Player.Character.IsDisconnecting = true;
+            World.Inject<IParcelPostService>(Post);
+            await World.Create<ItemDeliveryService>().RefundEntryAsync(Player.Character, World.GenerateItemProvider().Create(Potion, Sent));
+            Assert.IsFalse(await World.Create<ISaveService>().SaveAsync(Player));
+            World.SessionRegistry.Unregister(Player.ConnectedChannel.Id);
+            await Post.RetryAsync();
+            await Post.RetryAsync();
+            await TheStoredBoxHolds_(before ? 1 : 0);
+            Assert.IsEmpty(Post.Held);
+        }
+
+        [TestMethod]
         public async Task AReplacementSessionCannotConfirmTheOriginalPlayersRefund()
         {
             TheBagAlreadyHoldsPotions();

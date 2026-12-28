@@ -8,7 +8,9 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -26,16 +28,26 @@ public static class ScriptedInstanceEntryExtensions
 
     public static async Task TakeRequiredItemsAsync(this PlayerComponentBundle player, IInventoryService inventoryService, ScriptedInstance entrance)
     {
-        foreach (var item in entrance.Definition?.RequiredItems ?? [])
+        var required = entrance.Definition?.RequiredItems;
+        if (required is not { Count: > 0 })
         {
-            await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.YouHaveUsed, 2,
-                item.VNum, item.Amount));
-            await player.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(player, item.VNum, item.Amount));
+            player.Inventory.TimeSpaceEntry = null;
+            return;
         }
 
         // A save while the party waits at the entrance can already have paid for this run.
-        player.Inventory.TimeSpaceEntry = entrance.Definition?.RequiredItems.Count > 0
-            ? player.Inventory.RecordPayment()
-            : null;
+        var packets = new List<IPacket>();
+        lock (player.Inventory.Gate)
+        {
+            foreach (var item in required)
+            {
+                packets.Add(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.YouHaveUsed, 2, item.VNum, item.Amount));
+                packets.AddRange(inventoryService.RemoveItemAmountByVNum(player, item.VNum, item.Amount));
+            }
+
+            player.Inventory.TimeSpaceEntry = player.Inventory.RecordPayment();
+        }
+
+        await player.SendPacketsAsync(packets);
     }
 }

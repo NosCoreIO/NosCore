@@ -28,7 +28,7 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
         long gold = 0)
     {
         var payment = new Payment(gold, source, amount);
-        if (!TryTake(session, payment))
+        if (!TryTake(session, payment, out var debit))
         {
             return false;
         }
@@ -42,7 +42,7 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
         {
             if (!stored)
             {
-                await GiveBackAsync(session, payment);
+                await GiveBackAsync(session, payment, debit);
             }
         }
 
@@ -104,7 +104,7 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
 
     public async Task<bool> PayThenAsync(ClientSession session, Payment payment, Func<Task<bool>> buy)
     {
-        if (!TryTake(session, payment))
+        if (!TryTake(session, payment, out var debit))
         {
             return false;
         }
@@ -114,13 +114,17 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
         try
         {
             paid = await SaveOffMapAsync(session);
-            bought = paid && await buy();
+            if (paid)
+            {
+                debit?.Confirm();
+                bought = await buy();
+            }
         }
         finally
         {
             if (!bought)
             {
-                await GiveBackAsync(session, payment, paid);
+                await GiveBackAsync(session, payment, debit);
                 if (paid)
                 {
                     await SaveOffMapAsync(session);
@@ -140,14 +144,15 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
     private Task<bool> SaveOffMapAsync(ClientSession session, Func<Task<bool>>? alongside = null) =>
         MapExecutor.StepAwayAsync(() => alongside == null ? saveService.SaveAsync(session) : saveService.SaveAsync(session, alongside));
 
-    private static bool TryTake(ClientSession session, Payment payment)
+    private static bool TryTake(ClientSession session, Payment payment, out ItemPayment? debit)
     {
+        debit = null;
         if (!CanTransfer(session) || !session.Character.TryAddGold(-payment.Gold))
         {
             return false;
         }
 
-        if (payment.Item is not { } item || session.Character.Inventory.TryConsume(item, payment.Amount))
+        if (payment.Item is not { } item || session.Character.Inventory.TryPay(item, payment.Amount, out debit))
         {
             return true;
         }
@@ -156,12 +161,12 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
         return false;
     }
 
-    private async Task GiveBackAsync(ClientSession session, Payment payment, bool paid = false)
+    private async Task GiveBackAsync(ClientSession session, Payment payment, ItemPayment? debit)
     {
         session.Character.TryAddGold(payment.Gold);
         if (payment.Item is { } item)
         {
-            await itemDelivery.ReturnConsumedAsync(session.Character, item, payment.Amount, paid);
+            await itemDelivery.ReturnConsumedAsync(session.Character, item, payment.Amount, debit);
         }
     }
 

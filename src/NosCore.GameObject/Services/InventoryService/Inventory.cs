@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Services.InventoryService
         internal Lock Gate { get; } = new();
 
         internal volatile ItemPayment? TimeSpaceEntry;
-        internal volatile ItemPayment? LastPayment;
+        internal ItemPayment? LastPayment { get; private set; }
 
         internal ItemPayment RecordPayment()
         {

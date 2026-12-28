@@ -49,11 +49,13 @@ public class InventoryPart(IDao<IItemInstanceDto?, Guid> itemInstanceDao,
         await shellOptionService.AttachAsync(inventory.Values.Select(i => i.ItemInstance));
     }
 
-    public async Task SaveAsync(PlayerComponentBundle player)
+    public Task SaveAsync(PlayerComponentBundle player) => SaveBagAsync(player);
+
+    internal async Task<ItemPayment?> SaveBagAsync(PlayerComponentBundle player)
     {
         var characterId = player.CharacterId;
-        // One copy taken under the inventory's lock, so a batch being placed or undone is never half saved.
-        var held = player.Inventory.Snapshot();
+        // The last payment and the items must come from the same copy of the bag.
+        var held = player.Inventory.Snapshot(out var payment);
 
         var storedItems = await inventoryItemInstanceDao.Where(i => i.CharacterId == characterId).ToListAsync();
         var heldPlaces = held.ToDictionary(i => i.Id, i => (i.Slot, i.Type));
@@ -89,5 +91,6 @@ public class InventoryPart(IDao<IItemInstanceDto?, Guid> itemInstanceDao,
         await shellOptionService.StoreChangedAsync(held.Select(s => s.ItemInstance));
         await inventoryItemInstanceDao.TryInsertOrUpdateAsync(held.ToArray())
             .OrFailAsync("InventoryItemInstance upsert");
+        return payment;
     }
 }

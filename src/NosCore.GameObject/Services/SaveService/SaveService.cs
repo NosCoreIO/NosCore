@@ -96,12 +96,10 @@ namespace NosCore.GameObject.Services.SaveService
                 {
                     saving = character.CharacterId;
                     // Saving the bag covers every debit up to this one, even across several entries.
-                    if (character.Inventory.LastPayment is { Saved: false } last)
+                    if (await StoreAsync(character, fighter) is { Saved: false } last)
                     {
                         (payments ??= []).Add(last);
                     }
-
-                    await StoreAsync(character, fighter);
                 }
 
                 await transaction.CommitAsync();
@@ -143,7 +141,7 @@ namespace NosCore.GameObject.Services.SaveService
             }
         }
 
-        private async Task StoreAsync(PlayerComponentBundle character, CharacterDto? fighter)
+        private async Task<ItemPayment?> StoreAsync(PlayerComponentBundle character, CharacterDto? fighter)
         {
             // Read inside the transaction, so the upsert below is refused if another session takes over in between.
             var account = character.Account;
@@ -178,10 +176,20 @@ namespace NosCore.GameObject.Services.SaveService
 
             await accountDao.TryInsertOrUpdateAsync(account).OrFailAsync("Account upsert");
             await characterDao.TryInsertOrUpdateAsync(characterDto).OrFailAsync("Character upsert");
+            ItemPayment? payment = null;
             foreach (var part in _parts)
             {
-                await part.SaveAsync(character);
+                if (part is InventoryPart inventory)
+                {
+                    payment = await inventory.SaveBagAsync(character);
+                }
+                else
+                {
+                    await part.SaveAsync(character);
+                }
             }
+
+            return payment;
         }
     }
 }

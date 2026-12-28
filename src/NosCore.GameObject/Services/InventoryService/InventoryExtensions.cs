@@ -111,10 +111,13 @@ namespace NosCore.GameObject.Services.InventoryService
         }
 
         // Copies of every entry and its item as they stand at one moment.
-        public static IReadOnlyList<InventoryItemInstance> Snapshot(this Inventory inventory)
+        public static IReadOnlyList<InventoryItemInstance> Snapshot(this Inventory inventory) => inventory.Snapshot(out _);
+
+        internal static IReadOnlyList<InventoryItemInstance> Snapshot(this Inventory inventory, out ItemPayment? payment)
         {
             lock (inventory.Gate)
             {
+                payment = inventory.LastPayment;
                 return inventory.Items.Values.Select(i => new InventoryItemInstance((IItemInstance)i.ItemInstance.Clone())
                 {
                     Id = i.Id,
@@ -136,6 +139,16 @@ namespace NosCore.GameObject.Services.InventoryService
 
         internal static InventoryItemInstance? Delete(this Inventory inventory, InventoryItemInstance inv) =>
             inventory.Items.TryRemove(inv.ItemInstanceId, out var value) ? null : value;
+
+        // A prize can save this bag before the purchase finishes or the refund is requested.
+        internal static bool TryPay(this Inventory inventory, InventoryItemInstance source, short amount, out ItemPayment? payment)
+        {
+            lock (inventory.Gate)
+            {
+                payment = inventory.TryConsume(source, amount) ? inventory.RecordPayment() : null;
+                return payment != null;
+            }
+        }
 
         public static bool TryConsume(this Inventory inventory, InventoryItemInstance source, short amount)
         {
