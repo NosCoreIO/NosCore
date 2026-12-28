@@ -312,9 +312,8 @@ namespace NosCore.GameObject.Networking.ClientSession
                 var remaining = disconnectHandlers;
                 if (!handOver.IsCompleted)
                 {
-                    // After the packet timeout the group and the time-space must not wait on the destination.
-                    await RunDisconnectStepsAsync(disconnectHandlers.Where(h => h.Order < 0 && !h.BeforeHandOver));
-                    remaining = disconnectHandlers.Where(h => h.Order >= 0 || h.BeforeHandOver);
+                    await RunDisconnectStepsAsync(disconnectHandlers.Where(h => h.DuringHandOver));
+                    remaining = disconnectHandlers.Where(h => !h.DuringHandOver);
                 }
 
                 var saved = await handOver;

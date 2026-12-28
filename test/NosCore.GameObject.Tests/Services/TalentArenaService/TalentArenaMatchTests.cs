@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -263,6 +264,40 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             Assert.IsTrue(waiting);
             CollectionAssert.AreEqual(new[] { accepted ? 1 : 0 }, saves);
             Assert.AreEqual(0, shown);
+        }
+
+        [TestMethod]
+        public async Task ADisconnectWhileReservingSurrendersBeforeTheMatchEnds()
+        {
+            await TheBoutIsOpenAsync();
+            var fighter = FirstOf(ArenaTeamType.Zenas);
+            var (reserving, reserved) = HoldReservationFor(fighter);
+            var channels = World.Create<GameObject.Services.ChannelService.ChannelService>();
+            var saves = new List<int>();
+            _save.Setup(s => s.SaveAsync(fighter)).Callback(() => saves.Add(fighter.Character.TalentSurrender)).ReturnsAsync(true);
+            var moving = channels.MoveToMapAsync(fighter,
+                new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 }, ItModeType.ShipToAct4, 1, 2, 2);
+            await reserving.WaitAsync(TimeSpan.FromSeconds(5));
+
+            var closing = fighter.OnDisconnectedAsync();
+            try
+            {
+                using var deadline = new CancellationTokenSource(SessionPacketLock.DisconnectTimeout + TimeSpan.FromSeconds(5));
+                while (fighter.Character.TalentArenaTeam != null && !deadline.IsCancellationRequested)
+                {
+                    await Task.Delay(10);
+                }
+
+                Assert.IsTrue(fighter.Character.IsDisconnecting);
+                _run.NotNull().Fail();
+            }
+            finally
+            {
+                reserved.SetResult(null);
+                await Task.WhenAll(moving, closing).WaitAsync(TimeSpan.FromSeconds(5));
+            }
+
+            CollectionAssert.AreEqual(new[] { 1 }, saves);
         }
 
         [TestMethod]
