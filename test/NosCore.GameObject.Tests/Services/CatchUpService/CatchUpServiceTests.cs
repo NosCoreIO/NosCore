@@ -100,6 +100,34 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
         }
 
         [TestMethod]
+        public async Task AnOfflineNoticeDuringCatchUpIsShownAfterTheEarlierList()
+        {
+            const long traveller = 999;
+            var id = First.Character.CharacterId;
+            var reading = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var family = new TaskCompletionSource<Family?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Families.Setup(f => f.GetFamilyAsync(id)).Callback(() => reading.TrySetResult()).Returns(family.Task);
+            World.FriendHub.Setup(h => h.GetFriendsAsync(id))
+                .ReturnsAsync([new CharacterRelationStatus { CharacterId = traveller, CharacterName = "Traveller" }]);
+            World.PubSubHub.Setup(h => h.GetOnlineCharacterIdsAsync()).ReturnsAsync(new HashSet<long> { traveller });
+            var notice = World.Create<FriendConnectionDataMessageChannelCommunicationMessageHandler>();
+
+            var refresh = ThePlayersCatchUp();
+            await reading.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var departure = notice.Handle(new FriendConnectionData
+            {
+                CharacterId = traveller, Name = "Traveller", FriendIds = [id], IsConnected = false
+            });
+            family.SetResult(null);
+            await Task.WhenAll(refresh, departure);
+
+            var packets = First.LastPackets.Where(p => p is FinitPacket or FinfoPacket).ToList();
+            Assert.IsTrue(packets.OfType<FinitPacket>().Single().SubPackets.NotNull().Single().NotNull().IsOnline);
+            Assert.IsFalse(packets.OfType<FinfoPacket>().Single().FriendList.NotNull().Single().NotNull().IsConnected);
+            Assert.IsInstanceOfType<FinfoPacket>(packets.Last());
+        }
+
+        [TestMethod]
         public async Task EveryPlayerSeesTheirListsAgain()
         {
             await new Spec("Every player sees their friends and blacklist again")

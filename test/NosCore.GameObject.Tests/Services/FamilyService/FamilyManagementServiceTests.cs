@@ -18,6 +18,7 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Services.ChannelCommunicationService.Handlers;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.GroupService;
@@ -248,6 +249,32 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .Then(TheSessionShouldReceiveNothing)
                 .And(TheMasterShouldNotBeAskedToChangeAnAuthority)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnOfflineNoticeDuringTheMemberLookupFollowsTheEarlierList()
+        {
+            TheDeputyIsConnected();
+            var members = new TaskCompletionSource<IReadOnlyList<CharacterDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _familyService.Setup(s => s.GetMemberCharactersAsync(_family)).Returns(members.Task);
+            var notice = World.Create<FamilyMemberConnectionDataMessageChannelCommunicationMessageHandler>();
+            async Task ReadMembersAsync()
+            {
+                using var turn = await _session.PacketLock.AcquireAsync();
+                await TheSessionAsksForTheMemberList();
+            }
+
+            var refresh = ReadMembersAsync();
+            Assert.IsFalse(refresh.IsCompleted);
+            var departure = notice.Handle(new FamilyMemberConnectionData
+            {
+                FamilyId = FamilyId, CharacterId = DeputyId, IsConnected = false
+            });
+            members.SetResult([new CharacterDto { CharacterId = DeputyId, Name = DeputyName }]);
+            await Task.WhenAll(refresh, departure);
+            Assert.IsTrue(Listed(DeputyId).IsConnected);
+            var last = _session.LastPackets.Last(p => p is GmbrPacket or GconPacket);
+            Assert.IsInstanceOfType<GconPacket>(last);
         }
 
         [TestMethod]

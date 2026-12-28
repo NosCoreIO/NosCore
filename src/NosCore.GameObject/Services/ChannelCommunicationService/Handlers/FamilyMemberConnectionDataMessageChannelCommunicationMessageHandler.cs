@@ -5,6 +5,7 @@
 //
 
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Packets;
 using NosCore.Packets.Enumerations;
@@ -40,10 +41,20 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
             {
                 Members = new List<GconSubPacket?> { new() { CharacterId = data.CharacterId, IsConnected = data.IsConnected } }
             });
-            return Task.WhenAll(sessionRegistry
-                .GetSessions(s => s.HasSelectedCharacter && s.Character.Family?.FamilyId == data.FamilyId
-                    && s.Character.CharacterId != data.CharacterId)
-                .Select(session => session.SendPacketsAsync(packets)));
+            return Task.WhenAll(sessionRegistry.GetSessions(ReceivesNotice).Select(TellAsync));
+
+            bool ReceivesNotice(ClientSession session) => session.HasSelectedCharacter
+                && session.PlayerIs(player => player.Family?.FamilyId == data.FamilyId && player.CharacterId != data.CharacterId);
+
+            async Task TellAsync(ClientSession session)
+            {
+                // A member list already being read still holds the previous connection status.
+                using var turn = await session.PacketLock.AcquireUnlessHeldAsync();
+                if (ReceivesNotice(session))
+                {
+                    await session.SendPacketsAsync(packets);
+                }
+            }
         }
     }
 }

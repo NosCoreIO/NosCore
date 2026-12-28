@@ -25,8 +25,18 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
         public override Task Handle(FriendConnectionData data)
         {
             var friendIds = data.FriendIds.ToHashSet();
-            return sessionRegistry.GetSessions(s => s.HasSelectedCharacter && friendIds.Contains(s.Character.CharacterId))
-                .ForEachPlayerAsync((session, friend) => session.SendPacketsAsync(StatusPackets(data, friend)));
+            return Task.WhenAll(sessionRegistry.GetSessions(s => s.HasSelectedCharacter && friendIds.Contains(s.Character.CharacterId))
+                .Select(TellAsync));
+
+            async Task TellAsync(ClientSession session)
+            {
+                // A refresh that read the list before this change must reach the player first.
+                using var packets = await session.PacketLock.AcquireUnlessHeldAsync();
+                if (session.HasSelectedCharacter && session.TryGetCharacter(out var friend) && friendIds.Contains(friend.CharacterId))
+                {
+                    await session.SendPacketsAsync(StatusPackets(data, friend));
+                }
+            }
         }
 
         private static IEnumerable<IPacket> StatusPackets(FriendConnectionData data, PlayerComponentBundle friend)
