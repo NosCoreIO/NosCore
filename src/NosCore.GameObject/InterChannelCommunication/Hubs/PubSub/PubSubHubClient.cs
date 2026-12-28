@@ -26,6 +26,9 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
         public Task<List<Subscriber>> GetSubscribersAsync() =>
             master.RequestAsync<List<Subscriber>>(new GetSubscribersRequest());
 
+        public async Task<IReadOnlySet<long>> GetOnlineCharacterIdsAsync() =>
+            await master.RequestAsync<HashSet<long>>(new GetOnlineCharacterIdsRequest());
+
         public async Task<bool> SubscribeAsync(Subscriber subscriber, string? address = null) =>
             await master.RequestAsync<bool?>(new SubscribeRequest(node.QueueName, subscriber, Address: address)) == true;
 

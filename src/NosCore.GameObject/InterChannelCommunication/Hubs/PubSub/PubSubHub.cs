@@ -43,6 +43,42 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 }).ToList());
         }
 
+        public Task<IReadOnlySet<long>> GetOnlineCharacterIdsAsync() =>
+            Task.FromResult<IReadOnlySet<long>>(OnlineCharacterIds());
+
+        private HashSet<long> OnlineCharacterIds()
+        {
+            var online = new HashSet<long>();
+            lock (masterClientList.AccountChanges)
+            {
+                bool Leaving(long id, Guid registration) =>
+                    masterClientList.Departures.TryGetValue(id, out var departure) && departure.Registration == registration;
+
+                foreach (var accounts in masterClientList.ConnectedAccounts.Values)
+                {
+                    foreach (var player in accounts.Values)
+                    {
+                        if (player.ConnectedCharacter is { } character && !Leaving(character.Id, player.Registration))
+                        {
+                            online.Add(character.Id);
+                        }
+                    }
+                }
+
+                // Nobody holds the account between the source's release and the destination's sign-in.
+                var now = clock.GetCurrentInstant();
+                foreach (var wait in masterClientList.Expected.Values)
+                {
+                    if (wait.DestinationId != null && wait.Until > now && !Leaving(wait.Character.Id, wait.SourceRegistration))
+                    {
+                        online.Add(wait.Character.Id);
+                    }
+                }
+            }
+
+            return online;
+        }
+
         public Task<bool> SubscribeAsync(Subscriber subscriber, string? address = null) =>
             throw new InvalidOperationException("The master server is not a channel");
 
@@ -137,7 +173,12 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
 
             if (subscriber.ConnectedCharacter is { } character)
             {
-                masterClientList.Departures.Remove(character.Id);
+                // A late settings update on the same connection cannot undo a sign-out.
+                if (ReferenceEquals(current, subscriber) || current.ConnectedCharacter == null)
+                {
+                    masterClientList.Departures.Remove(character.Id);
+                }
+
                 // The source can report the same sign-in again while it is handing the player over.
                 if (masterClientList.Expected.TryGetValue(character.Id, out var expected) && !expected.StillTravelling(subscriber))
                 {
@@ -163,6 +204,9 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
 
         public static async Task<Reply<List<Subscriber>>> Handle(GetSubscribersRequest _, PubSubHub hub) =>
             new(await hub.GetSubscribersAsync());
+
+        public static Reply<HashSet<long>> Handle(GetOnlineCharacterIdsRequest _, PubSubHub hub) =>
+            new(hub.OnlineCharacterIds());
 
         public static async Task<Reply<bool>> Handle(DisconnectAccountRequest request, PubSubHub hub) =>
             new(await hub.DisconnectAccountAsync(request.AccountName));

@@ -103,7 +103,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .Returns(Task.CompletedTask);
             _contribution = World.Freeze<Mock<IFamilyContributionService>>();
             World.PubSubHub.Setup(s => s.SendMessageAsync(It.IsAny<IMessage>())).Callback<IMessage>(_published.Add).ReturnsAsync(true);
-            World.PubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
+            World.PubSubHub.Setup(s => s.GetOnlineCharacterIdsAsync()).ReturnsAsync(new HashSet<long>());
             _service = World.Create<FamilyManagementService>();
             _foundation = World.Create<FamilyFoundationService>();
             _session.Character.Family = _family;
@@ -817,15 +817,10 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .ReturnsAsync(false);
 
         private void TheMasterDoesNotAnswer() =>
-            World.PubSubHub.Setup(s => s.GetSubscribersAsync()).ThrowsAsync(new MasterUnavailableException("GetSubscribersRequest"));
+            World.PubSubHub.Setup(s => s.GetOnlineCharacterIdsAsync()).ThrowsAsync(new MasterUnavailableException("GetOnlineCharacterIdsRequest"));
 
         private void TheDeputyIsConnected() =>
-            World.PubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>
-            {
-                new() { ConnectedCharacter = new Character { Id = _sessionId } },
-                new() { ConnectedCharacter = new Character { Id = DeputyId } },
-                new() { ConnectedCharacter = null }
-            });
+            World.PubSubHub.Setup(s => s.GetOnlineCharacterIdsAsync()).ReturnsAsync(new HashSet<long> { _sessionId, DeputyId });
 
         private void TheSessionIsInAPartyOfThreeEligibleFounders()
         {

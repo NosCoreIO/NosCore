@@ -54,7 +54,7 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
-            World.PubSubHub.Setup(h => h.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
+            World.PubSubHub.Setup(h => h.GetOnlineCharacterIdsAsync()).ReturnsAsync(new HashSet<long>());
             World.FriendHub.Setup(h => h.GetFriendsAsync(It.IsAny<long>())).ReturnsAsync(new List<CharacterRelationStatus>());
             World.BlacklistHub.Setup(h => h.GetBlacklistedAsync(It.IsAny<long>())).ReturnsAsync(new List<CharacterRelationStatus>());
             Families = World.Freeze<Mock<IFamilyService>>();
@@ -239,9 +239,9 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
             const long friendId = 999;
             World.FriendHub.Setup(h => h.GetFriendsAsync(It.IsAny<long>()))
                 .ReturnsAsync([new CharacterRelationStatus { CharacterId = friendId, CharacterName = "Friend" }]);
-            World.PubSubHub.SetupSequence(h => h.GetSubscribersAsync())
-                .ReturnsAsync([new Subscriber { ConnectedCharacter = new Character { Id = friendId, Name = "Friend" } }])
-                .ReturnsAsync([]);
+            World.PubSubHub.SetupSequence(h => h.GetOnlineCharacterIdsAsync())
+                .ReturnsAsync(new HashSet<long> { friendId })
+                .ReturnsAsync(new HashSet<long>());
         }
 
         private void TheOtherShouldSeeTheFriendOffline()

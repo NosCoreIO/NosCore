@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Linq;
 using System.Linq.Expressions;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -475,6 +476,63 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         {
             ClientName = name, Host = "127.0.0.1", ClientType = ServerType.WorldServer, ConnectedAccountLimit = 5
         };
+
+        [TestMethod]
+        public async Task ARefreshBetweenTheSignOutAndReleaseShowsTheCharacterOffline()
+        {
+            var channels = World.Create<ChannelHub>();
+            var subscriptions = World.Create<PubSubHub>();
+            var player = new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = Guid.NewGuid(), ConnectedCharacter = Traveller
+            };
+            await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+            var account = new Subscriber { Id = player.Id, Name = player.Name, Registration = player.Registration };
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, account));
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player));
+            channels.PingChannel(LeftChannel, [new ReleasedSession(SessionId + 1, Guid.NewGuid())]);
+            _SecondsPass(5);
+            await World.Create<PresenceHub>().CharacterLeftAsync(LeftChannel, Traveller, SessionId,
+                player.Registration, Occurrence.Now(World.Clock));
+            _SecondsPass(1);
+
+            Assert.IsTrue(Clients.TryStartCatchUp(World.Clock.GetCurrentInstant(), out var friendsOnly));
+            Assert.IsTrue(friendsOnly);
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = player.Registration, ConnectedCharacter = Traveller
+            }));
+            Assert.IsFalse((await subscriptions.GetOnlineCharacterIdsAsync()).Contains(Traveller.Id));
+            Assert.AreEqual(player.Name, (await subscriptions.GetSubscribersAsync()).Single().Name);
+            Assert.IsTrue(subscriptions.Unsubscribe(LeftChannel, SessionId, player.Registration));
+            FriendsAndFamilyShouldSeeTheTravellerOffline();
+        }
+
+        [TestMethod]
+        public async Task ATravellerIsOnlineForFriendsButHasNoChannelUntilArrival()
+        {
+            var channels = World.Create<ChannelHub>();
+            var subscriptions = World.Create<PubSubHub>();
+            await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+            await channels.Bind(OtherChannel, WorldServer(OtherChannel));
+            var player = new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = Guid.NewGuid(), ConnectedCharacter = Traveller
+            };
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
+            var target = Clients.Channels[OtherChannel].Id;
+            Assert.AreEqual(target, await World.Create<AuthHub>().ReserveChannelChangeAsync("account", [target],
+                (int)SessionId, true, false));
+            Assert.IsTrue(subscriptions.Unsubscribe(LeftChannel, SessionId, player.Registration));
+
+            _SecondsPass(14);
+            Assert.IsEmpty(await subscriptions.GetSubscribersAsync());
+            Assert.IsTrue(PubSubHub.Handle(new GetOnlineCharacterIdsRequest(), subscriptions).Value.Contains(Traveller.Id));
+            _SecondsPass(1);
+            Assert.IsFalse((await subscriptions.GetOnlineCharacterIdsAsync()).Contains(Traveller.Id));
+            await TheOverdueAreAnnounced();
+            FriendsAndFamilyShouldSeeTheTravellerOffline();
+        }
 
         [TestMethod]
         public async Task TheRosterLeavesTheRegistrationWithTheMaster()

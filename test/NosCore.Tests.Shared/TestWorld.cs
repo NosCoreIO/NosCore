@@ -129,6 +129,7 @@ namespace NosCore.Tests.Shared
             DistanceCalculator = Fixture.Create<IHeuristic>();
 
             PubSubHub = Fixture.Freeze<Mock<IPubSubHub>>();
+            PubSubHub.Setup(h => h.GetOnlineCharacterIdsAsync()).ReturnsAsync(new HashSet<long>());
             ChannelHub = Fixture.Freeze<Mock<IChannelHub>>();
             FriendHub = Fixture.Freeze<Mock<IFriendHub>>();
             FriendHub.Setup(s => s.GetFriendsAsync(It.IsAny<long>())).ReturnsAsync(new List<CharacterRelationStatus>());

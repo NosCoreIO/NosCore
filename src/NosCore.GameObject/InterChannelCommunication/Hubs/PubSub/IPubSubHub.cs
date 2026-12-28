@@ -21,6 +21,10 @@ public interface IPubSubHub
     [RetrySafe]
     Task<List<Subscriber>> GetSubscribersAsync();
 
+    // Friends and family see a traveller online between channels, even though neither can route a message to them.
+    [RetrySafe]
+    Task<IReadOnlySet<long>> GetOnlineCharacterIdsAsync();
+
     Task<bool> SubscribeAsync(Subscriber subscriber, string? address = null);
 
     // False means refused. Null means the request was too old or too far ahead of the master.

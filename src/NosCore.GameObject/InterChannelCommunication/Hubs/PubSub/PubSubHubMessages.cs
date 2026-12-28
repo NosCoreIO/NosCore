@@ -16,6 +16,8 @@ public record PublishMessagesRequest(List<IMessage> Messages) : IMasterRequest;
 
 public record GetSubscribersRequest : IMasterRequest;
 
+public record GetOnlineCharacterIdsRequest : IMasterRequest;
+
 public record SubscribeRequest(string ChannelKey, Subscriber Subscriber, Instant? ReclaimedAt = null, string? Address = null) : IMasterRequest;
 
 public record UnsubscribeRequest(string ChannelKey, long Id, Guid Registration) : IMasterRequest;

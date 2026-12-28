@@ -15,6 +15,7 @@ using NosCore.GameObject.Services.AuthService;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -49,6 +50,17 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .Then(TheRequestShouldBe_, (object)new SubscribeRequest(Node.QueueName, new Subscriber { Id = 7 }))
                 .And(TheAnswerShouldBe_, (object)true)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task FriendStatusUsesTheCharacterIdsFromTheMaster()
+        {
+            MasterRepliesWith(new HashSet<long> { 7, 9 });
+
+            var online = await PubSub().GetOnlineCharacterIdsAsync();
+
+            TheRequestShouldBe_(new GetOnlineCharacterIdsRequest());
+            Assert.IsTrue(online.SetEquals([7L, 9L]));
         }
 
         [TestMethod]

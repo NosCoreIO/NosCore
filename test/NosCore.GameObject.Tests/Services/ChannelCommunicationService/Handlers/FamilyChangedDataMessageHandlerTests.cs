@@ -68,7 +68,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             _familyService.Setup(s => s.GetFamilyAsync(bystanderId)).ReturnsAsync((NosCore.GameObject.Services.FamilyService.Family?)null);
             _familyService.Setup(s => s.GetMemberCharactersAsync(It.IsAny<NosCore.GameObject.Services.FamilyService.Family>())).ReturnsAsync(new List<CharacterDto>());
             _pubSubHub = new Mock<IPubSubHub>();
-            _pubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
+            _pubSubHub.Setup(s => s.GetOnlineCharacterIdsAsync()).ReturnsAsync(new HashSet<long>());
             var management = new FamilyManagementService(_familyService.Object, _pubSubHub.Object, new FamilyExperienceService(),
                 registry.Object,
                 new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object, World.Clock);
@@ -153,14 +153,14 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
         [TestMethod]
         public async Task EveryoneIsUpdatedWhileTheMasterDoesNotAnswer()
         {
-            _pubSubHub.Setup(s => s.GetSubscribersAsync()).ThrowsAsync(new MasterUnavailableException("GetSubscribersRequest"));
+            _pubSubHub.Setup(s => s.GetOnlineCharacterIdsAsync()).ThrowsAsync(new MasterUnavailableException("GetOnlineCharacterIdsRequest"));
 
             await _handler.Handle(new FamilyChangedData { FamilyId = 42, CharacterIds = { _joiner.Character.CharacterId }, JoinedCharacterName = "Bob" });
 
             Assert.AreEqual(42, _joiner.Character.Family?.FamilyId);
             Assert.IsTrue(_member.LastPackets.OfType<GmbrPacket>().Any());
             Assert.IsTrue(_joiner.LastPackets.OfType<GmbrPacket>().Any());
-            _pubSubHub.Verify(s => s.GetSubscribersAsync(), Times.Once);
+            _pubSubHub.Verify(s => s.GetOnlineCharacterIdsAsync(), Times.Once);
         }
 
         [TestMethod]
@@ -285,7 +285,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             await _handler.Handle(new FamilyChangedData { FamilyId = 42, CharacterIds = { _bystander.Character.CharacterId } });
 
             Assert.IsNull(_member.LastPackets.OfType<GidxPacket>().Single().FamilyId);
-            _pubSubHub.Verify(s => s.GetSubscribersAsync(), Times.Never);
+            _pubSubHub.Verify(s => s.GetOnlineCharacterIdsAsync(), Times.Never);
         }
     }
 }
