@@ -22,6 +22,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.Mapping;
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -85,8 +86,7 @@ namespace NosCore.GameObject.Services.MailService
         private async Task SendAsync(PlayerComponentBundle player, IItemInstance item, short amount, bool refund)
         {
             var held = Pack(player, item, amount, MailSenders.Game);
-            var session = sessionRegistry.GetSessionByCharacterId(player.CharacterId);
-            var owner = session != null && ReferenceEquals(session, player.Sender) ? session : null;
+            var owner = player.Sender as ClientSession;
             var originalSession = owner is { HasAccount: true } ? owner.Account.PlaySessionId : null;
             var waiting = false;
             Exception? failure = null;
@@ -103,15 +103,15 @@ namespace NosCore.GameObject.Services.MailService
                     using var writing = MapExecutor.IsInsideAny
                         ? owner.Departure.Save.Parcels.TryAcquire()
                         : await owner.Departure.Save.Parcels.AcquireAsync();
-                    if (writing == null)
+                    if (writing != null && !owner.Departure.Save.Succeeded &&
+                        ReferenceEquals(owner, sessionRegistry.GetSessionByCharacterId(held.CharacterId)))
                     {
-                        waiting = refund;
-                        return refund ? held : await StoreAsync(held, InATransactionAsync);
+                        return await StoreAsync(held, store => saveService.SaveAsync(owner, store));
                     }
 
-                    return owner.Departure.Save.Succeeded
-                        ? await StoreAsync(held, InATransactionAsync)
-                        : await StoreAsync(held, store => saveService.SaveAsync(owner, store));
+                    // A newer login cannot prove that the old session paid.
+                    waiting = refund && !owner.Departure.Save.Succeeded;
+                    return waiting ? held : await StoreAsync(held, InATransactionAsync);
                 });
             }
             catch (Exception e)
@@ -146,7 +146,7 @@ namespace NosCore.GameObject.Services.MailService
                 JsonSerializer.Serialize((parcel as IItemWithOptions)?.EquipmentOptions, DetailJson));
         }
 
-        public async Task RetryAsync(bool waitingOnly = false)
+        public async Task RetryAsync(bool storageOnly = false)
         {
             var stored = new List<(HeldParcel Parcel, long MailId)>();
             await _retrying.WaitAsync();
@@ -154,7 +154,7 @@ namespace NosCore.GameObject.Services.MailService
             {
                 foreach (var held in _held.Values.ToList())
                 {
-                    if (!waitingOnly || held.WaitingForSession != null)
+                    if (!storageOnly || held.StoredMailId == null)
                     {
                         await RetryStorageAsync(held, stored);
                     }
@@ -166,7 +166,7 @@ namespace NosCore.GameObject.Services.MailService
             }
 
             // On shutdown the master's missed-mail sweep will pick up the new rows.
-            if (waitingOnly)
+            if (storageOnly)
             {
                 return;
             }

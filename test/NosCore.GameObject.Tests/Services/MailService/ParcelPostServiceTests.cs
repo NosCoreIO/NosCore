@@ -68,9 +68,10 @@ namespace NosCore.GameObject.Tests.Services.MailService
         }
 
         [TestMethod]
-        [DataRow(false)]
-        [DataRow(true)]
-        public async Task AMapPrizeDuringAnotherWriteSurvivesAnUnconfirmedDeparture(bool storageFails)
+        [DataRow(false, false)]
+        [DataRow(true, false)]
+        [DataRow(true, true)]
+        public async Task AMapPrizeDuringAnotherWriteSurvivesAnUnconfirmedDeparture(bool storageFails, bool stopping)
         {
             _session.Character.IsDisconnecting = true;
             var saves = Mock.Get(World.Create<ISaveService>());
@@ -93,10 +94,11 @@ namespace NosCore.GameObject.Tests.Services.MailService
             }
 
             World.SessionRegistry.Unregister(_session.ConnectedChannel.Id);
-            await _service.RetryAsync();
+            await _service.RetryAsync(storageOnly: stopping);
+            Assert.AreEqual(2, (await World.MailDao.LoadAllAsync()).Count());
             await _service.RetryAsync();
             Assert.AreEqual(2, (await World.MailDao.LoadAllAsync()).Count());
-            Assert.AreEqual(2, _shown.Distinct().Count());
+            Assert.AreEqual(stopping ? 1 : 2, _shown.Distinct().Count());
             NothingIsHeld();
         }
 
@@ -131,7 +133,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
             await World.Create<SaveDisconnectHandler>().HandleDisconnectAsync(_session);
             World.SessionRegistry.Unregister(_session.ConnectedChannel.Id);
             _storageFails = true;
-            await _service.RetryAsync(waitingOnly: true);
+            await _service.RetryAsync(storageOnly: true);
 
             logger.Verify(l => l.Log(LogLevel.Error, It.IsAny<EventId>(),
                 It.Is<It.IsAnyType>((state, _) => $"{state}".Contains("PARCEL_NOT_STORED")
@@ -186,7 +188,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
             {
                 await showing.Task.WaitAsync(TimeSpan.FromSeconds(5));
                 Assert.AreEqual(2, (await World.MailDao.LoadAllAsync()).Count());
-                await _service.RetryAsync(waitingOnly: true).WaitAsync(TimeSpan.FromSeconds(5));
+                await _service.RetryAsync(storageOnly: true).WaitAsync(TimeSpan.FromSeconds(5));
             }
             finally
             {

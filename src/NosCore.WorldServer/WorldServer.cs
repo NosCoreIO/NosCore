@@ -66,7 +66,7 @@ namespace NosCore.WorldServer
                 logger.LogInformation(logLanguage[LogLanguageKey.SAVING_ALL]);
                 await Task.WhenAll(sessionRegistry.StopRegistering().Select(LeaveAsync)).WaitAsync(cancellationToken);
                 // A slow parcel write must not keep the world from saving before shutdown.
-                await Task.WhenAll(SaveWorldAsync(), parcelPost.RetryAsync(waitingOnly: true).WaitAsync(cancellationToken));
+                await Task.WhenAll(SaveWorldAsync(), parcelPost.RetryAsync(storageOnly: true).WaitAsync(cancellationToken));
             }
             finally
             {

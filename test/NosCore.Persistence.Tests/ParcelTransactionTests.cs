@@ -120,12 +120,34 @@ namespace NosCore.Persistence.Tests
             Assert.AreEqual(1, await Post.CountAsync(Player.Character.CharacterId));
             World.SessionRegistry.Unregister(Player.ConnectedChannel.Id);
             Assert.AreEqual(refund ? 0 : 1, await Post.CountAsync(Player.Character.CharacterId));
-            await Post.RetryAsync(waitingOnly: true);
+            await Post.RetryAsync(storageOnly: true);
             await Post.RetryAsync();
 
             await TheStoredBagHolds_(Sent);
             await TheStoredBoxHolds_(refund ? 0 : 1);
             Assert.AreEqual(refund ? 0 : 1, await Post.CountAsync(Player.Character.CharacterId));
+            Assert.IsEmpty(Post.Held);
+        }
+
+        [TestMethod]
+        public async Task AReplacementSessionCannotConfirmTheOriginalPlayersRefund()
+        {
+            TheBagAlreadyHoldsPotions();
+            Assert.IsTrue(await World.Create<ISaveService>().SaveAsync(Player));
+            World.InventoryService.RemoveItemAmountByVNum(Player.Character, Potion, Sent);
+            TheBagHolds_(0);
+            var replacement = await World.CreateSessionAsync();
+            var id = Player.Character.CharacterId;
+            World.SessionRegistry.UpdateCharacter(replacement.ConnectedChannel.Id, id, null);
+            Assert.AreSame(replacement, World.SessionRegistry.GetSessionByCharacterId(id));
+
+            await RefundPotionsAsync();
+            await Post.RetryAsync();
+            await TheStoredBoxHolds_(0);
+            World.SessionRegistry.Unregister(Player.ConnectedChannel.Id);
+            await Post.RetryAsync();
+            await TheStoredBagHolds_(Sent);
+            await TheStoredBoxHolds_(0);
             Assert.IsEmpty(Post.Held);
         }
 

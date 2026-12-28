@@ -39,6 +39,6 @@ namespace NosCore.GameObject.Services.MailService
         // False when neither was stored, so the row can be tried again. The player itself is not saved.
         Task<bool> TrySendAsync(PlayerComponentBundle player, IItemInstance item, string sender, Func<Task<bool>> settle);
 
-        Task RetryAsync(bool waitingOnly = false);
+        Task RetryAsync(bool storageOnly = false);
     }
 }
