@@ -100,9 +100,10 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
         }
 
         [TestMethod]
-        [DataRow(false)]
-        [DataRow(true)]
-        public async Task AnOfflineNoticeDuringCatchUpIsShownEvenIfTheLookupFails(bool failed)
+        [DataRow(false, false)]
+        [DataRow(true, false)]
+        [DataRow(false, true)]
+        public async Task TheLatestFriendStatusSurvivesARefresh(bool failed, bool returned)
         {
             const long traveller = 999;
             var id = First.Character.CharacterId;
@@ -111,11 +112,14 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
             Families.Setup(f => f.GetFamilyAsync(id)).Callback(() => reading.TrySetResult()).Returns(family.Task);
             World.FriendHub.Setup(h => h.GetFriendsAsync(id))
                 .ReturnsAsync([new CharacterRelationStatus { CharacterId = traveller, CharacterName = "Traveller" }]);
-            World.PubSubHub.Setup(h => h.GetOnlineCharacterIdsAsync()).ReturnsAsync(new HashSet<long> { traveller });
+            var online = true;
+            World.PubSubHub.Setup(h => h.GetOnlineCharacterIdsAsync()).ReturnsAsync(() =>
+                online ? new HashSet<long> { traveller } : new HashSet<long>());
             var notice = World.Create<FriendConnectionDataMessageChannelCommunicationMessageHandler>();
 
             var refresh = ThePlayersCatchUp();
             await reading.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            online = returned;
             var departure = notice.Handle(new FriendConnectionData
             {
                 CharacterId = traveller, Name = "Traveller", FriendIds = [id], IsConnected = false
@@ -141,6 +145,12 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
             else
             {
                 Assert.IsTrue(packets.OfType<FinitPacket>().Single().SubPackets.NotNull().Single().NotNull().IsOnline);
+            }
+
+            if (returned)
+            {
+                Assert.IsEmpty(packets.OfType<FinfoPacket>());
+                return;
             }
 
             Assert.IsFalse(packets.OfType<FinfoPacket>().Single().FriendList.NotNull().Single().NotNull().IsConnected);

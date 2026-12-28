@@ -252,7 +252,11 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
-        public async Task AnOfflineNoticeDuringTheMemberLookupFollowsTheEarlierList()
+        [DataRow("left")]
+        [DataRow("returned")]
+        [DataRow("master unavailable")]
+        [DataRow("returned during the check")]
+        public async Task TheLatestFamilyStatusSurvivesTheMemberLookup(string outcome)
         {
             TheDeputyIsConnected();
             var members = new TaskCompletionSource<IReadOnlyList<CharacterDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -266,6 +270,26 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
             var refresh = ReadMembersAsync();
             Assert.IsFalse(refresh.IsCompleted);
+            if (outcome == "master unavailable")
+            {
+                TheMasterDoesNotAnswer();
+            }
+            else if (outcome != "returned")
+            {
+                World.PubSubHub.Setup(s => s.GetOnlineCharacterIdsAsync()).Returns(async () =>
+                {
+                    if (outcome == "returned during the check")
+                    {
+                        await notice.Handle(new FamilyMemberConnectionData
+                        {
+                            FamilyId = FamilyId, CharacterId = DeputyId, IsConnected = true
+                        });
+                    }
+
+                    return new HashSet<long> { _sessionId };
+                });
+            }
+
             var departure = notice.Handle(new FamilyMemberConnectionData
             {
                 FamilyId = FamilyId, CharacterId = DeputyId, IsConnected = false
@@ -275,8 +299,15 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             await Task.WhenAll(refresh, departure);
             Assert.IsTrue(queued, "A slow list held up the next family notice.");
             Assert.IsTrue(Listed(DeputyId).IsConnected);
+            if (outcome == "returned")
+            {
+                Assert.IsEmpty(_session.LastPackets.OfType<GconPacket>());
+                return;
+            }
+
             var last = _session.LastPackets.Last(p => p is GmbrPacket or GconPacket);
-            Assert.IsInstanceOfType<GconPacket>(last);
+            var update = Assert.IsInstanceOfType<GconPacket>(last);
+            Assert.AreEqual(outcome == "returned during the check", update.Members.NotNull().Single().NotNull().IsConnected);
         }
 
         [TestMethod]
