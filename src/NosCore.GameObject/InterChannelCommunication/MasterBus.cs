@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using NosCore.Core.Observability;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using System;
@@ -17,6 +18,7 @@ namespace NosCore.GameObject.InterChannelCommunication;
 
 public sealed class MasterBus(IMessageBus bus, MasterLink link)
 {
+    internal Instant RequestTime => link.TransportClock.GetCurrentInstant();
     internal ConcurrentQueue<ReleasedSession> PendingReleases => link.PendingReleases;
 
     internal static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);

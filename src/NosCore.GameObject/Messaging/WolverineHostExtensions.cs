@@ -21,6 +21,7 @@ using Microsoft.Extensions.Options;
 using NodaTime;
 using NodaTime.Serialization.SystemTextJson;
 using NosCore.Core.Hosting;
+using NosCore.Core.Time;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Messaging.Events;
@@ -56,7 +57,7 @@ namespace NosCore.GameObject.Messaging
             {
                 services.AddSingleton(messaging);
                 services.AddSingleton(node);
-                services.AddSingleton<MasterLink>();
+                services.AddSingleton(new MasterLink(new TimeProviderClock(TimeProvider.System)));
                 services.AddTransient<MasterBus>();
             });
 

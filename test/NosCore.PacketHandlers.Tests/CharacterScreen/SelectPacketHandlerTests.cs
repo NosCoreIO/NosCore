@@ -97,7 +97,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             channels.RemoveChannel(key);
             if (missedHeartbeat)
             {
-                var master = new MasterBus(new Mock<Wolverine.IMessageBus>().Object, new MasterLink { IsLost = true });
+                var master = new MasterBus(new Mock<Wolverine.IMessageBus>().Object, new MasterLink(World.Clock) { IsLost = true });
                 World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
                     .Returns((Subscriber player, string? _) => master.RequestAsync<bool>(new SubscribeRequest(key, player)));
             }
@@ -306,7 +306,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             var clients = new MasterClientList();
             World.Inject(clients);
             World.Inject(node);
-            World.Inject(new MasterLink());
+            World.Inject(new MasterLink(World.Clock));
             World.Inject(new MessagingConfiguration());
             var bus = World.Freeze<Mock<Wolverine.IMessageBus>>();
             var subscriptions = World.Create<PubSubHub>();

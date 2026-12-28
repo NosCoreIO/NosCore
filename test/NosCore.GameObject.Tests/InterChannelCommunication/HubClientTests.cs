@@ -37,7 +37,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             World = await TestWorld.CreateAsync();
             Bus = World.Freeze<Mock<IMessageBus>>();
             World.Inject(Node);
-            World.Inject(new MasterLink());
+            World.Inject(new MasterLink(World.Clock));
         }
 
         [TestMethod]

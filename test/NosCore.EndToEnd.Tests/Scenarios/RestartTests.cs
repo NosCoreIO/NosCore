@@ -159,14 +159,21 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task PlayersStayOnlineWhileTheMasterRestarts()
+        [DataRow(0)]
+        [DataRow(Second)]
+        public async Task PlayersStayOnlineWhileTheMasterRestarts(int channel)
         {
             var (database, stack) = await StartStackAsync();
             await using var _ = database;
             await using var __ = stack;
             var player = await AddPlayerAsync(database, "Alice");
-            await using var alice = Client(stack, player);
+            await using var alice = Client(stack, player, channel);
             await alice.EnterWorldAsync(player.Slot);
+            if (channel == Second)
+            {
+                await stack.AdvanceClockAsync(channel, TimeSpan.FromSeconds(30));
+            }
+
             var before = await ListedAsync(database, stack, 2);
 
             await stack.KillMasterAsync();
