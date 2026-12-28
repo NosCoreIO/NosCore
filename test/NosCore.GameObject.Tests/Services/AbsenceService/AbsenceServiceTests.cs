@@ -207,6 +207,56 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         }
 
         [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task SigningBackInOnTheSourceReplacesThePreviousTrip(bool reportBeforeRelease)
+        {
+            var channels = World.Create<ChannelHub>();
+            var subscriptions = World.Create<PubSubHub>();
+            await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+            await channels.Bind(OtherChannel, WorldServer(OtherChannel));
+            var first = new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = Guid.NewGuid(), ConnectedCharacter = Traveller
+            };
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, first, World.Clock.GetCurrentInstant()));
+            var target = Clients.Channels[OtherChannel].Id;
+            Assert.AreEqual(target, await World.Create<AuthHub>().ReserveChannelChangeAsync("account", [target],
+                (int)SessionId, true, false));
+            Assert.IsTrue(subscriptions.Unsubscribe(LeftChannel, SessionId, first.Registration));
+
+            var next = new Subscriber { Id = SessionId, Name = "account", Registration = Guid.NewGuid() };
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, next));
+            next.ConnectedCharacter = Traveller;
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, next));
+            var presence = World.Create<PresenceHub>();
+            Task ReportAsync() => presence.CharacterLeftAsync(LeftChannel, Traveller, SessionId,
+                next.Registration, Occurrence.Now(World.Clock));
+            _SecondsPass(14);
+            if (reportBeforeRelease)
+            {
+                await ReportAsync();
+            }
+            else
+            {
+                Assert.IsTrue(subscriptions.Unsubscribe(LeftChannel, SessionId, next.Registration));
+            }
+
+            _SecondsPass(1);
+            await TheOverdueAreAnnounced();
+            if (reportBeforeRelease)
+            {
+                Assert.IsTrue(subscriptions.Unsubscribe(LeftChannel, SessionId, next.Registration));
+            }
+            else
+            {
+                await ReportAsync();
+            }
+
+            FriendsAndFamilyShouldSeeTheTravellerOffline();
+        }
+
+        [TestMethod]
         public async Task ThePreviousSignOutCannotAnnounceSomeoneOnTheWayOffline()
         {
             var channels = World.Create<ChannelHub>();
@@ -407,7 +457,7 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         [DataRow(LeftChannel, false, true)]
         [DataRow(LeftChannel, true, false)]
         [DataRow(LeftChannel, true, true)]
-        public async Task OnlyTheDestinationCompletesATransfer(string target, bool reserveDuringRebind, bool arrived)
+        public async Task TheSourceReclaimDoesNotCompleteItsOwnTransfer(string target, bool reserveDuringRebind, bool arrived)
         {
             var channel = World.Create<ChannelHub>();
             var source = new Channel

@@ -138,8 +138,8 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
             if (subscriber.ConnectedCharacter is { } character)
             {
                 masterClientList.AnnouncedAbsences.Remove(character.Id);
-                // A returning source channel cannot complete a journey to another channel.
-                if (masterClientList.Expected.TryGetValue(character.Id, out var expected) && expected.HasArrived(subscriber))
+                // The source can report the same sign-in again while it is handing the player over.
+                if (masterClientList.Expected.TryGetValue(character.Id, out var expected) && !expected.StillTravelling(subscriber))
                 {
                     masterClientList.Expected.TryRemove(new KeyValuePair<long, ExpectedCharacter>(character.Id, expected));
                 }

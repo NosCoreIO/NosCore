@@ -232,7 +232,6 @@ public record AccountClaim(string ChannelKey, long SessionId, Guid Registration 
 
 public record ExpectedCharacter(Character Character, Instant Until, long? DestinationId = null, Guid SourceRegistration = default)
 {
-    // Leaving Glacernon can send the client back to the same channel on a new connection.
-    public bool HasArrived(Subscriber player) => DestinationId == null
-        || (player.ChannelId == DestinationId && player.Registration != SourceRegistration);
+    // A transfer can end on the same channel. A fresh login anywhere also supersedes the old journey.
+    public bool StillTravelling(Subscriber player) => DestinationId != null && player.Registration == SourceRegistration;
 }
