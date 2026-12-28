@@ -46,7 +46,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private TestWorld World;
         private ClientSession _session;
+        private const int MostFollowUpsTried = 10;
+
         private int _chance = 100;
+        private int _length;
+        private int _followUpsCast;
         private bool _castsRefused;
         private readonly List<Entity> _expired = new();
 
@@ -86,6 +90,31 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .And(AftershocksAnd_NameEachOther, LastTremor)
                 .WhenAsync(AftershocksHasBeenCast)
                 .Then(TheQuicklistIconAt__ShouldShowCastId_, (short)1, (short)1, LastTremorCastId)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(3)]
+        [DataRow(5)]
+        public async Task AChainWithALengthEndsAfterIt(int length)
+        {
+            await new Spec("Two follow-ups that name each other stop offering once the chain's length is reached, and casting the first skill starts over")
+                .Given(AftershocksAnd_NameEachOther, LastTremor)
+                .And(TheChainHas_FollowUps, length)
+                .WhenAsync(VolcanicRoarIsCastAndEveryOfferTaken)
+                .Then(_FollowUpsShouldHaveBeenCast, length)
+                .WhenAsync(VolcanicRoarIsCastAndEveryOfferTaken)
+                .Then(_FollowUpsShouldHaveBeenCast, length)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AChainWithoutALengthGoesOn()
+        {
+            await new Spec("Two follow-ups that name each other go on when the chain has no length")
+                .Given(AftershocksAnd_NameEachOther, LastTremor)
+                .WhenAsync(VolcanicRoarIsCastAndEveryOfferTaken)
+                .Then(_FollowUpsShouldHaveBeenCast, MostFollowUpsTried)
                 .ExecuteAsync();
         }
 
@@ -200,9 +229,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
-        private static BCardDto FollowUpCard(int chance, short followUp) => new()
+        private static BCardDto FollowUpCard(int chance, short followUp, int length = 0) => new()
         {
-            Type = BCardType.CardType.MeditationSkill, SubType = 11, FirstData = chance, SecondData = followUp,
+            Type = BCardType.CardType.MeditationSkill, SubType = 11, FirstData = chance, SecondData = followUp, ThirdData = length,
         };
 
         private void Learn(short vnum, short castId)
@@ -242,6 +271,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             catalog.Setup(c => c.GetSkillBCards(Aftershocks)).Returns(new[] { FollowUpCard(100, vnum) });
             catalog.Setup(c => c.GetSkillBCards(vnum)).Returns(new[] { FollowUpCard(100, Aftershocks) });
         }
+
+        private void TheChainHas_FollowUps(int length) => _length = length;
+
+        private async Task VolcanicRoarIsCastAndEveryOfferTaken()
+        {
+            _followUpsCast = 0;
+            var catalog = World.Create<INpcCombatCatalog>();
+            await Service.OfferAsync(Player, Skill(VolcanicRoar, VolcanicRoarCastId, [FollowUpCard(_chance, Aftershocks, _length)]));
+            while (Player.FollowUpSkillVnum != 0 && _followUpsCast < MostFollowUpsTried)
+            {
+                var offered = Player.Skills[Player.FollowUpSkillVnum].Skill;
+                Assert.IsFalse(await Service.RefusesAsync(Player, offered.CastId));
+                _followUpsCast++;
+                await Service.OfferAsync(Player, Skill(offered.SkillVNum, offered.CastId, catalog.GetSkillBCards(offered.SkillVNum)));
+            }
+        }
+
+        private void _FollowUpsShouldHaveBeenCast(int count) => Assert.AreEqual(count, _followUpsCast);
 
         private Task AftershocksHasBeenCast() =>
             Service.OfferAsync(Player, Skill(Aftershocks, AftershocksCastId, new[] { FollowUpCard(100, LastTremor) }));

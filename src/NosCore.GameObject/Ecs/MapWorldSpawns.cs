@@ -238,7 +238,7 @@ public static class MapWorldSpawns
             w.Add(entity, default(StoredDamageComponent));
             w.Add(entity, default(ExtraVitalsComponent));
             w.Add(entity, FalconComponent.Fresh);
-            w.Add(entity, new FollowUpSkillComponent(0, Instant.MinValue));
+            w.Add(entity, new FollowUpSkillComponent(0, Instant.MinValue, null));
             w.Add(entity, default(CardOfferComponent));
             w.Add(entity, default(SpecialistGaugeComponent));
             w.Add(entity, new SunWolfOwnerComponent(0, Instant.MinValue));

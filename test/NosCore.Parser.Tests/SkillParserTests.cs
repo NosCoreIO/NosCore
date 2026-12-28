@@ -197,6 +197,17 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)1122, "0\t68\t0\t400\t4500\t0", 1125, 3, DisplayName = "Lightning Reload")]
+        [DataRow((short)1136, "0\t68\t0\t400\t4556\t0", 1139, 5, DisplayName = "Blade Changer")]
+        public async Task AnEndlessChainGetsItsLength(short skillVNum, string line, int followUp, int length)
+        {
+            await ParseOneAsync(CreateSkillData(skillVNum: skillVNum, skillType: 1, firstBasic: line));
+
+            var card = _savedBCards.Single(b => b.Effect() == BCardEffect.MeditationSkillCausingChance);
+            Assert.AreEqual((100, followUp, length), (card.FirstData, card.SecondData, card.ThirdData));
+        }
+
+        [TestMethod]
         public async Task ThePetTrainersWhipCannotKill()
         {
             await ParseOneAsync(CreateSkillData(skillVNum: 1786, skillType: 1));

@@ -25,7 +25,7 @@ public sealed record UnlockExitVerb(int Room);
 
 public sealed record SpawnWayOutVerb(int Room, Spot At);
 
-public sealed record TeleportVerb(int Room, Spot From, short Radius, Spot To);
+public sealed record TeleportVerb(int Room, Spot From, short Reach, Spot To);
 
 public sealed record BringEveryoneVerb(int FromRoom, int ToRoom, Spot To);
 

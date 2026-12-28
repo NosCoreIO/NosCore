@@ -17,6 +17,8 @@ namespace NosCore.Instances.Abstractions
         private const int LootSpread = 10;
         private const int GoldPiles = 30;
         private const short Gold = 1046;
+        private const short TeleportLeverOff = 1137;
+        private const short TeleportLeverOn = 1138;
         private static readonly TimeSpan ItemsFly = TimeSpan.FromSeconds(6);
         private static readonly TimeSpan GoldFlies = TimeSpan.FromSeconds(8);
 
@@ -38,6 +40,19 @@ namespace NosCore.Instances.Abstractions
 
         // The room the boss waits in: its counter shows the one monster left to hunt.
         protected IRoom BossRoom(short mapVNum, byte x, byte y) => Room(mapVNum, x, y).ClearedAfter(1, _boss);
+
+        // Everyone closer than this to a lever that teleports goes along.
+        protected const short LeverReach = 10;
+
+        // A lever that sends whoever stands by it elsewhere in the room, however often it is pulled.
+        protected static void TeleportLever(IRoom room, Spot at, Spot to) =>
+            room.Switch(at, TeleportLeverOff, TeleportLeverOn)
+                .OnSwitchedOn(used => used.Teleport(at, LeverReach, to))
+                .OnSwitchedOff(used => used.Teleport(at, LeverReach, to));
+
+        // The first player through a door takes the whole raid into the next room.
+        internal override void WayAhead(RoomHandle from, RoomHandle to, Spot arrival) =>
+            to.OnEnter(entered => entered.BringEveryoneFrom(from, arrival));
 
         protected void Teams(byte minimum, byte maximum) => Builder.ForTeams(minimum, maximum);
 
