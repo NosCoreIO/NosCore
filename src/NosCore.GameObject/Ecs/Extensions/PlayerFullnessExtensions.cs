@@ -33,7 +33,7 @@ public static class PlayerFullnessExtensions
 
     public static Task SpendFullnessOnHitAsync(this PlayerComponentBundle player, int amount)
     {
-        if (player.Fullness <= 0)
+        if (player.IsChangingMapInstance || player.Fullness <= 0)
         {
             return Task.CompletedTask;
         }

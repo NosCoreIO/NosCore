@@ -39,6 +39,28 @@ public class CombatFullnessHandlerTests
     }
 
     [TestMethod]
+    public async Task AHitOnlyCostsFullnessForFightersWhoHaveEnteredTheMap()
+    {
+        var world = await TestWorld.CreateAsync();
+        var attacker = await world.CreateSessionAsync();
+        var target = await world.CreateSessionAsync();
+        attacker.Character.Fullness = target.Character.Fullness = 16_000;
+        var handler = world.Create<CombatFullnessHandler>();
+        var hit = new EntityDamagedEvent(attacker.Character, target.Character, 50, false, 1, 51);
+
+        target.Character.IsChangingMapInstance = true;
+        await handler.Handle(hit);
+        Assert.AreEqual(16_000, target.Character.Fullness);
+        Assert.AreEqual(15_995, attacker.Character.Fullness);
+
+        target.Character.IsChangingMapInstance = false;
+        attacker.Character.IsChangingMapInstance = true;
+        await handler.Handle(hit);
+        Assert.AreEqual(15_998, target.Character.Fullness);
+        Assert.AreEqual(15_995, attacker.Character.Fullness);
+    }
+
+    [TestMethod]
     public async Task NearbyHitsAreReportedTogetherWithTheNormalLoss()
     {
         var world = await TestWorld.CreateAsync();
