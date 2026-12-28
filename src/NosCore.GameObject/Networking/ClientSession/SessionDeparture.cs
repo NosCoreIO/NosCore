@@ -18,7 +18,18 @@ namespace NosCore.GameObject.Networking.ClientSession
         private Task<bool>? _handOver;
         private bool _started;
 
-        internal bool SurrenderOnHandOver { get; set; }
+        internal Func<bool>? CountsAsSurrender { get; set; }
+
+        internal bool HandOverPending
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return _handOver is { IsCompleted: false };
+                }
+            }
+        }
 
         public bool HasStarted
         {
@@ -95,7 +106,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         {
             lock (_gate)
             {
-                SurrenderOnHandOver = false;
+                CountsAsSurrender = null;
                 _started = false;
                 _handOver = null;
             }

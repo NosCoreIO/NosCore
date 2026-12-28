@@ -22,6 +22,7 @@ using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.GameObject.Services.AuthService;
 using NosCore.GameObject.Services.ChannelService;
 using NosCore.GameObject.Services.GroupService;
+using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets.ClientPackets.Movement;
@@ -489,6 +490,52 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 .And(TheClientShouldShowTheCrossing)
                 .AndAsync(TheRestShouldRunOnceTheConnectionCloses)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AStalledReservationDoesNotHoldUpTheGroupOrTheTimeSpace()
+        {
+            var chest = World.Freeze<Mock<ITimeSpaceRewardService>>();
+            var checkedChest = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var refund = World.Freeze<Mock<IInstanceExitService>>();
+            var group = World.Freeze<Mock<IGroupLeaveService>>();
+            var reserving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var reserved = new TaskCompletionSource<long?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Session = await World.CreateSessionAsync(disconnectHandlers:
+                [World.Create<GroupDisconnectHandler>(), World.Create<TimeSpaceChestDisconnectHandler>(), World.Create<TimeSpaceEntryDisconnectHandler>()]);
+            var parcels = World.Create<IParcelPostService>();
+            var reward = World.GenerateItemProvider().Create(1012, 1);
+            chest.Setup(c => c.OpenChestAsync(Session)).Returns(async () =>
+            {
+                await parcels.SendAsync(Session.Character, reward, reward.Amount);
+                checkedChest.TrySetResult();
+                return true;
+            });
+            TargetChannelExists();
+            AuthHub.Setup(h => h.ReserveChannelChangeAsync(Session.Account.Name, It.IsAny<List<long>>(), Session.SessionId,
+                It.IsAny<bool>(), It.IsAny<bool>())).Callback(() => reserving.SetResult()).Returns(reserved.Task);
+
+            var move = MovingToChannel();
+            await reserving.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var closing = Session.OnDisconnectedAsync();
+            try
+            {
+                await checkedChest.Task.WaitAsync(SessionPacketLock.DisconnectTimeout + TimeSpan.FromSeconds(5));
+                Assert.IsFalse(closing.IsCompleted);
+                Assert.IsTrue(Session.HasPlayerEntity);
+                Assert.AreEqual(Session.Character.CharacterId, (await World.MailDao.LoadAllAsync()).Single().ReceiverId);
+                SaveService.Verify(s => s.SaveAsync(Session, It.IsAny<Func<Task<bool>>>()), Times.Never);
+            }
+            finally
+            {
+                reserved.SetResult(null);
+                await Task.WhenAll(move, closing).WaitAsync(TimeSpan.FromSeconds(5));
+            }
+
+            group.Verify(g => g.LeaveAsync(It.IsAny<PlayerComponentBundle>()), Times.Once);
+            chest.Verify(c => c.OpenChestAsync(Session), Times.Once);
+            refund.Verify(e => e.ReturnEntryItemsAsync(Session), Times.Once);
+            CharacterShouldNotBeSaved();
         }
 
         [TestMethod]

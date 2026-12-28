@@ -308,8 +308,17 @@ namespace NosCore.GameObject.Networking.ClientSession
 
                 character.IsDisconnecting = true;
 
-                var saved = await Departure.WaitForHandOverAsync();
-                await RunDisconnectStepsAsync(disconnectHandlers.Where(h => !saved || !h.BeforeHandOver));
+                var handOver = Departure.WaitForHandOverAsync();
+                var remaining = disconnectHandlers;
+                if (!handOver.IsCompleted)
+                {
+                    // After the packet timeout the group and the time-space must not wait on the destination.
+                    await RunDisconnectStepsAsync(disconnectHandlers.Where(h => h.Order < 0 && !h.BeforeHandOver));
+                    remaining = disconnectHandlers.Where(h => h.Order >= 0 || h.BeforeHandOver);
+                }
+
+                var saved = await handOver;
+                await RunDisconnectStepsAsync(remaining.Where(h => !saved || !h.BeforeHandOver));
             }
             finally
             {

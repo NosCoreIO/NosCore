@@ -161,9 +161,7 @@ namespace NosCore.GameObject.Services.ChannelService
                     }
 
                     clientSession.Character.HeadedTo = destination;
-                    saved = await MapExecutor.StepAwayAsync(() => clientSession.Departure.SurrenderOnHandOver
-                        ? saveService.SaveWithSurrenderAsync(clientSession)
-                        : saveService.SaveAsync(clientSession));
+                    saved = await MapExecutor.StepAwayAsync(() => SaveForHandOverAsync(clientSession));
                 }
                 finally
                 {
@@ -209,6 +207,27 @@ namespace NosCore.GameObject.Services.ChannelService
                     clientSession.Departure.Stay();
                 }
             }
+        }
+
+        private async Task<bool> SaveForHandOverAsync(ClientSession session)
+        {
+            if (session.Departure.CountsAsSurrender is not { } counts)
+            {
+                return await saveService.SaveAsync(session);
+            }
+
+            // The arena decides and copies the departing fighter on the same turn. A later fall cannot
+            // change that row, and a refused save never adds a surrender to the live fighter.
+            var player = session.Character;
+            var fighter = await player.OnMapAsync(() => Task.FromResult(counts() ? CharacterMapping.Save(player) : null));
+            if (session.IsClosing)
+            {
+                return false;
+            }
+
+            return fighter == null
+                ? await saveService.SaveAsync(session)
+                : await saveService.SaveWithSurrenderAsync(session, fighter);
         }
 
         private async Task<ChannelInfo?> ReserveAsync(ClientSession clientSession, IReadOnlyList<ChannelInfo> servers, ItModeType mode)

@@ -19,7 +19,7 @@ public class TalentArenaDisconnectHandler(IScriptedInstanceService scriptedInsta
     public Task HandleDisconnectAsync(ClientSession session)
     {
         if (!session.TryGetCharacter(out var player) || player.TalentArenaTeam == null || player.MapInstance is not { } ring
-            || scriptedInstanceService.GetRun(ring.MapInstanceId) is not { EndState: null, Host: TalentArenaMatch match })
+            || scriptedInstanceService.GetRun(ring.MapInstanceId) is not { EndState: null, Host: TalentArenaMatch match } run)
         {
             return Task.CompletedTask;
         }
@@ -32,8 +32,9 @@ public class TalentArenaDisconnectHandler(IScriptedInstanceService scriptedInsta
             }
             else
             {
-                // A refused move must leave both the live record and the info card alone.
-                session.Departure.SurrenderOnHandOver = match.CountsAsSurrender(player);
+                // The opponent can still win the bout while the destination is being reserved.
+                session.Departure.CountsAsSurrender = () => player.MapInstance == ring && player.TalentArenaTeam != null
+                    && run.EndState == null && match.CountsAsSurrender(player);
             }
 
             return Task.CompletedTask;

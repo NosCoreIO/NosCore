@@ -85,7 +85,8 @@ namespace NosCore.GameObject.Services.MailService
             {
                 // The old world can still owe a parcel after it has given up the character.
                 held = await MapExecutor.StepAwayAsync(() => StoreAsync(held,
-                    session == null || session.IsHandedOver || !ReferenceEquals(session, player.Sender)
+                    session == null || !ReferenceEquals(session, player.Sender)
+                    || (player.IsDisconnecting && session.Departure.HandOverPending) || session.IsHandedOver
                         ? InATransactionAsync
                         : store => saveService.SaveAsync(session, store)));
             }

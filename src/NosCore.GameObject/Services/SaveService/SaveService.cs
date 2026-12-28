@@ -40,23 +40,23 @@ namespace NosCore.GameObject.Services.SaveService
 
         public Task<bool> SaveAsync(ClientSession session) => SaveAsync(session, () => Task.FromResult(true));
 
-        public Task<bool> SaveWithSurrenderAsync(ClientSession session) =>
-            SaveAsync(() => Task.FromResult(true), true, session.Character);
+        public Task<bool> SaveWithSurrenderAsync(ClientSession session, CharacterDto fighter) =>
+            SaveAsync(() => Task.FromResult(true), fighter, session.Character);
 
         public Task<bool> SaveAsync(ClientSession session, Func<Task<bool>> alongside) =>
-            SaveAsync(alongside, false, session.Character);
+            SaveAsync(alongside, null, session.Character);
 
         public Task<bool> SaveTogetherAsync(PlayerComponentBundle first, PlayerComponentBundle second) =>
-            SaveAsync(() => Task.FromResult(true), false, first, second);
+            SaveAsync(() => Task.FromResult(true), null, first, second);
 
-        private async Task<bool> SaveAsync(Func<Task<bool>> alongside, bool surrender, params PlayerComponentBundle[] characters)
+        private async Task<bool> SaveAsync(Func<Task<bool>> alongside, CharacterDto? fighter, params PlayerComponentBundle[] characters)
         {
             var started = Stopwatch.GetTimestamp();
             bool saved;
             await _slots.WaitAsync();
             try
             {
-                saved = await TrySaveAsync(characters, alongside, surrender);
+                saved = await TrySaveAsync(characters, alongside, fighter);
             }
             finally
             {
@@ -72,7 +72,7 @@ namespace NosCore.GameObject.Services.SaveService
             return saved;
         }
 
-        private async Task<bool> TrySaveAsync(PlayerComponentBundle[] characters, Func<Task<bool>> alongside, bool surrender)
+        private async Task<bool> TrySaveAsync(PlayerComponentBundle[] characters, Func<Task<bool>> alongside, CharacterDto? fighter)
         {
             // A partner can have waited for the player's turn until after the hand-over save.
             if (characters.Any(c => c.Sender is ClientSession { IsHandedOver: true }))
@@ -93,7 +93,7 @@ namespace NosCore.GameObject.Services.SaveService
                 foreach (var character in characters)
                 {
                     saving = character.CharacterId;
-                    await StoreAsync(character, surrender);
+                    await StoreAsync(character, fighter);
                 }
 
                 await transaction.CommitAsync();
@@ -127,7 +127,7 @@ namespace NosCore.GameObject.Services.SaveService
             }
         }
 
-        private async Task StoreAsync(PlayerComponentBundle character, bool surrender)
+        private async Task StoreAsync(PlayerComponentBundle character, CharacterDto? fighter)
         {
             // Read inside the transaction, so the upsert below is refused if another session takes over in between.
             var account = character.Account;
@@ -139,10 +139,11 @@ namespace NosCore.GameObject.Services.SaveService
 
             account.BankMoney = character.BankGold;
             character.LastOnlineAt = clock.GetCurrentInstant();
-            var characterDto = CharacterMapping.Save(character);
-            if (surrender)
+            var characterDto = fighter ?? CharacterMapping.Save(character);
+            if (fighter != null)
             {
-                characterDto.TalentSurrender++;
+                fighter.LastOnlineAt = character.LastOnlineAt;
+                fighter.TalentSurrender++;
             }
 
             // Leaving while sealed is leaving dead: the player comes back in their side's citadel.

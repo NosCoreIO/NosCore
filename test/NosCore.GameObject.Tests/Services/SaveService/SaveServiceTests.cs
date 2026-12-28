@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Messaging;
@@ -136,7 +137,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         {
             var partner = await World.CreateSessionAsync();
             var id = Session.Character.CharacterId;
-            Assert.IsTrue(await Service.SaveWithSurrenderAsync(Session));
+            Assert.IsTrue(await Service.SaveWithSurrenderAsync(Session, CharacterMapping.Save(Session.Character)));
             await Session.HandOverAsync();
             Assert.IsTrue(Session.IsHandedOver);
 
@@ -152,9 +153,15 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             Session.Character.TalentSurrender = 2;
             var id = Session.Character.CharacterId;
 
-            Assert.IsTrue(await Service.SaveWithSurrenderAsync(Session));
+            var snapshot = CharacterMapping.Save(Session.Character);
+            var departingHp = snapshot.Hp;
+            Session.Character.Hp = 0;
 
-            Assert.AreEqual(3, (await World.CharacterDao.FirstOrDefaultAsync(c => c.CharacterId == id))?.TalentSurrender);
+            Assert.IsTrue(await Service.SaveWithSurrenderAsync(Session, snapshot));
+
+            var stored = await World.CharacterDao.FirstOrDefaultAsync(c => c.CharacterId == id);
+            Assert.AreEqual(departingHp, stored?.Hp);
+            Assert.AreEqual(3, stored?.TalentSurrender);
             Assert.AreEqual(2, Session.Character.TalentSurrender);
         }
 
