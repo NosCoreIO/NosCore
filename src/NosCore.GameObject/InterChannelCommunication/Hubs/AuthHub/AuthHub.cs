@@ -5,7 +5,6 @@
 //
 
 using NosCore.GameObject.Services.AuthService;
-using NosCore.Data.WebApi;
 using NodaTime;
 using System;
 using System.Collections.Generic;
@@ -149,12 +148,9 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
         {
             authCodeService.UnregisterSessionIp(accountName, registration);
 
-            // A later sign-in can use the same channel and session number.
-            if (sessionId is { } id && masterClientList.ConnectedAccounts.TryGetValue(channelKey, out var accounts)
-                && accounts.TryGetValue(id, out var subscriber) && subscriber.Name == accountName
-                && subscriber.Registration == registration && accounts.TryRemove(new KeyValuePair<long, Subscriber>(id, subscriber)))
+            if (sessionId is { } id)
             {
-                masterClientList.AccountClaims.TryRemove(new KeyValuePair<string, AccountClaim>(accountName, new AccountClaim(channelKey, id)));
+                masterClientList.Release(channelKey, id, registration);
             }
 
             return Task.CompletedTask;

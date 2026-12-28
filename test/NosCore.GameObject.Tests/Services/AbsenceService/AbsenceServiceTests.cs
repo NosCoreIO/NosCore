@@ -89,6 +89,17 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         }
 
         [TestMethod]
+        public async Task AReusedSessionNumberDoesNotHideTheReturningTraveller()
+        {
+            TheTravellerIsOn_AsSession_(LeftChannel, SessionId);
+            Clients.ConnectedAccounts[LeftChannel][SessionId].Registration = Guid.NewGuid();
+
+            await TheChannelReportsTheTravellerLeft();
+
+            NobodyShouldBeTold();
+        }
+
+        [TestMethod]
         public async Task SomeoneWhoLogsOutIsShownOfflineWhileTheirSessionIsStillClosing()
         {
             await new Spec("Someone who logs out is shown offline although their session still holds the account")
@@ -136,7 +147,7 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         private Task TheOverdueAreAnnounced() => Absences.AnnounceOverdueAsync();
 
         private Task TheChannelReportsTheTravellerLeft() =>
-            World.Create<PresenceHub>().CharacterLeftAsync(LeftChannel, Traveller, SessionId, Occurrence.Now(World.Clock));
+            World.Create<PresenceHub>().CharacterLeftAsync(LeftChannel, Traveller, SessionId, default, Occurrence.Now(World.Clock));
 
         private void FriendsAndFamilyShouldSeeTheTravellerOffline()
         {

@@ -6,6 +6,7 @@
 
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -25,7 +26,7 @@ public interface IPubSubHub
     // Claims again the account of a session that a master lost sight of still holds.
     Task<bool> ReclaimAsync(Subscriber subscriber);
 
-    Task<bool> UnsubscribeAsync(long id);
+    Task<bool> UnsubscribeAsync(long id, Guid registration);
 
     // Asks the channel holding the account to close that session; false when nothing holds it.
     Task<bool> DisconnectAccountAsync(string accountName);

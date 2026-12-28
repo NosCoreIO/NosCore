@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             await new Spec("Unsubscribing names the channel queue")
                 .Given(TheMasterReplies_, (object)false)
                 .WhenAsync(TheChannelUnsubscribesSession_, 7L)
-                .Then(TheRequestShouldBe_, (object)new UnsubscribeRequest(Node.QueueName, 7))
+                .Then(TheRequestShouldBe_, (object)new UnsubscribeRequest(Node.QueueName, 7, default))
                 .And(TheAnswerShouldBe_, (object)false)
                 .ExecuteAsync();
         }
@@ -143,7 +143,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => pending);
             TheMasterReplies_(true);
             await TheChannelUnsubscribesSession_(7);
-            TheRequestShouldBe_(new UnsubscribeRequest(Node.QueueName, 7));
+            TheRequestShouldBe_(new UnsubscribeRequest(Node.QueueName, 7, default));
         }
 
         [TestMethod]
@@ -229,7 +229,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private async Task TheChannelSubscribesSession_(long id) =>
             Answer = await PubSub().SubscribeAsync(new Subscriber { Id = id });
 
-        private async Task TheChannelUnsubscribesSession_(long id) => Answer = await PubSub().UnsubscribeAsync(id);
+        private async Task TheChannelUnsubscribesSession_(long id) => Answer = await PubSub().UnsubscribeAsync(id, default);
 
         private async Task TheChannelRedeemsAChangeFor_(string account) =>
             Answer = await Auth().RedeemChannelChangeAsync(account, 7);

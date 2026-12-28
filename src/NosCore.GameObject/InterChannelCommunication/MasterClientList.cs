@@ -8,7 +8,9 @@ using NodaTime;
 using NosCore.Core;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
+using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -48,7 +50,26 @@ public class MasterClientList
 
     public bool IsOnline(long characterId, AccountClaim? leaving = null) =>
         ConnectedAccounts.Any(channel => channel.Value.Any(s => s.Value.ConnectedCharacter?.Id == characterId
-            && new AccountClaim(channel.Key, s.Key) != leaving));
+            && new AccountClaim(channel.Key, s.Key, s.Value.Registration) != leaving));
+
+    // Session numbers can be reused before a late release arrives.
+    public bool Release(string channelKey, long id, Guid registration)
+    {
+        if (!ConnectedAccounts.TryGetValue(channelKey, out var accounts)
+            || !accounts.TryGetValue(id, out var subscriber) || subscriber.Registration != registration
+            || !accounts.TryRemove(new KeyValuePair<long, Subscriber>(id, subscriber)))
+        {
+            return false;
+        }
+
+        if (subscriber.Name != null)
+        {
+            AccountClaims.TryRemove(new KeyValuePair<string, AccountClaim>(subscriber.Name,
+                new AccountClaim(channelKey, id, registration)));
+        }
+
+        return true;
+    }
 
     public void Expect(Character? character, Instant until)
     {
@@ -88,6 +109,6 @@ public class MasterClientList
     public int ConnectionCounter { get; set; }
 }
 
-public record AccountClaim(string ChannelKey, long SessionId);
+public record AccountClaim(string ChannelKey, long SessionId, Guid Registration = default);
 
 public record ExpectedCharacter(Character Character, Instant Until);

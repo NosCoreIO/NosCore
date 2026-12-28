@@ -96,7 +96,7 @@ namespace NosCore.GameObject.Tests.Networking
             cleanup.SetResult();
             await leaving;
 
-            PubSubHub.Verify(h => h.UnsubscribeAsync(1), Times.Once);
+            PubSubHub.Verify(h => h.UnsubscribeAsync(1, It.IsAny<Guid>()), Times.Once);
         }
 
         [TestMethod]
@@ -107,7 +107,7 @@ namespace NosCore.GameObject.Tests.Networking
             TheSessionStartsReclaimingItsAccount();
             await TheSessionLeaves();
             var timeout = new MasterUnavailableException("unsubscribe", new TimeoutException());
-            PubSubHub.Setup(h => h.UnsubscribeAsync(1)).ThrowsAsync(timeout);
+            PubSubHub.Setup(h => h.UnsubscribeAsync(1, It.IsAny<Guid>())).ThrowsAsync(timeout);
 
             var failure = await Assert.ThrowsExactlyAsync<MasterUnavailableException>(TheMasterAcceptsTheReclaim);
 
@@ -140,7 +140,7 @@ namespace NosCore.GameObject.Tests.Networking
             MasterHoldsTheAddress = true;
             PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>()))
                 .Returns(() => MasterAnswer.Task.ContinueWith(answer => MasterHoldsTheAccount = answer.Result));
-            PubSubHub.Setup(h => h.UnsubscribeAsync(It.IsAny<long>()))
+            PubSubHub.Setup(h => h.UnsubscribeAsync(It.IsAny<long>(), It.IsAny<Guid>()))
                 .Callback(() => MasterHoldsTheAccount = false).ReturnsAsync(true);
             AuthHub.Setup(h => h.RegisterSessionIpAsync("alpha", It.IsAny<Guid>(), It.IsAny<string>()))
                 .Callback(() => MasterHoldsTheAddress = true).Returns(Task.CompletedTask);
@@ -208,7 +208,7 @@ namespace NosCore.GameObject.Tests.Networking
                 Assert.IsTrue(await publication);
             }
 
-            PubSubHub.Verify(h => h.UnsubscribeAsync(1), Times.Exactly(2));
+            PubSubHub.Verify(h => h.UnsubscribeAsync(1, It.IsAny<Guid>()), Times.Exactly(2));
         }
 
         private void TheMasterGaveTheAccountToAnotherSession() =>

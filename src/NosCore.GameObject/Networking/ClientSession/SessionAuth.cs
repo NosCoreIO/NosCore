@@ -270,7 +270,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         {
             try
             {
-                await pubSubHub.UnsubscribeAsync(sessionId);
+                await pubSubHub.UnsubscribeAsync(sessionId, Registration);
             }
             catch (Exception ex) when (!retryBinding)
             {

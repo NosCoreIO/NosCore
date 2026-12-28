@@ -6,6 +6,7 @@
 
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using System;
 using System.Collections.Generic;
 
 namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
@@ -16,7 +17,7 @@ public record GetSubscribersRequest : IMasterRequest;
 
 public record SubscribeRequest(string ChannelKey, Subscriber Subscriber, bool IsReclaim = false) : IMasterRequest;
 
-public record UnsubscribeRequest(string ChannelKey, long Id) : IMasterRequest;
+public record UnsubscribeRequest(string ChannelKey, long Id, Guid Registration) : IMasterRequest;
 
 public record DisconnectAccountRequest(string AccountName) : IMasterRequest;
 

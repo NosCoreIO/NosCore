@@ -78,7 +78,7 @@ namespace NosCore.GameObject.Services.CharacterService
             {
                 try
                 {
-                    await presenceHub.CharacterLeftAsync(chosen, session.SessionId, Occurrence.Now(clock));
+                    await presenceHub.CharacterLeftAsync(chosen, session.SessionId, session.Auth.Registration, Occurrence.Now(clock));
                 }
                 catch (Exception ex)
                 {

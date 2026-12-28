@@ -40,7 +40,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
         public Task<bool> ReclaimAsync(Subscriber subscriber) =>
             throw new InvalidOperationException("The master server is not a channel");
 
-        public Task<bool> UnsubscribeAsync(long id) =>
+        public Task<bool> UnsubscribeAsync(long id, Guid registration) =>
             throw new InvalidOperationException("The master server is not a channel");
 
         public async Task<bool> DisconnectAccountAsync(string accountName)
@@ -73,7 +73,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 return false;
             }
 
-            var claim = new AccountClaim(channelKey, subscriber.Id);
+            var claim = new AccountClaim(channelKey, subscriber.Id, subscriber.Registration);
             var claimed = masterClientList.AccountClaims.GetOrAdd(subscriber.Name, claim);
             if (claimed != claim)
             {
@@ -84,7 +84,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
             var current = accounts.GetOrAdd(subscriber.Id, subscriber);
             if (current != subscriber)
             {
-                if (current.Name != subscriber.Name)
+                if (current.Name != subscriber.Name || current.Registration != subscriber.Registration)
                 {
                     masterClientList.AccountClaims.TryRemove(new KeyValuePair<string, AccountClaim>(subscriber.Name, claim));
                     return false;
@@ -105,22 +105,8 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
 
         private bool ChannelsAreReturning() => masterClientList.ReturnTimeLeft(clock.GetCurrentInstant()) > Duration.Zero;
 
-        public bool Unsubscribe(string channelKey, long id)
-        {
-            if (!masterClientList.ConnectedAccounts.TryGetValue(channelKey, out var accounts)
-                || !accounts.TryRemove(id, out var subscriber))
-            {
-                return false;
-            }
-
-            if (subscriber.Name != null)
-            {
-                masterClientList.AccountClaims.TryRemove(
-                    new KeyValuePair<string, AccountClaim>(subscriber.Name, new AccountClaim(channelKey, id)));
-            }
-
-            return true;
-        }
+        public bool Unsubscribe(string channelKey, long id, Guid registration) =>
+            masterClientList.Release(channelKey, id, registration);
 
         public static async Task<Reply<bool>> Handle(PublishMessagesRequest request, PubSubHub hub) =>
             new(await hub.BroadcastAsync(request.Messages));
@@ -135,7 +121,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
             new(hub.Subscribe(request.ChannelKey, request.Subscriber, request.IsReclaim));
 
         public static Reply<bool> Handle(UnsubscribeRequest request, PubSubHub hub) =>
-            new(hub.Unsubscribe(request.ChannelKey, request.Id));
+            new(hub.Unsubscribe(request.ChannelKey, request.Id, request.Registration));
 
         // The sending channel is a recipient too: a whisper, shout or GM command aimed at someone
         // on the sender's own channel is only delivered through this round trip.

@@ -156,6 +156,23 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        [DataRow("Alice", true)]
+        [DataRow("Alice", false)]
+        [DataRow("Bob", true)]
+        [DataRow("Bob", false)]
+        public void AReusedSessionNumberDoesNotLetAnOldSelectionReplaceOrRemoveTheNewPlayer(string name, bool reclaim)
+        {
+            var next = new Subscriber { Id = 2, Name = name, Registration = Guid.NewGuid() };
+            var old = new Subscriber { Id = 2, Name = "Alice", Registration = Guid.NewGuid() };
+            Assert.IsTrue(Hub.Subscribe(Channel1, next, isReclaim: true));
+
+            Assert.IsFalse(Hub.Subscribe(Channel1, old, reclaim));
+            Assert.IsFalse(Hub.Unsubscribe(Channel1, old.Id, old.Registration));
+            Assert.AreSame(next, Clients.ConnectedAccounts[Channel1][next.Id]);
+            Assert.IsTrue(Clients.AccountClaims.ContainsKey(name));
+        }
+
+        [TestMethod]
         public async Task ASessionIdHeldByAnotherAccountIsRefused()
         {
             await new Spec("A session id held by another account is refused")
@@ -272,7 +289,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             try
             {
-                await Hub.UnsubscribeAsync(2);
+                await Hub.UnsubscribeAsync(2, default);
             }
             catch (InvalidOperationException e)
             {
@@ -306,7 +323,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private void ReclaimingAccount_WithSession_OnChannel_(string name, long sessionId, string channel) =>
             Result = Hub.Subscribe(channel, new Subscriber { Id = sessionId, Name = name }, isReclaim: true);
 
-        private void Session_IsUnsubscribedFromChannel_(long sessionId, string channel) => Hub.Unsubscribe(channel, sessionId);
+        private void Session_IsUnsubscribedFromChannel_(long sessionId, string channel) => Hub.Unsubscribe(channel, sessionId, default);
 
         private void Channel_IsRemoved(string channel) =>
             new ChannelHub(NullLogger<ChannelHub>.Instance, Clients, TestLocalizers.Log,
