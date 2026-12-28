@@ -133,7 +133,8 @@ namespace NosCore.GameObject.Services.ChannelService
         {
             // Taken before anything is committed: the destination only meets the player once this
             // channel has let them go.
-            if (await ReserveAsync(clientSession, servers, mode) is not { } server)
+            var reservationId = Guid.NewGuid();
+            if (await ReserveAsync(clientSession, servers, mode, reservationId) is not { } server)
             {
                 return false;
             }
@@ -151,12 +152,12 @@ namespace NosCore.GameObject.Services.ChannelService
                 if (!saved)
                 {
                     character.HeadedTo = null;
+                    await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name, reservationId);
                 }
             }
 
             if (!saved)
             {
-                await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name);
                 return false;
             }
 
@@ -182,12 +183,13 @@ namespace NosCore.GameObject.Services.ChannelService
             return true;
         }
 
-        private async Task<ChannelInfo?> ReserveAsync(ClientSession clientSession, IReadOnlyList<ChannelInfo> servers, ItModeType mode)
+        private async Task<ChannelInfo?> ReserveAsync(ClientSession clientSession, IReadOnlyList<ChannelInfo> servers,
+            ItModeType mode, Guid reservationId)
         {
             async Task<ChannelInfo?> OnAsync(bool ignoreLimit)
             {
                 var reserved = await authHttpClient.ReserveChannelChangeAsync(clientSession.Account.Name, servers.Select(c => c.Id).ToList(),
-                    clientSession.SessionId, clientSession.Auth.MfaValidated, ignoreLimit);
+                    clientSession.SessionId, clientSession.Auth.MfaValidated, ignoreLimit, reservationId);
                 return servers.FirstOrDefault(c => c.Id == reserved);
             }
 
