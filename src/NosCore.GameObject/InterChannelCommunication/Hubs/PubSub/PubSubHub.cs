@@ -173,12 +173,8 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
 
             if (subscriber.ConnectedCharacter is { } character)
             {
-                // A late return corrects a missed heartbeat. It cannot undo that sign-in's explicit sign-out.
-                if (masterClientList.Departures.TryGetValue(character.Id, out var departure)
-                    && (!departure.Reported || departure.Registration != subscriber.Registration))
-                {
-                    masterClientList.Departures.Remove(character.Id);
-                }
+                // An accepted return corrects a missed heartbeat.
+                masterClientList.Departures.Remove(character.Id);
 
                 // The source can report the same sign-in again while it is handing the player over.
                 if (masterClientList.Expected.TryGetValue(character.Id, out var expected) && !expected.StillTravelling(subscriber))

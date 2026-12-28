@@ -39,6 +39,10 @@ public class MasterClientList
 
     internal bool WasReleased(AccountClaim claim) => _released.ContainsKey(claim);
 
+    // An explicit sign-out can beat both the release and a reclaim already on its way.
+    // Keep ownership until release, but do not let an old request publish this sign-in again.
+    internal void StopReclaims(AccountClaim claim, Instant now) => _released[claim] = LastPossibleReclaim(now);
+
     // Allow one request timeout of clock drift and one for the request itself.
     private static Instant LastPossibleReclaim(Instant now) => now + ReclaimWindow + ReclaimWindow;
 
@@ -115,10 +119,9 @@ public class MasterClientList
     // bind again while the announcement is in flight.
     internal readonly Dictionary<long, Departure> Departures = new();
 
-    internal sealed class Departure(Guid registration, bool reported)
+    internal sealed class Departure(Guid registration)
     {
         internal Guid Registration { get; } = registration;
-        internal bool Reported { get; set; } = reported;
         internal bool Sent { get; set; }
     }
 
@@ -143,7 +146,7 @@ public class MasterClientList
         {
             // A timed-out reclaim can arrive after this release, even when there is nothing to remove yet.
             var claim = new AccountClaim(channelKey, id, registration);
-            _released[claim] = LastPossibleReclaim(now);
+            StopReclaims(claim, now);
             if (!ConnectedAccounts.TryGetValue(channelKey, out var accounts)
                 || !accounts.TryGetValue(id, out var subscriber) || subscriber.Registration != registration
                 || !accounts.TryRemove(new KeyValuePair<long, Subscriber>(id, subscriber)))
