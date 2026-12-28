@@ -161,7 +161,9 @@ namespace NosCore.GameObject.Services.ChannelService
                     }
 
                     clientSession.Character.HeadedTo = destination;
-                    saved = await MapExecutor.StepAwayAsync(() => saveService.SaveAsync(clientSession));
+                    saved = await MapExecutor.StepAwayAsync(() => clientSession.Departure.SurrenderOnHandOver
+                        ? saveService.SaveWithSurrenderAsync(clientSession)
+                        : saveService.SaveAsync(clientSession));
                 }
                 finally
                 {
@@ -234,7 +236,7 @@ namespace NosCore.GameObject.Services.ChannelService
                 return ValueTask.FromResult<SessionPacketLock.Scope?>(default(SessionPacketLock.Scope));
             }
 
-            // A periodic save must not see the surrender of a fighter whose move can still be refused.
+            // A periodic save must not overwrite the departure after the destination takes over.
             if (MapExecutor.IsInsideAny)
             {
                 return ValueTask.FromResult(clientSession.PacketLock.TryAcquire());

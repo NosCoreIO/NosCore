@@ -132,6 +132,18 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         }
 
         [TestMethod]
+        public async Task OnlyTheDepartingRowIncludesTheSurrender()
+        {
+            Session.Character.TalentSurrender = 2;
+            var id = Session.Character.CharacterId;
+
+            Assert.IsTrue(await Service.SaveWithSurrenderAsync(Session));
+
+            Assert.AreEqual(3, (await World.CharacterDao.FirstOrDefaultAsync(c => c.CharacterId == id))?.TalentSurrender);
+            Assert.AreEqual(2, Session.Character.TalentSurrender);
+        }
+
+        [TestMethod]
         public async Task ASaveRemembersWhenTheCharacterWasLastOnline()
         {
             var characterId = Session.Character.CharacterId;

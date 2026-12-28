@@ -18,7 +18,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         private Task<bool>? _handOver;
         private bool _started;
 
-        internal event Action? HandOverCancelled;
+        internal bool SurrenderOnHandOver { get; set; }
 
         public bool HasStarted
         {
@@ -82,40 +82,20 @@ namespace NosCore.GameObject.Networking.ClientSession
             }
         }
 
-        internal async Task<bool> WaitForHandOverAsync()
-        {
-            Task<bool> result;
-            lock (_gate)
-            {
-                result = _handOver ??= Task.FromResult(false);
-            }
-
-            if (await result)
-            {
-                return true;
-            }
-
-            UndoHandOver();
-            return false;
-        }
-
-        private void UndoHandOver()
+        internal Task<bool> WaitForHandOverAsync()
         {
             lock (_gate)
             {
-                // A disconnect must not count a real surrender until the cancelled one is gone.
-                var cancelled = HandOverCancelled;
-                HandOverCancelled = null;
-                cancelled?.Invoke();
+                return _handOver ??= Task.FromResult(false);
             }
         }
 
         // The move to another channel fell through: the player can be owed again.
         public void Stay()
         {
-            UndoHandOver();
             lock (_gate)
             {
+                SurrenderOnHandOver = false;
                 _started = false;
                 _handOver = null;
             }

@@ -30,16 +30,10 @@ public class TalentArenaDisconnectHandler(IScriptedInstanceService scriptedInsta
             {
                 match.Surrender(player);
             }
-            // A bout may start or end during the save. Only the extra surrender belongs to the hand-over.
-            else if (match.CountSurrender(player))
+            else
             {
-                session.Departure.HandOverCancelled += () =>
-                {
-                    if (session.TryGetCharacter(out var fighter))
-                    {
-                        fighter.TalentSurrender--;
-                    }
-                };
+                // A refused move must leave both the live record and the info card alone.
+                session.Departure.SurrenderOnHandOver = match.CountsAsSurrender(player);
             }
 
             return Task.CompletedTask;

@@ -528,20 +528,16 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
         // Counted as the fighter goes: a player who disconnects is saved right after, and one who comes back
         // may already be fighting another match when this one ends.
-        public bool CountSurrender(PlayerComponentBundle player)
-        {
-            if (kind != ArenaKind.Talents || _fighters.Find(f => f.CharacterId == player.CharacterId) is not { IsOut: false })
-            {
-                return false;
-            }
-
-            player.TalentSurrender++;
-            return true;
-        }
+        internal bool CountsAsSurrender(PlayerComponentBundle player) =>
+            kind == ArenaKind.Talents && _fighters.Find(f => f.CharacterId == player.CharacterId) is { IsOut: false };
 
         public void Surrender(PlayerComponentBundle player)
         {
-            CountSurrender(player);
+            if (CountsAsSurrender(player))
+            {
+                player.TalentSurrender++;
+            }
+
             player.TalentArenaTeam = null;
             player.InTalentArenaRing = false;
         }

@@ -231,15 +231,17 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
-        [DataRow(false)]
-        [DataRow(true)]
-        public async Task APeriodicSaveWaitsForTheFightersMove(bool accepted)
+        [DataRow(false, false)]
+        [DataRow(true, false)]
+        [DataRow(false, true)]
+        public async Task APeriodicSaveWaitsForTheFightersMove(bool accepted, bool closing)
         {
             await TheBoutIsOpenAsync();
             var fighter = FirstOf(ArenaTeamType.Zenas);
             var (reserving, reserved) = HoldReservationFor(fighter);
             var saves = new List<int>();
             _save.Setup(s => s.SaveAsync(fighter)).Callback(() => saves.Add(fighter.Character.TalentSurrender)).ReturnsAsync(true);
+            _save.Setup(s => s.SaveWithSurrenderAsync(fighter)).Callback(() => saves.Add(fighter.Character.TalentSurrender + 1)).ReturnsAsync(true);
             var channels = World.Create<GameObject.Services.ChannelService.ChannelService>();
 
             var moving = _arena.Executor.RunAsync(() => channels.MoveToMapAsync(fighter,
@@ -247,12 +249,19 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             await reserving.WaitAsync(TimeSpan.FromSeconds(5));
             var periodic = _save.Object.SaveIfLiveAsync(fighter);
             var waiting = !periodic.IsCompleted;
+            var shown = fighter.Character.GenerateReqInfo().TalentSurrender;
+            if (closing)
+            {
+                fighter.Life.TryFire(SessionTrigger.Close);
+            }
+
             reserved.SetResult(accepted ? 2 : null);
 
             Assert.AreEqual(accepted, await moving.WaitAsync(TimeSpan.FromSeconds(5)));
             await periodic.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.IsTrue(waiting);
             CollectionAssert.AreEqual(new[] { accepted ? 1 : 0 }, saves);
+            Assert.AreEqual(0, shown);
         }
 
         [TestMethod]
@@ -264,8 +273,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             var fighter = FirstOf(ArenaTeamType.Zenas);
             var (reserving, reserved) = HoldReservationFor(fighter);
             var channels = World.Create<GameObject.Services.ChannelService.ChannelService>();
-            var saved = -1;
-            _save.Setup(s => s.SaveAsync(fighter)).Callback(() => saved = fighter.Character.TalentSurrender).ReturnsAsync(true);
+            _save.Setup(s => s.SaveWithSurrenderAsync(fighter)).ReturnsAsync(true);
             Task<bool> MoveAsync() => channels.MoveToMapAsync(fighter,
                 new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 }, ItModeType.ShipToAct4, 1, 2, 2);
 
@@ -278,7 +286,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
 
             Assert.IsFalse(other);
             Assert.IsTrue(await first.WaitAsync(TimeSpan.FromSeconds(5)));
-            Assert.AreEqual(1, saved);
+            _save.Verify(s => s.SaveWithSurrenderAsync(fighter), Times.Once);
             Assert.IsTrue(leaving);
         }
 
@@ -337,9 +345,9 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             var attempts = new List<int>();
             var saving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var finish = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            async Task<bool> RecordSaveAsync()
+            async Task<bool> RecordSaveAsync(int extra)
             {
-                attempts.Add(fighter.Character.TalentSurrender);
+                attempts.Add(fighter.Character.TalentSurrender + extra);
                 if (attempts.Count > 1)
                 {
                     return true;
@@ -354,7 +362,8 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 return await finish.Task;
             }
 
-            _save.Setup(s => s.SaveAsync(fighter)).Returns(RecordSaveAsync);
+            _save.Setup(s => s.SaveWithSurrenderAsync(fighter)).Returns(() => RecordSaveAsync(1));
+            _save.Setup(s => s.SaveAsync(fighter)).Returns(() => RecordSaveAsync(0));
 
             // The disconnect must wait for the fate of the move before counting a surrender.
             var channels = World.Create<GameObject.Services.ChannelService.ChannelService>();
@@ -1095,7 +1104,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             var fighter = FirstOf(ArenaTeamType.Zenas);
             await fighter.Departure.StartAsync(SessionPacketLock.DisconnectTimeout);
             await World.Create<TalentArenaDisconnectHandler>().HandleDisconnectAsync(fighter);
-            Assert.AreEqual(1, fighter.Character.TalentSurrender);
+            Assert.AreEqual(0, fighter.Character.TalentSurrender);
             return fighter;
         }
 

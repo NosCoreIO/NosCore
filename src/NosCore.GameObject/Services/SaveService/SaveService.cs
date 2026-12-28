@@ -40,20 +40,23 @@ namespace NosCore.GameObject.Services.SaveService
 
         public Task<bool> SaveAsync(ClientSession session) => SaveAsync(session, () => Task.FromResult(true));
 
+        public Task<bool> SaveWithSurrenderAsync(ClientSession session) =>
+            SaveAsync(() => Task.FromResult(true), true, session.Character);
+
         public Task<bool> SaveAsync(ClientSession session, Func<Task<bool>> alongside) =>
-            SaveAsync(alongside, session.Character);
+            SaveAsync(alongside, false, session.Character);
 
         public Task<bool> SaveTogetherAsync(PlayerComponentBundle first, PlayerComponentBundle second) =>
-            SaveAsync(() => Task.FromResult(true), first, second);
+            SaveAsync(() => Task.FromResult(true), false, first, second);
 
-        private async Task<bool> SaveAsync(Func<Task<bool>> alongside, params PlayerComponentBundle[] characters)
+        private async Task<bool> SaveAsync(Func<Task<bool>> alongside, bool surrender, params PlayerComponentBundle[] characters)
         {
             var started = Stopwatch.GetTimestamp();
             bool saved;
             await _slots.WaitAsync();
             try
             {
-                saved = await TrySaveAsync(characters, alongside);
+                saved = await TrySaveAsync(characters, alongside, surrender);
             }
             finally
             {
@@ -69,7 +72,7 @@ namespace NosCore.GameObject.Services.SaveService
             return saved;
         }
 
-        private async Task<bool> TrySaveAsync(PlayerComponentBundle[] characters, Func<Task<bool>> alongside)
+        private async Task<bool> TrySaveAsync(PlayerComponentBundle[] characters, Func<Task<bool>> alongside, bool surrender)
         {
             var saving = characters[0].CharacterId;
             try
@@ -84,7 +87,7 @@ namespace NosCore.GameObject.Services.SaveService
                 foreach (var character in characters)
                 {
                     saving = character.CharacterId;
-                    await StoreAsync(character);
+                    await StoreAsync(character, surrender);
                 }
 
                 await transaction.CommitAsync();
@@ -118,7 +121,7 @@ namespace NosCore.GameObject.Services.SaveService
             }
         }
 
-        private async Task StoreAsync(PlayerComponentBundle character)
+        private async Task StoreAsync(PlayerComponentBundle character, bool surrender)
         {
             // Read inside the transaction, so the upsert below is refused if another session takes over in between.
             var account = character.Account;
@@ -131,6 +134,11 @@ namespace NosCore.GameObject.Services.SaveService
             account.BankMoney = character.BankGold;
             character.LastOnlineAt = clock.GetCurrentInstant();
             var characterDto = CharacterMapping.Save(character);
+            if (surrender)
+            {
+                characterDto.TalentSurrender++;
+            }
+
             // Leaving while sealed is leaving dead: the player comes back in their side's citadel.
             if (character.IsSealed)
             {
