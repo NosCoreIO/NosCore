@@ -121,6 +121,7 @@ namespace NosCore.GameObject.Services.CharacterService
             pubSubHub.SubscribeAsync(new Subscriber
             {
                 Id = session.SessionId,
+                Registration = session.Auth.Registration,
                 Name = session.Account.Name,
                 Language = session.Account.Language,
                 ConnectedCharacter = session.PlayedCharacter

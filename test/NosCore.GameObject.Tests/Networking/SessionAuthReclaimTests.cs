@@ -42,7 +42,7 @@ namespace NosCore.GameObject.Tests.Networking
             PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
             PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
             Auth = new SessionAuth(PubSubHub.Object, AuthHub.Object, NullLogger.Instance,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object)
+                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object, new NodaTime.Testing.FakeClock(NodaTime.Instant.MinValue))
             {
                 Account = new AccountDto { Name = "alpha" },
             };

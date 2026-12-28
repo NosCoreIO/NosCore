@@ -29,6 +29,7 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.PresenceHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.AuthService;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.PacketHandlers.CharacterScreen;
@@ -249,6 +250,73 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             Assert.AreSame(timeout, failure);
             Presence.Verify(h => h.CharacterLeftAsync(It.IsAny<Character>(), Session.SessionId, It.IsAny<Occurrence>()), Times.Once);
             Assert.IsFalse(Session.HasPlayerEntity);
+        }
+
+        [TestMethod]
+        [DataRow(true, false)]
+        [DataRow(false, true)]
+        [DataRow(true, true)]
+        public async Task AFailedReleaseAfterReclaimDoesNotLeaveTheAccountOrAddressBehind(bool loseClaimRelease, bool loseAddressRelease)
+        {
+            const string key = "world-1";
+            var clients = new MasterClientList();
+            World.Inject(clients);
+            World.Inject(new MessagingConfiguration());
+            var subscriptions = World.Create<PubSubHub>();
+            var master = new AuthHub(new AuthCodeService(World.Clock), clients, World.Clock);
+            await World.Create<ChannelHub>().Bind(key, new Channel
+            {
+                ClientName = key, Host = "127.0.0.1", Port = 1337, ClientType = ServerType.WorldServer
+            });
+
+            var account = Session.Account.Name;
+            Session.Auth.RegisterIp("127.0.0.1");
+            TheMasterForgotTheSignIn();
+            World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>()))
+                .ReturnsAsync((Subscriber player) => subscriptions.Subscribe(key, player, isReclaim: true));
+            var timeout = new MasterUnavailableException("address", new TimeoutException());
+            Auth.Setup(h => h.RegisterSessionIpAsync(account, It.IsAny<Guid>(), It.IsAny<string>()))
+                .Returns(async (string name, Guid registration, string address) =>
+                {
+                    await master.RegisterSessionIpAsync(name, registration, address);
+                    throw timeout;
+                });
+            Auth.Setup(h => h.UnregisterSessionIpAsync(account, It.IsAny<Guid>()))
+                .Returns((string name, Guid registration) => loseAddressRelease
+                    ? Task.FromException(timeout) : master.UnregisterSessionIpAsync(name, registration));
+            World.PubSubHub.Setup(h => h.UnsubscribeAsync(Session.SessionId))
+                .ReturnsAsync(() => loseClaimRelease ? throw timeout : subscriptions.Unsubscribe(key, Session.SessionId));
+
+            var delayed = new List<Func<Task>>();
+            Auth.Setup(h => h.SessionEndedAsync(account, It.IsAny<Guid>(), It.IsAny<long?>(), It.IsAny<Occurrence>()))
+                .Callback((string name, Guid registration, long? id, Occurrence ended) =>
+                    delayed.Add(() => master.SessionEndedAsync(key, name, registration, id, ended)))
+                .Returns(Task.CompletedTask);
+
+            var failure = await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => SelectingCharacterInSlot_(1));
+            Assert.AreSame(timeout, failure);
+            await Session.Auth.ReleaseAsync();
+
+            Assert.AreEqual(loseClaimRelease, clients.AccountClaims.ContainsKey(account));
+            Assert.AreEqual(loseAddressRelease, await master.GetSessionIpAsync(account) != null);
+            foreach (var report in delayed)
+            {
+                await report();
+            }
+            Assert.IsEmpty(await subscriptions.GetOnlineCharacterIdsAsync());
+            Assert.IsFalse(clients.AccountClaims.ContainsKey(account));
+            Assert.IsNull(await master.GetSessionIpAsync(account));
+
+            var next = new Subscriber { Id = Session.SessionId, Name = account, Registration = Guid.NewGuid() };
+            Assert.IsTrue(subscriptions.Subscribe(key, next, isReclaim: true));
+            await master.RegisterSessionIpAsync(account, next.Registration, "127.0.0.2");
+            foreach (var report in delayed)
+            {
+                await report();
+            }
+            Assert.IsTrue(clients.AccountClaims.ContainsKey(account));
+            Assert.AreSame(next, clients.ConnectedAccounts[key][Session.SessionId]);
+            Assert.AreEqual("127.0.0.2", await master.GetSessionIpAsync(account));
         }
 
         [TestMethod]

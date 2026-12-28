@@ -831,7 +831,7 @@ namespace NosCore.Tests.Shared
                 disconnectHandlers ?? new List<ISessionDisconnectHandler>(),
                 SessionRegistry,
                 Create<GameObject.InterChannelCommunication.Hubs.AuthHub.IAuthHub>(),
-                packetLimiter ?? _packetLimiter)
+                packetLimiter ?? _packetLimiter, Clock)
             {
                 SessionId = id
             };

@@ -5,6 +5,7 @@
 //
 
 using Microsoft.Extensions.Logging;
+using NodaTime;
 using NosCore.Core.Observability;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
@@ -27,11 +28,11 @@ namespace NosCore.GameObject.Networking.ClientSession
         IPubSubHub pubSubHub,
         IAuthHub authHub,
         ILogger logger,
-        ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogLanguageLocalizer<LogLanguageKey> logLanguage, IClock clock)
     {
         private AccountDto? _account;
         private long? _subscribedSessionId;
-        private readonly Guid _ipRegistration = Guid.NewGuid();
+        internal Guid Registration { get; } = Guid.NewGuid();
         private string? _remoteAddress;
         private Task? _release;
         private volatile bool _characterMayBeVisible;
@@ -58,6 +59,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             var claimed = await pubSubHub.SubscribeAsync(new Subscriber
             {
                 Id = sessionId,
+                Registration = Registration,
                 Name = account.Name,
                 Language = account.Language,
             });
@@ -72,7 +74,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         public void RegisterIp(string remoteAddress)
         {
             _remoteAddress = remoteAddress;
-            _ = authHub.RegisterSessionIpAsync(Account.Name, _ipRegistration, remoteAddress);
+            _ = authHub.RegisterSessionIpAsync(Account.Name, Registration, remoteAddress);
         }
 
         // A master restart can fall between the claim and the world registering this session.
@@ -159,6 +161,7 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         private async Task<bool> SendSubscriptionAsync(Subscriber subscriber, bool reclaim)
         {
+            subscriber.Registration = Registration;
             try
             {
                 return reclaim
@@ -180,7 +183,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             {
                 if (restoreAddress && HasClaim && _remoteAddress is { } remoteAddress)
                 {
-                    await authHub.RegisterSessionIpAsync(Account.Name, _ipRegistration, remoteAddress);
+                    await authHub.RegisterSessionIpAsync(Account.Name, Registration, remoteAddress);
                 }
 
                 completed = true;
@@ -252,8 +255,13 @@ namespace NosCore.GameObject.Networking.ClientSession
         {
             if (_account is { } account)
             {
-                try { await authHub.UnregisterSessionIpAsync(account.Name, _ipRegistration); }
-                catch (Exception ex) { CountFailure(); logger.LogWarning(ex, logLanguage[LogLanguageKey.SESSION_IP_UNREGISTER_FAILED], account.Name); }
+                try { await authHub.UnregisterSessionIpAsync(account.Name, Registration); }
+                catch (Exception ex)
+                {
+                    CountFailure();
+                    logger.LogWarning(ex, logLanguage[LogLanguageKey.SESSION_IP_UNREGISTER_FAILED], account.Name);
+                    await ReportReleaseAsync(account.Name, null);
+                }
             }
         }
 
@@ -268,6 +276,23 @@ namespace NosCore.GameObject.Networking.ClientSession
             {
                 CountFailure();
                 logger.LogWarning(ex, logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], sessionId);
+                if (_account is { } account)
+                {
+                    await ReportReleaseAsync(account.Name, sessionId);
+                }
+            }
+        }
+
+        private async Task ReportReleaseAsync(string accountName, long? sessionId)
+        {
+            try
+            {
+                await authHub.SessionEndedAsync(accountName, Registration, sessionId, Occurrence.Now(clock));
+            }
+            catch (Exception ex)
+            {
+                CountFailure();
+                logger.LogWarning(ex, logLanguage[LogLanguageKey.DISCONNECT_STEP_FAILED], nameof(IAuthHub.SessionEndedAsync), sessionId);
             }
         }
 

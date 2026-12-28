@@ -5,6 +5,7 @@
 //
 
 using NosCore.GameObject.Services.AuthService;
+using NosCore.Data.WebApi;
 using NodaTime;
 using System;
 using System.Collections.Generic;
@@ -138,6 +139,24 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
         public Task UnregisterSessionIpAsync(string accountName, Guid registration)
         {
             authCodeService.UnregisterSessionIp(accountName, registration);
+            return Task.CompletedTask;
+        }
+
+        public Task SessionEndedAsync(string accountName, Guid registration, long? sessionId, Occurrence ended) =>
+            throw new InvalidOperationException("The master server is not a channel");
+
+        public Task SessionEndedAsync(string channelKey, string accountName, Guid registration, long? sessionId, Occurrence ended)
+        {
+            authCodeService.UnregisterSessionIp(accountName, registration);
+
+            // A later sign-in can use the same channel and session number.
+            if (sessionId is { } id && masterClientList.ConnectedAccounts.TryGetValue(channelKey, out var accounts)
+                && accounts.TryGetValue(id, out var subscriber) && subscriber.Name == accountName
+                && subscriber.Registration == registration && accounts.TryRemove(new KeyValuePair<long, Subscriber>(id, subscriber)))
+            {
+                masterClientList.AccountClaims.TryRemove(new KeyValuePair<string, AccountClaim>(accountName, new AccountClaim(channelKey, id)));
+            }
+
             return Task.CompletedTask;
         }
 
