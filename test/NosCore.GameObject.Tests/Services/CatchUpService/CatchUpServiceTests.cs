@@ -100,7 +100,9 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
         }
 
         [TestMethod]
-        public async Task AnOfflineNoticeDuringCatchUpIsShownAfterTheEarlierList()
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task AnOfflineNoticeDuringCatchUpIsShownEvenIfTheLookupFails(bool failed)
         {
             const long traveller = 999;
             var id = First.Character.CharacterId;
@@ -118,13 +120,65 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
             {
                 CharacterId = traveller, Name = "Traveller", FriendIds = [id], IsConnected = false
             });
-            family.SetResult(null);
+            var queued = departure.IsCompletedSuccessfully;
+            if (failed)
+            {
+                family.SetException(new InvalidOperationException());
+            }
+            else
+            {
+                family.SetResult(null);
+            }
+
             await Task.WhenAll(refresh, departure);
+            Assert.IsTrue(queued, "A slow list held up the channel's next friend notice.");
 
             var packets = First.LastPackets.Where(p => p is FinitPacket or FinfoPacket).ToList();
-            Assert.IsTrue(packets.OfType<FinitPacket>().Single().SubPackets.NotNull().Single().NotNull().IsOnline);
+            if (failed)
+            {
+                Assert.IsEmpty(packets.OfType<FinitPacket>());
+            }
+            else
+            {
+                Assert.IsTrue(packets.OfType<FinitPacket>().Single().SubPackets.NotNull().Single().NotNull().IsOnline);
+            }
+
             Assert.IsFalse(packets.OfType<FinfoPacket>().Single().FriendList.NotNull().Single().NotNull().IsConnected);
             Assert.IsInstanceOfType<FinfoPacket>(packets.Last());
+        }
+
+        [TestMethod]
+        public async Task AnUnrelatedPacketDoesNotHoldUpTheNextFriendsNotice()
+        {
+            var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            async Task HoldSecondAsync()
+            {
+                using var turn = await Second.PacketLock.AcquireAsync();
+                held.SetResult();
+                await done.Task;
+            }
+
+            var busy = HoldSecondAsync();
+            await held.Task;
+            var notice = World.Create<FriendConnectionDataMessageChannelCommunicationMessageHandler>();
+            async Task SendInOrderAsync()
+            {
+                await notice.Handle(new FriendConnectionData { CharacterId = 998, FriendIds = [Second.Character.CharacterId] });
+                await notice.Handle(new FriendConnectionData { CharacterId = 999, FriendIds = [First.Character.CharacterId] });
+            }
+
+            var sent = SendInOrderAsync();
+            try
+            {
+                await sent.WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.IsTrue(First.LastPackets.OfType<FinfoPacket>().Any());
+            }
+            finally
+            {
+                done.SetResult();
+                await Task.WhenAll(busy, sent);
+            }
         }
 
         [TestMethod]

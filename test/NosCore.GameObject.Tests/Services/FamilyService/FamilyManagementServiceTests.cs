@@ -270,8 +270,10 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             {
                 FamilyId = FamilyId, CharacterId = DeputyId, IsConnected = false
             });
+            var queued = departure.IsCompletedSuccessfully;
             members.SetResult([new CharacterDto { CharacterId = DeputyId, Name = DeputyName }]);
             await Task.WhenAll(refresh, departure);
+            Assert.IsTrue(queued, "A slow list held up the next family notice.");
             Assert.IsTrue(Listed(DeputyId).IsConnected);
             var last = _session.LastPackets.Last(p => p is GmbrPacket or GconPacket);
             Assert.IsInstanceOfType<GconPacket>(last);

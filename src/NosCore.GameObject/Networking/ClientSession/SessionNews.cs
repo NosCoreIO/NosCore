@@ -18,6 +18,49 @@ namespace NosCore.GameObject.Networking.ClientSession
     {
         private readonly Lock _gate = new();
         private List<IPacket?> _waiting = [];
+        private List<IPacket?>? _connections;
+
+        // A refresh may have read the previous status. Hold only this player's updates until
+        // their list is sent, so a slow lookup cannot stall the channel's ordered news.
+        internal Task SendConnectionAsync(ClientSession session, IEnumerable<IPacket?> packets)
+        {
+            lock (_gate)
+            {
+                if (_connections != null && !MustWait(session))
+                {
+                    _connections.AddRange(packets);
+                    return Task.CompletedTask;
+                }
+            }
+
+            return session.SendPacketsAsync(packets);
+        }
+
+        // The player's packet lock serialises the list requests and catch-up.
+        internal async Task RefreshListsAsync(ClientSession session, Func<Task> refresh)
+        {
+            lock (_gate)
+            {
+                _connections = [];
+            }
+
+            try
+            {
+                await refresh();
+            }
+            finally
+            {
+                Task send;
+                lock (_gate)
+                {
+                    var updates = _connections;
+                    _connections = null;
+                    send = updates is { Count: > 0 } ? session.SendPacketsAsync(updates) : Task.CompletedTask;
+                }
+
+                await send;
+            }
+        }
 
         private static bool MustWait(ClientSession session) => session.Life.State switch
         {

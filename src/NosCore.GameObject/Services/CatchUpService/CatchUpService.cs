@@ -66,7 +66,7 @@ public sealed class CatchUpService(ISessionRegistry sessionRegistry, IPubSubHub 
             {
                 if (session.HasPlayerEntity && session.IsInGame)
                 {
-                    await friendList.RefreshAsync(session.Character);
+                    await session.News.RefreshListsAsync(session, () => friendList.RefreshAsync(session.Character));
                 }
 
                 return;
@@ -84,15 +84,22 @@ public sealed class CatchUpService(ISessionRegistry sessionRegistry, IPubSubHub 
             }
 
             // Read for each player: the wait for their packets can be long, and marks told meanwhile are newer.
-            var online = await pubSubHub.GetOnlineCharacterIdsAsync();
-            await RefreshFamilyAsync(session, online);
+            await session.News.RefreshListsAsync(session, async () =>
+            {
+                var online = await pubSubHub.GetOnlineCharacterIdsAsync();
+                await RefreshFamilyAsync(session, online);
+                if (session.IsInGame)
+                {
+                    await friendList.RefreshAsync(session.Character, online);
+                }
+            });
+
             if (!session.IsInGame)
             {
                 // Entering the game reads the lists itself.
                 return;
             }
 
-            await friendList.RefreshAsync(session.Character, online);
             await session.SendPacketAsync(BlacklistPackets.GenerateBlinit(await blacklistCache.RefreshAsync(session.Character)));
             await RefreshMailAsync(session);
         }
