@@ -27,7 +27,14 @@ namespace NosCore.GameObject.Services.InventoryService
     {
         public Task GiveAsync(PlayerComponentBundle player, IItemInstance item) => GiveAsync(player, item, Received(player, item));
 
-        public async Task GiveAsync(PlayerComponentBundle player, IItemInstance item, IPacket? line)
+        public Task GiveAsync(PlayerComponentBundle player, IItemInstance item, IPacket? line) =>
+            GiveAsync(player, item, line, parcelPost.SendAsync);
+
+        public Task RefundAsync(PlayerComponentBundle player, IItemInstance item) =>
+            GiveAsync(player, item, Received(player, item), parcelPost.RefundAsync);
+
+        private async Task GiveAsync(PlayerComponentBundle player, IItemInstance item, IPacket? line,
+            Func<PlayerComponentBundle, IItemInstance, short, Task> post)
         {
             var amount = item.Amount;
             if (await PutInBagAsync(player, item, line))
@@ -41,7 +48,7 @@ namespace NosCore.GameObject.Services.InventoryService
             }
             finally
             {
-                await parcelPost.SendAsync(player, item, amount);
+                await post(player, item, amount);
             }
         }
 
@@ -108,7 +115,7 @@ namespace NosCore.GameObject.Services.InventoryService
             var (restored, left) = inventoryService.RestoreConsumed(player, source, amount);
             if (left > 0)
             {
-                await parcelPost.SendAsync(player, source.ItemInstance, left);
+                await parcelPost.RefundAsync(player, source.ItemInstance, left);
             }
 
             await player.SendPacketAsync(player.Inventory.LoadBySlotAndType(slot, pocket)

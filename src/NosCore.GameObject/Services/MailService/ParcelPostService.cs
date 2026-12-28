@@ -76,32 +76,42 @@ namespace NosCore.GameObject.Services.MailService
             return true;
         }
 
-        public async Task SendAsync(PlayerComponentBundle player, IItemInstance item, short amount)
+        public Task SendAsync(PlayerComponentBundle player, IItemInstance item, short amount) =>
+            SendAsync(player, item, amount, refund: false);
+
+        public Task RefundAsync(PlayerComponentBundle player, IItemInstance item, short amount) =>
+            SendAsync(player, item, amount, refund: true);
+
+        private async Task SendAsync(PlayerComponentBundle player, IItemInstance item, short amount, bool refund)
         {
             var held = Pack(player, item, amount, MailSenders.Game);
             var session = sessionRegistry.GetSessionByCharacterId(player.CharacterId);
+            var owner = session != null && ReferenceEquals(session, player.Sender) ? session : null;
+            var originalSession = owner is { HasAccount: true } ? owner.Account.PlaySessionId : null;
+            var waiting = false;
             Exception? failure = null;
             try
             {
                 held = await MapExecutor.StepAwayAsync(async () =>
                 {
-                    if (session == null || !ReferenceEquals(session, player.Sender))
+                    if (owner == null)
                     {
                         return await StoreAsync(held, InATransactionAsync);
                     }
 
-                    // A map tick cannot step away. Hold the parcel for the usual retry if another write is in flight.
+                    // A map tick cannot wait for a save. Only a refund depends on the contents of the saved bag.
                     using var writing = MapExecutor.IsInsideAny
-                        ? session.Departure.Save.Parcels.TryAcquire()
-                        : await session.Departure.Save.Parcels.AcquireAsync();
+                        ? owner.Departure.Save.Parcels.TryAcquire()
+                        : await owner.Departure.Save.Parcels.AcquireAsync();
                     if (writing == null)
                     {
-                        return held with { WaitingForSession = (session.Account.PlaySessionId, session.Departure.Save) };
+                        waiting = refund;
+                        return refund ? held : await StoreAsync(held, InATransactionAsync);
                     }
 
-                    return session.Departure.Save.Succeeded
+                    return owner.Departure.Save.Succeeded
                         ? await StoreAsync(held, InATransactionAsync)
-                        : await StoreAsync(held, store => saveService.SaveAsync(session, store));
+                        : await StoreAsync(held, store => saveService.SaveAsync(owner, store));
                 });
             }
             catch (Exception e)
@@ -115,14 +125,17 @@ namespace NosCore.GameObject.Services.MailService
                 return;
             }
 
-            var parcel = held.Parcel;
-            _held[parcel.Id] = held;
-            if (held.WaitingForSession != null)
+            // A failed attempt can have rolled the debit back too. Retry it with the original player.
+            if (refund && owner != null && !owner.Departure.Save.Succeeded)
             {
-                return;
+                held = held with { WaitingForSession = (originalSession, owner.Departure.Save) };
             }
 
-            LogNotStored(held, failure);
+            _held[held.Parcel.Id] = held;
+            if (!waiting)
+            {
+                LogNotStored(held, failure);
+            }
         }
 
         private void LogNotStored(HeldParcel held, Exception? failure, LogLanguageKey reason = LogLanguageKey.PARCEL_NOT_STORED)
@@ -199,7 +212,7 @@ namespace NosCore.GameObject.Services.MailService
 
             if (held.StoredMailId is not { } mailId)
             {
-                // A waiting map reward has not had a storage failure logged yet.
+                // Include the item and options when a refund cannot be stored.
                 if (deferred)
                 {
                     LogNotStored(held, failure);
@@ -298,6 +311,13 @@ namespace NosCore.GameObject.Services.MailService
 
         private async Task<bool> ShowAsync(HeldParcel held, long mailId)
         {
+            // The mail is safe. A map tick must not wait for the master to list it.
+            if (MapExecutor.IsInsideAny && !MapExecutor.CanStepAway)
+            {
+                _held[held.Parcel.Id] = held;
+                return false;
+            }
+
             Exception? failure = null;
             try
             {

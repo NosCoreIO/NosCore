@@ -79,7 +79,9 @@ namespace NosCore.Persistence.Tests
         }
 
         [TestMethod]
-        public async Task ADeferredRefundIsNotPostedIfTheOriginalItemsAreStillInTheBag()
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task AFailedMoveKeepsThePrizeButDoesNotRefundItemsStillInTheBag(bool refund)
         {
             TheBagAlreadyHoldsPotions();
             var saves = World.Create<ISaveService>();
@@ -88,12 +90,20 @@ namespace NosCore.Persistence.Tests
             World.InventoryService.RemoveItemAmountByVNum(Player.Character, Potion, Sent);
             TheBagHolds_(0);
 
-            // The refund arrives while a transfer is writing. Refuse that move and the next character save.
+            // Send the same item as a refund or a prize while the transfer is writing.
             Player.Account.PlaySessionId = Guid.NewGuid();
+            World.Inject<IParcelPostService>(Post);
             var transfer = new Mock<ISaveService>();
             transfer.Setup(s => s.SaveAsync(Player)).Returns(async () =>
             {
-                await World.GetBaseMap(1).Executor.RunAsync(PotionsAreSentToTheBox);
+                var item = World.GenerateItemProvider().Create(Potion, Sent);
+                var delivery = World.Create<ItemDeliveryService>();
+                await World.GetBaseMap(1).Executor.RunAsync(() => refund
+                    ? delivery.RefundAsync(Player.Character, item)
+                    : delivery.GiveAsync(Player.Character, item));
+                await using var context = _database.CreateContext();
+                Assert.AreEqual(refund ? 0 : 1, await context.Set<Entities.Mail>().CountAsync(m => !m.IsSenderCopy));
+                Assert.AreEqual(refund, Post.Held.Single().StoredMailId == null);
                 return false;
             });
             World.Inject(transfer.Object);
@@ -102,21 +112,20 @@ namespace NosCore.Persistence.Tests
                 Player.SessionId, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<Guid>())).ReturnsAsync(2);
             Assert.IsFalse(await World.Create<ChannelService>().MoveToMapAsync(Player,
                 new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 }, ItModeType.ShipToAct4, 1, 2, 2));
-            Assert.AreEqual(1, Post.Held.Count);
 
             TheCharacterCannotBeSaved();
             await Post.RetryAsync();
             Assert.IsFalse(await saves.SaveAsync(Player));
-            await TheStoredBoxHolds_(0);
+            await TheStoredBoxHolds_(refund ? 0 : 1);
             Assert.AreEqual(1, await Post.CountAsync(Player.Character.CharacterId));
             World.SessionRegistry.Unregister(Player.ConnectedChannel.Id);
-            Assert.AreEqual(0, await Post.CountAsync(Player.Character.CharacterId));
+            Assert.AreEqual(refund ? 0 : 1, await Post.CountAsync(Player.Character.CharacterId));
             await Post.RetryAsync(waitingOnly: true);
             await Post.RetryAsync();
 
             await TheStoredBagHolds_(Sent);
-            await TheStoredBoxHolds_(0);
-            Assert.AreEqual(0, await Post.CountAsync(Player.Character.CharacterId));
+            await TheStoredBoxHolds_(refund ? 0 : 1);
+            Assert.AreEqual(refund ? 0 : 1, await Post.CountAsync(Player.Character.CharacterId));
             Assert.IsEmpty(Post.Held);
         }
 
@@ -134,7 +143,7 @@ namespace NosCore.Persistence.Tests
             TheBagHolds_(0);
             exit.Setup(s => s.ReturnEntryItemsAsync(Player)).Returns(async () =>
             {
-                await PotionsAreSentToTheBox();
+                await RefundPotionsAsync();
                 returning.SetResult();
             });
 
@@ -225,6 +234,9 @@ namespace NosCore.Persistence.Tests
                 .And(NothingIsHeld)
                 .ExecuteAsync();
         }
+
+        private Task RefundPotionsAsync() =>
+            Post.RefundAsync(Player.Character, World.GenerateItemProvider().Create(Potion, Sent), Sent);
 
         private Task PotionsAreSentToTheBox() =>
             Post.SendAsync(Player.Character, World.GenerateItemProvider().Create(Potion, Sent), Sent);

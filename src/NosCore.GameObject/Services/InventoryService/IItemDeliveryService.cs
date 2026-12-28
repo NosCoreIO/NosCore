@@ -21,6 +21,9 @@ namespace NosCore.GameObject.Services.InventoryService
         // As above, with this line, or none, in place of the one naming the item.
         Task GiveAsync(PlayerComponentBundle player, IItemInstance item, IPacket? line);
 
+        // For entry items already taken from the bag. A full bag must not lead to a second copy.
+        Task RefundAsync(PlayerComponentBundle player, IItemInstance item);
+
         // For what the player can come back for. False, with a full-bag line, when it does not fit in the inventory:
         // nothing may have been taken for it yet.
         Task<bool> OfferAsync(PlayerComponentBundle player, IItemInstance item, IPacket? line = null);

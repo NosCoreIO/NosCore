@@ -43,7 +43,7 @@ namespace NosCore.WebApi.Tests
             save.Setup(s => s.SaveAsync(session, It.IsAny<Func<Task<bool>>>()))
                 .Returns(async (ClientSession _, Func<Task<bool>> store) =>
                 {
-                    await map.Executor.RunAsync(() => parcels.SendAsync(session.Character, reward, 1));
+                    await map.Executor.RunAsync(() => parcels.RefundAsync(session.Character, reward, 1));
                     return await store();
                 });
             await parcels.SendAsync(session.Character, reward, 1);
@@ -115,10 +115,11 @@ namespace NosCore.WebApi.Tests
             world.Inject(parcels);
             using var server = world.Create<WorldServer.WorldServer>();
 
-            await parcels.SendAsync(session.Character, world.GenerateItemProvider().Create(1012, 5), 5);
+            await parcels.RefundAsync(session.Character, world.GenerateItemProvider().Create(1012, 5), 5);
             Assert.AreEqual(1, parcels.Held.Count);
             world.SessionRegistry.Unregister(session.ConnectedChannel.Id);
             await server.StopAsync(CancellationToken.None);
+            await parcels.RetryAsync();
 
             Assert.IsEmpty(await world.MailDao.LoadAllAsync());
         }
@@ -126,7 +127,7 @@ namespace NosCore.WebApi.Tests
         [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
-        public async Task StoppingBeforeTheNextRetryStoresTheParcelThatWaitedForAnotherSave(bool factionSaveFails)
+        public async Task StoppingBeforeTheNextRetryStoresTheRefundThatWaitedForAnotherSave(bool factionSaveFails)
         {
             var world = await TestWorld.CreateAsync();
             var session = await world.CreateSessionAsync();
@@ -147,7 +148,7 @@ namespace NosCore.WebApi.Tests
             save.Setup(s => s.SaveAsync(session, It.IsAny<Func<Task<bool>>>()))
                 .Returns(async (ClientSession _, Func<Task<bool>> store) =>
                 {
-                    await map.Executor.RunAsync(() => parcels.SendAsync(session.Character, reward, 1));
+                    await map.Executor.RunAsync(() => parcels.RefundAsync(session.Character, reward, 1));
                     return await store();
                 });
 

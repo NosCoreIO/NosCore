@@ -550,7 +550,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         [DataRow(true, false, false)]
         [DataRow(false, false, false)]
         [DataRow(false, false, true)]
-        public async Task AMapCanKeepRunningWhenAParcelArrivesDuringTheSave(bool saved, bool disconnecting, bool signedInAgain)
+        public async Task AMapCanKeepRunningWhenARefundArrivesDuringTheSave(bool saved, bool disconnecting, bool signedInAgain)
         {
             BothKindsOfChannelRun();
             Session.Account.PlaySessionId = Guid.NewGuid();
@@ -571,7 +571,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 Session.Character.IsDisconnecting = true;
             }
 
-            var mailing = map.Executor.RunAsync(() => parcels.SendAsync(Session.Character, reward, 1));
+            var mailing = map.Executor.RunAsync(() => parcels.RefundAsync(Session.Character, reward, 1));
             try
             {
                 await map.Executor.RunAsync(() => Task.CompletedTask).WaitAsync(TimeSpan.FromSeconds(5));

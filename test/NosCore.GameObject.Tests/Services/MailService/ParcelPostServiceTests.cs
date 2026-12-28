@@ -68,7 +68,40 @@ namespace NosCore.GameObject.Tests.Services.MailService
         }
 
         [TestMethod]
-        public async Task ADeferredWeaponIsLoggedWithItsOptionsOnlyIfTheWriteFails()
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task AMapPrizeDuringAnotherWriteSurvivesAnUnconfirmedDeparture(bool storageFails)
+        {
+            _session.Character.IsDisconnecting = true;
+            var saves = Mock.Get(World.Create<ISaveService>());
+            var map = World.GetBaseMap(1);
+            saves.Setup(s => s.SaveAsync(_session, It.IsAny<Func<Task<bool>>>()))
+                .Returns(async (ClientSession _, Func<Task<bool>> store) =>
+                {
+                    _storageFails = storageFails;
+                    await map.Executor.RunAsync(() => _service.SendAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5), 5));
+                    _storageFails = false;
+                    return await store();
+                });
+
+            await _service.SendAsync(_session.Character, World.GenerateItemProvider().Create(1012, 1), 1);
+            if (!storageFails)
+            {
+                Assert.AreEqual(2, (await World.MailDao.LoadAllAsync()).Count());
+                Assert.IsNotNull(_service.Held.Single().StoredMailId);
+                ItIsMailedOnce();
+            }
+
+            World.SessionRegistry.Unregister(_session.ConnectedChannel.Id);
+            await _service.RetryAsync();
+            await _service.RetryAsync();
+            Assert.AreEqual(2, (await World.MailDao.LoadAllAsync()).Count());
+            Assert.AreEqual(2, _shown.Distinct().Count());
+            NothingIsHeld();
+        }
+
+        [TestMethod]
+        public async Task ADeferredWeaponRefundIsLoggedWithItsOptionsOnlyIfTheWriteFails()
         {
             _session.Account.PlaySessionId = Guid.NewGuid();
             var logger = World.Freeze<Mock<ILogger<ParcelPostService>>>();
@@ -86,7 +119,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
             saves.Setup(s => s.SaveAsync(_session, It.IsAny<Func<Task<bool>>>()))
                 .Returns(async (ClientSession _, Func<Task<bool>> store) =>
                 {
-                    await map.Executor.RunAsync(() => _service.SendAsync(_session.Character, weapon, 1));
+                    await map.Executor.RunAsync(() => _service.RefundAsync(_session.Character, weapon, 1));
                     return await store();
                 });
 
