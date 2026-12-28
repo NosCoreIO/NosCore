@@ -30,6 +30,7 @@ public class ChannelPresenceMonitor(MasterClientList masterClientList, Hubs.Chan
     public void Sweep()
     {
         var now = clock.GetCurrentInstant();
+        masterClientList.ForgetExpiredReleases(now);
         foreach (var (channelKey, lastSeen) in masterClientList.LastSeen)
         {
             if (now - lastSeen > Expiry)

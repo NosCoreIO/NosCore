@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using System;
@@ -15,7 +16,7 @@ public record PublishMessagesRequest(List<IMessage> Messages) : IMasterRequest;
 
 public record GetSubscribersRequest : IMasterRequest;
 
-public record SubscribeRequest(string ChannelKey, Subscriber Subscriber, bool IsReclaim = false, string? Address = null) : IMasterRequest;
+public record SubscribeRequest(string ChannelKey, Subscriber Subscriber, Instant? ReclaimedAt = null, string? Address = null) : IMasterRequest;
 
 public record UnsubscribeRequest(string ChannelKey, long Id, Guid Registration) : IMasterRequest;
 

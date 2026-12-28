@@ -177,7 +177,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
             {
                 foreach (var session in releases)
                 {
-                    masterClientList.Release(channelKey, session.Id, session.Registration);
+                    masterClientList.Release(channelKey, session.Id, session.Registration, clock.GetCurrentInstant());
                 }
 
                 // Friends may have refreshed before the first unsubscribe arrived, even if it has since succeeded.

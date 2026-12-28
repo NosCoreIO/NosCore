@@ -58,15 +58,15 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
             return true;
         }
 
-        public bool Subscribe(string channelKey, Subscriber subscriber, bool isReclaim = false, string? address = null)
+        public bool Subscribe(string channelKey, Subscriber subscriber, Instant? reclaimedAt = null, string? address = null)
         {
             lock (masterClientList.AccountChanges)
             {
-                return TrySubscribe(channelKey, subscriber, isReclaim, address);
+                return TrySubscribe(channelKey, subscriber, reclaimedAt, address);
             }
         }
 
-        private bool TrySubscribe(string channelKey, Subscriber subscriber, bool isReclaim, string? address)
+        private bool TrySubscribe(string channelKey, Subscriber subscriber, Instant? reclaimedAt, string? address)
         {
             if (subscriber.Name == null
                 || !masterClientList.ConnectedAccounts.TryGetValue(channelKey, out var accounts)
@@ -75,14 +75,28 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 return false;
             }
 
+            if (reclaimedAt is { } sent)
+            {
+                var age = clock.GetCurrentInstant() - sent;
+                if (age > MasterClientList.ReclaimWindow || age < -MasterClientList.ReclaimWindow)
+                {
+                    return false;
+                }
+            }
+
             // A delayed character update cannot start a session. Only a live world can reclaim a missing one.
-            if (!isReclaim && !masterClientList.AccountClaims.ContainsKey(subscriber.Name)
+            if (reclaimedAt == null && !masterClientList.AccountClaims.ContainsKey(subscriber.Name)
                 && (subscriber.ConnectedCharacter != null || ChannelsAreReturning()))
             {
                 return false;
             }
 
             var claim = new AccountClaim(channelKey, subscriber.Id, subscriber.Registration);
+            if (masterClientList.WasReleased(claim))
+            {
+                return false;
+            }
+
             var claimed = masterClientList.AccountClaims.GetOrAdd(subscriber.Name, claim);
             if (claimed != claim)
             {
@@ -109,7 +123,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 masterClientList.SessionIps.AddOrUpdate(claimed, address);
             }
 
-            if (isReclaim)
+            if (reclaimedAt != null)
             {
                 masterClientList.PlayersReturned(clock.GetCurrentInstant());
             }
@@ -120,7 +134,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
         private bool ChannelsAreReturning() => masterClientList.ReturnTimeLeft(clock.GetCurrentInstant()) > Duration.Zero;
 
         public bool Unsubscribe(string channelKey, long id, Guid registration) =>
-            masterClientList.Release(channelKey, id, registration);
+            masterClientList.Release(channelKey, id, registration, clock.GetCurrentInstant());
 
         public static async Task<Reply<bool>> Handle(PublishMessagesRequest request, PubSubHub hub) =>
             new(await hub.BroadcastAsync(request.Messages));
@@ -132,7 +146,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
             new(await hub.DisconnectAccountAsync(request.AccountName));
 
         public static Reply<bool> Handle(SubscribeRequest request, PubSubHub hub) =>
-            new(hub.Subscribe(request.ChannelKey, request.Subscriber, request.IsReclaim, request.Address));
+            new(hub.Subscribe(request.ChannelKey, request.Subscriber, request.ReclaimedAt, request.Address));
 
         public static Reply<bool> Handle(UnsubscribeRequest request, PubSubHub hub) =>
             new(hub.Unsubscribe(request.ChannelKey, request.Id, request.Registration));

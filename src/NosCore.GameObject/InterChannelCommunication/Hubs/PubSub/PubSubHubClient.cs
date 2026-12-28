@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Infrastructure;
 using System;
@@ -13,7 +14,7 @@ using IMessage = NosCore.GameObject.InterChannelCommunication.Messages.IMessage;
 
 namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
 {
-    public class PubSubHubClient(MasterBus master, InterChannelNode node) : IPubSubHub
+    public class PubSubHubClient(MasterBus master, InterChannelNode node, IClock clock) : IPubSubHub
     {
         public Task<bool> SendMessageAsync(IMessage message) => SendMessagesAsync([message]);
 
@@ -30,7 +31,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
             master.RequestAsync<bool>(new SubscribeRequest(node.QueueName, subscriber, Address: address));
 
         public Task<bool> ReclaimAsync(Subscriber subscriber, string? address = null) =>
-            master.RequestAsync<bool>(new SubscribeRequest(node.QueueName, subscriber, true, address));
+            master.RequestAsync<bool>(new SubscribeRequest(node.QueueName, subscriber, clock.GetCurrentInstant(), address));
 
         public async Task<bool> UnsubscribeAsync(long id, Guid registration)
         {

@@ -92,7 +92,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
                 .ReturnsAsync((Subscriber player, string? address) => subscriptions.Subscribe(key, player, address: address));
             World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
-                .ReturnsAsync((Subscriber player, string? address) => subscriptions.Subscribe(key, player, isReclaim: true, address: address));
+                .ReturnsAsync((Subscriber player, string? address) => subscriptions.Subscribe(key, player, World.Clock.GetCurrentInstant(), address: address));
             Assert.IsTrue(await Session.Auth.ClaimAsync(Session.SessionId, Session.Account));
             channels.RemoveChannel(key);
             if (missedHeartbeat)
@@ -130,7 +130,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
                 .ReturnsAsync((Subscriber player, string? address) => subscriptions.Subscribe(key, player, address: address));
             World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
-                .ReturnsAsync((Subscriber player, string? address) => subscriptions.Subscribe(key, player, isReclaim: true, address: address));
+                .ReturnsAsync((Subscriber player, string? address) => subscriptions.Subscribe(key, player, World.Clock.GetCurrentInstant(), address: address));
             World.Clock.AdvanceSeconds(7);
 
             await SelectingCharacterInSlot_(1);
@@ -372,13 +372,55 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             Assert.AreEqual(loseClaimRelease, clients.TryStartCatchUp(World.Clock.GetCurrentInstant()));
 
             var next = new Subscriber { Id = Session.SessionId, Name = account, Registration = Guid.NewGuid() };
-            Assert.IsTrue(subscriptions.Subscribe(key, next, isReclaim: true, address: "127.0.0.2"));
+            Assert.IsTrue(subscriptions.Subscribe(key, next, World.Clock.GetCurrentInstant(), address: "127.0.0.2"));
             Assert.IsNotNull(sent);
             ChannelHub.Handle(sent, channel);
             Assert.IsTrue((await heartbeats.Ping()).IsRegistered);
             Assert.IsNull(sent.Releases);
             Assert.AreSame(next, clients.ConnectedAccounts[key][Session.SessionId]);
             Assert.AreEqual("127.0.0.2", await master.GetSessionIpAsync(account));
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task ReclaimCannotPublishAfterSelectionHasTimedOut(bool received)
+        {
+            const string key = "world-1";
+            var clients = new MasterClientList();
+            World.Inject(clients);
+            World.Inject(new MessagingConfiguration());
+            var master = new AuthHub(new AuthCodeService(World.Clock), clients, World.Clock);
+            var subscriptions = World.Create<PubSubHub>();
+            await World.Create<ChannelHub>().Bind(key, new Channel
+            {
+                ClientName = key, Host = "127.0.0.1", Port = 1337, ClientType = ServerType.WorldServer
+            });
+            TheMasterForgotTheSignIn();
+            SubscribeRequest? delayed = null;
+            var timeout = new MasterUnavailableException("reclaim", new TimeoutException());
+            World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
+                .Returns((Subscriber player, string? address) =>
+                {
+                    delayed = new SubscribeRequest(key, player, World.Clock.GetCurrentInstant(), address);
+                    if (received)
+                    {
+                        Assert.IsTrue(PubSubHub.Handle(delayed, subscriptions).Value);
+                    }
+
+                    return Task.FromException<bool>(timeout);
+                });
+            World.PubSubHub.Setup(h => h.UnsubscribeAsync(Session.SessionId, Registration))
+                .ReturnsAsync(() => subscriptions.Unsubscribe(key, Session.SessionId, Registration));
+
+            await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => SelectingCharacterInSlot_(1));
+
+            Assert.IsNotNull(delayed);
+            World.PubSubHub.Verify(h => h.UnsubscribeAsync(Session.SessionId, Registration), Times.Once);
+            Assert.IsFalse(PubSubHub.Handle(delayed, subscriptions).Value);
+            Assert.IsEmpty(await subscriptions.GetOnlineCharacterIdsAsync());
+            Assert.IsFalse(clients.AccountClaims.ContainsKey(Session.Account.Name));
+            Assert.IsNull(await master.GetSessionIpAsync(Session.Account.Name));
         }
 
         [TestMethod]
@@ -392,7 +434,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             {
                 ClientName = key, Host = "127.0.0.1", Port = 1337, ClientType = ServerType.WorldServer
             });
-            Assert.IsTrue(subscriptions.Subscribe(key, new Subscriber { Id = Session.SessionId, Name = Session.Account.Name, Registration = Registration }, isReclaim: true));
+            Assert.IsTrue(subscriptions.Subscribe(key, new Subscriber { Id = Session.SessionId, Name = Session.Account.Name, Registration = Registration }, World.Clock.GetCurrentInstant()));
             var timeout = new MasterUnavailableException(nameof(SubscribeRequest), new TimeoutException());
             long seen = 0;
             World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>(), It.IsAny<string?>())).Returns(async (Subscriber player, string? _) =>

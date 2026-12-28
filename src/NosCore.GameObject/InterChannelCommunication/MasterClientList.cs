@@ -32,6 +32,24 @@ public class MasterClientList
 
     // A refresh, a release and a channel rebind each change the subscriber and its claim together.
     internal readonly Lock AccountChanges = new();
+    internal static readonly Duration ReclaimWindow = Duration.FromTimeSpan(MasterBus.Timeout);
+    private readonly Dictionary<AccountClaim, Instant> _released = new();
+
+    internal bool WasReleased(AccountClaim claim) => _released.ContainsKey(claim);
+
+    internal void ForgetExpiredReleases(Instant now)
+    {
+        lock (AccountChanges)
+        {
+            foreach (var (claim, until) in _released)
+            {
+                if (now > until)
+                {
+                    _released.Remove(claim);
+                }
+            }
+        }
+    }
 
     // One world session per account name, across every channel.
     public readonly ConcurrentDictionary<string, AccountClaim> AccountClaims = new();
@@ -60,10 +78,14 @@ public class MasterClientList
             && new AccountClaim(channel.Key, s.Key, s.Value.Registration) != leaving));
 
     // Session numbers can be reused before a late release arrives.
-    public bool Release(string channelKey, long id, Guid registration)
+    public bool Release(string channelKey, long id, Guid registration, Instant now)
     {
         lock (AccountChanges)
         {
+            // A timed-out reclaim can arrive after this release, even when there is nothing to remove yet.
+            // Allow one request timeout of clock drift and one for the request itself.
+            var claim = new AccountClaim(channelKey, id, registration);
+            _released[claim] = now + ReclaimWindow + ReclaimWindow;
             if (!ConnectedAccounts.TryGetValue(channelKey, out var accounts)
                 || !accounts.TryGetValue(id, out var subscriber) || subscriber.Registration != registration
                 || !accounts.TryRemove(new KeyValuePair<long, Subscriber>(id, subscriber)))
@@ -73,8 +95,7 @@ public class MasterClientList
 
             if (subscriber.Name != null)
             {
-                AccountClaims.TryRemove(new KeyValuePair<string, AccountClaim>(subscriber.Name,
-                    new AccountClaim(channelKey, id, registration)));
+                AccountClaims.TryRemove(new KeyValuePair<string, AccountClaim>(subscriber.Name, claim));
             }
 
             return true;

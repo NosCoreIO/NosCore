@@ -164,9 +164,9 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             var next = new Subscriber { Id = 2, Name = name, Registration = Guid.NewGuid() };
             var old = new Subscriber { Id = 2, Name = "Alice", Registration = Guid.NewGuid() };
-            Assert.IsTrue(Hub.Subscribe(Channel1, next, isReclaim: true));
+            Assert.IsTrue(Hub.Subscribe(Channel1, next, Clock.GetCurrentInstant()));
 
-            Assert.IsFalse(Hub.Subscribe(Channel1, old, reclaim));
+            Assert.IsFalse(Hub.Subscribe(Channel1, old, reclaim ? Clock.GetCurrentInstant() : null));
             Assert.IsFalse(Hub.Unsubscribe(Channel1, old.Id, old.Registration));
             Assert.AreSame(next, Clients.ConnectedAccounts[Channel1][next.Id]);
             Assert.IsTrue(Clients.AccountClaims.ContainsKey(name));
@@ -203,30 +203,34 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         [TestMethod]
         public async Task UpdatingASubscriberCannotPreventReleaseOfTheSameSignIn()
         {
-            var registration = Guid.NewGuid();
-            Subscriber Player() => new() { Id = 2, Name = "Alice", Registration = registration };
-            Assert.IsTrue(Hub.Subscribe(Channel1, Player()));
-            using var stop = new CancellationTokenSource();
-            var update = Task.Run(() =>
+            for (var i = 0; i < 100; i++)
             {
-                while (!stop.IsCancellationRequested)
-                {
-                    Hub.Subscribe(Channel1, Player());
-                }
-            });
-            try
-            {
-                for (var i = 0; i < 1_000; ++i)
-                {
-                    Assert.IsTrue(Hub.Unsubscribe(Channel1, 2, registration));
-                    Assert.IsTrue(Hub.Subscribe(Channel1, Player()));
-                }
+                var registration = Guid.NewGuid();
+                Subscriber Player() => new() { Id = 2, Name = "Alice", Registration = registration };
+                Assert.IsTrue(Hub.Subscribe(Channel1, Player()));
+                var refresh = Task.Run(() => Hub.Subscribe(Channel1, Player()));
+                Assert.IsTrue(Hub.Unsubscribe(Channel1, 2, registration));
+                await refresh;
+
+                Assert.IsFalse(Clients.ConnectedAccounts[Channel1].ContainsKey(2));
+                Assert.IsFalse(Clients.AccountClaims.ContainsKey("Alice"));
             }
-            finally
-            {
-                await stop.CancelAsync();
-                await update;
-            }
+        }
+
+        [TestMethod]
+        public void AReclaimThatOutlivesTheReleaseRecordCannotBringBackThePlayer()
+        {
+            var player = new Subscriber { Id = 2, Name = "Alice", Registration = Guid.NewGuid() };
+            var delayed = new SubscribeRequest(Channel1, player, Clock.GetCurrentInstant() + Duration.FromSeconds(9));
+            Assert.IsFalse(Hub.Unsubscribe(Channel1, player.Id, player.Registration));
+            Assert.IsFalse(PubSubHub.Handle(delayed, Hub).Value);
+
+            Clock.Advance(Duration.FromSeconds(21));
+            var channel = new ChannelHub(NullLogger<ChannelHub>.Instance, Clients, TestLocalizers.Log, Clock);
+            new ChannelPresenceMonitor(Clients, channel, Clock, TimeProvider.System).Sweep();
+
+            Assert.IsFalse(PubSubHub.Handle(delayed, Hub).Value);
+            Assert.IsTrue(Hub.Subscribe(Channel1, new Subscriber { Id = 2, Name = "Alice", Registration = Guid.NewGuid() }));
         }
 
         [TestMethod]
@@ -370,7 +374,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private void TheMasterHasJustStarted() => Clock.Advance(-ChannelHub.ReturnWindow);
 
         private void ReclaimingAccount_WithSession_OnChannel_(string name, long sessionId, string channel) =>
-            Result = Hub.Subscribe(channel, new Subscriber { Id = sessionId, Name = name }, isReclaim: true);
+            Result = Hub.Subscribe(channel, new Subscriber { Id = sessionId, Name = name }, Clock.GetCurrentInstant());
 
         private void Session_IsUnsubscribedFromChannel_(long sessionId, string channel) => Hub.Unsubscribe(channel, sessionId, default);
 
