@@ -9571,8 +9571,8 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
 - [ ] Afterwards, right-clicking a fighter's HP bar at the top of the screen shows the match under
       "Highscore: Arena of Talents" (one more won or lost); a draw changes neither, and a fighter
       who left the match map or disconnected during the match counts one more surrendered
-- [ ] As a GM in a bout on channel 2, use `$ChangeChannel 1` and check the same highscore after
-      arriving on channel 1. The number of surrenders has gone up by one
+- [ ] As a GM fighting in the Arena of Talents on channel 2, use `$ChangeChannel 1` before your
+      fighter is knocked out. On channel 1, check that the surrender count went up by one
 - [ ] Disconnect during a match, come back at once and register again: the second match plays out normally
       when the first one ends meanwhile
 - [ ] Ten seconds later (or after Close) everyone is back where they registered, the HUD is gone,
