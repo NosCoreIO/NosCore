@@ -89,8 +89,8 @@ namespace NosCore.Parser.Parsers
                 var kind = (type, entity.Key.Map, entity.Key.VNum);
                 var entityVisits = entity.SelectMany(s => visits[s]).ToHashSet();
                 var same = keptByKind.TryGetValue(kind, out var near)
-                    ? near.Where(k => Distance(k, entity.Key.X, entity.Key.Y) <= WanderReach && !k.Visits.Overlaps(entityVisits))
-                        .MinBy(k => Distance(k, entity.Key.X, entity.Key.Y))
+                    ? near.Where(k => WithinWanderReach(k.X, k.Y, entity.Key.X, entity.Key.Y) && !k.Visits.Overlaps(entityVisits))
+                        .MinBy(k => Distance(k.X, k.Y, entity.Key.X, entity.Key.Y))
                     : null;
                 if (same == null)
                 {
@@ -203,6 +203,8 @@ namespace NosCore.Parser.Parsers
 
         }
 
-        private static int Distance(KeptEntity kept, short x, short y) => Math.Abs(kept.X - x) + Math.Abs(kept.Y - y);
+        internal static bool WithinWanderReach(short fromX, short fromY, short x, short y) => Distance(fromX, fromY, x, y) <= WanderReach;
+
+        private static int Distance(short fromX, short fromY, short x, short y) => Math.Abs(fromX - x) + Math.Abs(fromY - y);
     }
 }

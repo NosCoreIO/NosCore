@@ -78,18 +78,18 @@ namespace NosCore.Parser.Tests
             public IDao<RecipeDto, short> Recipes { get; }
             public IDao<RecipeItemDto, short> RecipeItems { get; }
 
-            public async Task ImportAsync()
+            public async Task ImportAsync(List<IPacket>? capture = null)
             {
                 var log = TestLocalizers.Log;
                 var npcMonsters = DaoMock.Create<NpcMonsterDto, short>();
-                npcMonsters.Setup(s => s.LoadAllAsync()).ReturnsAsync([new NpcMonsterDto { NpcMonsterVNum = 1 }]);
+                npcMonsters.Setup(s => s.LoadAllAsync()).ReturnsAsync([new NpcMonsterDto { NpcMonsterVNum = 1, CanWalk = true }, new NpcMonsterDto { NpcMonsterVNum = 2 }]);
                 var npcTalks = DaoMock.Create<NpcTalkDto, short>();
                 npcTalks.Setup(s => s.LoadAllAsync()).ReturnsAsync([]);
                 var npcTalkButtons = DaoMock.Create<NpcTalkButtonDto, Guid>();
                 npcTalkButtons.Setup(s => s.LoadAllAsync()).ReturnsAsync([]);
                 var items = DaoMock.Create<ItemDto, short>();
                 items.Setup(s => s.LoadAllAsync()).ReturnsAsync(new short[] { 1002, 1003, 2029 }.Select(v => new ItemDto { VNum = v }).ToList());
-                var packets = Capture();
+                var packets = capture ?? Capture();
                 CaptureSessions.MergeRepeatedEntities(packets);
 
                 await new MapNpcParser(MapNpcs, npcMonsters.Object, npcTalks.Object, Shops, ShopItems, ShopSkills, Teleporters, Recipes,
@@ -244,6 +244,37 @@ namespace NosCore.Parser.Tests
 
             CollectionAssert.AreEquivalent(new[] { "40673 2107 932 6314", "40712 2112 954 7300" },
                 database.MapNpcs.LoadAll().Select(s => $"{s.MapNpcId} {s.MapId} {s.VNum} {s.Dialog}").ToList());
+        }
+
+        [TestMethod]
+        [DataRow(1, 1, 10, false, 2)]
+        [DataRow(2, 1, 10, false, 0)]
+        [DataRow(1, 20, 10, false, 0)]
+        [DataRow(1, 1, 11, false, 0)]
+        [DataRow(1, 1, 18, true, 2)]
+        [DataRow(1, 1, 19, true, 0)]
+        public async Task AnUnmatchedCaptureKeepsStockOnlyForTheSameMerchant(int vnum, int map, int x, bool walks, int expectedItems)
+        {
+            var database = new Database();
+            await database.ImportAsync();
+
+            List<IPacket> packets = [
+                Captured.Arrival((short)map),
+                Captured.Npc((short)vnum, 5, (short)x, 10),
+                Captured.Shop(5, 0, 3, "Shop"),
+                Captured.Shopping(1, 5),
+                Captured.ItemShop(5, new NInvItemSubPacket { Type = PocketType.Main, Slot = 0, VNum = -3002, Price = 500 })
+            ];
+            if (walks)
+            {
+                packets.Add(Captured.NpcWalk(5, (short)x, 11));
+            }
+
+            await database.ImportAsync(packets);
+
+            var shop = database.Shops.LoadAll().Single();
+            Assert.AreEqual(5, shop.MapNpcId);
+            Assert.AreEqual(expectedItems, database.ShopItems.LoadAll().Count(s => s.ShopId == shop.ShopId));
         }
 
         [TestMethod]

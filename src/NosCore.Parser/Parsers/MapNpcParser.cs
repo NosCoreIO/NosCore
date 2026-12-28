@@ -91,6 +91,16 @@ namespace NosCore.Parser.Parsers
             }
 
             var changed = npcs.Where(s => !stored.TryGetValue(s.MapNpcId, out var row) || !Fields(row).Equals(Fields(s))).ToList();
+            // Another recording can give a merchant's id to a different NPC. Retire the old shop
+            // before overwriting its owner, even when none of the new stock matches the catalog.
+            var reassigned = changed.Where(s => stored.TryGetValue(s.MapNpcId, out var previous)
+                && !SameMerchant(previous, s)).Select(s => s.MapNpcId).ToList();
+            if (reassigned.Count > 0)
+            {
+                await CapturedRows.DeleteShopsAsync(shopDao, shopItemDao, shopSkillDao,
+                    await shopDao.Where(s => reassigned.Contains(s.MapNpcId)).Select(s => s.ShopId).ToListAsync());
+            }
+
             await mapNpcDao.TryInsertOrUpdateAsync(changed).OrThrowAsync();
             logger.LogInformation(logLanguage[LogLanguageKey.NPCS_PARSED], changed.Count);
         }
@@ -111,6 +121,12 @@ namespace NosCore.Parser.Parsers
 
             return walking;
         }
+
+        private static bool SameMerchant(MapNpcDto previous, MapNpcDto current) =>
+            (previous.MapId, previous.VNum, previous.Dialog) == (current.MapId, current.VNum, current.Dialog)
+            && ((previous.MapX, previous.MapY) == (current.MapX, current.MapY)
+                || (previous.IsMoving || current.IsMoving)
+                && CaptureSessions.WithinWanderReach(previous.MapX, previous.MapY, current.MapX, current.MapY));
 
         private static object Fields(MapNpcDto npc) => (npc.MapId, npc.VNum, npc.MapX, npc.MapY, npc.Effect, npc.EffectDelay,
             npc.IsMoving, npc.Direction, npc.Dialog, npc.IsSitting, npc.IsDisabled);
