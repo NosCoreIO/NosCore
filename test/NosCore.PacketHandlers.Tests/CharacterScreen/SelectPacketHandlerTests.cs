@@ -114,6 +114,34 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
+        public async Task SelectingAfterTheReturnWindowRestoresTheAddressWithTheOrdinarySubscription()
+        {
+            const string key = "world-1";
+            var clients = new MasterClientList();
+            World.Inject(clients);
+            World.Inject(new MessagingConfiguration());
+            var master = new AuthHub(new AuthCodeService(World.Clock), clients, World.Clock);
+            var subscriptions = World.Create<PubSubHub>();
+            await World.Create<ChannelHub>().Bind(key, new Channel
+            {
+                ClientName = key, Host = "127.0.0.1", Port = 1337, ClientType = ServerType.WorldServer
+            });
+            Auth.Setup(h => h.RegisterSessionIpAsync(Session.Account.Name, It.IsAny<Guid>(), It.IsAny<string>()))
+                .Returns((string name, Guid registration, string address) => master.RegisterSessionIpAsync(name, registration, address));
+            Session.Auth.RegisterIp("127.0.0.1");
+            Assert.IsNull(await master.GetSessionIpAsync(Session.Account.Name));
+            World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>()))
+                .ReturnsAsync((Subscriber player) => subscriptions.Subscribe(key, player));
+            World.Clock.AdvanceSeconds(7);
+
+            await SelectingCharacterInSlot_(1);
+
+            OnlyOkShouldBeSent();
+            Assert.AreEqual("127.0.0.1", await master.GetSessionIpAsync(Session.Account.Name));
+            World.PubSubHub.Verify(h => h.ReclaimAsync(It.IsAny<Subscriber>()), Times.Never);
+        }
+
+        [TestMethod]
         public async Task SelectionSurvivesAHeartbeatLostWithTheOldMaster()
         {
             TheMasterForgotTheSignIn();

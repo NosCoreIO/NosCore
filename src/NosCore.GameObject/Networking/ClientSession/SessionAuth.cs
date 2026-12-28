@@ -102,7 +102,8 @@ namespace NosCore.GameObject.Networking.ClientSession
                 return false;
             }
 
-            await FinishClaimAsync(subscriber, restoreAddress: !published);
+            // Once the return window closes, even an ordinary subscription can create the missing claim.
+            await FinishClaimAsync(subscriber, restoreAddress: true);
             return true;
         }
 
