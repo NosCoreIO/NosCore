@@ -493,9 +493,11 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         }
 
         [TestMethod]
-        [DataRow(true)]
-        [DataRow(false)]
-        public async Task AParcelOnTheMapCanFinishWhileTheMoverWaitsToReenter(bool saved)
+        [DataRow(true, true)]
+        [DataRow(false, true)]
+        [DataRow(true, false)]
+        [DataRow(false, false)]
+        public async Task AParcelOnTheMapCanFinishWhileTheMoverWaitsToReenter(bool saved, bool disconnecting)
         {
             BothKindsOfChannelRun();
             var map = World.GetBaseMap(1);
@@ -509,17 +511,21 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
             var moving = map.Executor.RunHandlerAsync(SailingToTheAngelCitadel);
             await writing.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            Session.Life.TryFire(SessionTrigger.Close);
-            Session.Character.IsDisconnecting = true;
+            if (disconnecting)
+            {
+                Session.Life.TryFire(SessionTrigger.Close);
+                Session.Character.IsDisconnecting = true;
+            }
+
             var mailing = map.Executor.RunAsync(() => parcels.SendAsync(Session.Character, reward, 1));
             var waited = !mailing.IsCompleted;
             finish.SetResult(saved);
             await Task.WhenAll(moving, mailing).WaitAsync(TimeSpan.FromSeconds(5));
 
-            Assert.IsTrue(waited);
             Assert.AreEqual(saved, Moved);
             Assert.AreEqual(Session.Character.CharacterId, (await World.MailDao.LoadAllAsync()).Single().ReceiverId);
             SaveService.Verify(s => s.SaveAsync(Session, It.IsAny<Func<Task<bool>>>()), saved ? Times.Never() : Times.Once());
+            Assert.IsTrue(waited);
         }
 
         [TestMethod]
