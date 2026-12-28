@@ -35,6 +35,8 @@ namespace NosCore.GameObject.Services.SaveService
         private const int SavesAtOnce = 16;
 
         private readonly SemaphoreSlim _slots = new(SavesAtOnce);
+        // Keep half the save capacity available for players staying or logging out while the master answers.
+        private readonly SemaphoreSlim _moves = new(SavesAtOnce / 2);
 
         private readonly ICharacterPart[] _parts = parts.OrderBy(p => p.Order).ToArray();
 
@@ -43,8 +45,18 @@ namespace NosCore.GameObject.Services.SaveService
         public Task<bool> SaveAsync(ClientSession session, Func<Task<bool>> alongside) =>
             SaveAsync(alongside, null, session.Character);
 
-        public Task<bool> SaveForChannelChangeAsync(ClientSession session, Func<Task<bool>> confirm) =>
-            SaveAsync(null, confirm, session.Character);
+        public async Task<bool> SaveForChannelChangeAsync(ClientSession session, Func<Task<bool>> confirm)
+        {
+            await _moves.WaitAsync();
+            try
+            {
+                return await SaveAsync(null, confirm, session.Character);
+            }
+            finally
+            {
+                _moves.Release();
+            }
+        }
 
         public Task<bool> SaveTogetherAsync(PlayerComponentBundle first, PlayerComponentBundle second) =>
             SaveAsync(null, null, first, second);
