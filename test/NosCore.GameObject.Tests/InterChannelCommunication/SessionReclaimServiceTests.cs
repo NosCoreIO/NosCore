@@ -36,10 +36,10 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             World = await TestWorld.CreateAsync();
             World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>()))
-                .Callback<Subscriber>(Published.Add)
+                .Callback<Subscriber, string?>((player, _) => Published.Add(player))
                 .ReturnsAsync(() => Granted);
-            World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>()))
-                .Callback<Subscriber>(Published.Add)
+            World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
+                .Callback<Subscriber, string?>((player, _) => Published.Add(player))
                 .ReturnsAsync(() => Granted);
             Session = await World.CreateSessionAsync();
             World.SessionRegistry.Register(new SessionInfo

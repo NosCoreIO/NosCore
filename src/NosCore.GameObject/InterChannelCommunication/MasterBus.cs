@@ -7,6 +7,7 @@
 using NosCore.Core.Observability;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
@@ -16,6 +17,8 @@ namespace NosCore.GameObject.InterChannelCommunication;
 
 public sealed class MasterBus(IMessageBus bus, MasterLink link)
 {
+    internal ConcurrentQueue<ReleasedSession> PendingReleases => link.PendingReleases;
+
     internal static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
     public async Task<T> RequestAsync<T>(IMasterRequest request) => (await InvokeAsync<Reply<T>>(request)).Value;

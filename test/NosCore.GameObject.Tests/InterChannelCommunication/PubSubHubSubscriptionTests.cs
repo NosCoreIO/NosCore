@@ -184,6 +184,35 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        public async Task UpdatingASubscriberCannotPreventReleaseOfTheSameSignIn()
+        {
+            var registration = Guid.NewGuid();
+            Subscriber Player() => new() { Id = 2, Name = "Alice", Registration = registration };
+            Assert.IsTrue(Hub.Subscribe(Channel1, Player()));
+            using var stop = new CancellationTokenSource();
+            var update = Task.Run(() =>
+            {
+                while (!stop.IsCancellationRequested)
+                {
+                    Hub.Subscribe(Channel1, Player());
+                }
+            });
+            try
+            {
+                for (var i = 0; i < 1_000; ++i)
+                {
+                    Assert.IsTrue(Hub.Unsubscribe(Channel1, 2, registration));
+                    Assert.IsTrue(Hub.Subscribe(Channel1, Player()));
+                }
+            }
+            finally
+            {
+                await stop.CancelAsync();
+                await update;
+            }
+        }
+
+        [TestMethod]
         public async Task UnsubscribingReleasesTheAccount()
         {
             await new Spec("Unsubscribing releases the account")

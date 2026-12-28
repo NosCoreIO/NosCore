@@ -30,6 +30,9 @@ public class MasterClientList
     // When a channel that brought no id was numbered here; a channel coming back may still claim that number.
     public readonly ConcurrentDictionary<string, Instant> NumberedFresh = new();
 
+    // A refresh, a release and a channel rebind each change the subscriber and its claim together.
+    internal readonly Lock AccountChanges = new();
+
     // One world session per account name, across every channel.
     public readonly ConcurrentDictionary<string, AccountClaim> AccountClaims = new();
 
@@ -59,20 +62,23 @@ public class MasterClientList
     // Session numbers can be reused before a late release arrives.
     public bool Release(string channelKey, long id, Guid registration)
     {
-        if (!ConnectedAccounts.TryGetValue(channelKey, out var accounts)
-            || !accounts.TryGetValue(id, out var subscriber) || subscriber.Registration != registration
-            || !accounts.TryRemove(new KeyValuePair<long, Subscriber>(id, subscriber)))
+        lock (AccountChanges)
         {
-            return false;
-        }
+            if (!ConnectedAccounts.TryGetValue(channelKey, out var accounts)
+                || !accounts.TryGetValue(id, out var subscriber) || subscriber.Registration != registration
+                || !accounts.TryRemove(new KeyValuePair<long, Subscriber>(id, subscriber)))
+            {
+                return false;
+            }
 
-        if (subscriber.Name != null)
-        {
-            AccountClaims.TryRemove(new KeyValuePair<string, AccountClaim>(subscriber.Name,
-                new AccountClaim(channelKey, id, registration)));
-        }
+            if (subscriber.Name != null)
+            {
+                AccountClaims.TryRemove(new KeyValuePair<string, AccountClaim>(subscriber.Name,
+                    new AccountClaim(channelKey, id, registration)));
+            }
 
-        return true;
+            return true;
+        }
     }
 
     public void Expect(Character? character, Instant until)

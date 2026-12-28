@@ -21,10 +21,10 @@ public interface IPubSubHub
     [RetrySafe]
     Task<List<Subscriber>> GetSubscribersAsync();
 
-    Task<bool> SubscribeAsync(Subscriber subscriber);
+    Task<bool> SubscribeAsync(Subscriber subscriber, string? address = null);
 
     // Claims again the account of a session that a master lost sight of still holds.
-    Task<bool> ReclaimAsync(Subscriber subscriber);
+    Task<bool> ReclaimAsync(Subscriber subscriber, string? address = null);
 
     Task<bool> UnsubscribeAsync(long id, Guid registration);
 

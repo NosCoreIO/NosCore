@@ -40,9 +40,9 @@ namespace NosCore.GameObject.Tests.Networking
         public void Setup()
         {
             PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
-            PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
+            PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>())).ReturnsAsync(true);
             Auth = new SessionAuth(PubSubHub.Object, AuthHub.Object, NullLogger.Instance,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object, new NodaTime.Testing.FakeClock(NodaTime.Instant.MinValue))
+                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object)
             {
                 Account = new AccountDto { Name = "alpha" },
             };
@@ -55,7 +55,7 @@ namespace NosCore.GameObject.Tests.Networking
                 .GivenAsync(TheSessionHasClaimedItsAccountFrom_, Address)
                 .WhenAsync(TheSessionReclaimsItsAccount)
                 .Then(TheAnswerShouldBe_, true)
-                .And(TheAddress_ShouldHaveBeenRegistered_Times, Address, 2)
+                .And(TheReclaimShouldCarryTheAddress_, Address)
                 .ExecuteAsync();
         }
 
@@ -138,8 +138,13 @@ namespace NosCore.GameObject.Tests.Networking
         {
             MasterHoldsTheAccount = true;
             MasterHoldsTheAddress = true;
-            PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>()))
-                .Returns(() => MasterAnswer.Task.ContinueWith(answer => MasterHoldsTheAccount = answer.Result));
+            PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
+                .Returns(async (Subscriber _, string? address) =>
+                {
+                    MasterHoldsTheAccount = await MasterAnswer.Task;
+                    MasterHoldsTheAddress = MasterHoldsTheAccount && address == Address;
+                    return MasterHoldsTheAccount;
+                });
             PubSubHub.Setup(h => h.UnsubscribeAsync(It.IsAny<long>(), It.IsAny<Guid>()))
                 .Callback(() => MasterHoldsTheAccount = false).ReturnsAsync(true);
             AuthHub.Setup(h => h.RegisterSessionIpAsync("alpha", It.IsAny<Guid>(), It.IsAny<string>()))
@@ -168,51 +173,37 @@ namespace NosCore.GameObject.Tests.Networking
         [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
-        public async Task ATimedOutAddressUpdateDoesNotKeepALateClaim(bool afterRestart)
+        public async Task AFailedAddressCleanupDoesNotKeepALateClaim(bool afterRestart)
         {
             await TheSessionHasClaimedItsAccountFrom_(Address);
             var channel = new Mock<IChannelHub>();
             channel.Setup(h => h.IsRegisteredAsync()).ReturnsAsync(true);
-            var timeout = new MasterUnavailableException("address", new TimeoutException());
-            if (afterRestart)
+            async Task<bool> AcceptAfterRelease()
             {
-                PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(false);
-                AuthHub.Setup(h => h.RegisterSessionIpAsync("alpha", It.IsAny<Guid>(), Address))
-                    .Returns(async () =>
-                    {
-                        await Auth.ReleaseAsync();
-                        AuthHub.Setup(h => h.UnregisterSessionIpAsync("alpha", It.IsAny<Guid>()))
-                            .ThrowsAsync(new MasterUnavailableException("cleanup", new TimeoutException()));
-                        throw timeout;
-                    });
-            }
-            else
-            {
-                PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).Returns(async () =>
-                {
-                    await Auth.ReleaseAsync();
-                    AuthHub.Setup(h => h.UnregisterSessionIpAsync("alpha", It.IsAny<Guid>())).ThrowsAsync(timeout);
-                    return true;
-                });
+                await Auth.ReleaseAsync();
+                AuthHub.Setup(h => h.UnregisterSessionIpAsync("alpha", It.IsAny<Guid>()))
+                    .ThrowsAsync(new MasterUnavailableException("cleanup", new TimeoutException()));
+                return true;
             }
 
-            var subscriber = new Subscriber { Id = 1, Name = Auth.Account.Name };
-            var publication = Auth.PublishCharacterAsync(subscriber, channel.Object, TimeProvider.System);
+            var request = new Subscriber { Id = 1, Name = Auth.Account.Name };
             if (afterRestart)
             {
-                var failure = await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => publication);
-                Assert.AreSame(timeout, failure);
+                PubSubHub.Setup(h => h.SubscribeAsync(request, Address)).ReturnsAsync(false);
+                PubSubHub.Setup(h => h.ReclaimAsync(request, Address)).Returns(AcceptAfterRelease);
             }
             else
             {
-                Assert.IsTrue(await publication);
+                PubSubHub.Setup(h => h.SubscribeAsync(request, Address)).Returns(AcceptAfterRelease);
             }
+
+            Assert.IsTrue(await Auth.PublishCharacterAsync(request, channel.Object, TimeProvider.System));
 
             PubSubHub.Verify(h => h.UnsubscribeAsync(1, It.IsAny<Guid>()), Times.Exactly(2));
         }
 
         private void TheMasterGaveTheAccountToAnotherSession() =>
-            PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>())).ReturnsAsync(false);
+            PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>())).ReturnsAsync(false);
 
         private async Task TheSessionReclaimsItsAccount() =>
             Answer = await Auth.ReclaimAsync(new Subscriber { Id = 1, Name = Auth.Account.Name });
@@ -222,7 +213,10 @@ namespace NosCore.GameObject.Tests.Networking
         private void TheAddress_ShouldHaveBeenRegistered_Times(string address, int times) =>
             AuthHub.Verify(h => h.RegisterSessionIpAsync("alpha", It.IsAny<Guid>(), address), Times.Exactly(times));
 
+        private void TheReclaimShouldCarryTheAddress_(string address) =>
+            PubSubHub.Verify(h => h.ReclaimAsync(It.IsAny<Subscriber>(), address), Times.Once);
+
         private void NothingShouldBeSubscribed() =>
-            PubSubHub.Verify(h => h.ReclaimAsync(It.IsAny<Subscriber>()), Times.Never);
+            PubSubHub.Verify(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()), Times.Never);
     }
 }

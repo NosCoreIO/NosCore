@@ -34,10 +34,10 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
             return Task.FromResult(masterClientList.ConnectedAccounts.SelectMany(x => x.Value.Values).ToList());
         }
 
-        public Task<bool> SubscribeAsync(Subscriber subscriber) =>
+        public Task<bool> SubscribeAsync(Subscriber subscriber, string? address = null) =>
             throw new InvalidOperationException("The master server is not a channel");
 
-        public Task<bool> ReclaimAsync(Subscriber subscriber) =>
+        public Task<bool> ReclaimAsync(Subscriber subscriber, string? address = null) =>
             throw new InvalidOperationException("The master server is not a channel");
 
         public Task<bool> UnsubscribeAsync(long id, Guid registration) =>
@@ -58,7 +58,15 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
             return true;
         }
 
-        public bool Subscribe(string channelKey, Subscriber subscriber, bool isReclaim = false)
+        public bool Subscribe(string channelKey, Subscriber subscriber, bool isReclaim = false, string? address = null)
+        {
+            lock (masterClientList.AccountChanges)
+            {
+                return TrySubscribe(channelKey, subscriber, isReclaim, address);
+            }
+        }
+
+        private bool TrySubscribe(string channelKey, Subscriber subscriber, bool isReclaim, string? address)
         {
             if (subscriber.Name == null
                 || !masterClientList.ConnectedAccounts.TryGetValue(channelKey, out var accounts)
@@ -95,6 +103,11 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 accounts[subscriber.Id] = subscriber;
             }
 
+            if (address != null)
+            {
+                masterClientList.SessionIps.AddOrUpdate(claimed, address);
+            }
+
             if (isReclaim)
             {
                 masterClientList.PlayersReturned(clock.GetCurrentInstant());
@@ -118,7 +131,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
             new(await hub.DisconnectAccountAsync(request.AccountName));
 
         public static Reply<bool> Handle(SubscribeRequest request, PubSubHub hub) =>
-            new(hub.Subscribe(request.ChannelKey, request.Subscriber, request.IsReclaim));
+            new(hub.Subscribe(request.ChannelKey, request.Subscriber, request.IsReclaim, request.Address));
 
         public static Reply<bool> Handle(UnsubscribeRequest request, PubSubHub hub) =>
             new(hub.Unsubscribe(request.ChannelKey, request.Id, request.Registration));

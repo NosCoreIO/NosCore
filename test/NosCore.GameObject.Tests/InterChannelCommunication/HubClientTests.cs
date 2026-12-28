@@ -15,6 +15,7 @@ using NosCore.GameObject.Services.AuthService;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Wolverine;
@@ -127,6 +128,30 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .AndAsync(TheChannelSubscribesSession_, 7L)
                 .And(TheAnswerShouldBe_, (object)true)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AReleaseDuringAHeartbeatGoesWithTheNextOne()
+        {
+            TheMasterDoesNotAnswerRequests();
+            var first = Guid.NewGuid();
+            var second = Guid.NewGuid();
+            await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => PubSub().UnsubscribeAsync(7, first));
+            var answer = new TaskCompletionSource<PingChannelReply>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Bus.Setup(b => b.InvokeAsync<PingChannelReply>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
+                .Callback<object, CancellationToken, TimeSpan?>((m, _, _) => Sent = m)
+                .Returns(answer.Task);
+
+            var ping = Channel().Ping();
+            await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => PubSub().UnsubscribeAsync(7, second));
+            answer.SetResult(new PingChannelReply(true, false, 1));
+            await ping;
+            Assert.AreEqual(new ReleasedSession(7, first), (Sent as PingChannelRequest)?.Releases?.Single());
+
+            await Channel().Ping();
+            Assert.AreEqual(new ReleasedSession(7, second), (Sent as PingChannelRequest)?.Releases?.Single());
+            await Channel().Ping();
+            TheRequestShouldBe_(new PingChannelRequest(Node.QueueName));
         }
 
         [TestMethod]

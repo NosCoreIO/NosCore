@@ -4,14 +4,30 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 
 public sealed partial class ChannelHubClient
 {
-    public Task<PingChannelReply> Ping() =>
-        master.InvokeAsync<PingChannelReply>(new PingChannelRequest(node.QueueName));
+    private const int ReleasesPerHeartbeat = 256;
+
+    public async Task<PingChannelReply> Ping()
+    {
+        // Only the binding loop sends heartbeats. Keep failed releases until the master answers one.
+        var releases = master.PendingReleases.IsEmpty ? null : master.PendingReleases.Take(ReleasesPerHeartbeat).ToArray();
+        var reply = await master.InvokeAsync<PingChannelReply>(new PingChannelRequest(node.QueueName, releases));
+        if (releases != null)
+        {
+            for (var i = 0; i < releases.Length; i++)
+            {
+                master.PendingReleases.TryDequeue(out _);
+            }
+        }
+
+        return reply;
+    }
 
     public async Task<bool> IsRegisteredAsync() =>
         (await master.ProbeAsync<PingChannelReply>(new PingChannelRequest(node.QueueName)))?.IsRegistered == true;

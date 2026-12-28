@@ -5,7 +5,6 @@
 //
 
 using Arch.Core;
-using NodaTime;
 using NosCore.Core.Observability;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
@@ -42,8 +41,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         IEnumerable<ISessionDisconnectHandler> disconnectHandlers,
         ISessionRegistry sessionRegistry,
         IAuthHub authHub,
-        PacketLimiter packetLimiter,
-        IClock clock)
+        PacketLimiter packetLimiter)
         : NetworkClient(logger, networkingLogLanguage, encoder), IPacketSender
     {
         private readonly ILogger<ClientSession> _logger = logger;
@@ -58,7 +56,7 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         public SessionPlayer Player { get; } = new();
 
-        public SessionAuth Auth { get; } = new(pubSubHub, authHub, logger, logLanguage, clock);
+        public SessionAuth Auth { get; } = new(pubSubHub, authHub, logger, logLanguage);
 
         public SessionKeepAlive KeepAlive { get; } = new();
 

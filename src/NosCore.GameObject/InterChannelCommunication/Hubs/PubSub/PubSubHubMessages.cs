@@ -15,7 +15,7 @@ public record PublishMessagesRequest(List<IMessage> Messages) : IMasterRequest;
 
 public record GetSubscribersRequest : IMasterRequest;
 
-public record SubscribeRequest(string ChannelKey, Subscriber Subscriber, bool IsReclaim = false) : IMasterRequest;
+public record SubscribeRequest(string ChannelKey, Subscriber Subscriber, bool IsReclaim = false, string? Address = null) : IMasterRequest;
 
 public record UnsubscribeRequest(string ChannelKey, long Id, Guid Registration) : IMasterRequest;
 

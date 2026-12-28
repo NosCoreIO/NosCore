@@ -149,19 +149,6 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
             return Task.CompletedTask;
         }
 
-        public Task SessionEndedAsync(string accountName, Guid registration, long? sessionId, Occurrence ended) =>
-            throw new InvalidOperationException("The master server is not a channel");
-
-        public Task SessionEndedAsync(string channelKey, string accountName, Guid registration, long? sessionId, Occurrence ended)
-        {
-            if (sessionId is { } id)
-            {
-                masterClientList.Release(channelKey, id, registration);
-            }
-
-            return UnregisterSessionIpAsync(accountName, registration);
-        }
-
         public Task<string?> GetSessionIpAsync(string accountName)
         {
             return Task.FromResult(masterClientList.AccountClaims.TryGetValue(accountName, out var claim)

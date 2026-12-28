@@ -49,9 +49,4 @@ public interface IAuthHub
     Task UnregisterSessionIpAsync(string accountName, Guid registration);
     [RetrySafe]
     Task<string?> GetSessionIpAsync(string accountName);
-
-    // A failed release must still reach a master that was away.
-    [Report]
-    [CallerChannel]
-    Task SessionEndedAsync(string accountName, Guid registration, long? sessionId, Occurrence ended);
 }

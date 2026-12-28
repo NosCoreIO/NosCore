@@ -165,7 +165,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
             return Task.CompletedTask;
         }
 
-        public PingChannelReply PingChannel(string channelKey)
+        public PingChannelReply PingChannel(string channelKey, ReleasedSession[]? releases = null)
         {
             if (!masterClientList.Channels.TryGetValue(channelKey, out var channel))
             {
@@ -173,6 +173,14 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
             }
 
             masterClientList.LastSeen[channelKey] = clock.GetCurrentInstant();
+            if (releases != null)
+            {
+                foreach (var session in releases)
+                {
+                    masterClientList.Release(channelKey, session.Id, session.Registration);
+                }
+            }
+
             return new PingChannelReply(true, channel.IsMaintenance, channel.Id);
         }
 
@@ -192,27 +200,30 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
 
         private void ReleaseAccountsOf(string channelKey)
         {
-            if (masterClientList.ConnectedAccounts.TryRemove(channelKey, out var accounts))
+            lock (masterClientList.AccountChanges)
             {
-                // A channel that is still up claims its players again; the others are gone.
-                var until = clock.GetCurrentInstant() + ReturnWindow;
-                foreach (var subscriber in accounts.Values)
+                if (masterClientList.ConnectedAccounts.TryRemove(channelKey, out var accounts))
                 {
-                    masterClientList.Expect(subscriber.ConnectedCharacter, until);
+                    // A channel that is still up claims its players again; the others are gone.
+                    var until = clock.GetCurrentInstant() + ReturnWindow;
+                    foreach (var subscriber in accounts.Values)
+                    {
+                        masterClientList.Expect(subscriber.ConnectedCharacter, until);
+                    }
                 }
-            }
 
-            foreach (var claim in masterClientList.AccountClaims)
-            {
-                if (claim.Value.ChannelKey == channelKey)
+                foreach (var claim in masterClientList.AccountClaims)
                 {
-                    masterClientList.AccountClaims.TryRemove(claim);
+                    if (claim.Value.ChannelKey == channelKey)
+                    {
+                        masterClientList.AccountClaims.TryRemove(claim);
+                    }
                 }
             }
         }
 
         [WolverineLogging(telemetryEnabled: false, successLogLevel: LogLevel.None, executionLogLevel: LogLevel.None)]
         public static PingChannelReply Handle(PingChannelRequest request, ChannelHub hub) =>
-            hub.PingChannel(request.ChannelKey);
+            hub.PingChannel(request.ChannelKey, request.Releases);
     }
 }

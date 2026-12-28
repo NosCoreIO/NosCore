@@ -5,7 +5,6 @@
 //
 
 using Microsoft.Extensions.Logging;
-using NodaTime;
 using NosCore.Core.Observability;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
@@ -28,7 +27,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         IPubSubHub pubSubHub,
         IAuthHub authHub,
         ILogger logger,
-        ILogLanguageLocalizer<LogLanguageKey> logLanguage, IClock clock)
+        ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     {
         private AccountDto? _account;
         private long? _subscribedSessionId;
@@ -102,8 +101,7 @@ namespace NosCore.GameObject.Networking.ClientSession
                 return false;
             }
 
-            // Once the return window closes, even an ordinary subscription can create the missing claim.
-            await FinishClaimAsync(subscriber, restoreAddress: true);
+            await FinishClaimAsync(subscriber);
             return true;
         }
 
@@ -115,12 +113,33 @@ namespace NosCore.GameObject.Networking.ClientSession
             var started = time.GetTimestamp();
             while (HasClaim)
             {
-                if (await channelHub.IsRegisteredAsync())
+                var remaining = rebindWait - time.GetElapsedTime(started);
+                if (remaining <= TimeSpan.Zero)
+                {
+                    break;
+                }
+
+                bool registered;
+                try
+                {
+                    registered = await channelHub.IsRegisteredAsync().WaitAsync(remaining, time);
+                }
+                catch (MasterUnavailableException)
+                {
+                    // A probe that lost its reply can be repeated. A subscription may already have taken effect.
+                    registered = false;
+                }
+                catch (TimeoutException)
+                {
+                    break;
+                }
+
+                if (registered)
                 {
                     return HasClaim && await SendSubscriptionAsync(subscriber, reclaim: true);
                 }
 
-                if (time.GetElapsedTime(started) >= rebindWait)
+                if (time.GetElapsedTime(started) + ChannelHubExtensions.PingInterval >= rebindWait)
                 {
                     break;
                 }
@@ -148,7 +167,7 @@ namespace NosCore.GameObject.Networking.ClientSession
                     return false;
                 }
 
-                await FinishClaimAsync(subscriber, restoreAddress: true, binding: true);
+                await FinishClaimAsync(subscriber, binding: true);
                 return true;
             }
             finally
@@ -166,37 +185,30 @@ namespace NosCore.GameObject.Networking.ClientSession
             try
             {
                 return reclaim
-                    ? await pubSubHub.ReclaimAsync(subscriber)
-                    : await pubSubHub.SubscribeAsync(subscriber);
+                    ? await pubSubHub.ReclaimAsync(subscriber, _remoteAddress)
+                    : await pubSubHub.SubscribeAsync(subscriber, _remoteAddress);
             }
             catch (MasterUnavailableException ex) when (ex.InnerException is TimeoutException)
             {
                 // A lost reply can still leave the character in the master's catch-up list.
-                await FinishClaimAsync(subscriber, restoreAddress: false);
+                await FinishClaimAsync(subscriber);
                 throw;
             }
         }
 
-        private async Task FinishClaimAsync(Subscriber subscriber, bool restoreAddress, bool binding = false)
+        private async Task FinishClaimAsync(Subscriber subscriber, bool binding = false)
         {
-            var completed = false;
-            try
+            if (subscriber.ConnectedCharacter != null)
             {
-                if (restoreAddress && HasClaim && _remoteAddress is { } remoteAddress)
-                {
-                    await authHub.RegisterSessionIpAsync(Account.Name, Registration, remoteAddress);
-                }
-
-                completed = true;
+                _characterMayBeVisible = true;
             }
-            finally
-            {
-                if (subscriber.ConnectedCharacter != null)
-                {
-                    _characterMayBeVisible = true;
-                }
 
-                await ReleaseIfLeavingAsync(subscriber, binding && completed);
+            // A release that ran while the master answered may have taken back less than this claimed.
+            if (Volatile.Read(ref _release) is { } release)
+            {
+                await release;
+                await UnregisterAddressAsync();
+                await UnsubscribeAsync(subscriber.Id, binding);
             }
         }
 
@@ -216,17 +228,6 @@ namespace NosCore.GameObject.Networking.ClientSession
             _characterMayBeVisible && Interlocked.Exchange(ref _pendingDeparture, null) is { } report
                 ? report()
                 : Task.CompletedTask;
-
-        // A release that ran while the master answered may have taken back less than this claimed.
-        private async Task ReleaseIfLeavingAsync(Subscriber subscriber, bool retryBinding)
-        {
-            if (Volatile.Read(ref _release) is { } release)
-            {
-                await release;
-                await UnregisterAddressAsync();
-                await UnsubscribeAsync(subscriber.Id, retryBinding);
-            }
-        }
 
         // Runs once; a caller arriving while it runs waits for the same release.
         public Task ReleaseAsync()
@@ -261,7 +262,6 @@ namespace NosCore.GameObject.Networking.ClientSession
                 {
                     CountFailure();
                     logger.LogWarning(ex, logLanguage[LogLanguageKey.SESSION_IP_UNREGISTER_FAILED], account.Name);
-                    await ReportReleaseAsync(account.Name, null);
                 }
             }
         }
@@ -277,23 +277,6 @@ namespace NosCore.GameObject.Networking.ClientSession
             {
                 CountFailure();
                 logger.LogWarning(ex, logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], sessionId);
-                if (_account is { } account)
-                {
-                    await ReportReleaseAsync(account.Name, sessionId);
-                }
-            }
-        }
-
-        private async Task ReportReleaseAsync(string accountName, long? sessionId)
-        {
-            try
-            {
-                await authHub.SessionEndedAsync(accountName, Registration, sessionId, Occurrence.Now(clock));
-            }
-            catch (Exception ex)
-            {
-                CountFailure();
-                logger.LogWarning(ex, logLanguage[LogLanguageKey.DISCONNECT_STEP_FAILED], nameof(IAuthHub.SessionEndedAsync), sessionId);
             }
         }
 

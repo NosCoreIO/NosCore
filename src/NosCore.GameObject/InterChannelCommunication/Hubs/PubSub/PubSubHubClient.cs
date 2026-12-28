@@ -26,14 +26,24 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
         public Task<List<Subscriber>> GetSubscribersAsync() =>
             master.RequestAsync<List<Subscriber>>(new GetSubscribersRequest());
 
-        public Task<bool> SubscribeAsync(Subscriber subscriber) =>
-            master.RequestAsync<bool>(new SubscribeRequest(node.QueueName, subscriber));
+        public Task<bool> SubscribeAsync(Subscriber subscriber, string? address = null) =>
+            master.RequestAsync<bool>(new SubscribeRequest(node.QueueName, subscriber, Address: address));
 
-        public Task<bool> ReclaimAsync(Subscriber subscriber) =>
-            master.RequestAsync<bool>(new SubscribeRequest(node.QueueName, subscriber, true));
+        public Task<bool> ReclaimAsync(Subscriber subscriber, string? address = null) =>
+            master.RequestAsync<bool>(new SubscribeRequest(node.QueueName, subscriber, true, address));
 
-        public Task<bool> UnsubscribeAsync(long id, Guid registration) =>
-            master.RequestAsync<bool>(new UnsubscribeRequest(node.QueueName, id, registration));
+        public async Task<bool> UnsubscribeAsync(long id, Guid registration)
+        {
+            try
+            {
+                return await master.RequestAsync<bool>(new UnsubscribeRequest(node.QueueName, id, registration));
+            }
+            catch
+            {
+                master.PendingReleases.Enqueue(new ReleasedSession(id, registration));
+                throw;
+            }
+        }
 
         public Task<bool> DisconnectAccountAsync(string accountName)
         {
