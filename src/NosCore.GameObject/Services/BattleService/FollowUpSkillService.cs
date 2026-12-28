@@ -26,6 +26,7 @@ public interface IFollowUpSkillService
     Task<bool> RefusesAsync(PlayerComponentBundle player, long castId);
 
     // Type 68 subtype 1 on the skill just cast: by its chance, the skill it names becomes usable for a while.
+    // A third value on the skill that opens the chain is the number of follow-ups the whole chain has.
     Task OfferAsync(PlayerComponentBundle player, SkillInfo skill);
 }
 
@@ -72,6 +73,13 @@ public sealed class FollowUpSkillService(INpcCombatCatalog catalog, IRandomProvi
                 continue;
             }
 
+            int? left = IsFollowUp(player, skill.SkillVnum) ? player.FollowUpsLeft : card.ThirdData > 0 ? card.ThirdData : null;
+            if (left == 0)
+            {
+                return;
+            }
+
+            player.FollowUpsLeft = left - 1;
             player.FollowUpSkillVnum = followUp.SkillVNum;
             player.FollowUpExpiresAt = clock.GetCurrentInstant().Plus(Window);
             await player.SendPacketAsync(new MslotPacket { SkillCastId = followUp.SkillVNum, KeyId = KeyBind.SameKey });
