@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
+using NosCore.GameObject.Services.Act4RaidService;
 using NosCore.GameObject.Services.FactionWarService;
 using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.SaveService;
@@ -72,6 +73,34 @@ namespace NosCore.WebApi.Tests
             await parcels.RetryAsync();
 
             Assert.AreEqual(finalSave ? 2 : 1, (await world.MailDao.LoadAllAsync()).Count());
+        }
+
+        [TestMethod]
+        public async Task ABlockedParcelCannotCostTheWorldItsFactionStateOrRaidWinsAtShutdown()
+        {
+            var world = await TestWorld.CreateAsync();
+            var faction = world.Freeze<Mock<IFactionWarService>>();
+            var raids = world.Freeze<Mock<IAct4RaidService>>();
+            var retrying = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var stored = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            world.Freeze<Mock<IParcelPostService>>().Setup(s => s.RetryAsync(true))
+                .Callback(() => retrying.SetResult()).Returns(stored.Task);
+            using var server = world.Create<WorldServer.WorldServer>();
+            using var stopping = new CancellationTokenSource();
+
+            var stop = server.StopAsync(stopping.Token);
+            try
+            {
+                await retrying.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                await stopping.CancelAsync();
+                await Assert.ThrowsAsync<OperationCanceledException>(() => stop.WaitAsync(TimeSpan.FromSeconds(5)));
+                faction.Verify(s => s.SaveAsync(), Times.Once);
+                raids.Verify(s => s.StoreWinsAsync(), Times.Once);
+            }
+            finally
+            {
+                stored.SetResult();
+            }
         }
 
         [TestMethod]
