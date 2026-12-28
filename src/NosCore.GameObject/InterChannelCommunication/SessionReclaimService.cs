@@ -72,25 +72,21 @@ public sealed class SessionReclaimService(ISessionRegistry sessionRegistry, IMes
     private async Task<bool> UpdateOptionsAsync(ClientSession client, long characterId)
     {
         using var packets = await client.PacketLock.AcquireUnlessHeldAsync();
-        for (var attempt = 0; attempt < 2; attempt++)
+        var update = SubscriberOf(client);
+        if (!client.Auth.HasClaim || update.ConnectedCharacter?.Id != characterId)
         {
-            var update = SubscriberOf(client);
-            if (!client.Auth.HasClaim || update.ConnectedCharacter?.Id != characterId)
-            {
-                return true;
-            }
-
-            try
-            {
-                return await pubSubHub.SubscribeAsync(update);
-            }
-            catch (MasterUnavailableException)
-            {
-                // Retry the same settings once. Failing the whole binding would drop everyone else's claims.
-            }
+            return true;
         }
 
-        return false;
+        try
+        {
+            return await pubSubHub.SubscribeAsync(update);
+        }
+        catch (MasterUnavailableException)
+        {
+            // A delayed first copy could overwrite a later choice if we retried and let this player continue.
+            return false;
+        }
     }
 
     private static Subscriber SubscriberOf(ClientSession session) => new()
