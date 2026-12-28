@@ -11,6 +11,13 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Networking.ClientSession
 {
+    // A held parcel can outlive its session. Keep just the write lock and its outcome.
+    internal sealed class DepartureSave
+    {
+        internal AsyncLock Parcels { get; } = new();
+        internal volatile bool Succeeded;
+    }
+
     // What a player is owed when their connection drops, such as a raid's reward, is given before they leave the world.
     public sealed class SessionDeparture
     {
@@ -23,8 +30,7 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         // A parcel can come from another player's packet. Its save must finish before the move
         // or store just the parcel if the destination can already load the character.
-        internal AsyncLock ParcelSave { get; } = new();
-        internal bool HandOverSaved { get; set; }
+        internal DepartureSave Save { get; } = new();
 
         public bool HasStarted
         {

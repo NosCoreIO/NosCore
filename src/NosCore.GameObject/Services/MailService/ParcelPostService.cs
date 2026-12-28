@@ -92,14 +92,14 @@ namespace NosCore.GameObject.Services.MailService
 
                     // A map tick cannot step away. Hold the parcel for the usual retry if another write is in flight.
                     using var writing = MapExecutor.IsInsideAny
-                        ? session.Departure.ParcelSave.TryAcquire()
-                        : await session.Departure.ParcelSave.AcquireAsync();
+                        ? session.Departure.Save.Parcels.TryAcquire()
+                        : await session.Departure.Save.Parcels.AcquireAsync();
                     if (writing == null)
                     {
-                        return held with { WaitingForSession = session.Account.PlaySessionId };
+                        return held with { WaitingForSession = (session.Account.PlaySessionId, session.Departure.Save) };
                     }
 
-                    return session.Departure.HandOverSaved
+                    return session.Departure.Save.Succeeded
                         ? await StoreAsync(held, InATransactionAsync)
                         : await StoreAsync(held, store => saveService.SaveAsync(session, store));
                 });
@@ -196,32 +196,39 @@ namespace NosCore.GameObject.Services.MailService
 
         private async Task<HeldParcel> StoreOnRetryAsync(HeldParcel held)
         {
-            // A replacement session must never be saved on behalf of the old one.
-            if (held.WaitingForSession is { } id && sessionRegistry.GetSessionByCharacterId(held.CharacterId) is { } session
-                && session.HasAccount && session.Account.PlaySessionId == id)
+            var parcel = held with { WaitingForSession = null };
+            if (held.WaitingForSession is not { } owner || owner.Save.Succeeded)
             {
-                using var packets = session.PacketLock.TryAcquire();
-                if (packets == null)
-                {
-                    return held;
-                }
-
-                if (session.HasPlayerEntity && session.Character.CharacterId == held.CharacterId && !session.IsHandedOver)
-                {
-                    using var writing = session.Departure.ParcelSave.TryAcquire();
-                    if (writing == null)
-                    {
-                        return held;
-                    }
-
-                    if (!session.Departure.HandOverSaved)
-                    {
-                        return await StoreAsync(held with { WaitingForSession = null }, store => saveService.SaveAsync(session, store));
-                    }
-                }
+                return await StoreAsync(parcel, InATransactionAsync);
             }
 
-            return await StoreAsync(held with { WaitingForSession = null }, InATransactionAsync);
+            // Losing the session does not prove that the spent items were saved.
+            if (sessionRegistry.GetSessionByCharacterId(held.CharacterId) is not { HasAccount: true } session
+                || session.Account.PlaySessionId != owner.Id || session.Departure.Save != owner.Save)
+            {
+                return parcel;
+            }
+
+            using var packets = session.PacketLock.TryAcquire();
+            if (packets == null)
+            {
+                return held;
+            }
+
+            using var writing = owner.Save.Parcels.TryAcquire();
+            if (writing == null)
+            {
+                return held;
+            }
+
+            if (owner.Save.Succeeded)
+            {
+                return await StoreAsync(parcel, InATransactionAsync);
+            }
+
+            return session.HasPlayerEntity && session.Character.CharacterId == held.CharacterId && !session.IsHandedOver
+                ? await StoreAsync(parcel, store => saveService.SaveAsync(session, store))
+                : parcel;
         }
 
         private async Task<bool> InATransactionAsync(Func<Task<bool>> store)

@@ -33,8 +33,19 @@ public class SaveDisconnectHandler(ISaveService saveService, TimeProvider time) 
                 return;
             }
 
-            for (var attempt = 0; !await saveService.SaveAsync(session) && !session.IsHandedOver && attempt < RetryAfter.Length; attempt++)
+            for (var attempt = 0; !session.IsHandedOver; attempt++)
             {
+                if (await saveService.SaveAsync(session))
+                {
+                    session.Departure.Save.Succeeded = true;
+                    return;
+                }
+
+                if (attempt == RetryAfter.Length || session.IsHandedOver)
+                {
+                    return;
+                }
+
                 await Task.Delay(RetryAfter[attempt], time);
             }
         }

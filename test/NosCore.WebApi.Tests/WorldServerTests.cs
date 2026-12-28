@@ -7,6 +7,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.GameObject.Services.FactionWarService;
 using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.SaveService;
@@ -21,6 +22,58 @@ namespace NosCore.WebApi.Tests
     [TestClass]
     public class WorldServerTests
     {
+        [TestMethod]
+        [DataRow(false, false)]
+        [DataRow(false, true)]
+        [DataRow(true, false)]
+        [DataRow(true, true)]
+        public async Task ADeferredRefundRequiresTheOriginalCharactersSave(bool retried, bool finalSave)
+        {
+            var world = await TestWorld.CreateAsync();
+            var session = await world.CreateSessionAsync();
+            session.Account.PlaySessionId = Guid.NewGuid();
+            var save = world.Freeze<Mock<ISaveService>>();
+            var parcels = world.Create<IParcelPostService>();
+            world.Inject(parcels);
+            using var server = world.Create<WorldServer.WorldServer>();
+            var reward = world.GenerateItemProvider().Create(1012, 1);
+            var map = world.GetBaseMap(1);
+            save.Setup(s => s.SaveAsync(session, It.IsAny<Func<Task<bool>>>()))
+                .Returns(async (ClientSession _, Func<Task<bool>> store) =>
+                {
+                    await map.Executor.RunAsync(() => parcels.SendAsync(session.Character, reward, 1));
+                    return await store();
+                });
+            await parcels.SendAsync(session.Character, reward, 1);
+            Assert.AreEqual(1, parcels.Held.Count);
+
+            if (retried)
+            {
+                save.Setup(s => s.SaveAsync(session, It.IsAny<Func<Task<bool>>>())).ReturnsAsync(false);
+                await parcels.RetryAsync();
+                Assert.AreEqual(1, parcels.Held.Count);
+            }
+
+            save.Setup(s => s.SaveAsync(session)).ReturnsAsync(finalSave);
+            var armed = world.Clock.ArmedTimers;
+            var leaving = world.Create<SaveDisconnectHandler>().HandleDisconnectAsync(session);
+            if (!finalSave)
+            {
+                foreach (var seconds in new[] { 1, 2, 4 })
+                {
+                    await world.Clock.WhenArmedAsync(armed).WaitAsync(TimeSpan.FromSeconds(5));
+                    world.Clock.AdvanceSeconds(seconds);
+                }
+            }
+
+            await leaving.WaitAsync(TimeSpan.FromSeconds(5));
+            world.SessionRegistry.Unregister(session.ConnectedChannel.Id);
+            await server.StopAsync(CancellationToken.None);
+            await parcels.RetryAsync();
+
+            Assert.AreEqual(finalSave ? 2 : 1, (await world.MailDao.LoadAllAsync()).Count());
+        }
+
         [TestMethod]
         public async Task StoppingDoesNotSendARefundWhoseCharacterSaveFailed()
         {
@@ -68,6 +121,8 @@ namespace NosCore.WebApi.Tests
 
             await parcels.SendAsync(session.Character, reward, 1);
             Assert.AreEqual(1, parcels.Held.Count);
+            save.Setup(s => s.SaveAsync(session)).ReturnsAsync(true);
+            await world.Create<SaveDisconnectHandler>().HandleDisconnectAsync(session);
             world.SessionRegistry.Unregister(session.ConnectedChannel.Id);
             if (factionSaveFails)
             {

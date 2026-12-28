@@ -79,6 +79,44 @@ namespace NosCore.Persistence.Tests
         }
 
         [TestMethod]
+        public async Task ADeferredRefundIsNotPostedIfTheOriginalItemsAreStillInTheBag()
+        {
+            TheBagAlreadyHoldsPotions();
+            var saves = World.Create<ISaveService>();
+            Assert.IsTrue(await saves.SaveAsync(Player));
+            await TheStoredBagHolds_(Sent);
+            World.InventoryService.RemoveItemAmountByVNum(Player.Character, Potion, Sent);
+            TheBagHolds_(0);
+
+            // The refund arrives while a transfer is writing. Refuse that move and the next character save.
+            Player.Account.PlaySessionId = Guid.NewGuid();
+            var transfer = new Mock<ISaveService>();
+            transfer.Setup(s => s.SaveAsync(Player)).Returns(async () =>
+            {
+                await World.GetBaseMap(1).Executor.RunAsync(PotionsAreSentToTheBox);
+                return false;
+            });
+            World.Inject(transfer.Object);
+            World.Inject(new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1337 });
+            World.Freeze<Mock<IAuthHub>>().Setup(h => h.ReserveChannelChangeAsync(Player.Account.Name, It.IsAny<List<long>>(),
+                Player.SessionId, It.IsAny<bool>(), It.IsAny<bool>())).ReturnsAsync(2);
+            Assert.IsFalse(await World.Create<ChannelService>().MoveToMapAsync(Player,
+                new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 }, ItModeType.ShipToAct4, 1, 2, 2));
+            Assert.AreEqual(1, Post.Held.Count);
+
+            TheCharacterCannotBeSaved();
+            await Post.RetryAsync();
+            Assert.IsFalse(await saves.SaveAsync(Player));
+            await TheStoredBoxHolds_(0);
+            World.SessionRegistry.Unregister(Player.ConnectedChannel.Id);
+            await Post.RetryAsync(waitingOnly: true);
+            await Post.RetryAsync();
+
+            await TheStoredBagHolds_(Sent);
+            await TheStoredBoxHolds_(0);
+        }
+
+        [TestMethod]
         public async Task ARefundDuringAStalledReservationAlsoSavesTheEntryCost()
         {
             var returning = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

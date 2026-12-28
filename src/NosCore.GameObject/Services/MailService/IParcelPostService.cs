@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 
 namespace NosCore.GameObject.Services.MailService
@@ -17,7 +18,7 @@ namespace NosCore.GameObject.Services.MailService
     // and StoredMailId is null until the parcel and its mail are stored.
     public sealed record HeldParcel(long CharacterId, IItemInstance Parcel, Guid OptionsOf, MailDto Mail, long? StoredMailId = null)
     {
-        internal Guid? WaitingForSession { get; init; }
+        internal (Guid? Id, DepartureSave Save)? WaitingForSession { get; init; }
     }
 
     public interface IParcelPostService

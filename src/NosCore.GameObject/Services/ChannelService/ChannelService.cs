@@ -209,7 +209,7 @@ namespace NosCore.GameObject.Services.ChannelService
             // The arena decides and copies the fighter on the same turn. A later fall cannot change that row.
             CharacterDto? TryBeginSave()
             {
-                writing = session.Departure.ParcelSave.TryAcquire();
+                writing = session.Departure.Save.Parcels.TryAcquire();
                 if (writing == null || session.IsClosing)
                 {
                     return null;
@@ -245,7 +245,7 @@ namespace NosCore.GameObject.Services.ChannelService
                     }
 
                     // Let a waiting parcel through before taking the map back.
-                    session.Departure.HandOverSaved = saved;
+                    session.Departure.Save.Succeeded = saved;
                     writing.Value.Dispose();
                 }
             }

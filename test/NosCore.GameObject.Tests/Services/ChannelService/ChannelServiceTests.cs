@@ -543,8 +543,15 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             await parcels.RetryAsync();
 
             Assert.AreEqual(saved, Moved);
-            Assert.AreEqual(Session.Character.CharacterId, (await World.MailDao.LoadAllAsync()).Single().ReceiverId);
             SaveService.Verify(s => s.SaveAsync(Session, It.IsAny<Func<Task<bool>>>()), saved || signedInAgain ? Times.Never() : Times.Once());
+            if (signedInAgain)
+            {
+                Assert.IsEmpty(await World.MailDao.LoadAllAsync());
+                Assert.AreEqual(1, parcels.Held.Count);
+                return;
+            }
+
+            Assert.AreEqual(Session.Character.CharacterId, (await World.MailDao.LoadAllAsync()).Single().ReceiverId);
             Assert.IsEmpty(parcels.Held);
         }
 

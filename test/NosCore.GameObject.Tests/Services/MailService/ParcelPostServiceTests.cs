@@ -22,6 +22,7 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -93,6 +94,8 @@ namespace NosCore.GameObject.Tests.Services.MailService
             Assert.AreEqual(1, _service.Held.Count);
             logger.Verify(l => l.Log(LogLevel.Error, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(),
                 It.IsAny<Exception?>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Never);
+            saves.Setup(s => s.SaveAsync(_session)).ReturnsAsync(true);
+            await World.Create<SaveDisconnectHandler>().HandleDisconnectAsync(_session);
             World.SessionRegistry.Unregister(_session.ConnectedChannel.Id);
             _storageFails = true;
             await _service.RetryAsync(waitingOnly: true);
