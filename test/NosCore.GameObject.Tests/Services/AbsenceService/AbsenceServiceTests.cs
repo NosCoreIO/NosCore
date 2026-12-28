@@ -49,14 +49,19 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
-            Clients = new MasterClientList();
-            World.Inject(Clients);
             World.UseReal<IAuthCodeService, AuthCodeService>();
             Friends = new Mock<IFriendStatusService>();
             World.Inject(Friends.Object);
             World.Freeze<Mock<IDao<FamilyCharacterDto, long>>>()
                 .Setup(d => d.FirstOrDefaultAsync(It.IsAny<Expression<Func<FamilyCharacterDto, bool>>>()))
                 .ReturnsAsync(new FamilyCharacterDto { CharacterId = Traveller.Id, FamilyId = FamilyId });
+            StartMaster(new MasterClientList());
+        }
+
+        private void StartMaster(MasterClientList clients)
+        {
+            Clients = clients;
+            World.Inject(Clients);
             Absences = World.Create<GameObject.Services.AbsenceService.AbsenceService>();
             World.Inject(Absences);
         }
@@ -377,18 +382,24 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         [TestMethod]
         public async Task ASignOutAtANewMasterPreventsAnEarlierReclaim()
         {
+            var sent = World.Clock.GetCurrentInstant();
+            _SecondsPass(1);
+            StartMaster(new MasterClientList
+            {
+                StartedAt = World.Clock.GetCurrentInstant() - ChannelHub.ReturnWindow + Duration.FromSeconds(1)
+            });
             var channels = World.Create<ChannelHub>();
             var subscriptions = World.Create<PubSubHub>();
-            await channels.Bind(LeftChannel, WorldServer(LeftChannel));
             var player = new Subscriber
             {
                 Id = SessionId, Name = "account", Registration = Guid.NewGuid(), ConnectedCharacter = Traveller
             };
-            var sent = World.Clock.GetCurrentInstant();
-            _SecondsPass(1);
-            await World.Create<PresenceHub>().CharacterLeftAsync(LeftChannel, Traveller, SessionId,
+            var departure = World.Create<PresenceHub>().CharacterLeftAsync(LeftChannel, Traveller, SessionId,
                 player.Registration, Occurrence.Now(World.Clock));
 
+            await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+            Assert.IsFalse(subscriptions.Subscribe(LeftChannel, player, sent));
+            await departure;
             Assert.IsFalse(subscriptions.Subscribe(LeftChannel, player, sent));
             Assert.IsEmpty(await subscriptions.GetOnlineCharacterIdsAsync());
             FriendsAndFamilyShouldSeeTheTravellerOffline();

@@ -33,11 +33,6 @@ public class AbsenceService(MasterClientList masterClientList, IFriendStatusServ
         ExpectedCharacter? pending;
         lock (masterClientList.AccountChanges)
         {
-            if (leaving != null)
-            {
-                masterClientList.StopReclaims(leaving, clock.GetCurrentInstant());
-            }
-
             masterClientList.Expected.TryGetValue(id, out pending);
             if ((overdue != null && !ReferenceEquals(overdue, pending))
                 || (leaving != null && pending != null && leaving.Registration != pending.SourceRegistration))

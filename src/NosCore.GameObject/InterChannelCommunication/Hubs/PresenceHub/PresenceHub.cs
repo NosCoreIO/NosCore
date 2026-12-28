@@ -19,8 +19,15 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PresenceHub
 
         public async Task CharacterLeftAsync(string channelKey, Character character, long sessionId, Guid registration, Occurrence left)
         {
+            var leaving = new AccountClaim(channelKey, sessionId, registration);
+            lock (masterClientList.AccountChanges)
+            {
+                masterClientList.StopReclaims(leaving, clock.GetCurrentInstant());
+            }
+
+            // Only the notification has to wait for the other channels.
             await masterClientList.ChannelsHaveReturnedAsync(clock);
-            await absenceService.AnnounceAsync(character, new AccountClaim(channelKey, sessionId, registration));
+            await absenceService.AnnounceAsync(character, leaving);
         }
     }
 }
