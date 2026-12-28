@@ -115,9 +115,10 @@ public class MasterClientList
     // bind again while the announcement is in flight.
     internal readonly Dictionary<long, Departure> Departures = new();
 
-    internal sealed class Departure(Guid registration)
+    internal sealed class Departure(Guid registration, bool reported)
     {
         internal Guid Registration { get; } = registration;
+        internal bool Reported { get; set; } = reported;
         internal bool Sent { get; set; }
     }
 

@@ -375,6 +375,44 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         }
 
         [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task AReclaimInFlightCannotUndoASignOut(bool afterSweep)
+        {
+            var channels = World.Create<ChannelHub>();
+            var subscriptions = World.Create<PubSubHub>();
+            var registration = Guid.NewGuid();
+            Subscriber Player() => new()
+            {
+                Id = SessionId, Name = "account", Registration = registration, ConnectedCharacter = Traveller
+            };
+            await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, Player(), World.Clock.GetCurrentInstant()));
+            await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+            var sent = World.Clock.GetCurrentInstant();
+            if (afterSweep)
+            {
+                World.Clock.Advance(ChannelHub.ReturnWindow);
+                await TheOverdueAreAnnounced();
+            }
+
+            await World.Create<PresenceHub>().CharacterLeftAsync(LeftChannel, Traveller, SessionId,
+                registration, Occurrence.Now(World.Clock));
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, Player(), sent));
+
+            World.Clock.Advance(ChannelHub.ReturnWindow);
+            Assert.IsTrue(Clients.TryStartCatchUp(World.Clock.GetCurrentInstant(), out _));
+            Assert.IsFalse((await subscriptions.GetOnlineCharacterIdsAsync()).Contains(Traveller.Id));
+            Assert.IsTrue(subscriptions.Unsubscribe(LeftChannel, SessionId, registration));
+            FriendsAndFamilyShouldSeeTheTravellerOffline();
+
+            var next = Player();
+            next.Registration = Guid.NewGuid();
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, next, World.Clock.GetCurrentInstant()));
+            Assert.IsTrue((await subscriptions.GetOnlineCharacterIdsAsync()).Contains(Traveller.Id));
+        }
+
+        [TestMethod]
         public async Task AWorldThatReturnsLateCanReportAnotherDepartureForTheSamePlayer()
         {
             var channels = World.Create<ChannelHub>();

@@ -29,7 +29,7 @@ public class AbsenceService(MasterClientList masterClientList, IFriendStatusServ
     private async Task AnnounceAsync(Character character, Guid registration, AccountClaim? leaving, ExpectedCharacter? overdue)
     {
         var id = character.Id;
-        var departure = new MasterClientList.Departure(registration);
+        var departure = new MasterClientList.Departure(registration, leaving != null);
         ExpectedCharacter? pending;
         lock (masterClientList.AccountChanges)
         {
@@ -54,6 +54,7 @@ public class AbsenceService(MasterClientList masterClientList, IFriendStatusServ
 
             if (masterClientList.Departures.TryGetValue(id, out var previous) && previous.Registration == departure.Registration)
             {
+                previous.Reported |= leaving != null;
                 // A rebind may have restored this wait after a lost unsubscribe. Keep the fallback
                 // until the first announcement succeeds, so a failed one can still be retried.
                 if (previous.Sent && overdue != null)

@@ -173,8 +173,9 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
 
             if (subscriber.ConnectedCharacter is { } character)
             {
-                // A late settings update on the same connection cannot undo a sign-out.
-                if (ReferenceEquals(current, subscriber) || current.ConnectedCharacter == null)
+                // A late return corrects a missed heartbeat. It cannot undo that sign-in's explicit sign-out.
+                if (masterClientList.Departures.TryGetValue(character.Id, out var departure)
+                    && (!departure.Reported || departure.Registration != subscriber.Registration))
                 {
                     masterClientList.Departures.Remove(character.Id);
                 }
