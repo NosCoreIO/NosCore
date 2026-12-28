@@ -142,21 +142,30 @@ namespace NosCore.GameObject.Services.ChannelService
             var character = clientSession.Character;
             // Written only once the packets are held, so none of the player's sees it before the save.
             character.HeadedTo = destination;
-            var saved = false;
+            bool? saved = null;
             try
             {
                 saved = await MapExecutor.StepAwayAsync(() => saveService.SaveAsync(clientSession));
             }
             finally
             {
-                if (!saved)
+                if (saved != true)
                 {
                     character.HeadedTo = null;
-                    await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name, reservationId);
+                    try
+                    {
+                        await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name, reservationId);
+                    }
+                    catch (Exception ex) when (saved == null)
+                    {
+                        // A second failure must not hide the exception that stopped the save.
+                        logger.LogWarning(ex, logLanguage[LogLanguageKey.DISCONNECT_STEP_FAILED],
+                            nameof(IAuthHub.CancelChannelChangeAsync), clientSession.SessionId);
+                    }
                 }
             }
 
-            if (!saved)
+            if (saved != true)
             {
                 return false;
             }

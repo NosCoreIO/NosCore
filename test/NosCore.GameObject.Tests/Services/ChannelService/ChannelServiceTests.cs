@@ -10,6 +10,7 @@ using NosCore.Core;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Networking.ClientSession;
@@ -307,6 +308,19 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 .WhenAsync(EnteringAnAct4Instance)
                 .Then(ThePlayerShouldHaveStayed)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFailedCancellationCannotHideASaveError()
+        {
+            TargetChannelExists();
+            var failure = new InvalidOperationException();
+            SaveService.Setup(s => s.SaveAsync(Session)).ThrowsAsync(failure);
+            AuthHub.Setup(h => h.CancelChannelChangeAsync(Session.Account.Name, It.IsAny<Guid>()))
+                .ThrowsAsync(new MasterUnavailableException("CancelChannelChange"));
+
+            Assert.AreSame(failure, await Assert.ThrowsExactlyAsync<InvalidOperationException>(MovingToChannel));
+            TheReservationShouldBeCancelled();
         }
 
         [TestMethod]
