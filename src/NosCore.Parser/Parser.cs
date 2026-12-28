@@ -6,6 +6,7 @@
 
 using Microsoft.Extensions.Hosting;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Parser.Parsers;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
 using System;
@@ -36,13 +37,11 @@ namespace NosCore.Parser
                     await RunInteractiveAsync(stoppingToken);
                 }
 
-                if (factory.IsIncomplete)
-                {
-                    Environment.ExitCode = 1;
-                    return;
-                }
-
                 logger.LogInformation(logLanguage[LogLanguageKey.DONE]);
+            }
+            catch (IncompleteShopStockException)
+            {
+                Environment.ExitCode = 1;
             }
             catch (FileNotFoundException e)
             {

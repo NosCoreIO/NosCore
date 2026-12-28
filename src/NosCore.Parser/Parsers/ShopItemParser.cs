@@ -14,23 +14,20 @@ using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
+    public sealed class IncompleteShopStockException : Exception;
+
     public class ShopItemParser(IDao<ShopItemDto, int> shopItemDao, IDao<ShopDto, int> shopDao, IDao<MapNpcDto, int> mapNpcDao, IDao<ItemDto, short> itemDao, ILogger<ShopItemParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
-        public async Task ImportAsync(ImportInput input)
-        {
-            if (!await InsertShopItemsAsync(input.Packets))
-            {
-                input.MarkIncomplete();
-            }
-        }
+        public Task ImportAsync(ImportInput input) => InsertShopItemsAsync(input.Packets);
 
-        public async Task<bool> InsertShopItemsAsync(IReadOnlyList<IPacket> packets)
+        public async Task InsertShopItemsAsync(IReadOnlyList<IPacket> packets)
         {
             var shopitems = new List<ShopItemDto>();
             byte type = 0;
@@ -150,7 +147,11 @@ namespace NosCore.Parser.Parsers
 
             await shopItemDao.TryInsertOrUpdateAsync(changed).OrThrowAsync();
             logger.LogInformation(logLanguage[LogLanguageKey.SHOPITEMS_PARSED], changed.Count);
-            return unmatched.Count == 0;
+            if (unmatched.Count > 0)
+            {
+                // Later steps replace skills, recipes and quest progress even when the import will fail.
+                throw new IncompleteShopStockException();
+            }
         }
     }
 }

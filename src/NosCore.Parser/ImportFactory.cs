@@ -52,8 +52,6 @@ namespace NosCore.Parser
 
         private ImportInput _input = new("", []);
 
-        public bool IsIncomplete => _input.IsIncomplete;
-
         public static IEnumerable<Type> Importers => Order.SelectMany(s => s.Importers);
 
         public IReadOnlyList<ImportStep> Steps => Order

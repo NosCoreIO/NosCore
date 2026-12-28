@@ -251,18 +251,42 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task IncompleteStockStopsBeforeReplacingSkillsAndRecipes()
+        {
+            var database = new Database();
+            await database.ImportAsync();
+            var id = database.Shops.LoadAll().Single().ShopId;
+            await database.ShopSkills.TryInsertOrUpdateAsync(new[] { new ShopSkillDto { ShopId = id, SkillVNum = 200 } }).OrThrowAsync();
+
+            await Assert.ThrowsExactlyAsync<IncompleteShopStockException>(() => database.ImportAsync([
+                Captured.Arrival(1, 10, 10),
+                Captured.Npc(1, 5, 10, 10),
+                Captured.Shop(5, 0, 3, "Shop"),
+                Captured.Shopping(1, 5),
+                Captured.ItemShop(5,
+                    new NInvItemSubPacket { Type = PocketType.Main, VNum = -3002 },
+                    new NInvItemSubPacket { Type = PocketType.Main, Slot = 1, VNum = -1003 })
+            ]));
+
+            Assert.AreEqual(1003, database.ShopItems.LoadAll().Single().ItemVNum);
+            Assert.AreEqual(200, database.ShopSkills.LoadAll().Single().SkillVNum);
+            Assert.AreEqual(1002, database.Recipes.LoadAll().Single().ItemVNum);
+            Assert.AreEqual(2029, database.RecipeItems.LoadAll().Single().ItemVNum);
+        }
+
+        [TestMethod]
         public async Task ANewMerchantDoesNotSellThePreviousMerchantsItems()
         {
             var database = new Database();
             await database.ImportAsync();
 
-            await database.ImportAsync([
+            await Assert.ThrowsExactlyAsync<IncompleteShopStockException>(() => database.ImportAsync([
                 Captured.Arrival(20),
                 Captured.Npc(2, 5, 10, 10),
                 Captured.Shop(5, 0, 3, "Shop"),
                 Captured.Shopping(1, 5),
                 Captured.ItemShop(5, new NInvItemSubPacket { Type = PocketType.Main, VNum = -3002 })
-            ]);
+            ]));
 
             Assert.AreEqual(2, database.MapNpcs.LoadAll().Single().VNum);
             Assert.AreEqual(5, database.Shops.LoadAll().Single().MapNpcId);

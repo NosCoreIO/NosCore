@@ -96,7 +96,6 @@ namespace NosCore.Parser.Tests
 
             await _parser.ImportAsync(input);
 
-            Assert.IsFalse(input.IsIncomplete);
             CollectionAssert.AreEqual(new[] { (12, 0, 3002), (12, 1, 3069), (13, 0, 3002) },
                 _saved.Select(s => (s.ShopId, (int)s.Slot, (int)s.ItemVNum)).ToList());
             Assert.AreEqual(0, WarningCount);
@@ -133,9 +132,8 @@ namespace NosCore.Parser.Tests
                     new NInvItemSubPacket { Slot = 2, VNum = -3069 })
             ]);
 
-            await _parser.ImportAsync(input);
+            await Assert.ThrowsExactlyAsync<IncompleteShopStockException>(() => _parser.ImportAsync(input));
 
-            Assert.IsTrue(input.IsIncomplete);
             var item = _saved.Single();
             Assert.AreEqual(3069, item.ItemVNum);
             Assert.AreEqual(0, item.Slot);
@@ -154,9 +152,8 @@ namespace NosCore.Parser.Tests
                 Captured.ItemShop(1894, new NInvItemSubPacket { VNum = 9999 })
             ]);
 
-            await _parser.ImportAsync(input);
+            await Assert.ThrowsExactlyAsync<IncompleteShopStockException>(() => _parser.ImportAsync(input));
 
-            Assert.IsTrue(input.IsIncomplete);
             Assert.IsEmpty(_saved);
             CollectionAssert.AreEqual(new[] { 1 }, _deleted);
             Assert.AreEqual(1, WarningCount);
