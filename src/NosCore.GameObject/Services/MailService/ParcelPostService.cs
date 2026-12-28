@@ -135,6 +135,7 @@ namespace NosCore.GameObject.Services.MailService
 
         public async Task RetryAsync(bool waitingOnly = false)
         {
+            var stored = new List<(HeldParcel Parcel, long MailId)>();
             await _retrying.WaitAsync();
             try
             {
@@ -142,7 +143,7 @@ namespace NosCore.GameObject.Services.MailService
                 {
                     if (!waitingOnly || held.WaitingForSession != null)
                     {
-                        await RetryAsync(held);
+                        await RetryStorageAsync(held, stored);
                     }
                 }
             }
@@ -150,9 +151,24 @@ namespace NosCore.GameObject.Services.MailService
             {
                 _retrying.Release();
             }
+
+            // On shutdown the master's missed-mail sweep will pick up the new rows.
+            if (waitingOnly)
+            {
+                return;
+            }
+
+            foreach (var (held, mailId) in stored)
+            {
+                if (await ShowAsync(held, mailId))
+                {
+                    logger.LogInformation(logLanguage[LogLanguageKey.PARCEL_RECOVERED], held.Parcel.ItemVNum, held.Parcel.Amount,
+                        held.CharacterId, held.Parcel.Id);
+                }
+            }
         }
 
-        private async Task RetryAsync(HeldParcel held)
+        private async Task RetryStorageAsync(HeldParcel held, List<(HeldParcel Parcel, long MailId)> stored)
         {
             var deferred = held.WaitingForSession != null;
             Exception? failure = null;
@@ -187,11 +203,7 @@ namespace NosCore.GameObject.Services.MailService
             }
 
             _held.TryRemove(held.Parcel.Id, out _);
-            if (await ShowAsync(held, mailId))
-            {
-                logger.LogInformation(logLanguage[LogLanguageKey.PARCEL_RECOVERED], held.Parcel.ItemVNum, held.Parcel.Amount,
-                    held.CharacterId, held.Parcel.Id);
-            }
+            stored.Add((held, mailId));
         }
 
         private async Task<HeldParcel> StoreOnRetryAsync(HeldParcel held)

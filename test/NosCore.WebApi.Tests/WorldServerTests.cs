@@ -6,6 +6,7 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.GameObject.Services.Act4RaidService;
@@ -131,6 +132,8 @@ namespace NosCore.WebApi.Tests
             var session = await world.CreateSessionAsync();
             session.Account.PlaySessionId = Guid.NewGuid();
             var save = world.Freeze<Mock<ISaveService>>();
+            var mail = world.Freeze<Mock<IMailHub>>();
+            mail.Setup(h => h.ShowStoredMailAsync(It.IsAny<long>())).ReturnsAsync(true);
             var parcels = world.Create<IParcelPostService>();
             world.Inject(parcels);
             if (factionSaveFails)
@@ -163,7 +166,10 @@ namespace NosCore.WebApi.Tests
             }
 
             Assert.IsEmpty(parcels.Held);
-            Assert.AreEqual(2, (await world.MailDao.LoadAllAsync()).Count());
+            var stored = (await world.MailDao.LoadAllAsync()).ToList();
+            Assert.AreEqual(2, stored.Count);
+            Assert.IsTrue(stored.All(m => m.BoxNumber == null));
+            mail.Verify(h => h.ShowStoredMailAsync(It.IsAny<long>()), Times.Once);
         }
     }
 }

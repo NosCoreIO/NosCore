@@ -129,6 +129,36 @@ namespace NosCore.GameObject.Tests.Services.MailService
         }
 
         [TestMethod]
+        public async Task ASlowNotificationLeavesBothRewardsStoredAndTheShutdownRetryFreeToRun()
+        {
+            _storageFails = true;
+            var reward = World.GenerateItemProvider().Create(1012, 1);
+            await _service.SendAsync(_session.Character, reward, 1);
+            await _service.SendAsync(_session.Character, reward, 1);
+            Assert.AreEqual(2, _service.Held.Count);
+            _storageFails = false;
+            var showing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var reply = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _mail.Setup(m => m.ShowStoredMailAsync(It.IsAny<long>()))
+                .Callback(() => showing.TrySetResult()).Returns(reply.Task);
+
+            var retry = _service.RetryAsync();
+            try
+            {
+                await showing.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.AreEqual(2, (await World.MailDao.LoadAllAsync()).Count());
+                await _service.RetryAsync(waitingOnly: true).WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            finally
+            {
+                reply.SetResult(true);
+                await retry;
+            }
+
+            NothingIsHeld();
+        }
+
+        [TestMethod]
         public async Task AHeldParcelIsStoredAndMailedOnceStorageWorks()
         {
             await new Spec("A held parcel is stored and mailed on the next retry")
