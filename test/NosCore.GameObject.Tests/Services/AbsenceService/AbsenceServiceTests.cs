@@ -22,6 +22,7 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.PresenceHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Services.AbsenceService;
+using NosCore.GameObject.Services.AuthService;
 using NosCore.GameObject.Services.FriendService;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -97,7 +98,67 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         [DataRow(false, false)]
         [DataRow(false, true)]
         [DataRow(true, false)]
-        public async Task AReclaimedPlayerWhoLeavesBeforeTheNextSweepIsAnnouncedOnce(bool changingChannel, bool earlierDrop)
+        [DataRow(true, true)]
+        public async Task OnlyTheDestinationCompletesATransfer(bool reserveDuringRebind, bool arrived)
+        {
+            var channel = World.Create<ChannelHub>();
+            var source = new Channel { ClientName = LeftChannel, Host = "127.0.0.1", ClientType = ServerType.WorldServer };
+            await channel.Bind(LeftChannel, source);
+            await channel.Bind(OtherChannel, new Channel
+            {
+                ClientName = OtherChannel, Host = "127.0.0.1", ClientType = ServerType.WorldServer, ConnectedAccountLimit = 5
+            });
+            var destination = Clients.Channels[OtherChannel].Id;
+            var auth = new AuthHub(new AuthCodeService(World.Clock), Clients, World.Clock);
+            var subscriptions = World.Create<PubSubHub>();
+            var player = new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = Guid.NewGuid(), ConnectedCharacter = Traveller
+            };
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
+            if (reserveDuringRebind)
+            {
+                await channel.Bind(LeftChannel, source);
+            }
+
+            Assert.AreEqual(destination, await auth.ReserveChannelChangeAsync("account", [destination], (int)SessionId, true, false));
+            if (!reserveDuringRebind)
+            {
+                await channel.Bind(LeftChannel, source);
+            }
+
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
+            World.Clock.Advance(ChannelHub.ReturnWindow);
+            await TheOverdueAreAnnounced();
+            NobodyShouldBeTold();
+            await auth.UnregisterSessionIpAsync("account", player.Registration);
+
+            var next = new Subscriber { Id = SessionId, Name = "account", Registration = Guid.NewGuid() };
+            if (arrived)
+            {
+                Assert.IsNotNull(await auth.RedeemChannelChangeAsync(OtherChannel, "account", (int)SessionId));
+                Assert.IsTrue(subscriptions.Subscribe(OtherChannel, next));
+                next.ConnectedCharacter = Traveller;
+                Assert.IsTrue(subscriptions.Subscribe(OtherChannel, next));
+                await auth.UnregisterSessionIpAsync("account", next.Registration);
+            }
+
+            _SecondsPass(15);
+            await TheOverdueAreAnnounced();
+            if (arrived)
+            {
+                NobodyShouldBeTold();
+                await World.Create<PresenceHub>().CharacterLeftAsync(OtherChannel, Traveller, SessionId,
+                    next.Registration, Occurrence.Now(World.Clock));
+            }
+
+            FriendsAndFamilyShouldSeeTheTravellerOffline();
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task AReclaimedPlayerWhoLeavesBeforeTheNextSweepIsAnnouncedOnce(bool earlierDrop)
         {
             var channel = World.Create<ChannelHub>();
             var world = new Channel { ClientName = LeftChannel, Host = "127.0.0.1", ClientType = ServerType.WorldServer };
@@ -109,13 +170,9 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
             };
             Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
 
-            if (changingChannel)
+            if (earlierDrop)
             {
-                TheTravellerIsExpectedWithin_Seconds(15);
-            }
-            else if (earlierDrop)
-            {
-                Clients.Expected[Traveller.Id] = new ExpectedCharacter(Traveller, World.Clock.GetCurrentInstant(), Guid.NewGuid());
+                Clients.Expected[Traveller.Id] = new ExpectedCharacter(Traveller, World.Clock.GetCurrentInstant(), "account");
             }
 
             await channel.Bind(LeftChannel, world);
@@ -126,17 +183,8 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
             World.Clock.Advance(ChannelHub.ReturnWindow);
             await TheOverdueAreAnnounced();
             NobodyShouldBeTold();
-            if (changingChannel)
-            {
-                // A channel transfer has no departure report. The destination never sees this player.
-                _SecondsPass(15);
-                await TheOverdueAreAnnounced();
-            }
-            else
-            {
-                await World.Create<PresenceHub>().CharacterLeftAsync(LeftChannel, Traveller, SessionId,
-                    player.Registration, Occurrence.Now(World.Clock));
-            }
+            await World.Create<PresenceHub>().CharacterLeftAsync(LeftChannel, Traveller, SessionId,
+                player.Registration, Occurrence.Now(World.Clock));
 
             FriendsAndFamilyShouldSeeTheTravellerOffline();
         }

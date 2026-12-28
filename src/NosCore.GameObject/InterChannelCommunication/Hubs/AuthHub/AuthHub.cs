@@ -42,6 +42,15 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
         public Task<long?> ReserveChannelChangeAsync(string accountName, List<long> channelIds, int sessionId, bool mfaValidated,
             bool ignoreLimit)
         {
+            lock (masterClientList.AccountChanges)
+            {
+                return Task.FromResult(ReserveChannelChange(accountName, channelIds, sessionId, mfaValidated, ignoreLimit));
+            }
+        }
+
+        private long? ReserveChannelChange(string accountName, List<long> channelIds, int sessionId, bool mfaValidated,
+            bool ignoreLimit)
+        {
             var subscribers = masterClientList.ConnectedAccounts.Values.SelectMany(accounts => accounts.Values).ToList();
             var channels = masterClientList.Channels.Values.ToLookup(c => c.Id);
             long? cameFrom = masterClientList.LeftForGlacernon.TryGetValue(accountName, out var left) ? left : null;
@@ -52,7 +61,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
                     ignoreLimit ? int.MaxValue : channel.ConnectedAccountLimit));
             if (reserved == null)
             {
-                return Task.FromResult<long?>(null);
+                return null;
             }
 
             var mover = subscribers.FirstOrDefault(s => s.Name == accountName);
@@ -61,8 +70,12 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
                 masterClientList.LeftForGlacernon[accountName] = mover.ChannelId;
             }
 
-            masterClientList.Expect(mover?.ConnectedCharacter, clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime);
-            return Task.FromResult<long?>(reserved.Id);
+            // The source may have bound again and not yet reported the player back.
+            var now = clock.GetCurrentInstant();
+            var character = mover?.ConnectedCharacter ?? masterClientList.Expected.Values
+                .FirstOrDefault(e => e.ReturningAccount == accountName && e.Until > now)?.Character;
+            masterClientList.Expect(character, now + AuthCodeService.ChannelChangeLifetime, reserved.Id);
+            return reserved.Id;
         }
 
         public Task CancelChannelChangeAsync(string accountName)

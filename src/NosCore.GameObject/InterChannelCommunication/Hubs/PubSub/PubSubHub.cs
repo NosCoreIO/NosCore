@@ -126,11 +126,11 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 masterClientList.SessionIps.AddOrUpdate(claimed, address);
             }
 
-            if (subscriber.ConnectedCharacter is { } character && subscriber.Registration != Guid.Empty
+            if (subscriber.ConnectedCharacter is { } character
                 && masterClientList.Expected.TryGetValue(character.Id, out var expected)
-                && expected.ReturningRegistration == subscriber.Registration)
+                && (expected.DestinationId == null || expected.DestinationId == channel.Id))
             {
-                // The channel has reported this player back. Only their own departure should show them offline.
+                // A returning source channel cannot complete a journey to another channel.
                 masterClientList.Expected.TryRemove(new KeyValuePair<long, ExpectedCharacter>(character.Id, expected));
             }
 

@@ -123,11 +123,11 @@ public class MasterClientList
         }
     }
 
-    public void Expect(Character? character, Instant until)
+    public void Expect(Character? character, Instant until, long? destinationId = null)
     {
         if (character != null)
         {
-            Expected[character.Id] = new ExpectedCharacter(character, until);
+            Expected[character.Id] = new ExpectedCharacter(character, until, DestinationId: destinationId);
         }
     }
 
@@ -175,4 +175,4 @@ public class MasterClientList
 
 public record AccountClaim(string ChannelKey, long SessionId, Guid Registration = default);
 
-public record ExpectedCharacter(Character Character, Instant Until, Guid ReturningRegistration = default);
+public record ExpectedCharacter(Character Character, Instant Until, string? ReturningAccount = null, long? DestinationId = null);
