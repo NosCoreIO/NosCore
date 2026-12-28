@@ -26,9 +26,5 @@ namespace NosCore.GameObject.Services.AuthService
         bool TryPasswordGuess(string accountName, string address);
         void ClearPasswordGuesses(string accountName, string address);
         bool RedeemMfaCode(string accountName, long? timeSlice);
-
-        void RegisterSessionIp(string accountName, Guid registration, string ipAddress);
-        void UnregisterSessionIp(string accountName, Guid registration);
-        string? GetSessionIp(string accountName);
     }
 }

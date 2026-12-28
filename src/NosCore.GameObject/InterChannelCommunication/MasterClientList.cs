@@ -12,6 +12,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -31,6 +32,9 @@ public class MasterClientList
 
     // One world session per account name, across every channel.
     public readonly ConcurrentDictionary<string, AccountClaim> AccountClaims = new();
+
+    // The address belongs to this claim only. A late write to a released claim cannot reach its successor.
+    internal readonly ConditionalWeakTable<AccountClaim, string> SessionIps = new();
 
     // The ordinary channel each account last went to Glacernon from, by name: they come back to it.
     public readonly ConcurrentDictionary<string, long> LeftForGlacernon = new();

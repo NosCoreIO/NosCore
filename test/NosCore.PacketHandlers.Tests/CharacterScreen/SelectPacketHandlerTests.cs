@@ -300,7 +300,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             await Session.Auth.ReleaseAsync();
 
             Assert.AreEqual(loseClaimRelease, clients.AccountClaims.ContainsKey(account));
-            Assert.AreEqual(loseAddressRelease, await master.GetSessionIpAsync(account) != null);
+            Assert.AreEqual(loseAddressRelease && loseClaimRelease, await master.GetSessionIpAsync(account) != null);
             foreach (var report in delayed)
             {
                 await report();

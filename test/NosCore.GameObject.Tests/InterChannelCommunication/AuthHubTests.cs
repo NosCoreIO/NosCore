@@ -573,9 +573,39 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .ExecuteAsync();
         }
 
-        private Task TheWorldRegistersTheSessionIp() => Hub.RegisterSessionIpAsync(AccountName, FirstSession, "10.0.0.7");
+        [TestMethod]
+        public async Task AnOldAddressUpdateCannotReplaceTheNextSessionsAddress()
+        {
+            await TheWorldRegistersTheSessionIp();
+            await TheWorldRegistersAnotherSessionIp();
 
-        private Task TheWorldRegistersAnotherSessionIp() => Hub.RegisterSessionIpAsync(AccountName, NextSession, "10.0.0.8");
+            await Hub.RegisterSessionIpAsync(AccountName, FirstSession, "10.0.0.7");
+            await TheWorldUnregistersTheSessionIp();
+
+            Assert.AreEqual("10.0.0.8", await Hub.GetSessionIpAsync(AccountName));
+        }
+
+        [TestMethod]
+        public async Task AnAddressThatArrivesAfterReleaseIsIgnored()
+        {
+            await TheWorldRegistersTheSessionIp();
+            Clients.AccountClaims.TryRemove(AccountName, out _);
+            await Hub.RegisterSessionIpAsync(AccountName, FirstSession, "10.0.0.7");
+
+            Assert.IsNull(await Hub.GetSessionIpAsync(AccountName));
+        }
+
+        private Task TheWorldRegistersTheSessionIp()
+        {
+            Clients.AccountClaims[AccountName] = new AccountClaim(ChannelKey, 1, FirstSession);
+            return Hub.RegisterSessionIpAsync(AccountName, FirstSession, "10.0.0.7");
+        }
+
+        private Task TheWorldRegistersAnotherSessionIp()
+        {
+            Clients.AccountClaims[AccountName] = new AccountClaim(ChannelKey, 1, NextSession);
+            return Hub.RegisterSessionIpAsync(AccountName, NextSession, "10.0.0.8");
+        }
 
         private Task TheWorldUnregistersTheSessionIp() => Hub.UnregisterSessionIpAsync(AccountName, FirstSession);
 

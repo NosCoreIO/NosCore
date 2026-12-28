@@ -34,9 +34,6 @@ namespace NosCore.GameObject.Services.AuthService
         private readonly GuessLimit _passwordGuesses = new(clock);
         private readonly GuessLimit _mfaGuesses = new(clock);
         private readonly Dictionary<string, long> _lastMfaSlices = new();
-        // Each entry names the world session that registered it, so a channel's late release cannot wipe the IP
-        // the next channel has registered since.
-        private readonly ConcurrentDictionary<string, (Guid Registration, string IpAddress)> _sessionIps = new();
 
         public void StoreAuthCode(string authCode, string accountName)
         {
@@ -138,24 +135,6 @@ namespace NosCore.GameObject.Services.AuthService
                 _lastMfaSlices[accountName] = timeSlice ?? 0;
                 return true;
             }
-        }
-
-        public void RegisterSessionIp(string accountName, Guid registration, string ipAddress)
-        {
-            _sessionIps[accountName] = (registration, ipAddress);
-        }
-
-        public void UnregisterSessionIp(string accountName, Guid registration)
-        {
-            if (_sessionIps.TryGetValue(accountName, out var entry) && entry.Registration == registration)
-            {
-                _sessionIps.TryRemove(new KeyValuePair<string, (Guid, string)>(accountName, entry));
-            }
-        }
-
-        public string? GetSessionIp(string accountName)
-        {
-            return _sessionIps.TryGetValue(accountName, out var entry) ? entry.IpAddress : null;
         }
 
         private bool IsExpired(Instant expiresAt) => clock.GetCurrentInstant() >= expiresAt;

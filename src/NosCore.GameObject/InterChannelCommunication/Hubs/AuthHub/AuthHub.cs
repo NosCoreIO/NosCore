@@ -131,13 +131,21 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
 
         public Task RegisterSessionIpAsync(string accountName, Guid registration, string ipAddress)
         {
-            authCodeService.RegisterSessionIp(accountName, registration, ipAddress);
+            if (masterClientList.AccountClaims.TryGetValue(accountName, out var claim) && claim.Registration == registration)
+            {
+                masterClientList.SessionIps.AddOrUpdate(claim, ipAddress);
+            }
+
             return Task.CompletedTask;
         }
 
         public Task UnregisterSessionIpAsync(string accountName, Guid registration)
         {
-            authCodeService.UnregisterSessionIp(accountName, registration);
+            if (masterClientList.AccountClaims.TryGetValue(accountName, out var claim) && claim.Registration == registration)
+            {
+                masterClientList.SessionIps.Remove(claim);
+            }
+
             return Task.CompletedTask;
         }
 
@@ -146,19 +154,18 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
 
         public Task SessionEndedAsync(string channelKey, string accountName, Guid registration, long? sessionId, Occurrence ended)
         {
-            authCodeService.UnregisterSessionIp(accountName, registration);
-
             if (sessionId is { } id)
             {
                 masterClientList.Release(channelKey, id, registration);
             }
 
-            return Task.CompletedTask;
+            return UnregisterSessionIpAsync(accountName, registration);
         }
 
         public Task<string?> GetSessionIpAsync(string accountName)
         {
-            return Task.FromResult(authCodeService.GetSessionIp(accountName));
+            return Task.FromResult(masterClientList.AccountClaims.TryGetValue(accountName, out var claim)
+                && masterClientList.SessionIps.TryGetValue(claim, out var address) ? address : null);
         }
     }
 }
