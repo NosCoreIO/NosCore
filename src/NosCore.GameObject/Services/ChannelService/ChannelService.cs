@@ -130,7 +130,7 @@ namespace NosCore.GameObject.Services.ChannelService
         private async Task<bool> SaveAndHandOverAsync(ClientSession clientSession, IReadOnlyList<ChannelInfo> servers, ItModeType mode,
             HomeCell? destination)
         {
-            // A move started on a map can bypass the packet lock. Only the first move may undo its departure.
+            // Two moves can share the same packet. Only the first may undo its departure.
             if (clientSession.Departure.BeginHandOver() is not { } handOver)
             {
                 return false;
@@ -229,9 +229,15 @@ namespace NosCore.GameObject.Services.ChannelService
         // disconnect; null when it runs out, and the player then stays.
         private ValueTask<SessionPacketLock.Scope?> HoldPacketsAsync(ClientSession clientSession)
         {
-            if (clientSession.PacketLock.IsHeld || MapExecutor.IsInsideAny)
+            if (clientSession.PacketLock.IsHeld)
             {
                 return ValueTask.FromResult<SessionPacketLock.Scope?>(default(SessionPacketLock.Scope));
+            }
+
+            // A periodic save must not see the surrender of a fighter whose move can still be refused.
+            if (MapExecutor.IsInsideAny)
+            {
+                return ValueTask.FromResult(clientSession.PacketLock.TryAcquire());
             }
 
             // Taken here rather than in the awaiting method, so the hold is recorded in the mover's flow.

@@ -99,7 +99,16 @@ namespace NosCore.GameObject.Networking.ClientSession
             return false;
         }
 
-        private void UndoHandOver() => Interlocked.Exchange(ref HandOverCancelled, null)?.Invoke();
+        private void UndoHandOver()
+        {
+            lock (_gate)
+            {
+                // A disconnect must not count a real surrender until the cancelled one is gone.
+                var cancelled = HandOverCancelled;
+                HandOverCancelled = null;
+                cancelled?.Invoke();
+            }
+        }
 
         // The move to another channel fell through: the player can be owed again.
         public void Stay()

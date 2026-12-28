@@ -23,6 +23,8 @@ namespace NosCore.Core.Concurrency
             return new Releaser(_semaphore);
         }
 
+        public Releaser? TryAcquire() => _semaphore.Wait(0) ? new Releaser(_semaphore) : null;
+
         public void Dispose() => _semaphore.Dispose();
 
         public readonly struct Releaser(SemaphoreSlim semaphore) : IDisposable

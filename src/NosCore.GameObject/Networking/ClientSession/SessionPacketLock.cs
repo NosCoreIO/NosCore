@@ -27,7 +27,12 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         // Not async on purpose: the hold has to be recorded in the caller's flow, which an
         // async method's own changes to an AsyncLocal never reach.
-        public ValueTask<Scope> AcquireAsync(CancellationToken ct = default)
+        public ValueTask<Scope> AcquireAsync(CancellationToken ct = default) => WaitAsync(RecordHold(), ct);
+
+        // A map must never wait for a packet that may itself need the map.
+        internal Scope? TryAcquire() => _lock.TryAcquire() is { } releaser ? new Scope(releaser, RecordHold()) : null;
+
+        private Hold RecordHold()
         {
             var parent = HeldLocks.Value;
             while (parent is { Released: true })
@@ -37,7 +42,7 @@ namespace NosCore.GameObject.Networking.ClientSession
 
             var hold = new Hold(this, parent);
             HeldLocks.Value = hold;
-            return WaitAsync(hold, ct);
+            return hold;
         }
 
         // For work that runs both from this session's packet handlers and from elsewhere.

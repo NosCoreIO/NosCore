@@ -231,24 +231,47 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
-        public async Task ASecondMoveFromTheMapCannotUndoTheFirstFightersSurrender()
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task APeriodicSaveWaitsForTheFightersMove(bool accepted)
         {
             await TheBoutIsOpenAsync();
             var fighter = FirstOf(ArenaTeamType.Zenas);
-            World.Inject(new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1337 });
-            var reserving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var reserved = new TaskCompletionSource<long?>(TaskCreationOptions.RunContinuationsAsynchronously);
-            World.Freeze<Mock<IAuthHub>>().Setup(h => h.ReserveChannelChangeAsync(fighter.Account.Name, It.IsAny<List<long>>(),
-                fighter.SessionId, It.IsAny<bool>(), It.IsAny<bool>()))
-                .Callback(() => reserving.TrySetResult()).Returns(reserved.Task);
+            var (reserving, reserved) = HoldReservationFor(fighter);
+            var saves = new List<int>();
+            _save.Setup(s => s.SaveAsync(fighter)).Callback(() => saves.Add(fighter.Character.TalentSurrender)).ReturnsAsync(true);
+            var channels = World.Create<GameObject.Services.ChannelService.ChannelService>();
+
+            var moving = _arena.Executor.RunAsync(() => channels.MoveToMapAsync(fighter,
+                new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 }, ItModeType.ShipToAct4, 1, 2, 2));
+            await reserving.WaitAsync(TimeSpan.FromSeconds(5));
+            var periodic = _save.Object.SaveIfLiveAsync(fighter);
+            var waiting = !periodic.IsCompleted;
+            reserved.SetResult(accepted ? 2 : null);
+
+            Assert.AreEqual(accepted, await moving.WaitAsync(TimeSpan.FromSeconds(5)));
+            await periodic.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.IsTrue(waiting);
+            CollectionAssert.AreEqual(new[] { accepted ? 1 : 0 }, saves);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task ASecondMoveFromTheMapCannotUndoTheFirstFightersSurrender(bool samePacket)
+        {
+            await TheBoutIsOpenAsync();
+            var fighter = FirstOf(ArenaTeamType.Zenas);
+            var (reserving, reserved) = HoldReservationFor(fighter);
             var channels = World.Create<GameObject.Services.ChannelService.ChannelService>();
             var saved = -1;
             _save.Setup(s => s.SaveAsync(fighter)).Callback(() => saved = fighter.Character.TalentSurrender).ReturnsAsync(true);
             Task<bool> MoveAsync() => channels.MoveToMapAsync(fighter,
                 new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 }, ItModeType.ShipToAct4, 1, 2, 2);
 
+            using var packets = samePacket ? await fighter.PacketLock.AcquireAsync() : default;
             var first = MoveAsync();
-            await reserving.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await reserving.WaitAsync(TimeSpan.FromSeconds(5));
             var other = await _arena.Executor.RunAsync(MoveAsync).WaitAsync(TimeSpan.FromSeconds(5));
             var leaving = fighter.Departure.HasStarted;
             reserved.SetResult(2);
@@ -257,6 +280,17 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             Assert.IsTrue(await first.WaitAsync(TimeSpan.FromSeconds(5)));
             Assert.AreEqual(1, saved);
             Assert.IsTrue(leaving);
+        }
+
+        private (Task Asked, TaskCompletionSource<long?> Reply) HoldReservationFor(ClientSession fighter)
+        {
+            World.Inject(new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1337 });
+            var reserving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var reserved = new TaskCompletionSource<long?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            World.Freeze<Mock<IAuthHub>>().Setup(h => h.ReserveChannelChangeAsync(fighter.Account.Name, It.IsAny<List<long>>(),
+                fighter.SessionId, It.IsAny<bool>(), It.IsAny<bool>()))
+                .Callback(() => reserving.TrySetResult()).Returns(reserved.Task);
+            return (reserving.Task, reserved);
         }
 
         [TestMethod]
@@ -322,13 +356,12 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
 
             _save.Setup(s => s.SaveAsync(fighter)).Returns(RecordSaveAsync);
 
-            // A move from map work holds no packet lock, so the disconnect reaches the steps while the save waits.
+            // The disconnect must wait for the fate of the move before counting a surrender.
             var channels = World.Create<GameObject.Services.ChannelService.ChannelService>();
             var moving = _arena.Executor.RunAsync(() => channels.MoveToMapAsync(fighter,
                 new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 }, ItModeType.ShipToAct4, 1, 2, 2));
             await saving.Task.WaitAsync(TimeSpan.FromSeconds(5));
             var closing = fighter.OnDisconnectedAsync();
-            Assert.IsTrue(fighter.IsClosing);
             Assert.IsFalse(closing.IsCompleted);
             finish.SetResult(saved);
             await Task.WhenAll(moving, closing).WaitAsync(TimeSpan.FromSeconds(5));
