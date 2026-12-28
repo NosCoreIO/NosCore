@@ -175,9 +175,16 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
             masterClientList.LastSeen[channelKey] = clock.GetCurrentInstant();
             if (releases != null)
             {
+                var removed = false;
                 foreach (var session in releases)
                 {
-                    masterClientList.Release(channelKey, session.Id, session.Registration);
+                    removed |= masterClientList.Release(channelKey, session.Id, session.Registration);
+                }
+
+                // Friends may have refreshed while a departed character was still listed.
+                if (removed)
+                {
+                    masterClientList.PlayersReturned(clock.GetCurrentInstant());
                 }
             }
 

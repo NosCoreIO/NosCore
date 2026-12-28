@@ -342,6 +342,11 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             Assert.AreEqual(loseClaimRelease, clients.AccountClaims.ContainsKey(account));
             Assert.AreEqual(loseAddressRelease && loseClaimRelease, await master.GetSessionIpAsync(account) != null);
 
+            // A friend can refresh while the release still waits for the broker.
+            World.Clock.Advance(ChannelHub.ReturnWindow);
+            Assert.IsTrue(clients.TryStartCatchUp(World.Clock.GetCurrentInstant()));
+            Assert.AreEqual(loseClaimRelease, (await subscriptions.GetOnlineCharacterIdsAsync()).Any());
+
             // The broker is still unavailable on the first heartbeat.
             var heartbeats = World.Create<ChannelHubClient>();
             var ping = bus.Setup(b => b.InvokeAsync<PingChannelReply>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()));
@@ -354,12 +359,18 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             Assert.IsEmpty(await subscriptions.GetOnlineCharacterIdsAsync());
             Assert.IsFalse(clients.AccountClaims.ContainsKey(account));
             Assert.IsNull(await master.GetSessionIpAsync(account));
+            World.Clock.Advance(ChannelHub.ReturnWindow);
+            Assert.AreEqual(loseClaimRelease, clients.TryStartCatchUp(World.Clock.GetCurrentInstant()));
 
             var next = new Subscriber { Id = Session.SessionId, Name = account, Registration = Guid.NewGuid() };
             Assert.IsTrue(subscriptions.Subscribe(key, next, isReclaim: true, address: "127.0.0.2"));
             Assert.IsNotNull(sent);
+            World.Clock.Advance(ChannelHub.ReturnWindow);
+            Assert.IsTrue(clients.TryStartCatchUp(World.Clock.GetCurrentInstant()));
             ChannelHub.Handle(sent, channel);
             Assert.IsTrue((await heartbeats.Ping()).IsRegistered);
+            World.Clock.Advance(ChannelHub.ReturnWindow);
+            Assert.IsFalse(clients.TryStartCatchUp(World.Clock.GetCurrentInstant()));
             Assert.IsNull(sent.Releases);
             Assert.AreSame(next, clients.ConnectedAccounts[key][Session.SessionId]);
             Assert.AreEqual("127.0.0.2", await master.GetSessionIpAsync(account));
