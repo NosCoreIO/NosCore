@@ -20,11 +20,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PresenceHub
         public async Task CharacterLeftAsync(string channelKey, Character character, long sessionId, Guid registration, Occurrence left)
         {
             await masterClientList.ChannelsHaveReturnedAsync(clock);
-            // The session that leaves still holds its account while it reports; any other one means they are back.
-            if (!masterClientList.IsOnline(character.Id, new AccountClaim(channelKey, sessionId, registration)))
-            {
-                await absenceService.AnnounceAsync(character);
-            }
+            await absenceService.AnnounceAsync(character, new AccountClaim(channelKey, sessionId, registration));
         }
     }
 }

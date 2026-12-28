@@ -135,12 +135,14 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 masterClientList.RegisterAddress(subscriber.Name, subscriber.Registration, address);
             }
 
-            if (subscriber.ConnectedCharacter is { } character
-                && masterClientList.Expected.TryGetValue(character.Id, out var expected)
-                && expected.HasArrived(subscriber))
+            if (subscriber.ConnectedCharacter is { } character)
             {
+                masterClientList.AnnouncedAbsences.Remove(character.Id);
                 // A returning source channel cannot complete a journey to another channel.
-                masterClientList.Expected.TryRemove(new KeyValuePair<long, ExpectedCharacter>(character.Id, expected));
+                if (masterClientList.Expected.TryGetValue(character.Id, out var expected) && expected.HasArrived(subscriber))
+                {
+                    masterClientList.Expected.TryRemove(new KeyValuePair<long, ExpectedCharacter>(character.Id, expected));
+                }
             }
 
             if (reclaimedAt != null)

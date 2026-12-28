@@ -134,6 +134,203 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         }
 
         [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task ASignOutAfterACancelledMoveIsAnnouncedOnce(bool cancelBeforeReturn)
+        {
+            var channel = World.Create<ChannelHub>();
+            var auth = World.Create<AuthHub>();
+            var subscriptions = World.Create<PubSubHub>();
+            await channel.Bind(LeftChannel, WorldServer(LeftChannel));
+            await channel.Bind(OtherChannel, WorldServer(OtherChannel));
+            var target = Clients.Channels[OtherChannel].Id;
+            var player = new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = Guid.NewGuid(), ConnectedCharacter = Traveller
+            };
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
+            await channel.Bind(LeftChannel, WorldServer(LeftChannel));
+            Assert.AreEqual(target, await auth.ReserveChannelChangeAsync("account", [target], (int)SessionId, true, false));
+            if (cancelBeforeReturn)
+            {
+                await auth.CancelChannelChangeAsync("account");
+            }
+
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
+            if (!cancelBeforeReturn)
+            {
+                await auth.CancelChannelChangeAsync("account");
+            }
+
+            World.Clock.Advance(ChannelHub.ReturnWindow);
+            await TheOverdueAreAnnounced();
+            Assert.IsTrue(subscriptions.Unsubscribe(LeftChannel, SessionId, player.Registration));
+            _SecondsPass(15);
+            await TheOverdueAreAnnounced();
+            FriendsAndFamilyShouldSeeTheTravellerOffline();
+            await World.Create<PresenceHub>().CharacterLeftAsync(LeftChannel, Traveller, SessionId,
+                player.Registration, Occurrence.Now(World.Clock));
+            FriendsAndFamilyShouldSeeTheTravellerOffline();
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task AFailedSelectionAndTheReturnSweepAnnounceOneDeparture(bool reportBeforeSweep)
+        {
+            var channels = World.Create<ChannelHub>();
+            var subscriptions = World.Create<PubSubHub>();
+            await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+            var player = new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = Guid.NewGuid(), ConnectedCharacter = Traveller
+            };
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
+            await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+            var presence = World.Create<PresenceHub>();
+            Task ReportAsync() => presence.CharacterLeftAsync(LeftChannel, Traveller, SessionId,
+                player.Registration, Occurrence.Now(World.Clock));
+
+            if (reportBeforeSweep)
+            {
+                await ReportAsync();
+            }
+
+            World.Clock.Advance(ChannelHub.ReturnWindow);
+            await TheOverdueAreAnnounced();
+            FriendsAndFamilyShouldSeeTheTravellerOffline();
+            if (!reportBeforeSweep)
+            {
+                await ReportAsync();
+                FriendsAndFamilyShouldSeeTheTravellerOffline();
+            }
+        }
+
+        [TestMethod]
+        public async Task ThePreviousSignOutCannotAnnounceSomeoneOnTheWayOffline()
+        {
+            var channels = World.Create<ChannelHub>();
+            var subscriptions = World.Create<PubSubHub>();
+            await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+            await channels.Bind(OtherChannel, WorldServer(OtherChannel));
+            var previous = Guid.NewGuid();
+            var player = new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = Guid.NewGuid(), ConnectedCharacter = Traveller
+            };
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
+            var target = Clients.Channels[OtherChannel].Id;
+            Assert.AreEqual(target, await World.Create<AuthHub>().ReserveChannelChangeAsync("account", [target],
+                (int)SessionId, true, false));
+            Assert.IsTrue(subscriptions.Unsubscribe(LeftChannel, SessionId, player.Registration));
+
+            await World.Create<PresenceHub>().CharacterLeftAsync(LeftChannel, Traveller, SessionId, previous, Occurrence.Now(World.Clock));
+
+            NobodyShouldBeTold();
+            Assert.AreEqual(player.Registration, Clients.Expected[Traveller.Id].SourceRegistration);
+            _SecondsPass(15);
+            await TheOverdueAreAnnounced();
+            FriendsAndFamilyShouldSeeTheTravellerOffline();
+        }
+
+        [TestMethod]
+        public async Task ANewWaitSurvivesAReplyToThePreviousAnnouncement()
+        {
+            var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var sent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Friends.Setup(f => f.NotifyFriendsAsync(Traveller.Id, Traveller.Name, false))
+                .Callback(() => started.SetResult()).Returns(sent.Task);
+            Clients.Expect(Traveller, World.Clock.GetCurrentInstant(), sourceRegistration: Guid.NewGuid());
+            var sweep = TheOverdueAreAnnounced();
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var next = Guid.NewGuid();
+            Clients.Expect(Traveller, World.Clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime, 2, next);
+            sent.SetResult();
+            await sweep;
+            Assert.AreEqual(next, Clients.Expected[Traveller.Id].SourceRegistration);
+        }
+
+        [TestMethod]
+        public async Task AFailedReturnAnnouncementCanBeRetried()
+        {
+            Clients.Expect(Traveller, World.Clock.GetCurrentInstant(), sourceRegistration: Guid.NewGuid());
+            Friends.SetupSequence(f => f.NotifyFriendsAsync(Traveller.Id, Traveller.Name, false))
+                .ThrowsAsync(new InvalidOperationException())
+                .Returns(Task.CompletedTask);
+            await Assert.ThrowsExactlyAsync<InvalidOperationException>(TheOverdueAreAnnounced);
+            Assert.IsTrue(Clients.Expected.ContainsKey(Traveller.Id));
+
+            await TheOverdueAreAnnounced();
+            await TheOverdueAreAnnounced();
+
+            Assert.IsFalse(Clients.Expected.ContainsKey(Traveller.Id));
+            Friends.Verify(f => f.NotifyFriendsAsync(Traveller.Id, Traveller.Name, false), Times.Exactly(2));
+            World.PubSubHub.Verify(h => h.SendMessageAsync(It.Is<FamilyMemberConnectionData>(d =>
+                d.CharacterId == Traveller.Id && !d.IsConnected)), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AWorldThatReturnsLateCanReportAnotherDepartureForTheSamePlayer()
+        {
+            var channels = World.Create<ChannelHub>();
+            var subscriptions = World.Create<PubSubHub>();
+            var player = new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = Guid.NewGuid(), ConnectedCharacter = Traveller
+            };
+            await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
+            await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+            World.Clock.Advance(ChannelHub.ReturnWindow);
+            await TheOverdueAreAnnounced();
+            FriendsAndFamilyShouldSeeTheTravellerOffline();
+
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
+            await World.Create<PresenceHub>().CharacterLeftAsync(LeftChannel, Traveller, SessionId,
+                player.Registration, Occurrence.Now(World.Clock));
+
+            Friends.Verify(f => f.NotifyFriendsAsync(Traveller.Id, Traveller.Name, false), Times.Exactly(2));
+            World.PubSubHub.Verify(h => h.SendMessageAsync(It.Is<FamilyMemberConnectionData>(d =>
+                d.CharacterId == Traveller.Id && !d.IsConnected)), Times.Exactly(2));
+        }
+
+        [TestMethod]
+        public async Task AnEarlierCancellationCannotHideANewerDeparture()
+        {
+            var channel = World.Create<ChannelHub>();
+            var auth = World.Create<AuthHub>();
+            var subscriptions = World.Create<PubSubHub>();
+            await channel.Bind(LeftChannel, WorldServer(LeftChannel));
+            await channel.Bind(OtherChannel, WorldServer(OtherChannel));
+            var target = Clients.Channels[OtherChannel].Id;
+            var first = new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = Guid.NewGuid(), ConnectedCharacter = Traveller
+            };
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, first, World.Clock.GetCurrentInstant()));
+            Assert.AreEqual(target, await auth.ReserveChannelChangeAsync("account", [target], (int)SessionId, true, false));
+            await channel.Bind(LeftChannel, WorldServer(LeftChannel));
+            _SecondsPass(2);
+
+            var next = new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = Guid.NewGuid(), ConnectedCharacter = Traveller
+            };
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, next, World.Clock.GetCurrentInstant()));
+            Assert.AreEqual(target, await auth.ReserveChannelChangeAsync("account", [target], (int)SessionId, true, false));
+            // The first save only now reports it failed. The second world has saved and lets the player go.
+            await auth.CancelChannelChangeAsync("account");
+            Assert.IsFalse(subscriptions.Unsubscribe(LeftChannel, SessionId, first.Registration));
+            Assert.IsTrue(subscriptions.Unsubscribe(LeftChannel, SessionId, next.Registration));
+            _SecondsPass(13);
+            await TheOverdueAreAnnounced();
+            NobodyShouldBeTold();
+            _SecondsPass(2);
+            await TheOverdueAreAnnounced();
+            FriendsAndFamilyShouldSeeTheTravellerOffline();
+        }
+
+        [TestMethod]
         [DataRow(1)]
         [DataRow((int)SessionId)]
         public async Task ASecondCharacterOnTheAccountCannotRedirectTheFirstTrip(int previousSession)

@@ -111,6 +111,10 @@ public class MasterClientList
     // Characters on their way to a channel, by id. Nobody else tells their friends when they never arrive.
     public readonly ConcurrentDictionary<long, ExpectedCharacter> Expected = new();
 
+    // A channel can report the same departure after the return check has already announced it.
+    // Keep only missed returns, one per character, until that character is seen again.
+    internal readonly Dictionary<long, Guid> AnnouncedAbsences = new();
+
     // Channels that outlived the previous master bind again within ChannelHub.ReturnWindow of this.
     public Instant? StartedAt { get; init; }
 
