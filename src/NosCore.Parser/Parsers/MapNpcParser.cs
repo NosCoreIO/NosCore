@@ -125,7 +125,10 @@ namespace NosCore.Parser.Parsers
         private static bool SameMerchant(MapNpcDto previous, MapNpcDto current,
             IEnumerable<MapNpcDto> stored, IEnumerable<MapNpcDto> captured)
         {
-            if ((previous.MapId, previous.VNum, previous.Dialog) != (current.MapId, current.VNum, current.Dialog))
+            static bool SameKind(MapNpcDto left, MapNpcDto right) =>
+                (left.MapId, left.VNum, left.Dialog) == (right.MapId, right.VNum, right.Dialog);
+
+            if (!SameKind(previous, current))
             {
                 return false;
             }
@@ -139,7 +142,7 @@ namespace NosCore.Parser.Parsers
             // A walking NPC can move between recordings. Another NPC as close in either
             // recording makes the id alone insufficient to tell whose stock this was.
             bool Competes(MapNpcDto other, MapNpcDto target) => other.MapNpcId != target.MapNpcId
-                && (other.MapId, other.VNum) == (target.MapId, target.VNum)
+                && SameKind(other, target)
                 && CaptureSessions.Distance(other.MapX, other.MapY, target.MapX, target.MapY) <= distance;
 
             return (previous.IsMoving || current.IsMoving) && distance <= CaptureSessions.WanderReach

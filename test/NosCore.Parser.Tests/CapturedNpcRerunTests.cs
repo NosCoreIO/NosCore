@@ -84,7 +84,7 @@ namespace NosCore.Parser.Tests
                 var npcMonsters = DaoMock.Create<NpcMonsterDto, short>();
                 npcMonsters.Setup(s => s.LoadAllAsync()).ReturnsAsync([new NpcMonsterDto { NpcMonsterVNum = 1, CanWalk = true }, new NpcMonsterDto { NpcMonsterVNum = 2 }]);
                 var npcTalks = DaoMock.Create<NpcTalkDto, short>();
-                npcTalks.Setup(s => s.LoadAllAsync()).ReturnsAsync([]);
+                npcTalks.Setup(s => s.LoadAllAsync()).ReturnsAsync([new NpcTalkDto { DialogId = 100 }, new NpcTalkDto { DialogId = 101 }]);
                 var npcTalkButtons = DaoMock.Create<NpcTalkButtonDto, Guid>();
                 npcTalkButtons.Setup(s => s.LoadAllAsync()).ReturnsAsync([]);
                 var items = DaoMock.Create<ItemDto, short>();
@@ -278,27 +278,30 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        [DataRow(true)]
-        [DataRow(false)]
-        public async Task AWalkingNeighborDoesNotInheritStockWhenBothMerchantsAreVisible(bool togetherOnFirstVisit)
+        [DataRow(true, 100, 0)]
+        [DataRow(false, 100, 0)]
+        [DataRow(true, 101, 2)]
+        [DataRow(false, 101, 2)]
+        public async Task AWalkingMerchantKeepsStockOnlyWhenTheNeighborIsDistinct(bool togetherOnFirstVisit, int neighborDialog, int expectedItems)
         {
             var database = new Database();
             var first = Capture();
+            first[1] = Captured.Npc(1, 5, 10, 10, dialog: 100);
             List<IPacket> second = [
                 Captured.Arrival(1),
-                Captured.Npc(1, 5, 11, 10),
+                Captured.Npc(1, 5, 11, 10, dialog: 100),
                 Captured.Shop(5, 0, 3, "Shop"),
                 Captured.Shopping(1, 5),
                 Captured.ItemShop(5, new NInvItemSubPacket { Type = PocketType.Main, VNum = -3002 })
             ];
             if (togetherOnFirstVisit)
             {
-                first.Insert(2, Captured.Npc(1, 6, 11, 10));
+                first.Insert(2, Captured.Npc(1, 6, 11, 10, dialog: (short)neighborDialog));
                 first.Insert(3, Captured.NpcWalk(5, 10, 11));
             }
             else
             {
-                second.Add(Captured.Npc(1, 6, 10, 10));
+                second.Add(Captured.Npc(1, 6, 10, 10, dialog: (short)neighborDialog));
                 second.Add(Captured.NpcWalk(5, 11, 11));
             }
 
@@ -307,7 +310,7 @@ namespace NosCore.Parser.Tests
             await database.ImportAsync(second);
 
             Assert.AreEqual(5, database.Shops.LoadAll().Single().MapNpcId);
-            Assert.AreEqual(0, database.ShopItems.LoadAll().Count());
+            Assert.AreEqual(expectedItems, database.ShopItems.LoadAll().Count());
         }
 
         [TestMethod]
