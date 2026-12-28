@@ -83,25 +83,21 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             Session = await World.CreateSessionAsync(disconnectHandlers: [step.Object]);
             await TheSessionClaimedItsAccount();
             BothKindsOfChannelRun();
+            Release = () => timedOut
+                ? Task.FromException<bool>(new MasterUnavailableException("Unsubscribe", new TimeoutException()))
+                : Task.FromResult(false);
+            TheReservationTheSaveAndTheReleaseAreRecorded();
             var account = Session.Account.Name;
             var id = Session.SessionId;
             AuthHub.Setup(h => h.ReserveChannelChangeAsync(account, new List<long> { 51 }, id, It.IsAny<bool>(), false))
                 .ReturnsAsync(() => places.TryReserveChannelChange(account, 51, id, true, [], 1) ? 51L : (long?)null);
-            var release = World.PubSubHub.Setup(h => h.UnsubscribeAsync(id));
-            if (timedOut)
-            {
-                release.ThrowsAsync(new MasterUnavailableException("Unsubscribe", new TimeoutException()));
-            }
-            else
-            {
-                release.ReturnsAsync(false);
-            }
 
             await SailingToTheAngelCitadel();
 
             Assert.IsTrue(Moved);
             CharacterShouldBeSaved();
             TheClientShouldShowTheCrossing();
+            CollectionAssert.Contains(Steps, "release");
             clock.Advance(Duration.FromSeconds(14));
             Assert.IsNotNull(places.ConsumeChannelChange(account, 51, id));
             Assert.IsNull(places.ConsumeChannelChange(account, 51, id));
@@ -833,6 +829,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         }
 
         private readonly List<string> Steps = new();
+        private Func<Task<bool>> Release = () => Task.FromResult(true);
 
         private async Task TheDisconnectStepsAreRecorded()
         {
@@ -878,7 +875,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         {
             World.PubSubHub.Setup(h => h.UnsubscribeAsync(Session.SessionId))
                 .Callback(() => Steps.Add(Session.LastPackets.OfType<MzPacket>().Any() ? "release after mz" : "release"))
-                .ReturnsAsync(true);
+                .Returns(Release);
             AuthHub.Setup(s => s.ReserveChannelChangeAsync(Session.Account.Name, new List<long> { 51 }, It.IsAny<int>(), It.IsAny<bool>(), false))
                 .Callback(() => Steps.Add("reserve"))
                 .ReturnsAsync(51);
