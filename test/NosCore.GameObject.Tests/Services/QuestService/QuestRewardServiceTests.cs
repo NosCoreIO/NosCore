@@ -355,6 +355,34 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task FreeingABagSlotLetsThePlayerClaimWhileParcelsAreStillUnavailable()
+        {
+            Tracked.ObjectivesCompletedOn = World.Clock.GetCurrentInstant();
+            Character.Quests.TryAdd(System.Guid.NewGuid(), Tracked);
+            TheBagIsFull();
+            Parcels.Setup(p => p.CountAsync(Character.CharacterId)).ThrowsAsync(new System.TimeoutException());
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.WearItem, Data = 1, SecondData = 1012, Amount = 1 });
+            World.Random.Setup(r => r.Next(0, 2)).Returns(1);
+            World.Inject<IQuestRewardService>(World.Create<QuestRewardService>());
+            var quests = World.Create<GameObject.Services.QuestService.QuestService>();
+
+            Assert.IsFalse(await quests.PayQuestAsync(Character, QuestId));
+            Assert.IsNull(Tracked.CompletedOn);
+            World.Random.Verify(r => r.Next(0, 2), Times.Never);
+
+            World.InventoryService.DeleteFromTypeAndSlot(Character, NoscorePocketType.Main, 0);
+            Assert.IsTrue(await quests.PayQuestAsync(Character, QuestId));
+            Assert.IsTrue(await quests.PayQuestAsync(Character, QuestId));
+
+            Assert.IsNotNull(Tracked.CompletedOn);
+            Parcels.Verify(p => p.CountAsync(Character.CharacterId), Times.Once);
+            Parcels.Verify(p => p.SendAsync(Character, It.IsAny<IItemInstance>(), 1), Times.Never);
+            World.Random.Verify(r => r.Next(0, 2), Times.Once);
+            Assert.AreEqual(1, Character.Inventory.CountItem(1012));
+            Assert.AreEqual(1012, Window.Reward1Data);
+        }
+
+        [TestMethod]
         [DataRow(true, false)]
         [DataRow(false, false)]
         [DataRow(true, true)]

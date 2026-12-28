@@ -220,19 +220,39 @@ several times.
 
 ### Story chapter deliveries and rewards
 
-Update all world servers together. An older server can advance a run while the bag is full.
+Update all worlds together. An older world can skip a reward when the bag is full.
 Once it saves the next step, updating again cannot recover the skipped reward.
-Before rolling back, stop the worlds and check for characters on an unpaid run.
+
+Before release, prepare a fallback build of the previous version. Rebuild it with the
+following files from the update under `src/NosCore.GameObject/Services`.
+
+- `QuestService/IScriptRunRewardService.cs`, `QuestService/ScriptRunRewardService.cs` and `QuestService/StoryScriptService.cs`
+- `InventoryService/IItemDeliveryService.cs` and `InventoryService/ItemDeliveryService.cs`
+
+Run the updated `ScriptRunRewardServiceTests` and `StoryChapterTests` on that build.
+Check that a full bag leaves the step open and that signing back in with space pays once.
+
+For a rollback, stop every world and wait for saves to finish. Save the following as
+`check-runs.sql`. Replace `game_db` with the game database name and run
+`psql -X -v ON_ERROR_STOP=1 -d game_db -f check-runs.sql` before starting any older world.
 
 ```sql
-SELECT c."CharacterId"
-FROM "Character" c
-WHERE c."CurrentScriptId" IS DISTINCT FROM c."RewardedScriptRunId"
-  AND EXISTS (SELECT 1 FROM "ScriptRunReward" r WHERE r."ScriptId" = c."CurrentScriptId");
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM "Character" c
+        JOIN "ScriptRunReward" r ON r."ScriptId" = c."CurrentScriptId"
+        WHERE c."CurrentScriptId" IS DISTINCT FROM c."RewardedScriptRunId"
+    ) THEN
+        RAISE EXCEPTION 'Unpaid story run. Use the world build that keeps the reward check.';
+    END IF;
+END $$;
 ```
 
-If any rows come back, keep those characters on updated worlds until they collect the reward.
-Repeat the check after stopping the worlds again.
+Only start the original build if the command succeeds. On any failure use the tested fallback
+on all worlds. Offline players can then collect their rewards when they return. Repeat the
+check with worlds stopped before removing the fix.
 
 - [ ] Talk to Flake the Snow Fairy about Bigfoot and answer "Oh, wonderful. I'll do that.": The Search for
       Bigfoot appears in the quest window
