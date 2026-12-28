@@ -207,10 +207,10 @@ namespace NosCore.GameObject.Services.ChannelService
             AsyncLock.Releaser? writing = null;
 
             // The arena decides and copies the fighter on the same turn. A later fall cannot change that row.
-            async Task<CharacterDto?> BeginSaveAsync()
+            CharacterDto? TryBeginSave()
             {
-                writing = await session.Departure.ParcelSave.AcquireAsync();
-                if (session.IsClosing)
+                writing = session.Departure.ParcelSave.TryAcquire();
+                if (writing == null || session.IsClosing)
                 {
                     return null;
                 }
@@ -221,18 +221,29 @@ namespace NosCore.GameObject.Services.ChannelService
 
             try
             {
-                var fighter = session.Departure.CountsAsSurrender == null
-                    ? await BeginSaveAsync()
-                    : await player.OnMapAsync(BeginSaveAsync);
-                if (session.IsClosing)
+                while (!session.IsClosing)
                 {
-                    return false;
+                    var fighter = session.Departure.CountsAsSurrender == null
+                        ? TryBeginSave()
+                        : await player.OnMapAsync(() => Task.FromResult(TryBeginSave()));
+                    if (writing != null && !session.IsClosing)
+                    {
+                        saved = fighter == null
+                            ? await saveService.SaveAsync(session)
+                            : await saveService.SaveWithSurrenderAsync(session, fighter);
+                        return saved;
+                    }
+
+                    // Wait outside the arena. Give the lock back before returning to check the fighter again.
+                    if (session.IsClosing || MapExecutor.IsInsideAny)
+                    {
+                        break;
+                    }
+
+                    using var pending = await session.Departure.ParcelSave.AcquireAsync();
                 }
 
-                saved = fighter == null
-                    ? await saveService.SaveAsync(session)
-                    : await saveService.SaveWithSurrenderAsync(session, fighter);
-                return saved;
+                return false;
             }
             finally
             {

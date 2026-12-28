@@ -271,7 +271,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         {
             await TheBoutIsOpenAsync();
             var fighter = FirstOf(ArenaTeamType.Zenas);
-            var (reserving, reserved) = HoldReservationFor(fighter);
+            var (reserving, reserved) = HoldReservationFor(fighter, TaskCreationOptions.None);
             var channels = World.Create<GameObject.Services.ChannelService.ChannelService>();
             var reward = World.GenerateItemProvider().Create(GiftVNum, 1);
             var delivery = World.Create<IItemDeliveryService>();
@@ -295,8 +295,9 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             try
             {
                 await posting.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                // Resume the mover inline. The rest of the arena can still play while the parcel is stored.
                 reserved.SetResult(2);
-                await Task.WhenAny(moving, Task.Delay(200));
+                await _arena.Executor.RunAsync(() => Task.CompletedTask).WaitAsync(TimeSpan.FromSeconds(5));
             }
             finally
             {
@@ -466,11 +467,12 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             Assert.IsTrue(leaving);
         }
 
-        private (Task Asked, TaskCompletionSource<long?> Reply) HoldReservationFor(ClientSession fighter)
+        private (Task Asked, TaskCompletionSource<long?> Reply) HoldReservationFor(ClientSession fighter,
+            TaskCreationOptions options = TaskCreationOptions.RunContinuationsAsynchronously)
         {
             World.Inject(new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1337 });
             var reserving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var reserved = new TaskCompletionSource<long?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var reserved = new TaskCompletionSource<long?>(options);
             World.Freeze<Mock<IAuthHub>>().Setup(h => h.ReserveChannelChangeAsync(fighter.Account.Name, It.IsAny<List<long>>(),
                 fighter.SessionId, It.IsAny<bool>(), It.IsAny<bool>()))
                 .Callback(() => reserving.TrySetResult()).Returns(reserved.Task);
