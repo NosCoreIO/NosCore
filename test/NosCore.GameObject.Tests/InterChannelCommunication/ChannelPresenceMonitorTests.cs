@@ -4,7 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using NosCore.Core;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
@@ -43,6 +45,76 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             await Monitor.StopAsync(CancellationToken.None);
             Monitor.Dispose();
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoAlreadyReturnedStaysWhileAnotherIsStillReconnecting()
+        {
+            var channel = new Mock<IChannelHub>();
+            channel.Setup(h => h.Bind(It.IsAny<Channel>())).Returns((Channel data) => Hub.Bind(Talking, data));
+            channel.Setup(h => h.Ping()).ReturnsAsync(() => Hub.PingChannel(Talking));
+            var recovering = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var stop = new CancellationTokenSource();
+            var world = new Channel { ClientName = Talking, Host = "127.0.0.1", Port = 1337, ClientType = ServerType.WorldServer };
+            var binding = channel.Object.BindUntilConnectedAsync(world, () =>
+            {
+                _IsOn_(new Data.WebApi.Character { Id = 5, Name = "Alice" }, Talking);
+                World.Clock.AdvanceSeconds(9);
+                return recovering.Task;
+            }, NullLogger.Instance, World.LogLanguageLocalizer, stop.Token);
+
+            try
+            {
+                World.Clock.AdvanceSeconds(9);
+                Monitor.Sweep();
+                Channel_ShouldBeKept(Talking);
+                Assert.IsTrue(Clients.ConnectedAccounts[Talking].ContainsKey(1));
+            }
+            finally
+            {
+                await stop.CancelAsync();
+                recovering.SetResult();
+                await binding;
+            }
+        }
+
+        [TestMethod]
+        public async Task ASecondBindWaitsUntilTheFirstRecoveryFinishes()
+        {
+            var channel = new Mock<IChannelHub>();
+            channel.SetupSequence(h => h.Ping())
+                .ReturnsAsync(new PingChannelReply(false, false, null))
+                .ReturnsAsync(new PingChannelReply(true, false, 1));
+            var recovering = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var rebound = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var attempts = 0;
+            using var stop = new CancellationTokenSource();
+            var world = new Channel { ClientName = Talking, Host = "127.0.0.1", Port = 1337, ClientType = ServerType.WorldServer };
+            var binding = channel.Object.BindUntilConnectedAsync(world, () =>
+            {
+                if (++attempts == 1)
+                {
+                    return recovering.Task;
+                }
+
+                rebound.SetResult();
+                return Task.CompletedTask;
+            }, NullLogger.Instance, World.LogLanguageLocalizer, stop.Token);
+
+            try
+            {
+                channel.Verify(h => h.Ping(), Times.Once);
+                channel.Verify(h => h.Bind(It.IsAny<Channel>()), Times.Once);
+                recovering.SetResult();
+                await rebound.Task.WaitAsync(System.TimeSpan.FromSeconds(5));
+                channel.Verify(h => h.Bind(It.IsAny<Channel>()), Times.Exactly(2));
+            }
+            finally
+            {
+                await stop.CancelAsync();
+                recovering.TrySetResult();
+                await binding;
+            }
         }
 
         [TestMethod]
