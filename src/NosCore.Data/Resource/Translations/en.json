@@ -291,7 +291,7 @@
   "SESSION_IP_UNREGISTER_FAILED": "Failed to unregister session IP for {Account}",
   "ACCOUNT_CLAIM_RELEASE_FAILED": "Failed to release the account claim of session {SessionId}",
   "ACCOUNT_TAKEN_OVER": "Account {AccountId} was entered from a newer session; closing the older one without saving it",
-  "ACCOUNT_RECLAIM_REFUSED": "The master server gave account {AccountName} to another session while it did not know this server; closing the session here",
+  "ACCOUNT_RECLAIM_REFUSED": "The master server did not confirm the claim for account {AccountName}. Closing this session.",
   "GAME_OPTION_REJECTED": "The master server rejected the {Option} option of {CharacterId}",
   "GAME_OPTION_RECOVERY_FAILED": "Closing the session for character {CharacterId} because the master server did not confirm the friend and whisper settings",
   "FIRST_QUEST_SCRIPT_FAILED": "Starting or resuming the story failed for character {CharacterId}",

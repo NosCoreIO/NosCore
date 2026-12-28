@@ -88,7 +88,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             bool published;
             try
             {
-                published = await SendSubscriptionAsync(subscriber, reclaim: false);
+                published = await SendSubscriptionAsync(subscriber, reclaim: false) == true;
             }
             catch (MasterUnavailableException ex) when (ex.InnerException == null)
             {
@@ -111,6 +111,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             // Allow that call to time out, a retry and one ping to observe the new binding.
             var rebindWait = MasterBus.Timeout + ChannelHubExtensions.LongestRetryDelay + ChannelHubExtensions.PingInterval;
             var started = time.GetTimestamp();
+            var expired = false;
             while (HasClaim)
             {
                 var remaining = rebindWait - time.GetElapsedTime(started);
@@ -138,7 +139,19 @@ namespace NosCore.GameObject.Networking.ClientSession
                 {
                     try
                     {
-                        return HasClaim && await SendSubscriptionAsync(subscriber, reclaim: true);
+                        while (HasClaim)
+                        {
+                            var accepted = await SendSubscriptionAsync(subscriber, reclaim: true);
+                            if (accepted != null || expired)
+                            {
+                                return accepted == true;
+                            }
+
+                            // A later probe must not grant a second retry for an expired timestamp.
+                            expired = true;
+                        }
+
+                        return false;
                     }
                     catch (MasterUnavailableException ex) when (ex.InnerException == null)
                     {
@@ -169,7 +182,14 @@ namespace NosCore.GameObject.Networking.ClientSession
                     return true;
                 }
 
-                if (!await SendSubscriptionAsync(subscriber, reclaim: true))
+                // Only an explicit timestamp rejection can be tried again. A lost reply may already have taken effect.
+                var accepted = await SendSubscriptionAsync(subscriber, reclaim: true);
+                if (accepted == null && HasClaim)
+                {
+                    accepted = await SendSubscriptionAsync(subscriber, reclaim: true);
+                }
+
+                if (accepted != true)
                 {
                     // A channel change can have released the claim while we waited. It still has to send the destination.
                     return !HasClaim;
@@ -187,24 +207,14 @@ namespace NosCore.GameObject.Networking.ClientSession
             }
         }
 
-        private async Task<bool> SendSubscriptionAsync(Subscriber subscriber, bool reclaim)
+        private async Task<bool?> SendSubscriptionAsync(Subscriber subscriber, bool reclaim)
         {
             subscriber.Registration = Registration;
             try
             {
-                if (!reclaim)
-                {
-                    return await pubSubHub.SubscribeAsync(subscriber, _remoteAddress);
-                }
-
-                // Only an explicit timestamp rejection can be tried again. A lost reply may already have taken effect.
-                var accepted = await pubSubHub.ReclaimAsync(subscriber, _remoteAddress);
-                if (accepted == null && HasClaim)
-                {
-                    accepted = await pubSubHub.ReclaimAsync(subscriber, _remoteAddress);
-                }
-
-                return accepted == true;
+                return reclaim
+                    ? await pubSubHub.ReclaimAsync(subscriber, _remoteAddress)
+                    : await pubSubHub.SubscribeAsync(subscriber, _remoteAddress);
             }
             catch (MasterUnavailableException ex) when (ex.InnerException is TimeoutException)
             {

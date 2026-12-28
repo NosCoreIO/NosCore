@@ -203,6 +203,23 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
+        public async Task ALocallyStoppedRetryDoesNotAllowAThirdReclaimAfterTwoTimestampRefusals()
+        {
+            TheMasterForgotTheSignIn();
+            World.PubSubHub.SetupSequence(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
+                .ReturnsAsync((bool?)null)
+                .ThrowsAsync(new MasterUnavailableException("reclaim"))
+                .ReturnsAsync((bool?)null)
+                .ReturnsAsync(true);
+
+            await World.Clock.PassUntilAsync(SelectingCharacterInSlot_(1)).WaitAsync(TimeSpan.FromSeconds(5));
+
+            CharacterShouldNotBeSelected();
+            TheClientShouldBeDisconnected_(true);
+            World.PubSubHub.Verify(h => h.ReclaimAsync(It.IsAny<Subscriber>(), "127.0.0.1"), Times.Exactly(3));
+        }
+
+        [TestMethod]
         public async Task SelectionSurvivesATimedOutRegistrationProbe()
         {
             TheMasterForgotTheSignIn();
