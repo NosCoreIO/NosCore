@@ -19,6 +19,7 @@ using NosCore.GameObject.Services.Act4RaidService;
 using NosCore.GameObject.Services.BaseCampService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FactionWarService;
+using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.PlayerActionLogService;
 using NosCore.Networking;
@@ -36,7 +37,7 @@ namespace NosCore.WorldServer
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, Channel channel, IChannelHub channelHubClient,
             ISessionRegistry sessionRegistry, IPlayerActionLogService playerActionLog,
             ISessionReclaimService sessionReclaimService, IFactionWarService factionWarService, IBaseCampService baseCampService,
-            IAct4RaidService act4RaidService)
+            IAct4RaidService act4RaidService, IParcelPostService parcelPost)
         : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -66,6 +67,8 @@ namespace NosCore.WorldServer
                 await Task.WhenAll(sessionRegistry.StopRegistering().Select(LeaveAsync)).WaitAsync(cancellationToken);
                 await factionWarService.SaveAsync();
                 await act4RaidService.StoreWinsAsync();
+                // A parcel can have waited for a handover save past the last scheduled retry.
+                await parcelPost.RetryAsync().WaitAsync(cancellationToken);
             }
             finally
             {
