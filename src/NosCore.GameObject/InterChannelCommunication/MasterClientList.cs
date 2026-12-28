@@ -123,11 +123,11 @@ public class MasterClientList
         }
     }
 
-    public void Expect(Character? character, Instant until, long? destinationId = null)
+    public void Expect(Character? character, Instant until, long? destinationId = null, Guid sourceRegistration = default)
     {
         if (character != null)
         {
-            Expected[character.Id] = new ExpectedCharacter(character, until, DestinationId: destinationId);
+            Expected[character.Id] = new ExpectedCharacter(character, until, DestinationId: destinationId, SourceRegistration: sourceRegistration);
         }
     }
 
@@ -175,4 +175,10 @@ public class MasterClientList
 
 public record AccountClaim(string ChannelKey, long SessionId, Guid Registration = default);
 
-public record ExpectedCharacter(Character Character, Instant Until, string? ReturningAccount = null, long? DestinationId = null);
+public record ExpectedCharacter(Character Character, Instant Until, string? ReturningAccount = null,
+    long? DestinationId = null, Guid SourceRegistration = default)
+{
+    // Leaving Glacernon can send the client back to the same channel on a new connection.
+    public bool HasArrived(Subscriber player) => DestinationId == null
+        || (player.ChannelId == DestinationId && player.Registration != SourceRegistration);
+}

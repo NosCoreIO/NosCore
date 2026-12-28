@@ -72,9 +72,12 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
 
             // The source may have bound again and not yet reported the player back.
             var now = clock.GetCurrentInstant();
-            var character = mover?.ConnectedCharacter ?? masterClientList.Expected.Values
-                .FirstOrDefault(e => e.ReturningAccount == accountName && e.Until > now)?.Character;
-            masterClientList.Expect(character, now + AuthCodeService.ChannelChangeLifetime, reserved.Id);
+            var returning = mover?.ConnectedCharacter == null
+                ? masterClientList.Expected.Values.FirstOrDefault(e => e.ReturningAccount == accountName && e.Until > now)
+                : null;
+            masterClientList.Expect(mover?.ConnectedCharacter ?? returning?.Character,
+                now + AuthCodeService.ChannelChangeLifetime, reserved.Id,
+                returning?.SourceRegistration ?? mover?.Registration ?? Guid.Empty);
             return reserved.Id;
         }
 

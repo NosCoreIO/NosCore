@@ -215,7 +215,8 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
                         if (subscriber.ConnectedCharacter is { } character)
                         {
                             // A player already travelling to another channel still has that journey to finish.
-                            var returning = new ExpectedCharacter(character, until, subscriber.Name);
+                            var returning = new ExpectedCharacter(character, until, subscriber.Name,
+                                SourceRegistration: subscriber.Registration);
                             masterClientList.Expected.AddOrUpdate(character.Id, returning, (_, pending) =>
                                 pending.DestinationId != null && pending.Until > now ? pending : returning);
                         }

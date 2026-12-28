@@ -95,20 +95,27 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         }
 
         [TestMethod]
-        [DataRow(false, false)]
-        [DataRow(false, true)]
-        [DataRow(true, false)]
-        [DataRow(true, true)]
-        public async Task OnlyTheDestinationCompletesATransfer(bool reserveDuringRebind, bool arrived)
+        [DataRow(OtherChannel, false, false)]
+        [DataRow(OtherChannel, false, true)]
+        [DataRow(OtherChannel, true, false)]
+        [DataRow(OtherChannel, true, true)]
+        [DataRow(LeftChannel, false, false)]
+        [DataRow(LeftChannel, false, true)]
+        [DataRow(LeftChannel, true, false)]
+        [DataRow(LeftChannel, true, true)]
+        public async Task OnlyTheDestinationCompletesATransfer(string target, bool reserveDuringRebind, bool arrived)
         {
             var channel = World.Create<ChannelHub>();
-            var source = new Channel { ClientName = LeftChannel, Host = "127.0.0.1", ClientType = ServerType.WorldServer };
+            var source = new Channel
+            {
+                ClientName = LeftChannel, Host = "127.0.0.1", ClientType = ServerType.WorldServer, ConnectedAccountLimit = 5
+            };
             await channel.Bind(LeftChannel, source);
             await channel.Bind(OtherChannel, new Channel
             {
                 ClientName = OtherChannel, Host = "127.0.0.1", ClientType = ServerType.WorldServer, ConnectedAccountLimit = 5
             });
-            var destination = Clients.Channels[OtherChannel].Id;
+            var destination = Clients.Channels[target].Id;
             var auth = new AuthHub(new AuthCodeService(World.Clock), Clients, World.Clock);
             var subscriptions = World.Create<PubSubHub>();
             var player = new Subscriber
@@ -128,18 +135,18 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
             }
 
             Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
+            await auth.UnregisterSessionIpAsync("account", player.Registration);
             World.Clock.Advance(ChannelHub.ReturnWindow);
             await TheOverdueAreAnnounced();
             NobodyShouldBeTold();
-            await auth.UnregisterSessionIpAsync("account", player.Registration);
 
             var next = new Subscriber { Id = SessionId, Name = "account", Registration = Guid.NewGuid() };
             if (arrived)
             {
-                Assert.IsNotNull(await auth.RedeemChannelChangeAsync(OtherChannel, "account", (int)SessionId));
-                Assert.IsTrue(subscriptions.Subscribe(OtherChannel, next));
+                Assert.IsNotNull(await auth.RedeemChannelChangeAsync(target, "account", (int)SessionId));
+                Assert.IsTrue(subscriptions.Subscribe(target, next));
                 next.ConnectedCharacter = Traveller;
-                Assert.IsTrue(subscriptions.Subscribe(OtherChannel, next));
+                Assert.IsTrue(subscriptions.Subscribe(target, next));
                 await auth.UnregisterSessionIpAsync("account", next.Registration);
             }
 
@@ -148,7 +155,7 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
             if (arrived)
             {
                 NobodyShouldBeTold();
-                await World.Create<PresenceHub>().CharacterLeftAsync(OtherChannel, Traveller, SessionId,
+                await World.Create<PresenceHub>().CharacterLeftAsync(target, Traveller, SessionId,
                     next.Registration, Occurrence.Now(World.Clock));
             }
 

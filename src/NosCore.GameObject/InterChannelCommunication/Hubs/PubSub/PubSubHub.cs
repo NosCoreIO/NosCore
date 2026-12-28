@@ -128,7 +128,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
 
             if (subscriber.ConnectedCharacter is { } character
                 && masterClientList.Expected.TryGetValue(character.Id, out var expected)
-                && (expected.DestinationId == null || expected.DestinationId == channel.Id))
+                && expected.HasArrived(subscriber))
             {
                 // A returning source channel cannot complete a journey to another channel.
                 masterClientList.Expected.TryRemove(new KeyValuePair<long, ExpectedCharacter>(character.Id, expected));
