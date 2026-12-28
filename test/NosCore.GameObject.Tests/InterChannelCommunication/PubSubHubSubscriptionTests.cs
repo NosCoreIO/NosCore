@@ -4,9 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Moq;
 using NodaTime;
 using NodaTime.Testing;
 using NosCore.Core;
@@ -25,7 +23,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Wolverine;
 
 namespace NosCore.GameObject.Tests.InterChannelCommunication
 {
@@ -36,6 +33,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private const string Channel2 = "world-2";
 
         private readonly FakeClock Clock = new(Instant.FromUtc(2026, 1, 1, 0, 0));
+        private TestWorld World;
         private MasterClientList Clients;
         private PubSubHub Hub;
         private bool Result;
@@ -44,8 +42,11 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private Exception? Failure;
 
         [TestInitialize]
-        public void Setup()
+        public async Task SetupAsync()
         {
+            World = await TestWorld.CreateAsync();
+            World.Inject<IClock>(Clock);
+            World.UseReal<IAuthCodeService, AuthCodeService>();
             Clients = new MasterClientList { StartedAt = Clock.GetCurrentInstant() };
             Clock.Advance(ChannelHub.ReturnWindow);
             foreach (var (key, id) in new[] { (Channel1, 1), (Channel2, 2) })
@@ -54,13 +55,15 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 Clients.ConnectedAccounts[key] = new ConcurrentDictionary<long, Subscriber>();
             }
 
-            Hub = new PubSubHub(Clients, new Mock<IMessageBus>().Object, new MessagingConfiguration(), Clock);
+            World.Inject(Clients);
+            World.Inject(new MessagingConfiguration());
+            Hub = World.Create<PubSubHub>();
         }
 
         [TestMethod]
         public async Task ACharacterStillLoadingCannotRestoreTheAddressAfterSignOut()
         {
-            var auth = new AuthHub(new AuthCodeService(Clock), Clients, Clock);
+            var auth = World.Create<AuthHub>();
             var player = new Subscriber { Id = 2, Name = "Alice", Registration = Guid.NewGuid() };
             Assert.IsTrue(Hub.Subscribe(Channel1, player));
             await auth.RegisterSessionIpAsync("Alice", player.Registration, "127.0.0.1");
@@ -79,9 +82,9 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             Assert.IsTrue(Clients.IsOnline(7));
 
             Clock.Advance(Duration.FromSeconds(21));
-            var channel = new ChannelHub(NullLogger<ChannelHub>.Instance, Clients, TestLocalizers.Log, Clock);
+            var channel = World.Create<ChannelHub>();
             channel.PingChannel(Channel1);
-            new ChannelPresenceMonitor(Clients, channel, Clock, TimeProvider.System).Sweep();
+            World.Create<ChannelPresenceMonitor>().Sweep();
             Assert.IsTrue(Hub.Subscribe(Channel1, chosen, Clock.GetCurrentInstant(), "127.0.0.1"));
             Assert.IsNull(await auth.GetSessionIpAsync("Alice"));
 
@@ -93,12 +96,12 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         [TestMethod]
         public async Task AReclaimInFlightAtSignOutCannotRestoreTheAddressAfterARebind()
         {
-            var auth = new AuthHub(new AuthCodeService(Clock), Clients, Clock);
+            var auth = World.Create<AuthHub>();
             var player = new Subscriber { Id = 2, Name = "Alice", Registration = Guid.NewGuid() };
             Assert.IsTrue(Hub.Subscribe(Channel1, player));
             await auth.RegisterSessionIpAsync("Alice", player.Registration, "127.0.0.1");
 
-            var channel = new ChannelHub(NullLogger<ChannelHub>.Instance, Clients, TestLocalizers.Log, Clock);
+            var channel = World.Create<ChannelHub>();
             await channel.Bind(Channel1, new Channel
             {
                 ClientName = Channel1, Host = "127.0.0.1", ClientType = ServerType.WorldServer
@@ -300,8 +303,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             Assert.IsFalse(PubSubHub.Handle(delayed, Hub).Value);
 
             Clock.Advance(Duration.FromSeconds(21));
-            var channel = new ChannelHub(NullLogger<ChannelHub>.Instance, Clients, TestLocalizers.Log, Clock);
-            new ChannelPresenceMonitor(Clients, channel, Clock, TimeProvider.System).Sweep();
+            World.Create<ChannelPresenceMonitor>().Sweep();
 
             Assert.IsNull(PubSubHub.Handle(delayed, Hub).Value);
             Assert.IsTrue(Hub.Subscribe(Channel1, new Subscriber { Id = 2, Name = "Alice", Registration = Guid.NewGuid() }));
@@ -453,8 +455,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private void Session_IsUnsubscribedFromChannel_(long sessionId, string channel) => Hub.Unsubscribe(channel, sessionId, default);
 
         private void Channel_IsRemoved(string channel) =>
-            new ChannelHub(NullLogger<ChannelHub>.Instance, Clients, TestLocalizers.Log,
-                new FakeClock(Instant.FromUtc(2026, 1, 1, 0, 0))).RemoveChannel(channel);
+            World.Create<ChannelHub>().RemoveChannel(channel);
 
         private async Task TwoSessionsOfTheSameAccountSubscribeAtOnce()
         {

@@ -31,7 +31,16 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
 
         public Task<List<Subscriber>> GetSubscribersAsync()
         {
-            return Task.FromResult(masterClientList.ConnectedAccounts.SelectMany(x => x.Value.Values).ToList());
+            // A sign-in's registration stays with the master and the world that holds it.
+            return Task.FromResult(masterClientList.ConnectedAccounts.SelectMany(x => x.Value.Values)
+                .Select(s => new Subscriber
+                {
+                    Id = s.Id,
+                    Name = s.Name,
+                    Language = s.Language,
+                    ChannelId = s.ChannelId,
+                    ConnectedCharacter = s.ConnectedCharacter
+                }).ToList());
         }
 
         public Task<bool> SubscribeAsync(Subscriber subscriber, string? address = null) =>

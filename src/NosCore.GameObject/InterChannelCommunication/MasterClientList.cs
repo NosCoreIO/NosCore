@@ -140,11 +140,12 @@ public class MasterClientList
         }
     }
 
-    public void Expect(Character? character, Instant until, long? destinationId = null, Guid sourceRegistration = default)
+    public void Expect(Character? character, Instant until, string? returningAccount = null,
+        long? destinationId = null, Guid sourceRegistration = default)
     {
         if (character != null)
         {
-            Expected[character.Id] = new ExpectedCharacter(character, until, DestinationId: destinationId, SourceRegistration: sourceRegistration);
+            Expected[character.Id] = new ExpectedCharacter(character, until, returningAccount, destinationId, sourceRegistration);
         }
     }
 

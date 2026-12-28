@@ -50,6 +50,7 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
             World = await TestWorld.CreateAsync();
             Clients = new MasterClientList();
             World.Inject(Clients);
+            World.UseReal<IAuthCodeService, AuthCodeService>();
             Friends = new Mock<IFriendStatusService>();
             World.Inject(Friends.Object);
             World.Freeze<Mock<IDao<FamilyCharacterDto, long>>>()
@@ -95,6 +96,74 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         }
 
         [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task ARetryBeforeTheSourceReturnsUpdatesTheDestinationAndDeadline(bool reserveDuringRebind)
+        {
+            var channel = World.Create<ChannelHub>();
+            Channel WorldServer(string name) => new()
+            {
+                ClientName = name, Host = "127.0.0.1", ClientType = ServerType.WorldServer, ConnectedAccountLimit = 5
+            };
+            await channel.Bind(LeftChannel, WorldServer(LeftChannel));
+            await channel.Bind(OtherChannel, WorldServer(OtherChannel));
+            await channel.Bind("third", WorldServer("third"));
+            var first = Clients.Channels[OtherChannel].Id;
+            var second = Clients.Channels["third"].Id;
+            var auth = World.Create<AuthHub>();
+            var player = new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = Guid.NewGuid(), ConnectedCharacter = Traveller
+            };
+            Assert.IsTrue(World.Create<PubSubHub>().Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
+            if (reserveDuringRebind)
+            {
+                await channel.Bind(LeftChannel, WorldServer(LeftChannel));
+            }
+
+            Assert.AreEqual(first, await auth.ReserveChannelChangeAsync("account", [first], (int)SessionId, true, false));
+            if (!reserveDuringRebind)
+            {
+                await channel.Bind(LeftChannel, WorldServer(LeftChannel));
+            }
+
+            await auth.CancelChannelChangeAsync("account");
+            _SecondsPass(2);
+            Assert.AreEqual(second, await auth.ReserveChannelChangeAsync("account", [second], (int)SessionId, true, false));
+
+            var expected = Clients.Expected[Traveller.Id];
+            Assert.AreEqual(second, expected.DestinationId);
+            Assert.AreEqual(World.Clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime, expected.Until);
+            Assert.AreEqual(player.Registration, expected.SourceRegistration);
+        }
+
+        [TestMethod]
+        public async Task TheRosterLeavesTheRegistrationWithTheMaster()
+        {
+            var subscriptions = World.Create<PubSubHub>();
+            await World.Create<ChannelHub>().Bind(LeftChannel, new Channel
+            {
+                ClientName = LeftChannel, Host = "127.0.0.1", ClientType = ServerType.WorldServer
+            });
+            var registration = Guid.NewGuid();
+            var player = new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = registration, ConnectedCharacter = Traveller
+            };
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
+
+            var roster = await subscriptions.GetSubscribersAsync();
+            Assert.HasCount(1, roster);
+            Assert.AreEqual(Guid.Empty, roster[0].Registration);
+            Assert.AreEqual(player.Id, roster[0].Id);
+            Assert.AreEqual(player.ChannelId, roster[0].ChannelId);
+            Assert.AreEqual(Traveller.Id, roster[0].ConnectedCharacter?.Id);
+            Assert.AreEqual(player.Name, roster[0].Name);
+            Assert.AreEqual(registration, Clients.ConnectedAccounts[LeftChannel][SessionId].Registration);
+            Assert.IsTrue(subscriptions.Unsubscribe(LeftChannel, SessionId, registration));
+        }
+
+        [TestMethod]
         [DataRow(OtherChannel, false, false)]
         [DataRow(OtherChannel, false, true)]
         [DataRow(OtherChannel, true, false)]
@@ -116,7 +185,7 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
                 ClientName = OtherChannel, Host = "127.0.0.1", ClientType = ServerType.WorldServer, ConnectedAccountLimit = 5
             });
             var destination = Clients.Channels[target].Id;
-            var auth = new AuthHub(new AuthCodeService(World.Clock), Clients, World.Clock);
+            var auth = World.Create<AuthHub>();
             var subscriptions = World.Create<PubSubHub>();
             var player = new Subscriber
             {

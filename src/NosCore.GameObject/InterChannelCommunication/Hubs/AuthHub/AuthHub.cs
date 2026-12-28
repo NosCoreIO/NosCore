@@ -76,7 +76,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
                 ? masterClientList.Expected.Values.FirstOrDefault(e => e.ReturningAccount == accountName && e.Until > now)
                 : null;
             masterClientList.Expect(mover?.ConnectedCharacter ?? returning?.Character,
-                now + AuthCodeService.ChannelChangeLifetime, reserved.Id,
+                now + AuthCodeService.ChannelChangeLifetime, accountName, reserved.Id,
                 returning?.SourceRegistration ?? mover?.Registration ?? Guid.Empty);
             return reserved.Id;
         }

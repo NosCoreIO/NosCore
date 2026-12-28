@@ -67,6 +67,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             Auth = World.Freeze<Mock<IAuthHub>>();
+            World.UseReal<IAuthCodeService, AuthCodeService>();
             Session = World.SignInAgain(Session);
             World.ChannelHub.Setup(h => h.IsRegisteredAsync()).ReturnsAsync(true);
             World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
@@ -131,7 +132,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             World.Inject(new MessagingConfiguration());
             var channels = World.Create<ChannelHub>();
             var subscriptions = World.Create<PubSubHub>();
-            var master = new AuthHub(new AuthCodeService(World.Clock), clients, World.Clock);
+            var master = World.Create<AuthHub>();
             var channel = new Channel { ClientName = key, Host = "127.0.0.1", Port = 1337, ClientType = ServerType.WorldServer };
             var player = new Subscriber { Id = Session.SessionId, Name = Session.Account.Name, Registration = Registration };
             Session.Auth.RegisterIp("127.0.0.1");
@@ -170,7 +171,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             var clients = new MasterClientList();
             World.Inject(clients);
             World.Inject(new MessagingConfiguration());
-            var master = new AuthHub(new AuthCodeService(World.Clock), clients, World.Clock);
+            var master = World.Create<AuthHub>();
             var subscriptions = World.Create<PubSubHub>();
             await World.Create<ChannelHub>().Bind(key, new Channel
             {
@@ -394,7 +395,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             var bus = World.Freeze<Mock<Wolverine.IMessageBus>>();
             var subscriptions = World.Create<PubSubHub>();
             var channel = World.Create<ChannelHub>();
-            var master = new AuthHub(new AuthCodeService(World.Clock), clients, World.Clock);
+            var master = World.Create<AuthHub>();
             await channel.Bind(key, new Channel
             {
                 ClientName = key, Host = "127.0.0.1", Port = 1337, ClientType = ServerType.WorldServer
@@ -476,7 +477,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             var clients = new MasterClientList();
             World.Inject(clients);
             World.Inject(new MessagingConfiguration());
-            var master = new AuthHub(new AuthCodeService(World.Clock), clients, World.Clock);
+            var master = World.Create<AuthHub>();
             var subscriptions = World.Create<PubSubHub>();
             await World.Create<ChannelHub>().Bind(key, new Channel
             {
@@ -757,8 +758,9 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
 
             await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>
                 World.Create<SelectPacketHandler>().ExecuteAsync(new SelectPacket { Slot = 1 }, Session));
-            await new SaveDisconnectHandler(saves.Object, TimeProvider.System).HandleDisconnectAsync(Session);
-            await new PresenceDisconnectHandler(Presence.Object, World.Clock).HandleDisconnectAsync(Session);
+            World.Inject(saves.Object);
+            await World.Create<SaveDisconnectHandler>().HandleDisconnectAsync(Session);
+            await World.Create<PresenceDisconnectHandler>().HandleDisconnectAsync(Session);
             await Session.OnDisconnectedAsync();
 
             Presence.Verify(h => h.CharacterLeftAsync(It.IsAny<Character>(), Session.SessionId, Registration, It.IsAny<Occurrence>()), Times.Once);
