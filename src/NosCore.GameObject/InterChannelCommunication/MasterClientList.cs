@@ -35,6 +35,7 @@ public class MasterClientList
     internal static readonly Duration ReclaimWindow = Duration.FromTimeSpan(MasterBus.Timeout);
     private readonly Dictionary<AccountClaim, Instant> _released = new();
     private readonly Dictionary<string, (long SessionId, long CharacterId, Guid Registration)> _returning = new();
+    private readonly Dictionary<string, ExpectedCharacter> _transfers = new();
     private readonly Dictionary<(string Name, Guid Registration), Instant> _withdrawnAddresses = new();
 
     internal bool WasReleased(AccountClaim claim) => _released.ContainsKey(claim);
@@ -81,6 +82,14 @@ public class MasterClientList
                 if (ReturningPlayer(account, source.SessionId, now) == null)
                 {
                     _returning.Remove(account);
+                }
+            }
+
+            foreach (var (account, transfer) in _transfers)
+            {
+                if (transfer.Until <= now)
+                {
+                    _transfers.Remove(account);
                 }
             }
 
@@ -185,7 +194,7 @@ public class MasterClientList
 
         var returning = new ExpectedCharacter(character, now + ChannelHub.ReturnWindow, SourceRegistration: subscriber.Registration);
         Expected.AddOrUpdate(character.Id, returning, (_, pending) =>
-            pending.DestinationId != null && pending.SourceRegistration == subscriber.Registration && pending.Until > now
+            pending.InTransit && pending.SourceRegistration == subscriber.Registration && pending.Until > now
                 ? pending : returning);
     }
 
@@ -194,11 +203,24 @@ public class MasterClientList
         && Expected.TryGetValue(source.CharacterId, out var pending)
         && pending.SourceRegistration == source.Registration && pending.Until > now ? pending : null;
 
-    public void Expect(Character? character, Instant until, long? destinationId = null, Guid sourceRegistration = default)
+    internal void ExpectTransfer(string accountName, Character? character, Instant until, long destinationId, Guid registration)
     {
+        _transfers.Remove(accountName);
         if (character != null)
         {
-            Expected[character.Id] = new ExpectedCharacter(character, until, destinationId, sourceRegistration);
+            var transfer = new ExpectedCharacter(character, until, destinationId, registration);
+            _transfers[accountName] = transfer;
+            Expected[character.Id] = transfer;
+        }
+    }
+
+    internal void CancelTransfer(string accountName)
+    {
+        // Only the reservation being released stops counting as travel. The absence check must
+        // still run if the channel loses the player before it can announce the sign-out.
+        if (_transfers.Remove(accountName, out var transfer))
+        {
+            transfer.Cancelled = true;
         }
     }
 
@@ -248,6 +270,9 @@ public record AccountClaim(string ChannelKey, long SessionId, Guid Registration 
 
 public record ExpectedCharacter(Character Character, Instant Until, long? DestinationId = null, Guid SourceRegistration = default)
 {
-    // A transfer can end on the same channel. A fresh login anywhere also supersedes the old journey.
-    public bool StillTravelling(Subscriber player) => DestinationId != null && player.Registration == SourceRegistration;
+    internal bool Cancelled { get; set; }
+    internal bool InTransit => DestinationId != null && !Cancelled;
+
+    // A report from the source is not an arrival. A fresh login anywhere supersedes the old journey.
+    internal bool IsSource(Subscriber player) => DestinationId != null && player.Registration == SourceRegistration;
 }

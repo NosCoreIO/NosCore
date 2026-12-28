@@ -75,7 +75,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
             var returning = mover?.ConnectedCharacter == null
                 ? masterClientList.ReturningPlayer(accountName, sessionId, now)
                 : null;
-            masterClientList.Expect(mover?.ConnectedCharacter ?? returning?.Character,
+            masterClientList.ExpectTransfer(accountName, mover?.ConnectedCharacter ?? returning?.Character,
                 now + AuthCodeService.ChannelChangeLifetime, reserved.Id,
                 returning?.SourceRegistration ?? mover?.Registration ?? Guid.Empty);
             return reserved.Id;
@@ -83,7 +83,12 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
 
         public Task CancelChannelChangeAsync(string accountName)
         {
-            authCodeService.CancelChannelChange(accountName);
+            lock (masterClientList.AccountChanges)
+            {
+                authCodeService.CancelChannelChange(accountName);
+                masterClientList.CancelTransfer(accountName);
+            }
+
             return Task.CompletedTask;
         }
 

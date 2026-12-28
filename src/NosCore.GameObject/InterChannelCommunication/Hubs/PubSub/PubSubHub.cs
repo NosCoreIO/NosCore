@@ -69,7 +69,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 var now = clock.GetCurrentInstant();
                 foreach (var wait in masterClientList.Expected.Values)
                 {
-                    if (wait.DestinationId != null && wait.Until > now && !Leaving(wait.Character.Id, wait.SourceRegistration))
+                    if (wait.InTransit && wait.Until > now && !Leaving(wait.Character.Id, wait.SourceRegistration))
                     {
                         online.Add(wait.Character.Id);
                     }
@@ -177,7 +177,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 masterClientList.Departures.Remove(character.Id);
 
                 // The source can report the same sign-in again while it is handing the player over.
-                if (masterClientList.Expected.TryGetValue(character.Id, out var expected) && !expected.StillTravelling(subscriber))
+                if (masterClientList.Expected.TryGetValue(character.Id, out var expected) && !expected.IsSource(subscriber))
                 {
                     masterClientList.Expected.TryRemove(new KeyValuePair<long, ExpectedCharacter>(character.Id, expected));
                 }

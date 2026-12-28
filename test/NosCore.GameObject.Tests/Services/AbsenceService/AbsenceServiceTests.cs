@@ -135,6 +135,7 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
 
             var expected = Clients.Expected[Traveller.Id];
             Assert.AreEqual(second, expected.DestinationId);
+            Assert.IsTrue((await World.Create<PubSubHub>().GetOnlineCharacterIdsAsync()).Contains(Traveller.Id));
             Assert.AreEqual(World.Clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime, expected.Until);
             Assert.AreEqual(player.Registration, expected.SourceRegistration);
         }
@@ -296,11 +297,13 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
             var sent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             Friends.Setup(f => f.NotifyFriendsAsync(Traveller.Id, Traveller.Name, false))
                 .Callback(() => started.SetResult()).Returns(sent.Task);
-            Clients.Expect(Traveller, World.Clock.GetCurrentInstant(), sourceRegistration: Guid.NewGuid());
+            Clients.Expected[Traveller.Id] = new ExpectedCharacter(Traveller, World.Clock.GetCurrentInstant(),
+                SourceRegistration: Guid.NewGuid());
             var sweep = TheOverdueAreAnnounced();
             await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
             var next = Guid.NewGuid();
-            Clients.Expect(Traveller, World.Clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime, 2, next);
+            Clients.Expected[Traveller.Id] = new ExpectedCharacter(Traveller,
+                World.Clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime, 2, next);
             sent.SetResult();
             await sweep;
             Assert.AreEqual(next, Clients.Expected[Traveller.Id].SourceRegistration);
@@ -363,7 +366,8 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         [TestMethod]
         public async Task AFailedReturnAnnouncementCanBeRetried()
         {
-            Clients.Expect(Traveller, World.Clock.GetCurrentInstant(), sourceRegistration: Guid.NewGuid());
+            Clients.Expected[Traveller.Id] = new ExpectedCharacter(Traveller, World.Clock.GetCurrentInstant(),
+                SourceRegistration: Guid.NewGuid());
             Friends.SetupSequence(f => f.NotifyFriendsAsync(Traveller.Id, Traveller.Name, false))
                 .ThrowsAsync(new InvalidOperationException())
                 .Returns(Task.CompletedTask);
@@ -575,6 +579,11 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
             Assert.AreEqual(original, Clients.Expected[previous.ConnectedCharacter.Id]);
             Assert.AreEqual(second, Clients.Expected[Traveller.Id].DestinationId);
             Assert.AreEqual(current.Registration, Clients.Expected[Traveller.Id].SourceRegistration);
+
+            await auth.CancelChannelChangeAsync("account");
+            var online = await subscriptions.GetOnlineCharacterIdsAsync();
+            Assert.IsTrue(online.Contains(previous.ConnectedCharacter.Id));
+            Assert.IsFalse(online.Contains(Traveller.Id));
         }
 
         private static Channel WorldServer(string name) => new()
@@ -610,6 +619,51 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
             Assert.IsFalse((await subscriptions.GetOnlineCharacterIdsAsync()).Contains(Traveller.Id));
             Assert.AreEqual(player.Name, (await subscriptions.GetSubscribersAsync()).Single().Name);
             Assert.IsTrue(subscriptions.Unsubscribe(LeftChannel, SessionId, player.Registration));
+            FriendsAndFamilyShouldSeeTheTravellerOffline();
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task ACancelledMoveOnlyShowsThePlayerOnlineWhileTheSourceHoldsThem(bool restart)
+        {
+            var channels = World.Create<ChannelHub>();
+            var subscriptions = World.Create<PubSubHub>();
+            var auth = World.Create<AuthHub>();
+            await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+            await channels.Bind(OtherChannel, WorldServer(OtherChannel));
+            var player = new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = Guid.NewGuid(), ConnectedCharacter = Traveller
+            };
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
+            var target = Clients.Channels[OtherChannel].Id;
+            Assert.AreEqual(target, await auth.ReserveChannelChangeAsync("account", [target], (int)SessionId, true, false));
+            await auth.CancelChannelChangeAsync("account");
+            Assert.IsTrue((await subscriptions.GetOnlineCharacterIdsAsync()).Contains(Traveller.Id));
+
+            _SecondsPass(1);
+            if (restart)
+            {
+                await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+                World.Clock.Advance(ChannelHub.ReturnWindow);
+            }
+            else
+            {
+                Assert.IsTrue(subscriptions.Unsubscribe(LeftChannel, SessionId, player.Registration));
+            }
+
+            Assert.IsFalse((await subscriptions.GetOnlineCharacterIdsAsync()).Contains(Traveller.Id));
+            if (!restart)
+            {
+                await World.Create<PresenceHub>().CharacterLeftAsync(LeftChannel, Traveller, SessionId,
+                    player.Registration, Occurrence.Now(World.Clock));
+            }
+
+            await TheOverdueAreAnnounced();
+            FriendsAndFamilyShouldSeeTheTravellerOffline();
+            _SecondsPass(15);
+            await TheOverdueAreAnnounced();
             FriendsAndFamilyShouldSeeTheTravellerOffline();
         }
 
@@ -816,7 +870,7 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         }
 
         private void TheTravellerIsExpectedWithin_Seconds(int seconds) =>
-            Clients.Expect(Traveller, World.Clock.GetCurrentInstant() + Duration.FromSeconds(seconds));
+            Clients.Expected[Traveller.Id] = new ExpectedCharacter(Traveller, World.Clock.GetCurrentInstant() + Duration.FromSeconds(seconds));
 
         private void TheTravellerIsOn_AsSession_(string channel, long sessionId) =>
             Clients.ConnectedAccounts[channel] = new ConcurrentDictionary<long, Subscriber>
