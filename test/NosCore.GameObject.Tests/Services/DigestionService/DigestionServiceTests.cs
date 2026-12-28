@@ -55,6 +55,25 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
         }
 
         [TestMethod]
+        public async Task FullnessWaitsForThePlayerToFinishLoading()
+        {
+            _session.Character.Fullness = 16_000;
+            _session.Character.IsChangingMapInstance = true;
+            for (var tick = 0; tick < 4; tick++)
+            {
+                _SecondsPass(2);
+                await TheMapTicks();
+                Assert.AreEqual(16_000, _session.Character.Fullness);
+                Assert.IsEmpty(_session.LastPackets.OfType<FoodPacket>());
+            }
+
+            _session.Character.IsChangingMapInstance = false;
+            _SecondsPass(2);
+            await TheMapTicks();
+            Assert.AreEqual(15_986, _session.Character.Fullness);
+        }
+
+        [TestMethod]
         public async Task FullnessFallsEvenWhileStandingAndShowsEveryThirdTickAndAtZero()
         {
             _session.Character.IsSitting = false;

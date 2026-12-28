@@ -86,7 +86,8 @@ public sealed class DigestionService(
             // Stepping by the interval keeps a two second rhythm whatever the length of a map tick; after a
             // stall it restarts from now so the missed ticks do not land all at once.
             state.LastTick = now - state.LastTick < TickInterval * 2 ? state.LastTick + TickInterval : now;
-            showFullness = player.TickFullness();
+            // A character can already be on the map while the client is still loading.
+            showFullness = !player.IsChangingMapInstance && player.TickFullness();
             food = state.Food.IsEmpty ? default : state.Food.Tick(FoodCap);
             snack = state.Snack.IsEmpty ? default : state.Snack.Tick();
         }
