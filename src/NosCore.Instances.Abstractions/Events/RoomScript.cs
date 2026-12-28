@@ -101,6 +101,11 @@ namespace NosCore.Instances.Abstractions
 
         internal void Setup(Action<IInstanceRun> step) => _setup.Add(step);
 
+        // As the script declares a portal that leads on to another room; the way back of Connect is not one.
+        internal virtual void WayAhead(RoomHandle from, RoomHandle to, Spot arrival)
+        {
+        }
+
         private protected virtual void MonsterKilled(IInstanceRun run, int room, short vNum) => RoomOf(room)?.MonsterKilled(run, vNum);
 
         private protected virtual void ExitReached(IInstanceRun run, int room)

@@ -15,8 +15,9 @@ public sealed class BringEveryoneHandler : IScriptVerbHandler<BringEveryoneVerb>
 {
     public void Handle(ScriptedInstanceRun run, BringEveryoneVerb verb)
     {
+        var from = run.Room(verb.FromRoom);
         var target = run.Room(verb.ToRoom);
-        run.OnRoomLater(run.Room(verb.FromRoom), () => run.SessionsIn(verb.FromRoom).WherePlayer(p => p.IsAlive)
-            .ForEachPlayerAsync((session, _) => run.Host.MoveAsync(session, target, verb.To.X, verb.To.Y)));
+        run.OnRoomLater(from, () => run.SessionsIn(verb.FromRoom)
+            .ForEachPlayerAsync((session, _) => run.Host.MoveAsync(session, from, target, verb.To.X, verb.To.Y)));
     }
 }

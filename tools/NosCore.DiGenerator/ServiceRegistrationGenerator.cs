@@ -28,6 +28,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
     private const string StandingCardRule = "NosCore.GameObject.Services.BattleService.StandingCards.IStandingCardRule";
     private const string KillLoot = "NosCore.GameObject.Services.BattleService.KillRewards.IKillLoot";
     private const string QuestReward = "NosCore.GameObject.Services.QuestService.Rewards.IQuestReward";
+    private const string MateItem = "NosCore.GameObject.Services.MateService.MateItems.IMateItem";
     private const string ScheduledEvent = "NosCore.GameObject.Services.EventService.IScheduledEvent";
     private const string HubClientSuffix = "HubClient";
     private const string AlgorithmAnchor = "NosCore.Algorithm.ExperienceService.IExperienceService";
@@ -84,6 +85,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
         var standingCardRule = compilation.GetTypeByMetadataName(StandingCardRule);
         var killLoot = compilation.GetTypeByMetadataName(KillLoot);
         var questReward = compilation.GetTypeByMetadataName(QuestReward);
+        var mateItem = compilation.GetTypeByMetadataName(MateItem);
         var scheduledEvent = compilation.GetTypeByMetadataName(ScheduledEvent);
 
         var registrations = new List<Registration>();
@@ -189,6 +191,11 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
             if (questReward is not null && Implements(type, questReward))
             {
                 registrations.Add(new Registration(Display(questReward), Display(type), Lifetime.Transient));
+            }
+
+            if (mateItem is not null && Implements(type, mateItem))
+            {
+                registrations.Add(new Registration(Display(mateItem), Display(type), Lifetime.Transient));
             }
 
             if (scheduledEvent is not null && Implements(type, scheduledEvent))

@@ -59,6 +59,13 @@ namespace NosCore.GameObject.Services.TransformationService
             character.TransformBack();
             character.OfferingCardId = 0;
             character.CallFalconBack();
+            if (character.FollowUpSkillVnum != 0)
+            {
+                character.FollowUpSkillVnum = 0;
+                await character.SendFollowUpWithdrawnAsync();
+            }
+
+            await character.SendOffersClosedAsync();
             if (!character.IsVehicled)
             {
                 character.Morph = 0;

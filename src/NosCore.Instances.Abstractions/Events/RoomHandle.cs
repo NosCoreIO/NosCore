@@ -53,6 +53,13 @@ namespace NosCore.Instances.Abstractions
 
         public IPortal Portal(Spot at, IRoom to, Spot arrival, bool locked = true)
         {
+            var portal = AddPortal(at, to, arrival, locked);
+            script.WayAhead(this, Of(to), arrival);
+            return portal;
+        }
+
+        private PortalHandle AddPortal(Spot at, IRoom to, Spot arrival, bool locked)
+        {
             var portal = new PortalHandle(Key, Of(to).Key);
             if (!_portals.Add(portal))
             {
@@ -64,7 +71,7 @@ namespace NosCore.Instances.Abstractions
         }
 
         public (IPortal There, IPortal Back) Connect(Spot at, IRoom to, Spot arrival, bool locked = true, bool? backLocked = null) =>
-            (Portal(at, to, arrival, locked), Of(to).Portal(arrival, this, at, backLocked ?? locked));
+            (Portal(at, to, arrival, locked), Of(to).AddPortal(arrival, this, at, backLocked ?? locked));
 
         public IButton Lever(Spot at, short offVNum = 1000, short onVNum = 1045) => Button(at, offVNum, onVNum, ButtonKind.Lever);
 

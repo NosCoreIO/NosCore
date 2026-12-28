@@ -152,7 +152,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             return marks;
         }
 
-        // The leader pulls the lever, crosses to the den and kills the boss; the others stay in the grotto.
+        // The leader pulls the lever, crosses to the den, which takes the others along, and kills the boss.
         private static async Task WinAsync(TestClient leader, int started)
         {
             var lever = await leader.ExpectSinceAsync<InPacket>(started,
@@ -220,6 +220,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             foreach (var member in team.Clients)
             {
+                await member.ExpectSinceAsync<AtPacket>(marks[member], p => p.MapId == WorldData.GlacerusDen, "the member taken along to the den");
                 await member.ExpectSinceAsync<RaidbfPacket>(marks[member], p => p.Type == RaidBannerType.BossDefeated, "the win banner");
             }
 
