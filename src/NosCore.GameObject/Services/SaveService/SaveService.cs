@@ -74,6 +74,12 @@ namespace NosCore.GameObject.Services.SaveService
 
         private async Task<bool> TrySaveAsync(PlayerComponentBundle[] characters, Func<Task<bool>> alongside, bool surrender)
         {
+            // A partner can have waited for the player's turn until after the hand-over save.
+            if (characters.Any(c => c.Sender is ClientSession { IsHandedOver: true }))
+            {
+                return false;
+            }
+
             var saving = characters[0].CharacterId;
             try
             {

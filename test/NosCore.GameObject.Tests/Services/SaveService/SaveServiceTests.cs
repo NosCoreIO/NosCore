@@ -132,6 +132,21 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         }
 
         [TestMethod]
+        public async Task APartnersSaveCannotOverwriteTheHandedOverFighter()
+        {
+            var partner = await World.CreateSessionAsync();
+            var id = Session.Character.CharacterId;
+            Assert.IsTrue(await Service.SaveWithSurrenderAsync(Session));
+            await Session.HandOverAsync();
+            Assert.IsTrue(Session.IsHandedOver);
+
+            var saved = await Service.SaveTogetherAsync(partner.Character, Session.Character);
+
+            Assert.AreEqual(1, (await World.CharacterDao.FirstOrDefaultAsync(c => c.CharacterId == id))?.TalentSurrender);
+            Assert.IsFalse(saved);
+        }
+
+        [TestMethod]
         public async Task OnlyTheDepartingRowIncludesTheSurrender()
         {
             Session.Character.TalentSurrender = 2;

@@ -75,7 +75,7 @@ public sealed class ComplimentService(IClock clock, ISessionRegistry sessionRegi
     // Stored for both at once: saved apart, one could keep the compliment while the other's day is given back.
     private async Task<ComplimentResult> GiveAsync(PlayerComponentBundle character, ClientSession targetSession, Instant now)
     {
-        if (!targetSession.TryGetCharacter(out var target) || target.IsDisconnecting)
+        if (targetSession.IsClosing || !targetSession.TryGetCharacter(out var target) || target.IsDisconnecting)
         {
             return ComplimentOutcome.NoTarget;
         }

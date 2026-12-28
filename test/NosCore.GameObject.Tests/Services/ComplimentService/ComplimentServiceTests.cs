@@ -192,6 +192,24 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
         }
 
         [TestMethod]
+        public async Task AQueuedComplimentIsNotSpentAfterTheTargetChangesChannel()
+        {
+            OneHourHasPassedSinceConnection();
+            Task compliment;
+            using (await Target.PacketLock.AcquireAsync())
+            {
+                compliment = ComplimentingTargetAsync();
+                Assert.IsFalse(compliment.IsCompleted);
+                await Target.HandOverAsync();
+            }
+
+            await compliment;
+            OutcomeShouldBe_(ComplimentOutcome.NoTarget);
+            LastComplimentShouldNotBeRecorded();
+            TargetComplimentShouldBeIncreasedBy_(0);
+        }
+
+        [TestMethod]
         public async Task AComplimentToSomeoneLeavingIsNotSpent()
         {
             await new Spec("A compliment to a player on their way out, whose last save may be written, is not spent")
