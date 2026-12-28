@@ -27,6 +27,9 @@ namespace NosCore.Parser.Parsers
         {
             // Cast Line (Pro) doubles the size of every other fish.
             [1009] = [new(BCardEffect.FishingFishSizeIncreasedChance, 50, 100)],
+            // The two follow-ups of Lightning Reload name each other, and so do Blade Changer's: a chain has three of them, or five.
+            [1122] = [new(BCardEffect.MeditationSkillCausingChance, 100, 1125, 3)],
+            [1136] = [new(BCardEffect.MeditationSkillCausingChance, 100, 1139, 5)],
             // Time Twister spends the absorbed spirit; both of its lines look for it.
             [1177] =
             [

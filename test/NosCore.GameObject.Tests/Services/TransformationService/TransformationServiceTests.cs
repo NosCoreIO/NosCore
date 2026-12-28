@@ -184,6 +184,29 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
 
         private void TheFalconPursuesNobody() => Assert.AreEqual(0, Session.Character.FalconTargetId);
 
+        [TestMethod]
+        public async Task TakingTheCardOffWithdrawsWhatItOffered()
+        {
+            await new Spec("The skills a card has offered leave the screen with it and can no longer be cast")
+                .Given(CharacterHasSpEquipped)
+                .And(TheCardOffersAFollowUp)
+                .WhenAsync(RemovingSp)
+                .Then(NothingIsOfferedAnyMore)
+                .ExecuteAsync();
+        }
+
+        private void TheCardOffersAFollowUp()
+        {
+            Session.Character.FollowUpSkillVnum = 1932;
+            Session.Character.FollowUpExpiresAt = World.Clock.GetCurrentInstant().Plus(NodaTime.Duration.FromSeconds(5));
+        }
+
+        private void NothingIsOfferedAnyMore()
+        {
+            Assert.AreEqual(0, Session.Character.FollowUpSkillVnum);
+            CollectionAssert.AreEqual(new long[] { 0, 1 }, Session.LastPackets.OfType<MscPacket>().Select(p => p.Unknown).ToList());
+        }
+
         private void ACardSkillWithA_SecondCooldownWasCastJustNow(int seconds) =>
             Session.Character.Skills[1000] = new NosCore.GameObject.Services.BattleService.CharacterSkill
             {
