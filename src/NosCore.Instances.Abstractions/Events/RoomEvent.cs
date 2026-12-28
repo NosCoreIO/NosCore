@@ -290,10 +290,10 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
-        // Moves the players standing within radius of the spot, with their pets and partners, to another cell.
-        public RoomEvent Teleport(Spot from, short radius, Spot to)
+        // Moves the players closer than reach to the spot, in a straight line, with their pets and partners, to another cell.
+        public RoomEvent Teleport(Spot from, short reach, Spot to)
         {
-            Run.Teleport(_room.Key, from, radius, to);
+            Run.Teleport(_room.Key, from, reach, to);
             return this;
         }
 
@@ -305,7 +305,7 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
-        // Everyone still on their feet in the other room, with their pets and partners, comes to that cell of this one.
+        // Everyone in the other room, the fallen too, with their pets and partners, comes to that cell of this one.
         public RoomEvent BringEveryoneFrom(IRoom other, Spot to)
         {
             Run.BringEveryone(RoomHandle.Of(other).Key, _room.Key, to);

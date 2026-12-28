@@ -8,5 +8,6 @@ using NodaTime;
 
 namespace NosCore.GameObject.Ecs.Components;
 
-// The follow-up skill a cast has just made usable (0 when none) and when that chance runs out.
-public record struct FollowUpSkillComponent(short FollowUpSkillVnum, Instant FollowUpExpiresAt);
+// The follow-up skill a cast has just made usable (0 when none), when that chance runs out and how many more the
+// chain may offer after it (null when it has no limit).
+public record struct FollowUpSkillComponent(short FollowUpSkillVnum, Instant FollowUpExpiresAt, int? FollowUpsLeft);

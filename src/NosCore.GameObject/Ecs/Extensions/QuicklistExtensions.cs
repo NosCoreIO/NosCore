@@ -99,6 +99,12 @@ public static class QuicklistExtensions
         await player.SendPacketsAsync(player.GenerateQuicklist());
     }
 
+    // The skills standing beside the character go away.
+    public static Task SendOffersClosedAsync(this PlayerComponentBundle player) =>
+        player.SendPacketAsync(new MscPacket { Unknown = CloseOffers });
+
+    private const long CloseOffers = 1;
+
     private static QsetClientPacket GenerateQset(QuicklistEntryDto entry) =>
         GenerateQset(entry.QuickListIndex, entry.Slot, (QSetType)entry.Type, entry.IconType, entry.IconVNum);
 

@@ -96,7 +96,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 |---|---|
 | `Spawn(monsters…)`, `Spawn(npcs…)`, `Spawn(items…)` | What the room holds from the start |
 | `Connect(at, to, arrival, locked, backLocked)` | A portal each way, at leading to arrival and arrival back to at, returned as the pair `(There, Back)` to unlock later; the way back is locked like the way there unless `backLocked` says otherwise |
-| `Portal(at, to, arrival, locked)` | A one-way portal, for a door with no way back; a room has one portal to each other room at most |
+| `Portal(at, to, arrival, locked)` | A one-way portal, for a door with no way back; a room has one portal to each other room at most. In a raid the first player through brings everyone else |
 | `Lever(at)` | A lever, with `OnUse(step)`; `Lever(at, off, on)` draws it with other vnums, such as a button. In a time-space a pulled lever can be pulled again: the script is not asked again, and the doors its first pull opened close, then reopen on the pull after |
 | `Decoy(at, off, on)` | A lever like the others to pull, that no objective counts: the raid window leaves it out |
 | `LeverOnOneOf(cells)` | A lever on one of those cells, picked anew for each run |
@@ -195,9 +195,9 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | `IfAnyoneInside(step)` | Only while someone stands in the room |
 | `IfFewerMonstersThan(n, step)` | Only while fewer than that many monsters are alive in the room |
 | `Every(interval, round, from, spread)` | From this event on, a round every interval for the rest of the run, the first one `from` from now (one interval by default); with a `spread`, each gap is drawn within that much either side of the interval; a round's own `After` steps count from that round, and a round written `(r, n) =>` is told its number from 0 |
-| `Teleport(from, radius, to)` | Moves the players standing within radius of a cell to another cell |
+| `Teleport(from, reach, to)` | Moves the players closer than reach to a cell, in a straight line, to another cell |
 | `TeleportRandomPlayers(count, to, says)` | Moves that many players of the room, picked at random, alone to the cell, each saying the line |
-| `BringEveryoneFrom(room, to)` | Everyone still on their feet in the other room, with their pets and partners, comes to that cell of this one, as when a team follows its first member through a door |
+| `BringEveryoneFrom(room, to)` | Everyone in the other room, the fallen too, with their pets and partners, comes to that cell of this one, as when a team follows its first member through a door; a `BossRaidScript` does it by itself for each `Portal` and for the way there of `Connect` |
 | `SayAs(vnum, line)` | Every living monster of that kind in the room speaks the line |
 | `Squad(monsters…)` | Monsters the room brings in together, made once per run, usually as the room is entered |
 | `Call(squad)` | Brings the squad in, unless some of those its last call brought still stand |

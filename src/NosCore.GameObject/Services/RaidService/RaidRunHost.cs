@@ -198,8 +198,8 @@ namespace NosCore.GameObject.Services.RaidService
             }
         }
 
-        public Task MoveAsync(ClientSession session, MapInstance room, short x, short y) =>
-            mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
+        public Task MoveAsync(ClientSession session, MapInstance from, MapInstance room, short x, short y) =>
+            mapChangeService.ChangeMapInstanceFromAsync(session, from.MapInstanceId, room.MapInstanceId, x, y);
 
         // Each member is brought back where they fell twice; a third fall takes them out of the team. A fall the
         // team has no life left for loses the raid.
@@ -244,12 +244,20 @@ namespace NosCore.GameObject.Services.RaidService
             var now = clock.GetCurrentInstant();
             foreach (var (characterId, _) in _revivesAt.Where(s => s.Value <= now).ToList())
             {
-                _revivesAt.Remove(characterId);
-                if (run.Players().WherePlayer(p => p.CharacterId == characterId).FirstOrDefault() is { } session)
+                // A member the team is taking through a door is in neither room for a moment: the next tick finds them.
+                if (run.Players().WherePlayer(p => p.CharacterId == characterId).FirstOrDefault() is not { } session)
                 {
-                    run.StoodUp(characterId);
-                    await session.Character.ReviveAsync(fully: true);
+                    if (!team.IsMember(characterId))
+                    {
+                        _revivesAt.Remove(characterId);
+                    }
+
+                    continue;
                 }
+
+                _revivesAt.Remove(characterId);
+                run.StoodUp(characterId);
+                await session.Character.ReviveAsync(fully: true);
             }
         }
 

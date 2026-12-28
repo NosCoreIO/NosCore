@@ -30,7 +30,7 @@ public class EreniaRaid : BossRaidScript
 
     private static readonly Spot KissCell = new(160, 217);
     private static readonly Spot BackFromKiss = new(160, 165);
-    private const short KissReach = 12;
+    private const short KissReach = 17;
 
     // The Commanders each kiss brings; a kiss after the third brings as many as the third.
     private static readonly IMonster[][] KissCommanders =
