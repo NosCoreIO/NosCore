@@ -28,6 +28,8 @@ using NosCore.GameObject.Services.FriendService;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
+using Wolverine;
+using IMessage = NosCore.GameObject.InterChannelCommunication.Messages.IMessage;
 
 namespace NosCore.GameObject.Tests.Services.AbsenceService
 {
@@ -294,6 +296,62 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
             _SecondsPass(15);
             await TheOverdueAreAnnounced();
             FriendsAndFamilyShouldSeeTheTravellerOffline();
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task ADepartureWaitingOnItsLookupCannotUndoANewSignIn(bool readingFriends)
+        {
+            var endpoint = new Mock<IDestinationEndpoint>();
+            var messaging = new MessagingConfiguration();
+            World.Inject(messaging);
+            World.Freeze<Mock<IMessageBus>>().Setup(b => b.EndpointFor(messaging.NewsQueueUri(LeftChannel)))
+                .Returns(endpoint.Object);
+            var subscriptions = World.Create<PubSubHub>();
+            World.Inject<IPubSubHub>(subscriptions);
+            World.Inject<IFriendStatusService>(World.Create<GameObject.Services.FriendService.FriendStatusService>());
+            StartMaster(Clients);
+            await World.Create<ChannelHub>().Bind(LeftChannel, WorldServer(LeftChannel));
+
+            var lookup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            World.FriendHub.Setup(h => h.GetFriendsAsync(Traveller.Id)).Returns(async () =>
+            {
+                if (readingFriends)
+                {
+                    await lookup.Task;
+                }
+
+                return [new CharacterRelationStatus { CharacterId = 42 }];
+            });
+            World.Freeze<Mock<IDao<FamilyCharacterDto, long>>>()
+                .Setup(d => d.FirstOrDefaultAsync(It.IsAny<Expression<Func<FamilyCharacterDto, bool>>>()))
+                .Returns(async () =>
+                {
+                    await lookup.Task;
+                    return new FamilyCharacterDto { CharacterId = Traveller.Id, FamilyId = FamilyId };
+                });
+
+            var old = World.Create<PresenceHub>().CharacterLeftAsync(LeftChannel, Traveller, SessionId,
+                Guid.NewGuid(), Occurrence.Now(World.Clock));
+            Assert.IsFalse(old.IsCompleted);
+            var next = new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = Guid.NewGuid(), ConnectedCharacter = Traveller
+            };
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, next, World.Clock.GetCurrentInstant()));
+            endpoint.Invocations.Clear();
+            lookup.SetResult();
+            await old;
+
+            endpoint.Verify(e => e.SendAsync(It.IsAny<OrderedChannelMessage>(), It.IsAny<DeliveryOptions?>()), Times.Never);
+
+            await World.Create<PresenceHub>().CharacterLeftAsync(LeftChannel, Traveller, SessionId,
+                next.Registration, Occurrence.Now(World.Clock));
+            endpoint.Verify(e => e.SendAsync(It.Is<OrderedChannelMessage>(m => m.Message is FriendConnectionData),
+                It.IsAny<DeliveryOptions?>()), Times.Once);
+            endpoint.Verify(e => e.SendAsync(It.Is<OrderedChannelMessage>(m => m.Message is FamilyMemberConnectionData),
+                It.IsAny<DeliveryOptions?>()), Times.Once);
         }
 
         [TestMethod]

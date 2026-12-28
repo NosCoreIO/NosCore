@@ -48,35 +48,57 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
 
         private HashSet<long> OnlineCharacterIds()
         {
-            var online = new HashSet<long>();
             lock (masterClientList.AccountChanges)
             {
-                bool Leaving(long id, Guid registration) =>
-                    masterClientList.Departures.TryGetValue(id, out var departure) && departure.Registration == registration;
+                return OnlineCharacters().ToHashSet();
+            }
+        }
 
-                foreach (var accounts in masterClientList.ConnectedAccounts.Values)
-                {
-                    foreach (var player in accounts.Values)
-                    {
-                        if (player.ConnectedCharacter is { } character && !Leaving(character.Id, player.Registration))
-                        {
-                            online.Add(character.Id);
-                        }
-                    }
-                }
+        private IEnumerable<long> OnlineCharacters()
+        {
+            bool Leaving(long id, Guid registration) =>
+                masterClientList.Departures.TryGetValue(id, out var departure) && departure.Registration == registration;
 
-                // Nobody holds the account between the source's release and the destination's sign-in.
-                var now = clock.GetCurrentInstant();
-                foreach (var wait in masterClientList.Expected.Values)
+            foreach (var accounts in masterClientList.ConnectedAccounts.Values)
+            {
+                foreach (var player in accounts.Values)
                 {
-                    if (wait.InTransit && wait.Until > now && !Leaving(wait.Character.Id, wait.SourceRegistration))
+                    if (player.ConnectedCharacter is { } character && !Leaving(character.Id, player.Registration))
                     {
-                        online.Add(wait.Character.Id);
+                        yield return character.Id;
                     }
                 }
             }
 
-            return online;
+            // Nobody holds the account between the source's release and the destination's sign-in.
+            var now = clock.GetCurrentInstant();
+            foreach (var wait in masterClientList.Expected.Values)
+            {
+                if (wait.InTransit && wait.Until > now && !Leaving(wait.Character.Id, wait.SourceRegistration))
+                {
+                    yield return wait.Character.Id;
+                }
+            }
+        }
+
+        // Looking up friends or family, or sending to another channel, can outlast a fresh sign-in.
+        private bool HasReturned(IMessage message)
+        {
+            long? left = message switch
+            {
+                FriendConnectionData { IsConnected: false } friend => friend.CharacterId,
+                FamilyMemberConnectionData { IsConnected: false } member => member.CharacterId,
+                _ => null
+            };
+            if (left is not { } id)
+            {
+                return false;
+            }
+
+            lock (masterClientList.AccountChanges)
+            {
+                return OnlineCharacters().Contains(id);
+            }
         }
 
         public Task<bool> SubscribeAsync(Subscriber subscriber, string? address = null) =>
@@ -216,6 +238,11 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 var endpoint = _bus.EndpointFor(messaging.NewsQueueUri(channelKey));
                 foreach (var message in messages)
                 {
+                    if (HasReturned(message))
+                    {
+                        continue;
+                    }
+
                     await (message is IOrderedMessage ordered
                         ? endpoint.SendAsync(new OrderedChannelMessage(ordered, ordered.Subject))
                         : endpoint.SendAsync(new ChannelMessage(message)));
