@@ -368,6 +368,34 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
+        public async Task AReservationThatExpiresWhileWaitingForTheArenaCostsNoSurrender()
+        {
+            await TheBoutIsOpenAsync();
+            var fighter = FirstOf(ArenaTeamType.Zenas);
+            var (reserving, reserved) = HoldReservationFor(fighter);
+            var channels = World.Create<GameObject.Services.ChannelService.ChannelService>();
+            _save.Setup(s => s.SaveWithSurrenderAsync(fighter, It.IsAny<CharacterDto>())).ReturnsAsync(true);
+            _save.Setup(s => s.SaveAsync(fighter)).ReturnsAsync(true);
+
+            var moving = channels.MoveToMapAsync(fighter,
+                new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 }, ItModeType.ShipToAct4, 1, 2, 2);
+            await reserving.WaitAsync(TimeSpan.FromSeconds(5));
+            await _arena.Executor.RunAsync(() =>
+            {
+                reserved.SetResult(2);
+                World.Clock.AdvanceSeconds(16);
+                return Task.CompletedTask;
+            });
+
+            Assert.IsFalse(await moving.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.IsFalse(fighter.IsClosing);
+            Assert.IsNull(fighter.Character.HeadedTo);
+            Assert.AreEqual(0, fighter.Character.TalentSurrender);
+            _save.Verify(s => s.SaveWithSurrenderAsync(fighter, It.IsAny<CharacterDto>()), Times.Never);
+            _save.Verify(s => s.SaveAsync(fighter), Times.Never);
+        }
+
+        [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
         public async Task ADefeatOrAnEndWhileReservingTheChannelCostsNoSurrender(bool matchEnds)

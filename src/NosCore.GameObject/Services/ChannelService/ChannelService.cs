@@ -17,6 +17,7 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.AuthService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.SaveService;
 using NosCore.Packets.Enumerations;
@@ -33,7 +34,7 @@ namespace NosCore.GameObject.Services.ChannelService
 {
     public class ChannelService(IAuthHub authHttpClient, IChannelHub channelHttpClient, ISaveService saveService,
             IOptions<WorldConfiguration> worldConfiguration, Channel channel, IMapInstanceRegistry maps, ILogger<ChannelService> logger,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+            ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time)
         : IChannelService
     {
         public async Task<bool> MoveChannelAsync(ClientSession clientSession, int channelNumber)
@@ -150,6 +151,7 @@ namespace NosCore.GameObject.Services.ChannelService
 
                 // Closing a shop or waiting for the arena map must not use up the client's reconnect window.
                 await MapExecutor.StepAwayAsync(clientSession.PrepareHandOverAsync);
+                var requested = time.GetTimestamp();
                 if (clientSession.IsClosing || await ReserveAsync(clientSession, servers, mode) is not { } server)
                 {
                     return false;
@@ -157,7 +159,7 @@ namespace NosCore.GameObject.Services.ChannelService
 
                 try
                 {
-                    saved = await MapExecutor.StepAwayAsync(() => SaveForHandOverAsync(clientSession, destination));
+                    saved = await MapExecutor.StepAwayAsync(() => SaveForHandOverAsync(clientSession, destination, requested));
                 }
                 finally
                 {
@@ -200,7 +202,7 @@ namespace NosCore.GameObject.Services.ChannelService
             }
         }
 
-        private async Task<bool> SaveForHandOverAsync(ClientSession session, HomeCell? destination)
+        private async Task<bool> SaveForHandOverAsync(ClientSession session, HomeCell? destination, long requested)
         {
             var player = session.Character;
             var saved = false;
@@ -209,6 +211,12 @@ namespace NosCore.GameObject.Services.ChannelService
             // The arena decides and copies the fighter on the same turn. A later fall cannot change that row.
             CharacterDto? TryBeginSave()
             {
+                // The map turn can come after the master has already given the place back.
+                if (time.GetElapsedTime(requested) >= AuthCodeService.ChannelChangeLifetime.ToTimeSpan())
+                {
+                    return null;
+                }
+
                 writing = session.Departure.Save.Parcels.TryAcquire();
                 if (writing == null || session.IsClosing)
                 {
