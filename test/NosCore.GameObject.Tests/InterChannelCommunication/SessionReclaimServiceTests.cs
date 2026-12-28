@@ -17,6 +17,8 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Messaging.ScheduledJobs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.CharacterService;
+using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 using Wolverine;
@@ -102,6 +104,53 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .WhenAsync(TheSessionsAreReclaimed)
                 .Then(TheSessionShouldBeClosed)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(1, true)]
+        [DataRow(1, false)]
+        [DataRow(2, true)]
+        [DataRow(2, false)]
+        public async Task OptionsChangedDuringEitherReclaimAttemptReachTheMaster(int changeDuring, bool friends)
+        {
+            await TheSessionHasClaimedItsAccount();
+            const string channel = "world";
+            var clients = new MasterClientList();
+            clients.Channels[channel] = new ChannelInfo { Host = "127.0.0.1" };
+            clients.ConnectedAccounts[channel] = new();
+            var hub = new PubSubHub(clients, Bus.Object, new MessagingConfiguration(), World.Clock);
+            var options = World.Create<CharacterOptionService>();
+            World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
+                .ReturnsAsync((Subscriber player, string? _) => hub.Subscribe(channel, player));
+            var attempts = 0;
+            World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
+                .Returns(async (Subscriber player, string? _) =>
+                {
+                    if (++attempts == changeDuring)
+                    {
+                        if (friends)
+                        {
+                            await options.RejectFriendRequestsAsync(Session, true);
+                        }
+                        else
+                        {
+                            await options.SetAsync(Session, GopPacketType.WhisperBlocked, false);
+                        }
+
+                        Assert.IsEmpty(clients.AccountClaims);
+                    }
+
+                    return attempts == 1 ? (bool?)null : hub.Subscribe(channel, player, World.Clock.GetCurrentInstant());
+                });
+
+            await TheSessionsAreReclaimed();
+
+            TheSessionShouldStayConnected();
+            Assert.AreEqual(2, attempts);
+            var player = clients.ConnectedAccounts[channel][Session.SessionId].ConnectedCharacter;
+            Assert.IsNotNull(player);
+            Assert.AreEqual(friends, player.FriendRequestBlocked);
+            Assert.AreEqual(!friends, player.WhisperBlocked);
         }
 
         [TestMethod]
