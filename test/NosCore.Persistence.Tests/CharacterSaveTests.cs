@@ -5,13 +5,6 @@
 //
 
 using NosCore.Database.Mapping;
-using NosCore.Core;
-using NosCore.Data.WebApi;
-using NosCore.GameObject.InterChannelCommunication;
-using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
-using NosCore.GameObject.Services.ChannelService;
-using NosCore.Packets.Enumerations;
-using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -142,44 +135,6 @@ namespace NosCore.Persistence.Tests
                 .Then(TheSaveSucceeds)
                 .AndAsync(TheStackInstanceIsStillStoredForTheOtherCharacter)
                 .ExecuteAsync();
-        }
-
-        [TestMethod]
-        [DataRow(false)]
-        [DataRow(true)]
-        public async Task ARefusedCrossingDoesNotStoreTheDestinationFareOrSurrender(bool timeout)
-        {
-            Session.Character.Gold = 2000;
-            await TheCharacterIsSaved();
-            var origin = Session.Character.MapId;
-            var surrenders = Session.Character.TalentSurrender;
-            Session.Character.Gold -= 500;
-            Session.Character.TalentSurrender++;
-            World.Inject<ISaveService>(World.Create<SaveService>());
-            World.Inject(new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1337 });
-            var auth = World.Freeze<Mock<IAuthHub>>();
-            auth.Setup(h => h.ReserveChannelChangeAsync(Session.Account.Name, It.IsAny<List<long>>(), Session.SessionId,
-                It.IsAny<bool>(), It.IsAny<bool>())).ReturnsAsync(2);
-            auth.Setup(h => h.ConfirmChannelChangeAsync(Session.Account.Name, 2, Session.SessionId))
-                .Returns(() => timeout ? Task.FromException<bool>(new MasterUnavailableException("ConfirmChannelChange"))
-                    : Task.FromResult(false));
-
-            var crossing = World.Create<ChannelService>().MoveToMapAsync(Session,
-                new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 }, ItModeType.ShipToAct4,
-                TestWorld.ShopMapId, 12, 38);
-            if (timeout)
-            {
-                await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => crossing);
-            }
-            else
-            {
-                Assert.IsFalse(await crossing);
-            }
-
-            auth.Verify(h => h.ConfirmChannelChangeAsync(Session.Account.Name, 2, Session.SessionId), Times.Once);
-            await using var context = _database.CreateContext();
-            var stored = await context.Set<Entities.Character>().SingleAsync(c => c.CharacterId == CharacterId);
-            Assert.AreEqual((origin, 2000L, surrenders), (stored.MapId, stored.Gold, stored.TalentSurrender));
         }
 
         [TestMethod]

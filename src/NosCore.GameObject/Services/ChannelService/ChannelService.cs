@@ -11,7 +11,6 @@ using NosCore.Core.Configuration;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.Data.Enumerations.I18N;
@@ -145,23 +144,24 @@ namespace NosCore.GameObject.Services.ChannelService
         private async Task<bool> SaveAndHandOverAsync(ClientSession clientSession, IReadOnlyList<ChannelInfo> servers, ItModeType mode,
             HomeCell? destination)
         {
-            // Taken before anything is committed: the destination only meets the player once this
-            // channel has let them go.
-            if (await ReserveAsync(clientSession, servers, mode) is not { } server)
+            var handOver = clientSession.Departure.BeginHandOver();
+            if (handOver == null)
             {
                 return false;
             }
 
-            var handOver = clientSession.Departure.BeginHandOver();
+            var reserved = false;
             var saved = false;
             try
             {
-                if (handOver == null || clientSession.IsClosing)
+                // Closing a shop or waiting for the arena map must not use up the client's reconnect window.
+                await MapExecutor.StepAwayAsync(clientSession.PrepareHandOverAsync);
+                if (clientSession.IsClosing || await ReserveAsync(clientSession, servers, mode) is not { } server)
                 {
                     return false;
                 }
 
-                await MapExecutor.StepAwayAsync(clientSession.PrepareHandOverAsync);
+                reserved = true;
                 if (clientSession.IsClosing)
                 {
                     return false;
@@ -170,8 +170,7 @@ namespace NosCore.GameObject.Services.ChannelService
                 clientSession.Character.HeadedTo = destination;
                 try
                 {
-                    saved = await MapExecutor.StepAwayAsync(() => saveService.SaveForChannelChangeAsync(clientSession,
-                        () => authHttpClient.ConfirmChannelChangeAsync(clientSession.Account.Name, server.Id, clientSession.SessionId)));
+                    saved = await MapExecutor.StepAwayAsync(() => saveService.SaveAsync(clientSession));
                 }
                 finally
                 {
@@ -187,13 +186,6 @@ namespace NosCore.GameObject.Services.ChannelService
                 }
 
                 await clientSession.HandOverAsync();
-                if (clientSession.Auth.ChannelChangeRefused)
-                {
-                    // The save committed. End this session without sending the client to a channel that cannot admit it.
-                    logger.LogWarning(logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], clientSession.SessionId);
-                    return true;
-                }
-
                 await clientSession.SendPacketAsync(new MzPacket(server.DisplayHost ?? server.Host)
                 {
                     Port = server.DisplayPort ?? server.Port,
@@ -209,14 +201,14 @@ namespace NosCore.GameObject.Services.ChannelService
             finally
             {
                 // The socket close can tear the character down as soon as it knows the outcome.
-                handOver?.SetResult(saved);
+                handOver.SetResult(saved);
                 if (saved)
                 {
                     await clientSession.DisconnectAsync();
                 }
-                else
+                else if (reserved)
                 {
-                    await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name, clientSession.SessionId);
+                    await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name);
                 }
             }
         }
@@ -225,18 +217,9 @@ namespace NosCore.GameObject.Services.ChannelService
         {
             async Task<ChannelInfo?> OnAsync(bool ignoreLimit)
             {
-                try
-                {
-                    var reserved = await authHttpClient.ReserveChannelChangeAsync(clientSession.Account.Name, servers.Select(c => c.Id).ToList(),
-                        clientSession.SessionId, clientSession.Auth.MfaValidated, ignoreLimit);
-                    return servers.FirstOrDefault(c => c.Id == reserved);
-                }
-                catch (MasterUnavailableException)
-                {
-                    // The master may already have set the place aside when its answer was lost.
-                    await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name, clientSession.SessionId);
-                    throw;
-                }
+                var reserved = await authHttpClient.ReserveChannelChangeAsync(clientSession.Account.Name, servers.Select(c => c.Id).ToList(),
+                    clientSession.SessionId, clientSession.Auth.MfaValidated, ignoreLimit);
+                return servers.FirstOrDefault(c => c.Id == reserved);
             }
 
             var server = await OnAsync(clientSession.Account.Authority >= AuthorityType.Moderator);

@@ -268,7 +268,7 @@ namespace NosCore.GameObject.Tests.Networking
                 .GivenAsync(TheSessionClaimedItsAccount)
                 .AndAsync(TheSessionIsHandedToAnotherChannel)
                 .WhenAsync(TheSessionDisconnects)
-                .Then(OnlyTheClaimedIdShouldBeHandedOver)
+                .Then(OnlyTheClaimedIdShouldBeUnsubscribed)
                 .ExecuteAsync();
         }
 
@@ -506,18 +506,12 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         private void NothingShouldBeUnsubscribed() =>
-            World.PubSubHub.Verify(h => h.UnsubscribeAsync(It.IsAny<long>(), It.IsAny<string?>()), Times.Never);
-
-        private void OnlyTheClaimedIdShouldBeHandedOver()
-        {
-            World.PubSubHub.Verify(h => h.UnsubscribeAsync(ClaimedSessionId, Session.Account.Name), Times.Once);
-            World.PubSubHub.Verify(h => h.UnsubscribeAsync(It.IsAny<long>(), It.IsAny<string?>()), Times.Once);
-        }
+            World.PubSubHub.Verify(h => h.UnsubscribeAsync(It.IsAny<long>()), Times.Never);
 
         private void OnlyTheClaimedIdShouldBeUnsubscribed()
         {
             World.PubSubHub.Verify(h => h.UnsubscribeAsync(ClaimedSessionId), Times.Once);
-            World.PubSubHub.Verify(h => h.UnsubscribeAsync(It.IsAny<long>(), It.IsAny<string?>()), Times.Once);
+            World.PubSubHub.Verify(h => h.UnsubscribeAsync(It.IsAny<long>()), Times.Once);
         }
 
         private void SaveShouldComeBeforeUnsubscribe() =>

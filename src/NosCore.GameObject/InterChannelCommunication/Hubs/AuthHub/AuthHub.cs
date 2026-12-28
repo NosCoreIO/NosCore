@@ -40,24 +40,14 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
         }
 
         public Task<long?> ReserveChannelChangeAsync(string accountName, List<long> channelIds, int sessionId, bool mfaValidated,
-            bool ignoreLimit) => throw new InvalidOperationException("The master server is not a channel");
-
-        public Task<long?> ReserveChannelChangeAsync(string channelKey, string accountName, List<long> channelIds, int sessionId,
-            bool mfaValidated, bool ignoreLimit)
+            bool ignoreLimit)
         {
             var subscribers = masterClientList.ConnectedAccounts.Values.SelectMany(accounts => accounts.Values).ToList();
             var channels = masterClientList.Channels.Values.ToLookup(c => c.Id);
             long? cameFrom = masterClientList.LeftForGlacernon.TryGetValue(accountName, out var left) ? left : null;
-            // A returning channel can reclaim the session between reservation and confirmation.
-            var source = new AccountClaim(channelKey, sessionId);
-            if (masterClientList.AccountClaims.TryGetValue(accountName, out var current) && current != source)
-            {
-                return Task.FromResult<long?>(null);
-            }
-
             var reserved = channelIds.OrderByDescending(id => id == cameFrom)
                 .SelectMany(id => channels[id])
-                .FirstOrDefault(channel => authCodeService.TryReserveChannelChange(accountName, channel.Id, source, mfaValidated,
+                .FirstOrDefault(channel => authCodeService.TryReserveChannelChange(accountName, channel.Id, sessionId, mfaValidated,
                     subscribers.Where(s => s.ChannelId == channel.Id).Select(s => s.Name).OfType<string>(),
                     ignoreLimit ? int.MaxValue : channel.ConnectedAccountLimit));
             if (reserved == null)
@@ -65,35 +55,19 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
                 return Task.FromResult<long?>(null);
             }
 
-            var mover = subscribers.FirstOrDefault(s => s.Name == accountName && s.Id == sessionId);
+            var mover = subscribers.FirstOrDefault(s => s.Name == accountName);
             if (reserved.IsAct4 && mover != null && channels[mover.ChannelId].Any(c => !c.IsAct4))
             {
                 masterClientList.LeftForGlacernon[accountName] = mover.ChannelId;
             }
 
-            if (current == null)
-            {
-                masterClientList.Expect(mover?.ConnectedCharacter, clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime);
-            }
-
+            masterClientList.Expect(mover?.ConnectedCharacter, clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime);
             return Task.FromResult<long?>(reserved.Id);
         }
 
-        public Task<bool> ConfirmChannelChangeAsync(string accountName, long channelId, int sessionId) =>
-            throw new InvalidOperationException("The master server is not a channel");
-
-        public Task<bool> ConfirmChannelChangeAsync(string channelKey, string accountName, long channelId, int sessionId) =>
-            Task.FromResult(masterClientList.AccountClaims.TryGetValue(accountName, out var owner)
-                && owner == new AccountClaim(channelKey, sessionId)
-                && masterClientList.Channels.Values.Any(c => c.Id == channelId)
-                && authCodeService.ConfirmChannelChange(accountName, channelId, owner));
-
-        public Task CancelChannelChangeAsync(string accountName, int sessionId) =>
-            throw new InvalidOperationException("The master server is not a channel");
-
-        public Task CancelChannelChangeAsync(string channelKey, string accountName, int sessionId)
+        public Task CancelChannelChangeAsync(string accountName)
         {
-            authCodeService.CancelChannelChange(accountName, new AccountClaim(channelKey, sessionId));
+            authCodeService.CancelChannelChange(accountName);
             return Task.CompletedTask;
         }
 
@@ -102,9 +76,9 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
 
         public Task<WorldEntryGrant?> RedeemChannelChangeAsync(string channelKey, string accountName, int sessionId)
         {
-            return masterClientList.Channels.TryGetValue(channelKey, out var channel)
-                ? authCodeService.ConsumeChannelChangeAsync(accountName, channel.Id, sessionId)
-                : Task.FromResult<WorldEntryGrant?>(null);
+            return Task.FromResult(masterClientList.Channels.TryGetValue(channelKey, out var channel)
+                ? authCodeService.ConsumeChannelChange(accountName, channel.Id, sessionId)
+                : null);
         }
 
         private static string? HexStringToString(string hexString)

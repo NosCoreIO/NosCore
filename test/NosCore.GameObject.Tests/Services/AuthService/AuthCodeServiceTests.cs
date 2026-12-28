@@ -7,7 +7,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
 using NodaTime.Testing;
-using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.Services.AuthService;
 using SpecLight;
 using System.Threading.Tasks;
@@ -245,7 +244,7 @@ namespace NosCore.GameObject.Tests.Services.AuthService
         {
             await new Spec("Channel change grants entry on the target channel")
                 .Given(AccountIsChangingChannelWithoutMfa)
-                .WhenAsync(ConsumingChannelChangeOnTarget)
+                .When(ConsumingChannelChangeOnTarget)
                 .Then(EntryShouldBeGrantedWithoutMfa)
                 .ExecuteAsync();
         }
@@ -255,7 +254,7 @@ namespace NosCore.GameObject.Tests.Services.AuthService
         {
             await new Spec("Channel change is refused from another session")
                 .Given(AccountIsChangingChannelWithoutMfa)
-                .WhenAsync(ConsumingChannelChangeFromAnotherSession)
+                .When(ConsumingChannelChangeFromAnotherSession)
                 .Then(EntryShouldBeRefused)
                 .ExecuteAsync();
         }
@@ -265,7 +264,7 @@ namespace NosCore.GameObject.Tests.Services.AuthService
         {
             await new Spec("Channel change is refused on another channel")
                 .Given(AccountIsChangingChannelWithoutMfa)
-                .WhenAsync(ConsumingChannelChangeOnAnotherChannel)
+                .When(ConsumingChannelChangeOnAnotherChannel)
                 .Then(EntryShouldBeRefused)
                 .ExecuteAsync();
         }
@@ -275,8 +274,8 @@ namespace NosCore.GameObject.Tests.Services.AuthService
         {
             await new Spec("Channel change can only be consumed once")
                 .Given(AccountIsChangingChannelWithoutMfa)
-                .AndAsync(ChannelChangeWasConsumed)
-                .WhenAsync(ConsumingChannelChangeOnTarget)
+                .And(ChannelChangeWasConsumed)
+                .When(ConsumingChannelChangeOnTarget)
                 .Then(EntryShouldBeRefused)
                 .ExecuteAsync();
         }
@@ -287,7 +286,7 @@ namespace NosCore.GameObject.Tests.Services.AuthService
             await new Spec("Expired channel change is refused")
                 .Given(AccountIsChangingChannelWithoutMfa)
                 .And(ChannelChangeLifetimeElapses)
-                .WhenAsync(ConsumingChannelChangeOnTarget)
+                .When(ConsumingChannelChangeOnTarget)
                 .Then(EntryShouldBeRefused)
                 .ExecuteAsync();
         }
@@ -328,25 +327,20 @@ namespace NosCore.GameObject.Tests.Services.AuthService
         private void ConsumingReadyForAuthWithChannelIdAsSession() =>
             Grant = Service.ConsumeReadyForAuth(TestAccountName, TestChannelId);
 
-        private void AccountIsChangingChannelWithoutMfa()
-        {
-            var source = new AccountClaim("world-1", TestSessionId);
-            Assert.IsTrue(Service.TryReserveChannelChange(TestAccountName, TestChannelId, source, false, [], 1));
-            Assert.IsTrue(Service.ConfirmChannelChange(TestAccountName, TestChannelId, source));
-            Assert.IsTrue(Service.ReleaseChannelChange(TestAccountName, source, handOver: true));
-        }
+        private void AccountIsChangingChannelWithoutMfa() =>
+            Service.TryReserveChannelChange(TestAccountName, TestChannelId, (int)TestSessionId, false, [], 1);
 
-        private Task ChannelChangeWasConsumed() => Service.ConsumeChannelChangeAsync(TestAccountName, TestChannelId, (int)TestSessionId);
+        private void ChannelChangeWasConsumed() => Service.ConsumeChannelChange(TestAccountName, TestChannelId, (int)TestSessionId);
 
         private void ChannelChangeLifetimeElapses() => Clock.Advance(AuthCodeService.ChannelChangeLifetime);
 
-        private async Task ConsumingChannelChangeOnTarget() => Grant = await Service.ConsumeChannelChangeAsync(TestAccountName, TestChannelId, (int)TestSessionId);
+        private void ConsumingChannelChangeOnTarget() => Grant = Service.ConsumeChannelChange(TestAccountName, TestChannelId, (int)TestSessionId);
 
-        private async Task ConsumingChannelChangeFromAnotherSession() =>
-            Grant = await Service.ConsumeChannelChangeAsync(TestAccountName, TestChannelId, (int)TestSessionId + 2);
+        private void ConsumingChannelChangeFromAnotherSession() =>
+            Grant = Service.ConsumeChannelChange(TestAccountName, TestChannelId, (int)TestSessionId + 2);
 
-        private async Task ConsumingChannelChangeOnAnotherChannel() =>
-            Grant = await Service.ConsumeChannelChangeAsync(TestAccountName, TestChannelId + 1, (int)TestSessionId);
+        private void ConsumingChannelChangeOnAnotherChannel() =>
+            Grant = Service.ConsumeChannelChange(TestAccountName, TestChannelId + 1, (int)TestSessionId);
 
         private void ConsumedAccountShouldBeTheStoredOne() => Assert.AreEqual(TestAccountName, ConsumedAccountName);
 

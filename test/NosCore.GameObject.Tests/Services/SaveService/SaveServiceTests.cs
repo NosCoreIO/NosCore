@@ -40,7 +40,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
@@ -125,43 +124,6 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         }
 
         private Func<IDao<TitleDto, Guid>, ISaveService>? Build;
-
-        [TestMethod]
-        public async Task ChannelChangesWaitingOnTheMasterLeaveRoomForAnOrdinarySave()
-        {
-            var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var moves = new List<Task<bool>>();
-            var confirmations = 0;
-            Task<bool> Confirm()
-            {
-                if (Interlocked.Increment(ref confirmations) == 8)
-                {
-                    waiting.SetResult();
-                }
-
-                return release.Task;
-            }
-
-            try
-            {
-                for (var i = 0; i < 16; i++)
-                {
-                    moves.Add(Service.SaveForChannelChangeAsync(await World.CreateSessionAsync(), Confirm));
-                }
-
-                await waiting.Task.WaitAsync(TimeSpan.FromSeconds(10));
-                Assert.IsTrue(await Service.SaveAsync(Session).WaitAsync(TimeSpan.FromSeconds(10)));
-                Assert.AreEqual(8, Volatile.Read(ref confirmations));
-            }
-            finally
-            {
-                release.SetResult(false);
-                await Task.WhenAll(moves).WaitAsync(TimeSpan.FromSeconds(10));
-            }
-
-            Assert.AreEqual(16, confirmations);
-        }
 
         [TestMethod]
         public async Task AStoredSaveReportsSuccess()

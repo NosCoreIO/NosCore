@@ -35,40 +35,25 @@ namespace NosCore.GameObject.Services.SaveService
         private const int SavesAtOnce = 16;
 
         private readonly SemaphoreSlim _slots = new(SavesAtOnce);
-        // Keep half the save capacity available for players staying or logging out while the master answers.
-        private readonly SemaphoreSlim _moves = new(SavesAtOnce / 2);
 
         private readonly ICharacterPart[] _parts = parts.OrderBy(p => p.Order).ToArray();
 
-        public Task<bool> SaveAsync(ClientSession session) => SaveAsync(null, null, session.Character);
+        public Task<bool> SaveAsync(ClientSession session) => SaveAsync(session, () => Task.FromResult(true));
 
         public Task<bool> SaveAsync(ClientSession session, Func<Task<bool>> alongside) =>
-            SaveAsync(alongside, null, session.Character);
-
-        public async Task<bool> SaveForChannelChangeAsync(ClientSession session, Func<Task<bool>> confirm)
-        {
-            await _moves.WaitAsync();
-            try
-            {
-                return await SaveAsync(null, confirm, session.Character);
-            }
-            finally
-            {
-                _moves.Release();
-            }
-        }
+            SaveAsync(alongside, session.Character);
 
         public Task<bool> SaveTogetherAsync(PlayerComponentBundle first, PlayerComponentBundle second) =>
-            SaveAsync(null, null, first, second);
+            SaveAsync(() => Task.FromResult(true), first, second);
 
-        private async Task<bool> SaveAsync(Func<Task<bool>>? alongside, Func<Task<bool>>? confirm, params PlayerComponentBundle[] characters)
+        private async Task<bool> SaveAsync(Func<Task<bool>> alongside, params PlayerComponentBundle[] characters)
         {
             var started = Stopwatch.GetTimestamp();
             bool saved;
             await _slots.WaitAsync();
             try
             {
-                saved = await TrySaveAsync(characters, alongside, confirm);
+                saved = await TrySaveAsync(characters, alongside);
             }
             finally
             {
@@ -84,14 +69,14 @@ namespace NosCore.GameObject.Services.SaveService
             return saved;
         }
 
-        private async Task<bool> TrySaveAsync(PlayerComponentBundle[] characters, Func<Task<bool>>? alongside, Func<Task<bool>>? confirm)
+        private async Task<bool> TrySaveAsync(PlayerComponentBundle[] characters, Func<Task<bool>> alongside)
         {
             var saving = characters[0].CharacterId;
             try
             {
                 // Every write shares this scope's transaction; leaving without the commit rolls the whole save back.
                 await using var transaction = daoTransactionScope.Begin();
-                if (alongside != null && !await alongside())
+                if (!await alongside())
                 {
                     return false;
                 }
@@ -100,11 +85,6 @@ namespace NosCore.GameObject.Services.SaveService
                 {
                     saving = character.CharacterId;
                     await StoreAsync(character);
-                }
-
-                if (confirm != null && !await confirm())
-                {
-                    return false;
                 }
 
                 await transaction.CommitAsync();

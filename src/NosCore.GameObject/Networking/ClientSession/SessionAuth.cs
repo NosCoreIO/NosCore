@@ -9,10 +9,8 @@ using NosCore.Core.Observability;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
-using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
-using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Shared.I18N;
 using System;
 using System.Diagnostics.CodeAnalysis;
@@ -33,12 +31,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         private long? _subscribedSessionId;
         private readonly Guid _ipRegistration = Guid.NewGuid();
         private string? _remoteAddress;
-        // Departure stops new claims. The release starts once the claims a handover
-        // must wait for have finished. Only a regular logout can race their cleanup.
-        private Task? _departure;
         private Task? _release;
-        private readonly Lock _claimLock = new();
-        private Task _claims = Task.CompletedTask;
 
         [AllowNull]
         public AccountDto Account
@@ -48,8 +41,6 @@ namespace NosCore.GameObject.Networking.ClientSession
         }
 
         public bool HasAccount => _account != null;
-
-        internal bool ChannelChangeRefused { get; private set; }
 
         public bool MfaValidated { get; set; }
 
@@ -86,29 +77,6 @@ namespace NosCore.GameObject.Networking.ClientSession
                 return true;
             }
 
-            var settled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            lock (_claimLock)
-            {
-                if (_departure != null)
-                {
-                    return true;
-                }
-
-                _claims = _claims.IsCompleted ? settled.Task : Task.WhenAll(_claims, settled.Task);
-            }
-
-            try
-            {
-                return await ReclaimFromMasterAsync(subscriber);
-            }
-            finally
-            {
-                settled.TrySetResult();
-            }
-        }
-
-        private async Task<bool> ReclaimFromMasterAsync(Subscriber subscriber)
-        {
             if (!await pubSubHub.ReclaimAsync(subscriber))
             {
                 return false;
@@ -131,36 +99,16 @@ namespace NosCore.GameObject.Networking.ClientSession
         }
 
         // Runs once; a caller arriving while it runs waits for the same release.
-        public Task ReleaseAsync(bool handOver = false)
+        public Task ReleaseAsync()
         {
-            TaskCompletionSource pending;
-            lock (_claimLock)
-            {
-                if (_departure != null)
-                {
-                    return _departure;
-                }
-
-                pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                _departure = pending.Task;
-            }
-
-            return ReleaseOnceAsync(pending, handOver);
+            var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            return Interlocked.CompareExchange(ref _release, pending.Task, null) ?? ReleaseOnceAsync(pending);
         }
 
-        private async Task ReleaseOnceAsync(TaskCompletionSource done, bool handOver)
+        private async Task ReleaseOnceAsync(TaskCompletionSource done)
         {
             try
             {
-                // The client tries the destination only once. A late reclaim must not put
-                // the old channel back in charge after we have sent the redirect.
-                if (handOver)
-                {
-                    await MapExecutor.StepAwayAsync(() => _claims);
-                }
-
-                Volatile.Write(ref _release, done.Task);
-
                 if (_account is { } account)
                 {
                     try { await authHub.UnregisterSessionIpAsync(account.Name, _ipRegistration); }
@@ -169,18 +117,8 @@ namespace NosCore.GameObject.Networking.ClientSession
                 if (_subscribedSessionId is { } subscribedSessionId)
                 {
                     _subscribedSessionId = null;
-                    try
-                    {
-                        var released = await pubSubHub.UnsubscribeAsync(subscribedSessionId, handOver ? Account.Name : null);
-                        ChannelChangeRefused = handOver && !released;
-                    }
-                    catch (Exception ex)
-                    {
-                        // A timeout can mean the release reached the master but its reply never came back.
-                        ChannelChangeRefused = handOver && ex is not MasterUnavailableException { InnerException: TimeoutException };
-                        CountFailure();
-                        logger.LogWarning(ex, logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], subscribedSessionId);
-                    }
+                    try { await pubSubHub.UnsubscribeAsync(subscribedSessionId); }
+                    catch (Exception ex) { CountFailure(); logger.LogWarning(ex, logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], subscribedSessionId); }
                 }
             }
             finally

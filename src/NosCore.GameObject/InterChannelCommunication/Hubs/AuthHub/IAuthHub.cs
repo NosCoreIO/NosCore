@@ -21,14 +21,9 @@ public interface IAuthHub
     // Holds a place on the first of these channels with room until the player arrives or the change expires, so two
     // moves cannot both take its last one. The channel the player went to Glacernon from comes before the others.
     // Answers the channel, or null when none of them has room.
-    [CallerChannel]
     Task<long?> ReserveChannelChangeAsync(string accountName, List<long> channelIds, int sessionId, bool mfaValidated, bool ignoreLimit);
 
-    [CallerChannel]
-    Task<bool> ConfirmChannelChangeAsync(string accountName, long channelId, int sessionId);
-
-    [CallerChannel]
-    Task CancelChannelChangeAsync(string accountName, int sessionId);
+    Task CancelChannelChangeAsync(string accountName);
 
     [CallerChannel]
     Task<WorldEntryGrant?> RedeemChannelChangeAsync(string accountName, int sessionId);

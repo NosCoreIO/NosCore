@@ -15,7 +15,6 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Shared.I18N;
 using SpecLight;
 
@@ -81,41 +80,16 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         [TestMethod]
-        [DataRow(false)]
-        [DataRow(true)]
-        public async Task ASessionLeavingWhileItReclaimsLeavesNothingClaimed(bool handOver)
+        public async Task ASessionLeavingWhileItReclaimsLeavesNothingClaimed()
         {
             await new Spec("A session leaving while it reclaims leaves nothing claimed")
                 .GivenAsync(TheSessionHasClaimedItsAccountFrom_, Address)
                 .And(TheMasterTracksWhatItHolds)
                 .And(TheSessionStartsReclaimingItsAccount)
-                .And(TheSessionLeaves_, handOver)
-                .AndAsync(TheDepartingSessionSkipsAnotherReclaim)
+                .AndAsync(TheSessionLeaves)
                 .WhenAsync(TheMasterAcceptsTheReclaim)
                 .Then(TheMasterShouldHoldNeitherTheAccountNorItsAddress)
-                .And(TheClaimShouldBeReleasedForTheMove_, handOver)
                 .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task TheMapKeepsRunningWhileAHandoverWaitsForAReclaim()
-        {
-            await TheSessionHasClaimedItsAccountFrom_(Address);
-            TheMasterTracksWhatItHolds();
-            TheSessionStartsReclaimingItsAccount();
-            var map = new MapExecutor();
-            Release = map.RunHandlerAsync(() => Auth.ReleaseAsync(handOver: true));
-            try
-            {
-                await map.RunAsync(() => Task.CompletedTask).WaitAsync(TimeSpan.FromSeconds(5));
-                Assert.IsFalse(Release.IsCompleted);
-            }
-            finally
-            {
-                await TheMasterAcceptsTheReclaim();
-            }
-
-            TheMasterShouldHoldNeitherTheAccountNorItsAddress();
         }
 
         private async Task TheSessionHasClaimedItsAccountFrom_(string address)
@@ -130,7 +104,7 @@ namespace NosCore.GameObject.Tests.Networking
             MasterHoldsTheAddress = true;
             PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>()))
                 .Returns(() => MasterAnswer.Task.ContinueWith(answer => MasterHoldsTheAccount = answer.Result));
-            PubSubHub.Setup(h => h.UnsubscribeAsync(It.IsAny<long>(), It.IsAny<string?>()))
+            PubSubHub.Setup(h => h.UnsubscribeAsync(It.IsAny<long>()))
                 .Callback(() => MasterHoldsTheAccount = false).ReturnsAsync(true);
             AuthHub.Setup(h => h.RegisterSessionIpAsync("alpha", It.IsAny<Guid>(), It.IsAny<string>()))
                 .Callback(() => MasterHoldsTheAddress = true).Returns(Task.CompletedTask);
@@ -141,32 +115,12 @@ namespace NosCore.GameObject.Tests.Networking
         private void TheSessionStartsReclaimingItsAccount() =>
             Reclaim = Auth.ReclaimAsync(new Subscriber { Id = 1, Name = Auth.Account.Name });
 
-        private Task Release = Task.CompletedTask;
-
-        private void TheSessionLeaves_(bool handOver)
-        {
-            Release = Auth.ReleaseAsync(handOver);
-            if (handOver)
-            {
-                Assert.IsFalse(Release.IsCompleted);
-                PubSubHub.Verify(h => h.UnsubscribeAsync(1, "alpha"), Times.Never);
-            }
-        }
-
-        private async Task TheDepartingSessionSkipsAnotherReclaim()
-        {
-            var skipped = Auth.ReclaimAsync(new Subscriber { Id = 1, Name = Auth.Account.Name });
-            Assert.IsTrue(await skipped.WaitAsync(TimeSpan.FromSeconds(5)));
-            PubSubHub.Verify(h => h.ReclaimAsync(It.IsAny<Subscriber>()), Times.Once);
-        }
-
-        private void TheClaimShouldBeReleasedForTheMove_(bool handOver) =>
-            PubSubHub.Verify(h => h.UnsubscribeAsync(1, handOver ? "alpha" : null), Times.Exactly(handOver ? 1 : 2));
+        private Task TheSessionLeaves() => Auth.ReleaseAsync();
 
         private async Task TheMasterAcceptsTheReclaim()
         {
             MasterAnswer.SetResult(true);
-            await Task.WhenAll(Reclaim, Release).WaitAsync(TimeSpan.FromSeconds(5));
+            await Reclaim;
         }
 
         private void TheMasterShouldHoldNeitherTheAccountNorItsAddress()
