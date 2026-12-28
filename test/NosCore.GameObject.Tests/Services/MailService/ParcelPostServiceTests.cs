@@ -10,11 +10,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Dao;
 using NosCore.Core;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
@@ -22,6 +25,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.Shared.I18N;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -60,6 +64,43 @@ namespace NosCore.GameObject.Tests.Services.MailService
                 .Returns((IEnumerable<EquipmentOptionDto> o) => World.EquipmentOptionDao.TryInsertOrUpdateAsync(o));
             World.Inject(options.Object);
             _service = World.Create<ParcelPostService>();
+        }
+
+        [TestMethod]
+        public async Task ADeferredWeaponIsLoggedWithItsOptionsOnlyIfTheWriteFails()
+        {
+            _session.Account.PlaySessionId = Guid.NewGuid();
+            var logger = World.Freeze<Mock<ILogger<ParcelPostService>>>();
+            var messages = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
+            messages.Setup(l => l[LogLanguageKey.PARCEL_NOT_STORED]).Returns(
+                new LocalizedString(nameof(LogLanguageKey.PARCEL_NOT_STORED), "PARCEL_NOT_STORED {VNum} {Amount} {Player} {Item} {Options}"));
+            World.Inject(messages.Object);
+            var saves = Mock.Get(World.Create<ISaveService>());
+            _service = World.Create<ParcelPostService>();
+            var weapon = (WearableInstance)World.GenerateItemProvider().Create(1, 1);
+            weapon.Rare = 5;
+            weapon.EquipmentOptions =
+                [new EquipmentOptionDto { Id = Guid.NewGuid(), WearableInstanceId = weapon.Id, Level = 1, Type = 3, Value = 40 }];
+            var map = World.GetBaseMap(1);
+            saves.Setup(s => s.SaveAsync(_session, It.IsAny<Func<Task<bool>>>()))
+                .Returns(async (ClientSession _, Func<Task<bool>> store) =>
+                {
+                    await map.Executor.RunAsync(() => _service.SendAsync(_session.Character, weapon, 1));
+                    return await store();
+                });
+
+            await _service.SendAsync(_session.Character, World.GenerateItemProvider().Create(1012, 1), 1);
+            Assert.AreEqual(1, _service.Held.Count);
+            logger.Verify(l => l.Log(LogLevel.Error, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(),
+                It.IsAny<Exception?>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Never);
+            World.SessionRegistry.Unregister(_session.ConnectedChannel.Id);
+            _storageFails = true;
+            await _service.RetryAsync(waitingOnly: true);
+
+            logger.Verify(l => l.Log(LogLevel.Error, It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((state, _) => $"{state}".Contains("PARCEL_NOT_STORED")
+                    && $"{state}".Contains("\"Rare\":5") && $"{state}".Contains("\"Value\":40")),
+                It.IsAny<Exception?>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
         }
 
         [TestMethod]

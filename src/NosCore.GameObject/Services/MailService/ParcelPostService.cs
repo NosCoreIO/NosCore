@@ -122,8 +122,14 @@ namespace NosCore.GameObject.Services.MailService
                 return;
             }
 
-            logger.LogError(failure, logLanguage[LogLanguageKey.PARCEL_NOT_STORED], parcel.ItemVNum, amount,
-                player.CharacterId, JsonSerializer.Serialize(parcel, parcel.GetType().BaseType ?? typeof(object), DetailJson),
+            LogNotStored(held, failure);
+        }
+
+        private void LogNotStored(HeldParcel held, Exception? failure)
+        {
+            var parcel = held.Parcel;
+            logger.LogError(failure, logLanguage[LogLanguageKey.PARCEL_NOT_STORED], parcel.ItemVNum, parcel.Amount,
+                held.CharacterId, JsonSerializer.Serialize(parcel, parcel.GetType().BaseType ?? typeof(object), DetailJson),
                 JsonSerializer.Serialize((parcel as IItemWithOptions)?.EquipmentOptions, DetailJson));
         }
 
@@ -148,6 +154,7 @@ namespace NosCore.GameObject.Services.MailService
 
         private async Task RetryAsync(HeldParcel held)
         {
+            var deferred = held.WaitingForSession != null;
             Exception? failure = null;
             try
             {
@@ -167,6 +174,13 @@ namespace NosCore.GameObject.Services.MailService
 
             if (held.StoredMailId is not { } mailId)
             {
+                // A waiting map reward has not had a storage failure logged yet.
+                if (deferred)
+                {
+                    LogNotStored(held, failure);
+                    return;
+                }
+
                 logger.LogWarning(failure, logLanguage[LogLanguageKey.PARCEL_STILL_NOT_STORED], held.Parcel.ItemVNum,
                     held.Parcel.Amount, held.CharacterId, held.Parcel.Id);
                 return;
