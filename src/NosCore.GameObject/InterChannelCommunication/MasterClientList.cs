@@ -123,6 +123,16 @@ public class MasterClientList
         }
     }
 
+    // A channel may report sign-outs on every heartbeat. They can share a pending refresh,
+    // but must not keep putting it off for players who have already returned.
+    internal void SignOutsReported(Instant now)
+    {
+        lock (_catchUp)
+        {
+            _catchUpAt ??= now + ChannelHub.ReturnWindow;
+        }
+    }
+
     public bool TryStartCatchUp(Instant now)
     {
         lock (_catchUp)

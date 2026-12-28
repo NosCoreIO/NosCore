@@ -6,11 +6,13 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Core;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.Tests.Shared;
 using SpecLight;
+using System;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Tests.InterChannelCommunication
@@ -55,6 +57,38 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .WhenAsync(TheMonitorLooks)
                 .Then(TheChannelsShouldBeAsked_Times, 0)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AReplayedSignOutDoesNotDelayPlayersWhoReturned()
+        {
+            await new Spec("A replayed sign-out does not delay players who returned")
+                .Given(PlayersReturn)
+                .And(_SecondsPass, Window - 1)
+                .And(AChannelRepeatsASignOut)
+                .And(_SecondsPass, 1)
+                .WhenAsync(TheMonitorLooks)
+                .Then(TheChannelsShouldBeAsked_Times, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task RepeatedSignOutsShareTheFirstCatchUp()
+        {
+            await new Spec("Repeated sign-outs share the first catch-up")
+                .Given(AChannelRepeatsASignOut)
+                .And(_SecondsPass, Window - 1)
+                .And(AChannelRepeatsASignOut)
+                .And(_SecondsPass, 1)
+                .WhenAsync(TheMonitorLooks)
+                .Then(TheChannelsShouldBeAsked_Times, 1)
+                .ExecuteAsync();
+        }
+
+        private void AChannelRepeatsASignOut()
+        {
+            Clients.Channels["world"] = new ChannelInfo { Host = "127.0.0.1" };
+            World.Create<ChannelHub>().PingChannel("world", [new ReleasedSession(7, Guid.Empty)]);
         }
 
         [TestMethod]

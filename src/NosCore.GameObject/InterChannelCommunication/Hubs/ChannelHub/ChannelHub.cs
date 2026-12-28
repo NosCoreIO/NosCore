@@ -181,7 +181,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
                 }
 
                 // Friends may have refreshed before the first unsubscribe arrived, even if it has since succeeded.
-                masterClientList.PlayersReturned(clock.GetCurrentInstant());
+                masterClientList.SignOutsReported(clock.GetCurrentInstant());
             }
 
             return new PingChannelReply(true, channel.IsMaintenance, channel.Id);
