@@ -40,7 +40,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
         }
 
         public Task<long?> ReserveChannelChangeAsync(string accountName, List<long> channelIds, int sessionId, bool mfaValidated,
-            bool ignoreLimit)
+            bool ignoreLimit, Guid reservationId)
         {
             var subscribers = masterClientList.ConnectedAccounts.Values.SelectMany(accounts => accounts.Values).ToList();
             var channels = masterClientList.Channels.Values.ToLookup(c => c.Id);
@@ -49,7 +49,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
                 .SelectMany(id => channels[id])
                 .FirstOrDefault(channel => authCodeService.TryReserveChannelChange(accountName, channel.Id, sessionId, mfaValidated,
                     subscribers.Where(s => s.ChannelId == channel.Id).Select(s => s.Name).OfType<string>(),
-                    ignoreLimit ? int.MaxValue : channel.ConnectedAccountLimit));
+                    ignoreLimit ? int.MaxValue : channel.ConnectedAccountLimit, reservationId));
             if (reserved == null)
             {
                 return Task.FromResult<long?>(null);
@@ -65,9 +65,9 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
             return Task.FromResult<long?>(reserved.Id);
         }
 
-        public Task CancelChannelChangeAsync(string accountName)
+        public Task CancelChannelChangeAsync(string accountName, Guid reservationId)
         {
-            authCodeService.CancelChannelChange(accountName);
+            authCodeService.TryCancelChannelChange(accountName, reservationId);
             return Task.CompletedTask;
         }
 

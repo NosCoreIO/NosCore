@@ -139,7 +139,7 @@ namespace NosCore.GameObject.Services.ChannelService
                 return false;
             }
 
-            var saved = false;
+            bool? saved = null;
             try
             {
                 // A reward being paid out right now belongs in the save the destination loads.
@@ -151,7 +151,8 @@ namespace NosCore.GameObject.Services.ChannelService
 
                 // Closing a shop or waiting for the arena map must not use up the client's reconnect window.
                 await MapExecutor.StepAwayAsync(clientSession.PrepareHandOverAsync);
-                if (clientSession.IsClosing || await ReserveAsync(clientSession, servers, mode) is not { } reservation)
+                var reservationId = Guid.NewGuid();
+                if (clientSession.IsClosing || await ReserveAsync(clientSession, servers, mode, reservationId) is not { } reservation)
                 {
                     return false;
                 }
@@ -163,13 +164,22 @@ namespace NosCore.GameObject.Services.ChannelService
                 }
                 finally
                 {
-                    if (!saved)
+                    if (saved != true)
                     {
-                        await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name);
+                        try
+                        {
+                            await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name, reservationId);
+                        }
+                        catch (Exception ex) when (saved == null)
+                        {
+                            // A second failure must not hide the exception that stopped the save.
+                            logger.LogWarning(ex, logLanguage[LogLanguageKey.DISCONNECT_STEP_FAILED],
+                                nameof(IAuthHub.CancelChannelChangeAsync), clientSession.SessionId);
+                        }
                     }
                 }
 
-                if (!saved)
+                if (saved != true)
                 {
                     return false;
                 }
@@ -190,8 +200,8 @@ namespace NosCore.GameObject.Services.ChannelService
             finally
             {
                 // The socket close can tear the character down as soon as it knows the outcome.
-                handOver.SetResult(saved);
-                if (saved)
+                handOver.SetResult(saved == true);
+                if (saved == true)
                 {
                     await clientSession.DisconnectAsync();
                 }
@@ -260,13 +270,13 @@ namespace NosCore.GameObject.Services.ChannelService
         }
 
         private async Task<(ChannelInfo Server, long Requested)?> ReserveAsync(ClientSession clientSession,
-            IReadOnlyList<ChannelInfo> servers, ItModeType mode)
+            IReadOnlyList<ChannelInfo> servers, ItModeType mode, Guid reservationId)
         {
             async Task<(ChannelInfo Server, long Requested)?> OnAsync(bool ignoreLimit)
             {
                 var requested = time.GetTimestamp();
                 var reserved = await authHttpClient.ReserveChannelChangeAsync(clientSession.Account.Name, servers.Select(c => c.Id).ToList(),
-                    clientSession.SessionId, clientSession.Auth.MfaValidated, ignoreLimit);
+                    clientSession.SessionId, clientSession.Auth.MfaValidated, ignoreLimit, reservationId);
                 return servers.FirstOrDefault(c => c.Id == reserved) is { } server ? (server, requested) : null;
             }
 

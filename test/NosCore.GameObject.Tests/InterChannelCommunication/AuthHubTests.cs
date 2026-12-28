@@ -38,6 +38,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private static readonly Guid NextSession = Guid.NewGuid();
         private Exception? Failure;
         private const int Limit = 3;
+        private readonly Guid MoveId = Guid.NewGuid();
         private MasterClientList Clients;
         private bool Reserved;
 
@@ -98,14 +99,14 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             var player = new Subscriber { Id = 1, Name = AccountName, ChannelId = 3 };
             Clients.ConnectedAccounts[OtherChannelKey] = new ConcurrentDictionary<long, Subscriber> { [1] = player };
 
-            Assert.AreEqual(act4, await Hub.ReserveChannelChangeAsync(AccountName, [act4], 1, true, false));
+            Assert.AreEqual(act4, await Hub.ReserveChannelChangeAsync(AccountName, [act4], 1, true, false, Guid.NewGuid()));
             player.ChannelId = act4;
             if (isFull)
             {
                 Clients.Channels[OtherChannelKey].ConnectedAccountLimit = 0;
             }
 
-            Assert.AreEqual(returnedTo, await Hub.ReserveChannelChangeAsync(AccountName, [2, 3], 1, true, false));
+            Assert.AreEqual(returnedTo, await Hub.ReserveChannelChangeAsync(AccountName, [2, 3], 1, true, false, Guid.NewGuid()));
         }
 
         [TestMethod]
@@ -179,6 +180,40 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        public async Task AMoveWithoutAReservationIdCannotDisplaceOneWithAnId()
+        {
+            await AccountIsMovingToChannel2();
+            Assert.IsNull(await Hub.ReserveChannelChangeAsync(AccountName, [3], 1, true, false, Guid.Empty));
+            await Hub.CancelChannelChangeAsync(AccountName, Guid.Empty);
+
+            Assert.IsNotNull(await Hub.RedeemChannelChangeAsync(ChannelKey, AccountName, 1));
+        }
+
+        [TestMethod]
+        public async Task ACancellationForAnEarlierMoveLeavesTheRetryAlone()
+        {
+            await AccountIsMovingToChannel2();
+            Assert.AreEqual(3L, await Hub.ReserveChannelChangeAsync(AccountName, [3], 1, true, false, Guid.NewGuid()));
+
+            await TheMoveIsCancelled();
+
+            Assert.IsNotNull(await Hub.RedeemChannelChangeAsync(OtherChannelKey, AccountName, 1));
+        }
+
+        [TestMethod]
+        public async Task ALateCancellationCannotFreeAPlaceAfterRedemption()
+        {
+            _PlayersAreConnectedToChannel2(Limit - 1);
+            await AccountIsMovingToChannel2();
+            Assert.IsNotNull(await Hub.RedeemChannelChangeAsync(ChannelKey, AccountName, 1));
+
+            await TheMoveIsCancelled();
+
+            await _OtherAccountsReserveChannel2(1);
+            Assert.IsFalse(Reserved);
+        }
+
+        [TestMethod]
         public async Task AnExpiredReservationFreesThePlace()
         {
             await new Spec("A reservation for a move that never arrives frees the place once it expires")
@@ -224,7 +259,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             for (var i = 0; i < count; i++)
             {
                 OtherAccounts++;
-                Reserved = await Hub.ReserveChannelChangeAsync($"Other{OtherAccounts}", [2], 1, true, false) == 2;
+                Reserved = await Hub.ReserveChannelChangeAsync($"Other{OtherAccounts}", [2], 1, true, false, Guid.NewGuid()) == 2;
             }
         }
 
@@ -233,18 +268,18 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
 
         private void TheOtherAccountIsConnectedToChannel2() => Connect($"Other{OtherAccounts}");
 
-        private async Task AccountReservesChannel2() => Reserved = await Hub.ReserveChannelChangeAsync(AccountName, [2], 1, true, false) == 2;
+        private async Task AccountReservesChannel2() => Reserved = await Hub.ReserveChannelChangeAsync(AccountName, [2], 1, true, false, Guid.NewGuid()) == 2;
 
         private async Task AccountReservesChannel2IgnoringTheLimit() =>
-            Reserved = await Hub.ReserveChannelChangeAsync(AccountName, [2], 1, true, true) == 2;
+            Reserved = await Hub.ReserveChannelChangeAsync(AccountName, [2], 1, true, true, Guid.NewGuid()) == 2;
 
-        private Task TheMoveIsCancelled() => Hub.CancelChannelChangeAsync(AccountName);
+        private Task TheMoveIsCancelled() => Hub.CancelChannelChangeAsync(AccountName, MoveId);
 
         private async Task SixteenAccountsReserveChannel2AtOnce()
         {
             var next = 0;
             Successes = await CountSuccessesAsync(async () =>
-                await Hub.ReserveChannelChangeAsync($"Racer{Interlocked.Increment(ref next)}", [2], 1, true, false) != null);
+                await Hub.ReserveChannelChangeAsync($"Racer{Interlocked.Increment(ref next)}", [2], 1, true, false, Guid.NewGuid()) != null);
         }
 
         private void TheReservationShouldBeRefused() => Assert.IsFalse(Reserved);
@@ -596,7 +631,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
 
         private void TheChannelChangeLifetimePasses() => Clock.Advance(NosCore.GameObject.Services.AuthService.AuthCodeService.ChannelChangeLifetime);
 
-        private Task AccountIsMovingToChannel2WithoutMfa() => Hub.ReserveChannelChangeAsync(AccountName, [2], 1, false, false);
+        private Task AccountIsMovingToChannel2WithoutMfa() => Hub.ReserveChannelChangeAsync(AccountName, [2], 1, false, false, Guid.NewGuid());
 
         private async Task RedeemingChannelChangeOnAnUnknownChannel() =>
             Grant = await Hub.RedeemChannelChangeAsync("world-channel-9", AccountName, 1);
@@ -678,7 +713,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
 
         private Task AccountIsMovingToChannel2()
         {
-            return Hub.ReserveChannelChangeAsync(AccountName, [2], 1, true, false);
+            return Hub.ReserveChannelChangeAsync(AccountName, [2], 1, true, false, MoveId);
         }
 
         private async Task RedeemingChannelChangeOnChannel2()

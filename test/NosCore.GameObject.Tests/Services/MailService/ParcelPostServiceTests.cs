@@ -111,7 +111,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
         {
             World.Inject(new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1337 });
             World.Freeze<Mock<IAuthHub>>().Setup(h => h.ReserveChannelChangeAsync(_session.Account.Name, It.IsAny<List<long>>(),
-                _session.SessionId, It.IsAny<bool>(), It.IsAny<bool>())).ReturnsAsync(2);
+                _session.SessionId, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<Guid>())).ReturnsAsync(2);
             var saves = Mock.Get(World.Create<ISaveService>());
             saves.Setup(s => s.SaveAsync(_session)).ReturnsAsync(true);
             var channels = World.Create<GameObject.Services.ChannelService.ChannelService>();

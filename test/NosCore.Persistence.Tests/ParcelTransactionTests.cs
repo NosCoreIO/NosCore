@@ -99,7 +99,7 @@ namespace NosCore.Persistence.Tests
             World.Inject(transfer.Object);
             World.Inject(new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1337 });
             World.Freeze<Mock<IAuthHub>>().Setup(h => h.ReserveChannelChangeAsync(Player.Account.Name, It.IsAny<List<long>>(),
-                Player.SessionId, It.IsAny<bool>(), It.IsAny<bool>())).ReturnsAsync(2);
+                Player.SessionId, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<Guid>())).ReturnsAsync(2);
             Assert.IsFalse(await World.Create<ChannelService>().MoveToMapAsync(Player,
                 new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 }, ItModeType.ShipToAct4, 1, 2, 2));
             Assert.AreEqual(1, Post.Held.Count);
@@ -138,7 +138,7 @@ namespace NosCore.Persistence.Tests
             var reserving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var reserved = new TaskCompletionSource<long?>(TaskCreationOptions.RunContinuationsAsynchronously);
             World.Freeze<Mock<IAuthHub>>().Setup(h => h.ReserveChannelChangeAsync(Player.Account.Name, It.IsAny<List<long>>(),
-                Player.SessionId, It.IsAny<bool>(), It.IsAny<bool>())).Callback(() => reserving.SetResult()).Returns(reserved.Task);
+                Player.SessionId, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<Guid>())).Callback(() => reserving.SetResult()).Returns(reserved.Task);
             var move = World.Create<ChannelService>().MoveToMapAsync(Player, new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 },
                 ItModeType.ShipToAct4, 1, 2, 2);
             await reserving.Task.WaitAsync(TimeSpan.FromSeconds(5));

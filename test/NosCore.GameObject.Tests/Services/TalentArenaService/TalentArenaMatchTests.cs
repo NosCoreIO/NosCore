@@ -504,7 +504,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             var reserving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var reserved = new TaskCompletionSource<long?>(TaskCreationOptions.RunContinuationsAsynchronously);
             World.Freeze<Mock<IAuthHub>>().Setup(h => h.ReserveChannelChangeAsync(fighter.Account.Name, It.IsAny<List<long>>(),
-                fighter.SessionId, It.IsAny<bool>(), It.IsAny<bool>()))
+                fighter.SessionId, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<Guid>()))
                 .Callback(() => reserving.TrySetResult()).Returns(reserved.Task);
             return (reserving.Task, reserved);
         }
@@ -550,7 +550,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             var fighter = FirstOf(ArenaTeamType.Zenas);
             World.Inject(new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1337 });
             World.Freeze<Mock<IAuthHub>>().Setup(h => h.ReserveChannelChangeAsync(fighter.Account.Name, It.IsAny<List<long>>(),
-                fighter.SessionId, It.IsAny<bool>(), It.IsAny<bool>())).ReturnsAsync(2);
+                fighter.SessionId, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<Guid>())).ReturnsAsync(2);
             var attempts = new List<int>();
             var saving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var finish = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
