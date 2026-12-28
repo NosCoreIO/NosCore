@@ -102,9 +102,10 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         }
 
         [TestMethod]
-        [DataRow(false)]
-        [DataRow(true)]
-        public async Task ARetryBeforeTheSourceReturnsUpdatesTheDestinationAndDeadline(bool reserveDuringRebind)
+        [DataRow(true, 0)]
+        [DataRow(false, 0)]
+        [DataRow(false, 12)]
+        public async Task ARetryBeforeTheSourceReturnsUpdatesTheDestinationAndDeadline(bool reserveDuringRebind, int beforeBind)
         {
             var channel = World.Create<ChannelHub>();
             await channel.Bind(LeftChannel, WorldServer(LeftChannel));
@@ -126,11 +127,16 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
             Assert.AreEqual(first, await auth.ReserveChannelChangeAsync("account", [first], (int)SessionId, true, false));
             if (!reserveDuringRebind)
             {
+                _SecondsPass(beforeBind);
                 await channel.Bind(LeftChannel, WorldServer(LeftChannel));
             }
 
+            _SecondsPass(1);
             await auth.CancelChannelChangeAsync("account");
             _SecondsPass(2);
+            await TheOverdueAreAnnounced();
+            NobodyShouldBeTold();
+            _SecondsPass(1);
             Assert.AreEqual(second, await auth.ReserveChannelChangeAsync("account", [second], (int)SessionId, true, false));
 
             var expected = Clients.Expected[Traveller.Id];
@@ -623,9 +629,10 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         }
 
         [TestMethod]
-        [DataRow(true)]
-        [DataRow(false)]
-        public async Task ACancelledMoveOnlyShowsThePlayerOnlineWhileTheSourceHoldsThem(bool restart)
+        [DataRow(true, true)]
+        [DataRow(true, false)]
+        [DataRow(false, true)]
+        public async Task ACancelledMoveOnlyShowsThePlayerOnlineWhileTheSourceHoldsThem(bool restart, bool cancelFirst)
         {
             var channels = World.Create<ChannelHub>();
             var subscriptions = World.Create<PubSubHub>();
@@ -639,13 +646,21 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
             Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
             var target = Clients.Channels[OtherChannel].Id;
             Assert.AreEqual(target, await auth.ReserveChannelChangeAsync("account", [target], (int)SessionId, true, false));
-            await auth.CancelChannelChangeAsync("account");
-            Assert.IsTrue((await subscriptions.GetOnlineCharacterIdsAsync()).Contains(Traveller.Id));
+            if (cancelFirst)
+            {
+                await auth.CancelChannelChangeAsync("account");
+            }
 
+            Assert.IsTrue((await subscriptions.GetOnlineCharacterIdsAsync()).Contains(Traveller.Id));
             _SecondsPass(1);
             if (restart)
             {
                 await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+                if (!cancelFirst)
+                {
+                    await auth.CancelChannelChangeAsync("account");
+                }
+
                 World.Clock.Advance(ChannelHub.ReturnWindow);
             }
             else

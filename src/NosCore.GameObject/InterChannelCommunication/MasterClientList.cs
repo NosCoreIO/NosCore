@@ -34,7 +34,7 @@ public class MasterClientList
     internal readonly Lock AccountChanges = new();
     internal static readonly Duration ReclaimWindow = Duration.FromTimeSpan(MasterBus.Timeout);
     private readonly Dictionary<AccountClaim, Instant> _released = new();
-    private readonly Dictionary<string, (long SessionId, long CharacterId, Guid Registration)> _returning = new();
+    private readonly Dictionary<string, (long SessionId, ExpectedCharacter Return, ExpectedCharacter? Trip)> _returning = new();
     private readonly Dictionary<string, ExpectedCharacter> _transfers = new();
     private readonly Dictionary<(string Name, Guid Registration), Instant> _withdrawnAddresses = new();
 
@@ -187,21 +187,21 @@ public class MasterClientList
             return;
         }
 
+        var returning = new ExpectedCharacter(character, now + ChannelHub.ReturnWindow, SourceRegistration: subscriber.Registration);
+        var trip = Expected.TryGetValue(character.Id, out var pending) && pending.InTransit
+            && pending.IsSource(subscriber) && pending.Until > now ? pending : null;
         if (subscriber.Name != null)
         {
-            _returning[subscriber.Name] = (subscriber.Id, character.Id, subscriber.Registration);
+            _returning[subscriber.Name] = (subscriber.Id, returning, trip);
         }
 
-        var returning = new ExpectedCharacter(character, now + ChannelHub.ReturnWindow, SourceRegistration: subscriber.Registration);
-        Expected.AddOrUpdate(character.Id, returning, (_, pending) =>
-            pending.InTransit && pending.SourceRegistration == subscriber.Registration && pending.Until > now
-                ? pending : returning);
+        Expected[character.Id] = trip ?? returning;
     }
 
     internal ExpectedCharacter? ReturningPlayer(string accountName, long sessionId, Instant now) =>
         _returning.TryGetValue(accountName, out var source) && source.SessionId == sessionId
-        && Expected.TryGetValue(source.CharacterId, out var pending)
-        && pending.SourceRegistration == source.Registration && pending.Until > now ? pending : null;
+        && Expected.TryGetValue(source.Return.Character.Id, out var pending)
+        && pending.SourceRegistration == source.Return.SourceRegistration && pending.Until > now ? pending : null;
 
     internal void ExpectTransfer(string accountName, Character? character, Instant until, long destinationId, Guid registration)
     {
@@ -216,12 +216,17 @@ public class MasterClientList
 
     internal void CancelTransfer(string accountName)
     {
-        // Only the reservation being released stops counting as travel. The absence check must
-        // still run if the channel loses the player before it can announce the sign-out.
-        if (_transfers.Remove(accountName, out var transfer))
+        if (!_transfers.Remove(accountName, out var transfer)
+            || !Expected.TryGetValue(transfer.Character.Id, out var pending) || !ReferenceEquals(transfer, pending))
         {
-            transfer.Cancelled = true;
+            return;
         }
+
+        // If the channel bound again during the save, its original return window can end
+        // before or after the trip. A failed save must leave that window intact.
+        Expected[transfer.Character.Id] = _returning.TryGetValue(accountName, out var source)
+            && ReferenceEquals(source.Trip, transfer) && !IsOnline(transfer.Character.Id)
+                ? source.Return : transfer with { Cancelled = true };
     }
 
     private readonly Lock _catchUp = new();
@@ -270,7 +275,7 @@ public record AccountClaim(string ChannelKey, long SessionId, Guid Registration 
 
 public record ExpectedCharacter(Character Character, Instant Until, long? DestinationId = null, Guid SourceRegistration = default)
 {
-    internal bool Cancelled { get; set; }
+    internal bool Cancelled { get; init; }
     internal bool InTransit => DestinationId != null && !Cancelled;
 
     // A report from the source is not an arrival. A fresh login anywhere supersedes the old journey.
