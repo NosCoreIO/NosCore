@@ -278,6 +278,39 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task AWalkingNeighborDoesNotInheritStockWhenBothMerchantsAreVisible(bool togetherOnFirstVisit)
+        {
+            var database = new Database();
+            var first = Capture();
+            List<IPacket> second = [
+                Captured.Arrival(1),
+                Captured.Npc(1, 5, 11, 10),
+                Captured.Shop(5, 0, 3, "Shop"),
+                Captured.Shopping(1, 5),
+                Captured.ItemShop(5, new NInvItemSubPacket { Type = PocketType.Main, VNum = -3002 })
+            ];
+            if (togetherOnFirstVisit)
+            {
+                first.Insert(2, Captured.Npc(1, 6, 11, 10));
+                first.Insert(3, Captured.NpcWalk(5, 10, 11));
+            }
+            else
+            {
+                second.Add(Captured.Npc(1, 6, 10, 10));
+                second.Add(Captured.NpcWalk(5, 11, 11));
+            }
+
+            await database.ImportAsync(first);
+            Assert.AreEqual(2, database.ShopItems.LoadAll().Count());
+            await database.ImportAsync(second);
+
+            Assert.AreEqual(5, database.Shops.LoadAll().Single().MapNpcId);
+            Assert.AreEqual(0, database.ShopItems.LoadAll().Count());
+        }
+
+        [TestMethod]
         public async Task ASecondRunChangesNothing()
         {
             var database = new Database();

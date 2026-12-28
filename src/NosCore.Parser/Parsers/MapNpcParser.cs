@@ -94,7 +94,7 @@ namespace NosCore.Parser.Parsers
             // Another recording can give a merchant's id to a different NPC. Retire the old shop
             // before overwriting its owner, even when none of the new stock matches the catalog.
             var reassigned = changed.Where(s => stored.TryGetValue(s.MapNpcId, out var previous)
-                && !SameMerchant(previous, s)).Select(s => s.MapNpcId).ToList();
+                && !SameMerchant(previous, s, stored.Values, npcs)).Select(s => s.MapNpcId).ToList();
             if (reassigned.Count > 0)
             {
                 await CapturedRows.DeleteShopsAsync(shopDao, shopItemDao, shopSkillDao,
@@ -122,11 +122,29 @@ namespace NosCore.Parser.Parsers
             return walking;
         }
 
-        private static bool SameMerchant(MapNpcDto previous, MapNpcDto current) =>
-            (previous.MapId, previous.VNum, previous.Dialog) == (current.MapId, current.VNum, current.Dialog)
-            && ((previous.MapX, previous.MapY) == (current.MapX, current.MapY)
-                || (previous.IsMoving || current.IsMoving)
-                && CaptureSessions.WithinWanderReach(previous.MapX, previous.MapY, current.MapX, current.MapY));
+        private static bool SameMerchant(MapNpcDto previous, MapNpcDto current,
+            IEnumerable<MapNpcDto> stored, IEnumerable<MapNpcDto> captured)
+        {
+            if ((previous.MapId, previous.VNum, previous.Dialog) != (current.MapId, current.VNum, current.Dialog))
+            {
+                return false;
+            }
+
+            var distance = CaptureSessions.Distance(previous.MapX, previous.MapY, current.MapX, current.MapY);
+            if (distance == 0)
+            {
+                return true;
+            }
+
+            // A walking NPC can move between recordings. Another NPC as close in either
+            // recording makes the id alone insufficient to tell whose stock this was.
+            bool Competes(MapNpcDto other, MapNpcDto target) => other.MapNpcId != target.MapNpcId
+                && (other.MapId, other.VNum) == (target.MapId, target.VNum)
+                && CaptureSessions.Distance(other.MapX, other.MapY, target.MapX, target.MapY) <= distance;
+
+            return (previous.IsMoving || current.IsMoving) && distance <= CaptureSessions.WanderReach
+                && !stored.Any(s => Competes(s, current)) && !captured.Any(s => Competes(s, previous));
+        }
 
         private static object Fields(MapNpcDto npc) => (npc.MapId, npc.VNum, npc.MapX, npc.MapY, npc.Effect, npc.EffectDelay,
             npc.IsMoving, npc.Direction, npc.Dialog, npc.IsSitting, npc.IsDisabled);
