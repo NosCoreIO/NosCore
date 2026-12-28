@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Concurrency;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -20,27 +21,10 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         internal Func<bool>? CountsAsSurrender { get; set; }
 
-        private Task<bool>? _handOverSave;
-
-        // A refund on disconnect must save what was spent with the parcel unless the move already saved it.
-        internal TaskCompletionSource<bool> BeginHandOverSave()
-        {
-            var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            lock (_gate)
-            {
-                _handOverSave = result.Task;
-            }
-
-            return result;
-        }
-
-        internal Task<bool> HandOverSavedAsync()
-        {
-            lock (_gate)
-            {
-                return _handOverSave ?? Task.FromResult(false);
-            }
-        }
+        // A parcel can come from another player's packet. Its save must finish before the move
+        // or store just the parcel if the destination can already load the character.
+        internal AsyncLock ParcelSave { get; } = new();
+        internal bool HandOverSaved { get; set; }
 
         public bool HasStarted
         {
@@ -120,7 +104,6 @@ namespace NosCore.GameObject.Networking.ClientSession
                 CountsAsSurrender = null;
                 _started = false;
                 _handOver = null;
-                _handOverSave = null;
             }
         }
 

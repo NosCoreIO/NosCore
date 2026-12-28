@@ -267,6 +267,49 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
+        public async Task AParcelAlreadySavingTheFighterCannotUndoASurrender()
+        {
+            await TheBoutIsOpenAsync();
+            var fighter = FirstOf(ArenaTeamType.Zenas);
+            var (reserving, reserved) = HoldReservationFor(fighter);
+            var channels = World.Create<GameObject.Services.ChannelService.ChannelService>();
+            var reward = World.GenerateItemProvider().Create(GiftVNum, 1);
+            var delivery = World.Create<IItemDeliveryService>();
+            var posting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var saves = new List<int>();
+            _save.Setup(s => s.SaveAsync(fighter, It.IsAny<Func<Task<bool>>>())).Returns(async (ClientSession _, Func<Task<bool>> store) =>
+            {
+                posting.SetResult();
+                await release.Task;
+                saves.Add(fighter.Character.TalentSurrender);
+                return await store();
+            });
+            _save.Setup(s => s.SaveWithSurrenderAsync(fighter, It.IsAny<CharacterDto>()))
+                .Callback((ClientSession _, CharacterDto row) => saves.Add(row.TalentSurrender + 1)).ReturnsAsync(true);
+
+            var moving = channels.MoveToMapAsync(fighter,
+                new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 }, ItModeType.ShipToAct4, 1, 2, 2);
+            await reserving.WaitAsync(TimeSpan.FromSeconds(5));
+            var mailing = _arena.Executor.RunHandlerAsync(() => delivery.GiveAsync(fighter.Character, reward));
+            try
+            {
+                await posting.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                reserved.SetResult(2);
+                await Task.WhenAny(moving, Task.Delay(200));
+            }
+            finally
+            {
+                reserved.TrySetResult(null);
+                release.SetResult();
+                await Task.WhenAll(moving, mailing).WaitAsync(TimeSpan.FromSeconds(5));
+            }
+
+            CollectionAssert.AreEqual(new[] { 0, 1 }, saves);
+            Assert.AreEqual(fighter.Character.CharacterId, (await World.MailDao.LoadAllAsync()).Single().ReceiverId);
+        }
+
+        [TestMethod]
         [DataRow(false, false)]
         [DataRow(true, false)]
         [DataRow(true, true)]

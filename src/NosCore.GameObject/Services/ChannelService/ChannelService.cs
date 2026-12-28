@@ -7,6 +7,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NosCore.Core;
+using NosCore.Core.Concurrency;
 using NosCore.Core.Configuration;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs;
@@ -203,12 +204,12 @@ namespace NosCore.GameObject.Services.ChannelService
         {
             var player = session.Character;
             var saved = false;
-            TaskCompletionSource<bool>? transfer = null;
+            AsyncLock.Releaser? writing = null;
 
             // The arena decides and copies the fighter on the same turn. A later fall cannot change that row.
-            CharacterDto? BeginSave()
+            async Task<CharacterDto?> BeginSaveAsync()
             {
-                transfer = session.Departure.BeginHandOverSave();
+                writing = await session.Departure.ParcelSave.AcquireAsync();
                 if (session.IsClosing)
                 {
                     return null;
@@ -221,8 +222,8 @@ namespace NosCore.GameObject.Services.ChannelService
             try
             {
                 var fighter = session.Departure.CountsAsSurrender == null
-                    ? BeginSave()
-                    : await player.OnMapAsync(() => Task.FromResult(BeginSave()));
+                    ? await BeginSaveAsync()
+                    : await player.OnMapAsync(BeginSaveAsync);
                 if (session.IsClosing)
                 {
                     return false;
@@ -240,8 +241,9 @@ namespace NosCore.GameObject.Services.ChannelService
                     player.HeadedTo = null;
                 }
 
-                // Map work can be waiting to post a parcel. Answer it before taking the map back.
-                transfer?.SetResult(saved);
+                // A parcel on this map can be waiting for us. Let it through before taking the map back.
+                session.Departure.HandOverSaved = saved;
+                writing?.Dispose();
             }
         }
 

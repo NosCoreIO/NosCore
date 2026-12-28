@@ -85,13 +85,15 @@ namespace NosCore.GameObject.Services.MailService
             {
                 held = await MapExecutor.StepAwayAsync(async () =>
                 {
-                    // A transfer can already be stored while the connected player waits to reenter the map.
-                    if (session == null || !ReferenceEquals(session, player.Sender) || await session.Departure.HandOverSavedAsync())
+                    if (session == null || !ReferenceEquals(session, player.Sender))
                     {
                         return await StoreAsync(held, InATransactionAsync);
                     }
 
-                    return await StoreAsync(held, store => saveService.SaveAsync(session, store));
+                    using var writing = await session.Departure.ParcelSave.AcquireAsync();
+                    return session.Departure.HandOverSaved
+                        ? await StoreAsync(held, InATransactionAsync)
+                        : await StoreAsync(held, store => saveService.SaveAsync(session, store));
                 });
             }
             catch (Exception e)
