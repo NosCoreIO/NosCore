@@ -529,7 +529,9 @@ namespace NosCore.GameObject.Services.TalentArenaService
         // Counted as the fighter goes: a player who disconnects is saved right after, and one who comes back
         // may already be fighting another match when this one ends.
         internal bool CountsAsSurrender(PlayerComponentBundle player) =>
-            kind == ArenaKind.Talents && _fighters.Find(f => f.CharacterId == player.CharacterId) is { IsOut: false };
+            kind == ArenaKind.Talents && _fighters.Find(f => f.CharacterId == player.CharacterId) is { IsOut: false } fighter
+            // A lethal hit reaches the map before the run handles the fall. A helper only goes back to the bench.
+            && (fighter.State != FighterState.Fighting || player.IsAlive);
 
         public void Surrender(PlayerComponentBundle player)
         {

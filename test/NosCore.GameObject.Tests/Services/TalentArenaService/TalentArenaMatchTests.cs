@@ -299,6 +299,52 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
+        public async Task AQueuedFallEliminatesTheFighterButOnlyEndsAHelpersCall(bool helper)
+        {
+            await TheBoutIsOpenAsync();
+            var run = _run.NotNull();
+            var fighter = FirstOf(ArenaTeamType.Zenas);
+            if (helper)
+            {
+                var called = Bench(ArenaTeamType.Zenas)[0];
+                await _service.CallAsync(fighter, 0);
+                World.Clock.AdvanceSeconds(4);
+                await Host.TickAsync(run);
+                fighter = called;
+            }
+
+            var (reserving, reserved) = HoldReservationFor(fighter);
+            var channels = World.Create<GameObject.Services.ChannelService.ChannelService>();
+            _save.Setup(s => s.SaveWithSurrenderAsync(fighter, It.IsAny<CharacterDto>())).ReturnsAsync(true);
+            _save.Setup(s => s.SaveAsync(fighter)).ReturnsAsync(true);
+            var moving = channels.MoveToMapAsync(fighter,
+                new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 }, ItModeType.ShipToAct4, 1, 2, 2);
+            await reserving.WaitAsync(TimeSpan.FromSeconds(5));
+
+            var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var held = run.RunHostAsync(() => release.Task);
+            try
+            {
+                await _arena.Executor.RunAsync(() =>
+                {
+                    fighter.Character.Hp = 0;
+                    fighter.Character.IsAlive = false;
+                    return run.PlayerDownAsync(fighter.Character);
+                });
+                reserved.SetResult(2);
+                Assert.IsTrue(await moving.WaitAsync(TimeSpan.FromSeconds(5)));
+                _save.Verify(s => s.SaveWithSurrenderAsync(fighter, It.IsAny<CharacterDto>()), helper ? Times.Once() : Times.Never());
+            }
+            finally
+            {
+                release.SetResult();
+                await held.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
         public async Task ASecondMoveFromTheMapCannotUndoTheFirstFightersSurrender(bool samePacket)
         {
             await TheBoutIsOpenAsync();
