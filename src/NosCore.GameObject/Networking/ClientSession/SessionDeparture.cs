@@ -16,6 +16,7 @@ namespace NosCore.GameObject.Networking.ClientSession
     {
         internal AsyncLock Parcels { get; } = new();
         internal volatile bool Succeeded;
+        internal volatile bool Ended;
     }
 
     // What a player is owed when their connection drops, such as a raid's reward, is given before they leave the world.

@@ -46,7 +46,7 @@ namespace NosCore.GameObject.Services.MailService
         public async Task<int> CountAsync(long characterId) =>
             await MapExecutor.StepAwayAsync(() =>
                 mailDao.Where(m => m.ReceiverId == characterId && !m.IsSenderCopy && m.ItemInstanceId != null).CountAsync())
-            + _held.Values.Count(h => h.CharacterId == characterId && h.StoredMailId == null);
+            + _held.Values.Count(h => h.CharacterId == characterId && h.StoredMailId == null && !h.EndedWithoutSave);
 
         // The parcel carries a stored copy of the item itself, so its options and what it holds come back with it.
         private HeldParcel Pack(PlayerComponentBundle player, IItemInstance item, short amount, string sender)
@@ -125,10 +125,10 @@ namespace NosCore.GameObject.Services.MailService
             LogNotStored(held, failure);
         }
 
-        private void LogNotStored(HeldParcel held, Exception? failure)
+        private void LogNotStored(HeldParcel held, Exception? failure, LogLanguageKey reason = LogLanguageKey.PARCEL_NOT_STORED)
         {
             var parcel = held.Parcel;
-            logger.LogError(failure, logLanguage[LogLanguageKey.PARCEL_NOT_STORED], parcel.ItemVNum, parcel.Amount,
+            logger.LogError(failure, logLanguage[reason], parcel.ItemVNum, parcel.Amount,
                 held.CharacterId, JsonSerializer.Serialize(parcel, parcel.GetType().BaseType ?? typeof(object), DetailJson),
                 JsonSerializer.Serialize((parcel as IItemWithOptions)?.EquipmentOptions, DetailJson));
         }
@@ -170,6 +170,15 @@ namespace NosCore.GameObject.Services.MailService
 
         private async Task RetryStorageAsync(HeldParcel held, List<(HeldParcel Parcel, long MailId)> stored)
         {
+            if (held.EndedWithoutSave)
+            {
+                // Sending it could duplicate items still in the saved bag. Keep the details
+                // for the operator and release the place in the box.
+                LogNotStored(held, null, LogLanguageKey.PARCEL_SAVE_UNCONFIRMED);
+                _held.TryRemove(held.Parcel.Id, out _);
+                return;
+            }
+
             var deferred = held.WaitingForSession != null;
             Exception? failure = null;
             try

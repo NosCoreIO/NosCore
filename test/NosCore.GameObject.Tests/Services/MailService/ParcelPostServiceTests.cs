@@ -104,6 +104,12 @@ namespace NosCore.GameObject.Tests.Services.MailService
                 It.Is<It.IsAnyType>((state, _) => $"{state}".Contains("PARCEL_NOT_STORED")
                     && $"{state}".Contains("\"Rare\":5") && $"{state}".Contains("\"Value\":40")),
                 It.IsAny<Exception?>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
+            Assert.AreEqual(1, _service.Held.Count);
+
+            _storageFails = false;
+            await _service.RetryAsync();
+            NothingIsHeld();
+            Assert.AreEqual(2, (await World.MailDao.LoadAllAsync()).Count());
         }
 
         [TestMethod]

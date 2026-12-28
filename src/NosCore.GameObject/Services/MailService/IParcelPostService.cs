@@ -19,6 +19,7 @@ namespace NosCore.GameObject.Services.MailService
     public sealed record HeldParcel(long CharacterId, IItemInstance Parcel, Guid OptionsOf, MailDto Mail, long? StoredMailId = null)
     {
         internal (Guid? Id, DepartureSave Save)? WaitingForSession { get; init; }
+        internal bool EndedWithoutSave => WaitingForSession is { } owner && owner.Save.Ended && !owner.Save.Succeeded;
     }
 
     public interface IParcelPostService

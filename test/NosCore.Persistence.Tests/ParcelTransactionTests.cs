@@ -108,12 +108,16 @@ namespace NosCore.Persistence.Tests
             await Post.RetryAsync();
             Assert.IsFalse(await saves.SaveAsync(Player));
             await TheStoredBoxHolds_(0);
+            Assert.AreEqual(1, await Post.CountAsync(Player.Character.CharacterId));
             World.SessionRegistry.Unregister(Player.ConnectedChannel.Id);
+            Assert.AreEqual(0, await Post.CountAsync(Player.Character.CharacterId));
             await Post.RetryAsync(waitingOnly: true);
             await Post.RetryAsync();
 
             await TheStoredBagHolds_(Sent);
             await TheStoredBoxHolds_(0);
+            Assert.AreEqual(0, await Post.CountAsync(Player.Character.CharacterId));
+            Assert.IsEmpty(Post.Held);
         }
 
         [TestMethod]
