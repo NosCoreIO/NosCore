@@ -188,6 +188,21 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
+        public async Task AHeartbeatLostAfterTheProbeLetsSelectionWaitForTheNextBinding()
+        {
+            TheMasterForgotTheSignIn();
+            World.PubSubHub.SetupSequence(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
+                .ThrowsAsync(new MasterUnavailableException("reclaim"))
+                .ReturnsAsync(true);
+
+            await World.Clock.PassUntilAsync(SelectingCharacterInSlot_(1)).WaitAsync(TimeSpan.FromSeconds(5));
+
+            OnlyOkShouldBeSent();
+            World.ChannelHub.Verify(h => h.IsRegisteredAsync(), Times.Exactly(2));
+            World.PubSubHub.Verify(h => h.ReclaimAsync(It.IsAny<Subscriber>(), "127.0.0.1"), Times.Exactly(2));
+        }
+
+        [TestMethod]
         public async Task SelectionSurvivesATimedOutRegistrationProbe()
         {
             TheMasterForgotTheSignIn();
@@ -268,8 +283,9 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             {
                 World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
                     .ThrowsAsync(new MasterUnavailableException("reclaim"));
-                await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() =>
-                    World.Clock.PassUntilAsync(selection).WaitAsync(TimeSpan.FromSeconds(5)));
+                await World.Clock.PassUntilAsync(selection).WaitAsync(TimeSpan.FromSeconds(5));
+                CharacterShouldNotBeSelected();
+                TheClientShouldBeDisconnected_(true);
             }
 
             await Session.OnDisconnectedAsync();

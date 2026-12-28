@@ -61,12 +61,36 @@ public sealed class SessionReclaimService(ISessionRegistry sessionRegistry, IMes
             && client.PlayedCharacter is { } current && current.Id == sent.Id
             && (current.FriendRequestBlocked != sent.FriendRequestBlocked || current.WhisperBlocked != sent.WhisperBlocked))
         {
-            using var packets = await client.PacketLock.AcquireUnlessHeldAsync();
-            if (client.Auth.HasClaim && client.PlayedCharacter?.Id == sent.Id)
+            if (!await UpdateOptionsAsync(client, sent.Id) && client.Auth.HasClaim && client.PlayedCharacter?.Id == sent.Id)
             {
-                await pubSubHub.SubscribeAsync(SubscriberOf(client));
+                logger.LogWarning(logLanguage[LogLanguageKey.GAME_OPTION_RECOVERY_FAILED], sent.Id);
+                await session.Disconnect();
             }
         }
+    }
+
+    private async Task<bool> UpdateOptionsAsync(ClientSession client, long characterId)
+    {
+        using var packets = await client.PacketLock.AcquireUnlessHeldAsync();
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            var update = SubscriberOf(client);
+            if (!client.Auth.HasClaim || update.ConnectedCharacter?.Id != characterId)
+            {
+                return true;
+            }
+
+            try
+            {
+                return await pubSubHub.SubscribeAsync(update);
+            }
+            catch (MasterUnavailableException)
+            {
+                // Retry the same settings once. Failing the whole binding would drop everyone else's claims.
+            }
+        }
+
+        return false;
     }
 
     private static Subscriber SubscriberOf(ClientSession session) => new()

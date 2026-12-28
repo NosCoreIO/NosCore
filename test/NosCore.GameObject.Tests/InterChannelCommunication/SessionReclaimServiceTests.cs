@@ -154,6 +154,33 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        [DataRow(null)]
+        public async Task AFailedOptionUpdateDoesNotRestartRecoveryForTheWholeChannel(bool? retryAccepted)
+        {
+            await TheSessionHasClaimedItsAccount();
+            World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
+                .ReturnsAsync(() =>
+                {
+                    Session.Character.RejectsFriendRequests = true;
+                    return true;
+                });
+            World.PubSubHub.SetupSequence(h => h.SubscribeAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
+                .ThrowsAsync(new MasterUnavailableException("update", new TimeoutException()))
+                .Returns(() => retryAccepted is { } accepted
+                    ? Task.FromResult(accepted)
+                    : Task.FromException<bool>(new MasterUnavailableException("update", new TimeoutException())));
+
+            await TheSessionsAreReclaimed();
+
+            World.PubSubHub.Verify(h => h.SubscribeAsync(It.Is<Subscriber>(s => s.ConnectedCharacter != null
+                && s.ConnectedCharacter.FriendRequestBlocked), null), Times.Exactly(2));
+            Assert.AreEqual(retryAccepted != true, Closed);
+            EverySessionShouldBeSavedToFindOutWhoPlayedElsewhere();
+        }
+
+        [TestMethod]
         public async Task AReclaimRefusedAfterSignOutLeavesTheChannelChangeConnected()
         {
             const string channel = "world";

@@ -136,7 +136,14 @@ namespace NosCore.GameObject.Networking.ClientSession
 
                 if (registered)
                 {
-                    return HasClaim && await SendSubscriptionAsync(subscriber, reclaim: true);
+                    try
+                    {
+                        return HasClaim && await SendSubscriptionAsync(subscriber, reclaim: true);
+                    }
+                    catch (MasterUnavailableException ex) when (ex.InnerException == null)
+                    {
+                        // A heartbeat failed after the probe. The reclaim never left this world.
+                    }
                 }
 
                 if (time.GetElapsedTime(started) + ChannelHubExtensions.PingInterval >= rebindWait)
