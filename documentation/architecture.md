@@ -104,9 +104,10 @@ The master keeps who is connected in memory only, so a channel outlives it. A ch
 login server ping the master every second; when the master cannot be reached they keep trying, and
 when it answers that it does not know them, because it restarted or lost sight of them for 15
 seconds, they register again. A channel then claims again every account still online on it, with
-the address the mall checks, and restores the maintenance state it last had. Players stay in the
-game throughout. A channel that stops answering is dropped from the list after 15 seconds and its
-accounts are free to log in elsewhere.
+the address the mall checks, and restores the maintenance state it last had. The mall waits for the
+claim before it accepts the address. If the master refuses a claim because of its age, the channel
+tries once with a fresh time. After a second refusal the player has to sign in again. A channel that
+stops answering is dropped from the list after 15 seconds and its accounts are free to log in elsewhere.
 
 News between channels, such as a friend logging in, a dismissal from a family or a new parcel, is sent
 once and only to the channels the master knows at that moment. What a player holds from it is therefore
@@ -114,6 +115,26 @@ also read again: 6 seconds after the last account was claimed again, the master 
 every channel, and `CatchUpService` shows each player their family, friends, blacklist and new mail as
 they are now, and sends off anyone banned meanwhile. A new kind of news that would leave a player with
 old data when it is lost gets its part there.
+
+### Checking a master and its worlds after an update
+
+Use the same build of MasterServer and every WorldServer. The channel list can look healthy even
+when a world cannot restore a character or read the list of online friends. A heartbeat checks
+neither operation.
+
+1. Before an upgrade or rollback, stop new logins, let players leave and stop the worlds. Install
+   the matching servers, check their clocks and start the master first. The ten seconds allowed
+   for a claim include the time the message spends on the way.
+2. Keep public access closed. On the isolated deployment, sign in two test characters who are
+   friends. Use different worlds when available. Check that each sees the other online.
+3. Restart just the master. Leave both clients connected. After the worlds register again and the
+   lists refresh, send a friend message in each direction. Both must arrive without either player
+   signing in again. Have a third character on the first world accept a friend request from
+   the first character. Check that the new friend appears online.
+4. Sign one character out. Check that the other sees the departure. Sign back in and check the
+   friend's status on both lists. A fresh login reads the online list again.
+5. If any check fails, keep public access closed. Check the builds and clocks on every host.
+   Restore the matching set together if necessary and repeat these checks before reopening.
 
 ## Entities
 
