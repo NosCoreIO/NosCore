@@ -99,7 +99,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             {
                 var master = new MasterBus(new Mock<Wolverine.IMessageBus>().Object, new MasterLink(World.Clock) { IsLost = true });
                 World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
-                    .Returns((Subscriber player, string? _) => master.RequestAsync<bool>(new SubscribeRequest(key, player)));
+                    .Returns(async (Subscriber player, string? _) => await master.RequestAsync<bool?>(new SubscribeRequest(key, player)) == true);
             }
 
             var timers = World.Clock.ArmedTimers;
@@ -111,6 +111,53 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
 
             OnlyOkShouldBeSent();
             Assert.IsTrue(clients.IsOnline(Session.Character.CharacterId));
+        }
+
+        [TestMethod]
+        public async Task ARebindRetriesAnExpiredReclaimBeforeRefusingThePlayer()
+        {
+            var node = InterChannelNode.For("NosCore.WorldServer", "world", "127.0.0.1", 1337);
+            var key = node.QueueName;
+            var clients = new MasterClientList();
+            var sent = World.Clock.GetCurrentInstant() - Duration.FromSeconds(6);
+            var clock = new Mock<IClock>();
+            clock.Setup(c => c.GetCurrentInstant()).Returns(() => sent);
+            World.Inject(clients);
+            World.Inject(node);
+            World.Inject(new MasterLink(clock.Object));
+            World.Inject(new MessagingConfiguration());
+            var channels = World.Create<ChannelHub>();
+            var subscriptions = World.Create<PubSubHub>();
+            var master = new AuthHub(new AuthCodeService(World.Clock), clients, World.Clock);
+            var channel = new Channel { ClientName = key, Host = "127.0.0.1", Port = 1337, ClientType = ServerType.WorldServer };
+            var player = new Subscriber { Id = Session.SessionId, Name = Session.Account.Name, Registration = Registration };
+            Session.Auth.RegisterIp("127.0.0.1");
+            await channels.Bind(key, channel);
+            Assert.IsTrue(subscriptions.Subscribe(key, player, World.Clock.GetCurrentInstant(), "127.0.0.1"));
+            Assert.AreEqual("127.0.0.1", await master.GetSessionIpAsync(Session.Account.Name));
+
+            await channels.Bind(key, channel);
+            Assert.IsNull(await master.GetSessionIpAsync(Session.Account.Name));
+            var requests = 0;
+            var bus = World.Freeze<Mock<Wolverine.IMessageBus>>();
+            bus.Setup(b => b.InvokeAsync<Reply<bool?>>(It.IsAny<SubscribeRequest>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
+                .ReturnsAsync((object message, CancellationToken _, TimeSpan? _) =>
+                {
+                    if (++requests == 1)
+                    {
+                        // Six seconds of skew and five seconds of delivery time.
+                        World.Clock.AdvanceSeconds(5);
+                        sent += Duration.FromSeconds(5);
+                    }
+
+                    return PubSubHub.Handle((SubscribeRequest)message, subscriptions);
+                });
+            var world = World.Create<PubSubHubClient>();
+            World.PubSubHub.Setup(h => h.ReclaimAsync(player, "127.0.0.1")).Returns(() => world.ReclaimAsync(player, "127.0.0.1"));
+
+            Assert.IsTrue(await Session.Auth.ReclaimAsync(player));
+            Assert.AreEqual(2, requests);
+            Assert.AreEqual("127.0.0.1", await master.GetSessionIpAsync(Session.Account.Name));
         }
 
         [TestMethod]
@@ -191,7 +238,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         public async Task FriendsHearOneDepartureAfterSelectionAndChannelRecoveryFinish(bool lateReply, bool selectionAccepted)
         {
             TheMasterForgotTheSignIn();
-            var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var answer = new TaskCompletionSource<bool?>(TaskCreationOptions.RunContinuationsAsynchronously);
             World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>())).Returns(answer.Task);
             World.ChannelHub.Setup(h => h.IsRegisteredAsync()).ReturnsAsync(false);
             var timers = World.Clock.ArmedTimers;
@@ -319,10 +366,11 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
 
             var account = Session.Account.Name;
             TheMasterForgotTheSignIn();
+            bus.Setup(b => b.InvokeAsync<Reply<bool?>>(It.IsAny<SubscribeRequest>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
+                .ReturnsAsync((object message, CancellationToken _, TimeSpan? _) => PubSubHub.Handle((SubscribeRequest)message, subscriptions));
             bus.Setup(b => b.InvokeAsync<Reply<bool>>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
                 .ReturnsAsync((object message, CancellationToken _, TimeSpan? _) => message switch
                 {
-                    SubscribeRequest reclaim => PubSubHub.Handle(reclaim, subscriptions),
                     UnsubscribeRequest release when !loseClaimRelease => PubSubHub.Handle(release, subscriptions),
                     _ => throw new TimeoutException()
                 });
@@ -408,7 +456,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                         Assert.IsTrue(PubSubHub.Handle(delayed, subscriptions).Value);
                     }
 
-                    return Task.FromException<bool>(timeout);
+                    return Task.FromException<bool?>(timeout);
                 });
             World.PubSubHub.Setup(h => h.UnsubscribeAsync(Session.SessionId, Registration))
                 .ReturnsAsync(() => subscriptions.Unsubscribe(key, Session.SessionId, Registration));
@@ -472,7 +520,8 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             if (afterRestart)
             {
                 TheMasterForgotTheSignIn();
-                World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>())).Returns<Subscriber, string?>(HoldReply);
+                World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
+                    .Returns(async (Subscriber player, string? address) => await HoldReply(player, address));
             }
             else
             {
@@ -582,7 +631,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             if (afterRestart)
             {
                 TheMasterForgotTheSignIn();
-                World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>())).Returns(AcceptAfterRelease);
+                World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>())).Returns(async () => await AcceptAfterRelease());
             }
             else
             {

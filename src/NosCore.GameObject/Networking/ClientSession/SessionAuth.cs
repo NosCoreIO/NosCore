@@ -185,9 +185,19 @@ namespace NosCore.GameObject.Networking.ClientSession
             subscriber.Registration = Registration;
             try
             {
-                return reclaim
-                    ? await pubSubHub.ReclaimAsync(subscriber, _remoteAddress)
-                    : await pubSubHub.SubscribeAsync(subscriber, _remoteAddress);
+                if (!reclaim)
+                {
+                    return await pubSubHub.SubscribeAsync(subscriber, _remoteAddress);
+                }
+
+                // Only an explicit timestamp rejection can be tried again. A lost reply may already have taken effect.
+                var accepted = await pubSubHub.ReclaimAsync(subscriber, _remoteAddress);
+                if (accepted == null && HasClaim)
+                {
+                    accepted = await pubSubHub.ReclaimAsync(subscriber, _remoteAddress);
+                }
+
+                return accepted == true;
             }
             catch (MasterUnavailableException ex) when (ex.InnerException is TimeoutException)
             {

@@ -23,8 +23,8 @@ public interface IPubSubHub
 
     Task<bool> SubscribeAsync(Subscriber subscriber, string? address = null);
 
-    // Claims again the account of a session that a master lost sight of still holds.
-    Task<bool> ReclaimAsync(Subscriber subscriber, string? address = null);
+    // False means refused. Null means the request was too old or too far ahead of the master.
+    Task<bool?> ReclaimAsync(Subscriber subscriber, string? address = null);
 
     Task<bool> UnsubscribeAsync(long id, Guid registration);
 

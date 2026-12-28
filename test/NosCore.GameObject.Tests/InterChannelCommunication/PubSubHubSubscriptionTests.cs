@@ -229,7 +229,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             var channel = new ChannelHub(NullLogger<ChannelHub>.Instance, Clients, TestLocalizers.Log, Clock);
             new ChannelPresenceMonitor(Clients, channel, Clock, TimeProvider.System).Sweep();
 
-            Assert.IsFalse(PubSubHub.Handle(delayed, Hub).Value);
+            Assert.IsNull(PubSubHub.Handle(delayed, Hub).Value);
             Assert.IsTrue(Hub.Subscribe(Channel1, new Subscriber { Id = 2, Name = "Alice", Registration = Guid.NewGuid() }));
         }
 

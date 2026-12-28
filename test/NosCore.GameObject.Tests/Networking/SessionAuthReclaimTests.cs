@@ -67,8 +67,31 @@ namespace NosCore.GameObject.Tests.Networking
                 .And(TheMasterGaveTheAccountToAnotherSession)
                 .WhenAsync(TheSessionReclaimsItsAccount)
                 .Then(TheAnswerShouldBe_, false)
+                .And(TheReclaimShouldCarryTheAddress_, Address)
                 .And(TheAddress_ShouldHaveBeenRegistered_Times, Address, 1)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task AnExpiredReclaimCanOnlyBeRepeatedOnceAndWhileStillSignedIn(bool left)
+        {
+            await TheSessionHasClaimedItsAccountFrom_(Address);
+            PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>(), Address)).Returns(async () =>
+            {
+                if (left)
+                {
+                    await Auth.ReleaseAsync();
+                }
+
+                return (bool?)null;
+            });
+
+            await TheSessionReclaimsItsAccount();
+
+            Assert.AreEqual(left, Answer);
+            PubSubHub.Verify(h => h.ReclaimAsync(It.IsAny<Subscriber>(), Address), Times.Exactly(left ? 1 : 2));
         }
 
         [TestMethod]
@@ -190,7 +213,7 @@ namespace NosCore.GameObject.Tests.Networking
             if (afterRestart)
             {
                 PubSubHub.Setup(h => h.SubscribeAsync(request, Address)).ReturnsAsync(false);
-                PubSubHub.Setup(h => h.ReclaimAsync(request, Address)).Returns(AcceptAfterRelease);
+                PubSubHub.Setup(h => h.ReclaimAsync(request, Address)).Returns(async () => await AcceptAfterRelease());
             }
             else
             {

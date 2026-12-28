@@ -37,7 +37,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
         public Task<bool> SubscribeAsync(Subscriber subscriber, string? address = null) =>
             throw new InvalidOperationException("The master server is not a channel");
 
-        public Task<bool> ReclaimAsync(Subscriber subscriber, string? address = null) =>
+        public Task<bool?> ReclaimAsync(Subscriber subscriber, string? address = null) =>
             throw new InvalidOperationException("The master server is not a channel");
 
         public Task<bool> UnsubscribeAsync(long id, Guid registration) =>
@@ -58,7 +58,10 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
             return true;
         }
 
-        public bool Subscribe(string channelKey, Subscriber subscriber, Instant? reclaimedAt = null, string? address = null)
+        public bool Subscribe(string channelKey, Subscriber subscriber, Instant? reclaimedAt = null, string? address = null) =>
+            SubscribeAccount(channelKey, subscriber, reclaimedAt, address) == true;
+
+        private bool? SubscribeAccount(string channelKey, Subscriber subscriber, Instant? reclaimedAt, string? address)
         {
             lock (masterClientList.AccountChanges)
             {
@@ -66,7 +69,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
             }
         }
 
-        private bool TrySubscribe(string channelKey, Subscriber subscriber, Instant? reclaimedAt, string? address)
+        private bool? TrySubscribe(string channelKey, Subscriber subscriber, Instant? reclaimedAt, string? address)
         {
             if (subscriber.Name == null
                 || !masterClientList.ConnectedAccounts.TryGetValue(channelKey, out var accounts)
@@ -80,7 +83,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 var age = clock.GetCurrentInstant() - sent;
                 if (age > MasterClientList.ReclaimWindow || age < -MasterClientList.ReclaimWindow)
                 {
-                    return false;
+                    return null;
                 }
             }
 
@@ -145,8 +148,8 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
         public static async Task<Reply<bool>> Handle(DisconnectAccountRequest request, PubSubHub hub) =>
             new(await hub.DisconnectAccountAsync(request.AccountName));
 
-        public static Reply<bool> Handle(SubscribeRequest request, PubSubHub hub) =>
-            new(hub.Subscribe(request.ChannelKey, request.Subscriber, request.ReclaimedAt, request.Address));
+        public static Reply<bool?> Handle(SubscribeRequest request, PubSubHub hub) =>
+            new(hub.SubscribeAccount(request.ChannelKey, request.Subscriber, request.ReclaimedAt, request.Address));
 
         public static Reply<bool> Handle(UnsubscribeRequest request, PubSubHub hub) =>
             new(hub.Unsubscribe(request.ChannelKey, request.Id, request.Registration));

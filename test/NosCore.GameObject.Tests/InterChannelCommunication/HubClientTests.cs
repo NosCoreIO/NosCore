@@ -217,9 +217,13 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             Bus.Setup(b => b.InvokeAsync<PingChannelReply>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
                 .ThrowsAsync(new TimeoutException());
 
-        private void TheMasterDoesNotAnswerRequests() =>
+        private void TheMasterDoesNotAnswerRequests()
+        {
             Bus.Setup(b => b.InvokeAsync<Reply<bool>>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
                 .ThrowsAsync(new TimeoutException());
+            Bus.Setup(b => b.InvokeAsync<Reply<bool?>>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
+                .ThrowsAsync(new TimeoutException());
+        }
 
         private Task ThePingIsRefused() => Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => Channel().Ping());
 
@@ -241,6 +245,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             {
                 case bool flag:
                     MasterRepliesWith(flag);
+                    MasterRepliesWith<bool?>(flag);
                     break;
                 default:
                     MasterRepliesWith<WorldEntryGrant?>(null);

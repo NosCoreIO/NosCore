@@ -112,7 +112,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             clients.Channels[channel] = new ChannelInfo { Host = "127.0.0.1" };
             clients.ConnectedAccounts[channel] = new();
             var hub = new PubSubHub(clients, Bus.Object, new MessagingConfiguration(), World.Clock);
-            var reclaim = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var reclaim = new TaskCompletionSource<bool?>(TaskCreationOptions.RunContinuationsAsynchronously);
             var signedOut = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>()))
                 .ReturnsAsync((Subscriber player, string? _) => hub.Subscribe(channel, player));
