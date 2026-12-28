@@ -151,12 +151,12 @@ namespace NosCore.GameObject.Services.ChannelService
 
                 // Closing a shop or waiting for the arena map must not use up the client's reconnect window.
                 await MapExecutor.StepAwayAsync(clientSession.PrepareHandOverAsync);
-                var requested = time.GetTimestamp();
-                if (clientSession.IsClosing || await ReserveAsync(clientSession, servers, mode) is not { } server)
+                if (clientSession.IsClosing || await ReserveAsync(clientSession, servers, mode) is not { } reservation)
                 {
                     return false;
                 }
 
+                var (server, requested) = reservation;
                 try
                 {
                     saved = await MapExecutor.StepAwayAsync(() => SaveForHandOverAsync(clientSession, destination, requested));
@@ -259,13 +259,15 @@ namespace NosCore.GameObject.Services.ChannelService
             }
         }
 
-        private async Task<ChannelInfo?> ReserveAsync(ClientSession clientSession, IReadOnlyList<ChannelInfo> servers, ItModeType mode)
+        private async Task<(ChannelInfo Server, long Requested)?> ReserveAsync(ClientSession clientSession,
+            IReadOnlyList<ChannelInfo> servers, ItModeType mode)
         {
-            async Task<ChannelInfo?> OnAsync(bool ignoreLimit)
+            async Task<(ChannelInfo Server, long Requested)?> OnAsync(bool ignoreLimit)
             {
+                var requested = time.GetTimestamp();
                 var reserved = await authHttpClient.ReserveChannelChangeAsync(clientSession.Account.Name, servers.Select(c => c.Id).ToList(),
                     clientSession.SessionId, clientSession.Auth.MfaValidated, ignoreLimit);
-                return servers.FirstOrDefault(c => c.Id == reserved);
+                return servers.FirstOrDefault(c => c.Id == reserved) is { } server ? (server, requested) : null;
             }
 
             var server = await OnAsync(clientSession.Account.Authority >= AuthorityType.Moderator);

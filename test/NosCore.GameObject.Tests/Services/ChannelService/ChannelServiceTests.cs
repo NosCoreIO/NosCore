@@ -290,6 +290,25 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         }
 
         [TestMethod]
+        public async Task WaitingForTheFirstRefusalDoesNotUseUpThePlaceGrantedOnRetry()
+        {
+            ThisIsTheAct4Channel();
+            BothKindsOfChannelRun();
+            AuthHub.Setup(s => s.ReserveChannelChangeAsync(Session.Account.Name, It.IsAny<List<long>>(), Session.SessionId,
+                    It.IsAny<bool>(), It.IsAny<bool>()))
+                .ReturnsAsync((string _, List<long> channels, int _, bool _, bool ignoreLimit) =>
+                {
+                    World.Clock.AdvanceSeconds(8);
+                    return ignoreLimit ? channels[0] : (long?)null;
+                });
+
+            await GoingToAnOrdinaryMap();
+
+            ThePlayerShouldHaveMoved();
+            ThePlayerShouldBeSentToPort_(1337);
+        }
+
+        [TestMethod]
         public async Task AFullAct4ChannelTakesNobodyMore()
         {
             await new Spec("A full Act 4 channel takes nobody more")
