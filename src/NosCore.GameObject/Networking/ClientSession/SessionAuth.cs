@@ -9,6 +9,7 @@ using NosCore.Core.Observability;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -47,6 +48,8 @@ namespace NosCore.GameObject.Networking.ClientSession
         }
 
         public bool HasAccount => _account != null;
+
+        internal bool ChannelChangeRefused { get; private set; }
 
         public bool MfaValidated { get; set; }
 
@@ -166,8 +169,18 @@ namespace NosCore.GameObject.Networking.ClientSession
                 if (_subscribedSessionId is { } subscribedSessionId)
                 {
                     _subscribedSessionId = null;
-                    try { await pubSubHub.UnsubscribeAsync(subscribedSessionId, handOver); }
-                    catch (Exception ex) { CountFailure(); logger.LogWarning(ex, logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], subscribedSessionId); }
+                    try
+                    {
+                        var released = await pubSubHub.UnsubscribeAsync(subscribedSessionId, handOver ? Account.Name : null);
+                        ChannelChangeRefused = handOver && !released;
+                    }
+                    catch (Exception ex)
+                    {
+                        // A timeout can mean the release reached the master but its reply never came back.
+                        ChannelChangeRefused = handOver && ex is not MasterUnavailableException { InnerException: TimeoutException };
+                        CountFailure();
+                        logger.LogWarning(ex, logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], subscribedSessionId);
+                    }
                 }
             }
             finally

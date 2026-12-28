@@ -16,7 +16,7 @@ public record GetSubscribersRequest : IMasterRequest;
 
 public record SubscribeRequest(string ChannelKey, Subscriber Subscriber, bool IsReclaim = false) : IMasterRequest;
 
-public record UnsubscribeRequest(string ChannelKey, long Id, bool HandOver = false) : IMasterRequest;
+public record UnsubscribeRequest(string ChannelKey, long Id, string? MovingAccount = null) : IMasterRequest;
 
 public record DisconnectAccountRequest(string AccountName) : IMasterRequest;
 

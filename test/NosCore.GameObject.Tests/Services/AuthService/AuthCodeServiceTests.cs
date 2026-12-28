@@ -7,6 +7,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
 using NodaTime.Testing;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.Services.AuthService;
 using SpecLight;
 using System.Threading.Tasks;
@@ -327,8 +328,13 @@ namespace NosCore.GameObject.Tests.Services.AuthService
         private void ConsumingReadyForAuthWithChannelIdAsSession() =>
             Grant = Service.ConsumeReadyForAuth(TestAccountName, TestChannelId);
 
-        private void AccountIsChangingChannelWithoutMfa() =>
-            Service.TryReserveChannelChange(TestAccountName, TestChannelId, (int)TestSessionId, false, [], 1);
+        private void AccountIsChangingChannelWithoutMfa()
+        {
+            var source = new AccountClaim("world-1", TestSessionId);
+            Assert.IsTrue(Service.TryReserveChannelChange(TestAccountName, TestChannelId, source, false, [], 1));
+            Assert.IsTrue(Service.ConfirmChannelChange(TestAccountName, TestChannelId, source));
+            Assert.IsTrue(Service.ReleaseChannelChange(TestAccountName, source, handOver: true));
+        }
 
         private Task ChannelChangeWasConsumed() => Service.ConsumeChannelChangeAsync(TestAccountName, TestChannelId, (int)TestSessionId);
 

@@ -460,6 +460,22 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         }
 
         [TestMethod]
+        public async Task ARefusedReleaseEndsTheCommittedSessionWithoutRedirectingIt()
+        {
+            await TheSessionClaimedItsAccount();
+            TargetChannelExists();
+            World.PubSubHub.Setup(h => h.UnsubscribeAsync(Session.SessionId, Session.Account.Name)).ReturnsAsync(false);
+
+            await MovingToChannel();
+
+            CharacterShouldBeSaved();
+            Assert.IsTrue(Session.IsHandedOver);
+            NoRedirectShouldBeSent();
+            Assert.IsEmpty(Session.LastPackets.OfType<ItPacket>());
+            AuthHub.Verify(h => h.CancelChannelChangeAsync(It.IsAny<string>(), It.IsAny<int>()), Times.Never);
+        }
+
+        [TestMethod]
         public async Task ThePlaceIsReservedAndTheAccountReleasedBeforeTheClientIsToldToReconnect()
         {
             await new Spec("The place is reserved before the save and the account released before the client is told to reconnect")
@@ -855,7 +871,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
         private void TheReservationTheSaveAndTheReleaseAreRecorded()
         {
-            World.PubSubHub.Setup(h => h.UnsubscribeAsync(Session.SessionId, true))
+            World.PubSubHub.Setup(h => h.UnsubscribeAsync(Session.SessionId, Session.Account.Name))
                 .Callback(() => Steps.Add(Session.LastPackets.OfType<MzPacket>().Any() ? "release after mz" : "release"))
                 .ReturnsAsync(true);
             AuthHub.Setup(s => s.ReserveChannelChangeAsync(Session.Account.Name, new List<long> { 51 }, It.IsAny<int>(), It.IsAny<bool>(), false))

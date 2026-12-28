@@ -42,7 +42,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
         public Task<bool> ReclaimAsync(Subscriber subscriber) =>
             throw new InvalidOperationException("The master server is not a channel");
 
-        public Task<bool> UnsubscribeAsync(long id, bool handOver = false) =>
+        public Task<bool> UnsubscribeAsync(long id, string? movingAccount = null) =>
             throw new InvalidOperationException("The master server is not a channel");
 
         public async Task<bool> DisconnectAccountAsync(string accountName)
@@ -107,27 +107,41 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
 
         private bool ChannelsAreReturning() => masterClientList.ReturnTimeLeft(clock.GetCurrentInstant()) > Duration.Zero;
 
-        public bool Unsubscribe(string channelKey, long id, bool handOver = false)
+        public bool Unsubscribe(string channelKey, long id, string? movingAccount = null)
         {
-            if (!masterClientList.ConnectedAccounts.TryGetValue(channelKey, out var accounts)
-                || !accounts.TryRemove(id, out var subscriber))
+            Subscriber? subscriber = null;
+            if (masterClientList.ConnectedAccounts.TryGetValue(channelKey, out var accounts)
+                && accounts.TryGetValue(id, out subscriber))
+            {
+                if ((movingAccount != null && movingAccount != subscriber.Name)
+                    || !accounts.TryRemove(new KeyValuePair<long, Subscriber>(id, subscriber)))
+                {
+                    return false;
+                }
+            }
+
+            // The registration can disappear after confirmation. A committed transfer still identifies
+            // the account, source channel and session. A lost registration alone never activates a move.
+            var name = subscriber?.Name ?? movingAccount;
+            if (name == null)
             {
                 return false;
             }
 
-            if (subscriber.Name != null)
+            var claim = new AccountClaim(channelKey, id);
+            masterClientList.AccountClaims.TryRemove(new KeyValuePair<string, AccountClaim>(name, claim));
+            if (masterClientList.AccountClaims.ContainsKey(name))
             {
-                var claim = new AccountClaim(channelKey, id);
-                if (masterClientList.AccountClaims.TryGetValue(subscriber.Name, out var owner) && owner == claim
-                    && authCodeService.ReleaseChannelChange(subscriber.Name, id, handOver))
-                {
-                    masterClientList.Expect(subscriber.ConnectedCharacter, clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime);
-                }
-
-                masterClientList.AccountClaims.TryRemove(new KeyValuePair<string, AccountClaim>(subscriber.Name, claim));
+                return false;
             }
 
-            return true;
+            var released = authCodeService.ReleaseChannelChange(name, claim, movingAccount != null);
+            if (released)
+            {
+                masterClientList.Expect(subscriber?.ConnectedCharacter, clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime);
+            }
+
+            return movingAccount == null || released;
         }
 
         public static async Task<Reply<bool>> Handle(PublishMessagesRequest request, PubSubHub hub) =>
@@ -143,7 +157,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
             new(hub.Subscribe(request.ChannelKey, request.Subscriber, request.IsReclaim));
 
         public static Reply<bool> Handle(UnsubscribeRequest request, PubSubHub hub) =>
-            new(hub.Unsubscribe(request.ChannelKey, request.Id, request.HandOver));
+            new(hub.Unsubscribe(request.ChannelKey, request.Id, request.MovingAccount));
 
         // The sending channel is a recipient too: a whisper, shout or GM command aimed at someone
         // on the sender's own channel is only delivered through this round trip.

@@ -40,32 +40,38 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
         }
 
         public Task<long?> ReserveChannelChangeAsync(string accountName, List<long> channelIds, int sessionId, bool mfaValidated,
-            bool ignoreLimit)
+            bool ignoreLimit) => throw new InvalidOperationException("The master server is not a channel");
+
+        public Task<long?> ReserveChannelChangeAsync(string channelKey, string accountName, List<long> channelIds, int sessionId,
+            bool mfaValidated, bool ignoreLimit)
         {
             var subscribers = masterClientList.ConnectedAccounts.Values.SelectMany(accounts => accounts.Values).ToList();
             var channels = masterClientList.Channels.Values.ToLookup(c => c.Id);
             long? cameFrom = masterClientList.LeftForGlacernon.TryGetValue(accountName, out var left) ? left : null;
-            // A channel returning after a drop can claim the same account and session again.
-            Func<bool>? stillPreparing = masterClientList.AccountClaims.TryGetValue(accountName, out var source) && source.SessionId == sessionId
-                ? () => masterClientList.AccountClaims.TryGetValue(accountName, out var current) && current == source
-                : null;
+            // A returning channel can reclaim the session between reservation and confirmation.
+            var source = new AccountClaim(channelKey, sessionId);
+            if (masterClientList.AccountClaims.TryGetValue(accountName, out var current) && current != source)
+            {
+                return Task.FromResult<long?>(null);
+            }
+
             var reserved = channelIds.OrderByDescending(id => id == cameFrom)
                 .SelectMany(id => channels[id])
-                .FirstOrDefault(channel => authCodeService.TryReserveChannelChange(accountName, channel.Id, sessionId, mfaValidated,
+                .FirstOrDefault(channel => authCodeService.TryReserveChannelChange(accountName, channel.Id, source, mfaValidated,
                     subscribers.Where(s => s.ChannelId == channel.Id).Select(s => s.Name).OfType<string>(),
-                    ignoreLimit ? int.MaxValue : channel.ConnectedAccountLimit, stillPreparing));
+                    ignoreLimit ? int.MaxValue : channel.ConnectedAccountLimit));
             if (reserved == null)
             {
                 return Task.FromResult<long?>(null);
             }
 
-            var mover = subscribers.FirstOrDefault(s => s.Name == accountName);
+            var mover = subscribers.FirstOrDefault(s => s.Name == accountName && s.Id == sessionId);
             if (reserved.IsAct4 && mover != null && channels[mover.ChannelId].Any(c => !c.IsAct4))
             {
                 masterClientList.LeftForGlacernon[accountName] = mover.ChannelId;
             }
 
-            if (stillPreparing == null)
+            if (current == null)
             {
                 masterClientList.Expect(mover?.ConnectedCharacter, clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime);
             }
@@ -80,11 +86,14 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
             Task.FromResult(masterClientList.AccountClaims.TryGetValue(accountName, out var owner)
                 && owner == new AccountClaim(channelKey, sessionId)
                 && masterClientList.Channels.Values.Any(c => c.Id == channelId)
-                && authCodeService.ConfirmChannelChange(accountName, channelId, sessionId));
+                && authCodeService.ConfirmChannelChange(accountName, channelId, owner));
 
-        public Task CancelChannelChangeAsync(string accountName, int sessionId)
+        public Task CancelChannelChangeAsync(string accountName, int sessionId) =>
+            throw new InvalidOperationException("The master server is not a channel");
+
+        public Task CancelChannelChangeAsync(string channelKey, string accountName, int sessionId)
         {
-            authCodeService.CancelChannelChange(accountName, sessionId);
+            authCodeService.CancelChannelChange(accountName, new AccountClaim(channelKey, sessionId));
             return Task.CompletedTask;
         }
 

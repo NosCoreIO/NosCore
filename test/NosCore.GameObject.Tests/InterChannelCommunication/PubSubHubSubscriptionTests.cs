@@ -67,28 +67,46 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             Clients.Channels[Channel2].ConnectedAccountLimit = 1;
             Session_OnChannel_ChoseCharacter_(2, Channel1, 42);
-            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync("Alice", [2], 2, true, false));
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync(Channel1, "Alice", [2], 2, true, false));
 
-            Clock.Advance(Duration.FromMinutes(2));
+            Clock.Advance(AuthCodeService.ChannelChangeLifetime);
             Assert.IsFalse(await Auth.ConfirmChannelChangeAsync(Channel1, "Alice", 2, 2));
-            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync("Bob", [2], 3, true, false));
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync(Channel1, "Bob", [2], 3, true, false));
         }
 
         [TestMethod]
-        public async Task LosingTheSourceAfterConfirmationStillLetsThePlayerArrive()
+        public async Task ASlowCommitAndALostSourceStillLeaveTimeForTheRedirect()
         {
             Clients.Channels[Channel2].ConnectedAccountLimit = 1;
             Session_OnChannel_ChoseCharacter_(2, Channel1, 42);
-            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync("Alice", [2], 2, true, false));
-            Clock.Advance(AuthCodeService.ChannelChangeLifetime);
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync(Channel1, "Alice", [2], 2, true, false));
             Assert.IsTrue(await Auth.ConfirmChannelChangeAsync(Channel1, "Alice", 2, 2));
-            Assert.IsNull(await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2));
 
             Channel_IsRemoved(Channel1);
-            Assert.IsFalse(Hub.Unsubscribe(Channel1, 2));
-            Assert.IsNull(await Auth.ReserveChannelChangeAsync("Bob", [2], 3, true, false));
+            Clock.Advance(Duration.FromSeconds(16));
+            Assert.IsNull(await Auth.ReserveChannelChangeAsync(Channel1, "Bob", [2], 3, true, false));
+            Assert.IsTrue(Hub.Unsubscribe(Channel1, 2, "Alice"));
+            Clock.Advance(Duration.FromSeconds(14));
             Assert.IsNotNull(await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2));
             Assert.IsNull(await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2));
+        }
+
+        [TestMethod]
+        public async Task LosingTheSourceAloneCannotReleaseAnUncommittedMove()
+        {
+            Clients.Channels[Channel2].ConnectedAccountLimit = 1;
+            Session_OnChannel_ChoseCharacter_(2, Channel1, 42);
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync(Channel1, "Alice", [2], 2, true, false));
+            Assert.IsTrue(await Auth.ConfirmChannelChangeAsync(Channel1, "Alice", 2, 2));
+            Channel_IsRemoved(Channel1);
+            Assert.IsFalse(Hub.Unsubscribe(Channel1, 2));
+            Assert.IsFalse(Hub.Unsubscribe(Channel1, 2, "Bob"));
+            Assert.IsFalse(Hub.Unsubscribe(Channel2, 2, "Alice"));
+            var arrival = Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2);
+            Assert.IsFalse(arrival.IsCompleted);
+            await Auth.CancelChannelChangeAsync(Channel1, "Alice", 2);
+            Assert.IsNull(await arrival);
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync(Channel1, "Bob", [2], 3, true, false));
         }
 
         [TestMethod]
@@ -98,14 +116,14 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             Clients.Channels[Channel2].ConnectedAccountLimit = 1;
             Session_OnChannel_ChoseCharacter_(2, Channel1, 42);
-            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync("Alice", [2], 2, true, false));
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync(Channel1, "Alice", [2], 2, true, false));
             Assert.IsTrue(await Auth.ConfirmChannelChangeAsync(Channel1, "Alice", 2, 2));
             Assert.IsNull(await Auth.RedeemChannelChangeAsync(Channel1, "Alice", 2));
             Assert.IsNull(await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 3));
 
             var arrival = Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2);
             Assert.IsFalse(arrival.IsCompleted);
-            Assert.IsTrue(Hub.Unsubscribe(Channel1, 2, handOver));
+            Assert.IsTrue(Hub.Unsubscribe(Channel1, 2, handOver ? "Alice" : null));
 
             var grant = await arrival;
             Assert.AreEqual(handOver, grant != null);
@@ -121,23 +139,23 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             Clients.Channels[Channel2].ConnectedAccountLimit = 1;
             Session_OnChannel_ChoseCharacter_(2, Channel1, 42);
-            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync("Alice", [2], 2, true, false));
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync(Channel1, "Alice", [2], 2, true, false));
 
             Assert.IsNull(await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2));
-            Clock.Advance(Duration.FromSeconds(119));
-            Assert.IsNull(await Auth.ReserveChannelChangeAsync("Bob", [2], 3, true, false));
+            Clock.Advance(Duration.FromSeconds(14));
+            Assert.IsNull(await Auth.ReserveChannelChangeAsync(Channel1, "Bob", [2], 3, true, false));
             Assert.IsTrue(await Auth.ConfirmChannelChangeAsync(Channel1, "Alice", 2, 2));
-            Clock.Advance(Duration.FromSeconds(16));
-            Assert.IsNull(await Auth.ReserveChannelChangeAsync("Bob", [2], 3, true, false));
-            Assert.IsTrue(Hub.Unsubscribe(Channel1, 2, handOver: true));
+            Clock.Advance(Duration.FromSeconds(119));
+            Assert.IsNull(await Auth.ReserveChannelChangeAsync(Channel1, "Bob", [2], 3, true, false));
+            Assert.IsTrue(Hub.Unsubscribe(Channel1, 2, "Alice"));
             Assert.AreEqual(Clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime, Clients.Expected[42].Until);
 
             Clock.Advance(AuthCodeService.ChannelChangeLifetime - Duration.FromSeconds(1));
             Assert.IsTrue((await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2))?.MfaValidated);
             Assert.IsNull(await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2));
-            Assert.IsNull(await Auth.ReserveChannelChangeAsync("Bob", [2], 3, true, false));
+            Assert.IsNull(await Auth.ReserveChannelChangeAsync(Channel1, "Bob", [2], 3, true, false));
             Clock.Advance(Duration.FromSeconds(1));
-            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync("Bob", [2], 3, true, false));
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync(Channel1, "Bob", [2], 3, true, false));
         }
 
         [TestMethod]
@@ -147,14 +165,14 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             Clients.Channels[Channel2].ConnectedAccountLimit = 1;
             Session_OnChannel_ChoseCharacter_(2, Channel1, 42);
-            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync("Alice", [2], 2, true, false));
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync(Channel1, "Alice", [2], 2, true, false));
             Assert.IsTrue(await Auth.ConfirmChannelChangeAsync(Channel1, "Alice", 2, 2));
 
             Clock.Advance(Duration.FromSeconds(seconds));
             Assert.IsTrue(Hub.Unsubscribe(Channel1, 2));
             Assert.IsFalse(Clients.Expected.ContainsKey(42));
             Assert.IsNull(await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2));
-            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync("Bob", [2], 3, true, false));
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync(Channel1, "Bob", [2], 3, true, false));
         }
 
         [TestMethod]
@@ -162,11 +180,26 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             Clients.Channels[Channel2].ConnectedAccountLimit = 1;
             AccountIsSubscribed_WithSession_OnChannel_("Alice", 2, Channel1);
-            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync("Alice", [2], 2, true, false));
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync(Channel1, "Alice", [2], 2, true, false));
 
             Assert.IsTrue(Hub.Unsubscribe(Channel1, 2));
             Assert.IsNull(await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2));
-            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync("Bob", [2], 3, true, false));
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync(Channel1, "Bob", [2], 3, true, false));
+        }
+
+        [TestMethod]
+        public async Task AChannelCanReserveBeforeReclaimingItsSession()
+        {
+            Clients.Channels[Channel2].ConnectedAccountLimit = 1;
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync(Channel1, "Alice", [2], 2, true, false));
+            Assert.IsFalse(await Auth.ConfirmChannelChangeAsync(Channel1, "Alice", 2, 2));
+            Assert.IsNull(await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2));
+
+            ReclaimingAccount_WithSession_OnChannel_("Alice", 2, Channel1);
+            Assert.IsTrue(await Auth.ConfirmChannelChangeAsync(Channel1, "Alice", 2, 2));
+            Assert.IsTrue(Hub.Unsubscribe(Channel1, 2, "Alice"));
+            Assert.IsNotNull(await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2));
+            Assert.IsNull(await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2));
         }
 
         [TestMethod]
@@ -174,7 +207,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             Clients.Channels[Channel2].ConnectedAccountLimit = 1;
             Session_OnChannel_ChoseCharacter_(2, Channel1, 42);
-            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync("Alice", [2], 2, true, false));
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync(Channel1, "Alice", [2], 2, true, false));
 
             var source = Clients.Channels[Channel1];
             Channel_IsRemoved(Channel1);
@@ -182,12 +215,12 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             Clients.ConnectedAccounts[Channel1] = new ConcurrentDictionary<long, Subscriber>();
             ReclaimingAccount_WithSession_OnChannel_("Alice", 2, Channel1);
 
-            await Auth.CancelChannelChangeAsync("Alice", 3);
+            await Auth.CancelChannelChangeAsync(Channel1, "Alice", 3);
             Assert.IsFalse(await Auth.ConfirmChannelChangeAsync(Channel2, "Alice", 2, 2));
             Assert.IsFalse(await Auth.ConfirmChannelChangeAsync(Channel1, "Alice", 1, 2));
             Assert.IsFalse(await Auth.ConfirmChannelChangeAsync(Channel1, "Alice", 2, 3));
             Assert.IsTrue(await Auth.ConfirmChannelChangeAsync(Channel1, "Alice", 2, 2));
-            Assert.IsTrue(Hub.Unsubscribe(Channel1, 2, handOver: true));
+            Assert.IsTrue(Hub.Unsubscribe(Channel1, 2, "Alice"));
             Assert.IsNotNull(await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2));
         }
 
@@ -198,11 +231,11 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             Clients.Channels[Channel2].ConnectedAccountLimit = 1;
             AccountIsSubscribed_WithSession_OnChannel_("Alice", 2, Channel1);
-            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync("Alice", [2], 2, true, false));
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync(Channel1, "Alice", [2], 2, true, false));
 
             if (cancel)
             {
-                await Auth.CancelChannelChangeAsync("Alice", 2);
+                await Auth.CancelChannelChangeAsync(Channel1, "Alice", 2);
                 Assert.IsTrue(Hub.Unsubscribe(Channel1, 2));
             }
             else
@@ -212,7 +245,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             }
 
             Assert.IsNull(await Auth.RedeemChannelChangeAsync(Channel2, "Alice", 2));
-            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync("Bob", [2], 3, true, false));
+            Assert.AreEqual(2L, await Auth.ReserveChannelChangeAsync(Channel1, "Bob", [2], 3, true, false));
         }
 
         [TestMethod]

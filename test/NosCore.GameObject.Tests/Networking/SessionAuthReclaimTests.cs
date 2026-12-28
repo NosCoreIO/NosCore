@@ -130,7 +130,7 @@ namespace NosCore.GameObject.Tests.Networking
             MasterHoldsTheAddress = true;
             PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>()))
                 .Returns(() => MasterAnswer.Task.ContinueWith(answer => MasterHoldsTheAccount = answer.Result));
-            PubSubHub.Setup(h => h.UnsubscribeAsync(It.IsAny<long>(), It.IsAny<bool>()))
+            PubSubHub.Setup(h => h.UnsubscribeAsync(It.IsAny<long>(), It.IsAny<string?>()))
                 .Callback(() => MasterHoldsTheAccount = false).ReturnsAsync(true);
             AuthHub.Setup(h => h.RegisterSessionIpAsync("alpha", It.IsAny<Guid>(), It.IsAny<string>()))
                 .Callback(() => MasterHoldsTheAddress = true).Returns(Task.CompletedTask);
@@ -149,7 +149,7 @@ namespace NosCore.GameObject.Tests.Networking
             if (handOver)
             {
                 Assert.IsFalse(Release.IsCompleted);
-                PubSubHub.Verify(h => h.UnsubscribeAsync(1, true), Times.Never);
+                PubSubHub.Verify(h => h.UnsubscribeAsync(1, "alpha"), Times.Never);
             }
         }
 
@@ -161,7 +161,7 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         private void TheClaimShouldBeReleasedForTheMove_(bool handOver) =>
-            PubSubHub.Verify(h => h.UnsubscribeAsync(1, handOver), Times.Exactly(handOver ? 1 : 2));
+            PubSubHub.Verify(h => h.UnsubscribeAsync(1, handOver ? "alpha" : null), Times.Exactly(handOver ? 1 : 2));
 
         private async Task TheMasterAcceptsTheReclaim()
         {

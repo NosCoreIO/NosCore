@@ -187,6 +187,13 @@ namespace NosCore.GameObject.Services.ChannelService
                 }
 
                 await clientSession.HandOverAsync();
+                if (clientSession.Auth.ChannelChangeRefused)
+                {
+                    // The save committed. End this session without sending the client to a channel that cannot admit it.
+                    logger.LogWarning(logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], clientSession.SessionId);
+                    return true;
+                }
+
                 await clientSession.SendPacketAsync(new MzPacket(server.DisplayHost ?? server.Host)
                 {
                     Port = server.DisplayPort ?? server.Port,

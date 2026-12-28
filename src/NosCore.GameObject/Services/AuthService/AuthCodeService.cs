@@ -5,6 +5,7 @@
 //
 
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.InterChannelCommunication;
 using NodaTime;
 using System;
 using System.Collections.Concurrent;
@@ -23,8 +24,8 @@ namespace NosCore.GameObject.Services.AuthService
         public static readonly Duration ReadyForAuthLifetime = Duration.FromMinutes(10);
 
         public static readonly Duration ChannelChangeLifetime = Duration.FromSeconds(15);
-        // A slow save can outlast the reconnect window. A lost cancellation must still give the place back.
-        private static readonly Duration PreparationLimit = Duration.FromMinutes(2);
+        // Confirmation gives the source time to commit without spending the client's reconnect window.
+        private static readonly Duration CommitLimit = Duration.FromMinutes(2);
 
         private readonly ConcurrentDictionary<string, Expiring<string>> _authCodes = new();
         private readonly ConcurrentDictionary<string, Expiring<ReadyEntry>> _readyForAuth = new();
@@ -73,14 +74,14 @@ namespace NosCore.GameObject.Services.AuthService
 
         // The client reconnects with the session number the login server gave it, which no one else
         // knows, so only that client can pick the hand-over up.
-        public bool TryReserveChannelChange(string accountName, long channelId, int sessionId, bool mfaValidated,
-            IEnumerable<string> connectedAccounts, int limit, Func<bool>? stillPreparing = null)
+        public bool TryReserveChannelChange(string accountName, long channelId, AccountClaim source, bool mfaValidated,
+            IEnumerable<string> connectedAccounts, int limit)
         {
             lock (_reserving)
             {
                 foreach (var (account, change) in _channelChanges)
                 {
-                    if (IsExpired(change))
+                    if (IsExpired(change.ExpiresAt))
                     {
                         _channelChanges.Remove(account);
                     }
@@ -94,70 +95,73 @@ namespace NosCore.GameObject.Services.AuthService
                     return false;
                 }
 
-                var now = clock.GetCurrentInstant();
-                _channelChanges[accountName] = new ChannelChangeEntry(channelId, sessionId, mfaValidated,
-                    now + ChannelChangeLifetime, now + PreparationLimit, stillPreparing);
+                // If the reply and the cancellation are both lost, the place still expires as before.
+                _channelChanges[accountName] = new ChannelChangeEntry(channelId, source, mfaValidated,
+                    clock.GetCurrentInstant() + ChannelChangeLifetime);
                 return true;
             }
         }
 
-        private bool IsExpired(ChannelChangeEntry entry) => IsExpired(entry.ExpiresAt)
-            && (IsExpired(entry.PrepareUntil) || entry.StillPreparing?.Invoke() != true);
-
-        // A reservation whose reply never reached the old channel must not turn a logout into a move.
-        public bool ConfirmChannelChange(string accountName, long channelId, int sessionId)
+        public bool ConfirmChannelChange(string accountName, long channelId, AccountClaim source)
         {
             lock (_reserving)
             {
                 if (!_channelChanges.TryGetValue(accountName, out var entry) || entry.ChannelId != channelId
-                    || entry.SessionId != sessionId || entry.StillPreparing?.Invoke() != true || IsExpired(entry.PrepareUntil))
+                    || entry.Source != source || IsExpired(entry.ExpiresAt))
                 {
                     return false;
                 }
 
-                // The old channel still has to commit and release the account. If it drops instead,
-                // the client can only arrive within the ordinary reconnect window.
-                var now = clock.GetCurrentInstant();
-                _channelChanges[accountName] = entry with
+                if (entry.Release == null)
                 {
-                    ReleaseSignal = entry.ReleaseSignal ?? new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously),
-                    ExpiresAt = now + ChannelChangeLifetime, PrepareUntil = now + PreparationLimit
-                };
+                    // Hold the place while the source commits and releases the session, even if it loses its registration.
+                    _channelChanges[accountName] = entry with
+                    {
+                        Release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously),
+                        ExpiresAt = clock.GetCurrentInstant() + CommitLimit
+                    };
+                }
+
+                return !entry.Redeemed;
+            }
+        }
+
+        // A lost confirmation reply can roll back the save. Only the source can say it committed.
+        public bool ReleaseChannelChange(string accountName, AccountClaim source, bool handOver)
+        {
+            lock (_reserving)
+            {
+                if (!_channelChanges.TryGetValue(accountName, out var entry) || entry.Source != source)
+                {
+                    return false;
+                }
+
+                if (entry.Release?.Task.IsCompleted == true)
+                {
+                    return handOver && !entry.Redeemed && !IsExpired(entry.ExpiresAt);
+                }
+
+                if (!handOver || entry.Release == null || IsExpired(entry.ExpiresAt))
+                {
+                    _channelChanges.Remove(accountName);
+                    entry.Release?.TrySetResult();
+                    return false;
+                }
+
+                _channelChanges[accountName] = entry with { ExpiresAt = clock.GetCurrentInstant() + ChannelChangeLifetime };
+                entry.Release.SetResult();
                 return true;
             }
         }
 
-        // A lost confirmation reply can roll back the save. Only the old channel knows whether it committed.
-        public bool ReleaseChannelChange(string accountName, long sessionId, bool handOver)
+        public void CancelChannelChange(string accountName, AccountClaim source)
         {
             lock (_reserving)
             {
-                if (!_channelChanges.TryGetValue(accountName, out var entry) || entry.SessionId != sessionId
-                    || entry.StillPreparing?.Invoke() != true)
-                {
-                    return false;
-                }
-
-                entry.ReleaseSignal?.TrySetResult();
-                if (!handOver || entry.ReleaseSignal == null || IsExpired(entry))
+                if (_channelChanges.TryGetValue(accountName, out var entry) && entry.Source == source)
                 {
                     _channelChanges.Remove(accountName);
-                    return false;
-                }
-
-                _channelChanges[accountName] = entry with { StillPreparing = null, ExpiresAt = clock.GetCurrentInstant() + ChannelChangeLifetime };
-                return true;
-            }
-        }
-
-        public void CancelChannelChange(string accountName, int sessionId)
-        {
-            lock (_reserving)
-            {
-                if (_channelChanges.TryGetValue(accountName, out var entry) && entry.SessionId == sessionId)
-                {
-                    entry.ReleaseSignal?.TrySetResult();
-                    _channelChanges.Remove(accountName);
+                    entry.Release?.TrySetResult();
                 }
             }
         }
@@ -168,50 +172,32 @@ namespace NosCore.GameObject.Services.AuthService
             lock (_reserving)
             {
                 if (!_channelChanges.TryGetValue(accountName, out var entry) || entry.ChannelId != channelId
-                    || entry.SessionId != sessionId)
+                    || entry.Source.SessionId != sessionId || entry.Release == null || IsExpired(entry.ExpiresAt))
                 {
                     return null;
                 }
 
-                if (entry.StillPreparing == null)
-                {
-                    return Redeem(accountName, entry);
-                }
-
-                if (entry.ReleaseSignal == null || IsExpired(entry.PrepareUntil))
-                {
-                    return null;
-                }
-
-                if (!entry.StillPreparing())
-                {
-                    return Redeem(accountName, entry);
-                }
-
-                release = entry.ReleaseSignal;
+                release = entry.Release;
             }
 
             // A timed-out unsubscribe can reach the master just after the client.
-            // Wait outside the lock and only accept the same confirmed reservation.
-            await Task.WhenAny(release.Task, Task.Delay(TimeSpan.FromSeconds(2)));
+            if (!release.Task.IsCompleted)
+            {
+                await Task.WhenAny(release.Task, Task.Delay(TimeSpan.FromSeconds(2)));
+            }
 
             lock (_reserving)
             {
-                return _channelChanges.TryGetValue(accountName, out var entry) && entry.ReleaseSignal == release
-                    && entry.StillPreparing?.Invoke() != true ? Redeem(accountName, entry) : null;
-            }
-        }
+                if (!_channelChanges.TryGetValue(accountName, out var entry) || entry.Release != release
+                    || !release.Task.IsCompleted || entry.Redeemed || IsExpired(entry.ExpiresAt))
+                {
+                    return null;
+                }
 
-        private WorldEntryGrant? Redeem(string accountName, ChannelChangeEntry entry)
-        {
-            if (entry.Redeemed || IsExpired(entry.ExpiresAt))
-            {
-                return null;
+                // Keep the place until the destination subscribes.
+                _channelChanges[accountName] = entry with { Redeemed = true };
+                return new WorldEntryGrant(entry.MfaValidated);
             }
-
-            // Keep the place until the destination subscribes.
-            _channelChanges[accountName] = entry with { StillPreparing = null, Redeemed = true };
-            return new WorldEntryGrant(entry.MfaValidated);
         }
 
         public bool TryPasswordGuess(string accountName, string address) => _passwordGuesses.TryGuess(GuessKey(accountName, address));
@@ -272,7 +258,7 @@ namespace NosCore.GameObject.Services.AuthService
 
         private sealed record ReadyEntry(long SessionId, bool MfaValidated);
 
-        private sealed record ChannelChangeEntry(long ChannelId, int SessionId, bool MfaValidated, Instant ExpiresAt,
-            Instant PrepareUntil, Func<bool>? StillPreparing, TaskCompletionSource? ReleaseSignal = null, bool Redeemed = false);
+        private sealed record ChannelChangeEntry(long ChannelId, AccountClaim Source, bool MfaValidated, Instant ExpiresAt,
+            TaskCompletionSource? Release = null, bool Redeemed = false);
     }
 }
