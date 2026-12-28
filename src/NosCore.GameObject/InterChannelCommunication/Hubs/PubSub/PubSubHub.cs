@@ -171,17 +171,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 masterClientList.RegisterAddress(subscriber.Name, subscriber.Registration, address);
             }
 
-            if (subscriber.ConnectedCharacter is { } character)
-            {
-                // An accepted return corrects a missed heartbeat.
-                masterClientList.Departures.Remove(character.Id);
-
-                // The source can report the same sign-in again while it is handing the player over.
-                if (masterClientList.Expected.TryGetValue(character.Id, out var expected) && !expected.IsSource(subscriber))
-                {
-                    masterClientList.Expected.TryRemove(new KeyValuePair<long, ExpectedCharacter>(character.Id, expected));
-                }
-            }
+            masterClientList.PlayerReturned(subscriber);
 
             if (reclaimedAt != null)
             {

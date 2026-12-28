@@ -77,7 +77,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
                 : null;
             masterClientList.ExpectTransfer(accountName, mover?.ConnectedCharacter ?? returning?.Character,
                 now + AuthCodeService.ChannelChangeLifetime, reserved.Id,
-                returning?.SourceRegistration ?? mover?.Registration ?? Guid.Empty);
+                returning?.SourceRegistration ?? mover?.Registration ?? Guid.Empty, returning);
             return reserved.Id;
         }
 

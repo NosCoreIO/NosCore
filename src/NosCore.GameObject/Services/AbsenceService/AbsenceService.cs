@@ -114,7 +114,7 @@ public class AbsenceService(MasterClientList masterClientList, IFriendStatusServ
     public async Task AnnounceOverdueAsync()
     {
         var now = clock.GetCurrentInstant();
-        foreach (var expected in masterClientList.Expected.Where(e => e.Value.Until <= now))
+        foreach (var expected in masterClientList.Expected.Where(e => e.Value.CheckAt <= now))
         {
             await AnnounceAsync(expected.Value.Character, expected.Value.SourceRegistration, null, expected.Value);
         }

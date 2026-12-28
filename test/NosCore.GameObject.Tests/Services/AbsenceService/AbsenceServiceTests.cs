@@ -683,6 +683,61 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         }
 
         [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task AFailedMoveDoesNotReplaceTheTimeForTheSourceToReturn(bool reserveFirst)
+        {
+            var channels = World.Create<ChannelHub>();
+            var subscriptions = World.Create<PubSubHub>();
+            var auth = World.Create<AuthHub>();
+            await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+            await channels.Bind(OtherChannel, WorldServer(OtherChannel));
+            var target = Clients.Channels[OtherChannel].Id;
+            var player = new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = Guid.NewGuid(), ConnectedCharacter = Traveller
+            };
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
+            if (!reserveFirst)
+            {
+                await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+                _SecondsPass(1);
+            }
+
+            Assert.AreEqual(target, await auth.ReserveChannelChangeAsync("account", [target], (int)SessionId, true, false));
+            if (reserveFirst)
+            {
+                _SecondsPass(12);
+                await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+                _SecondsPass(3);
+                Assert.IsEmpty(await subscriptions.GetOnlineCharacterIdsAsync());
+                await TheOverdueAreAnnounced();
+                NobodyShouldBeTold();
+            }
+
+            _SecondsPass(1);
+            await auth.CancelChannelChangeAsync("account");
+            _SecondsPass(reserveFirst ? 1 : 3);
+            await TheOverdueAreAnnounced();
+            NobodyShouldBeTold();
+            if (reserveFirst)
+            {
+                Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
+            }
+
+            _SecondsPass(1);
+            await TheOverdueAreAnnounced();
+            if (reserveFirst)
+            {
+                NobodyShouldBeTold();
+            }
+            else
+            {
+                FriendsAndFamilyShouldSeeTheTravellerOffline();
+            }
+        }
+
+        [TestMethod]
         public async Task ATravellerIsOnlineForFriendsButHasNoChannelUntilArrival()
         {
             var channels = World.Create<ChannelHub>();
