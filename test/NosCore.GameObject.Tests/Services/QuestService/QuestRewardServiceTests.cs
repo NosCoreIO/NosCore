@@ -15,6 +15,7 @@ using NosCore.Algorithm.JobExperienceService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Mapping;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.InventoryService;
@@ -351,6 +352,50 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Assert.IsTrue(await quests.PayQuestAsync(Character, QuestId));
             World.Random.Verify(r => r.Next(0, 2), Times.Once);
             Assert.AreEqual(1, Character.Inventory.CountItem(1));
+        }
+
+        [TestMethod]
+        [DataRow(true, false)]
+        [DataRow(false, false)]
+        [DataRow(true, true)]
+        [DataRow(false, true)]
+        public async Task LeavingDuringTheParcelCheckKeepsTheQuestUnpaid(bool room, bool backBeforeCount)
+        {
+            Tracked.ObjectivesCompletedOn = World.Clock.GetCurrentInstant();
+            Character.Quests.TryAdd(System.Guid.NewGuid(), Tracked);
+            TheBagIsFull();
+            var count = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Parcels.Setup(p => p.CountAsync(Character.CharacterId)).Returns(count.Task);
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.WearItem, Data = 1, SecondData = 1012, Amount = 1 });
+            World.Random.Setup(r => r.Next(0, 2)).Returns(0);
+            World.Inject<IQuestRewardService>(World.Create<QuestRewardService>());
+            var quests = World.Create<GameObject.Services.QuestService.QuestService>();
+
+            var claim = quests.PayQuestAsync(Character, QuestId);
+            Assert.IsFalse(claim.IsCompleted);
+            var duplicate = quests.PayQuestAsync(Character, QuestId);
+            await quests.GiveUpQuestAsync(Character, Tracked.Slot);
+            Assert.AreSame(Tracked, Character.Quests.Values.Single());
+            Assert.IsTrue(await Session.Departure.StartAsync(System.TimeSpan.FromSeconds(1)));
+            var saved = new CharacterQuest { Quest = Tracked.Quest };
+            GameObjectMapper.CopyTo(Tracked, saved);
+            var again = backBeforeCount ? await World.LogBackInAsync(Session) : null;
+            count.SetResult(room ? 0 : World.WorldConfiguration.Value.ParcelBoxSize);
+
+            Assert.IsNull(saved.CompletedOn);
+            Assert.IsFalse(await claim);
+            Assert.IsFalse(await duplicate);
+            Parcels.Verify(p => p.CountAsync(Character.CharacterId), Times.Once);
+            World.Random.Verify(r => r.Next(0, 2), Times.Never);
+            Parcels.Verify(p => p.SendAsync(Character, It.IsAny<IItemInstance>(), 1), Times.Never);
+
+            var next = (again ?? await World.LogBackInAsync(Session)).Character;
+            next.Quests.TryAdd(System.Guid.NewGuid(), saved);
+            Assert.IsTrue(await quests.PayQuestAsync(next, QuestId));
+            Assert.IsTrue(await quests.PayQuestAsync(next, QuestId));
+            Assert.IsNotNull(saved.CompletedOn);
+            Assert.AreEqual(1, next.Inventory.CountItem(1));
+            World.Random.Verify(r => r.Next(0, 2), Times.Once);
         }
 
         [TestMethod]

@@ -95,6 +95,11 @@ namespace NosCore.GameObject.Services.InventoryService
 
             // Counting parcels lets the map play on. Another item may have taken a slot in the meantime.
             var waiting = await parcelPost.CountAsync(player.CharacterId);
+            if (player.HasLeft)
+            {
+                return false;
+            }
+
             var free = Math.Max(0, worldConfiguration.Value.ParcelBoxSize - waiting);
             if (draws.All(items => ParcelsNeeded(player, items) <= free))
             {

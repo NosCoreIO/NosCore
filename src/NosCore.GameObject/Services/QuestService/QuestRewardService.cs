@@ -9,10 +9,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using NodaTime;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.QuestService.Rewards;
@@ -23,7 +25,8 @@ using NosCore.Shared.I18N;
 namespace NosCore.GameObject.Services.QuestService;
 
 public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQuestRewardDto> questQuestRewards,
-        IEnumerable<IQuestReward> rewardTypes, IItemDeliveryService itemDelivery, ILogger<QuestRewardService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        IEnumerable<IQuestReward> rewardTypes, IItemDeliveryService itemDelivery, IClock clock,
+        ILogger<QuestRewardService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     : IQuestRewardService
 {
     private const int WindowSlots = 4;
@@ -76,28 +79,33 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
 
     public async Task<bool> GiveAsync(PlayerComponentBundle character, CharacterQuest quest)
     {
-        var questId = quest.QuestId;
-        List<Prize>? prizes;
-        var checkFinished = false;
-        try
-        {
-            prizes = await PrepareAsync(character, questId);
-            checkFinished = true;
-        }
-        finally
-        {
-            // A failed check can throw before the caller gets a refusal. No reward has been given yet.
-            if (!checkFinished)
-            {
-                quest.CompletedOn = null;
-            }
-        }
-
-        if (prizes == null)
+        var prizes = await PrepareAsync(character, quest.QuestId);
+        if (prizes == null || character.HasLeft || character.IsDisconnecting)
         {
             return false;
         }
 
+        var paid = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (character.Sender is ClientSession session && !session.Departure.WaitFor(paid.Task))
+        {
+            return false;
+        }
+
+        try
+        {
+            // A parcel saves the player with the first prize. Only mark the quest once the check has passed.
+            quest.CompletedOn ??= clock.GetCurrentInstant();
+            await GivePrizesAsync(character, quest, prizes);
+            return true;
+        }
+        finally
+        {
+            paid.SetResult();
+        }
+    }
+
+    private static async Task GivePrizesAsync(PlayerComponentBundle character, CharacterQuest quest, List<Prize> prizes)
+    {
         var slots = new List<(IQuestReward Type, QuestRewardSlot Slot)>();
         foreach (var (type, reward, choices) in prizes)
         {
@@ -116,10 +124,10 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
 
         if (slots.Count == 0)
         {
-            return true;
+            return;
         }
 
-        var window = new QrPacket { QuestId = questId };
+        var window = new QrPacket { QuestId = quest.QuestId };
         for (var i = 0; i < Math.Min(slots.Count, WindowSlots); i++)
         {
             var (type, data, amount) = slots[i].Type.WindowSlot(slots[i].Slot);
@@ -133,7 +141,6 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
         }
 
         await character.SendPacketAsync(window);
-        return true;
     }
 
     private IEnumerable<QuestRewardDto> RewardsOf(short questId) =>
