@@ -29,7 +29,10 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.PresenceHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.GameObject.Services.AuthService;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.PacketHandlers.CharacterScreen;
@@ -743,6 +746,25 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>
                 World.Create<SelectPacketHandler>().ExecuteAsync(new SelectPacket { Slot = 1 }, Session));
             Presence.Verify(h => h.CharacterLeftAsync(It.IsAny<Character>(), Session.SessionId, Registration, It.IsAny<Occurrence>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AFailedVitalityRefreshLeavesNoCharacterToSaveOrAnnounceAgain()
+        {
+            World.Freeze<Mock<IVitalityService>>().Setup(s => s.Refresh(It.IsAny<PlayerComponentBundle>()))
+                .Throws(new InvalidOperationException());
+            var saves = new Mock<ISaveService>();
+            saves.Setup(s => s.SaveAsync(Session)).ReturnsAsync(true);
+
+            await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>
+                World.Create<SelectPacketHandler>().ExecuteAsync(new SelectPacket { Slot = 1 }, Session));
+            await new SaveDisconnectHandler(saves.Object, TimeProvider.System).HandleDisconnectAsync(Session);
+            await new PresenceDisconnectHandler(Presence.Object, World.Clock).HandleDisconnectAsync(Session);
+            await Session.OnDisconnectedAsync();
+
+            Presence.Verify(h => h.CharacterLeftAsync(It.IsAny<Character>(), Session.SessionId, Registration, It.IsAny<Occurrence>()), Times.Once);
+            saves.Verify(s => s.SaveAsync(Session), Times.Never);
+            World.PubSubHub.Verify(h => h.UnsubscribeAsync(Session.SessionId, Registration), Times.Once);
         }
 
         [TestMethod]

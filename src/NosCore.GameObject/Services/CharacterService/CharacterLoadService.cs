@@ -116,17 +116,32 @@ namespace NosCore.GameObject.Services.CharacterService
                 new ConcurrentDictionary<long, long>(),
                 new ConcurrentDictionary<long, bool>()));
             world.AddComponent(playerEntity, new PlayerMatesComponent(new ConcurrentDictionary<long, Mate>()));
-            session.SetPlayerEntity(playerEntity, world);
-
-            var player = session.Character;
-            group.JoinGroup(player);
 
             try
             {
+                session.SetPlayerEntity(playerEntity, world);
+                var player = session.Character;
+                group.JoinGroup(player);
+
                 foreach (var part in _parts)
                 {
                     await part.LoadAsync(player);
                 }
+
+                // Skills, lasting buffs and the family each raise the maximum, so the saved HP and MP are
+                // only held to it once all of them are back.
+                vitalityService.Refresh(player);
+                if (player.Hp > player.MaxHp)
+                {
+                    player.Hp = player.MaxHp;
+                }
+
+                if (player.Mp > player.MaxMp)
+                {
+                    player.Mp = player.MaxMp;
+                }
+
+                return player;
             }
             catch
             {
@@ -134,21 +149,6 @@ namespace NosCore.GameObject.Services.CharacterService
                 await session.ClearPlayerEntityAsync();
                 throw;
             }
-
-            // Skills, lasting buffs and the family each raise the maximum, so the saved HP and MP are
-            // only held to it once all of them are back.
-            vitalityService.Refresh(player);
-            if (player.Hp > player.MaxHp)
-            {
-                player.Hp = player.MaxHp;
-            }
-
-            if (player.Mp > player.MaxMp)
-            {
-                player.Mp = player.MaxMp;
-            }
-
-            return player;
         }
     }
 }
