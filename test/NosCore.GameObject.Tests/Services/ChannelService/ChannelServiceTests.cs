@@ -10,6 +10,7 @@ using NosCore.Core;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Networking.ClientSession;
@@ -52,8 +53,12 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
             SaveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>()))
                 .ReturnsAsync(true);
-            AuthHub.Setup(s => s.ReserveChannelChangeAsync(It.IsAny<string>(), It.IsAny<List<long>>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
-                .ReturnsAsync((string _, List<long> channels, int _, bool _, bool _) => channels[0]);
+            AuthHub.Setup(s => s.ReserveChannelChangeAsync(It.IsAny<string>(), It.IsAny<List<long>>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<Guid>()))
+                .ReturnsAsync((string _, List<long> channels, int _, bool _, bool _, Guid id) =>
+                {
+                    ReservationId = id;
+                    return channels[0];
+                });
 
             World.Inject(new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1337 });
             Service = World.Create<GameObject.Services.ChannelService.ChannelService>();
@@ -303,6 +308,34 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 .WhenAsync(EnteringAnAct4Instance)
                 .Then(ThePlayerShouldHaveStayed)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFailedCancellationCannotHideASaveError()
+        {
+            TargetChannelExists();
+            var failure = new InvalidOperationException();
+            SaveService.Setup(s => s.SaveAsync(Session)).ThrowsAsync(failure);
+            AuthHub.Setup(h => h.CancelChannelChangeAsync(Session.Account.Name, It.IsAny<Guid>()))
+                .ThrowsAsync(new MasterUnavailableException("CancelChannelChange"));
+
+            Assert.AreSame(failure, await Assert.ThrowsExactlyAsync<InvalidOperationException>(MovingToChannel));
+            TheReservationShouldBeCancelled();
+        }
+
+        [TestMethod]
+        public async Task RetryingAfterAFailedSaveUsesAnotherReservation()
+        {
+            TargetChannelExists();
+            TheSaveFails();
+            await MovingToChannel();
+            TheReservationShouldBeCancelled();
+            var first = ReservationId;
+
+            await MovingToChannel();
+
+            Assert.AreNotEqual(first, ReservationId);
+            TheReservationShouldBeCancelled();
         }
 
         [TestMethod]
@@ -590,7 +623,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         {
             Assert.IsFalse(Session.IsClosing);
             Assert.IsFalse(Session.IsHandedOver);
-            AuthHub.Verify(s => s.ReserveChannelChangeAsync(It.IsAny<string>(), It.IsAny<List<long>>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
+            AuthHub.Verify(s => s.ReserveChannelChangeAsync(It.IsAny<string>(), It.IsAny<List<long>>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<Guid>()), Times.Never);
         }
 
         private readonly TaskCompletionSource SaveStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -655,6 +688,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             }
         }
 
+        private Guid ReservationId;
         private readonly List<string> Steps = new();
 
         private async Task TheSessionClaimedItsAccount()
@@ -668,7 +702,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             World.PubSubHub.Setup(h => h.UnsubscribeAsync(Session.SessionId, It.IsAny<Guid>()))
                 .Callback(() => Steps.Add(Session.LastPackets.OfType<MzPacket>().Any() ? "release after mz" : "release"))
                 .ReturnsAsync(true);
-            AuthHub.Setup(s => s.ReserveChannelChangeAsync(Session.Account.Name, new List<long> { 51 }, It.IsAny<int>(), It.IsAny<bool>(), false))
+            AuthHub.Setup(s => s.ReserveChannelChangeAsync(Session.Account.Name, new List<long> { 51 }, It.IsAny<int>(), It.IsAny<bool>(), false, It.IsAny<Guid>()))
                 .Callback(() => Steps.Add("reserve"))
                 .ReturnsAsync(51);
             SaveService.Setup(s => s.SaveAsync(Session))
@@ -700,7 +734,8 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
         private void TheReservationShouldBeCancelled()
         {
-            AuthHub.Verify(s => s.CancelChannelChangeAsync(Session.Account.Name), Times.Once);
+            Assert.AreNotEqual(Guid.Empty, ReservationId);
+            AuthHub.Verify(s => s.CancelChannelChangeAsync(Session.Account.Name, ReservationId), Times.Once);
             Assert.IsFalse(Session.LastPackets.OfType<ItPacket>().Any());
         }
 
@@ -736,7 +771,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         private void ThePlayerShouldHaveMovedTo_(long channelId)
         {
             Assert.IsTrue(Moved);
-            AuthHub.Verify(s => s.ReserveChannelChangeAsync(Session.Account.Name, new List<long> { channelId }, Session.SessionId, It.IsAny<bool>(), It.IsAny<bool>()), Times.Once);
+            AuthHub.Verify(s => s.ReserveChannelChangeAsync(Session.Account.Name, new List<long> { channelId }, Session.SessionId, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<Guid>()), Times.Once);
         }
 
         private async Task EnteringAnAct4Instance()
@@ -798,7 +833,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         }
 
         private void TheMasterPicksChannel3() =>
-            AuthHub.Setup(s => s.ReserveChannelChangeAsync(Session.Account.Name, new List<long> { 2, 3 }, Session.SessionId, It.IsAny<bool>(), false))
+            AuthHub.Setup(s => s.ReserveChannelChangeAsync(Session.Account.Name, new List<long> { 2, 3 }, Session.SessionId, It.IsAny<bool>(), false, It.IsAny<Guid>()))
                 .ReturnsAsync(3);
 
         private void TheHostShouldBe_(long id)
@@ -873,7 +908,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         }
 
         private void TheTargetChannelIsFull() =>
-            AuthHub.Setup(s => s.ReserveChannelChangeAsync(It.IsAny<string>(), It.IsAny<List<long>>(), It.IsAny<int>(), It.IsAny<bool>(), false))
+            AuthHub.Setup(s => s.ReserveChannelChangeAsync(It.IsAny<string>(), It.IsAny<List<long>>(), It.IsAny<int>(), It.IsAny<bool>(), false, It.IsAny<Guid>()))
                 .ReturnsAsync((long?)null);
 
         private void TheAccountIsAModerator() => Session.Account.Authority = AuthorityType.Moderator;
@@ -914,7 +949,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
         private void ChannelChangeShouldBeAwaitedOnTargetChannel()
         {
-            AuthHub.Verify(s => s.ReserveChannelChangeAsync(Session.Account.Name, new List<long> { 2 }, Session.SessionId, true, false), Times.Once);
+            AuthHub.Verify(s => s.ReserveChannelChangeAsync(Session.Account.Name, new List<long> { 2 }, Session.SessionId, true, false, It.IsAny<Guid>()), Times.Once);
         }
 
         private void NoPacketsShouldBeSent()

@@ -133,7 +133,8 @@ namespace NosCore.GameObject.Services.ChannelService
         {
             // Taken before anything is committed: the destination only meets the player once this
             // channel has let them go.
-            if (await ReserveAsync(clientSession, servers, mode) is not { } server)
+            var reservationId = Guid.NewGuid();
+            if (await ReserveAsync(clientSession, servers, mode, reservationId) is not { } server)
             {
                 return false;
             }
@@ -141,22 +142,31 @@ namespace NosCore.GameObject.Services.ChannelService
             var character = clientSession.Character;
             // Written only once the packets are held, so none of the player's sees it before the save.
             character.HeadedTo = destination;
-            var saved = false;
+            bool? saved = null;
             try
             {
                 saved = await MapExecutor.StepAwayAsync(() => saveService.SaveAsync(clientSession));
             }
             finally
             {
-                if (!saved)
+                if (saved != true)
                 {
                     character.HeadedTo = null;
+                    try
+                    {
+                        await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name, reservationId);
+                    }
+                    catch (Exception ex) when (saved == null)
+                    {
+                        // A second failure must not hide the exception that stopped the save.
+                        logger.LogWarning(ex, logLanguage[LogLanguageKey.DISCONNECT_STEP_FAILED],
+                            nameof(IAuthHub.CancelChannelChangeAsync), clientSession.SessionId);
+                    }
                 }
             }
 
-            if (!saved)
+            if (saved != true)
             {
-                await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name);
                 return false;
             }
 
@@ -182,12 +192,13 @@ namespace NosCore.GameObject.Services.ChannelService
             return true;
         }
 
-        private async Task<ChannelInfo?> ReserveAsync(ClientSession clientSession, IReadOnlyList<ChannelInfo> servers, ItModeType mode)
+        private async Task<ChannelInfo?> ReserveAsync(ClientSession clientSession, IReadOnlyList<ChannelInfo> servers,
+            ItModeType mode, Guid reservationId)
         {
             async Task<ChannelInfo?> OnAsync(bool ignoreLimit)
             {
                 var reserved = await authHttpClient.ReserveChannelChangeAsync(clientSession.Account.Name, servers.Select(c => c.Id).ToList(),
-                    clientSession.SessionId, clientSession.Auth.MfaValidated, ignoreLimit);
+                    clientSession.SessionId, clientSession.Auth.MfaValidated, ignoreLimit, reservationId);
                 return servers.FirstOrDefault(c => c.Id == reserved);
             }
 

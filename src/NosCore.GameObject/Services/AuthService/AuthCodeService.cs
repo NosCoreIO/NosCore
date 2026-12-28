@@ -70,8 +70,13 @@ namespace NosCore.GameObject.Services.AuthService
         // The client reconnects with the session number the login server gave it, which no one else
         // knows, so only that client can pick the hand-over up.
         public bool TryReserveChannelChange(string accountName, long channelId, int sessionId, bool mfaValidated,
-            IEnumerable<string> connectedAccounts, int limit)
+            IEnumerable<string> connectedAccounts, int limit, Guid reservationId)
         {
+            if (reservationId == Guid.Empty)
+            {
+                return false;
+            }
+
             lock (_reserving)
             {
                 RemoveExpired(_channelChanges);
@@ -86,17 +91,26 @@ namespace NosCore.GameObject.Services.AuthService
 
                 var expiresAt = clock.GetCurrentInstant() + ChannelChangeLifetime;
                 _channelPlaces[accountName] = new Expiring<long>(channelId, expiresAt);
-                _channelChanges[accountName] = new Expiring<ChannelChangeEntry>(new ChannelChangeEntry(channelId, sessionId, mfaValidated), expiresAt);
+                _channelChanges[accountName] = new Expiring<ChannelChangeEntry>(
+                    new ChannelChangeEntry(channelId, sessionId, mfaValidated, reservationId), expiresAt);
                 return true;
             }
         }
 
-        public void CancelChannelChange(string accountName)
+        public bool TryCancelChannelChange(string accountName, Guid reservationId)
         {
             lock (_reserving)
             {
-                _channelChanges.TryRemove(accountName, out _);
+                // A retry has its own reservation. If the destination already took this one,
+                // the player still needs the place until the destination reports them online.
+                if (!_channelChanges.TryGetValue(accountName, out var entry) || entry.Value.ReservationId != reservationId
+                    || !_channelChanges.TryRemove(new KeyValuePair<string, Expiring<ChannelChangeEntry>>(accountName, entry)))
+                {
+                    return false;
+                }
+
                 _channelPlaces.TryRemove(accountName, out _);
+                return true;
             }
         }
 
@@ -154,6 +168,6 @@ namespace NosCore.GameObject.Services.AuthService
 
         private sealed record ReadyEntry(long SessionId, bool MfaValidated);
 
-        private sealed record ChannelChangeEntry(long ChannelId, int SessionId, bool MfaValidated);
+        private sealed record ChannelChangeEntry(long ChannelId, int SessionId, bool MfaValidated, Guid ReservationId);
     }
 }

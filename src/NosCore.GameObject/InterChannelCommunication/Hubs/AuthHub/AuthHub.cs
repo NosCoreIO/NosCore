@@ -40,16 +40,16 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
         }
 
         public Task<long?> ReserveChannelChangeAsync(string accountName, List<long> channelIds, int sessionId, bool mfaValidated,
-            bool ignoreLimit)
+            bool ignoreLimit, Guid reservationId)
         {
             lock (masterClientList.AccountChanges)
             {
-                return Task.FromResult(ReserveChannelChange(accountName, channelIds, sessionId, mfaValidated, ignoreLimit));
+                return Task.FromResult(ReserveChannelChange(accountName, channelIds, sessionId, mfaValidated, ignoreLimit, reservationId));
             }
         }
 
         private long? ReserveChannelChange(string accountName, List<long> channelIds, int sessionId, bool mfaValidated,
-            bool ignoreLimit)
+            bool ignoreLimit, Guid reservationId)
         {
             var subscribers = masterClientList.ConnectedAccounts.Values.SelectMany(accounts => accounts.Values).ToList();
             var channels = masterClientList.Channels.Values.ToLookup(c => c.Id);
@@ -58,7 +58,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
                 .SelectMany(id => channels[id])
                 .FirstOrDefault(channel => authCodeService.TryReserveChannelChange(accountName, channel.Id, sessionId, mfaValidated,
                     subscribers.Where(s => s.ChannelId == channel.Id).Select(s => s.Name).OfType<string>(),
-                    ignoreLimit ? int.MaxValue : channel.ConnectedAccountLimit));
+                    ignoreLimit ? int.MaxValue : channel.ConnectedAccountLimit, reservationId));
             if (reserved == null)
             {
                 return null;
@@ -81,12 +81,14 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
             return reserved.Id;
         }
 
-        public Task CancelChannelChangeAsync(string accountName)
+        public Task CancelChannelChangeAsync(string accountName, Guid reservationId)
         {
             lock (masterClientList.AccountChanges)
             {
-                authCodeService.CancelChannelChange(accountName);
-                masterClientList.CancelTransfer(accountName);
+                if (authCodeService.TryCancelChannelChange(accountName, reservationId))
+                {
+                    masterClientList.CancelTransfer(accountName);
+                }
             }
 
             return Task.CompletedTask;

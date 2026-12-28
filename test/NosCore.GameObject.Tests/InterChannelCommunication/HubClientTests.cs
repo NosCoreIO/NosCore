@@ -75,6 +75,21 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        public async Task TheChannelNamesTheSameMoveWhenReservingAndCancelling()
+        {
+            var id = Guid.NewGuid();
+            var channels = new List<long> { 2 };
+            MasterRepliesWith<long?>(2);
+            var auth = Auth();
+            Assert.AreEqual(2L, await auth.ReserveChannelChangeAsync("account", channels, 7, true, false, id));
+            TheRequestShouldBe_(new AuthReserveChannelChangeRequest("account", channels, 7, true, false, id));
+
+            TheMasterAcceptsCommands();
+            await auth.CancelChannelChangeAsync("account", id);
+            TheRequestShouldBe_(new AuthCancelChannelChangeRequest("account", id));
+        }
+
+        [TestMethod]
         public async Task RedeemingAChannelChangeNamesTheChannelQueue()
         {
             await new Spec("Redeeming a channel change names the channel queue")
