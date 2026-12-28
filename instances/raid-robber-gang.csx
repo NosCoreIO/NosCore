@@ -59,11 +59,11 @@ public class RobberGangRaid : BossRaidScript
             hideout.Lever(new Spot(109, 142), LeverOff, LeverOn).OnUse(pulled => pulled.Spawn(Pack(Assassin, (110, 150), (112, 150), (113, 144), (119, 147), (122, 145), (127, 146), (129, 144), (129, 149), (137, 149), (147, 149), (152, 150), (154, 147)))),
             hideout.Lever(new Spot(60, 200), LeverOff, LeverOn).OnUse(pulled => pulled.Spawn(Pack(Bomber, (53, 203), (57, 200), (58, 200), (59, 206), (60, 208), (68, 202), (70, 203), (73, 203), (74, 204), (79, 206)))),
             hideout.Lever(new Spot(80, 56), LeverOff, LeverOn).OnUse(pulled => pulled.Spawn(Pack(Hunter, (64, 49), (68, 40), (71, 47), (75, 50), (79, 39), (79, 39), (80, 40), (82, 43), (84, 37), (84, 45)))),
-            hideout.Lever(new Spot(78, 62), LeverOff, LeverOn));
+            hideout.Lever(new Spot(78, 62), LeverOff, LeverOn).OnUse(pulled => pulled.Teleport(new(78, 62), LeverReach, new(150, 146))));
         hideout.Decoy(new Spot(69, 27), LeverOff, LeverOn).OnUse(pulled => pulled.Spawn(Pack(Hunter, (45, 40), (48, 39), (48, 44), (53, 42), (53, 43))));
         hideout.Decoy(new Spot(72, 56), LeverOff, LeverOn).OnUse(pulled => pulled.Spawn(Pack(Hunter, (43, 42), (46, 41), (54, 45), (59, 40), (61, 43))));
         hideout.Decoy(new Spot(76, 56), LeverOff, LeverOn);
-        hideout.Decoy(new Spot(49, 207), LeverOff, LeverOn);
+        hideout.Decoy(new Spot(49, 207), LeverOff, LeverOn).OnUse(pulled => pulled.Teleport(new(49, 207), LeverReach, new(112, 202)));
 
         // No trace shows the share of his HP at which Keru calls for help, so he calls at the same half as the others.
         pass.ClearedAfterTargets(2)
@@ -75,7 +75,6 @@ public class RobberGangRaid : BossRaidScript
             .Spawn(Pack(Hunter, (24, 143), (33, 139), (65, 212), (65, 213), (65, 214), (65, 215), (74, 193), (87, 194), (97, 166), (97, 172), (101, 194), (141, 92), (146, 99), (160, 86), (162, 76), (163, 127), (163, 133), (163, 139), (164, 74), (164, 91), (173, 91), (174, 74), (175, 77), (175, 127), (175, 133), (175, 139), (178, 86), (184, 89), (186, 96), (193, 208), (194, 162), (196, 208), (197, 161), (200, 161), (203, 160)))
             .Spawn(Pack(Bomber, (29, 170), (30, 163), (54, 170), (70, 213), (74, 202), (83, 215), (87, 202), (96, 213), (97, 168), (97, 170), (101, 202), (101, 215), (143, 66), (149, 59), (164, 115), (170, 211), (178, 67), (185, 146), (185, 158), (193, 64), (193, 214), (196, 214)))
             .Spawn(Pack(Rockslide, (74, 177), (76, 168), (85, 172), (146, 79), (163, 82), (167, 151), (169, 47), (169, 137), (170, 42), (170, 104), (175, 82), (181, 152), (191, 78)));
-        pass.OnEnter(entered => entered.BringEveryoneFrom(hideout, PassFromHideout));
         Gate(pass, [passToBossRoom, passToHideout],
             pass.Lever(new Spot(23, 134), LeverOff, LeverOn).OnUse(pulled => pulled.Spawn(Pack(Assassin, (22, 145), (22, 152), (32, 142), (34, 141), (34, 145), (34, 147), (34, 151), (35, 139), (35, 143), (35, 144)))),
             pass.Lever(new Spot(87, 209), LeverOff, LeverOn).OnUse(pulled => pulled.Spawn(Pack(Hunter, (123, 209), (123, 211), (124, 212), (127, 212), (127, 214), (131, 210), (135, 212), (135, 215), (137, 212), (139, 208), (139, 213), (140, 208), (141, 208), (151, 215), (152, 210)))),
@@ -93,7 +92,6 @@ public class RobberGangRaid : BossRaidScript
             .Spawn(Pack(Shoran, (68, 62)))
             .Spawn(Pack(Shay, (59, 62)));
         bossRoom.OnEnter(fight => fight
-            .BringEveryoneFrom(pass, BossRoomDoor)
             .Every(ReinforcementPace, round => round
                 .SayToRoom(Game18NConstString.EnemiesReinforcements)
                 .Spawn(Pack(EliteSamurai, (47, 39), (78, 39)))

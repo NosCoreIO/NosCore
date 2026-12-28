@@ -2983,6 +2983,12 @@ As a swordsman with the Battle Monk card (`$CreateItem 4497`), transformed:
 
 - [ ] Cast Meditation: three icons show beside the character. Click one: its spirit starts and the other two
       go on cooldown with it
+- [ ] Cast Meditation and take the card off: the three icons leave the screen with it
+
+As an archer with the Scout card (`$CreateItem 4498`), transformed, Lightning Reload on the quicklist:
+
+- [ ] Cast it on a monster that survives and keep pressing the same key: three follow-ups come, then the key shows
+      Lightning Reload again. The Seer's Blade Changer (`$CreateItem 4491`, a mage) ends after five
 
 As a martial artist with the Draconic Fist card (`$CreateItem 4486`), transformed:
 
@@ -8753,8 +8759,8 @@ confirms "Do you want to create the raid map?".
       41,70 and 26,162, and the portal at 154,11 is shut
 - [ ] Pulling the lever at 79,107 brings 30 Piis around it, the one at 26,162 brings 20 Poisonous
       Hamsters north of it, the one at 41,70 brings nothing
-- [ ] Pulling the lever at 86,15 moves whoever stands within 4 cells of it, with their pets, to
-      132,152; the one at 109,139 moves them to 82,22
+- [ ] Pulling the lever at 86,15 moves whoever stands closer than 10 cells to it in a straight line, with their pets, to
+      132,152; the one at 109,139 moves them to 82,22. Both switch back and forth, so a member left behind pulls it again
 - [ ] Bringing the Cuby at 32,95 below half its HP calls 13 Wild Piis; the one at 108,6 calls
       Soft Pii Pods and Soft Piis. Killing either outright calls nothing
 - [ ] A Cuby in a fight strikes a little more than once a second at most, and the player it hits can keep
@@ -8762,6 +8768,9 @@ confirms "Do you want to create the raid map?".
 - [ ] Once the eleven Cubies are down and the three levers pulled (in any order), "A door has
       opened" appears and the portal at 154,11 leads to the square (2512) at 26,40, where Mother
       Cuby waits at 26,28. Its way back stays shut
+- [ ] A steps on that portal while B to E stand elsewhere in the field: all of them arrive in the square with A. A member
+      who is down at that moment comes along, still down, and stands up there 20 seconds after their fall. The door of
+      every raid does this
 - [ ] 30 seconds after the first player enters the square, and every 30 seconds after that, the room
       reads that the enemies receive reinforcements and 32 jellies come in around its corners; from the
       second wave on, nine Steel Hamsters come in a ring around Mother Cuby. A wave is skipped while the square already holds
@@ -8899,6 +8908,8 @@ levels 40 to 59 first. Dropping `MaxHp` of the Ginseng (284) makes the end quick
 - [ ] Pulling the levers at (113,145), (24,158), (83,113), (109,80), (126,14), (142,168) and
       (177,103) and killing the eight marked Giant Mandras opens it; the other twelve levers turn but
       open nothing, and killing unmarked monsters leaves the counter alone
+- [ ] Whoever stands by the lever at (113,145) as it is pulled is sent to (24,172), by (142,168) to (158,117) and by
+      (121,129) to (123,14)
 - [ ] Through the portal the team lands at the bottom of the Ginseng Farm (2522) with the Ginseng
       at 31,37, thirteen Falling Rocks around it and pots along the top
 - [ ] A minute after the seventh pot of the farm fell, and every 30 seconds after that, the room reads that
@@ -8918,6 +8929,7 @@ first. Dropping `MaxHp` of Dark Castra (285) makes the end quick.
 - [ ] Twenty-two Dust Deaths carry the raid-target mark; the four around 25,50 do not
 - [ ] Pulling the lever at 39,39 brings thirty Dust Deaths, the one at 167,155 fifty Weak Skulls and
       thirty Sad Dust Deaths, the one at 159,54 ten Dust Kings; the others bring nothing
+- [ ] The lever at 15,119 sends whoever stands closer than 10 cells to it to 22,65, the one at 76,29 to 75,120
 - [ ] With the twenty-two marked Dust Deaths down and the six levers pulled, "A door has opened"
       appears and the portal leads to the hall (2502) at 21,58
 - [ ] Dark Castra waits at 21,12 with five Invisible Dust Kings and two Morning Stars
@@ -8937,8 +8949,10 @@ Seal 1195, levels 65 to 99, gate on Chicken Farm Path (2550 at 19,3). Raise A to
 - [ ] With skills that land one blow, a Jumpy or Dancing Chicky standing in the farm at the start, or
       brought by a lever, loses 45 HP a blow and dies on the 20th; a Gamecock loses 32 and dies on the
       100th. One called by a Gamecock loses 5 a blow and dies on the 32nd
-- [ ] The lever at 76,145 moves whoever stands within 4 cells of it to 68,140; the teleport levers
+- [ ] The lever at 76,145 moves whoever stands closer than 10 cells to it to 68,140; the teleport levers
       switch back and forth on each pull
+- [ ] From the island of the lever at 31,114 that lever leads back to 43,146, and from the island of the Gamecock at
+      118,35 the one at 149,42 leads on to 148,63
 - [ ] With the ten Gamecocks down and the seven levers pulled, "A door has opened" appears and the
       portal leads to the grounds (2552) at 17,35, where the Chicken King waits at 19,20
 - [ ] Once he fights, the Chicken King winds up each strike on the spot for two, four or six seconds, then
@@ -8954,8 +8968,9 @@ Seal 1195, levels 65 to 99, gate on Chicken Farm Path (2550 at 19,3). Raise A to
 - [ ] Killing the Chicken King wins: its loot and thirty piles of gold scatter around it, every
       member still inside gets a Raid Box of Chicken King (4689) and 1950 reputation; his loot is thrown
       around the cell he fell on, wherever his jumps took him
-- [ ] Not verifiable yet: where six of the farm's twelve teleport levers lead, which no trace shows;
-      those six are not placed
+- [ ] Not verifiable yet: where the six teleport levers at 66,144, 92,35, 110,89, 148,146, 162,101 and 170,38 lead,
+      which no trace shows; those six are not placed, so a team that leaves the island of the Gamecock at 128,11 for
+      the east before killing it cannot go back
 
 #### Robber Gang
 

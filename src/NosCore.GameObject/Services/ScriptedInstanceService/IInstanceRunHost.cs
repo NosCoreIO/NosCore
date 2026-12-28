@@ -42,8 +42,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         Task ReturnAsync(ClientSession session);
 
-        // Takes a player, with their pets and partners, to a cell of another room of the run.
-        Task MoveAsync(ClientSession session, MapInstance room, short x, short y) => throw new NotSupportedException();
+        // Takes a player still in the one room, with their pets and partners, to a cell of the other.
+        Task MoveAsync(ClientSession session, MapInstance from, MapInstance room, short x, short y) => throw new NotSupportedException();
 
         // How long the players stay after any ending but a timeout before they are sent back.
         TimeSpan ReturnDelay => TimeSpan.FromSeconds(10);

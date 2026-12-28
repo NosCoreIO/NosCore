@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using NodaTime;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.Networking;
@@ -33,8 +34,6 @@ public interface ICardOfferService
 public sealed class CardOfferService(ICardCatalog cards, ISkillCastService skillCastService, IClock clock)
     : ICardOfferService, ISingletonService
 {
-    private const long CloseOffers = 1;
-
     public bool Refuses(PlayerComponentBundle player, long castId) =>
         SkillResolver.FindLearned(player, castId)?.Skill is { } skill
         && cards.GetOfferingCard(skill.SkillVNum) is { } card && card != player.OfferingCardId;
@@ -64,7 +63,7 @@ public sealed class CardOfferService(ICardCatalog cards, ISkillCastService skill
         if (skill.BCards.Any(b => b.Effect() == BCardEffect.BuffChanceCausing && b.SecondData == player.OfferingCardId))
         {
             player.OfferingCardId = 0;
-            await player.SendPacketAsync(new MscPacket { Unknown = CloseOffers });
+            await player.SendOffersClosedAsync();
             return;
         }
 

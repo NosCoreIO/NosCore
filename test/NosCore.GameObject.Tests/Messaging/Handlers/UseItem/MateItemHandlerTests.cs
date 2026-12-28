@@ -31,6 +31,7 @@ using NosCore.GameObject.Messaging.Handlers.Guri;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.MateService.MateItems;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.ServerPackets.Chats;
@@ -72,9 +73,25 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 new IdService<Mate>(1), World.Create<MateStatsService>(), NullLogger<MateServiceImpl>.Instance, TestLocalizers.Log,
                 new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService(), World.Create<IGameEventDispatcher>(), World.Create<NosCore.GameObject.Services.MateService.TeamPresenceService>(), World.Create<ICardCatalog>());
             World.Inject<NosCore.GameObject.Services.MateService.IMateStatsService>(World.Create<MateStatsService>());
-            _handler = new MateItemHandler(World.InventoryService, mateService, World.Create<MateStatsService>(),
-                World.Create<NosCore.GameObject.Services.MateService.MateProgressionService>(),
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new LevelRequirementService(), new LoyaltyService(), World.SessionRegistry, World.Create<IGameEventDispatcher>());
+            World.Inject<NosCore.GameObject.Services.MateService.IMateService>(mateService);
+            World.Inject<NosCore.GameObject.Services.MateService.IMateProgressionService>(World.Create<NosCore.GameObject.Services.MateService.MateProgressionService>());
+            World.Inject<ILevelRequirementService>(new LevelRequirementService());
+            World.Inject<ILoyaltyService>(new LoyaltyService());
+            _handler = World.Create<MateItemHandler>();
+        }
+
+        [TestMethod]
+        public void EveryMateItemIsOfExactlyOneKind()
+        {
+            var kinds = World.Create<IEnumerable<IMateItem>>().ToList();
+            foreach (var effect in Enum.GetValues<TeacherItemEffectType>())
+            {
+                foreach (var value in new[] { 0, 1 })
+                {
+                    var item = new Item { ItemType = ItemType.Teacher, Effect = (ItemEffectType)effect, EffectValue = value };
+                    Assert.AreEqual(1, kinds.Count(k => k.Is(item)), $"{effect} with the value {value}");
+                }
+            }
         }
 
         [TestMethod]
