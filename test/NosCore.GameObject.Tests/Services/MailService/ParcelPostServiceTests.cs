@@ -17,6 +17,7 @@ using NosCore.Data.Dto;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MailService;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -56,6 +57,22 @@ namespace NosCore.GameObject.Tests.Services.MailService
                 .Returns((IEnumerable<EquipmentOptionDto> o) => World.EquipmentOptionDao.TryInsertOrUpdateAsync(o));
             World.Inject(options.Object);
             _service = World.Create<ParcelPostService>();
+        }
+
+        [TestMethod]
+        public async Task AParcelAfterHandOverIsStoredWithoutSavingTheOldCharacter()
+        {
+            await _session.HandOverAsync();
+            var saves = Mock.Get(World.Create<ISaveService>());
+            saves.Setup(s => s.SaveAsync(_session, It.IsAny<Func<Task<bool>>>())).ReturnsAsync(false);
+            var item = World.GenerateItemProvider().Create(1012, 5);
+
+            await _service.SendAsync(_session.Character, item, item.Amount);
+
+            NothingIsHeld();
+            ItIsMailedOnce();
+            Assert.AreEqual(_session.Character.CharacterId, (await World.MailDao.LoadAllAsync()).Single().ReceiverId);
+            saves.Verify(s => s.SaveAsync(_session, It.IsAny<Func<Task<bool>>>()), Times.Never);
         }
 
         [TestMethod]

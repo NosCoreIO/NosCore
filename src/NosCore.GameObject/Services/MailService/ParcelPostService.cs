@@ -83,8 +83,11 @@ namespace NosCore.GameObject.Services.MailService
             Exception? failure = null;
             try
             {
-                held = await MapExecutor.StepAwayAsync(() =>
-                    StoreAsync(held, session == null ? InATransactionAsync : store => saveService.SaveAsync(session, store)));
+                // The old world can still owe a parcel after it has given up the character.
+                held = await MapExecutor.StepAwayAsync(() => StoreAsync(held,
+                    session == null || session.IsHandedOver || !ReferenceEquals(session, player.Sender)
+                        ? InATransactionAsync
+                        : store => saveService.SaveAsync(session, store)));
             }
             catch (Exception e)
             {
