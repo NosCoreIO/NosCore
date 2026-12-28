@@ -244,12 +244,20 @@ namespace NosCore.GameObject.Services.RaidService
             var now = clock.GetCurrentInstant();
             foreach (var (characterId, _) in _revivesAt.Where(s => s.Value <= now).ToList())
             {
-                _revivesAt.Remove(characterId);
-                if (run.Players().WherePlayer(p => p.CharacterId == characterId).FirstOrDefault() is { } session)
+                // A member the team is taking through a door is in neither room for a moment: the next tick finds them.
+                if (run.Players().WherePlayer(p => p.CharacterId == characterId).FirstOrDefault() is not { } session)
                 {
-                    run.StoodUp(characterId);
-                    await session.Character.ReviveAsync(fully: true);
+                    if (!team.IsMember(characterId))
+                    {
+                        _revivesAt.Remove(characterId);
+                    }
+
+                    continue;
                 }
+
+                _revivesAt.Remove(characterId);
+                run.StoodUp(characterId);
+                await session.Character.ReviveAsync(fully: true);
             }
         }
 

@@ -1234,6 +1234,19 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task AMemberBetweenTwoRoomsWhenTheyShouldStandUpStandsUpOnArriving()
+        {
+            await new Spec("A fallen member who is in no room as the twenty seconds end is revived once they are in one again")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .AndAsync(Player_FallsAsync, 1)
+                .AndAsync(TwentySecondsPassWhilePlayer_IsBetweenRoomsAsync, 1)
+                .And(Player_IsStillDown, 1)
+                .WhenAsync(_SecondsPassAsync, 1)
+                .Then(Player_IsStandingWithFullHp, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AFallIsToldToTheWholeTeam()
         {
             await new Spec("Every member, the fallen one too, is told which teammate fell")
@@ -2592,6 +2605,15 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             World.Clock.Advance(Duration.FromSeconds(20));
             await Run.TickAsync();
+        }
+
+        private async Task TwentySecondsPassWhilePlayer_IsBetweenRoomsAsync(int player)
+        {
+            var session = _players[player];
+            var channel = session.Channel.NotNull().Id;
+            World.SessionRegistry.UpdateCharacter(channel, session.Character.CharacterId, Guid.NewGuid());
+            await TwentySecondsPassAsync();
+            World.SessionRegistry.UpdateCharacter(channel, session.Character.CharacterId, session.Character.MapInstance.MapInstanceId);
         }
 
         private async Task FortyMinutesPassAsync()
