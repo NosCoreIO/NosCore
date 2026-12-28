@@ -86,7 +86,7 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task BothSignsGiveOneEntryPerShopWhenOnlyThePositiveItemExists()
         {
-            await _parser.InsertShopItemsAsync([
+            var input = new ImportInput("", [
                 Captured.ItemShop(1893,
                     new NInvItemSubPacket { Type = PocketType.Miniland, Slot = 0, VNum = -3002 },
                     new NInvItemSubPacket { Type = PocketType.Miniland, Slot = 1, VNum = 3069 }),
@@ -94,6 +94,9 @@ namespace NosCore.Parser.Tests
                 Captured.ItemShop(1894, new NInvItemSubPacket { Type = PocketType.Miniland, Slot = 0, VNum = -3002 })
             ]);
 
+            await _parser.ImportAsync(input);
+
+            Assert.IsFalse(input.IsIncomplete);
             CollectionAssert.AreEqual(new[] { (12, 0, 3002), (12, 1, 3069), (13, 0, 3002) },
                 _saved.Select(s => (s.ShopId, (int)s.Slot, (int)s.ItemVNum)).ToList());
             Assert.AreEqual(0, WarningCount);
@@ -122,7 +125,7 @@ namespace NosCore.Parser.Tests
         {
             _stored.Add(new ShopItemDto { ShopItemId = 1, ShopId = 12, ItemVNum = 2084 });
 
-            await _parser.InsertShopItemsAsync([
+            var input = new ImportInput("", [
                 Captured.Npc(300, 1893, 10, 10),
                 Captured.ItemShop(1893,
                     new NInvItemSubPacket { VNum = -9999 },
@@ -130,6 +133,9 @@ namespace NosCore.Parser.Tests
                     new NInvItemSubPacket { Slot = 2, VNum = -3069 })
             ]);
 
+            await _parser.ImportAsync(input);
+
+            Assert.IsTrue(input.IsIncomplete);
             var item = _saved.Single();
             Assert.AreEqual(3069, item.ItemVNum);
             Assert.AreEqual(0, item.Slot);
@@ -143,11 +149,14 @@ namespace NosCore.Parser.Tests
             _dialog = 450;
             _stored.Add(new ShopItemDto { ShopItemId = 1, ShopId = 13, ItemVNum = 2084 });
 
-            await _parser.InsertShopItemsAsync([
+            var input = new ImportInput("", [
                 Captured.Npc(1364, 1894, 10, 10),
                 Captured.ItemShop(1894, new NInvItemSubPacket { VNum = 9999 })
             ]);
 
+            await _parser.ImportAsync(input);
+
+            Assert.IsTrue(input.IsIncomplete);
             Assert.IsEmpty(_saved);
             Assert.IsEmpty(_deleted);
             Assert.AreEqual(1, WarningCount);

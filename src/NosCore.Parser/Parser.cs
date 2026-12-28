@@ -36,6 +36,12 @@ namespace NosCore.Parser
                     await RunInteractiveAsync(stoppingToken);
                 }
 
+                if (factory.IsIncomplete)
+                {
+                    Environment.ExitCode = 1;
+                    return;
+                }
+
                 logger.LogInformation(logLanguage[LogLanguageKey.DONE]);
             }
             catch (FileNotFoundException e)

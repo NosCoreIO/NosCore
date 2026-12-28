@@ -27,7 +27,7 @@ namespace NosCore.Parser.Parsers
     public static class CaptureSessions
     {
         private const long UnknownNpc = -1;
-        internal const int WanderReach = 8;
+        private const int WanderReach = 8;
 
         private readonly record struct Sighting(VisualType Type, short Map, string? VNum, long Id);
 
@@ -89,8 +89,8 @@ namespace NosCore.Parser.Parsers
                 var kind = (type, entity.Key.Map, entity.Key.VNum);
                 var entityVisits = entity.SelectMany(s => visits[s]).ToHashSet();
                 var same = keptByKind.TryGetValue(kind, out var near)
-                    ? near.Where(k => Distance(k.X, k.Y, entity.Key.X, entity.Key.Y) <= WanderReach && !k.Visits.Overlaps(entityVisits))
-                        .MinBy(k => Distance(k.X, k.Y, entity.Key.X, entity.Key.Y))
+                    ? near.Where(k => Distance(k, entity.Key.X, entity.Key.Y) <= WanderReach && !k.Visits.Overlaps(entityVisits))
+                        .MinBy(k => Distance(k, entity.Key.X, entity.Key.Y))
                     : null;
                 if (same == null)
                 {
@@ -203,6 +203,6 @@ namespace NosCore.Parser.Parsers
 
         }
 
-        internal static int Distance(short fromX, short fromY, short x, short y) => Math.Abs(fromX - x) + Math.Abs(fromY - y);
+        private static int Distance(KeptEntity kept, short x, short y) => Math.Abs(kept.X - x) + Math.Abs(kept.Y - y);
     }
 }

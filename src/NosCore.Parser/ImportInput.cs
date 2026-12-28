@@ -9,5 +9,10 @@ using System.Collections.Generic;
 
 namespace NosCore.Parser
 {
-    public sealed record ImportInput(string Folder, IReadOnlyList<IPacket> Packets);
+    public sealed record ImportInput(string Folder, IReadOnlyList<IPacket> Packets)
+    {
+        public bool IsIncomplete { get; private set; }
+
+        public void MarkIncomplete() => IsIncomplete = true;
+    }
 }

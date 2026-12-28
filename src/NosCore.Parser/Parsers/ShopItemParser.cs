@@ -22,9 +22,15 @@ namespace NosCore.Parser.Parsers
 {
     public class ShopItemParser(IDao<ShopItemDto, int> shopItemDao, IDao<ShopDto, int> shopDao, IDao<MapNpcDto, int> mapNpcDao, IDao<ItemDto, short> itemDao, ILogger<ShopItemParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
-        public Task ImportAsync(ImportInput input) => InsertShopItemsAsync(input.Packets);
+        public async Task ImportAsync(ImportInput input)
+        {
+            if (!await InsertShopItemsAsync(input.Packets))
+            {
+                input.MarkIncomplete();
+            }
+        }
 
-        public async Task InsertShopItemsAsync(IReadOnlyList<IPacket> packets)
+        public async Task<bool> InsertShopItemsAsync(IReadOnlyList<IPacket> packets)
         {
             var shopitems = new List<ShopItemDto>();
             byte type = 0;
@@ -90,6 +96,7 @@ namespace NosCore.Parser.Parsers
                 }
             }
 
+            var complete = unmatched.Count == 0;
             foreach (var group in shopitems.GroupBy(s => s.ShopId))
             {
                 unmatched.Remove(group.Key);
@@ -146,6 +153,7 @@ namespace NosCore.Parser.Parsers
 
             await shopItemDao.TryInsertOrUpdateAsync(changed).OrThrowAsync();
             logger.LogInformation(logLanguage[LogLanguageKey.SHOPITEMS_PARSED], changed.Count);
+            return complete;
         }
     }
 }

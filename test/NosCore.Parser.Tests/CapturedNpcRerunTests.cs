@@ -82,7 +82,7 @@ namespace NosCore.Parser.Tests
             {
                 var log = TestLocalizers.Log;
                 var npcMonsters = DaoMock.Create<NpcMonsterDto, short>();
-                npcMonsters.Setup(s => s.LoadAllAsync()).ReturnsAsync([new NpcMonsterDto { NpcMonsterVNum = 1, CanWalk = true }, new NpcMonsterDto { NpcMonsterVNum = 2 }]);
+                npcMonsters.Setup(s => s.LoadAllAsync()).ReturnsAsync([new NpcMonsterDto { NpcMonsterVNum = 1, CanWalk = true }]);
                 var npcTalks = DaoMock.Create<NpcTalkDto, short>();
                 npcTalks.Setup(s => s.LoadAllAsync()).ReturnsAsync([new NpcTalkDto { DialogId = 100 }, new NpcTalkDto { DialogId = 101 }]);
                 var npcTalkButtons = DaoMock.Create<NpcTalkButtonDto, Guid>();
@@ -247,70 +247,34 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        [DataRow(1, 1, 10, false, 2)]
-        [DataRow(2, 1, 10, false, 0)]
-        [DataRow(1, 20, 10, false, 0)]
-        [DataRow(1, 1, 11, false, 0)]
-        [DataRow(1, 1, 18, true, 2)]
-        [DataRow(1, 1, 19, true, 0)]
-        public async Task AnUnmatchedCaptureKeepsStockOnlyForTheSameMerchant(int vnum, int map, int x, bool walks, int expectedItems)
-        {
-            var database = new Database();
-            await database.ImportAsync();
-
-            List<IPacket> packets = [
-                Captured.Arrival((short)map),
-                Captured.Npc((short)vnum, 5, (short)x, 10),
-                Captured.Shop(5, 0, 3, "Shop"),
-                Captured.Shopping(1, 5),
-                Captured.ItemShop(5, new NInvItemSubPacket { Type = PocketType.Main, Slot = 0, VNum = -3002, Price = 500 })
-            ];
-            if (walks)
-            {
-                packets.Add(Captured.NpcWalk(5, (short)x, 11));
-            }
-
-            await database.ImportAsync(packets);
-
-            var shop = database.Shops.LoadAll().Single();
-            Assert.AreEqual(5, shop.MapNpcId);
-            Assert.AreEqual(expectedItems, database.ShopItems.LoadAll().Count(s => s.ShopId == shop.ShopId));
-        }
-
-        [TestMethod]
-        [DataRow(true, 100, 0)]
-        [DataRow(false, 100, 0)]
-        [DataRow(true, 101, 2)]
-        [DataRow(false, 101, 2)]
-        public async Task AWalkingMerchantKeepsStockOnlyWhenTheNeighborIsDistinct(bool togetherOnFirstVisit, int neighborDialog, int expectedItems)
+        [DataRow(0, 100, false)]
+        [DataRow(100, 101, false)]
+        [DataRow(100, 100, true)]
+        public async Task AnUnmatchedCaptureDoesNotEraseStockAfterAMerchantUpdate(int firstDialog, int nextDialog, bool walks)
         {
             var database = new Database();
             var first = Capture();
-            first[1] = Captured.Npc(1, 5, 10, 10, dialog: 100);
-            List<IPacket> second = [
-                Captured.Arrival(1),
-                Captured.Npc(1, 5, 11, 10, dialog: 100),
-                Captured.Shop(5, 0, 3, "Shop"),
-                Captured.Shopping(1, 5),
-                Captured.ItemShop(5, new NInvItemSubPacket { Type = PocketType.Main, VNum = -3002 })
-            ];
-            if (togetherOnFirstVisit)
+            first[1] = Captured.Npc(1, 5, 10, 10, dialog: (short)firstDialog);
+            if (walks)
             {
-                first.Insert(2, Captured.Npc(1, 6, 11, 10, dialog: (short)neighborDialog));
-                first.Insert(3, Captured.NpcWalk(5, 10, 11));
+                first.Insert(2, Captured.NpcWalk(5, 10, 11));
             }
-            else
-            {
-                second.Add(Captured.Npc(1, 6, 10, 10, dialog: (short)neighborDialog));
-                second.Add(Captured.NpcWalk(5, 11, 11));
-            }
-
             await database.ImportAsync(first);
-            Assert.AreEqual(2, database.ShopItems.LoadAll().Count());
-            await database.ImportAsync(second);
+            var shop = database.Shops.LoadAll().Single();
 
-            Assert.AreEqual(5, database.Shops.LoadAll().Single().MapNpcId);
-            Assert.AreEqual(expectedItems, database.ShopItems.LoadAll().Count());
+            for (short x = 11; x <= 12; x++)
+            {
+                await database.ImportAsync([
+                    Captured.Arrival(1),
+                    Captured.Npc(1, 5, walks ? x : (short)10, 10, dialog: (short)nextDialog),
+                    Captured.Shop(5, 0, 3, "Shop"),
+                    Captured.Shopping(1, 5),
+                    Captured.ItemShop(5, new NInvItemSubPacket { Type = PocketType.Main, VNum = -3002 })
+                ]);
+
+                Assert.AreEqual(shop.ShopId, database.Shops.LoadAll().Single().ShopId);
+                CollectionAssert.AreEquivalent(new short[] { 1002, 1003 }, database.ShopItems.LoadAll().Select(i => i.ItemVNum).ToArray());
+            }
         }
 
         [TestMethod]
