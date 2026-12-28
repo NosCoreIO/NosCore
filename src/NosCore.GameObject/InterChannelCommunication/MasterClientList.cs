@@ -34,6 +34,7 @@ public class MasterClientList
     internal readonly Lock AccountChanges = new();
     internal static readonly Duration ReclaimWindow = Duration.FromTimeSpan(MasterBus.Timeout);
     private readonly Dictionary<AccountClaim, Instant> _released = new();
+    private readonly Dictionary<string, (long SessionId, long CharacterId, Guid Registration)> _returning = new();
     private readonly Dictionary<(string Name, Guid Registration), Instant> _withdrawnAddresses = new();
 
     internal bool WasReleased(AccountClaim claim) => _released.ContainsKey(claim);
@@ -71,6 +72,14 @@ public class MasterClientList
     {
         lock (AccountChanges)
         {
+            foreach (var (account, source) in _returning)
+            {
+                if (ReturningPlayer(account, source.SessionId, now) == null)
+                {
+                    _returning.Remove(account);
+                }
+            }
+
             foreach (var (claim, until) in _released)
             {
                 if (now > until)
@@ -140,12 +149,36 @@ public class MasterClientList
         }
     }
 
-    public void Expect(Character? character, Instant until, string? returningAccount = null,
-        long? destinationId = null, Guid sourceRegistration = default)
+    // Two characters on the same account can have unfinished trips. Only the player held by
+    // the channel when it bound again can reserve another destination before it reports back.
+    internal void ExpectReturn(Subscriber subscriber, Instant now)
+    {
+        if (subscriber.ConnectedCharacter is not { } character)
+        {
+            return;
+        }
+
+        if (subscriber.Name != null)
+        {
+            _returning[subscriber.Name] = (subscriber.Id, character.Id, subscriber.Registration);
+        }
+
+        var returning = new ExpectedCharacter(character, now + ChannelHub.ReturnWindow, SourceRegistration: subscriber.Registration);
+        Expected.AddOrUpdate(character.Id, returning, (_, pending) =>
+            pending.DestinationId != null && pending.SourceRegistration == subscriber.Registration && pending.Until > now
+                ? pending : returning);
+    }
+
+    internal ExpectedCharacter? ReturningPlayer(string accountName, long sessionId, Instant now) =>
+        _returning.TryGetValue(accountName, out var source) && source.SessionId == sessionId
+        && Expected.TryGetValue(source.CharacterId, out var pending)
+        && pending.SourceRegistration == source.Registration && pending.Until > now ? pending : null;
+
+    public void Expect(Character? character, Instant until, long? destinationId = null, Guid sourceRegistration = default)
     {
         if (character != null)
         {
-            Expected[character.Id] = new ExpectedCharacter(character, until, returningAccount, destinationId, sourceRegistration);
+            Expected[character.Id] = new ExpectedCharacter(character, until, destinationId, sourceRegistration);
         }
     }
 
@@ -193,8 +226,7 @@ public class MasterClientList
 
 public record AccountClaim(string ChannelKey, long SessionId, Guid Registration = default);
 
-public record ExpectedCharacter(Character Character, Instant Until, string? ReturningAccount = null,
-    long? DestinationId = null, Guid SourceRegistration = default)
+public record ExpectedCharacter(Character Character, Instant Until, long? DestinationId = null, Guid SourceRegistration = default)
 {
     // Leaving Glacernon can send the client back to the same channel on a new connection.
     public bool HasArrived(Subscriber player) => DestinationId == null

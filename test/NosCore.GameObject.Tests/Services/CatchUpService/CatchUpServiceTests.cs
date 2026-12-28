@@ -78,7 +78,8 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
         {
             var clients = new MasterClientList();
             World.Inject(clients);
-            var handler = new CatchUpDataMessageChannelCommunicationMessageHandler(Service);
+            World.Inject<ICatchUpService>(Service);
+            var handler = World.Create<CatchUpDataMessageChannelCommunicationMessageHandler>();
             World.PubSubHub.Setup(h => h.SendMessageAsync(It.IsAny<CatchUpData>()))
                 .Returns(async (IMessage data) =>
                 {

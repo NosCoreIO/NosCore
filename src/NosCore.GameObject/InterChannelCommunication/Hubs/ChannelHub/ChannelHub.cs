@@ -209,17 +209,9 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
                 {
                     // A channel that is still up claims its players again; the others are gone.
                     var now = clock.GetCurrentInstant();
-                    var until = now + ReturnWindow;
                     foreach (var subscriber in accounts.Values)
                     {
-                        if (subscriber.ConnectedCharacter is { } character)
-                        {
-                            // A player already travelling to another channel still has that journey to finish.
-                            var returning = new ExpectedCharacter(character, until, subscriber.Name,
-                                SourceRegistration: subscriber.Registration);
-                            masterClientList.Expected.AddOrUpdate(character.Id, returning, (_, pending) =>
-                                pending.DestinationId != null && pending.Until > now ? pending : returning);
-                        }
+                        masterClientList.ExpectReturn(subscriber, now);
                     }
                 }
 

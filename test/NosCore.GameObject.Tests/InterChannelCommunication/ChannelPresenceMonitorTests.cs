@@ -172,7 +172,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private void Channel_IsDropped(string key) => Hub.RemoveChannel(key);
 
         private void _ShouldBeExpectedUntilTheChannelsHadTimeToReturn(Data.WebApi.Character character) =>
-            Assert.AreEqual(new ExpectedCharacter(character, World.Clock.GetCurrentInstant() + ChannelHub.ReturnWindow, "account"), Clients.Expected[character.Id]);
+            Assert.AreEqual(new ExpectedCharacter(character, World.Clock.GetCurrentInstant() + ChannelHub.ReturnWindow), Clients.Expected[character.Id]);
 
         private void Channel_IsBound(string key)
         {

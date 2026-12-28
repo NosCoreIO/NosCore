@@ -75,7 +75,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             await AccountReservesChannel2();
 
             Assert.AreEqual(new ExpectedCharacter(character,
-                    Clock.GetCurrentInstant() + GameObject.Services.AuthService.AuthCodeService.ChannelChangeLifetime, AccountName, 2),
+                    Clock.GetCurrentInstant() + GameObject.Services.AuthService.AuthCodeService.ChannelChangeLifetime, 2),
                 Clients.Expected[character.Id]);
         }
 

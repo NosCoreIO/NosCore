@@ -101,10 +101,6 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         public async Task ARetryBeforeTheSourceReturnsUpdatesTheDestinationAndDeadline(bool reserveDuringRebind)
         {
             var channel = World.Create<ChannelHub>();
-            Channel WorldServer(string name) => new()
-            {
-                ClientName = name, Host = "127.0.0.1", ClientType = ServerType.WorldServer, ConnectedAccountLimit = 5
-            };
             await channel.Bind(LeftChannel, WorldServer(LeftChannel));
             await channel.Bind(OtherChannel, WorldServer(OtherChannel));
             await channel.Bind("third", WorldServer("third"));
@@ -136,6 +132,48 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
             Assert.AreEqual(World.Clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime, expected.Until);
             Assert.AreEqual(player.Registration, expected.SourceRegistration);
         }
+
+        [TestMethod]
+        [DataRow(1)]
+        [DataRow((int)SessionId)]
+        public async Task ASecondCharacterOnTheAccountCannotRedirectTheFirstTrip(int previousSession)
+        {
+            var channel = World.Create<ChannelHub>();
+            var auth = World.Create<AuthHub>();
+            var subscriptions = World.Create<PubSubHub>();
+            await channel.Bind(LeftChannel, WorldServer(LeftChannel));
+            await channel.Bind(OtherChannel, WorldServer(OtherChannel));
+            await channel.Bind("third", WorldServer("third"));
+            var first = Clients.Channels[OtherChannel].Id;
+            var second = Clients.Channels["third"].Id;
+            var previous = new Subscriber
+            {
+                Id = previousSession, Name = "account", Registration = Guid.NewGuid(),
+                ConnectedCharacter = new Character { Id = 1, Name = "Earlier" }
+            };
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, previous, World.Clock.GetCurrentInstant()));
+            Assert.AreEqual(first, await auth.ReserveChannelChangeAsync("account", [first], previousSession, true, false));
+            var original = Clients.Expected[previous.ConnectedCharacter.Id];
+            Assert.IsTrue(subscriptions.Unsubscribe(LeftChannel, previousSession, previous.Registration));
+            _SecondsPass(2);
+
+            var current = new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = Guid.NewGuid(), ConnectedCharacter = Traveller
+            };
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, current, World.Clock.GetCurrentInstant()));
+            await channel.Bind(LeftChannel, WorldServer(LeftChannel));
+            Assert.AreEqual(second, await auth.ReserveChannelChangeAsync("account", [second], (int)SessionId, true, false));
+
+            Assert.AreEqual(original, Clients.Expected[previous.ConnectedCharacter.Id]);
+            Assert.AreEqual(second, Clients.Expected[Traveller.Id].DestinationId);
+            Assert.AreEqual(current.Registration, Clients.Expected[Traveller.Id].SourceRegistration);
+        }
+
+        private static Channel WorldServer(string name) => new()
+        {
+            ClientName = name, Host = "127.0.0.1", ClientType = ServerType.WorldServer, ConnectedAccountLimit = 5
+        };
 
         [TestMethod]
         public async Task TheRosterLeavesTheRegistrationWithTheMaster()
@@ -250,7 +288,7 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
 
             if (earlierDrop)
             {
-                Clients.Expected[Traveller.Id] = new ExpectedCharacter(Traveller, World.Clock.GetCurrentInstant(), "account");
+                Clients.Expected[Traveller.Id] = new ExpectedCharacter(Traveller, World.Clock.GetCurrentInstant());
             }
 
             await channel.Bind(LeftChannel, world);
