@@ -131,6 +131,23 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        public async Task AChannelTheMasterForgotRepeatsItsPendingReleaseWhenRegistered()
+        {
+            TheMasterDoesNotAnswerRequests();
+            var registration = Guid.NewGuid();
+            await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => PubSub().UnsubscribeAsync(7, registration));
+            TheMasterAnswersThePingWith_(false);
+            Assert.IsFalse((await Channel().Ping()).IsRegistered);
+
+            TheMasterAnswersThePingWith_(true);
+            Assert.IsTrue((await Channel().Ping()).IsRegistered);
+            Assert.AreEqual(new ReleasedSession(7, registration), (Sent as PingChannelRequest)?.Releases?.Single());
+
+            await Channel().Ping();
+            TheRequestShouldBe_(new PingChannelRequest(Node.QueueName));
+        }
+
+        [TestMethod]
         public async Task AReleaseDuringAHeartbeatGoesWithTheNextOne()
         {
             TheMasterDoesNotAnswerRequests();

@@ -15,10 +15,10 @@ public sealed partial class ChannelHubClient
 
     public async Task<PingChannelReply> Ping()
     {
-        // Only the binding loop sends heartbeats. Keep failed releases until the master answers one.
+        // Only the binding loop sends heartbeats. An unregistered channel has to bind before the master can process its releases.
         var releases = master.PendingReleases.IsEmpty ? null : master.PendingReleases.Take(ReleasesPerHeartbeat).ToArray();
         var reply = await master.InvokeAsync<PingChannelReply>(new PingChannelRequest(node.QueueName, releases));
-        if (releases != null)
+        if (reply.IsRegistered && releases != null)
         {
             for (var i = 0; i < releases.Length; i++)
             {
