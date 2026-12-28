@@ -144,7 +144,7 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        public async Task AShopShowingOnlyUnknownItemsKeepsItsPreviousStock()
+        public async Task AShopShowingOnlyUnknownItemsSellsNeitherOldNorDefaultStock()
         {
             _dialog = 450;
             _stored.Add(new ShopItemDto { ShopItemId = 1, ShopId = 13, ItemVNum = 2084 });
@@ -158,7 +158,7 @@ namespace NosCore.Parser.Tests
 
             Assert.IsTrue(input.IsIncomplete);
             Assert.IsEmpty(_saved);
-            Assert.IsEmpty(_deleted);
+            CollectionAssert.AreEqual(new[] { 1 }, _deleted);
             Assert.AreEqual(1, WarningCount);
         }
 

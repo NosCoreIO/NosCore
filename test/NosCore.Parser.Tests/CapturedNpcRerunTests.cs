@@ -78,11 +78,11 @@ namespace NosCore.Parser.Tests
             public IDao<RecipeDto, short> Recipes { get; }
             public IDao<RecipeItemDto, short> RecipeItems { get; }
 
-            public async Task ImportAsync(List<IPacket>? capture = null)
+            public async Task ImportAsync(List<IPacket>? capture = null, bool importStock = true)
             {
                 var log = TestLocalizers.Log;
                 var npcMonsters = DaoMock.Create<NpcMonsterDto, short>();
-                npcMonsters.Setup(s => s.LoadAllAsync()).ReturnsAsync([new NpcMonsterDto { NpcMonsterVNum = 1, CanWalk = true }]);
+                npcMonsters.Setup(s => s.LoadAllAsync()).ReturnsAsync([new NpcMonsterDto { NpcMonsterVNum = 1, CanWalk = true }, new NpcMonsterDto { NpcMonsterVNum = 2 }]);
                 var npcTalks = DaoMock.Create<NpcTalkDto, short>();
                 npcTalks.Setup(s => s.LoadAllAsync()).ReturnsAsync([new NpcTalkDto { DialogId = 100 }, new NpcTalkDto { DialogId = 101 }]);
                 var npcTalkButtons = DaoMock.Create<NpcTalkButtonDto, Guid>();
@@ -96,7 +96,11 @@ namespace NosCore.Parser.Tests
                     RecipeItems, new Mock<ILogger<MapNpcParser>>().Object, log).InsertMapNpcsAsync(packets);
                 await new ShopParser(Shops, ShopItems, ShopSkills, MapNpcs, new Mock<ILogger<ShopParser>>().Object, log).InsertShopsAsync(packets);
                 await new TeleporterParser(Teleporters, MapNpcs, npcTalkButtons.Object, new Mock<ILogger<TeleporterParser>>().Object, log).InsertTeleportersAsync(packets);
-                await new ShopItemParser(ShopItems, Shops, MapNpcs, items.Object, new Mock<ILogger<ShopItemParser>>().Object, log).InsertShopItemsAsync(packets);
+                if (importStock)
+                {
+                    await new ShopItemParser(ShopItems, Shops, MapNpcs, items.Object, new Mock<ILogger<ShopItemParser>>().Object, log).InsertShopItemsAsync(packets);
+                }
+
                 await new ShopSkillParser(ShopSkills, Shops, new Mock<ILogger<ShopSkillParser>>().Object, log).InsertShopSkillsAsync(packets);
                 await new RecipeParser(Recipes, RecipeItems, MapNpcs, items.Object, new Mock<ILogger<RecipeParser>>().Object, log).InsertRecipesAsync(packets);
             }
@@ -247,10 +251,29 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task ANewMerchantDoesNotSellThePreviousMerchantsItems()
+        {
+            var database = new Database();
+            await database.ImportAsync();
+
+            await database.ImportAsync([
+                Captured.Arrival(20),
+                Captured.Npc(2, 5, 10, 10),
+                Captured.Shop(5, 0, 3, "Shop"),
+                Captured.Shopping(1, 5),
+                Captured.ItemShop(5, new NInvItemSubPacket { Type = PocketType.Main, VNum = -3002 })
+            ]);
+
+            Assert.AreEqual(2, database.MapNpcs.LoadAll().Single().VNum);
+            Assert.AreEqual(5, database.Shops.LoadAll().Single().MapNpcId);
+            Assert.IsEmpty(database.ShopItems.LoadAll());
+        }
+
+        [TestMethod]
         [DataRow(0, 100, false)]
         [DataRow(100, 101, false)]
         [DataRow(100, 100, true)]
-        public async Task AnUnmatchedCaptureDoesNotEraseStockAfterAMerchantUpdate(int firstDialog, int nextDialog, bool walks)
+        public async Task UpdatingAMerchantWithoutImportingStockLeavesItsItemsAlone(int firstDialog, int nextDialog, bool walks)
         {
             var database = new Database();
             var first = Capture();
@@ -270,7 +293,7 @@ namespace NosCore.Parser.Tests
                     Captured.Shop(5, 0, 3, "Shop"),
                     Captured.Shopping(1, 5),
                     Captured.ItemShop(5, new NInvItemSubPacket { Type = PocketType.Main, VNum = -3002 })
-                ]);
+                ], importStock: false);
 
                 Assert.AreEqual(shop.ShopId, database.Shops.LoadAll().Single().ShopId);
                 CollectionAssert.AreEquivalent(new short[] { 1002, 1003 }, database.ShopItems.LoadAll().Select(i => i.ItemVNum).ToArray());
