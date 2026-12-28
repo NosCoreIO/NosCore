@@ -70,6 +70,8 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .WhenAsync(TheMonitorLooks)
                 .Then(TheChannelsShouldBeAsked_Times, 1)
                 .ExecuteAsync();
+
+            World.PubSubHub.Verify(h => h.SendMessageAsync(It.Is<CatchUpData>(d => !d.FriendsOnly)), Times.Once);
         }
 
         [TestMethod]
@@ -83,6 +85,20 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .WhenAsync(TheMonitorLooks)
                 .Then(TheChannelsShouldBeAsked_Times, 1)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task RepeatingAFailedFriendRefreshDoesNotStartAFullRecovery()
+        {
+            World.PubSubHub.SetupSequence(h => h.SendMessageAsync(It.IsAny<CatchUpData>()))
+                .ThrowsAsync(new TimeoutException()).ReturnsAsync(true);
+            AChannelRepeatsASignOut();
+            _SecondsPass(Window);
+            await TheMonitorLooks();
+            _SecondsPass(Window);
+            await TheMonitorLooks();
+
+            World.PubSubHub.Verify(h => h.SendMessageAsync(It.Is<CatchUpData>(d => d.FriendsOnly)), Times.Exactly(2));
         }
 
         private void AChannelRepeatsASignOut()

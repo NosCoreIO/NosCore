@@ -6,13 +6,16 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Core;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.ChannelCommunicationService.Handlers;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Networking;
@@ -68,6 +71,31 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
             First.LastPackets.Clear();
             Second.LastPackets.Clear();
             Service = World.Create<CatchUp>();
+        }
+
+        [TestMethod]
+        public async Task ADelayedSignOutRefreshesOnlyFriends()
+        {
+            var clients = new MasterClientList();
+            World.Inject(clients);
+            var handler = new CatchUpDataMessageChannelCommunicationMessageHandler(Service);
+            World.PubSubHub.Setup(h => h.SendMessageAsync(It.IsAny<CatchUpData>()))
+                .Returns(async (IMessage data) =>
+                {
+                    await handler.Handle((CatchUpData)data);
+                    return true;
+                });
+
+            clients.Channels["world"] = new ChannelInfo { Host = "127.0.0.1" };
+            World.Create<ChannelHub>().PingChannel("world", [new ReleasedSession(7, Guid.NewGuid())]);
+            World.Clock.Advance(ChannelHub.ReturnWindow);
+            await World.Create<CatchUpMonitor>().SweepAsync();
+
+            Assert.AreEqual(1, First.LastPackets.OfType<FinitPacket>().Count());
+            Assert.AreEqual(1, Second.LastPackets.OfType<FinitPacket>().Count());
+            Families.Verify(h => h.GetFamilyAsync(It.IsAny<long>()), Times.Never);
+            Mail.Verify(h => h.GetMails(-1, It.IsAny<long>(), false), Times.Never);
+            World.BlacklistHub.Verify(h => h.GetBlacklistedAsync(It.IsAny<long>()), Times.Never);
         }
 
         [TestMethod]
@@ -264,7 +292,7 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
 
         private Task ThePlayersCatchUp() => Service.CatchUpAsync();
 
-        private Task TheCatchUpIsInterrupted() => Assert.ThrowsExactlyAsync<CatchUpInterruptedException>(Service.CatchUpAsync);
+        private Task TheCatchUpIsInterrupted() => Assert.ThrowsExactlyAsync<CatchUpInterruptedException>(ThePlayersCatchUp);
 
         private void _ShouldSeeTheirLists(ClientSession session)
         {

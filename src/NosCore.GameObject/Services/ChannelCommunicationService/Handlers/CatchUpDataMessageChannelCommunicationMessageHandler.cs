@@ -13,6 +13,6 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
     public class CatchUpDataMessageChannelCommunicationMessageHandler(ICatchUpService catchUpService)
         : ChannelCommunicationMessageHandler<CatchUpData>
     {
-        public override Task Handle(CatchUpData data) => catchUpService.CatchUpAsync();
+        public override Task Handle(CatchUpData data) => catchUpService.CatchUpAsync(data.FriendsOnly);
     }
 }

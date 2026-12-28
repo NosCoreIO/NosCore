@@ -37,13 +37,13 @@ public sealed class CatchUpService(ISessionRegistry sessionRegistry, IPubSubHub 
     // Everyone at once would swamp the master that has just come back, and one after another is slow on a full channel.
     private const int PlayersAtOnce = 10;
 
-    public async Task CatchUpAsync()
+    public async Task CatchUpAsync(bool friendsOnly = false)
     {
         try
         {
             foreach (var group in sessionRegistry.GetAllSessions().Select(s => s.Sender).OfType<ClientSession>().Chunk(PlayersAtOnce))
             {
-                await Task.WhenAll(group.Select(CatchUpAsync));
+                await Task.WhenAll(group.Select(session => CatchUpAsync(session, friendsOnly)));
             }
         }
         catch (Exception ex) when (IsPassing(ex))
@@ -52,7 +52,7 @@ public sealed class CatchUpService(ISessionRegistry sessionRegistry, IPubSubHub 
         }
     }
 
-    private async Task CatchUpAsync(ClientSession session)
+    private async Task CatchUpAsync(ClientSession session, bool friendsOnly)
     {
         using var packetLock = await session.PacketLock.AcquireAsync();
         if (!session.HasAccount || session.IsClosing)
@@ -62,6 +62,16 @@ public sealed class CatchUpService(ISessionRegistry sessionRegistry, IPubSubHub 
 
         try
         {
+            if (friendsOnly)
+            {
+                if (session.HasPlayerEntity && session.IsInGame)
+                {
+                    await friendList.RefreshAsync(session.Character);
+                }
+
+                return;
+            }
+
             if (await penaltyService.IsBannedElsewhereAsync(session.Account.AccountId))
             {
                 await session.DisconnectAsync();

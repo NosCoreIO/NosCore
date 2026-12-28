@@ -424,13 +424,15 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
 
             await SelectingCharacterInSlot_(1);
             Assert.IsFalse(Session.HasPlayerEntity);
-            Assert.AreEqual(loseClaimRelease, clients.AccountClaims.ContainsKey(account));
-            Assert.AreEqual(loseAddressRelease && loseClaimRelease, await master.GetSessionIpAsync(account) != null);
+            var stillPresent = loseAddressRelease && loseClaimRelease;
+            Assert.AreEqual(stillPresent, clients.AccountClaims.ContainsKey(account));
+            Assert.AreEqual(stillPresent, await master.GetSessionIpAsync(account) != null);
 
             // A friend can refresh while the release still waits for the broker.
             World.Clock.Advance(ChannelHub.ReturnWindow);
-            Assert.IsTrue(clients.TryStartCatchUp(World.Clock.GetCurrentInstant()));
-            Assert.AreEqual(loseClaimRelease, (await subscriptions.GetOnlineCharacterIdsAsync()).Any());
+            Assert.IsTrue(clients.TryStartCatchUp(World.Clock.GetCurrentInstant(), out var friendsOnly));
+            Assert.IsFalse(friendsOnly);
+            Assert.AreEqual(stillPresent, (await subscriptions.GetOnlineCharacterIdsAsync()).Any());
 
             if (lateUnsubscribe)
             {
@@ -450,7 +452,8 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             Assert.IsFalse(clients.AccountClaims.ContainsKey(account));
             Assert.IsNull(await master.GetSessionIpAsync(account));
             World.Clock.Advance(ChannelHub.ReturnWindow);
-            Assert.AreEqual(loseClaimRelease, clients.TryStartCatchUp(World.Clock.GetCurrentInstant()));
+            Assert.AreEqual(loseClaimRelease, clients.TryStartCatchUp(World.Clock.GetCurrentInstant(), out friendsOnly));
+            Assert.AreEqual(loseClaimRelease, friendsOnly);
 
             var next = new Subscriber { Id = Session.SessionId, Name = account, Registration = Guid.NewGuid() };
             Assert.IsTrue(subscriptions.Subscribe(key, next, World.Clock.GetCurrentInstant(), address: "127.0.0.2"));

@@ -34,19 +34,26 @@ public class CatchUpMonitor(MasterClientList masterClientList, IPubSubHub pubSub
 
     public async Task SweepAsync()
     {
-        if (!masterClientList.TryStartCatchUp(clock.GetCurrentInstant()))
+        if (!masterClientList.TryStartCatchUp(clock.GetCurrentInstant(), out var friendsOnly))
         {
             return;
         }
 
         try
         {
-            await pubSubHub.SendMessageAsync(new CatchUpData());
+            await pubSubHub.SendMessageAsync(new CatchUpData { FriendsOnly = friendsOnly });
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, logLanguage[LogLanguageKey.CATCH_UP_ANNOUNCEMENT_FAILED]);
-            masterClientList.PlayersReturned(clock.GetCurrentInstant());
+            if (friendsOnly)
+            {
+                masterClientList.SignOutsReported(clock.GetCurrentInstant());
+            }
+            else
+            {
+                masterClientList.PlayersReturned(clock.GetCurrentInstant());
+            }
         }
     }
 }

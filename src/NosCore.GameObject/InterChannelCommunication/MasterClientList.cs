@@ -111,7 +111,7 @@ public class MasterClientList
     }
 
     private readonly Lock _catchUp = new();
-    private Instant? _catchUpAt;
+    private (Instant Due, bool FriendsOnly)? _pendingCatchUp;
 
     // Players are back with this master after it, or their channel, was away. What was announced meanwhile reached
     // only some channels, so everyone is brought up to date once the others had time to come back too.
@@ -119,7 +119,7 @@ public class MasterClientList
     {
         lock (_catchUp)
         {
-            _catchUpAt = now + ChannelHub.ReturnWindow;
+            _pendingCatchUp = (now + ChannelHub.ReturnWindow, false);
         }
     }
 
@@ -129,20 +129,22 @@ public class MasterClientList
     {
         lock (_catchUp)
         {
-            _catchUpAt ??= now + ChannelHub.ReturnWindow;
+            _pendingCatchUp ??= (now + ChannelHub.ReturnWindow, true);
         }
     }
 
-    public bool TryStartCatchUp(Instant now)
+    public bool TryStartCatchUp(Instant now, out bool friendsOnly)
     {
         lock (_catchUp)
         {
-            if (_catchUpAt is not { } due || now < due)
+            if (_pendingCatchUp is not { } pending || now < pending.Due)
             {
+                friendsOnly = false;
                 return false;
             }
 
-            _catchUpAt = null;
+            _pendingCatchUp = null;
+            friendsOnly = pending.FriendsOnly;
             return true;
         }
     }

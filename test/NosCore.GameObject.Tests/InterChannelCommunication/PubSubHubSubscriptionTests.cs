@@ -12,8 +12,10 @@ using NodaTime.Testing;
 using NosCore.Core;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.Services.AuthService;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -53,6 +55,27 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             }
 
             Hub = new PubSubHub(Clients, new Mock<IMessageBus>().Object, new MessagingConfiguration(), Clock);
+        }
+
+        [TestMethod]
+        public async Task ACharacterStillLoadingCannotRestoreTheAddressAfterSignOut()
+        {
+            var auth = new AuthHub(new AuthCodeService(Clock), Clients, Clock);
+            var player = new Subscriber { Id = 2, Name = "Alice", Registration = Guid.NewGuid() };
+            Assert.IsTrue(Hub.Subscribe(Channel1, player));
+            await auth.RegisterSessionIpAsync("Alice", player.Registration, "127.0.0.1");
+            var chosen = new Subscriber
+            {
+                Id = 2, Name = "Alice", Registration = player.Registration,
+                ConnectedCharacter = new Character { Id = 7, Name = "Clover" }
+            };
+
+            await auth.UnregisterSessionIpAsync("Alice", player.Registration);
+            Hub.Subscribe(Channel1, chosen, address: "127.0.0.1");
+
+            Assert.IsNull(await auth.GetSessionIpAsync("Alice"));
+            Assert.IsFalse(Hub.Subscribe(Channel1, chosen, Clock.GetCurrentInstant(), "127.0.0.1"));
+            Assert.IsEmpty(await Hub.GetSubscribersAsync());
         }
 
         [TestMethod]
@@ -369,7 +392,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
 
         private void TheOtherChannelsHadTimeToReturn() => Clock.Advance(ChannelHub.ReturnWindow);
 
-        private void ACatchUp_BeDue(bool due) => Assert.AreEqual(due, Clients.TryStartCatchUp(Clock.GetCurrentInstant()));
+        private void ACatchUp_BeDue(bool due) => Assert.AreEqual(due, Clients.TryStartCatchUp(Clock.GetCurrentInstant(), out _));
 
         private void TheMasterHasJustStarted() => Clock.Advance(-ChannelHub.ReturnWindow);
 

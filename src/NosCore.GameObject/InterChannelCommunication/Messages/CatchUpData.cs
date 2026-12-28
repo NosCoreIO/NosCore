@@ -12,5 +12,6 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
     public class CatchUpData : IMessage
     {
         public Guid Id { get; set; } = Guid.NewGuid();
+        public bool FriendsOnly { get; set; }
     }
 }
