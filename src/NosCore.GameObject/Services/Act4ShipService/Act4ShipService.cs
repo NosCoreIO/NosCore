@@ -174,8 +174,7 @@ namespace NosCore.GameObject.Services.Act4ShipService
                 return await channelService.MoveToMapAsync(session, act4Channel, ItModeType.ShipToAct4, landing.MapId, x, y);
             }
 
-            await MapChange.ChangeMapAsync(session, landing.MapId, x, y);
-            return true;
+            return await MapChange.TryChangeMapAsync(session, landing.MapId, x, y);
         }
 
         private MapSpotDto? Landing(FactionType faction) => faction switch

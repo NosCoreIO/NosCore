@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NosCore.Core;
 using NosCore.Core.Configuration;
+using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
@@ -153,25 +154,12 @@ namespace NosCore.GameObject.Services.ChannelService
                     return false;
                 }
 
-                var transfer = clientSession.Departure.BeginHandOverSave();
                 try
                 {
-                    if (clientSession.IsClosing)
-                    {
-                        return false;
-                    }
-
-                    clientSession.Character.HeadedTo = destination;
-                    saved = await MapExecutor.StepAwayAsync(() => SaveForHandOverAsync(clientSession));
+                    saved = await MapExecutor.StepAwayAsync(() => SaveForHandOverAsync(clientSession, destination));
                 }
                 finally
                 {
-                    if (!saved && clientSession.HasPlayerEntity)
-                    {
-                        clientSession.Character.HeadedTo = null;
-                    }
-
-                    transfer.SetResult(saved);
                     if (!saved)
                     {
                         await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name);
@@ -211,25 +199,50 @@ namespace NosCore.GameObject.Services.ChannelService
             }
         }
 
-        private async Task<bool> SaveForHandOverAsync(ClientSession session)
+        private async Task<bool> SaveForHandOverAsync(ClientSession session, HomeCell? destination)
         {
-            if (session.Departure.CountsAsSurrender is not { } counts)
-            {
-                return await saveService.SaveAsync(session);
-            }
-
-            // The arena decides and copies the departing fighter on the same turn. A later fall cannot
-            // change that row, and a refused save never adds a surrender to the live fighter.
             var player = session.Character;
-            var fighter = await player.OnMapAsync(() => Task.FromResult(counts() ? CharacterMapping.Save(player) : null));
-            if (session.IsClosing)
+            var saved = false;
+            TaskCompletionSource<bool>? transfer = null;
+
+            // The arena decides and copies the fighter on the same turn. A later fall cannot change that row.
+            CharacterDto? BeginSave()
             {
-                return false;
+                transfer = session.Departure.BeginHandOverSave();
+                if (session.IsClosing)
+                {
+                    return null;
+                }
+
+                player.HeadedTo = destination;
+                return session.Departure.CountsAsSurrender?.Invoke() == true ? CharacterMapping.Save(player) : null;
             }
 
-            return fighter == null
-                ? await saveService.SaveAsync(session)
-                : await saveService.SaveWithSurrenderAsync(session, fighter);
+            try
+            {
+                var fighter = session.Departure.CountsAsSurrender == null
+                    ? BeginSave()
+                    : await player.OnMapAsync(() => Task.FromResult(BeginSave()));
+                if (session.IsClosing)
+                {
+                    return false;
+                }
+
+                saved = fighter == null
+                    ? await saveService.SaveAsync(session)
+                    : await saveService.SaveWithSurrenderAsync(session, fighter);
+                return saved;
+            }
+            finally
+            {
+                if (!saved && session.HasPlayerEntity)
+                {
+                    player.HeadedTo = null;
+                }
+
+                // Map work can be waiting to post a parcel. Answer it before taking the map back.
+                transfer?.SetResult(saved);
+            }
         }
 
         private async Task<ChannelInfo?> ReserveAsync(ClientSession clientSession, IReadOnlyList<ChannelInfo> servers, ItModeType mode)

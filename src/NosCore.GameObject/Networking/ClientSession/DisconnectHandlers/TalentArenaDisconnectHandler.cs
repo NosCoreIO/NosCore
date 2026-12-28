@@ -19,22 +19,17 @@ public class TalentArenaDisconnectHandler(IScriptedInstanceService scriptedInsta
     // A disconnected fighter leaves now, even if the destination has yet to reply.
     public bool DuringHandOver => true;
 
-    public async Task HandleDisconnectAsync(ClientSession session)
+    public Task HandleDisconnectAsync(ClientSession session)
     {
         if (!session.TryGetCharacter(out var player) || player.TalentArenaTeam == null || player.MapInstance is not { } ring
             || scriptedInstanceService.GetRun(ring.MapInstanceId) is not { EndState: null, Host: TalentArenaMatch match } run)
         {
-            return;
-        }
-
-        if (session.IsClosing && await session.Departure.HandOverSavedAsync())
-        {
-            return;
+            return Task.CompletedTask;
         }
 
         bool InMatch() => player.MapInstance == ring && player.TalentArenaTeam != null && run.EndState == null;
 
-        await player.OnMapAsync(() =>
+        return player.OnMapAsync(() =>
         {
             if (!session.IsClosing)
             {
@@ -43,6 +38,7 @@ public class TalentArenaDisconnectHandler(IScriptedInstanceService scriptedInsta
             }
             else if (InMatch())
             {
+                // The move has its own copy. A disconnect needs this surrender if that save fails.
                 match.Surrender(player);
             }
 

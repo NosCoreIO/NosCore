@@ -493,6 +493,36 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         }
 
         [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task AParcelOnTheMapCanFinishWhileTheMoverWaitsToReenter(bool saved)
+        {
+            BothKindsOfChannelRun();
+            var map = World.GetBaseMap(1);
+            var parcels = World.Create<IParcelPostService>();
+            var reward = World.GenerateItemProvider().Create(1012, 1);
+            var writing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var finish = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            SaveService.Setup(s => s.SaveAsync(Session)).Callback(() => writing.SetResult()).Returns(finish.Task);
+            SaveService.Setup(s => s.SaveAsync(Session, It.IsAny<Func<Task<bool>>>()))
+                .Returns((ClientSession _, Func<Task<bool>> store) => store());
+
+            var moving = map.Executor.RunHandlerAsync(SailingToTheAngelCitadel);
+            await writing.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Session.Life.TryFire(SessionTrigger.Close);
+            Session.Character.IsDisconnecting = true;
+            var mailing = map.Executor.RunAsync(() => parcels.SendAsync(Session.Character, reward, 1));
+            var waited = !mailing.IsCompleted;
+            finish.SetResult(saved);
+            await Task.WhenAll(moving, mailing).WaitAsync(TimeSpan.FromSeconds(5));
+
+            Assert.IsTrue(waited);
+            Assert.AreEqual(saved, Moved);
+            Assert.AreEqual(Session.Character.CharacterId, (await World.MailDao.LoadAllAsync()).Single().ReceiverId);
+            SaveService.Verify(s => s.SaveAsync(Session, It.IsAny<Func<Task<bool>>>()), saved ? Times.Never() : Times.Once());
+        }
+
+        [TestMethod]
         public async Task AStalledReservationDoesNotHoldUpTheGroupOrTheTimeSpace()
         {
             var chest = World.Freeze<Mock<ITimeSpaceRewardService>>();

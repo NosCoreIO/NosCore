@@ -267,7 +267,10 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
-        public async Task ADisconnectWhileReservingSurrendersBeforeTheMatchEnds()
+        [DataRow(false, false)]
+        [DataRow(true, false)]
+        [DataRow(true, true)]
+        public async Task ADisconnectDuringTheMoveSurrendersBeforeTheMatchEnds(bool saving, bool saved)
         {
             await TheBoutIsOpenAsync();
             var fighter = FirstOf(ArenaTeamType.Zenas);
@@ -275,9 +278,24 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             var channels = World.Create<GameObject.Services.ChannelService.ChannelService>();
             var saves = new List<int>();
             _save.Setup(s => s.SaveAsync(fighter)).Callback(() => saves.Add(fighter.Character.TalentSurrender)).ReturnsAsync(true);
+            var writing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var outcome = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _save.Setup(s => s.SaveWithSurrenderAsync(fighter, It.IsAny<CharacterDto>()))
+                .Returns((ClientSession _, CharacterDto row) =>
+                {
+                    saves.Add(row.TalentSurrender + 1);
+                    writing.SetResult();
+                    return outcome.Task;
+                });
             var moving = channels.MoveToMapAsync(fighter,
                 new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 }, ItModeType.ShipToAct4, 1, 2, 2);
             await reserving.WaitAsync(TimeSpan.FromSeconds(5));
+
+            if (saving)
+            {
+                reserved.SetResult(2);
+                await writing.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            }
 
             var closing = fighter.OnDisconnectedAsync();
             try
@@ -289,15 +307,17 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 }
 
                 Assert.IsTrue(fighter.Character.IsDisconnecting);
+                Assert.IsNull(fighter.Character.TalentArenaTeam);
                 _run.NotNull().Fail();
             }
             finally
             {
-                reserved.SetResult(null);
+                reserved.TrySetResult(null);
+                outcome.SetResult(saved);
                 await Task.WhenAll(moving, closing).WaitAsync(TimeSpan.FromSeconds(5));
             }
 
-            CollectionAssert.AreEqual(new[] { 1 }, saves);
+            CollectionAssert.AreEqual(saving && !saved ? new[] { 1, 1 } : new[] { 1 }, saves);
         }
 
         [TestMethod]
