@@ -173,19 +173,15 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
             }
 
             masterClientList.LastSeen[channelKey] = clock.GetCurrentInstant();
-            if (releases != null)
+            if (releases is { Length: > 0 })
             {
-                var removed = false;
                 foreach (var session in releases)
                 {
-                    removed |= masterClientList.Release(channelKey, session.Id, session.Registration);
+                    masterClientList.Release(channelKey, session.Id, session.Registration);
                 }
 
-                // Friends may have refreshed while a departed character was still listed.
-                if (removed)
-                {
-                    masterClientList.PlayersReturned(clock.GetCurrentInstant());
-                }
+                // Friends may have refreshed before the first unsubscribe arrived, even if it has since succeeded.
+                masterClientList.PlayersReturned(clock.GetCurrentInstant());
             }
 
             return new PingChannelReply(true, channel.IsMaintenance, channel.Id);

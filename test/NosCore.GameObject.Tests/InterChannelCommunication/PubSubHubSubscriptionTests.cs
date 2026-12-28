@@ -184,6 +184,23 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        public void ADelayedOptionUpdateCannotBringBackAPlayerWhoLeft()
+        {
+            var registration = Guid.NewGuid();
+            var update = new Subscriber
+            {
+                Id = 2, Name = "Alice", Registration = registration,
+                ConnectedCharacter = new Data.WebApi.Character { Id = 7, Name = "Al", WhisperBlocked = true }
+            };
+            Assert.IsTrue(Hub.Subscribe(Channel1, new Subscriber { Id = 2, Name = "Alice", Registration = registration }));
+            Assert.IsTrue(Hub.Unsubscribe(Channel1, 2, registration));
+
+            Assert.IsFalse(Hub.Subscribe(Channel1, update));
+            Assert.IsFalse(Clients.IsOnline(7));
+            Assert.IsFalse(Clients.AccountClaims.ContainsKey("Alice"));
+        }
+
+        [TestMethod]
         public async Task UpdatingASubscriberCannotPreventReleaseOfTheSameSignIn()
         {
             var registration = Guid.NewGuid();
@@ -334,11 +351,14 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private void SubscribingAccount_WithSession_OnChannel_(string name, long sessionId, string channel) =>
             Result = Hub.Subscribe(channel, new Subscriber { Id = sessionId, Name = name });
 
-        private void Session_OnChannel_ChoseCharacter_(long sessionId, string channel, long characterId) =>
-            Hub.Subscribe(channel, new Subscriber
+        private void Session_OnChannel_ChoseCharacter_(long sessionId, string channel, long characterId)
+        {
+            AccountIsSubscribed_WithSession_OnChannel_("Alice", sessionId, channel);
+            Assert.IsTrue(Hub.Subscribe(channel, new Subscriber
             {
                 Id = sessionId, Name = "Alice", ConnectedCharacter = new Data.WebApi.Character { Id = characterId, Name = "Al" }
-            });
+            }));
+        }
 
         private void Session_OnChannel_ShouldPlayCharacter_(long sessionId, string channel, long characterId) =>
             Assert.AreEqual(characterId, Clients.ConnectedAccounts[channel][sessionId].ConnectedCharacter?.Id);

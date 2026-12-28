@@ -114,7 +114,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
-        public async Task SelectingAfterTheReturnWindowRestoresTheAddressWithTheOrdinarySubscription()
+        public async Task SelectingAfterTheReturnWindowReclaimsTheMissingAccountAndAddress()
         {
             const string key = "world-1";
             var clients = new MasterClientList();
@@ -129,13 +129,15 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             Assert.IsNull(await master.GetSessionIpAsync(Session.Account.Name));
             World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
                 .ReturnsAsync((Subscriber player, string? address) => subscriptions.Subscribe(key, player, address: address));
+            World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()))
+                .ReturnsAsync((Subscriber player, string? address) => subscriptions.Subscribe(key, player, isReclaim: true, address: address));
             World.Clock.AdvanceSeconds(7);
 
             await SelectingCharacterInSlot_(1);
 
             OnlyOkShouldBeSent();
             Assert.AreEqual("127.0.0.1", await master.GetSessionIpAsync(Session.Account.Name));
-            World.PubSubHub.Verify(h => h.ReclaimAsync(It.IsAny<Subscriber>(), It.IsAny<string?>()), Times.Never);
+            TheMasterShouldHaveBeenSentThePlayerAgain();
         }
 
         [TestMethod]
@@ -292,10 +294,12 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
-        [DataRow(true, false)]
-        [DataRow(false, true)]
-        [DataRow(true, true)]
-        public async Task AFailedReleaseAfterReclaimDoesNotLeaveTheAccountOrAddressBehind(bool loseClaimRelease, bool loseAddressRelease)
+        [DataRow(true, false, false)]
+        [DataRow(false, true, false)]
+        [DataRow(true, true, false)]
+        [DataRow(true, true, true)]
+        public async Task AFailedReleaseAfterReclaimDoesNotLeaveTheAccountOrAddressBehind(
+            bool loseClaimRelease, bool loseAddressRelease, bool lateUnsubscribe)
         {
             var node = InterChannelNode.For("NosCore.WorldServer", "world", "127.0.0.1", 1337);
             var key = node.QueueName;
@@ -347,6 +351,11 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             Assert.IsTrue(clients.TryStartCatchUp(World.Clock.GetCurrentInstant()));
             Assert.AreEqual(loseClaimRelease, (await subscriptions.GetOnlineCharacterIdsAsync()).Any());
 
+            if (lateUnsubscribe)
+            {
+                Assert.IsTrue(subscriptions.Unsubscribe(key, Session.SessionId, Registration));
+            }
+
             // The broker is still unavailable on the first heartbeat.
             var heartbeats = World.Create<ChannelHubClient>();
             var ping = bus.Setup(b => b.InvokeAsync<PingChannelReply>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()));
@@ -365,12 +374,8 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             var next = new Subscriber { Id = Session.SessionId, Name = account, Registration = Guid.NewGuid() };
             Assert.IsTrue(subscriptions.Subscribe(key, next, isReclaim: true, address: "127.0.0.2"));
             Assert.IsNotNull(sent);
-            World.Clock.Advance(ChannelHub.ReturnWindow);
-            Assert.IsTrue(clients.TryStartCatchUp(World.Clock.GetCurrentInstant()));
             ChannelHub.Handle(sent, channel);
             Assert.IsTrue((await heartbeats.Ping()).IsRegistered);
-            World.Clock.Advance(ChannelHub.ReturnWindow);
-            Assert.IsFalse(clients.TryStartCatchUp(World.Clock.GetCurrentInstant()));
             Assert.IsNull(sent.Releases);
             Assert.AreSame(next, clients.ConnectedAccounts[key][Session.SessionId]);
             Assert.AreEqual("127.0.0.2", await master.GetSessionIpAsync(account));

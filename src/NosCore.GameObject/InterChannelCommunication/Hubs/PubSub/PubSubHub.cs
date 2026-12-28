@@ -75,8 +75,9 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 return false;
             }
 
-            // An account no channel has claimed yet may still be playing on one that is finding its way back.
-            if (!isReclaim && !masterClientList.AccountClaims.ContainsKey(subscriber.Name) && ChannelsAreReturning())
+            // A delayed character update cannot start a session. Only a live world can reclaim a missing one.
+            if (!isReclaim && !masterClientList.AccountClaims.ContainsKey(subscriber.Name)
+                && (subscriber.ConnectedCharacter != null || ChannelsAreReturning()))
             {
                 return false;
             }
