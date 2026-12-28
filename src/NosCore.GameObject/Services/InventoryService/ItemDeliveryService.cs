@@ -31,7 +31,7 @@ namespace NosCore.GameObject.Services.InventoryService
             GiveAsync(player, item, line, null);
 
         public Task RefundEntryAsync(PlayerComponentBundle player, IItemInstance item) =>
-            GiveAsync(player, item, Received(player, item), player.Inventory.TimeSpaceEntry ?? new ItemPayment());
+            GiveAsync(player, item, Received(player, item), player.Inventory.TimeSpaceEntry ?? player.Inventory.RecordPayment());
 
         private async Task GiveAsync(PlayerComponentBundle player, IItemInstance item, IPacket? line, ItemPayment? payment)
         {
@@ -121,7 +121,14 @@ namespace NosCore.GameObject.Services.InventoryService
             var (restored, left) = inventoryService.RestoreConsumed(player, source, amount);
             if (left > 0)
             {
-                await parcelPost.RefundAsync(player, source.ItemInstance, left, new ItemPayment { Saved = paid });
+                if (paid)
+                {
+                    await parcelPost.SendAsync(player, source.ItemInstance, left);
+                }
+                else
+                {
+                    await parcelPost.RefundAsync(player, source.ItemInstance, left);
+                }
             }
 
             await player.SendPacketAsync(player.Inventory.LoadBySlotAndType(slot, pocket)

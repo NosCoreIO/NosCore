@@ -165,6 +165,50 @@ namespace NosCore.Persistence.Tests
         }
 
         [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task APeriodicSaveCoversAnEarlierUnsentRefund(bool entry)
+        {
+            TheBagAlreadyHoldsPotions();
+            var saves = World.Create<ISaveService>();
+            Assert.IsTrue(await saves.SaveAsync(Player));
+            var source = Player.Character.Inventory.Values.Single();
+            var script = new Mock<IInstanceScript>();
+            var entrance = new ScriptedInstance { Logic = script.Object };
+            var bag = new Mock<IInventoryService>();
+            bag.Setup(b => b.RestoreConsumed(It.IsAny<InventoryHolder>(), source, Sent)).Returns(([], Sent));
+            var delivery = new ItemDeliveryService(bag.Object, Post, World.WorldConfiguration);
+            TheCharacterCannotBeSaved();
+            if (entry)
+            {
+                script.SetupGet(s => s.Definition).Returns(new ScriptedInstanceDefinition { RequiredItems = [new InstanceGift(Potion, Sent)] });
+                await Player.Character.TakeRequiredItemsAsync(World.InventoryService, entrance);
+                Player.Character.IsDisconnecting = true;
+                await delivery.RefundEntryAsync(Player.Character, World.GenerateItemProvider().Create(Potion, Sent));
+                Player.Character.IsDisconnecting = false;
+                script.SetupGet(s => s.Definition).Returns(new ScriptedInstanceDefinition());
+                await Player.Character.TakeRequiredItemsAsync(World.InventoryService, entrance);
+            }
+            else
+            {
+                Assert.IsTrue(Player.Character.Inventory.TryConsume(source, Sent));
+                await delivery.ReturnConsumedAsync(Player.Character, source, Sent);
+            }
+
+            Assert.AreEqual(1, Post.Held.Count);
+            TheCharacterCanBeSavedAgain();
+            await saves.SaveIfLiveAsync(Player);
+            await TheStoredBagHolds_(0);
+            TheCharacterCannotBeSaved();
+            Assert.IsFalse(await saves.SaveAsync(Player));
+            World.SessionRegistry.Unregister(Player.ConnectedChannel.Id);
+            await Post.RetryAsync();
+            await Post.RetryAsync();
+            await TheStoredBoxHolds_(1);
+            Assert.IsEmpty(Post.Held);
+        }
+
+        [TestMethod]
         public async Task AReplacementSessionCannotConfirmTheOriginalPlayersRefund()
         {
             TheBagAlreadyHoldsPotions();

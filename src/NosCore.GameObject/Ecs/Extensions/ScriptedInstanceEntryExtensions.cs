@@ -34,6 +34,8 @@ public static class ScriptedInstanceEntryExtensions
         }
 
         // A save while the party waits at the entrance can already have paid for this run.
-        player.Inventory.TimeSpaceEntry = new ItemPayment();
+        player.Inventory.TimeSpaceEntry = entrance.Definition?.RequiredItems.Count > 0
+            ? player.Inventory.RecordPayment()
+            : null;
     }
 }

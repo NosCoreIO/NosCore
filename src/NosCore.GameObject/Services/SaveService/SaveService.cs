@@ -95,10 +95,10 @@ namespace NosCore.GameObject.Services.SaveService
                 foreach (var character in characters)
                 {
                     saving = character.CharacterId;
-                    // Take the payment before copying the bag. A later entry belongs to a later save.
-                    if (character.Inventory.TimeSpaceEntry is { Saved: false } entry)
+                    // Saving the bag covers every debit up to this one, even across several entries.
+                    if (character.Inventory.LastPayment is { Saved: false } last)
                     {
-                        (payments ??= []).Add(entry);
+                        (payments ??= []).Add(last);
                     }
 
                     await StoreAsync(character, fighter);
@@ -109,7 +109,7 @@ namespace NosCore.GameObject.Services.SaveService
                 {
                     foreach (var payment in payments)
                     {
-                        payment.Saved = true;
+                        payment.Confirm();
                     }
                 }
 

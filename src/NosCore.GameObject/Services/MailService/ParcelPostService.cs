@@ -82,7 +82,7 @@ namespace NosCore.GameObject.Services.MailService
             SendAsync(player, item, amount, null);
 
         public Task RefundAsync(PlayerComponentBundle player, IItemInstance item, short amount, ItemPayment? payment = null) =>
-            SendAsync(player, item, amount, payment ?? new ItemPayment());
+            SendAsync(player, item, amount, payment ?? player.Inventory.RecordPayment());
 
         private async Task SendAsync(PlayerComponentBundle player, IItemInstance item, short amount, ItemPayment? payment)
         {

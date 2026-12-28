@@ -13,10 +13,32 @@ using System.Threading;
 
 namespace NosCore.GameObject.Services.InventoryService
 {
-    // A refund can outlive the session that paid for it.
+    // A refund can outlive the player. Each bag shares a counter across its outstanding payments.
     public sealed class ItemPayment
     {
-        internal volatile bool Saved;
+        private sealed class Confirmed
+        {
+            internal long Through;
+        }
+
+        private readonly Confirmed _confirmed;
+        private readonly long _number;
+
+        internal ItemPayment(ItemPayment? previous)
+        {
+            _confirmed = previous?._confirmed ?? new Confirmed();
+            _number = (previous?._number ?? 0) + 1;
+        }
+
+        internal bool Saved => Volatile.Read(ref _confirmed.Through) >= _number;
+
+        internal void Confirm()
+        {
+            lock (_confirmed)
+            {
+                _confirmed.Through = Math.Max(_confirmed.Through, _number);
+            }
+        }
     }
 
     // A character's items by instance id. Every write, and every read that spans several entries,
@@ -28,6 +50,15 @@ namespace NosCore.GameObject.Services.InventoryService
         internal Lock Gate { get; } = new();
 
         internal volatile ItemPayment? TimeSpaceEntry;
+        internal volatile ItemPayment? LastPayment;
+
+        internal ItemPayment RecordPayment()
+        {
+            lock (Gate)
+            {
+                return LastPayment = new ItemPayment(LastPayment);
+            }
+        }
 
         public InventoryItemInstance this[Guid key]
         {
