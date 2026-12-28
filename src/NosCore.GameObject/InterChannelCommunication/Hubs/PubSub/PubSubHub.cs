@@ -123,7 +123,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
 
             if (address != null)
             {
-                masterClientList.SessionIps.AddOrUpdate(claimed, address);
+                masterClientList.RegisterAddress(subscriber.Name, subscriber.Registration, address);
             }
 
             if (subscriber.ConnectedCharacter is { } character

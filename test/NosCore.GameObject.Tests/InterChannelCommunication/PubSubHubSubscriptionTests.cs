@@ -71,9 +71,21 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             };
 
             await auth.UnregisterSessionIpAsync("Alice", player.Registration);
-            Hub.Subscribe(Channel1, chosen, address: "127.0.0.1");
-
+            Assert.AreSame(player, Clients.ConnectedAccounts[Channel1][player.Id]);
+            Assert.AreEqual(player.Registration, Clients.AccountClaims["Alice"].Registration);
+            Assert.IsTrue(Hub.Subscribe(Channel1, chosen, address: "127.0.0.1"));
+            await auth.RegisterSessionIpAsync("Alice", player.Registration, "127.0.0.1");
             Assert.IsNull(await auth.GetSessionIpAsync("Alice"));
+            Assert.IsTrue(Clients.IsOnline(7));
+
+            Clock.Advance(Duration.FromSeconds(21));
+            var channel = new ChannelHub(NullLogger<ChannelHub>.Instance, Clients, TestLocalizers.Log, Clock);
+            channel.PingChannel(Channel1);
+            new ChannelPresenceMonitor(Clients, channel, Clock, TimeProvider.System).Sweep();
+            Assert.IsTrue(Hub.Subscribe(Channel1, chosen, Clock.GetCurrentInstant(), "127.0.0.1"));
+            Assert.IsNull(await auth.GetSessionIpAsync("Alice"));
+
+            Assert.IsTrue(Hub.Unsubscribe(Channel1, player.Id, player.Registration));
             Assert.IsFalse(Hub.Subscribe(Channel1, chosen, Clock.GetCurrentInstant(), "127.0.0.1"));
             Assert.IsEmpty(await Hub.GetSubscribersAsync());
         }
@@ -94,8 +106,9 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             var reclaim = new SubscribeRequest(Channel1, player, Clock.GetCurrentInstant(), "127.0.0.1");
             await auth.UnregisterSessionIpAsync("Alice", player.Registration);
 
-            Assert.IsFalse(PubSubHub.Handle(reclaim, Hub).Value);
+            Assert.IsTrue(PubSubHub.Handle(reclaim, Hub).Value);
             Assert.IsNull(await auth.GetSessionIpAsync("Alice"));
+            Assert.IsTrue(Hub.Unsubscribe(Channel1, player.Id, player.Registration));
 
             var next = new Subscriber { Id = 2, Name = "Alice", Registration = Guid.NewGuid() };
             Assert.IsTrue(Hub.Subscribe(Channel1, next, address: "127.0.0.2"));
@@ -249,20 +262,33 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
-        public async Task UpdatingASubscriberCannotPreventReleaseOfTheSameSignIn()
+        public void UpdatingASubscriberCannotPreventReleaseOfTheSameSignIn()
         {
-            for (var i = 0; i < 100; i++)
-            {
-                var registration = Guid.NewGuid();
-                Subscriber Player() => new() { Id = 2, Name = "Alice", Registration = registration };
-                Assert.IsTrue(Hub.Subscribe(Channel1, Player()));
-                var refresh = Task.Run(() => Hub.Subscribe(Channel1, Player()));
-                Assert.IsTrue(Hub.Unsubscribe(Channel1, 2, registration));
-                await refresh;
+            var registration = Guid.NewGuid();
+            Subscriber Player() => new() { Id = 2, Name = "Alice", Registration = registration };
 
-                Assert.IsFalse(Clients.ConnectedAccounts[Channel1].ContainsKey(2));
-                Assert.IsFalse(Clients.AccountClaims.ContainsKey("Alice"));
-            }
+            bool? refreshed = null;
+            var releasing = false;
+            var lookups = 0;
+            var ids = EqualityComparer<long>.Create((x, y) => x == y, id =>
+            {
+                // Release looks up the subscriber, then looks up the same key to remove it.
+                // Run the refresh between those operations without relying on thread scheduling.
+                if (releasing && ++lookups == 2)
+                {
+                    refreshed = Hub.Subscribe(Channel1, Player());
+                }
+
+                return id.GetHashCode();
+            });
+            Clients.ConnectedAccounts[Channel1] = new ConcurrentDictionary<long, Subscriber>(ids);
+            Assert.IsTrue(Hub.Subscribe(Channel1, Player()));
+
+            releasing = true;
+            Assert.IsTrue(Hub.Unsubscribe(Channel1, 2, registration));
+            Assert.AreEqual(false, refreshed);
+            Assert.IsFalse(Clients.ConnectedAccounts[Channel1].ContainsKey(2));
+            Assert.IsFalse(Clients.AccountClaims.ContainsKey("Alice"));
         }
 
         [TestMethod]

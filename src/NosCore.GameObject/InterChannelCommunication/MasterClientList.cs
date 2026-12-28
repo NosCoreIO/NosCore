@@ -33,28 +33,36 @@ public class MasterClientList
     // A refresh, a release and a channel rebind each change the subscriber and its claim together.
     internal readonly Lock AccountChanges = new();
     internal static readonly Duration ReclaimWindow = Duration.FromTimeSpan(MasterBus.Timeout);
-    private readonly Dictionary<(Guid Registration, AccountClaim? Claim), Instant> _released = new();
+    private readonly Dictionary<AccountClaim, Instant> _released = new();
+    private readonly Dictionary<(string Name, Guid Registration), Instant> _withdrawnAddresses = new();
 
-    internal bool WasReleased(AccountClaim claim) =>
-        _released.ContainsKey((claim.Registration, claim)) || _released.ContainsKey((claim.Registration, null));
+    internal bool WasReleased(AccountClaim claim) => _released.ContainsKey(claim);
 
     // Allow one request timeout of clock drift and one for the request itself.
-    private void RememberRelease(Guid registration, AccountClaim? claim, Instant now) =>
-        _released[(registration, claim)] = now + ReclaimWindow + ReclaimWindow;
+    private static Instant LastPossibleReclaim(Instant now) => now + ReclaimWindow + ReclaimWindow;
+
+    internal void RegisterAddress(string accountName, Guid registration, string address)
+    {
+        lock (AccountChanges)
+        {
+            if (AccountClaims.TryGetValue(accountName, out var claim) && claim.Registration == registration
+                && !_withdrawnAddresses.ContainsKey((accountName, registration)))
+            {
+                SessionIps.AddOrUpdate(claim, address);
+            }
+        }
+    }
 
     internal void WithdrawAddress(string accountName, Guid registration, Instant now)
     {
         lock (AccountChanges)
         {
+            // A rebind may have cleared the claim while its address is still on the way.
+            // Only the channel's unsubscribe or heartbeat can release the player.
+            _withdrawnAddresses[(accountName, registration)] = LastPossibleReclaim(now);
             if (AccountClaims.TryGetValue(accountName, out var claim) && claim.Registration == registration)
             {
-                Release(claim.ChannelKey, claim.SessionId, registration, now);
                 SessionIps.Remove(claim);
-            }
-            else if (registration != Guid.Empty)
-            {
-                // A rebind may have cleared the claim while its world is still reclaiming it.
-                RememberRelease(registration, null, now);
             }
         }
     }
@@ -68,6 +76,15 @@ public class MasterClientList
                 if (now > until)
                 {
                     _released.Remove(claim);
+                }
+            }
+
+            foreach (var (signIn, until) in _withdrawnAddresses)
+            {
+                if (now > until && (!AccountClaims.TryGetValue(signIn.Name, out var current)
+                    || current.Registration != signIn.Registration))
+                {
+                    _withdrawnAddresses.Remove(signIn);
                 }
             }
         }
@@ -106,7 +123,7 @@ public class MasterClientList
         {
             // A timed-out reclaim can arrive after this release, even when there is nothing to remove yet.
             var claim = new AccountClaim(channelKey, id, registration);
-            RememberRelease(registration, claim, now);
+            _released[claim] = LastPossibleReclaim(now);
             if (!ConnectedAccounts.TryGetValue(channelKey, out var accounts)
                 || !accounts.TryGetValue(id, out var subscriber) || subscriber.Registration != registration
                 || !accounts.TryRemove(new KeyValuePair<long, Subscriber>(id, subscriber)))

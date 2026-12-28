@@ -147,11 +147,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
 
         public Task RegisterSessionIpAsync(string accountName, Guid registration, string ipAddress)
         {
-            if (masterClientList.AccountClaims.TryGetValue(accountName, out var claim) && claim.Registration == registration)
-            {
-                masterClientList.SessionIps.AddOrUpdate(claim, ipAddress);
-            }
-
+            masterClientList.RegisterAddress(accountName, registration, ipAddress);
             return Task.CompletedTask;
         }
 

@@ -427,15 +427,14 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
 
             await SelectingCharacterInSlot_(1);
             Assert.IsFalse(Session.HasPlayerEntity);
-            var stillPresent = loseAddressRelease && loseClaimRelease;
-            Assert.AreEqual(stillPresent, clients.AccountClaims.ContainsKey(account));
-            Assert.AreEqual(stillPresent, await master.GetSessionIpAsync(account) != null);
+            Assert.AreEqual(loseClaimRelease, clients.AccountClaims.ContainsKey(account));
+            Assert.AreEqual(loseClaimRelease && loseAddressRelease, await master.GetSessionIpAsync(account) != null);
 
             // A friend can refresh while the release still waits for the broker.
             World.Clock.Advance(ChannelHub.ReturnWindow);
             Assert.IsTrue(clients.TryStartCatchUp(World.Clock.GetCurrentInstant(), out var friendsOnly));
             Assert.IsFalse(friendsOnly);
-            Assert.AreEqual(stillPresent, (await subscriptions.GetOnlineCharacterIdsAsync()).Any());
+            Assert.AreEqual(loseClaimRelease, (await subscriptions.GetOnlineCharacterIdsAsync()).Any());
 
             if (lateUnsubscribe)
             {

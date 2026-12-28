@@ -136,6 +136,7 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
 
             Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
             await auth.UnregisterSessionIpAsync("account", player.Registration);
+            Assert.IsTrue(subscriptions.Unsubscribe(LeftChannel, SessionId, player.Registration));
             World.Clock.Advance(ChannelHub.ReturnWindow);
             await TheOverdueAreAnnounced();
             NobodyShouldBeTold();
@@ -148,6 +149,7 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
                 next.ConnectedCharacter = Traveller;
                 Assert.IsTrue(subscriptions.Subscribe(target, next));
                 await auth.UnregisterSessionIpAsync("account", next.Registration);
+                Assert.IsTrue(subscriptions.Unsubscribe(target, SessionId, next.Registration));
             }
 
             _SecondsPass(15);
@@ -186,6 +188,7 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
             Assert.IsTrue(Clients.Expected.ContainsKey(Traveller.Id));
             Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
             await World.Create<AuthHub>().UnregisterSessionIpAsync(player.Name, player.Registration);
+            Assert.IsTrue(subscriptions.Unsubscribe(LeftChannel, SessionId, player.Registration));
 
             World.Clock.Advance(ChannelHub.ReturnWindow);
             await TheOverdueAreAnnounced();
