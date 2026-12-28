@@ -301,6 +301,60 @@ namespace NosCore.GameObject.Tests.Services.AbsenceService
         }
 
         [TestMethod]
+        [DataRow(false, false)]
+        [DataRow(true, false)]
+        [DataRow(false, true)]
+        [DataRow(true, true)]
+        public async Task ARebindAfterALostReleaseDoesNotRepeatTheDeparture(bool cancelledMove, bool failWhileBinding)
+        {
+            var channels = World.Create<ChannelHub>();
+            var subscriptions = World.Create<PubSubHub>();
+            var player = new Subscriber
+            {
+                Id = SessionId, Name = "account", Registration = Guid.NewGuid(), ConnectedCharacter = Traveller
+            };
+            await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+            Assert.IsTrue(subscriptions.Subscribe(LeftChannel, player, World.Clock.GetCurrentInstant()));
+            if (cancelledMove)
+            {
+                await channels.Bind(OtherChannel, WorldServer(OtherChannel));
+                var target = Clients.Channels[OtherChannel].Id;
+                var auth = World.Create<AuthHub>();
+                Assert.AreEqual(target, await auth.ReserveChannelChangeAsync("account", [target], (int)SessionId, true, false));
+                await auth.CancelChannelChangeAsync("account");
+            }
+
+            var reply = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            if (failWhileBinding)
+            {
+                Friends.SetupSequence(f => f.NotifyFriendsAsync(Traveller.Id, Traveller.Name, false))
+                    .Returns(reply.Task).Returns(Task.CompletedTask);
+            }
+
+            var report = World.Create<PresenceHub>().CharacterLeftAsync(LeftChannel, Traveller, SessionId,
+                player.Registration, Occurrence.Now(World.Clock));
+            if (!failWhileBinding)
+            {
+                await report;
+            }
+
+            await channels.Bind(LeftChannel, WorldServer(LeftChannel));
+            channels.PingChannel(LeftChannel, [new ReleasedSession(SessionId, player.Registration)]);
+            if (failWhileBinding)
+            {
+                reply.SetException(new InvalidOperationException());
+                await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => report);
+            }
+
+            _SecondsPass(16);
+            await TheOverdueAreAnnounced();
+            Assert.IsFalse(Clients.Expected.ContainsKey(Traveller.Id));
+            Friends.Verify(f => f.NotifyFriendsAsync(Traveller.Id, Traveller.Name, false), Times.Exactly(failWhileBinding ? 2 : 1));
+            World.PubSubHub.Verify(h => h.SendMessageAsync(It.Is<FamilyMemberConnectionData>(d =>
+                d.CharacterId == Traveller.Id && !d.IsConnected)), Times.Once);
+        }
+
+        [TestMethod]
         public async Task AFailedReturnAnnouncementCanBeRetried()
         {
             Clients.Expect(Traveller, World.Clock.GetCurrentInstant(), sourceRegistration: Guid.NewGuid());

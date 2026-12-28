@@ -12,6 +12,7 @@ using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Services.FriendService;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -22,11 +23,13 @@ public class AbsenceService(MasterClientList masterClientList, IFriendStatusServ
         IDao<FamilyCharacterDto, long> familyCharacterDao, IPubSubHub pubSubHub, IClock clock)
     : IAbsenceService
 {
-    public Task AnnounceAsync(Character character, AccountClaim leaving) => AnnounceAsync(character, leaving, null);
+    public Task AnnounceAsync(Character character, AccountClaim leaving) =>
+        AnnounceAsync(character, leaving.Registration, leaving, null);
 
-    private async Task AnnounceAsync(Character character, AccountClaim? leaving, ExpectedCharacter? overdue)
+    private async Task AnnounceAsync(Character character, Guid registration, AccountClaim? leaving, ExpectedCharacter? overdue)
     {
         var id = character.Id;
+        var departure = new MasterClientList.Departure(registration);
         ExpectedCharacter? pending;
         lock (masterClientList.AccountChanges)
         {
@@ -49,15 +52,21 @@ public class AbsenceService(MasterClientList masterClientList, IFriendStatusServ
                 return;
             }
 
-            if (masterClientList.AnnouncedAbsences.TryGetValue(id, out var announced)
-                && announced == (leaving?.Registration ?? pending?.SourceRegistration))
+            if (masterClientList.Departures.TryGetValue(id, out var previous) && previous.Registration == departure.Registration)
             {
+                // A rebind may have restored this wait after a lost unsubscribe. Keep the fallback
+                // until the first announcement succeeds, so a failed one can still be retried.
+                if (previous.Sent && overdue != null)
+                {
+                    masterClientList.Expected.TryRemove(new KeyValuePair<long, ExpectedCharacter>(id, overdue));
+                }
+
                 return;
             }
 
-            if (pending != null)
+            if (pending != null || masterClientList.IsOnline(id))
             {
-                masterClientList.AnnouncedAbsences[id] = pending.SourceRegistration;
+                masterClientList.Departures[id] = departure;
             }
         }
 
@@ -69,19 +78,22 @@ public class AbsenceService(MasterClientList masterClientList, IFriendStatusServ
         {
             lock (masterClientList.AccountChanges)
             {
-                if (pending != null && masterClientList.AnnouncedAbsences.TryGetValue(id, out var registration)
-                    && registration == pending.SourceRegistration)
+                if (masterClientList.Departures.TryGetValue(id, out var current) && current == departure)
                 {
-                    masterClientList.AnnouncedAbsences.Remove(id);
+                    masterClientList.Departures.Remove(id);
                 }
             }
 
             throw;
         }
 
-        if (pending != null)
+        lock (masterClientList.AccountChanges)
         {
-            masterClientList.Expected.TryRemove(new KeyValuePair<long, ExpectedCharacter>(id, pending));
+            departure.Sent = true;
+            if (pending != null)
+            {
+                masterClientList.Expected.TryRemove(new KeyValuePair<long, ExpectedCharacter>(id, pending));
+            }
         }
     }
 
@@ -104,7 +116,7 @@ public class AbsenceService(MasterClientList masterClientList, IFriendStatusServ
         var now = clock.GetCurrentInstant();
         foreach (var expected in masterClientList.Expected.Where(e => e.Value.Until <= now))
         {
-            await AnnounceAsync(expected.Value.Character, null, expected.Value);
+            await AnnounceAsync(expected.Value.Character, expected.Value.SourceRegistration, null, expected.Value);
         }
     }
 }

@@ -111,9 +111,15 @@ public class MasterClientList
     // Characters on their way to a channel, by id. Nobody else tells their friends when they never arrive.
     public readonly ConcurrentDictionary<long, ExpectedCharacter> Expected = new();
 
-    // A channel can report the same departure after the return check has already announced it.
-    // Keep only missed returns, one per character, until that character is seen again.
-    internal readonly Dictionary<long, Guid> AnnouncedAbsences = new();
+    // A sign-out and a missed return can be reported in either order. The channel can also
+    // bind again while the announcement is in flight.
+    internal readonly Dictionary<long, Departure> Departures = new();
+
+    internal sealed class Departure(Guid registration)
+    {
+        internal Guid Registration { get; } = registration;
+        internal bool Sent { get; set; }
+    }
 
     // Channels that outlived the previous master bind again within ChannelHub.ReturnWindow of this.
     public Instant? StartedAt { get; init; }
@@ -142,6 +148,12 @@ public class MasterClientList
                 || !accounts.TryRemove(new KeyValuePair<long, Subscriber>(id, subscriber)))
             {
                 return false;
+            }
+
+            if (subscriber.ConnectedCharacter is { } character && !Expected.ContainsKey(character.Id)
+                && Departures.TryGetValue(character.Id, out var departure) && departure.Registration == registration)
+            {
+                Departures.Remove(character.Id);
             }
 
             if (subscriber.Name != null)
