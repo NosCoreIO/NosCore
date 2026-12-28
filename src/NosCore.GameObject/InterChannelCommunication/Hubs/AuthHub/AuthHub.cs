@@ -141,13 +141,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
 
         public Task UnregisterSessionIpAsync(string accountName, Guid registration)
         {
-            if (masterClientList.AccountClaims.TryGetValue(accountName, out var claim) && claim.Registration == registration)
-            {
-                // Sign-out can arrive ahead of a character subscription. Retire this registration with its address.
-                masterClientList.Release(claim.ChannelKey, claim.SessionId, registration, clock.GetCurrentInstant());
-                masterClientList.SessionIps.Remove(claim);
-            }
-
+            masterClientList.WithdrawAddress(accountName, registration, clock.GetCurrentInstant());
             return Task.CompletedTask;
         }
 

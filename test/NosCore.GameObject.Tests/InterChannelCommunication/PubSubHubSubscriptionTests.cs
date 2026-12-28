@@ -79,6 +79,31 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        public async Task AReclaimInFlightAtSignOutCannotRestoreTheAddressAfterARebind()
+        {
+            var auth = new AuthHub(new AuthCodeService(Clock), Clients, Clock);
+            var player = new Subscriber { Id = 2, Name = "Alice", Registration = Guid.NewGuid() };
+            Assert.IsTrue(Hub.Subscribe(Channel1, player));
+            await auth.RegisterSessionIpAsync("Alice", player.Registration, "127.0.0.1");
+
+            var channel = new ChannelHub(NullLogger<ChannelHub>.Instance, Clients, TestLocalizers.Log, Clock);
+            await channel.Bind(Channel1, new Channel
+            {
+                ClientName = Channel1, Host = "127.0.0.1", ClientType = ServerType.WorldServer
+            });
+            var reclaim = new SubscribeRequest(Channel1, player, Clock.GetCurrentInstant(), "127.0.0.1");
+            await auth.UnregisterSessionIpAsync("Alice", player.Registration);
+
+            Assert.IsFalse(PubSubHub.Handle(reclaim, Hub).Value);
+            Assert.IsNull(await auth.GetSessionIpAsync("Alice"));
+
+            var next = new Subscriber { Id = 2, Name = "Alice", Registration = Guid.NewGuid() };
+            Assert.IsTrue(Hub.Subscribe(Channel1, next, address: "127.0.0.2"));
+            Assert.IsFalse(Hub.Unsubscribe(Channel1, player.Id, player.Registration));
+            Assert.AreEqual("127.0.0.2", await auth.GetSessionIpAsync("Alice"));
+        }
+
+        [TestMethod]
         public async Task FirstSessionOfAnAccountIsAccepted()
         {
             await new Spec("First session of an account is accepted")
