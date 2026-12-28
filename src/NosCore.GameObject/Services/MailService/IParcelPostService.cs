@@ -15,7 +15,10 @@ namespace NosCore.GameObject.Services.MailService
 {
     // A parcel whose sending is not finished. The options of a weapon are null until they could be read from OptionsOf,
     // and StoredMailId is null until the parcel and its mail are stored.
-    public sealed record HeldParcel(long CharacterId, IItemInstance Parcel, Guid OptionsOf, MailDto Mail, long? StoredMailId = null);
+    public sealed record HeldParcel(long CharacterId, IItemInstance Parcel, Guid OptionsOf, MailDto Mail, long? StoredMailId = null)
+    {
+        internal Guid? WaitingForSession { get; init; }
+    }
 
     public interface IParcelPostService
     {

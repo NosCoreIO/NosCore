@@ -267,11 +267,11 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
-        public async Task AParcelAlreadySavingTheFighterCannotUndoASurrender()
+        public async Task AChannelMoveCanBeTriedAgainOnceTheFightersParcelIsStored()
         {
             await TheBoutIsOpenAsync();
             var fighter = FirstOf(ArenaTeamType.Zenas);
-            var (reserving, reserved) = HoldReservationFor(fighter, TaskCreationOptions.None);
+            var (reserving, reserved) = HoldReservationFor(fighter);
             var channels = World.Create<GameObject.Services.ChannelService.ChannelService>();
             var reward = World.GenerateItemProvider().Create(GiftVNum, 1);
             var delivery = World.Create<IItemDeliveryService>();
@@ -288,16 +288,18 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             _save.Setup(s => s.SaveWithSurrenderAsync(fighter, It.IsAny<CharacterDto>()))
                 .Callback((ClientSession _, CharacterDto row) => saves.Add(row.TalentSurrender + 1)).ReturnsAsync(true);
 
-            var moving = channels.MoveToMapAsync(fighter,
+            Task<bool> MoveAsync() => channels.MoveToMapAsync(fighter,
                 new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 }, ItModeType.ShipToAct4, 1, 2, 2);
+            var moving = MoveAsync();
             await reserving.WaitAsync(TimeSpan.FromSeconds(5));
             var mailing = _arena.Executor.RunHandlerAsync(() => delivery.GiveAsync(fighter.Character, reward));
             try
             {
                 await posting.Task.WaitAsync(TimeSpan.FromSeconds(5));
-                // Resume the mover inline. The rest of the arena can still play while the parcel is stored.
                 reserved.SetResult(2);
-                await _arena.Executor.RunAsync(() => Task.CompletedTask).WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.IsFalse(await moving.WaitAsync(TimeSpan.FromSeconds(5)));
+                Assert.IsFalse(fighter.Departure.HasStarted);
+                Assert.IsNull(fighter.Character.HeadedTo);
             }
             finally
             {
@@ -306,6 +308,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 await Task.WhenAll(moving, mailing).WaitAsync(TimeSpan.FromSeconds(5));
             }
 
+            Assert.IsTrue(await MoveAsync().WaitAsync(TimeSpan.FromSeconds(5)));
             CollectionAssert.AreEqual(new[] { 0, 1 }, saves);
             Assert.AreEqual(fighter.Character.CharacterId, (await World.MailDao.LoadAllAsync()).Single().ReceiverId);
         }
@@ -467,12 +470,11 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             Assert.IsTrue(leaving);
         }
 
-        private (Task Asked, TaskCompletionSource<long?> Reply) HoldReservationFor(ClientSession fighter,
-            TaskCreationOptions options = TaskCreationOptions.RunContinuationsAsynchronously)
+        private (Task Asked, TaskCompletionSource<long?> Reply) HoldReservationFor(ClientSession fighter)
         {
             World.Inject(new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1337 });
             var reserving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var reserved = new TaskCompletionSource<long?>(options);
+            var reserved = new TaskCompletionSource<long?>(TaskCreationOptions.RunContinuationsAsynchronously);
             World.Freeze<Mock<IAuthHub>>().Setup(h => h.ReserveChannelChangeAsync(fighter.Account.Name, It.IsAny<List<long>>(),
                 fighter.SessionId, It.IsAny<bool>(), It.IsAny<bool>()))
                 .Callback(() => reserving.TrySetResult()).Returns(reserved.Task);

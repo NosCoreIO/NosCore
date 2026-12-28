@@ -493,13 +493,15 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         }
 
         [TestMethod]
-        [DataRow(true, true)]
-        [DataRow(false, true)]
-        [DataRow(true, false)]
-        [DataRow(false, false)]
-        public async Task AParcelOnTheMapCanFinishWhileTheMoverWaitsToReenter(bool saved, bool disconnecting)
+        [DataRow(true, true, false)]
+        [DataRow(false, true, false)]
+        [DataRow(true, false, false)]
+        [DataRow(false, false, false)]
+        [DataRow(false, false, true)]
+        public async Task AMapCanKeepRunningWhenAParcelArrivesDuringTheSave(bool saved, bool disconnecting, bool signedInAgain)
         {
             BothKindsOfChannelRun();
+            Session.Account.PlaySessionId = Guid.NewGuid();
             var map = World.GetBaseMap(1);
             var parcels = World.Create<IParcelPostService>();
             var reward = World.GenerateItemProvider().Create(1012, 1);
@@ -518,14 +520,32 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             }
 
             var mailing = map.Executor.RunAsync(() => parcels.SendAsync(Session.Character, reward, 1));
-            var waited = !mailing.IsCompleted;
-            finish.SetResult(saved);
-            await Task.WhenAll(moving, mailing).WaitAsync(TimeSpan.FromSeconds(5));
+            try
+            {
+                await map.Executor.RunAsync(() => Task.CompletedTask).WaitAsync(TimeSpan.FromSeconds(5));
+                await mailing.WaitAsync(TimeSpan.FromSeconds(5));
+                await parcels.RetryAsync().WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.AreEqual(1, parcels.Held.Count);
+                Assert.IsEmpty(await World.MailDao.LoadAllAsync());
+            }
+            finally
+            {
+                finish.SetResult(saved);
+                await Task.WhenAll(moving, mailing).WaitAsync(TimeSpan.FromSeconds(5));
+            }
+
+            if (signedInAgain)
+            {
+                Session.Account.PlaySessionId = Guid.NewGuid();
+            }
+
+            await parcels.RetryAsync();
+            await parcels.RetryAsync();
 
             Assert.AreEqual(saved, Moved);
             Assert.AreEqual(Session.Character.CharacterId, (await World.MailDao.LoadAllAsync()).Single().ReceiverId);
-            SaveService.Verify(s => s.SaveAsync(Session, It.IsAny<Func<Task<bool>>>()), saved ? Times.Never() : Times.Once());
-            Assert.IsTrue(waited);
+            SaveService.Verify(s => s.SaveAsync(Session, It.IsAny<Func<Task<bool>>>()), saved || signedInAgain ? Times.Never() : Times.Once());
+            Assert.IsEmpty(parcels.Held);
         }
 
         [TestMethod]

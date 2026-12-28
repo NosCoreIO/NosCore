@@ -90,7 +90,15 @@ namespace NosCore.GameObject.Services.MailService
                         return await StoreAsync(held, InATransactionAsync);
                     }
 
-                    using var writing = await session.Departure.ParcelSave.AcquireAsync();
+                    // A map tick cannot step away. Hold the parcel for the usual retry if another write is in flight.
+                    using var writing = MapExecutor.IsInsideAny
+                        ? session.Departure.ParcelSave.TryAcquire()
+                        : await session.Departure.ParcelSave.AcquireAsync();
+                    if (writing == null)
+                    {
+                        return held with { WaitingForSession = session.Account.PlaySessionId };
+                    }
+
                     return session.Departure.HandOverSaved
                         ? await StoreAsync(held, InATransactionAsync)
                         : await StoreAsync(held, store => saveService.SaveAsync(session, store));
@@ -109,6 +117,11 @@ namespace NosCore.GameObject.Services.MailService
 
             var parcel = held.Parcel;
             _held[parcel.Id] = held;
+            if (held.WaitingForSession != null)
+            {
+                return;
+            }
+
             logger.LogError(failure, logLanguage[LogLanguageKey.PARCEL_NOT_STORED], parcel.ItemVNum, amount,
                 player.CharacterId, JsonSerializer.Serialize(parcel, parcel.GetType().BaseType ?? typeof(object), DetailJson),
                 JsonSerializer.Serialize((parcel as IItemWithOptions)?.EquipmentOptions, DetailJson));
@@ -135,7 +148,14 @@ namespace NosCore.GameObject.Services.MailService
             Exception? failure = null;
             try
             {
-                held = held.StoredMailId == null ? await StoreAsync(held, InATransactionAsync) : held;
+                if (held.StoredMailId == null)
+                {
+                    held = await StoreOnRetryAsync(held);
+                    if (held.StoredMailId == null && held.WaitingForSession != null)
+                    {
+                        return;
+                    }
+                }
             }
             catch (Exception e)
             {
@@ -155,6 +175,36 @@ namespace NosCore.GameObject.Services.MailService
                 logger.LogInformation(logLanguage[LogLanguageKey.PARCEL_RECOVERED], held.Parcel.ItemVNum, held.Parcel.Amount,
                     held.CharacterId, held.Parcel.Id);
             }
+        }
+
+        private async Task<HeldParcel> StoreOnRetryAsync(HeldParcel held)
+        {
+            // A replacement session must never be saved on behalf of the old one.
+            if (held.WaitingForSession is { } id && sessionRegistry.GetSessionByCharacterId(held.CharacterId) is { } session
+                && session.HasAccount && session.Account.PlaySessionId == id)
+            {
+                using var packets = session.PacketLock.TryAcquire();
+                if (packets == null)
+                {
+                    return held;
+                }
+
+                if (session.HasPlayerEntity && session.Character.CharacterId == held.CharacterId && !session.IsHandedOver)
+                {
+                    using var writing = session.Departure.ParcelSave.TryAcquire();
+                    if (writing == null)
+                    {
+                        return held;
+                    }
+
+                    if (!session.Departure.HandOverSaved)
+                    {
+                        return await StoreAsync(held with { WaitingForSession = null }, store => saveService.SaveAsync(session, store));
+                    }
+                }
+            }
+
+            return await StoreAsync(held with { WaitingForSession = null }, InATransactionAsync);
         }
 
         private async Task<bool> InATransactionAsync(Func<Task<bool>> store)

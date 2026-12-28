@@ -221,40 +221,33 @@ namespace NosCore.GameObject.Services.ChannelService
 
             try
             {
-                while (!session.IsClosing)
+                var fighter = session.Departure.CountsAsSurrender == null
+                    ? TryBeginSave()
+                    : await player.OnMapAsync(() => Task.FromResult(TryBeginSave()));
+                // Waiting for another write here could cost the client its reservation.
+                if (writing == null || session.IsClosing)
                 {
-                    var fighter = session.Departure.CountsAsSurrender == null
-                        ? TryBeginSave()
-                        : await player.OnMapAsync(() => Task.FromResult(TryBeginSave()));
-                    if (writing != null && !session.IsClosing)
-                    {
-                        saved = fighter == null
-                            ? await saveService.SaveAsync(session)
-                            : await saveService.SaveWithSurrenderAsync(session, fighter);
-                        return saved;
-                    }
-
-                    // Wait outside the arena. Give the lock back before returning to check the fighter again.
-                    if (session.IsClosing || MapExecutor.IsInsideAny)
-                    {
-                        break;
-                    }
-
-                    using var pending = await session.Departure.ParcelSave.AcquireAsync();
+                    return false;
                 }
 
-                return false;
+                saved = fighter == null
+                    ? await saveService.SaveAsync(session)
+                    : await saveService.SaveWithSurrenderAsync(session, fighter);
+                return saved;
             }
             finally
             {
-                if (!saved && session.HasPlayerEntity)
+                if (writing != null)
                 {
-                    player.HeadedTo = null;
-                }
+                    if (!saved && session.HasPlayerEntity)
+                    {
+                        player.HeadedTo = null;
+                    }
 
-                // A parcel on this map can be waiting for us. Let it through before taking the map back.
-                session.Departure.HandOverSaved = saved;
-                writing?.Dispose();
+                    // Let a waiting parcel through before taking the map back.
+                    session.Departure.HandOverSaved = saved;
+                    writing.Value.Dispose();
+                }
             }
         }
 
