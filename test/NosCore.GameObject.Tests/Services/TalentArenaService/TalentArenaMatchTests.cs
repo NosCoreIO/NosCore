@@ -231,6 +231,35 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
+        public async Task ASecondMoveFromTheMapCannotUndoTheFirstFightersSurrender()
+        {
+            await TheBoutIsOpenAsync();
+            var fighter = FirstOf(ArenaTeamType.Zenas);
+            World.Inject(new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1337 });
+            var reserving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var reserved = new TaskCompletionSource<long?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            World.Freeze<Mock<IAuthHub>>().Setup(h => h.ReserveChannelChangeAsync(fighter.Account.Name, It.IsAny<List<long>>(),
+                fighter.SessionId, It.IsAny<bool>(), It.IsAny<bool>()))
+                .Callback(() => reserving.TrySetResult()).Returns(reserved.Task);
+            var channels = World.Create<GameObject.Services.ChannelService.ChannelService>();
+            var saved = -1;
+            _save.Setup(s => s.SaveAsync(fighter)).Callback(() => saved = fighter.Character.TalentSurrender).ReturnsAsync(true);
+            Task<bool> MoveAsync() => channels.MoveToMapAsync(fighter,
+                new ChannelInfo { Id = 2, Host = "127.0.0.1", Port = 1338 }, ItModeType.ShipToAct4, 1, 2, 2);
+
+            var first = MoveAsync();
+            await reserving.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var other = await _arena.Executor.RunAsync(MoveAsync).WaitAsync(TimeSpan.FromSeconds(5));
+            var leaving = fighter.Departure.HasStarted;
+            reserved.SetResult(2);
+
+            Assert.IsFalse(other);
+            Assert.IsTrue(await first.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.AreEqual(1, saved);
+            Assert.IsTrue(leaving);
+        }
+
+        [TestMethod]
         public async Task AFighterWhoseChannelChangeFallsThroughKeepsFighting()
         {
             await TheMatchIsMadeAsync();

@@ -123,37 +123,29 @@ namespace NosCore.GameObject.Services.ChannelService
                     return clientSession.IsHandedOver;
                 }
 
-                // A reward being paid out right now belongs in the save the destination loads.
-                var moved = false;
-                try
-                {
-                    moved = await MapExecutor.StepAwayAsync(() => clientSession.Departure.StartAsync(SessionPacketLock.DisconnectTimeout))
-                        && await SaveAndHandOverAsync(clientSession, servers, mode, destination);
-                    return moved;
-                }
-                finally
-                {
-                    if (!moved && !clientSession.IsClosing)
-                    {
-                        clientSession.Departure.Stay();
-                    }
-                }
+                return await SaveAndHandOverAsync(clientSession, servers, mode, destination);
             }
         }
 
         private async Task<bool> SaveAndHandOverAsync(ClientSession clientSession, IReadOnlyList<ChannelInfo> servers, ItModeType mode,
             HomeCell? destination)
         {
-            var handOver = clientSession.Departure.BeginHandOver();
-            if (handOver == null)
+            // A move started on a map can bypass the packet lock. Only the first move may undo its departure.
+            if (clientSession.Departure.BeginHandOver() is not { } handOver)
             {
                 return false;
             }
 
-            var reserved = false;
             var saved = false;
             try
             {
+                // A reward being paid out right now belongs in the save the destination loads.
+                if (!await MapExecutor.StepAwayAsync(() => clientSession.Departure.StartAsync(SessionPacketLock.DisconnectTimeout))
+                    || clientSession.IsClosing)
+                {
+                    return false;
+                }
+
                 // Closing a shop or waiting for the arena map must not use up the client's reconnect window.
                 await MapExecutor.StepAwayAsync(clientSession.PrepareHandOverAsync);
                 if (clientSession.IsClosing || await ReserveAsync(clientSession, servers, mode) is not { } server)
@@ -161,22 +153,26 @@ namespace NosCore.GameObject.Services.ChannelService
                     return false;
                 }
 
-                reserved = true;
-                if (clientSession.IsClosing)
-                {
-                    return false;
-                }
-
-                clientSession.Character.HeadedTo = destination;
                 try
                 {
+                    if (clientSession.IsClosing)
+                    {
+                        return false;
+                    }
+
+                    clientSession.Character.HeadedTo = destination;
                     saved = await MapExecutor.StepAwayAsync(() => saveService.SaveAsync(clientSession));
                 }
                 finally
                 {
-                    if (!saved && clientSession.HasPlayerEntity)
+                    if (!saved)
                     {
-                        clientSession.Character.HeadedTo = null;
+                        if (clientSession.HasPlayerEntity)
+                        {
+                            clientSession.Character.HeadedTo = null;
+                        }
+
+                        await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name);
                     }
                 }
 
@@ -206,9 +202,9 @@ namespace NosCore.GameObject.Services.ChannelService
                 {
                     await clientSession.DisconnectAsync();
                 }
-                else if (reserved)
+                else if (!clientSession.IsClosing)
                 {
-                    await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name);
+                    clientSession.Departure.Stay();
                 }
             }
         }

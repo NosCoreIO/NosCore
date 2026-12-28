@@ -104,13 +104,12 @@ namespace NosCore.GameObject.Networking.ClientSession
         // The move to another channel fell through: the player can be owed again.
         public void Stay()
         {
+            UndoHandOver();
             lock (_gate)
             {
                 _started = false;
                 _handOver = null;
             }
-
-            UndoHandOver();
         }
 
         private Task? Owed()
