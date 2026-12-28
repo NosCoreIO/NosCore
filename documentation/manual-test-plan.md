@@ -5378,15 +5378,22 @@ Have such a pet in the team and a second client on the map.
 
 ### Cooked dishes and Full Belly
 
-Run the parser and restart the world before testing. If any of the three Full Belly cards is
-missing, the character keeps the dish. Check the triggers on cards 861 to 863 and repeat the import.
+Before changing the schema, close sign-ins, let players log out and stop every WorldServer,
+LoginServer and MasterServer. Stop WebApi too if enabled. LoginServer reads characters for the
+server list, MasterServer for rankings and WebApi for action log searches. They all need the
+`Fullness` column once upgraded.
 
-A downgrade stops at `BackUpAndClearFullnessBeforeDowngrade` if any character has a nonzero
-balance. Stop the worlds, back up each character's ID and Fullness together and verify the backup
-before clearing the balances. The downgrade removes the three Full Belly triggers. Check that
-cards 861, 862 and 863 have trigger 0 before restarting an older world. Keep the backup through
-the downgrade. Reapply the migration, import the cards again and restore the saved balances
-before reopening the updated worlds.
+- To upgrade, run the updated parser to apply `CharacterFullness` and import cards 861 to 863.
+  Check that each card has its Full Belly trigger. If one is missing, the character keeps the dish.
+- To downgrade, back up each character's ID and `Fullness` together. Verify the backup before
+  clearing the balances. A nonzero balance stops the downgrade at `BackUpAndClearFullnessBeforeDowngrade`.
+  Run the downgrade and check that all three triggers are 0. Keep the backup.
+- To upgrade again, stop the servers as above, reapply the migration, import the cards again
+  and restore the balances by character ID before starting the updated servers.
+
+After each change, use binaries that match the schema. Start MasterServer, then LoginServer,
+then all worlds and WebApi if enabled. Sign in with a test account, check the character counts
+on the server list and enter a world before reopening sign-ins.
 
 - [ ] Start with an empty gauge. Eat Bacoom Tail Crispy Noodles (2585) while standing. The eating effect plays
       and Full Belly I appears with 460 points. The dish's timed effect ends first. After about 66 seconds the gauge
