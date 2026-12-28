@@ -3,7 +3,9 @@
 // follows that trace too: his three strikes are each announced, then he jumps, lands with the blow and lays the eggs,
 // half of them more than eight cells away; packs of four chicks drop onto a player every eight seconds or so; and every two minutes a formation of
 // chicks comes in with a call for reinforcements. The trace is one run, so how far those gaps vary, and which
-// Gamecocks call for help and when, is only what that run showed.
+// Gamecocks call for help and when, is only what that run showed. Nobody pulled the farm's other six teleport
+// levers, at (66, 144), (92, 35), (110, 89), (148, 146), (162, 101) and (170, 38): where they lead is not known, so
+// they are not placed.
 public class ChickenKingRaid : BossRaidScript
 {
     private const short ChickenKing = 388;
@@ -13,9 +15,6 @@ public class ChickenKingRaid : BossRaidScript
     private const short GrumblyChicky = 386;
     private const short Chick = 416;
     private const short LeverOff = 1000;
-    private const short TeleportLeverOff = 1137;
-    private const short TeleportLeverOn = 1138;
-    private const short TeleportReach = 4;
 
     // The farm's own chickens are tougher than their kind. The packs a Gamecock calls and the King's are not.
     private const int FarmChickyHp = 900;
@@ -71,6 +70,7 @@ public class ChickenKingRaid : BossRaidScript
             farm.Lever(new Spot(154, 156)));
         TeleportLever(farm, new(22, 67), new(12, 93));
         TeleportLever(farm, new(23, 85), new(31, 58));
+        TeleportLever(farm, new(31, 114), new(43, 146));
         TeleportLever(farm, new(37, 124), new(26, 116));
         TeleportLever(farm, new(76, 145), new(68, 140));
         TeleportLever(farm, new(77, 31), new(94, 30));
@@ -78,6 +78,7 @@ public class ChickenKingRaid : BossRaidScript
         TeleportLever(farm, new(96, 17), new(75, 24));
         TeleportLever(farm, new(128, 158), new(111, 85));
         TeleportLever(farm, new(142, 59), new(110, 36));
+        TeleportLever(farm, new(149, 42), new(148, 63));
         TeleportLever(farm, new(156, 133), new(136, 149));
         TeleportLever(farm, new(168, 81), new(156, 100));
         TeleportLever(farm, new(170, 25), new(171, 33));
@@ -100,12 +101,6 @@ public class ChickenKingRaid : BossRaidScript
         var gamecock = Monster(Gamecock).At(x, y).Target().Level(1, FarmGamecockHp);
         return called == null ? gamecock : gamecock.OnHpBelow(50, hurt => hurt.Spawn(called));
     }
-
-    // Sends whoever stands by it elsewhere in the farm, each time it is switched either way.
-    private static void TeleportLever(IRoom farm, Spot at, Spot to) =>
-        farm.Switch(at, TeleportLeverOff, TeleportLeverOn)
-            .OnSwitchedOn(used => used.Teleport(at, TeleportReach, to))
-            .OnSwitchedOff(used => used.Teleport(at, TeleportReach, to));
 }
 
 return new ChickenKingRaid();

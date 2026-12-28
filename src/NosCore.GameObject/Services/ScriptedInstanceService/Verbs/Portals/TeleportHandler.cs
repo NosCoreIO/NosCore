@@ -22,7 +22,7 @@ public sealed class TeleportHandler : IScriptVerbHandler<TeleportVerb>
         run.OnRoomLater(room, async () =>
         {
             var inside = run.PlayersOf(room)
-                .Where(p => Math.Max(Math.Abs(p.PositionX - verb.From.X), Math.Abs(p.PositionY - verb.From.Y)) <= verb.Radius).ToList();
+                .Where(p => double.Hypot(p.PositionX - verb.From.X, p.PositionY - verb.From.Y) < verb.Reach).ToList();
             await inside.ForEachPlayerAsync(async player =>
             {
                 await player.TeleportAsync(verb.To.X, verb.To.Y);

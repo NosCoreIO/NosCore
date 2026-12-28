@@ -272,6 +272,7 @@ namespace NosCore.Tests.Shared
             Fixture.UseReal<GameObject.Services.QuestService.Rewards.IQuestGoldService, GameObject.Services.QuestService.Rewards.QuestGoldService>();
             Fixture.UseReal<GameObject.Services.QuestService.Rewards.IQuestItemRewardService, GameObject.Services.QuestService.Rewards.QuestItemRewardService>();
             Fixture.UseEvery<GameObject.Services.QuestService.Rewards.IQuestReward>();
+            Fixture.UseEvery<GameObject.Services.MateService.MateItems.IMateItem>();
             Fixture.UseEvery<GameObject.Services.EventService.IScheduledEvent>();
             Fixture.UseReal<GameObject.Services.CharacterService.ICharacterCreationService, GameObject.Services.CharacterService.CharacterCreationService>();
             Fixture.UseReal<GameObject.Services.MailService.IParcelPostService, GameObject.Services.MailService.ParcelPostService>();

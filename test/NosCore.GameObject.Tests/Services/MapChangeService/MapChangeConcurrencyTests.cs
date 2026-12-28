@@ -124,6 +124,18 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         }
 
         [TestMethod]
+        public async Task SomebodyWhoLeftTheRoomBeforeTheirTurnIsNotTakenAlong()
+        {
+            await ChangeMapAsync(_first);
+            _session.LastPackets.Clear();
+
+            await World.MapChangeService.ChangeMapInstanceFromAsync(_session, _start.MapInstanceId, _first.MapInstanceId, 2, 2);
+
+            Assert.AreEqual(_first.MapInstanceId, _session.Character.MapInstanceId);
+            Assert.AreEqual(0, _session.LastPackets.Count);
+        }
+
+        [TestMethod]
         public async Task MapScopedStateStartsOverOnTheNewMap()
         {
             _session.Character.HasTeleportMark = true;
