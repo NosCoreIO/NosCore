@@ -39,7 +39,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
     public static class WorldData
     {
         public const short EtcSlots = 84;
-        private const short ParcelBoxSize = 20;
+        public const short ParcelBoxSize = 20;
         public const string Password = "test";
         public const short Town = 1;
         public const short Meadow = 2;
@@ -618,6 +618,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short RaidBossQuest = 601;
 
         // The same hunt, for a prize of seeds.
+        public const short TwoPrizeQuest = 219;
         public const short PrizeQuest = 602;
         private const short PrizeQuestReward = 602;
         public const short PrizeSeeds = 4;
@@ -1779,7 +1780,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private static async Task SeedInstantCombatAsync(NosCoreContext context)
         {
             context.Add(OpenMap(InstantCombatArena, 75, 75));
-            context.Add(new NpcMonster { NpcMonsterVNum = InstantCombatWaveVNum, Name = "wavemonster", Level = 1, MaxHp = 100000 });
+            context.Add(new NpcMonster { NpcMonsterVNum = InstantCombatWaveVNum, Name = "wavemonster", Level = 1, MaxHp = 1 });
             await context.SaveChangesAsync();
             for (byte wave = 0; wave <= 4; wave++)
             {
@@ -2265,6 +2266,24 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 QuestRewardId = PrizeQuestReward, RewardType = QuestRewardType.EtcMainItem, Data = Seed, Amount = PrizeSeeds
             });
             context.Add(new QuestQuestReward { QuestId = PrizeQuest, QuestRewardId = PrizeQuestReward });
+
+            // Quest 219 draws two separate items. Both draws use this world's Etc items.
+            context.Add(new Quest
+            {
+                QuestId = TwoPrizeQuest, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99,
+                QuestLineId = TwoPrizeQuest, Title = "twoprizes", Desc = "twoprizes"
+            });
+            context.Add(new QuestObjective { QuestObjectiveId = Guid.NewGuid(), QuestId = TwoPrizeQuest, FirstData = PreyVNum, SecondData = 1 });
+            context.Add(new QuestReward
+            {
+                QuestRewardId = 603, RewardType = QuestRewardType.EtcMainItem, Data = Seed, SecondData = Gem, Amount = 1
+            });
+            context.Add(new QuestReward
+            {
+                QuestRewardId = 604, RewardType = QuestRewardType.EtcMainItem, Data = Trinket, SecondData = InstantCombatPrize, Amount = 3
+            });
+            context.Add(new QuestQuestReward { Id = Guid.NewGuid(), QuestId = TwoPrizeQuest, QuestRewardId = 603 });
+            context.Add(new QuestQuestReward { Id = Guid.NewGuid(), QuestId = TwoPrizeQuest, QuestRewardId = 604, Position = 3 });
         }
 
         private static async Task SeedScoreKeeperAsync(NosCoreContext context)

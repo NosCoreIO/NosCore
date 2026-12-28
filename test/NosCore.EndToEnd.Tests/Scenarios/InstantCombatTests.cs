@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -17,6 +18,7 @@ using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Npcs;
+using NosCore.Packets.ServerPackets.Specialists;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
@@ -115,6 +117,51 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NotEnoughPlayerToPlay },
                 await client.ExpectSinceAsync<MsgiPacket>(entered, IsCalledOff, "told there are too few players"));
             await client.ExpectSinceAsync<AtPacket>(entered, p => p.MapId == WorldData.Town, "back in town");
+        }
+
+        [TestMethod]
+        public async Task WinnersAreToldOnlyOfTheAdditionalSpecialistPointsTheyReceive()
+        {
+            const int limit = 1_000_000;
+            await using var nearly = await Harness.EnterAsync("Nearly", configure: c => c.SpAdditionPoint = limit - 10, channel: Channel);
+            await using var full = await Harness.EnterAsync("Full", configure: c => c.SpAdditionPoint = limit, channel: Channel);
+            await using var fighter = await AskedToJoinAsync("Fighter");
+            foreach (var player in new[] { fighter, nearly, full })
+            {
+                await AcceptAsync(player);
+            }
+
+            await Harness.Stack.AdvanceClockAsync(Channel, SignUp + TimeSpan.FromSeconds(1));
+            var arrived = await fighter.ExpectSinceAsync<AtPacket>(0, p => p.MapId == WorldData.InstantCombatArena, "in the arena");
+            foreach (var player in new[] { nearly, full })
+            {
+                await player.ExpectSinceAsync<AtPacket>(0, p => p.MapId == WorldData.InstantCombatArena, "in the arena");
+            }
+
+            var before = fighter.Mark();
+            await Harness.Stack.AdvanceClockAsync(Channel, TimeSpan.FromMinutes(11));
+            var (x, y) = (arrived.PositionX, arrived.PositionY);
+            var killed = new HashSet<long>();
+            while (killed.Count < 5)
+            {
+                var monster = await fighter.ExpectSinceAsync<InPacket>(before, p => p.VisualType == VisualType.Monster
+                    && p.VNum == WorldData.InstantCombatWaveVNum.ToString() && !killed.Contains(p.VisualId), "the next wave");
+                await Steps.WalkToAsync(fighter, x, y, monster.PositionX, monster.PositionY);
+                (x, y) = (monster.PositionX, monster.PositionY);
+                await Steps.KillAsync(fighter, monster.VisualId);
+                killed.Add(monster.VisualId);
+            }
+
+            foreach (var player in new[] { nearly, full })
+            {
+                await player.ExpectSinceAsync<MsgiPacket>(0, p => p.Message == Game18NConstString.InstantCombatSuccess, "the fight won");
+                await player.ExpectSinceAsync<SpPacket>(0, p => p.AdditionalPoint == limit, "the additional bar at its limit");
+            }
+
+            static bool Points(SayiPacket line) => line.Message == Game18NConstString.VictoryReceivedAdditionalSP;
+            var gained = await nearly.ExpectSinceAsync<SayiPacket>(0, Points, "the ten points received");
+            Assert.AreEqual(10L, gained.Game18NArguments[0]);
+            Assert.IsTrue(await full.NoneSinceAsync<SayiPacket>(0, Points, TimeSpan.FromSeconds(1)), "the full bar earned no points");
         }
 
         // The fight runs on the channel's clock: the first wave lands 24 s after the arena is entered and

@@ -41,14 +41,15 @@ even when its packets are covered here.
 | Loot: whose a drop is, loot in turn and shared loot, how far a drop can be picked up from | `LootTests` |
 | Minilands: entering, friends and strangers, locking, placing and taking away objects, what visitors see, invitations | `MinilandTests` |
 | Private shops: opening one and its refusals, browsing, buying, selling out, closing, what both sides keep | `PrivateShopTests` |
-| NPC shops: buying and its refusals, a full bag, selling, what cannot be sold, reputation prices | `NpcShopTests` |
+| NPC shops: buying and its refusals, a full bag, selling up to the gold limit, refusing a sale that would exceed it, what cannot be sold, reputation prices | `NpcShopTests` |
 | Friends and the blacklist: requests, deleting, blacklisting, what a blacklisted player can no longer send | `FriendTests` |
 | Raid team invitations: a player blocking group requests or on either side of a blacklist is not asked to join; listing a team calls the other players and their yes opens the board; opening or joining a team for a raid limited per day tells the wins left; a kick asks the leader first, who holds the list of members it can kick | `RaidTests` |
 | Whole raid teams: a full team's win rewarding every member, a leader leaving or dropping out, falls and lives, a member coming back after dropping out, a late invite, two teams in the same raid, the marks over a team before and after it starts | `RaidTeamPlayTests` |
 | Specialist skins: the skin used up, the look another player sees on transforming, the skin kept after relogging | `SpecialistSkinTests` |
 | Score quests: a band's button hands out its quest, a band above the character's level is refused, the button sent to an NPC whose dialog has none is refused | `ScoreQuestTests` |
-| Finishing quests: a quest ended by its last kill, items shown to an NPC and kept, a talk quest handed out by a hand-in waiting for its own talk | `QuestCompletionTests` |
-| Story chapters: the NPC that hands out the next chapter named when one ends, and cleared once it is taken; picking one asks first, and answering Yes mid-chapter says a main quest is underway | `StoryChapterTests` |
+| Finishing quests: a quest ended by its last kill, items shown to an NPC and kept, a talk quest handed out by a hand-in waiting for its own talk, both item draws of quest 219 waiting for two parcel slots | `QuestCompletionTests` |
+| Instant Combat winners receive only the additional specialist points that fit and see no points line at the limit | `InstantCombatTests` |
+| Story chapters: a full bag holds the reward and the next step until the player returns with space, the NPC that hands out the next chapter named when one ends, and cleared once it is taken; picking one asks first, and answering Yes mid-chapter says a main quest is underway | `StoryChapterTests` |
 | Dialog buttons naming their quest: the Merling's Curse button hands out the quest it names | `NamedQuestButtonTests` |
 | The ship to Moritius: boarding from the dialog, the countdown and the landing | `MoritiusShipTests` |
 | Sunset Teleport, its five-second bar, landing cell and remaining stack after reconnecting | `MapTests` |

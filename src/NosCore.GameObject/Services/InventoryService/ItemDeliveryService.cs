@@ -83,8 +83,23 @@ namespace NosCore.GameObject.Services.InventoryService
         private static SayiPacket Received(PlayerComponentBundle player, IItemInstance item) =>
             player.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem, 2, item.ItemVNum.ToString(), item.Amount);
 
-        public Task<bool> HasRoomForAsync(PlayerComponentBundle player, IReadOnlyCollection<IItemInstance> items) =>
-            HasRoomForEveryDrawAsync(player, [items]);
+        public async Task<bool> HasRoomForAsync(PlayerComponentBundle player, IReadOnlyCollection<IItemInstance> items)
+        {
+            if (IsLeaving(player))
+            {
+                return true;
+            }
+
+            // A chest can already be spent. Keep its parcel decision even if the player leaves during the count.
+            var parcels = ParcelsNeeded(player, items);
+            if (parcels == 0 || await parcelPost.CountAsync(player.CharacterId) + parcels <= worldConfiguration.Value.ParcelBoxSize)
+            {
+                return true;
+            }
+
+            await player.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NoSpaceForQuestReward));
+            return false;
+        }
 
         public async Task<bool> HasRoomForEveryDrawAsync(PlayerComponentBundle player, IReadOnlyCollection<IReadOnlyCollection<IItemInstance>> draws)
         {
