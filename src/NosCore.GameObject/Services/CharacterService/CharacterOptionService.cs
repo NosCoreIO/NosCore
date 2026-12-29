@@ -12,6 +12,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.I18N;
@@ -81,6 +82,11 @@ namespace NosCore.GameObject.Services.CharacterService
             if (option is GopPacketType.FriendRequestBlocked or GopPacketType.WhisperBlocked)
             {
                 await TellMasterAsync(session, option, () => session.Character.SetOption(option, before));
+            }
+
+            if (option == GopPacketType.HatInVisible)
+            {
+                await session.SendPacketAsync(character.GenerateEq());
             }
 
             if (Messages.TryGetValue(option, out var message))

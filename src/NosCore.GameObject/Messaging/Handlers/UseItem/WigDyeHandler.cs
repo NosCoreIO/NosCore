@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             wig.ItemInstance.Design = (short)random.Next(0, item.EffectValue);
-            await character.MapInstance.SendPacketAsync(character.GenerateEq());
+            await character.BroadcastEqAsync();
             await session.SendPacketAsync(character.GenerateEquipment());
             await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
         }

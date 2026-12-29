@@ -365,6 +365,28 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
+        [DataRow(true, (short)0, (short)0)]
+        [DataRow(false, (short)924, null)]
+        public async Task TheCharacterListKeepsTheWigColourWhetherTheHatIsHiddenOrShown(bool hidden, short hat, short? costumeHat)
+        {
+            await AccountIsAlreadyInitialized();
+            var character = (await World.CharacterDao.FirstOrDefaultAsync(c => c.CharacterId == CharacterId)).NotNull();
+            character.HatInvisible = hidden;
+            await World.CharacterDao.TryInsertOrUpdateAsync(character).OrThrowAsync();
+            World.ItemList.Single(i => i.VNum == 924).IsColored = true;
+            await TheCharacterHas_In_At_(924, NoscorePocketType.Wear, (short)EquipmentType.Hat, design: 7);
+            await TheCharacterWears_In_(1, EquipmentType.MainWeapon);
+
+            await World.Create<CharacterListService>().SendAsync(Session);
+
+            var listed = Session.LastPackets.OfType<ClistPacket>().Single();
+            Assert.AreEqual(hat, listed.Equipments?[0]);
+            Assert.AreEqual(costumeHat, listed.Equipments?[7]);
+            Assert.AreEqual((short)1, listed.Equipments?[2]);
+            Assert.AreEqual(7, listed.Design);
+        }
+
+        [TestMethod]
         public async Task TheCharacterListShowsTheWornWeapon()
         {
             await new Spec("The character list shows the weapon the character wears")
@@ -404,9 +426,10 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         private Task TheCharacterCarries_(short vnum) =>
             TheCharacterHas_In_At_(vnum, NoscorePocketType.Equipment, 0);
 
-        private async Task TheCharacterHas_In_At_(short vnum, NoscorePocketType pocket, short slot)
+        private async Task TheCharacterHas_In_At_(short vnum, NoscorePocketType pocket, short slot, short design = 0)
         {
             var item = World.GenerateItemProvider().Create(vnum);
+            item.Design = design;
             await World.ItemInstanceDao.TryInsertOrUpdateAsync(item).OrThrowAsync();
             await World.InventoryItemInstanceDao.TryInsertOrUpdateAsync(new InventoryItemInstanceDto
             {

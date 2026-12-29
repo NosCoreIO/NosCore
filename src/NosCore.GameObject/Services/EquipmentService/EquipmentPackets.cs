@@ -4,11 +4,14 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Threading.Tasks;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.Networking;
+using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
 
@@ -16,6 +19,9 @@ namespace NosCore.GameObject.Services.EquipmentService;
 
 public static class EquipmentPackets
 {
+    // Hiding hats sets both slots to zero, including an empty one.
+    internal const short HiddenHat = 0;
+
     public static UpgradeRareSubPacket GetWeaponUpgradeRareSubPacket(this PlayerComponentBundle player)
     {
         var weapon = player.Inventory.LoadBySlotAndType(EquipmentType.MainWeapon, NoscorePocketType.Wear);
@@ -36,18 +42,37 @@ public static class EquipmentPackets
         };
     }
 
-    public static EqPacket GenerateEq(this PlayerComponentBundle player)
+    public static async Task BroadcastEqAsync(this PlayerComponentBundle player)
+    {
+        if (player.HatInvisible && player.Channel is { } channel)
+        {
+            await player.MapInstance.SendPacketAsync(player.GenerateEq(forOthers: true), new EveryoneBut(channel.Id));
+            await player.SendPacketAsync(player.GenerateEq());
+            return;
+        }
+
+        await player.MapInstance.SendPacketAsync(player.GenerateEq(forOthers: true));
+    }
+
+    public static EqPacket GenerateEq(this PlayerComponentBundle player, bool forOthers = false)
     {
         var look = player.Look;
+        var equipment = look.Equipment;
+        if (!forOthers && player.HatInvisible)
+        {
+            equipment.Hat = HiddenHat;
+            equipment.CostumeHat = HiddenHat;
+        }
+
         return new EqPacket
         {
             VisualId = player.VisualId,
             Visibility = (byte)look.Authority,
             Gender = look.Gender,
             HairStyle = look.HairStyle,
-            Haircolor = look.HairColor,
+            Haircolor = forOthers ? look.HairColor : look.OwnHairColor,
             ClassType = look.Class,
-            EqSubPacket = look.Equipment,
+            EqSubPacket = equipment,
             WeaponUpgradeRarePacket = look.Weapon,
             ArmorUpgradeRarePacket = look.Armor,
             Size = look.Size

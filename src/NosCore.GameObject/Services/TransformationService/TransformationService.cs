@@ -102,7 +102,7 @@ namespace NosCore.GameObject.Services.TransformationService
                 Value = 0,
                 SecondValue = 0
             });
-            await mapInstance.SendPacketAsync(character.GenerateEq(), new EveryoneBut(session.ConnectedChannel.Id));
+            await mapInstance.SendPacketAsync(character.GenerateEq(forOthers: true), new EveryoneBut(session.ConnectedChannel.Id));
             await skillService.UnloadSpecialistSkillsAsync(character);
             await sunWolves.DismissAsync(character);
             await specialistGaugeService.ResetAsync(character);
@@ -174,7 +174,7 @@ namespace NosCore.GameObject.Services.TransformationService
             await specialistGaugeService.ResetAsync(character);
             await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
             await session.SendPacketAsync(levelService.GenerateLev(character));
-            await mapInstance.SendPacketAsync(character.GenerateEq());
+            await character.BroadcastEqAsync();
             await sunWolves.CallAsync(character);
             await session.SendPacketAsync(character.GenerateStat());
             await mapInstance.SendPacketAsync(character.GenerateEff(196));

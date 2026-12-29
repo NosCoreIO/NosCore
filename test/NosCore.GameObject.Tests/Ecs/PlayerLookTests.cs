@@ -23,6 +23,7 @@ using NosCore.GameObject.Messaging.Handlers.Battle;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.GroupService;
@@ -119,6 +120,43 @@ namespace NosCore.GameObject.Tests.Ecs
             }) { Amount = 1 }, NoscorePocketType.Main, 0);
             return World.Create<HairDieHandler>().HandleRoutedAsync(ItemUse.By(_session, dye));
         });
+
+        [TestMethod]
+        public async Task HidingAWigOnlyChangesTheWearersLook()
+        {
+            var wig = new Item { VNum = 428, EquipmentSlot = EquipmentType.Hat, IsColored = true };
+            Player.Hold(new ItemInstance(wig) { Design = (short)HairColorType.Blue }, NoscorePocketType.Wear, (short)EquipmentType.Hat);
+            var options = World.Create<CharacterOptionService>();
+
+            await options.SetAsync(_session, GopPacketType.HatInVisible, false);
+
+            var hidden = _session.LastPackets.OfType<EqPacket>().Single();
+            Assert.AreEqual((short)0, hidden.EqSubPacket?.Hat);
+            Assert.AreEqual((short)0, hidden.EqSubPacket?.CostumeHat);
+            Assert.AreEqual(Player.HairColor, hidden.Haircolor);
+            Assert.AreEqual(Player.HairColor, Player.GenerateCInfo().HairColor);
+            Assert.IsEmpty(Broadcast().ToList());
+
+            _session.LastPackets.Clear();
+            await Wearing(new Item { VNum = 4259, EquipmentSlot = EquipmentType.CostumeHat });
+            await World.Create<PlayerRefreshService>().ShowAsync(Player, PlayerChange.WornGear);
+
+            PacketAssert.AreEqual(hidden, _session.LastPackets.OfType<EqPacket>().Single());
+            var worn = _session.LastPackets.OfType<EquipPacket>().Single();
+            Assert.AreEqual(wig.VNum, worn.Hat?.VNum);
+            Assert.AreEqual((short)4259, worn.CostumeHat?.VNum);
+            var seen = Broadcast().OfType<EqPacket>().Single();
+            Assert.AreEqual(wig.VNum, seen.EqSubPacket?.Hat);
+            Assert.AreEqual((short)4259, seen.EqSubPacket?.CostumeHat);
+            Assert.AreEqual(HairColorType.Blue, seen.Haircolor);
+            var newcomer = Player.Drawn().InCharacterSubPacket.NotNull();
+            PacketAssert.AreEqual(seen.EqSubPacket.NotNull(), newcomer.Equipment.NotNull());
+            Assert.AreEqual(seen.Haircolor, newcomer.HairColor);
+
+            await options.SetAsync(_session, GopPacketType.HatInVisible, true);
+
+            PacketAssert.AreEqual(seen, _session.LastPackets.OfType<EqPacket>().Last());
+        }
 
         [TestMethod]
         public Task AHatTakenOff() => BothSeeTheSameAfter("taking off a hat",
