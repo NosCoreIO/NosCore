@@ -8,7 +8,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
@@ -23,15 +22,10 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.LobbyService;
 using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.GameObject.Services.InventoryService;
-using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
-using NosCore.GameObject.Services.TransformationService;
 using NosCore.Instances.Abstractions;
-using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Battle;
@@ -48,72 +42,23 @@ using SheepFarm = NosCore.GameObject.Services.SheepFarmService.SheepFarmService;
 namespace NosCore.GameObject.Tests.Services.SheepFarmService
 {
     [TestClass]
-    public class SheepFarmRunTests
+    public class SheepFarmRunTests() : MiniGameRunTests(
+        SheepFarm.Script, MapInstanceType.SheepFarmInstance, 40)
     {
-        private static readonly TimeSpan Wait = TimeSpan.FromSeconds(40);
-
-        private TestWorld World;
         private SheepFarm _service;
-        private Mock<IMapChangeService> _mapChange;
-        private Mock<ITransformationService> _transformation;
-        private Mock<IBuffService> _buffs;
-        private Mock<IItemDeliveryService> _delivery;
-        private readonly Mock<ISessionGroup> _room = new();
-        private MapInstance _map;
         private ClientSession _hunter;
         private ClientSession _other;
-        private ScriptedInstanceRun? _run;
         private MonsterComponentBundle _sheep;
-
-        private sealed class OneRoomFarm : InstanceScript
-        {
-            private readonly int _farm;
-
-            public OneRoomFarm()
-            {
-                Definition = InstanceDefinitionBuilder.Named(0, SheepFarm.Script, SheepFarm.Script)
-                    .WithRoom(TestWorld.TestMapId, out _farm)
-                    .Build();
-            }
-
-            public override void OnFirstEnter(IInstanceRun run) => run.ShowCountdown(_farm, Wait);
-        }
 
         [TestInitialize]
         public async Task SetupAsync()
         {
-            World = await TestWorld.CreateAsync();
-            _map = World.GetBaseMap(TestWorld.TestMapId);
-            _mapChange = World.Freeze<Mock<IMapChangeService>>();
-            _transformation = World.Freeze<Mock<ITransformationService>>();
             _transformation.Setup(t => t.ChangeMonsterFormAsync(It.IsAny<ClientSession>(), It.IsAny<int>()))
                 .Callback((ClientSession session, int morph) => session.Character.TakeMonsterForm(morph)).Returns(Task.CompletedTask);
             _transformation.Setup(t => t.RemoveMonsterFormAsync(It.IsAny<ClientSession>()))
                 .Callback((ClientSession session) => session.Character.LeaveMonsterForm()).Returns(Task.CompletedTask);
             _transformation.Setup(t => t.RemoveSpAsync(It.IsAny<ClientSession>()))
                 .Callback((ClientSession session) => session.Character.TransformBack()).Returns(Task.CompletedTask);
-            _buffs = World.Freeze<Mock<IBuffService>>();
-            _delivery = World.Freeze<Mock<IItemDeliveryService>>();
-            World.Freeze<Mock<IItemGenerationService>>().Setup(g => g.Create(It.IsAny<short>(), It.IsAny<short>()))
-                .Returns((short vNum, short amount) => Mock.Of<IItemInstance>(i => i.ItemVNum == vNum && i.Amount == amount));
-            var cards = World.Freeze<Mock<ICardCatalog>>();
-            cards.Setup(c => c.GetCard(SheepFarm.RevivalCard)).Returns(new CardDto { CardId = SheepFarm.RevivalCard });
-            cards.Setup(c => c.GetCardBCards(SheepFarm.RevivalCard)).Returns([]);
-            var scripts = World.Freeze<Mock<IScriptedInstanceService>>();
-            var script = new OneRoomFarm();
-            scripts.Setup(s => s.LoadScriptAsync(SheepFarm.Script)).ReturnsAsync(script);
-            scripts.Setup(s => s.InstantiateAsync(script, MapInstanceType.SheepFarmInstance, It.IsAny<IInstanceRunHost>()))
-                .ReturnsAsync((IInstanceScript logic, MapInstanceType _, IInstanceRunHost host) =>
-                {
-                    _run = new ScriptedInstanceRun(
-                        host, logic, new Dictionary<int, MapInstance> { [logic.Definition.Rooms[0].Key] = _map },
-                        new NpcMonsterCatalog([]), new RandomProvider(), World.Clock, World.Clock,
-                        World.SessionRegistry, World.Create<AggroService>(),
-                        World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
-                        World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
-                    return _run;
-                });
-            scripts.Setup(s => s.GetRun(It.IsAny<Guid>())).Returns(() => _run);
             _service = World.Create<SheepFarm>();
 
             _hunter = await PlayerAtAsync(10, 10);
@@ -170,6 +115,20 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
                 .And(_ShouldBeTold_, _hunter, Game18NConstString.YouCantRegisterWhileYoureOnRaid)
                 .And(_ShouldBeAHunter, _other)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheLastPlayerTurnedAwayOnlyHearsWhyTheyCannotEnter()
+        {
+            await TheSignUpOpensAsync();
+            await _SignsUpAsync(_hunter);
+            _IsInARaidTeam(_hunter);
+            await CloseSignUpAsync();
+            await UntilAsync(() => !_service.IsRunning);
+
+            _ShouldSeeTheWaitWindow_(_hunter, BsInfoMode.Close);
+            _ShouldBeTold_(_hunter, Game18NConstString.YouCantRegisterWhileYoureOnRaid);
+            Assert.IsFalse(_hunter.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.NotEnoughPlayersRegistered));
         }
 
         [TestMethod]
@@ -408,7 +367,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
                 .AndAsync(TheSignUpOpensAsync)
                 .AndAsync(_SignsUpAsync, _hunter)
                 .AndAsync(_SignsUpAsync, _other)
-                .WhenAsync(TheSignUpClosesForTheFirstPlayerAsync)
+                .WhenAsync(TheSignUpClosesOnARaidAsync)
                 .Then(OnlyOnePlayerShouldBeAHunter)
                 .And(TheOneLeftOutShouldSeeTheWaitClose)
                 .ExecuteAsync();
@@ -542,7 +501,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
                 .And(_ShouldHaveLeftTheRaidLook, _hunter)
                 .And(_ShouldSeeTheRanking_, _hunter, SrlstType.Close)
                 .And(_ShouldSeeTheRaidWindowsClear, _hunter)
-                .And(_ShouldHaveBeenSentHome, _hunter)
+                .And(ShouldHaveBeenSentHome, _hunter)
                 .ExecuteAsync();
         }
 
@@ -555,25 +514,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
 
         private void TheHunterShouldBeOnTheNewConnectionInTheFarm() => _ShouldBeAHunter(_hunter);
 
-        private async Task<ClientSession> PlayerAtAsync(short x, short y) => At(await World.CreateSessionAsync(), x, y);
-
-        private ClientSession At(ClientSession session, short x, short y)
-        {
-            session.Character.MapInstance = _map;
-            session.Character.PositionX = x;
-            session.Character.PositionY = y;
-            World.SessionRegistry.UpdateCharacter(session.ConnectedChannel.Id, session.Character.CharacterId, _map.MapInstanceId);
-            return session;
-        }
-
-        private int _armed;
-
-        private async Task TheSignUpOpensAsync()
-        {
-            _armed = World.Clock.ArmedTimers;
-            Assert.IsTrue(_service.TryStart(false));
-            await UntilAsync(() => new[] { _hunter, _other }.All(s => s.LastPackets.OfType<QnamliPacket>().Any()));
-        }
+        private Task TheSignUpOpensAsync() => OpenSignUpAsync<QnamliPacket>(_service.TryStart, _hunter, _other);
 
         private Task _SignsUpAsync(ClientSession session) => _service.SignUpAsync(session);
 
@@ -581,9 +522,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
 
         private async Task TheSignUpClosesAsync()
         {
-            // The sign-up wait is armed after the question has gone out; a clock moved before that is missed.
-            await World.Clock.WhenArmedAsync(_armed);
-            World.Clock.AdvanceSeconds((int)SheepFarm.SignUpTime.TotalSeconds + 1);
+            await CloseSignUpAsync();
             await UntilAsync(() => _other.LastPackets.OfType<SrlstPacket>().Any(p => p.Type == SrlstType.Open));
             _map.MapInstanceType = MapInstanceType.SheepFarmInstance;
         }
@@ -593,10 +532,8 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
             await TheSignUpOpensAsync();
             await _SignsUpAsync(_hunter);
             await _SignsUpAsync(_other);
-            await TheSignUpClosesAsync();
-            await UntilAsync(() => _run is { IsUnderWay: true });
-            // Queued behind the start, so the script's countdown has reached the host once this returns.
-            await _run.NotNull().RunHostAsync(() => Task.CompletedTask);
+            await TheSignUpClosesOnARaidAsync();
+            _ShouldSeeTheRanking_(_other, SrlstType.Open);
         }
 
         private void _IsTransformed(ClientSession session) => Assert.IsTrue(session.Character.Transform());
@@ -604,7 +541,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         private async Task TheWaitRunsDownTo_SecondsAsync(int left)
         {
             World.Clock.AdvanceSeconds((int)Wait.TotalSeconds - left);
-            await _run.NotNull().Host.TickAsync(_run.NotNull());
+            await Run.Host.TickAsync(Run);
         }
 
         private Task TheCatchingOpensAsync() => TheWaitRunsDownTo_SecondsAsync(0);
@@ -655,7 +592,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         private Task TheCooldownPassesAsync()
         {
             World.Clock.AdvanceSeconds((int)SheepFarm.CatchCooldown.TotalSeconds);
-            return _run.NotNull().Host.HudTickAsync(_run.NotNull());
+            return Run.Host.HudTickAsync(Run);
         }
 
         private static void LoseAllHealth(ClientSession session) =>
@@ -669,13 +606,6 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
             _mapChange.Setup(m => m.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()))
                 .Callback((ClientSession moved, Guid _, int? _, int? _) => LoseAllHealth(moved == _hunter ? _other : _hunter))
                 .Returns(Task.CompletedTask);
-
-        private async Task TheSignUpClosesForTheFirstPlayerAsync()
-        {
-            await World.Clock.WhenArmedAsync(_armed);
-            World.Clock.AdvanceSeconds((int)SheepFarm.SignUpTime.TotalSeconds + 1);
-            await UntilAsync(() => _run is { IsUnderWay: true });
-        }
 
         private void OnlyOnePlayerShouldBeAHunter()
         {
@@ -696,7 +626,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         private Task TheDownTimePassesAsync()
         {
             World.Clock.AdvanceSeconds((int)SheepFarm.DownTime.TotalSeconds);
-            return _run.NotNull().Host.HudTickAsync(_run.NotNull());
+            return Run.Host.HudTickAsync(Run);
         }
 
         private void _HasScored_AtSecond_(ClientSession session, int score, int second) =>
@@ -705,7 +635,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         private async Task _SecondsPassAsync(int seconds)
         {
             World.Clock.AdvanceSeconds(seconds);
-            await _run.NotNull().Host.TickAsync(_run.NotNull());
+            await Run.Host.TickAsync(Run);
         }
 
         private void TheLastMinuteShouldHaveBeenTold_Times(int times) =>
@@ -730,11 +660,11 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
 
         private Task TheRaidEndsAsync()
         {
-            _run.NotNull().Succeed();
-            return _run.NotNull().TickAsync();
+            Run.Succeed();
+            return Run.TickAsync();
         }
 
-        private Task _IsSentBackAsync(ClientSession session) => _run.NotNull().Host.ReturnAsync(session);
+        private Task _IsSentBackAsync(ClientSession session) => Run.Host.ReturnAsync(session);
 
         private void _ShouldBeAskedToJoin(ClientSession session)
         {
@@ -754,7 +684,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
             Assert.AreEqual(BscPacketType.SheepFarm, window.Title);
             if (mode == BsInfoMode.Open)
             {
-                Assert.AreEqual((short)SheepFarm.SignUpTime.TotalSeconds, window.Time);
+                Assert.AreEqual((short)MiniGameService.SignUpTime.TotalSeconds, window.Time);
             }
         }
 
@@ -792,16 +722,8 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
             Assert.AreEqual((score, sheep, kills), (hunter.Score, hunter.Sheep, hunter.Kills));
         }
 
-        private void TheFarmShouldBeWarnedOf_Seconds(int seconds)
-        {
-            var warning = Broadcast().OfType<SayiPacket>().Single();
-            Assert.IsNull(warning.VisualId);
-            Assert.AreEqual(SayColorType.Yellow, warning.Type);
-            Assert.AreEqual(Game18NConstString.TheSheepFarmRaidStartsSoon, warning.Message);
-            Assert.AreEqual(10, warning.ArgumentType);
-            Assert.AreEqual(((int)Game18NConstString.InSeconds).ToString(), warning.Game18NArguments[0]?.ToString());
-            Assert.AreEqual(seconds.ToString(), warning.Game18NArguments[1]?.ToString());
-        }
+        private void TheFarmShouldBeWarnedOf_Seconds(int seconds) =>
+            ShouldSeeWarning(Game18NConstString.TheSheepFarmRaidStartsSoon, seconds);
 
         private void TheCatchingShouldNotBeOpen() => Assert.IsFalse(Broadcast().OfType<ShOpenPacket>().Any());
 
@@ -889,7 +811,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         {
             var id = session.Character.CharacterId;
             _buffs.Verify(b => b.ApplyAsync(It.Is<IAliveEntity>(e => e.VisualId == id),
-                It.Is<CardDto>(c => c.CardId == SheepFarm.RevivalCard), It.IsAny<IReadOnlyList<BCardDto>>(),
+                It.Is<CardDto>(c => c.CardId == MiniGameService.ArrivalCard), It.IsAny<IReadOnlyList<BCardDto>>(),
                 It.IsAny<IAliveEntity?>(), It.IsAny<int>()), Times.Once);
         }
 
@@ -904,25 +826,5 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
 
         private void _ShouldSeeTheRaidWindowsClear(ClientSession session) =>
             Assert.IsTrue(session.LastPackets.OfType<EventPacket>().Any(p => p.Type == EventPacketType.ClearTimeSpaceUI));
-
-        private void _ShouldHaveBeenSentHome(ClientSession session)
-        {
-            var (map, x, y) = (session.Character.MapId, session.Character.MapX, session.Character.MapY);
-            _mapChange.Verify(m => m.ChangeMapAsync(session, map, x, y), Times.Once);
-        }
-
-        private IEnumerable<IPacket> Broadcast() =>
-            _room.Invocations.SelectMany(i => i.Arguments)
-                .SelectMany(a => a is IEnumerable<IPacket> many ? many : a is IPacket one ? new[] { one } : []);
-
-        private static async Task UntilAsync(Func<bool> condition)
-        {
-            for (var i = 0; i < 300 && !condition(); i++)
-            {
-                await Task.Delay(10);
-            }
-
-            Assert.IsTrue(condition());
-        }
     }
 }

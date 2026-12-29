@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Microsoft.Extensions.Logging;
 using NodaTime;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Map;
@@ -17,51 +16,40 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
-using NosCore.GameObject.Services.EngagementService;
 using NosCore.GameObject.Services.EventService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.LobbyService;
-using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.GameObject.Services.TransformationService;
 using NosCore.Instances.Abstractions;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
-using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.SheepFarm;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.PathFinder.Interfaces;
 using NosCore.Shared.Enumerations;
-using NosCore.Shared.I18N;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Flock = System.Collections.Generic.IReadOnlyList<NosCore.GameObject.Networking.ClientSession.ClientSession>;
 
 namespace NosCore.GameObject.Services.SheepFarmService
 {
     public class SheepFarmService(
         IScriptedInstanceService scriptedInstanceService,
-        IMapInstanceRegistry mapInstanceRegistry,
-        IMapChangeService mapChangeService,
+        MiniGameService miniGames,
         ISessionRegistry sessionRegistry,
         ITransformationService transformationService,
         IBuffService buffService,
         IItemGenerationService itemGenerationService,
         IItemDeliveryService itemDelivery,
-        ICardCatalog cardCatalog,
         IGameEventDispatcher gameEvents,
         IHeuristic distanceCalculator,
-        IRandomProvider random,
-        IClock clock,
-        ILogger<SheepFarmService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time,
-        ISignUpService signUps, IEngagementService engagements)
+        IClock clock)
         : ISheepFarmService, ISingletonService
     {
         public const string Script = "sheep-farm";
@@ -73,10 +61,6 @@ namespace NosCore.GameObject.Services.SheepFarmService
         public const int SheepPoints = 5;
         public const int PlayerPoints = 20;
 
-        // The card a player carries from each revival until the next fall, and from going home.
-        public const short RevivalCard = 635;
-
-        public static readonly TimeSpan SignUpTime = TimeSpan.FromSeconds(29);
         public static readonly TimeSpan CatchCooldown = TimeSpan.FromSeconds(10);
         public static readonly TimeSpan DownTime = TimeSpan.FromSeconds(20);
 
@@ -88,11 +72,6 @@ namespace NosCore.GameObject.Services.SheepFarmService
         public const short GiftBox = 5951;
         public const short Coin = 5947;
 
-        private static readonly int[] StartWarnings = [30, 10, 5, 3, 2, 1];
-
-        // The client formats the delay line with the first two arguments and puts it before the message.
-        private const byte DelayThenMessage = 10;
-
         // The client puts the number that follows into the line.
         private const byte NumberArgument = 4;
 
@@ -101,11 +80,22 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
         private const uint CatchAnimation = 11;
 
-        private IInstanceScript? _script;
-        private ActivityLobby<long, Flock>? _lobby;
+        private MiniGameLobby? _lobby;
+        private object? _gate;
 
-        private ActivityLobby<long, Flock> Lobby => LazyInitializer.EnsureInitialized(ref _lobby,
-            () => new ActivityLobby<long, Flock>(new Activity(this), time, signUps));
+        private MiniGameLobby Lobby => LazyInitializer.EnsureInitialized(ref _lobby, ref _gate, CreateLobby);
+
+        private MiniGameLobby CreateLobby() => miniGames.Create(new MiniGame(
+            Script, MapInstanceType.SheepFarmInstance, EsfEventType.SheepFarm, BscPacketType.SheepFarm,
+            Game18NConstString.TheSheepFarmRaidStartsSoon, Game18NConstString.CanNowRegisterForTheSheepFarmRaid,
+            () => new QnamliPacket
+            {
+                Type = QnamlType.SheepFarm,
+                YesPacket = new NosCore.Packets.ClientPackets.UI.GuriPacket { Type = GuriPacketType.SheepFarmJoin },
+                Question = Game18NConstString.WantToJoinTheSheepFarmRaid,
+            }, 1, LogLanguageKey.SHEEP_FARM_FAILED, () => new RunHost(this), Place, Clear,
+            Game18NConstString.RegistrationForTheSheepFarmWasWithdrawn, [MessageType.Notification, MessageType.Default],
+            ClearBuffs: true, Welcome: () => new SrlstPacket { Type = SrlstType.Open }));
 
         public bool IsRunning => Lobby.IsRunning;
 
@@ -122,31 +112,9 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
         public bool TryStart(bool withCountdown) => Lobby.TryStart(withCountdown);
 
-        public async Task SignUpAsync(ClientSession session)
-        {
-            if (!session.HasPlayerEntity || Lobby.IsSignedUp(session.Character.CharacterId)
-                || !await engagements.MaySignUpAsync(session, Undertaking.SignUpForMiniGame)
-                || !Lobby.TrySignUp(session.Character.CharacterId, session.Character.CharacterId))
-            {
-                return;
-            }
+        public Task SignUpAsync(ClientSession session) => Lobby.SignUpAsync(session);
 
-            var left = Math.Max(0, (Lobby.ClosesAt - time.GetUtcNow()).TotalSeconds);
-            await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.SheepFarm });
-            await session.SendPacketAsync(Waiting(BsInfoMode.Open, (short)left));
-        }
-
-        public async Task CancelAsync(ClientSession session)
-        {
-            if (!session.HasPlayerEntity || !Lobby.TryWithdraw(session.Character.CharacterId))
-            {
-                return;
-            }
-
-            await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
-            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default,
-                Game18NConstString.RegistrationForTheSheepFarmWasWithdrawn));
-        }
+        public Task CancelAsync(ClientSession session) => Lobby.CancelAsync(session);
 
         public Task CatchAsync(ClientSession session, VisualType targetType, long targetId)
         {
@@ -172,124 +140,24 @@ namespace NosCore.GameObject.Services.SheepFarmService
             return run.RunHostAsync(() => host.DownAsync(player));
         }
 
-        private sealed class Activity(SheepFarmService service) : ILobbyActivity<long, Flock>
+        private static (int Look, Spot? Arrival) Place(PlayerComponentBundle player, int index)
         {
-            public TimeSpan SignUpTime => SheepFarmService.SignUpTime;
-
-            public Engagement SignedUpAs => Engagement.SignedUpForMiniGame;
-
-            public Task<bool> PrepareAsync() => service.PrepareAsync();
-
-            public Task AnnounceAsync(Game18NConstString delay, int amount) => service.AnnounceAsync(delay, amount);
-
-            public Task<bool> OpenAsync(DateTimeOffset closesAt) => service.InviteAsync();
-
-            public Task<IReadOnlyList<Flock>> MatchAsync(IReadOnlyCollection<long> entrants) =>
-                service.MatchAsync(entrants);
-
-            public Task<bool> LaunchAsync(Flock match) => service.LaunchAsync(match);
-
-            public void Failed(Exception exception) => service.Failed(exception);
+            player.SheepFarm = new SheepFarmHunter();
+            return (PlayerMorph, null);
         }
 
-        private void Failed(Exception exception) => logger.LogError(exception, logLanguage[LogLanguageKey.SHEEP_FARM_FAILED]);
-
-        private async Task<bool> PrepareAsync()
+        private static bool Clear(PlayerComponentBundle player)
         {
-            _script ??= await scriptedInstanceService.LoadScriptAsync(Script);
-            return _script != null;
-        }
-
-        private async Task AnnounceAsync(Game18NConstString delay, int amount)
-        {
-            foreach (var type in new[] { MessageType.Notification, MessageType.Default })
-            {
-                var line = I18NPackets.Msgi(type, Game18NConstString.TheSheepFarmRaidStartsSoon, DelayThenMessage, (int)delay, amount);
-                await sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ForEachPlayerAsync((session, _) =>
-                    session.SendPacketAsync(line));
-            }
-        }
-
-        private async Task<bool> InviteAsync()
-        {
-            await sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ForEachPlayerAsync(async (session, _) =>
-            {
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.EventRegistration,
-                    Game18NConstString.CanNowRegisterForTheSheepFarmRaid));
-                await session.SendPacketAsync(new QnamliPacket
-                {
-                    Type = QnamlType.SheepFarm,
-                    YesPacket = new NosCore.Packets.ClientPackets.UI.GuriPacket { Type = GuriPacketType.SheepFarmJoin },
-                    Question = Game18NConstString.WantToJoinTheSheepFarmRaid,
-                });
-            });
-
-            return true;
-        }
-
-        private async Task<IReadOnlyList<Flock>> MatchAsync(IReadOnlyCollection<long> entrants)
-        {
-            await sessionRegistry.GetSessions().ForEachPlayerAsync((session, _) =>
-                session.SendPacketAsync(new EsfPacket { Event = EsfEventType.SheepFarm }));
-
-            // Read again: someone may have cancelled while the others were told.
-            var joining = await engagements.WhoMayPlayAsync(sessionRegistry.GetSessionsOf(Lobby.Entrants), Undertaking.PlayMiniGame);
-            await sessionRegistry.GetSessionsOf(entrants).Except(joining).ForEachPlayerAsync((session, _) =>
-                session.SendPacketAsync(Waiting(BsInfoMode.Close, 0)));
-
-            return joining.Count == 0 ? [] : [joining];
-        }
-
-        private async Task<bool> LaunchAsync(Flock players)
-        {
-            if (_script is not { } script)
+            if (player.SheepFarm == null)
             {
                 return false;
             }
 
-            var host = new RunHost(this);
-            var run = await scriptedInstanceService.InstantiateAsync(script, MapInstanceType.SheepFarmInstance, host);
-            if (run == null || mapInstanceRegistry.GetById(run.Rooms[script.Definition.Rooms[0].Key]) is not { } room)
-            {
-                return false;
-            }
-
-            await run.TakeInAndStartAsync(session => engagements.Allows(session, Undertaking.PlayMiniGame), players, async (session, player) =>
-            {
-                if (player.UseSp)
-                {
-                    await transformationService.RemoveSpAsync(session);
-                }
-
-                if (player.IsVehicled)
-                {
-                    await transformationService.RemoveVehicleAsync(session);
-                }
-
-                await buffService.ClearAsync(player);
-                player.SheepFarm = new SheepFarmHunter();
-                await WearTheRaidsLookAsync(session);
-                var (x, y) = RandomCell(room);
-                await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
-            }, async (session, _) =>
-            {
-                await session.SendPacketAsync(new SrlstPacket { Type = SrlstType.Open });
-                await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
-            }, TurnedAwayAsync);
-
+            player.SheepFarm = null;
             return true;
         }
 
-        private async Task TurnedAwayAsync(ClientSession session, PlayerComponentBundle? turnedAway)
-        {
-            await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
-            await engagements.TellWhyNotAsync(session, Undertaking.PlayMiniGame);
-            if (turnedAway is { } player && player.SheepFarm != null)
-            {
-                player.SheepFarm = null;
-                await transformationService.RemoveMonsterFormAsync(session);
-            }
-        }
+        private MiniGameService Games => miniGames;
 
         private Task WearTheRaidsLookAsync(ClientSession session) =>
             transformationService.ChangeMonsterFormAsync(session, PlayerMorph);
@@ -304,55 +172,17 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
         private IHeuristic Distance => distanceCalculator;
 
-        private (short X, short Y) RandomCell(MapInstance room) => room.Map.RandomWalkableCell(random, 100) ?? (0, 0);
-
         private async Task ReturnAsync(ClientSession session)
         {
             var player = session.Character;
-            player.SheepFarm = null;
-            if (!player.IsAlive)
-            {
-                await player.ReviveAsync(fully: true);
-            }
-
-            if (player.InMonsterForm)
-            {
-                await transformationService.RemoveMonsterFormAsync(session);
-            }
-
-            await session.SendPacketAsync(new EventPacket { Type = EventPacketType.ClearTimeSpaceUI });
-            await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
-            await GiveRevivalCardAsync(player);
+            Clear(player);
+            await miniGames.ReturnAsync(session, player);
             await session.SendPacketAsync(new SrlstPacket { Type = SrlstType.Close });
-        }
-
-        private async Task GiveRevivalCardAsync(PlayerComponentBundle player)
-        {
-            if (!buffService.GetActiveBuffs(player).Any(b => b.CardId == RevivalCard) && cardCatalog.GetCard(RevivalCard) is { } card)
-            {
-                await buffService.ApplyAsync(player, card, cardCatalog.GetCardBCards(card.CardId), player);
-            }
         }
 
         private Task PayAsync(PlayerComponentBundle player, short vNum, short amount) =>
             itemDelivery.GiveAsync(player, itemGenerationService.Create(vNum, amount),
                 player.GenerateSayi(SayColorType.Yellow, Game18NConstString.ReceivedThisItem, ItemAndAmount, vNum, amount));
-
-        private static BSInfoPacket Waiting(BsInfoMode mode, short seconds) => new()
-        {
-            Mode = mode,
-            Title = BscPacketType.SheepFarm,
-            Time = seconds,
-            Text = BsInfoText.WaitForEntry,
-        };
-
-        private static SayiPacket Announcement(SayColorType colour, Game18NConstString message) => new()
-        {
-            VisualType = VisualType.Player,
-            VisualId = null,
-            Type = colour,
-            Message = message,
-        };
 
         // One raid's start and the catches made in it. Every hook runs on the run's own queue, one at a time.
         private sealed class RunHost(SheepFarmService service) : IInstanceRunHost
@@ -399,24 +229,12 @@ namespace NosCore.GameObject.Services.SheepFarmService
                     _open = true;
                     await run.BroadcastAsync(new SrlstPacket { Type = SrlstType.Start });
                     await run.BroadcastAsync(new ShOpenPacket());
-                    await run.BroadcastAsync(Announcement(SayColorType.Red, Game18NConstString.TheSheepFarmRaidStartsSoon));
+                    await run.BroadcastAsync(MiniGameLobby.Announcement(Game18NConstString.TheSheepFarmRaidStartsSoon, SayColorType.Red));
                     await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.TheSheepFarmRaidStartsSoon));
                     return;
                 }
 
-                // A tick that comes late says only the warning it has reached.
-                var due = Array.FindLastIndex(StartWarnings, seconds => left <= seconds);
-                if (due < _warned)
-                {
-                    return;
-                }
-
-                _warned = due + 1;
-                var warning = Announcement(SayColorType.Yellow, Game18NConstString.TheSheepFarmRaidStartsSoon);
-                warning.ArgumentType = DelayThenMessage;
-                warning.Game18NArguments.Add((int)Game18NConstString.InSeconds);
-                warning.Game18NArguments.Add(StartWarnings[due]);
-                await run.BroadcastAsync(warning);
+                await service.Lobby.WarnAsync(run, left, ref _warned);
             }
 
             // Revivals and cooldowns keep running once the ranking is out, while the players wait to leave.
@@ -592,11 +410,11 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
                 if (player.MapInstance is { } room)
                 {
-                    var (x, y) = service.RandomCell(room);
+                    var (x, y) = service.Games.RandomCell(room);
                     await player.TeleportAsync(x, y);
                 }
 
-                await service.GiveRevivalCardAsync(player);
+                await service.Games.GiveArrivalCardAsync(player);
             }
 
             private static SrlstPacket Score(PlayerComponentBundle player, SheepFarmHunter hunter) => new()

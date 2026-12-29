@@ -8,7 +8,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Map;
@@ -21,16 +20,12 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.GameObject.Services.InventoryService;
-using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.LobbyService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
-using NosCore.GameObject.Services.TransformationService;
 using NosCore.Instances.Abstractions;
-using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Battle;
@@ -47,62 +42,24 @@ using BushiKing = NosCore.GameObject.Services.BushiKingDefenceService.BushiKingD
 namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
 {
     [TestClass]
-    public class BushiKingDefenceRunTests
+    public class BushiKingDefenceRunTests() : MiniGameRunTests(
+        BushiKing.Script, MapInstanceType.BushiKingDefenceInstance, 35, BushiKing.SkillCard)
     {
         private const int KingHp = 193262;
         private const int SoldierHp = 385;
-        private static readonly TimeSpan Wait = TimeSpan.FromSeconds(35);
 
-        private TestWorld World;
         private BushiKing _service;
-        private Mock<IMapChangeService> _mapChange;
-        private Mock<ITransformationService> _transformation;
-        private Mock<IBuffService> _buffs;
         private Mock<IItemThrowService> _items;
-        private Mock<IItemDeliveryService> _delivery;
-        private readonly Mock<ISessionGroup> _room = new();
-        private MapInstance _map;
         private ClientSession[] _players;
-        private ScriptedInstanceRun? _run;
         private int _waveRoll;
         private int _dropRoll = 1;
-        private int _armed;
         private int _seen;
         private ClientSession _beaten;
-
-        private sealed class OneField : InstanceScript
-        {
-            private readonly int _field;
-
-            public OneField()
-            {
-                Definition = InstanceDefinitionBuilder.Named(0, BushiKing.Script, BushiKing.Script)
-                    .WithRoom(TestWorld.TestMapId, out _field)
-                    .Build();
-            }
-
-            public override void OnFirstEnter(IInstanceRun run) => run.ShowCountdown(_field, Wait);
-        }
 
         [TestInitialize]
         public async Task SetupAsync()
         {
-            World = await TestWorld.CreateAsync();
-            _map = World.GetBaseMap(TestWorld.TestMapId);
-            _mapChange = World.Freeze<Mock<IMapChangeService>>();
-            _transformation = World.Freeze<Mock<ITransformationService>>();
-            _buffs = World.Freeze<Mock<IBuffService>>();
             _items = World.Freeze<Mock<IItemThrowService>>();
-            _delivery = World.Freeze<Mock<IItemDeliveryService>>();
-            World.Freeze<Mock<IItemGenerationService>>().Setup(g => g.Create(It.IsAny<short>(), It.IsAny<short>()))
-                .Returns((short vNum, short amount) => Mock.Of<IItemInstance>(i => i.ItemVNum == vNum && i.Amount == amount));
-            var cards = World.Freeze<Mock<ICardCatalog>>();
-            foreach (var id in new[] { BushiKing.ArrivalCard, BushiKing.SkillCard })
-            {
-                cards.Setup(c => c.GetCard(id)).Returns(new CardDto { CardId = id });
-                cards.Setup(c => c.GetCardBCards(id)).Returns([]);
-            }
-
             var monsters = World.Freeze<Mock<INpcMonsterCatalog>>();
             monsters.Setup(m => m.GetNpcMonster(It.IsAny<int>())).Returns((int vNum) => new NpcMonsterDto
             {
@@ -116,21 +73,6 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
             World.Random.Setup(r => r.Next(0, BushiKing.DropOdds)).Returns(() => _dropRoll);
             World.Random.Setup(r => r.Next(30, 59)).Returns(42);
             World.Random.Setup(r => r.Next(BushiKing.FirstDrop, BushiKing.LastDrop + 1)).Returns(5953);
-            var scripts = World.Freeze<Mock<IScriptedInstanceService>>();
-            var script = new OneField();
-            scripts.Setup(s => s.LoadScriptAsync(BushiKing.Script)).ReturnsAsync(script);
-            scripts.Setup(s => s.InstantiateAsync(script, MapInstanceType.BushiKingDefenceInstance, It.IsAny<IInstanceRunHost>()))
-                .ReturnsAsync((IInstanceScript logic, MapInstanceType _, IInstanceRunHost host) =>
-                {
-                    _run = new ScriptedInstanceRun(
-                        host, logic, new Dictionary<int, MapInstance> { [logic.Definition.Rooms[0].Key] = _map },
-                        new NpcMonsterCatalog([]), new RandomProvider(), World.Clock, World.Clock,
-                        World.SessionRegistry, World.Create<AggroService>(),
-                        World.Create<ItemThrowService>(), NullLogger.Instance,
-                        World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
-                    return _run;
-                });
-            scripts.Setup(s => s.GetRun(It.IsAny<Guid>())).Returns(() => _run);
             _service = World.Create<BushiKing>();
 
             _players = [await PlayerAtAsync(20, 20), await PlayerAtAsync(21, 21), await PlayerAtAsync(22, 22)];
@@ -170,6 +112,19 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
                 .And(Player_ShouldBeInTheRaid, 1)
                 .And(Player_ShouldBeInTheRaid, 2)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerTurnedAwayDuringEntryDoesNotChangeTheTeams()
+        {
+            _mapChange.Setup(m => m.ChangeMapInstanceAsync(_players[0], It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()))
+                .Callback(() => _players[1].Character.IsAlive = false)
+                .Returns(Task.CompletedTask);
+
+            await TheRaidBeginsAsync();
+
+            Player_ShouldNotBeInTheRaid(1);
+            TheSidesShouldHold_RedAnd_Blue(2, 0);
         }
 
         [TestMethod]
@@ -764,8 +719,6 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
 
         private ClientSession Blue => _players.First(p => p.Character.BushiKing?.Side == BushiKingSide.Blue);
 
-        private ScriptedInstanceRun Run => _run.NotNull();
-
         private MonsterComponentBundle King(BushiKingSide side) =>
             _map.EnumerateMonsters().Single(m => m.VNum == BushiKing.King && m.PositionX == (side == BushiKingSide.Red ? 6 : 66));
 
@@ -776,23 +729,7 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         private async Task Player_LogsBackInAsync(int player) =>
             _players[player] = At(await World.LogBackInAsync(_players[player]), 20, 20);
 
-        private async Task<ClientSession> PlayerAtAsync(short x, short y) => At(await World.CreateSessionAsync(), x, y);
-
-        private ClientSession At(ClientSession session, short x, short y)
-        {
-            session.Character.MapInstance = _map;
-            session.Character.PositionX = x;
-            session.Character.PositionY = y;
-            World.SessionRegistry.UpdateCharacter(session.ConnectedChannel.Id, session.Character.CharacterId, _map.MapInstanceId);
-            return session;
-        }
-
-        private async Task TheSignUpOpensAsync()
-        {
-            _armed = World.Clock.ArmedTimers;
-            Assert.IsTrue(_service.TryStart(false));
-            await UntilAsync(() => _players.All(p => p.LastPackets.OfType<BushiKingQuestionPacket>().Any()));
-        }
+        private Task TheSignUpOpensAsync() => OpenSignUpAsync<BushiKingQuestionPacket>(_service.TryStart, _players);
 
         private Task Player_SignsUpAsync(int player) => _service.SignUpAsync(_players[player]);
 
@@ -806,25 +743,9 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
 
         private Task Player_WithdrawsAsync(int player) => _service.CancelAsync(_players[player]);
 
-        private async Task TheSignUpClosesAsync()
-        {
-            // The sign-up wait is armed after the question has gone out; a clock moved before that is missed.
-            await World.Clock.WhenArmedAsync(_armed);
-            World.Clock.AdvanceSeconds((int)BushiKing.SignUpTime.TotalSeconds + 1);
-        }
-
-        private async Task TheSignUpClosesOnARaidAsync()
-        {
-            await TheSignUpClosesAsync();
-            await UntilAsync(() => _run is { IsUnderWay: true });
-            _map.MapInstanceType = MapInstanceType.BushiKingDefenceInstance;
-            // Queued behind the start, so the script's countdown has reached the host once this returns.
-            await Run.RunHostAsync(() => Task.CompletedTask);
-        }
-
         private async Task TheSignUpClosesOnNothingAsync()
         {
-            await TheSignUpClosesAsync();
+            await CloseSignUpAsync();
             await UntilAsync(() => _players[0].LastPackets.OfType<BSInfoPacket>().Any(p => p.Mode == BsInfoMode.Close));
         }
 
@@ -1067,7 +988,7 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
             var window = _players[player].LastPackets.OfType<BSInfoPacket>().Last();
             Assert.AreEqual(mode, window.Mode);
             Assert.AreEqual(BscPacketType.BushiKingDefence, window.Title);
-            Assert.AreEqual(mode == BsInfoMode.Open ? (short)BushiKing.SignUpTime.TotalSeconds : (short)0, window.Time);
+            Assert.AreEqual(mode == BsInfoMode.Open ? (short)MiniGameService.SignUpTime.TotalSeconds : (short)0, window.Time);
         }
 
         private void Player_ShouldBeToldTheEventIsOn(int player) =>
@@ -1105,10 +1026,6 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
             }
         }
 
-        private void NoPlayerShouldCarryTheArrivalCard() =>
-            _buffs.Verify(b => b.ApplyAsync(It.IsAny<IAliveEntity>(), It.Is<CardDto>(c => c.CardId == BushiKing.ArrivalCard),
-                It.IsAny<IReadOnlyList<BCardDto>>(), It.IsAny<IAliveEntity?>(), It.IsAny<int>()), Times.Never);
-
         private void ShouldCarry(ClientSession session, short cardId)
         {
             var id = session.Character.CharacterId;
@@ -1129,16 +1046,8 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         private void Player_ShouldHaveLeftTheSpecialistCard(int player) =>
             _transformation.Verify(t => t.RemoveSpAsync(_players[player]), Times.Once);
 
-        private void TheFieldShouldBeWarnedOf_Seconds(int seconds)
-        {
-            var warning = Broadcast().OfType<SayiPacket>().Single();
-            Assert.IsNull(warning.VisualId);
-            Assert.AreEqual(SayColorType.Yellow, warning.Type);
-            Assert.AreEqual(Game18NConstString.TheBushiKingDefenceRaidStartsSoon, warning.Message);
-            Assert.AreEqual(10, warning.ArgumentType);
-            Assert.AreEqual(((int)Game18NConstString.InSeconds).ToString(), warning.Game18NArguments[0]?.ToString());
-            Assert.AreEqual(seconds.ToString(), warning.Game18NArguments[1]?.ToString());
-        }
+        private void TheFieldShouldBeWarnedOf_Seconds(int seconds) =>
+            ShouldSeeWarning(Game18NConstString.TheBushiKingDefenceRaidStartsSoon, seconds);
 
         private void TheButtonsShouldNotBeOpen()
         {
@@ -1514,28 +1423,9 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
             Assert.IsTrue(_players[player].LastPackets.OfType<TorisClosePacket>().Any());
         }
 
-        private void Player_ShouldHaveBeenSentHome(int player)
-        {
-            var session = _players[player];
-            var (map, x, y) = (session.Character.MapId, session.Character.MapX, session.Character.MapY);
-            _mapChange.Verify(m => m.ChangeMapAsync(session, map, x, y), Times.Once);
-        }
-
-        private IEnumerable<IPacket> Broadcast() =>
-            _room.Invocations.SelectMany(i => i.Arguments)
-                .SelectMany(a => a is IEnumerable<IPacket> many ? many : a is IPacket one ? new[] { one } : []);
+        private void Player_ShouldHaveBeenSentHome(int player) => ShouldHaveBeenSentHome(_players[player]);
 
         // What the field was sent since the last seconds began to pass.
         private IEnumerable<IPacket> Seen() => Broadcast().Skip(_seen);
-
-        private static async Task UntilAsync(Func<bool> condition)
-        {
-            for (var i = 0; i < 300 && !condition(); i++)
-            {
-                await Task.Delay(10);
-            }
-
-            Assert.IsTrue(condition());
-        }
     }
 }

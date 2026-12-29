@@ -8,7 +8,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Map;
@@ -21,16 +20,12 @@ using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.DodgeMeteorService;
-using NosCore.GameObject.Services.InventoryService;
-using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.LobbyService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
-using NosCore.GameObject.Services.TransformationService;
 using NosCore.Instances.Abstractions;
-using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Battle;
@@ -48,59 +43,25 @@ using DodgeMeteor = NosCore.GameObject.Services.DodgeMeteorService.DodgeMeteorSe
 namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
 {
     [TestClass]
-    public class DodgeMeteorRunTests
+    public class DodgeMeteorRunTests() : MiniGameRunTests(
+        DodgeMeteor.Script, MapInstanceType.DodgeMeteorInstance, 35)
     {
         private const int MeteorHp = 1800024;
         private const int Far = 50;
-        private static readonly TimeSpan Wait = TimeSpan.FromSeconds(35);
 
-        private TestWorld World;
         private DodgeMeteor _service;
-        private Mock<IMapChangeService> _mapChange;
-        private Mock<ITransformationService> _transformation;
-        private Mock<IBuffService> _buffs;
         private Mock<IItemThrowService> _items;
-        private Mock<IItemDeliveryService> _delivery;
-        private readonly Mock<ISessionGroup> _room = new();
-        private MapInstance _map;
         private ClientSession[] _players;
-        private ScriptedInstanceRun? _run;
         private int _fallsAt = 5;
         private int _draws;
         private int _castsAfter = 700;
         private (int First, int Count)? _only;
-        private int _armed;
         private int _seen;
-
-        private sealed class OneRoom : InstanceScript
-        {
-            private readonly int _room;
-
-            public OneRoom()
-            {
-                Definition = InstanceDefinitionBuilder.Named(0, DodgeMeteor.Script, DodgeMeteor.Script)
-                    .WithRoom(TestWorld.TestMapId, out _room)
-                    .Build();
-            }
-
-            public override void OnFirstEnter(IInstanceRun run) => run.ShowCountdown(_room, Wait);
-        }
 
         [TestInitialize]
         public async Task SetupAsync()
         {
-            World = await TestWorld.CreateAsync();
-            _map = World.GetBaseMap(TestWorld.TestMapId);
-            _mapChange = World.Freeze<Mock<IMapChangeService>>();
-            _transformation = World.Freeze<Mock<ITransformationService>>();
-            _buffs = World.Freeze<Mock<IBuffService>>();
             _items = World.Freeze<Mock<IItemThrowService>>();
-            _delivery = World.Freeze<Mock<IItemDeliveryService>>();
-            World.Freeze<Mock<IItemGenerationService>>().Setup(g => g.Create(It.IsAny<short>(), It.IsAny<short>()))
-                .Returns((short vNum, short amount) => Mock.Of<IItemInstance>(i => i.ItemVNum == vNum && i.Amount == amount));
-            var cards = World.Freeze<Mock<ICardCatalog>>();
-            cards.Setup(c => c.GetCard(DodgeMeteor.ArrivalCard)).Returns(new CardDto { CardId = DodgeMeteor.ArrivalCard });
-            cards.Setup(c => c.GetCardBCards(DodgeMeteor.ArrivalCard)).Returns([]);
             var monsters = World.Freeze<Mock<INpcMonsterCatalog>>();
             monsters.Setup(m => m.GetNpcMonster(It.IsAny<int>())).Returns((int vNum) => new NpcMonsterDto
             {
@@ -123,21 +84,6 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
             _transformation.Setup(t => t.RemoveMonsterFormAsync(It.IsAny<ClientSession>()))
                 .Callback((ClientSession session) => session.Character.LeaveMonsterForm())
                 .Returns(Task.CompletedTask);
-            var scripts = World.Freeze<Mock<IScriptedInstanceService>>();
-            var script = new OneRoom();
-            scripts.Setup(s => s.LoadScriptAsync(DodgeMeteor.Script)).ReturnsAsync(script);
-            scripts.Setup(s => s.InstantiateAsync(script, MapInstanceType.DodgeMeteorInstance, It.IsAny<IInstanceRunHost>()))
-                .ReturnsAsync((IInstanceScript logic, MapInstanceType _, IInstanceRunHost host) =>
-                {
-                    _run = new ScriptedInstanceRun(
-                        host, logic, new Dictionary<int, MapInstance> { [logic.Definition.Rooms[0].Key] = _map },
-                        new NpcMonsterCatalog([]), new RandomProvider(), World.Clock, World.Clock,
-                        World.SessionRegistry, World.Create<AggroService>(),
-                        World.Create<ItemThrowService>(), NullLogger.Instance,
-                        World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
-                    return _run;
-                });
-            scripts.Setup(s => s.GetRun(It.IsAny<Guid>())).Returns(() => _run);
             _service = World.Create<DodgeMeteor>();
 
             _players = [await PlayerAtAsync(Far, Far), await PlayerAtAsync(Far, Far), await PlayerAtAsync(Far, Far)];
@@ -252,7 +198,7 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         [TestMethod]
         public async Task ThePlayersAreGivenTheRaidsLookAndMovedIntoTheRoom()
         {
-            await new Spec("The players who signed up are all given the raid's look, moved into the room and given the arrival card")
+            await new Spec("The players who signed up are all given the raid's look and moved into the room without the arrival card")
                 .WhenAsync(TheRaidBeginsAsync)
                 .Then(EveryPlayerShouldWearTheRaidsLook)
                 .And(EveryPlayerShouldHaveBeenMovedIntoTheRoom)
@@ -280,6 +226,15 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
                 .Then(TheRoomShouldBeWarnedOf_Seconds, 30)
                 .And(_MeteorsShouldHaveAppeared, 0)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALateTickGivesOnlyTheLastWarningItPassed()
+        {
+            await TheRaidBeginsAsync();
+            await TheWaitRunsDownTo_SecondsAsync(4);
+            await RunTicksAsync();
+            TheRoomShouldBeWarnedOf_Seconds(5);
         }
 
         [TestMethod]
@@ -572,28 +527,10 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
                 .ExecuteAsync();
         }
 
-        private ScriptedInstanceRun Run => _run.NotNull();
-
         private async Task Player_LogsBackInAsync(int player) =>
             _players[player] = At(await World.LogBackInAsync(_players[player]), Far, Far);
 
-        private async Task<ClientSession> PlayerAtAsync(short x, short y) => At(await World.CreateSessionAsync(), x, y);
-
-        private ClientSession At(ClientSession session, short x, short y)
-        {
-            session.Character.MapInstance = _map;
-            session.Character.PositionX = x;
-            session.Character.PositionY = y;
-            World.SessionRegistry.UpdateCharacter(session.ConnectedChannel.Id, session.Character.CharacterId, _map.MapInstanceId);
-            return session;
-        }
-
-        private async Task TheSignUpOpensAsync()
-        {
-            _armed = World.Clock.ArmedTimers;
-            Assert.IsTrue(_service.TryStart(false));
-            await UntilAsync(() => _players.All(p => p.LastPackets.OfType<DodgeMeteorQuestionPacket>().Any()));
-        }
+        private Task TheSignUpOpensAsync() => OpenSignUpAsync<DodgeMeteorQuestionPacket>(_service.TryStart, _players);
 
         private Task Player_SignsUpAsync(int player) => _service.SignUpAsync(_players[player]);
 
@@ -607,25 +544,9 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
 
         private Task Player_WithdrawsAsync(int player) => _service.CancelAsync(_players[player]);
 
-        private async Task TheSignUpClosesAsync()
-        {
-            // The sign-up wait is armed after the question has gone out; a clock moved before that is missed.
-            await World.Clock.WhenArmedAsync(_armed);
-            World.Clock.AdvanceSeconds((int)DodgeMeteor.SignUpTime.TotalSeconds + 1);
-        }
-
-        private async Task TheSignUpClosesOnARaidAsync()
-        {
-            await TheSignUpClosesAsync();
-            await UntilAsync(() => _run is { IsUnderWay: true });
-            _map.MapInstanceType = MapInstanceType.DodgeMeteorInstance;
-            // Queued behind the start, so the script's countdown has reached the host once this returns.
-            await Run.RunHostAsync(() => Task.CompletedTask);
-        }
-
         private async Task TheSignUpClosesOnNothingAsync()
         {
-            await TheSignUpClosesAsync();
+            await CloseSignUpAsync();
             await UntilAsync(() => _players[0].LastPackets.OfType<BSInfoPacket>().Any(p => p.Mode == BsInfoMode.Close));
         }
 
@@ -761,7 +682,7 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
             var window = _players[player].LastPackets.OfType<BSInfoPacket>().Last();
             Assert.AreEqual(mode, window.Mode);
             Assert.AreEqual(BscPacketType.DodgeMeteor, window.Title);
-            Assert.AreEqual(mode == BsInfoMode.Open ? (short)DodgeMeteor.SignUpTime.TotalSeconds : (short)0, window.Time);
+            Assert.AreEqual(mode == BsInfoMode.Open ? (short)MiniGameService.SignUpTime.TotalSeconds : (short)0, window.Time);
         }
 
         private void Player_ShouldBeToldTheEventIsOn(int player) =>
@@ -807,26 +728,14 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
             }
         }
 
-        private void NoPlayerShouldCarryTheArrivalCard() =>
-            _buffs.Verify(b => b.ApplyAsync(It.IsAny<IAliveEntity>(), It.Is<CardDto>(c => c.CardId == DodgeMeteor.ArrivalCard),
-                It.IsAny<IReadOnlyList<BCardDto>>(), It.IsAny<IAliveEntity?>(), It.IsAny<int>()), Times.Never);
-
         private void Player_ShouldHaveLeftTheSpecialistCard(int player) =>
             _transformation.Verify(t => t.RemoveSpAsync(_players[player]), Times.Once);
 
         private void Player_ShouldHaveLeftTheRaidsLook(int player) =>
             _transformation.Verify(t => t.RemoveMonsterFormAsync(_players[player]), Times.Once);
 
-        private void TheRoomShouldBeWarnedOf_Seconds(int seconds)
-        {
-            var warning = Broadcast().OfType<SayiPacket>().Single();
-            Assert.IsNull(warning.VisualId);
-            Assert.AreEqual(SayColorType.Yellow, warning.Type);
-            Assert.AreEqual(Game18NConstString.TheDodgeMeteorRaidStartsSoon, warning.Message);
-            Assert.AreEqual(10, warning.ArgumentType);
-            Assert.AreEqual(((int)Game18NConstString.InSeconds).ToString(), warning.Game18NArguments[0]?.ToString());
-            Assert.AreEqual(seconds.ToString(), warning.Game18NArguments[1]?.ToString());
-        }
+        private void TheRoomShouldBeWarnedOf_Seconds(int seconds) =>
+            ShouldSeeWarning(Game18NConstString.TheDodgeMeteorRaidStartsSoon, seconds);
 
         private void TheRoomShouldHaveSeenEveryPlayersLook()
         {
@@ -999,12 +908,7 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         private void Player_ShouldSeeTheRaidWindowsClear(int player) =>
             Assert.IsTrue(_players[player].LastPackets.OfType<EventPacket>().Any(p => p.Type == EventPacketType.ClearTimeSpaceUI));
 
-        private void Player_ShouldHaveBeenSentHome(int player)
-        {
-            var session = _players[player];
-            var (map, x, y) = (session.Character.MapId, session.Character.MapX, session.Character.MapY);
-            _mapChange.Verify(m => m.ChangeMapAsync(session, map, x, y), Times.Once);
-        }
+        private void Player_ShouldHaveBeenSentHome(int player) => ShouldHaveBeenSentHome(_players[player]);
 
         private void Player_ShouldNotHaveBeenSentHome(int player) =>
             _mapChange.Verify(m => m.ChangeMapAsync(_players[player], It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>()), Times.Never);
@@ -1031,21 +935,7 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
 
         private void TheRaidShouldBeOver() => Assert.AreEqual(EndStateType.Success, Run.EndState);
 
-        private IEnumerable<IPacket> Broadcast() =>
-            _room.Invocations.SelectMany(i => i.Arguments)
-                .SelectMany(a => a is IEnumerable<IPacket> many ? many : a is IPacket one ? new[] { one } : []);
-
         // What the room was sent since the last seconds began to pass.
         private IEnumerable<IPacket> Seen() => Broadcast().Skip(_seen);
-
-        private static async Task UntilAsync(Func<bool> condition)
-        {
-            for (var i = 0; i < 300 && !condition(); i++)
-            {
-                await Task.Delay(10);
-            }
-
-            Assert.IsTrue(condition());
-        }
     }
 }
