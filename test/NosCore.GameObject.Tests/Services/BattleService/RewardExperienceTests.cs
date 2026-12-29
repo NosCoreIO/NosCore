@@ -39,12 +39,14 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Tests.TestSupport;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Tests.Shared;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Visibility;
@@ -525,6 +527,39 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(51, _session.Character.Dignity);
             PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.DignityIncreased, 4, (short)1),
                 _session.LastPackets.OfType<SayiPacket>().Single(p => p.Message == Game18NConstString.DignityIncreased));
+        }
+
+        [TestMethod]
+        [DataRow((short)80)]
+        [DataRow((short)120)]
+        public async Task KillsStopAtTheImportedDignityMaximum(short maximum)
+        {
+            var player = _session.Character;
+            player.Level = 25;
+            player.Dignity = (short)(maximum - 1);
+            player.Ladders = new LadderCatalog([], ClientLadders.DignityLevels(maximum));
+
+            await KillAsync((_session, 100));
+            await KillAsync((_session, 100));
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual(maximum, player.Dignity);
+            Assert.IsFalse(player.DignityHalfPoint);
+            Assert.AreEqual(maximum, _session.LastPackets.OfType<FdPacket>().Single().Dignity);
+        }
+
+        [TestMethod]
+        public async Task WithoutADignityMaximumKillsEarnNoHalfPoint()
+        {
+            _session.Character.Level = 25;
+            _session.Character.Dignity = 50;
+            _session.Character.Ladders = new LadderCatalog([], ClientLadders.DignityLevels(null));
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual(50, _session.Character.Dignity);
+            Assert.IsFalse(_session.Character.DignityHalfPoint);
+            Assert.IsEmpty(_session.LastPackets.OfType<FdPacket>());
         }
 
         [TestMethod]

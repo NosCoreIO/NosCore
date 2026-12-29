@@ -13,9 +13,11 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Algorithm.IceBreakerRewardService;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
@@ -26,6 +28,8 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Visibility;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 using IceBreaker = NosCore.GameObject.Services.IceBreakerService.IceBreakerService;
@@ -199,6 +203,25 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
                 .And(TheRoomShouldBeTold_, Game18NConstString.IceBreakerOver)
                 .And(TheLoserShouldHave_Gold, 0L)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AWinWithReputationBlockedStillShowsTheDignityBarAndTheNewIcon()
+        {
+            await World.Create<IPenaltyService>().GiveAsync(_winner.Account.AccountId, PenaltyType.BlockRep,
+                World.Clock.GetCurrentInstant() + Duration.FromMinutes(10), "", "Moderator");
+            _winner.Character.Ladders = new LadderCatalog(ClientLadders.ReputationLevels(), ClientLadders.DignityLevels(80));
+            _winner.Character.Dignity = -100;
+            _winner.Character.Reputation = 5_000;
+            await TheSignUpOpensAsync();
+            await TheLoserIsFrozenAsync();
+
+            await TheIcebreakerEnds_Async(EndStateType.Success);
+
+            Assert.AreEqual(5_000, _winner.Character.Reputation);
+            Assert.AreEqual(80, _winner.LastPackets.OfType<FdPacket>().Single().Dignity);
+            var shown = Broadcast().OfType<InPacket>().Single(p => p.VisualId == _winner.Character.CharacterId);
+            Assert.AreEqual((short)ReputationType.RedExperienced, shown.InCharacterSubPacket.NotNull().ReputIco);
         }
 
         [TestMethod]

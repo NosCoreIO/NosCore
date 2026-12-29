@@ -4680,6 +4680,8 @@ The maximum comes from the parser, so re-run it on an existing database first.
       beside your name change on the kill that crosses it, without either of you changing map
 - [ ] At level 20, or against a monster at or below your level, or at dignity 100: kills never move
       dignity
+- [ ] On a test server with the default dignity band's maximum set to 80 before startup, start at 79.
+      At level 25, kill four higher-level monsters. The second kill raises dignity to 80 and it stays there
 - [ ] On a field map, kill monsters below, at and above your level, alone and in a party: the
       reputation in the reputation window never moves
 
@@ -9291,6 +9293,9 @@ gold (20 000 for 80-99).
 - [ ] When one player (or one group) is left standing, "Icebreaker is over" shows and they get the
       bracket's gold (100 / 1 000 / 3 000 / 5 000 / 10 000 / 20 000), level x 10 reputation, and
       dignity raised to 100 if it was lower; frozen players get nothing
+- [ ] With a GM, use `$BlockRep <player> 10` on a player at -100 dignity. Have that player win. Before anyone
+      leaves the room, the winner sees full dignity with unchanged reputation and the other player sees
+      the winner's reputation icon again
 - [ ] "You will return to the starting position in 10 seconds." follows, then everyone is back
       where they came from and can move and attack again
 - [ ] After 10 minutes without a winner, "Icebreaker will end in 30 seconds" then "Icebreaker time
