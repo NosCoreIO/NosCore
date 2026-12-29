@@ -37,7 +37,7 @@ public static class GlacernonSeason
             return false;
         }
 
-        var hadHistory = record.Act4Points != 0 || record.Act4Kill != 0 || record.Act4Dead != 0;
+        var hadHistory = record.MonthlyAct4Points != 0 || record.Act4Points != 0 || record.Act4Kill != 0 || record.Act4Dead != 0;
         var earnedLastMonth = record.Act4ResetAt >= StartOfLastMonth(now) ? record.MonthlyAct4Points : 0;
         record = new Act4RecordComponent(0, 0, 0, now, LastMonthAct4Points: earnedLastMonth);
         return hadHistory;

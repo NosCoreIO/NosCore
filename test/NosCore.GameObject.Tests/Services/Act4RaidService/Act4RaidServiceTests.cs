@@ -16,6 +16,7 @@ using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.FactionWarService;
@@ -71,7 +72,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             _session.Character.PositionY = Gate.MapY;
             _session.Character.Faction = FactionType.Angel;
             _session.Character.Level = 70;
-            _session.Character.Act4Points = 500;
+            _session.Character.EarnContribution(500, World.Clock.GetCurrentInstant());
             _session.Character.Family = new Family { FamilyId = 3 };
 
             _factionWar = World.Freeze<Mock<IFactionWarService>>();
@@ -140,12 +141,13 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         [TestMethod]
         public async Task EnteringCostsContributionPoints()
         {
-            _session.Character.Act4Points = 620;
+            _session.Character.EarnContribution(120, World.Clock.GetCurrentInstant());
 
             await _service.UseGateAsync(_session, confirmed: true);
 
             Assert.AreEqual(120, _session.Character.Act4Points);
-            Assert.AreEqual(120, _session.LastPackets.OfType<ScrPacket>().Single().CombatPointsLeft, "the record box");
+            PacketAssert.AreEqual(new ScrPacket { MonthlyCombatPoints = 620, CombatPointsLeft = 120 },
+                _session.LastPackets.OfType<ScrPacket>().Single());
         }
 
         [TestMethod]

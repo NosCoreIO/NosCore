@@ -154,13 +154,16 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             (packet.Entries ?? []).Any(e => e?.QuestId == WorldData.RaidMissionId && e.State == state && (state == FamilyQuestState.Completed || e.Value == 0));
 
         [TestMethod]
-        public async Task WhoComesBackInANewMonthSeesNothingOfLastMonthsSeasons()
+        [DataRow(500, 20)]
+        [DataRow(0, 0)]
+        public async Task WhoComesBackInANewMonthSeesNothingOfLastMonthsSeasons(int pointsLeft, int kills)
         {
             var lastMonth = Instant.FromDateTimeOffset(await Harness.Stack.AdvanceClockAsync(OwnClock, TimeSpan.Zero)) - Duration.FromDays(40);
             var player = await Harness.AddPlayerAsync("Alice", configure: c =>
             {
-                c.Act4Points = 500;
-                c.Act4Kill = 20;
+                c.Act4Points = pointsLeft;
+                c.MonthlyAct4Points = 1000;
+                c.Act4Kill = kills;
                 c.Act4ResetAt = lastMonth;
                 c.MasterPoints = 4;
                 c.MasterArenaResetAt = lastMonth;
@@ -170,8 +173,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             {
                 await alice.ExpectSinceAsync<SayiPacket>(0, p => p.Message == Game18NConstString.ContributionAndBattleStatsReset, "the new season in Glacernon");
                 await alice.ExpectSinceAsync<SayiPacket>(0, p => p.Message == Game18NConstString.ArenaMasterHighscoreAndEntriesReset, "the new season of the arena");
+                await alice.ExpectSinceAsync<ScrPacket>(0);
                 await alice.HandledAsync();
-                Assert.IsTrue(alice.Received.OfType<ScrPacket>().All(p => p is { MonthlyCombatPoints: 0, Kills: 0 }), "last month's points were shown");
+                Assert.IsTrue(alice.Received.OfType<ScrPacket>().All(p => p is { MonthlyCombatPoints: 0, CombatPointsLeft: 0, Kills: 0 }),
+                    "last month's points were shown");
             }
 
             await using var back = await Harness.ComeBackAsync(player, OwnClock);

@@ -46,6 +46,20 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
         }
 
         [TestMethod]
+        public async Task TheRecordBoxIsClearedEvenWhenAllPointsWereSpent()
+        {
+            TheCharacterWasLastResetAt(ServerTime.At(2026, 11, 2, 12, 0));
+            Session.Character.MonthlyAct4Points = 500;
+
+            await TheResetJobRuns();
+
+            Assert.AreEqual(0, Session.Character.MonthlyAct4Points);
+            LastMonthsPointsShouldBe(500);
+            TheRecordBoxShouldBeEmptied();
+            TheCharacterIsToldTheyWereReset();
+        }
+
+        [TestMethod]
         public async Task ACharacterAlreadyResetThisMonthKeepsItsHistory()
         {
             await new Spec("A character already reset this month keeps what it earned since")

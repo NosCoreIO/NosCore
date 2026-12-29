@@ -33,6 +33,7 @@ public class FactionServiceTests
         _session = await World.CreateSessionAsync();
         _session.Character.MapInstance = World.GetBaseMap(1);
         _session.Character.Act4Points = 123;
+        _session.Character.MonthlyAct4Points = 623;
         _factions = World.Create<GameObject.Services.FactionService.FactionService>();
     }
 
@@ -47,7 +48,7 @@ public class FactionServiceTests
         Assert.AreEqual(family, _session.Character.Faction);
         Assert.AreEqual(0, _session.Character.Act4Points);
         Assert.AreEqual(family, _session.LastPackets.OfType<FsPacket>().Single().Faction);
-        Assert.AreEqual(0, _session.LastPackets.OfType<ScrPacket>().Single().CombatPointsLeft, "the record box");
+        PacketAssert.AreEqual(new ScrPacket(), _session.LastPackets.OfType<ScrPacket>().Single());
         Assert.AreEqual(Game18NConstString.ChangeIntoFamillyPower, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
     }
 
@@ -107,6 +108,7 @@ public class FactionServiceTests
     {
         Assert.AreEqual(faction, _session.Character.Faction);
         Assert.AreEqual(123, _session.Character.Act4Points);
+        Assert.AreEqual(623, _session.Character.MonthlyAct4Points);
         Assert.IsFalse(_session.LastPackets.OfType<FsPacket>().Any());
         Assert.IsFalse(_session.LastPackets.OfType<MsgiPacket>().Any());
     }
