@@ -131,7 +131,7 @@ namespace NosCore.GameObject.Tests.Services
         {
             // The sign-up wait is armed after the question has gone out; a clock moved before that is missed.
             await World.Clock.WhenArmedAsync(_armed).WaitAsync(TimeSpan.FromSeconds(10));
-            World.Clock.AdvanceSeconds((int)MiniGameService.SignUpTime.TotalSeconds + 1);
+            World.Clock.AdvanceSeconds((int)MiniGameService.SignUpTime.TotalSeconds);
         }
 
         protected async Task TheSignUpClosesOnARaidAsync()
