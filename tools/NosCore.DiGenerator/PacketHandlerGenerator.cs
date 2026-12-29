@@ -12,6 +12,7 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
+using static NosCore.DiGenerator.TypeSymbols;
 
 namespace NosCore.DiGenerator;
 
@@ -80,7 +81,7 @@ public class PacketHandlerGenerator : IIncrementalGenerator
         var handlers = new List<Handler>();
         var diagnostics = new List<DiagnosticInfo>();
 
-        foreach (var type in EnumerateTypes(compilation.Assembly.GlobalNamespace))
+        foreach (var type in EnumerateTypes(compilation.Assembly.GlobalNamespace, includeNested: false))
         {
             if (type.TypeKind != TypeKind.Class || type.IsAbstract || type.IsGenericType)
             {
@@ -252,32 +253,6 @@ public class PacketHandlerGenerator : IIncrementalGenerator
                     "(" + Display(type) + ")(" + Convert.ToString(number, System.Globalization.CultureInfo.InvariantCulture) + ")",
                 var other => Convert.ToString(other, System.Globalization.CultureInfo.InvariantCulture) ?? "null",
             };
-
-    private static IEnumerable<INamedTypeSymbol> EnumerateTypes(INamespaceSymbol root)
-    {
-        foreach (var member in root.GetMembers())
-        {
-            switch (member)
-            {
-                case INamespaceSymbol ns:
-                    foreach (var nested in EnumerateTypes(ns))
-                    {
-                        yield return nested;
-                    }
-
-                    break;
-                case INamedTypeSymbol type:
-                    yield return type;
-                    break;
-            }
-        }
-    }
-
-    private static bool Implements(INamedTypeSymbol type, INamedTypeSymbol iface)
-        => type.AllInterfaces.Any(i => SymbolEqualityComparer.Default.Equals(i, iface));
-
-    private static string Display(ITypeSymbol symbol)
-        => symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
     private static void Execute(HandlerModel model, SourceProductionContext context)
     {
