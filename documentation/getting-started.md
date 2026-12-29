@@ -121,8 +121,24 @@ dotnet NosCore.LoginServer.dll
 dotnet NosCore.WorldServer.dll
 ```
 
-Wait for `Successfully Loaded!` from the master and the world, and `Listening Port 4000` from
-the login server, before starting the next one.
+Wait for each server before starting the next one. The startup messages follow each server's
+`Language` setting. With the default English settings the master and world write
+`Successfully Loaded!` and the login server writes `Listening Port 4000`.
+
+The messages can appear before the ports open. For each server, check its terminal for
+startup errors and confirm that the process you just started owns the listening port.
+An older instance can still answer a health check after a replacement failed to start.
+On Windows, run `Get-NetTCPConnection -State Listen -LocalPort 5000` in PowerShell and
+compare `OwningProcess` with the new process ID. On Linux, `ss -ltnp` lists the listeners
+and their process IDs for processes you can inspect. Use your configured ports in place
+of the defaults below.
+
+For both health checks below, use `curl.exe` in Windows PowerShell to avoid its `curl` alias.
+The `-i` option shows the HTTP status line.
+
+Before starting login, check that `curl -fi http://localhost:5000/health/ready` returns
+HTTP 200 from the master. Check the login listener on 4000 and the world listener on 1337.
+A listening port alone does not confirm registration with the master.
 
 To reach Glacernon on a channel of its own, as the game does, start a second world as the Act 4
 channel. It stays out of the channel list; the ship and Glacernon's NPCs move players to it and back.
@@ -143,7 +159,8 @@ ACT4_CHANNEL=true WORLD_PORT=1338 dotnet NosCore.WorldServer.dll
 
 `dotnet NosCore.WebApi.dll` is only needed for clients that log in through the browser client of step 5 or
 [NosCore.Launcher](https://github.com/NosCoreIO/NosCore.Launcher), which is not released yet.
-It writes `Successfully Loaded!` once it answers.
+Before using WebApi, confirm that the new process owns the API port, then check that
+`curl -fi http://localhost:8080/health/ready` returns HTTP 200.
 
 It also serves the player action log (trades, shops, bazaar, drops, parcels, upgrades, warehouse
 moves and GM commands) to accounts of game master rank and above. Sign in, then send the token:

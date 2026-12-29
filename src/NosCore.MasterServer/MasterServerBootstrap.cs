@@ -17,7 +17,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using NosCore.Core;
 using NosCore.Core.Encryption;
 using NosCore.Core.Hosting;
@@ -61,7 +60,6 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ShellOptionService;
 using Serilog;
 using System;
-using System.Globalization;
 using NosCore.GameObject.Generated;
 using System.Linq;
 using System.Threading.Tasks;
@@ -118,6 +116,7 @@ namespace NosCore.MasterServer
 
             var masterConfiguration = configuration.Get<MasterConfiguration>()
                 ?? throw new InvalidOperationException("The MasterConfiguration section could not be read.");
+            masterConfiguration.ApplyHostLanguage();
 
             services.Configure<KestrelServerOptions>(options => options.ListenAnyIP(masterConfiguration.Port));
             var model = DatabaseReadiness.EnsureUpToDate(masterConfiguration.Database.ConnectionString);
@@ -194,8 +193,6 @@ namespace NosCore.MasterServer
         private static void ConfigurePipeline(WebApplication app)
         {
             app.UseRouting();
-            CultureInfo.DefaultThreadCurrentCulture = new(app.Services.GetRequiredService<IOptions<MasterConfiguration>>().Value.Language.ToString());
-
             app.MapHealthEndpoints();
         }
     }

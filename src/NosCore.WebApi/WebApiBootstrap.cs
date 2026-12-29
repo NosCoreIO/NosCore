@@ -65,6 +65,7 @@ namespace NosCore.WebApi
             builder.Host.UseNosCoreLogging("NosCore.WebApi", handlesMessages: false);
             var loginConfiguration = conf.Get<ApiConfiguration>()
                 ?? throw new InvalidOperationException("The ApiConfiguration section could not be read.");
+            loginConfiguration.ApplyHostLanguage();
             var model = DatabaseReadiness.EnsureUpToDate(loginConfiguration.Database.ConnectionString);
 
             builder.WebHost.ConfigureKestrel(options =>
