@@ -115,16 +115,14 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
 
     public async Task<bool> SummonInsteadOfStrikingAsync(IAliveEntity attacker)
     {
-        if (attacker is not MonsterComponentBundle { NpcMonster: { } kind }
-            || combatCatalog.CurrentModeBCards(attacker).Any(card => card.Effect() == BCardEffect.ModeDirectDamage))
+        var called = combatCatalog.SummonsInPlaceOfABlow(attacker).ToArray();
+        if (called.Length == 0)
         {
             return false;
         }
 
-        var called = combatCatalog.GetNpcBCards(kind.NpcMonsterVNum)
-            .Where(card => card.Slot == 0 && card.Effect() == BCardEffect.SummonsSummons).ToList();
         await SpawnAsync(attacker, called, card => card.FirstData, startsFighting: true);
-        return called.Count > 0;
+        return true;
     }
 
     public Task SummonOutOfMpAsync(MonsterComponentBundle monster) => monster.NpcMonster is not { } kind

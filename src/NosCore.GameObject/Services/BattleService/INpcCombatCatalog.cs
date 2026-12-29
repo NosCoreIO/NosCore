@@ -5,6 +5,8 @@
 //
 
 using System.Collections.Generic;
+using System.Linq;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.Data.StaticEntities;
@@ -59,6 +61,12 @@ public static class NpcCombatCatalogExtensions
 
         return null;
     }
+
+    public static IEnumerable<BCardDto> SummonsInPlaceOfABlow(this INpcCombatCatalog catalog, IAliveEntity attacker) =>
+        attacker is MonsterComponentBundle { NpcMonster: { } kind }
+        && !catalog.CurrentModeBCards(attacker).Any(card => card.Effect() == BCardEffect.ModeDirectDamage)
+            ? catalog.GetNpcBCards(kind.NpcMonsterVNum).Where(card => card.Slot == 0 && card.Effect() == BCardEffect.SummonsSummons)
+            : [];
 
     // The mode cards that count for the entity right now: those of a monster that wears its mode look.
     public static IReadOnlyList<BCardDto> CurrentModeBCards(this INpcCombatCatalog catalog, IAliveEntity entity) =>

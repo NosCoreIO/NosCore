@@ -90,7 +90,7 @@ public sealed class AttackBehaviour(
         return BehaviourOutcome.Driven;
     }
 
-    private static bool CanReach(INonPlayableEntity entity, IAliveEntity target, ChosenSkill skill, int distance, bool ordered)
+    private bool CanReach(INonPlayableEntity entity, IAliveEntity target, ChosenSkill skill, int distance, bool ordered)
     {
         if (distance > skill.SkillRange && !(ordered && skill.Skill?.TargetType == SkillReach.SelfSkill))
         {
@@ -99,7 +99,8 @@ public sealed class AttackBehaviour(
 
         return distance <= 1 || entity is not MonsterComponentBundle
             || skill.Skill is { } dto && SkillInfo.IsStrikeAroundCaster(dto.SkillVNum, dto.TargetType, (TargetHitType)dto.HitType, dto.TargetRange)
-            || entity.MapInstance?.Map.HasLineOfSight(entity.PositionX, entity.PositionY, target.PositionX, target.PositionY) == true;
+            || entity.MapInstance?.Map.HasLineOfSight(entity.PositionX, entity.PositionY, target.PositionX, target.PositionY) == true
+            || skill.Skill == null && catalog.SummonsInPlaceOfABlow(entity).Any();
     }
 
     // A rooted plant of readiness 0, such as a Pii Pod, takes blows without returning any. In a raid it does strike.

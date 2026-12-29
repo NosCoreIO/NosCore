@@ -184,6 +184,34 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow((byte)0, false, (short)6, 1)]
+        [DataRow((byte)0, false, (short)7, 0)]
+        [DataRow((byte)0, true, (short)6, 0)]
+        [DataRow((byte)2, false, (short)6, 0)]
+        public async Task AMonsterBehindAWallCanCallItsSummonsWithinReachButCannotStrike(
+            byte slot, bool directDamage, short playerY, int casts)
+        {
+            var monster = SpawnMonster(4, 0, m => { m.BasicRange = 6; m.NoticeRange = 7; m.CanWalk = false; });
+            _catalog.Setup(c => c.GetNpcBCards(1)).Returns([new BCardDto
+            {
+                Slot = slot, Type = BCardEffect.SummonsSummons.Type(), SubType = BCardEffect.SummonsSummons.SubType(),
+                FirstData = 1, SecondData = 231,
+            }]);
+            if (directDamage)
+            {
+                InModeWith(monster, BCardEffect.ModeDirectDamage);
+            }
+
+            _map.Map.Data[4 + 3 * _map.Map.Width + 4] = 3;
+            PlacePlayer(4, playerY);
+
+            await _ai.TickAsync(monster);
+
+            _battle.Verify(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(),
+                It.Is<HitArguments>(a => a.BasicAttack)), Times.Exactly(casts));
+        }
+
+        [TestMethod]
         public async Task AMonstersSingleHitSelfSkillWithAnAreaNeedsAClearLineToItsTarget()
         {
             var ai = AiWithSkill(new SkillDto
