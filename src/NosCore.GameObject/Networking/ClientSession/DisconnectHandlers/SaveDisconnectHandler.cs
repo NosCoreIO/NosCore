@@ -27,8 +27,25 @@ public class SaveDisconnectHandler(ISaveService saveService, TimeProvider time) 
 
         using (await session.PacketLock.AcquireUnlessHeldAsync())
         {
-            for (var attempt = 0; !await saveService.SaveAsync(session) && !session.IsHandedOver && attempt < RetryAfter.Length; attempt++)
+            // A slow channel change may have saved and handed the player over while the disconnect waited.
+            if (session.IsHandedOver)
             {
+                return;
+            }
+
+            for (var attempt = 0; !session.IsHandedOver; attempt++)
+            {
+                if (await saveService.SaveAsync(session))
+                {
+                    session.Departure.Save.Succeeded = true;
+                    return;
+                }
+
+                if (attempt == RetryAfter.Length || session.IsHandedOver)
+                {
+                    return;
+                }
+
                 await Task.Delay(RetryAfter[attempt], time);
             }
         }

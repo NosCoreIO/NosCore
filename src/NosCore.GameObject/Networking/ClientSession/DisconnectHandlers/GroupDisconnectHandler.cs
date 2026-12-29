@@ -13,6 +13,7 @@ public class GroupDisconnectHandler(IGroupLeaveService groupLeaveService) : ISes
 {
     // The rest of the group is told while the character is still on its map.
     public int Order => -50;
+    public bool BeforeHandOver => false;
 
     public async Task HandleDisconnectAsync(ClientSession session)
     {

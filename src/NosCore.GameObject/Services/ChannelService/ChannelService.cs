@@ -7,13 +7,17 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NosCore.Core;
+using NosCore.Core.Concurrency;
 using NosCore.Core.Configuration;
+using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.AuthService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.SaveService;
 using NosCore.Packets.Enumerations;
@@ -29,8 +33,8 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.ChannelService
 {
     public class ChannelService(IAuthHub authHttpClient, IChannelHub channelHttpClient, ISaveService saveService,
-            IOptions<WorldConfiguration> worldConfiguration, Channel channel, ILogger<ChannelService> logger,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+            IOptions<WorldConfiguration> worldConfiguration, Channel channel, IMapInstanceRegistry maps, ILogger<ChannelService> logger,
+            ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time)
         : IChannelService
     {
         public async Task<bool> MoveChannelAsync(ClientSession clientSession, int channelNumber)
@@ -42,7 +46,19 @@ namespace NosCore.GameObject.Services.ChannelService
                 return false;
             }
 
-            await MoveAsync(clientSession, [server], ItModeType.ShipToAct4);
+            // The command keeps the saved map. An ordinary channel would send the player straight back.
+            if (!server.IsAct4 && worlds.Any(c => c.IsAct4 && !c.IsMaintenance)
+                && clientSession.TryGetCharacter(out var player) && maps.GetBaseMapById(player.MapId) is { IsAct4: true })
+            {
+                await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.OnlyGlacernon1));
+                return true;
+            }
+
+            if (!await MoveAsync(clientSession, [server], ItModeType.ShipToAct4) && !clientSession.IsClosing)
+            {
+                await clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SorryThisIsCurrentlyUnavailable));
+            }
+
             return true;
         }
 
@@ -104,74 +120,70 @@ namespace NosCore.GameObject.Services.ChannelService
 
             using (packets)
             {
-                // A move or a disconnect that held the lock first has already taken the session away.
+                // Only a completed move counts as landing for the ship that charged the fare.
                 if (clientSession.IsClosing)
                 {
-                    return true;
+                    return clientSession.IsHandedOver;
                 }
 
-                // A reward being paid out right now belongs in the save the destination loads.
-                var moved = false;
-                try
-                {
-                    moved = await MapExecutor.StepAwayAsync(() => clientSession.Departure.StartAsync(SessionPacketLock.DisconnectTimeout))
-                        && await SaveAndHandOverAsync(clientSession, servers, mode, destination);
-                    return moved;
-                }
-                finally
-                {
-                    if (!moved)
-                    {
-                        clientSession.Departure.Stay();
-                    }
-                }
+                return await SaveAndHandOverAsync(clientSession, servers, mode, destination);
             }
         }
 
         private async Task<bool> SaveAndHandOverAsync(ClientSession clientSession, IReadOnlyList<ChannelInfo> servers, ItModeType mode,
             HomeCell? destination)
         {
-            // Taken before anything is committed: the destination only meets the player once this
-            // channel has let them go.
-            var reservationId = Guid.NewGuid();
-            if (await ReserveAsync(clientSession, servers, mode, reservationId) is not { } server)
+            // Two moves can share the same packet. Only the first may undo its departure.
+            if (clientSession.Departure.BeginHandOver() is not { } handOver)
             {
                 return false;
             }
 
-            var character = clientSession.Character;
-            // Written only once the packets are held, so none of the player's sees it before the save.
-            character.HeadedTo = destination;
             bool? saved = null;
             try
             {
-                saved = await MapExecutor.StepAwayAsync(() => saveService.SaveAsync(clientSession));
-            }
-            finally
-            {
-                if (saved != true)
+                // A reward being paid out right now belongs in the save the destination loads.
+                if (!await MapExecutor.StepAwayAsync(() => clientSession.Departure.StartAsync(SessionPacketLock.DisconnectTimeout))
+                    || clientSession.IsClosing)
                 {
-                    character.HeadedTo = null;
-                    try
+                    return false;
+                }
+
+                // Closing a shop or waiting for the arena map must not use up the client's reconnect window.
+                await MapExecutor.StepAwayAsync(clientSession.PrepareHandOverAsync);
+                var reservationId = Guid.NewGuid();
+                if (clientSession.IsClosing || await ReserveAsync(clientSession, servers, mode, reservationId) is not { } reservation)
+                {
+                    return false;
+                }
+
+                var (server, requested) = reservation;
+                try
+                {
+                    saved = await MapExecutor.StepAwayAsync(() => SaveForHandOverAsync(clientSession, destination, requested));
+                }
+                finally
+                {
+                    if (saved != true)
                     {
-                        await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name, reservationId);
-                    }
-                    catch (Exception ex) when (saved == null)
-                    {
-                        // A second failure must not hide the exception that stopped the save.
-                        logger.LogWarning(ex, logLanguage[LogLanguageKey.DISCONNECT_STEP_FAILED],
-                            nameof(IAuthHub.CancelChannelChangeAsync), clientSession.SessionId);
+                        try
+                        {
+                            await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name, reservationId);
+                        }
+                        catch (Exception ex) when (saved == null)
+                        {
+                            // A second failure must not hide the exception that stopped the save.
+                            logger.LogWarning(ex, logLanguage[LogLanguageKey.DISCONNECT_STEP_FAILED],
+                                nameof(IAuthHub.CancelChannelChangeAsync), clientSession.SessionId);
+                        }
                     }
                 }
-            }
 
-            if (saved != true)
-            {
-                return false;
-            }
+                if (saved != true)
+                {
+                    return false;
+                }
 
-            try
-            {
                 await clientSession.HandOverAsync();
                 await clientSession.SendPacketAsync(new MzPacket(server.DisplayHost ?? server.Host)
                 {
@@ -183,23 +195,89 @@ namespace NosCore.GameObject.Services.ChannelService
                 {
                     Mode = mode
                 });
+                return true;
             }
             finally
             {
-                await clientSession.DisconnectAsync();
+                // The socket close can tear the character down as soon as it knows the outcome.
+                handOver.SetResult(saved == true);
+                if (saved == true)
+                {
+                    await clientSession.DisconnectAsync();
+                }
+                else if (!clientSession.IsClosing)
+                {
+                    clientSession.Departure.Stay();
+                }
             }
-
-            return true;
         }
 
-        private async Task<ChannelInfo?> ReserveAsync(ClientSession clientSession, IReadOnlyList<ChannelInfo> servers,
-            ItModeType mode, Guid reservationId)
+        private async Task<bool> SaveForHandOverAsync(ClientSession session, HomeCell? destination, long requested)
         {
-            async Task<ChannelInfo?> OnAsync(bool ignoreLimit)
+            var player = session.Character;
+            var saved = false;
+            AsyncLock.Releaser? writing = null;
+
+            // The arena decides and copies the fighter on the same turn. A later fall cannot change that row.
+            CharacterDto? TryBeginSave()
             {
+                // The map turn can come after the master has already given the place back.
+                if (time.GetElapsedTime(requested) >= AuthCodeService.ChannelChangeLifetime.ToTimeSpan())
+                {
+                    return null;
+                }
+
+                writing = session.Departure.Save.Parcels.TryAcquire();
+                if (writing == null || session.IsClosing)
+                {
+                    return null;
+                }
+
+                player.HeadedTo = destination;
+                return session.Departure.CountsAsSurrender?.Invoke() == true ? CharacterMapping.Save(player) : null;
+            }
+
+            try
+            {
+                var fighter = session.Departure.CountsAsSurrender == null
+                    ? TryBeginSave()
+                    : await player.OnMapAsync(() => Task.FromResult(TryBeginSave()));
+                // Waiting for another write here could cost the client its reservation.
+                if (writing == null || session.IsClosing)
+                {
+                    return false;
+                }
+
+                saved = fighter == null
+                    ? await saveService.SaveAsync(session)
+                    : await saveService.SaveWithSurrenderAsync(session, fighter);
+                return saved;
+            }
+            finally
+            {
+                if (writing != null)
+                {
+                    if (!saved && session.HasPlayerEntity)
+                    {
+                        player.HeadedTo = null;
+                    }
+
+                    // Let a waiting parcel through before taking the map back.
+                    session.Departure.Save.Succeeded = saved;
+                    writing.Value.Dispose();
+                }
+            }
+        }
+
+        private async Task<(ChannelInfo Server, long Requested)?> ReserveAsync(ClientSession clientSession,
+            IReadOnlyList<ChannelInfo> servers, ItModeType mode, Guid reservationId)
+        {
+            async Task<(ChannelInfo Server, long Requested)?> OnAsync(bool ignoreLimit)
+            {
+                var requested = time.GetTimestamp();
                 var reserved = await authHttpClient.ReserveChannelChangeAsync(clientSession.Account.Name, servers.Select(c => c.Id).ToList(),
                     clientSession.SessionId, clientSession.Auth.MfaValidated, ignoreLimit, reservationId);
-                return servers.FirstOrDefault(c => c.Id == reserved);
+                return servers.FirstOrDefault(c => c.Id == reserved) is { } server ? (server, requested) : null;
             }
 
             var server = await OnAsync(clientSession.Account.Authority >= AuthorityType.Moderator);
@@ -213,9 +291,15 @@ namespace NosCore.GameObject.Services.ChannelService
         // disconnect; null when it runs out, and the player then stays.
         private ValueTask<SessionPacketLock.Scope?> HoldPacketsAsync(ClientSession clientSession)
         {
-            if (clientSession.PacketLock.IsHeld || MapExecutor.IsInsideAny)
+            if (clientSession.PacketLock.IsHeld)
             {
                 return ValueTask.FromResult<SessionPacketLock.Scope?>(default(SessionPacketLock.Scope));
+            }
+
+            // A periodic save must not overwrite the departure after the destination takes over.
+            if (MapExecutor.IsInsideAny)
+            {
+                return ValueTask.FromResult(clientSession.PacketLock.TryAcquire());
             }
 
             // Taken here rather than in the awaiting method, so the hold is recorded in the mover's flow.

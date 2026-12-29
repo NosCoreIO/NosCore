@@ -113,7 +113,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             var item = evt.InventoryItem;
             var (pocket, slot) = (item.Type, item.Slot);
-            if (!session.Character.Inventory.TryConsume(item, 1))
+            if (!session.Character.Inventory.TryPay(item, 1, out var payment))
             {
                 return;
             }
@@ -127,7 +127,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             {
                 if (!moved && !session.IsHandedOver)
                 {
-                    await itemDelivery.ReturnConsumedAsync(session.Character, item, 1);
+                    await itemDelivery.ReturnConsumedAsync(session.Character, item, 1, payment);
                 }
             }
 

@@ -681,6 +681,7 @@
   "ITEM_SLOT_TAKEN": "Slot {Slot} of pocket {Pocket} is taken and no swap was asked",
   "PARCEL_RETURN_FAILED": "Item {ItemVNum}x{Amount} (rarity {Rare}, upgrade {Upgrade}) could not be sent to the parcel box of character {CharacterId}; it is kept as item instance {ItemInstanceId}",
   "PARCEL_NOT_STORED": "Item {ItemVNum}x{Amount} for the parcel box of character {CharacterId} could not be stored and is held for a retry until this server stops: {Item} with options {Options}",
+  "PARCEL_SAVE_UNCONFIRMED": "Item {ItemVNum}x{Amount} for character {CharacterId} was not posted because the session ended without a confirmed save. Check the stored bag and mail before restoring the item. Item {Item} with options {Options}",
   "PARCEL_STILL_NOT_STORED": "Item {ItemVNum}x{Amount} for the parcel box of character {CharacterId} still could not be stored as item instance {ItemInstanceId}; it stays held for the next retry",
   "PARCEL_RECOVERED": "Item {ItemVNum}x{Amount} held for the parcel box of character {CharacterId} was stored as item instance {ItemInstanceId} and sent",
   "EXCHANGE_ITEM_NOT_RETURNED": "A failed exchange left item {ItemVNum}x{Amount} with character {ReceiverId}, who used part of it before the exchange was undone; character {GiverId} does not get it back",

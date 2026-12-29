@@ -27,7 +27,13 @@ namespace NosCore.GameObject.Services.InventoryService
     {
         public Task GiveAsync(PlayerComponentBundle player, IItemInstance item) => GiveAsync(player, item, Received(player, item));
 
-        public async Task GiveAsync(PlayerComponentBundle player, IItemInstance item, IPacket? line)
+        public Task GiveAsync(PlayerComponentBundle player, IItemInstance item, IPacket? line) =>
+            GiveAsync(player, item, line, null);
+
+        public Task RefundEntryAsync(PlayerComponentBundle player, IItemInstance item) =>
+            GiveAsync(player, item, Received(player, item), player.Inventory.TimeSpaceEntry ?? player.Inventory.RecordPayment());
+
+        private async Task GiveAsync(PlayerComponentBundle player, IItemInstance item, IPacket? line, ItemPayment? payment)
         {
             var amount = item.Amount;
             if (await PutInBagAsync(player, item, line))
@@ -41,7 +47,14 @@ namespace NosCore.GameObject.Services.InventoryService
             }
             finally
             {
-                await parcelPost.SendAsync(player, item, amount);
+                if (payment == null)
+                {
+                    await parcelPost.SendAsync(player, item, amount);
+                }
+                else
+                {
+                    await parcelPost.RefundAsync(player, item, amount, payment);
+                }
             }
         }
 
@@ -102,13 +115,13 @@ namespace NosCore.GameObject.Services.InventoryService
             return false;
         }
 
-        public async Task ReturnConsumedAsync(PlayerComponentBundle player, InventoryItemInstance source, short amount)
+        public async Task ReturnConsumedAsync(PlayerComponentBundle player, InventoryItemInstance source, short amount, ItemPayment? payment = null)
         {
             var (slot, pocket) = (source.Slot, source.Type);
             var (restored, left) = inventoryService.RestoreConsumed(player, source, amount);
             if (left > 0)
             {
-                await parcelPost.SendAsync(player, source.ItemInstance, left);
+                await parcelPost.RefundAsync(player, source.ItemInstance, left, payment);
             }
 
             await player.SendPacketAsync(player.Inventory.LoadBySlotAndType(slot, pocket)

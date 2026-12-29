@@ -17,6 +17,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Arena;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Groups;
+using NosCore.Packets.ServerPackets.Login;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -208,6 +209,26 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             foreach (var fighter in fighters.Where(f => f != null))
             {
                 await fighter.DisposeAsync();
+            }
+        }
+
+        [TestMethod]
+        public async Task ChangingChannelDuringABoutCountsAsASurrender()
+        {
+            var fighters = await InAMatchAsync();
+            try
+            {
+                var caller = fighters[0];
+                var characterId = caller.CharacterId;
+
+                await caller.SendAsync(new ChangeChannelPacket { ChannelNumber = 1 });
+                await caller.FollowAsync(await caller.ExpectAsync<MzPacket>());
+
+                Assert.AreEqual(1, (await Harness.StoredAsync(characterId)).TalentSurrender);
+            }
+            finally
+            {
+                await LeaveAsync(fighters);
             }
         }
 

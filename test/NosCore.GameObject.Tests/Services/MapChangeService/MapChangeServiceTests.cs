@@ -148,6 +148,17 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         }
 
         [TestMethod]
+        public async Task ADisconnectDuringTheTransferReportsFailureAndSkipsLocalEntry()
+        {
+            var before = Session.Character.MapInstance;
+            ChannelService.Setup(s => s.TryMoveToHostAsync(Session, World.GetBaseMap(TestWorld.ShopMapId), 12, 25))
+                .Callback(() => Session.Life.TryFire(SessionTrigger.Close)).ReturnsAsync(false);
+
+            Assert.IsFalse(await Service.TryChangeMapAsync(Session, TestWorld.ShopMapId, 12, 25));
+            Assert.AreSame(before, Session.Character.MapInstance);
+        }
+
+        [TestMethod]
         public async Task ATripToAClosedDestinationReportsFailure()
         {
             var before = Session.Character.MapInstance;

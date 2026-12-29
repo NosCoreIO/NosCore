@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using System;
@@ -15,6 +16,9 @@ namespace NosCore.GameObject.Services.SaveService
     {
         // False when nothing was stored: the save rolled back and the database keeps the previous state.
         Task<bool> SaveAsync(ClientSession session);
+
+        // Only the destination should see the extra surrender, and only if the hand-over commits.
+        Task<bool> SaveWithSurrenderAsync(ClientSession session, CharacterDto fighter);
 
         // Writes alongside in the save's own transaction, before the character, so either both are stored or neither
         // is. When it answers false the whole save is rolled back.

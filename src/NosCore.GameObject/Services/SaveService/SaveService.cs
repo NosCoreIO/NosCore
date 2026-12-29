@@ -14,6 +14,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService.Parts;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.Shared.I18N;
 using System;
 using System.Collections.Generic;
@@ -40,20 +41,23 @@ namespace NosCore.GameObject.Services.SaveService
 
         public Task<bool> SaveAsync(ClientSession session) => SaveAsync(session, () => Task.FromResult(true));
 
+        public Task<bool> SaveWithSurrenderAsync(ClientSession session, CharacterDto fighter) =>
+            SaveAsync(() => Task.FromResult(true), fighter, session.Character);
+
         public Task<bool> SaveAsync(ClientSession session, Func<Task<bool>> alongside) =>
-            SaveAsync(alongside, session.Character);
+            SaveAsync(alongside, null, session.Character);
 
         public Task<bool> SaveTogetherAsync(PlayerComponentBundle first, PlayerComponentBundle second) =>
-            SaveAsync(() => Task.FromResult(true), first, second);
+            SaveAsync(() => Task.FromResult(true), null, first, second);
 
-        private async Task<bool> SaveAsync(Func<Task<bool>> alongside, params PlayerComponentBundle[] characters)
+        private async Task<bool> SaveAsync(Func<Task<bool>> alongside, CharacterDto? fighter, params PlayerComponentBundle[] characters)
         {
             var started = Stopwatch.GetTimestamp();
             bool saved;
             await _slots.WaitAsync();
             try
             {
-                saved = await TrySaveAsync(characters, alongside);
+                saved = await TrySaveAsync(characters, alongside, fighter);
             }
             finally
             {
@@ -69,8 +73,14 @@ namespace NosCore.GameObject.Services.SaveService
             return saved;
         }
 
-        private async Task<bool> TrySaveAsync(PlayerComponentBundle[] characters, Func<Task<bool>> alongside)
+        private async Task<bool> TrySaveAsync(PlayerComponentBundle[] characters, Func<Task<bool>> alongside, CharacterDto? fighter)
         {
+            // A partner can have waited for the player's turn until after the hand-over save.
+            if (characters.Any(c => c.Sender is ClientSession { IsHandedOver: true }))
+            {
+                return false;
+            }
+
             var saving = characters[0].CharacterId;
             try
             {
@@ -81,13 +91,26 @@ namespace NosCore.GameObject.Services.SaveService
                     return false;
                 }
 
+                List<ItemPayment>? payments = null;
                 foreach (var character in characters)
                 {
                     saving = character.CharacterId;
-                    await StoreAsync(character);
+                    // Saving the bag covers every debit up to this one, even across several entries.
+                    if (await StoreAsync(character, fighter) is { Saved: false } last)
+                    {
+                        (payments ??= []).Add(last);
+                    }
                 }
 
                 await transaction.CommitAsync();
+                if (payments != null)
+                {
+                    foreach (var payment in payments)
+                    {
+                        payment.Confirm();
+                    }
+                }
+
                 return true;
             }
             catch (AccountTakenOverException e)
@@ -118,7 +141,7 @@ namespace NosCore.GameObject.Services.SaveService
             }
         }
 
-        private async Task StoreAsync(PlayerComponentBundle character)
+        private async Task<ItemPayment?> StoreAsync(PlayerComponentBundle character, CharacterDto? fighter)
         {
             // Read inside the transaction, so the upsert below is refused if another session takes over in between.
             var account = character.Account;
@@ -130,7 +153,13 @@ namespace NosCore.GameObject.Services.SaveService
 
             account.BankMoney = character.BankGold;
             character.LastOnlineAt = clock.GetCurrentInstant();
-            var characterDto = CharacterMapping.Save(character);
+            var characterDto = fighter ?? CharacterMapping.Save(character);
+            if (fighter != null)
+            {
+                fighter.LastOnlineAt = character.LastOnlineAt;
+                fighter.TalentSurrender++;
+            }
+
             // Leaving while sealed is leaving dead: the player comes back in their side's citadel.
             if (character.IsSealed)
             {
@@ -147,10 +176,20 @@ namespace NosCore.GameObject.Services.SaveService
 
             await accountDao.TryInsertOrUpdateAsync(account).OrFailAsync("Account upsert");
             await characterDao.TryInsertOrUpdateAsync(characterDto).OrFailAsync("Character upsert");
+            ItemPayment? payment = null;
             foreach (var part in _parts)
             {
-                await part.SaveAsync(character);
+                if (part is InventoryPart inventory)
+                {
+                    payment = await inventory.SaveBagAsync(character);
+                }
+                else
+                {
+                    await part.SaveAsync(character);
+                }
             }
+
+            return payment;
         }
     }
 }

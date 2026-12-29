@@ -303,6 +303,7 @@ namespace NosCore.Data.Enumerations.I18N
         ITEM_SLOT_TAKEN,
         PARCEL_RETURN_FAILED,
         PARCEL_NOT_STORED,
+        PARCEL_SAVE_UNCONFIRMED,
         PARCEL_STILL_NOT_STORED,
         PARCEL_RECOVERED,
         BAG_TRANSFER_KEPT,

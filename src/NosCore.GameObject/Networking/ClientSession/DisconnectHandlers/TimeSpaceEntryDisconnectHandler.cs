@@ -14,6 +14,7 @@ public class TimeSpaceEntryDisconnectHandler(IInstanceExitService instanceExit) 
 {
     // Before the player leaves the room that tells which time-space it was.
     public int Order => -10;
+    public bool BeforeHandOver => false;
 
     public Task HandleDisconnectAsync(ClientSession session) =>
         session.HasPlayerEntity ? instanceExit.ReturnEntryItemsAsync(session) : Task.CompletedTask;

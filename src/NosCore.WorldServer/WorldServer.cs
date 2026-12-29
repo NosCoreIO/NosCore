@@ -19,6 +19,7 @@ using NosCore.GameObject.Services.Act4RaidService;
 using NosCore.GameObject.Services.BaseCampService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FactionWarService;
+using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.PlayerActionLogService;
 using NosCore.Networking;
@@ -36,7 +37,7 @@ namespace NosCore.WorldServer
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, Channel channel, IChannelHub channelHubClient,
             ISessionRegistry sessionRegistry, IPlayerActionLogService playerActionLog,
             ISessionReclaimService sessionReclaimService, IFactionWarService factionWarService, IBaseCampService baseCampService,
-            IAct4RaidService act4RaidService)
+            IAct4RaidService act4RaidService, IParcelPostService parcelPost)
         : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -64,13 +65,19 @@ namespace NosCore.WorldServer
                 await base.StopAsync(cancellationToken);
                 logger.LogInformation(logLanguage[LogLanguageKey.SAVING_ALL]);
                 await Task.WhenAll(sessionRegistry.StopRegistering().Select(LeaveAsync)).WaitAsync(cancellationToken);
-                await factionWarService.SaveAsync();
-                await act4RaidService.StoreWinsAsync();
+                // A slow parcel write must not keep the world from saving before shutdown.
+                await Task.WhenAll(SaveWorldAsync(), parcelPost.RetryAsync(storageOnly: true).WaitAsync(cancellationToken));
             }
             finally
             {
                 await playerActionLog.FlushAsync();
             }
+        }
+
+        private async Task SaveWorldAsync()
+        {
+            await factionWarService.SaveAsync();
+            await act4RaidService.StoreWinsAsync();
         }
 
         // Closing the listener leaves the players connected. Each one's disconnect saves them and tells their friends

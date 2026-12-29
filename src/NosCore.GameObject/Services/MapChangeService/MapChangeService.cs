@@ -76,7 +76,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 return true;
             }
 
-            return await ChangeMapInstanceAsync(session, mapInstance.MapInstanceId, mapX, mapY, null);
+            return !session.IsClosing && await ChangeMapInstanceAsync(session, mapInstance.MapInstanceId, mapX, mapY, null);
         }
 
         public Task ChangeMapAsync(ClientSession session, short mapId, short mapX, short mapY, IPacket arrivalNotice) =>

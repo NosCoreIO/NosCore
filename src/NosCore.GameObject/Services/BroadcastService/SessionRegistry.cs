@@ -127,6 +127,13 @@ namespace NosCore.GameObject.Services.BroadcastService
                 Unindex(session);
             }
 
+            // The last save runs before the session leaves the registry. A waiting parcel can
+            // now tell a failed final save from one that has not finished yet.
+            if (session.Sender is ClientSession client)
+            {
+                client.Departure.Save.Ended = true;
+            }
+
             NosCoreMetrics.SessionsOnline.Add(-1);
             if (session.CharacterId is { } characterId)
             {

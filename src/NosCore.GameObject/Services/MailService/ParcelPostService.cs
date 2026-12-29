@@ -22,7 +22,9 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.Mapping;
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.SaveService;
@@ -46,7 +48,7 @@ namespace NosCore.GameObject.Services.MailService
         public async Task<int> CountAsync(long characterId) =>
             await MapExecutor.StepAwayAsync(() =>
                 mailDao.Where(m => m.ReceiverId == characterId && !m.IsSenderCopy && m.ItemInstanceId != null).CountAsync())
-            + _held.Values.Count(h => h.CharacterId == characterId && h.StoredMailId == null);
+            + _held.Values.Count(h => h.CharacterId == characterId && h.StoredMailId == null && !h.EndedWithoutSave);
 
         // The parcel carries a stored copy of the item itself, so its options and what it holds come back with it.
         private HeldParcel Pack(PlayerComponentBundle player, IItemInstance item, short amount, string sender)
@@ -76,15 +78,42 @@ namespace NosCore.GameObject.Services.MailService
             return true;
         }
 
-        public async Task SendAsync(PlayerComponentBundle player, IItemInstance item, short amount)
+        public Task SendAsync(PlayerComponentBundle player, IItemInstance item, short amount) =>
+            SendAsync(player, item, amount, null);
+
+        public Task RefundAsync(PlayerComponentBundle player, IItemInstance item, short amount, ItemPayment? payment = null) =>
+            SendAsync(player, item, amount, payment ?? player.Inventory.RecordPayment());
+
+        private async Task SendAsync(PlayerComponentBundle player, IItemInstance item, short amount, ItemPayment? payment)
         {
             var held = Pack(player, item, amount, MailSenders.Game);
-            var session = sessionRegistry.GetSessionByCharacterId(player.CharacterId);
+            var owner = player.Sender as ClientSession;
+            var originalSession = owner is { HasAccount: true } ? owner.Account.PlaySessionId : null;
+            var waiting = false;
             Exception? failure = null;
             try
             {
-                held = await MapExecutor.StepAwayAsync(() =>
-                    StoreAsync(held, session == null ? InATransactionAsync : store => saveService.SaveAsync(session, store)));
+                held = await MapExecutor.StepAwayAsync(async () =>
+                {
+                    if (owner == null)
+                    {
+                        return await StoreAsync(held, InATransactionAsync);
+                    }
+
+                    // A map tick cannot wait for a save. Only a refund depends on the contents of the saved bag.
+                    using var writing = MapExecutor.IsInsideAny
+                        ? owner.Departure.Save.Parcels.TryAcquire()
+                        : await owner.Departure.Save.Parcels.AcquireAsync();
+                    if (writing != null && !owner.Departure.Save.Succeeded &&
+                        ReferenceEquals(owner, sessionRegistry.GetSessionByCharacterId(held.CharacterId)))
+                    {
+                        return await StoreAsync(held, store => saveService.SaveAsync(owner, store));
+                    }
+
+                    // A newer login cannot prove that the old session paid.
+                    waiting = payment is { Saved: false } && !owner.Departure.Save.Succeeded;
+                    return waiting ? held : await StoreAsync(held, InATransactionAsync);
+                });
             }
             catch (Exception e)
             {
@@ -97,35 +126,85 @@ namespace NosCore.GameObject.Services.MailService
                 return;
             }
 
+            // A failed attempt can have rolled the debit back too. Retry it with the original player.
+            if (payment is { Saved: false } && owner != null && !owner.Departure.Save.Succeeded)
+            {
+                held = held with { WaitingForSession = (originalSession, owner.Departure.Save, payment) };
+            }
+
+            _held[held.Parcel.Id] = held;
+            if (!waiting)
+            {
+                LogNotStored(held, failure);
+            }
+        }
+
+        private void LogNotStored(HeldParcel held, Exception? failure, LogLanguageKey reason = LogLanguageKey.PARCEL_NOT_STORED)
+        {
             var parcel = held.Parcel;
-            _held[parcel.Id] = held;
-            logger.LogError(failure, logLanguage[LogLanguageKey.PARCEL_NOT_STORED], parcel.ItemVNum, amount,
-                player.CharacterId, JsonSerializer.Serialize(parcel, parcel.GetType().BaseType ?? typeof(object), DetailJson),
+            logger.LogError(failure, logLanguage[reason], parcel.ItemVNum, parcel.Amount,
+                held.CharacterId, JsonSerializer.Serialize(parcel, parcel.GetType().BaseType ?? typeof(object), DetailJson),
                 JsonSerializer.Serialize((parcel as IItemWithOptions)?.EquipmentOptions, DetailJson));
         }
 
-        public async Task RetryAsync()
+        public async Task RetryAsync(bool storageOnly = false)
         {
+            var stored = new List<(HeldParcel Parcel, long MailId)>();
             await _retrying.WaitAsync();
             try
             {
                 foreach (var held in _held.Values.ToList())
                 {
-                    await RetryAsync(held);
+                    if (!storageOnly || held.StoredMailId == null)
+                    {
+                        await RetryStorageAsync(held, stored);
+                    }
                 }
             }
             finally
             {
                 _retrying.Release();
             }
+
+            // On shutdown the master's missed-mail sweep will pick up the new rows.
+            if (storageOnly)
+            {
+                return;
+            }
+
+            foreach (var (held, mailId) in stored)
+            {
+                if (await ShowAsync(held, mailId))
+                {
+                    logger.LogInformation(logLanguage[LogLanguageKey.PARCEL_RECOVERED], held.Parcel.ItemVNum, held.Parcel.Amount,
+                        held.CharacterId, held.Parcel.Id);
+                }
+            }
         }
 
-        private async Task RetryAsync(HeldParcel held)
+        private async Task RetryStorageAsync(HeldParcel held, List<(HeldParcel Parcel, long MailId)> stored)
         {
+            if (held.EndedWithoutSave)
+            {
+                // Sending it could duplicate items still in the saved bag. Keep the details
+                // for the operator and release the place in the box.
+                LogNotStored(held, null, LogLanguageKey.PARCEL_SAVE_UNCONFIRMED);
+                _held.TryRemove(held.Parcel.Id, out _);
+                return;
+            }
+
+            var deferred = held.WaitingForSession != null;
             Exception? failure = null;
             try
             {
-                held = held.StoredMailId == null ? await StoreAsync(held, InATransactionAsync) : held;
+                if (held.StoredMailId == null)
+                {
+                    held = await StoreOnRetryAsync(held);
+                    if (held.StoredMailId == null && held.WaitingForSession != null)
+                    {
+                        return;
+                    }
+                }
             }
             catch (Exception e)
             {
@@ -134,17 +213,57 @@ namespace NosCore.GameObject.Services.MailService
 
             if (held.StoredMailId is not { } mailId)
             {
+                // Include the item and options when a refund cannot be stored.
+                if (deferred)
+                {
+                    LogNotStored(held, failure);
+                    return;
+                }
+
                 logger.LogWarning(failure, logLanguage[LogLanguageKey.PARCEL_STILL_NOT_STORED], held.Parcel.ItemVNum,
                     held.Parcel.Amount, held.CharacterId, held.Parcel.Id);
                 return;
             }
 
             _held.TryRemove(held.Parcel.Id, out _);
-            if (await ShowAsync(held, mailId))
+            stored.Add((held, mailId));
+        }
+
+        private async Task<HeldParcel> StoreOnRetryAsync(HeldParcel held)
+        {
+            var parcel = held with { WaitingForSession = null };
+            if (held.WaitingForSession is not { } owner || owner.Save.Succeeded || owner.Payment.Saved)
             {
-                logger.LogInformation(logLanguage[LogLanguageKey.PARCEL_RECOVERED], held.Parcel.ItemVNum, held.Parcel.Amount,
-                    held.CharacterId, held.Parcel.Id);
+                return await StoreAsync(parcel, InATransactionAsync);
             }
+
+            // Losing the session does not prove that the spent items were saved.
+            if (sessionRegistry.GetSessionByCharacterId(held.CharacterId) is not { HasAccount: true } session
+                || session.Account.PlaySessionId != owner.Id || session.Departure.Save != owner.Save)
+            {
+                return parcel;
+            }
+
+            using var packets = session.PacketLock.TryAcquire();
+            if (packets == null)
+            {
+                return held;
+            }
+
+            using var writing = owner.Save.Parcels.TryAcquire();
+            if (writing == null)
+            {
+                return held;
+            }
+
+            if (owner.Save.Succeeded || owner.Payment.Saved)
+            {
+                return await StoreAsync(parcel, InATransactionAsync);
+            }
+
+            return session.HasPlayerEntity && session.Character.CharacterId == held.CharacterId && !session.IsHandedOver
+                ? await StoreAsync(parcel, store => saveService.SaveAsync(session, store))
+                : parcel;
         }
 
         private async Task<bool> InATransactionAsync(Func<Task<bool>> store)
@@ -193,6 +312,13 @@ namespace NosCore.GameObject.Services.MailService
 
         private async Task<bool> ShowAsync(HeldParcel held, long mailId)
         {
+            // The mail is safe. A map tick must not wait for the master to list it.
+            if (MapExecutor.IsInsideAny && !MapExecutor.CanStepAway)
+            {
+                _held[held.Parcel.Id] = held;
+                return false;
+            }
+
             Exception? failure = null;
             try
             {

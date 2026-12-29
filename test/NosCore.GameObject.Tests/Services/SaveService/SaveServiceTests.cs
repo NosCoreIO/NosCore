@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Messaging;
@@ -129,6 +130,39 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         public async Task AStoredSaveReportsSuccess()
         {
             Assert.IsTrue(await Service.SaveAsync(Session));
+        }
+
+        [TestMethod]
+        public async Task APartnersSaveCannotOverwriteTheHandedOverFighter()
+        {
+            var partner = await World.CreateSessionAsync();
+            var id = Session.Character.CharacterId;
+            Assert.IsTrue(await Service.SaveWithSurrenderAsync(Session, CharacterMapping.Save(Session.Character)));
+            await Session.HandOverAsync();
+            Assert.IsTrue(Session.IsHandedOver);
+
+            var saved = await Service.SaveTogetherAsync(partner.Character, Session.Character);
+
+            Assert.AreEqual(1, (await World.CharacterDao.FirstOrDefaultAsync(c => c.CharacterId == id))?.TalentSurrender);
+            Assert.IsFalse(saved);
+        }
+
+        [TestMethod]
+        public async Task OnlyTheDepartingRowIncludesTheSurrender()
+        {
+            Session.Character.TalentSurrender = 2;
+            var id = Session.Character.CharacterId;
+
+            var snapshot = CharacterMapping.Save(Session.Character);
+            var departingHp = snapshot.Hp;
+            Session.Character.Hp = 0;
+
+            Assert.IsTrue(await Service.SaveWithSurrenderAsync(Session, snapshot));
+
+            var stored = await World.CharacterDao.FirstOrDefaultAsync(c => c.CharacterId == id);
+            Assert.AreEqual(departingHp, stored?.Hp);
+            Assert.AreEqual(3, stored?.TalentSurrender);
+            Assert.AreEqual(2, Session.Character.TalentSurrender);
         }
 
         [TestMethod]

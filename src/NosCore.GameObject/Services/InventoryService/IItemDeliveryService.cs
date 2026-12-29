@@ -21,6 +21,9 @@ namespace NosCore.GameObject.Services.InventoryService
         // As above, with this line, or none, in place of the one naming the item.
         Task GiveAsync(PlayerComponentBundle player, IItemInstance item, IPacket? line);
 
+        // For entry items already taken from the bag. A full bag must not lead to a second copy.
+        Task RefundEntryAsync(PlayerComponentBundle player, IItemInstance item);
+
         // For what the player can come back for. False, with a full-bag line, when it does not fit in the inventory:
         // nothing may have been taken for it yet.
         Task<bool> OfferAsync(PlayerComponentBundle player, IItemInstance item, IPacket? line = null);
@@ -31,6 +34,6 @@ namespace NosCore.GameObject.Services.InventoryService
 
         // Gives back an amount taken with TryConsume, refreshing its old slot and wherever it went;
         // when the inventory has no room it goes to the parcel box.
-        Task ReturnConsumedAsync(PlayerComponentBundle player, InventoryItemInstance source, short amount);
+        Task ReturnConsumedAsync(PlayerComponentBundle player, InventoryItemInstance source, short amount, ItemPayment? payment = null);
     }
 }

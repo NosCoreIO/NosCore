@@ -61,6 +61,8 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
             _session.Character.MapInstance = World.GetBaseMap(0);
             _session.Character.Faction = FactionType.Angel;
             _session.Character.Gold = Fare;
+            _mapChange.Setup(s => s.TryChangeMapAsync(_session, It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>()))
+                .ReturnsAsync(true);
         }
 
         [TestMethod]
@@ -262,6 +264,21 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
         }
 
         [TestMethod]
+        public async Task APassengerWhoDisconnectsDuringALocalLandingKeepsTheFare()
+        {
+            BoardingIsOpen();
+            TheShipCanSail();
+            await Boarding();
+            _mapChange.Setup(s => s.TryChangeMapAsync(_session, 130, It.IsAny<short>(), It.IsAny<short>()))
+                .Callback(() => _session.Life.TryFire(SessionTrigger.Close)).ReturnsAsync(false);
+
+            await TheCrossingEnds_(EndStateType.Success);
+
+            Assert.IsTrue(_session.IsClosing);
+            TheGoldShouldBe_(Fare);
+        }
+
+        [TestMethod]
         public async Task APassengerKeepsTheFareWhenTheMasterDoesNotAnswer()
         {
             await new Spec("A passenger is put ashore with their gold when the master server does not answer as the ship sails")
@@ -451,10 +468,10 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
         private void TheGoldShouldBe_(long gold) => Assert.AreEqual(gold, _session.Character.Gold);
 
         private void ThePlayerShouldLandOnMap_(short mapId) =>
-            _mapChange.Verify(s => s.ChangeMapAsync(_session, mapId, It.IsAny<short?>(), It.IsAny<short?>()), Times.Once);
+            _mapChange.Verify(s => s.TryChangeMapAsync(_session, mapId, It.IsAny<short>(), It.IsAny<short>()), Times.Once);
 
         private void ThePlayerShouldNotLandOnMap_(short mapId) =>
-            _mapChange.Verify(s => s.ChangeMapAsync(_session, mapId, It.IsAny<short?>(), It.IsAny<short?>()), Times.Never);
+            _mapChange.Verify(s => s.TryChangeMapAsync(_session, mapId, It.IsAny<short>(), It.IsAny<short>()), Times.Never);
 
         private void ThePlayerShouldBeMovedToTheActFourChannel() =>
             _channels.Verify(s => s.MoveToMapAsync(_session, It.IsAny<ChannelInfo>(), ItModeType.ShipToAct4, 130,
