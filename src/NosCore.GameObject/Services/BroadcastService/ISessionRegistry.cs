@@ -36,6 +36,7 @@ namespace NosCore.GameObject.Services.BroadcastService
         IEnumerable<PlayerComponentBundle> GetCharacters(Func<PlayerComponentBundle, bool>? predicate = null);
 
         Task BroadcastPacketAsync(IPacket packet);
+        Task BroadcastPacketAsync(IEnumerable<PlayerComponentBundle> players, IPacket packet);
         Task DisconnectByCharacterIdAsync(long characterId);
     }
 

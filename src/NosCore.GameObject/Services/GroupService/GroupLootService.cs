@@ -4,7 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BroadcastService;
 using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
@@ -24,7 +24,7 @@ namespace NosCore.GameObject.Services.GroupService
     // A drop belongs to its owner for the owner window. In a party the master's looting option
     // decides who else may take it: "Share as group" opens it to every member, "Loot in turn"
     // hands each drop to the next member near the kill.
-    public sealed class GroupLootService(IClock clock, IHeuristic distanceCalculator) : IGroupLootService
+    public sealed class GroupLootService(IClock clock, IHeuristic distanceCalculator, ISessionRegistry sessionRegistry) : IGroupLootService
     {
         private static readonly Duration OwnerWindow = Duration.FromSeconds(30);
 
@@ -116,7 +116,7 @@ namespace NosCore.GameObject.Services.GroupService
                     (int)drop.VNum, shared ? (int)Game18NConstString.AllPartyMembers : owner.Name
                 }
             };
-            await group.MembersInJoiningOrder.ForEachPlayerAsync(member => member.SendPacketAsync(line));
+            await sessionRegistry.BroadcastPacketAsync(group.MembersInJoiningOrder, line);
         }
 
         public async Task WelcomeAsync(PlayerComponentBundle joiner, bool formed, PlayerComponentBundle leader)

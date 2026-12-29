@@ -273,18 +273,25 @@ namespace NosCore.GameObject.Services.BroadcastService
         }
 
         public Task BroadcastPacketAsync(IPacket packet) =>
-            Task.WhenAll(Playing.Select(async s =>
+            Task.WhenAll(Playing.Select(s => SendToListenerAsync(s.Sender, s.ChannelId, packet)));
+
+        public Task BroadcastPacketAsync(IEnumerable<PlayerComponentBundle> players, IPacket packet) =>
+            players.ForEachPlayerAsync(player => player.Sender is { } sender
+                ? SendToListenerAsync(sender, player.Channel?.Id, packet)
+                : Task.CompletedTask);
+
+        private async Task SendToListenerAsync(IPacketSender sender, string? channelId, IPacket packet)
+        {
+            try
             {
-                try
-                {
-                    await s.Sender.SendPacketAsync(packet);
-                }
-                catch (Exception ex)
-                {
-                    logger.LogWarning(ex, logLanguage[LogLanguageKey.BROADCAST_FAILED], s.ChannelId);
-                    NosCoreMetrics.RecordFailure(FailureBoundary.Broadcast);
-                }
-            }));
+                await sender.SendPacketAsync(packet);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, logLanguage[LogLanguageKey.BROADCAST_FAILED], channelId);
+                NosCoreMetrics.RecordFailure(FailureBoundary.Broadcast);
+            }
+        }
 
         public async Task DisconnectByCharacterIdAsync(long characterId)
         {
