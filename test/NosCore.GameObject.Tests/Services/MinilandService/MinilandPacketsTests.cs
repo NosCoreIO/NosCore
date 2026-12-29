@@ -49,7 +49,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 Slot = 2,
                 MlObjSubPacket = new MlobjSubPacket
                 {
-                    MapX = 0, MapY = 0, Width = 2, Height = 3, DurabilityPoint = 0, Unknown = 100, Unknown2 = false, IsWarehouse = false
+                    MapX = 0, MapY = 0, Width = 2, Height = 3, DurabilityPoint = 0, Unknown = 100, IsSwitchedOn = false, IsInUse = false
                 }
             }, _session.Character.GenerateMlobjlst(NothingInstalled).MlobjlstSubPacket.NotNull().Single().NotNull());
         }
@@ -66,7 +66,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 Slot = 0,
                 MlObjSubPacket = new MlobjSubPacket
                 {
-                    MapX = 7, MapY = 4, Width = 0, Height = 0, DurabilityPoint = 400, Unknown = 100, Unknown2 = false, IsWarehouse = true
+                    MapX = 7, MapY = 4, Width = 0, Height = 0, DurabilityPoint = 400, Unknown = 100, IsSwitchedOn = false, IsInUse = true
                 }
             }, _session.Character.GenerateMlobjlst(installed).MlobjlstSubPacket.NotNull().Single().NotNull());
         }
@@ -82,7 +82,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 Slot = 0,
                 MlobjSubPacket = new MlobjSubPacket
                 {
-                    MapX = 7, MapY = 4, Width = 1, Height = 1, DurabilityPoint = 0, Unknown = 100, Unknown2 = false, IsWarehouse = false
+                    MapX = 7, MapY = 4, Width = 1, Height = 1, DurabilityPoint = 0, Unknown = 100, IsSwitchedOn = false, IsInUse = false
                 }
             }, chest.GenerateMapDesignObject());
         }
