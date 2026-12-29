@@ -22,6 +22,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Systems;
+using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking;
@@ -63,7 +64,7 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
             new(NullLogger<NosCore.GameObject.Services.NpcDialogService.NpcRequestService>.Instance,
                 World.LogLanguageLocalizer,
                 World.SessionRegistry,
-                GameEvents.Object, World.NpcDialogService,
+                GameEvents.Object, World.NpcDialogService, World.Create<IItemCatalog>(),
                 World.Create<NosCore.GameObject.Services.MapTeleporterService.MapTeleporterService>(),
                 World.Create<MinilandSignpostService>(),
                 shopOpening, World.Clock);

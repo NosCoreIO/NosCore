@@ -54,7 +54,8 @@ public class CookingStationTests
         _session.Character.PositionY = 7;
         World.Inject(new List<RecipeDto>());
         World.Inject(new List<RecipeItemDto>());
-        foreach (short vnum in new short[] { 2115, 2117, 2118, 2288, 2293, 2294, 2295, 2303, 2307, 2308 })
+        foreach (short vnum in new short[] { 2114, 2115, 2116, 2117, 2118, 2288, 2289, 2290, 2291, 2292, 2293,
+                     2294, 2295, 2296, 2303, 2307, 2308, 2309, 2310 })
         {
             World.ItemList.Add(new ItemDto { VNum = vnum, Type = NoscorePocketType.Etc, ItemType = ItemType.Food });
         }
@@ -97,6 +98,29 @@ public class CookingStationTests
         var shown = _session.LastPackets.OfType<MlistMaterialsPacket>().ToList();
         CollectionAssert.AreEqual(new short[] { 1, 50, 30 }, shown.Select(r => r.Amount).ToList());
         Assert.IsTrue(shown.All(r => r.EndOfList == 0));
+    }
+
+    [TestMethod]
+    [DataRow(2288)]
+    [DataRow(2115)]
+    public async Task AnIncompleteRecipeCannotBeSelectedOrCooked(int missingItem)
+    {
+        GiveIngredients();
+        World.ItemList.RemoveAll(i => i.VNum == missingItem);
+        _production = World.Create<GameObject.Services.ProductionService.ProductionService>();
+        await OpenAsync();
+
+        await _production.ShowRecipeAsync(_session, 2288);
+        await _production.CookAsync(_session, 2288, null);
+        World.Clock.Advance(Duration.FromSeconds(3));
+        await _production.CookAsync(_session, 2288, _npc.VisualId);
+
+        CollectionAssert.AreEqual(new short[] { 2290, 2289 }, _session.LastPackets.OfType<MlistPacket>().Single().ItemVNums);
+        Assert.IsFalse(_session.LastPackets.OfType<MlistMaterialsPacket>().Any());
+        Assert.IsFalse(_session.LastPackets.OfType<DelayPacket>().Any());
+        Assert.AreEqual(3, _session.Character.Inventory.CountItem(2115));
+        Assert.AreEqual(10, _session.Character.Inventory.CountItem(2295));
+        Assert.AreEqual(0, _session.Character.Inventory.CountItem(2288));
     }
 
     [TestMethod]

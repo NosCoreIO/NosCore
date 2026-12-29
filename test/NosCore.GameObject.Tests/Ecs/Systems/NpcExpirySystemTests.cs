@@ -56,6 +56,18 @@ public class NpcExpirySystemTests
     }
 
     [TestMethod]
+    public void ADeadStationStaysAtZeroUntilRemoval()
+    {
+        var station = PutUpFor(Duration.FromMinutes(3));
+        station.Hp = 0;
+        station.IsAlive = false;
+        World.Clock.Advance(Duration.FromSeconds(1));
+
+        Assert.AreEqual(0, TakeExpired().Count);
+        Assert.AreEqual(0, station.Hp);
+    }
+
+    [TestMethod]
     public void AnNpcWhoseTimeIsUpIsTaken()
     {
         var npc = PutUpFor(Duration.FromMinutes(3));

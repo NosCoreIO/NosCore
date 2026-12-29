@@ -138,8 +138,10 @@ namespace NosCore.GameObject.Services.ProductionService
                 .Select(s => new MlistMaterialSubPacket { VNum = s.ItemVNum, Amount = s.Amount })
                 .ToList();
 
-        private static Recipe? Dish(NpcDialog dialog, short itemVNum) =>
-            dialog.OwnerVNum is { } vnum ? CookingStation.For(vnum)?.Recipes.FirstOrDefault(r => r.ItemVNum == itemVNum) : null;
+        private Recipe? Dish(NpcDialog dialog, short itemVNum) =>
+            dialog.OwnerVNum is { } vnum
+                ? CookingStation.For(vnum)?.AvailableRecipes(itemCatalog).FirstOrDefault(r => r.ItemVNum == itemVNum)
+                : null;
 
         public void CloseCooking(ClientSession session)
         {

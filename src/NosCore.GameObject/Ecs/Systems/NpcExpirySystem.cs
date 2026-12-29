@@ -25,7 +25,10 @@ public class NpcExpirySystem
             var left = expiry.ExpiresAt - now;
             if (left > Duration.Zero)
             {
-                health.Hp = Math.Min(health.MaxHp, (int)Math.Ceiling(left / ExpiryComponent.TimePerHp));
+                if (health.IsAlive)
+                {
+                    health.Hp = Math.Min(health.MaxHp, (int)Math.Ceiling(left / ExpiryComponent.TimePerHp));
+                }
                 return;
             }
 

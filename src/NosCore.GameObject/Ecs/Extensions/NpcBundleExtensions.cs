@@ -6,6 +6,7 @@
 
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Mapping;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -39,10 +40,15 @@ public static class NpcBundleExtensions
         npc.IsAlive = true;
     }
 
-    // Returns the HP actually given back, never past the maximum; a dead NPC gets none.
     public static int RestoreHp(this NpcComponentBundle npc, int hp)
     {
-        var healed = npc.IsAlive ? Math.Max(Math.Min(npc.MaxHp - npc.Hp, hp), 0) : 0;
+        // A temporary station's HP shows how much time it has left.
+        if (!npc.IsAlive || npc.World.HasComponent<ExpiryComponent>(npc.Entity))
+        {
+            return 0;
+        }
+
+        var healed = Math.Max(Math.Min(npc.MaxHp - npc.Hp, hp), 0);
         npc.Hp += healed;
         return healed;
     }

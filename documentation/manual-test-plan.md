@@ -6164,6 +6164,8 @@ Coins (1872), Ulman Silver Coins (1873) and Aaron Copper Coins (1874).
 - [ ] Leave the map and come back within three minutes: the campfire is still there
 - [ ] Watch the station lose five HP per second. At 907 HP it disappears after about 181 seconds
       for everyone on the map. Only the two campfires play the effect every five seconds
+- [ ] Use Luinia of Restoration (2127) beside a campfire with no injured NPC nearby. The item
+      stays in the bag. With an injured NPC beside it, only that NPC gains HP and one Luinia is used
 - [ ] Talk to each station. Its three recipes appear immediately. Select each in order and check
       the quantities shown are 1, 50 and 30
 - [ ] At the small campfire use 3 of 2115 and 10 of 2295 to make 50 of 2288. The progress bar

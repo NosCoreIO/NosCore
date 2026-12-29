@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -41,9 +42,16 @@ internal sealed record CookingStation(short Dialog, short Effect, IReadOnlyList<
 
     public static CookingStation? For(short npcVNum) => Stations.GetValueOrDefault(npcVNum);
 
-    public Task OpenAsync(ClientSession session) => session.SendPacketsAsync(new IPacket[]
+    public IEnumerable<Recipe> AvailableRecipes(IItemCatalog catalog) =>
+        Recipes.Where(r => catalog.GetItem(r.ItemVNum) != null && r.Items.All(i => catalog.GetItem(i.ItemVNum) != null));
+
+    public Task OpenAsync(ClientSession session, IItemCatalog catalog) => session.SendPacketsAsync(new IPacket[]
     {
-        new MlistPacket { ItemVNums = Recipes.Select(r => r.ItemVNum).ToList(), EndOfList = PdtsePacket.CookingMarker },
+        new MlistPacket
+        {
+            ItemVNums = AvailableRecipes(catalog).Select(r => r.ItemVNum).ToList(),
+            EndOfList = PdtsePacket.CookingMarker
+        },
         new WopenPacket { Type = WindowType.Production2 }
     });
 
