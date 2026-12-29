@@ -49,8 +49,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            _session.Character.MapInstance = World.GetBaseMap(1);
-            _session.Character.MapInstanceId = _session.Character.MapInstance.MapInstanceId;
+            Assert.IsTrue(MapChangeService.MovePlayer(_session, World.GetBaseMap(0), World.GetBaseMap(1), 0, 0));
             _arena = World.GetBaseMap(0);
             _arena.Map = ArenaTestMap.Create();
             _arena.MapInstanceType = MapInstanceType.ArenaInstance;
@@ -187,6 +186,71 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .Then(CharacterGoldShouldBe_, 10_000L)
                 .And(NoMapChangeShouldHaveBeenInvoked)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ThePvpNoticeArrivesOnceEvenWhenThePlayerStandsStill()
+        {
+            await EnterArenaAsync();
+            World.Clock.AdvanceMilliseconds(3499);
+            Assert.IsEmpty(PvpNotices());
+            World.Clock.AdvanceMilliseconds(1);
+            PacketAssert.AreEqual(new SayiPacket
+            {
+                VisualType = VisualType.Player, VisualId = _session.Character.CharacterId,
+                Type = SayColorType.Yellow, Message = Game18NConstString.PvpAvailable
+            }, PvpNotices().Single());
+            World.Clock.AdvanceSeconds(10);
+            Assert.HasCount(1, PvpNotices());
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task LeavingDropsTheNoticeEvenAfterReturningToTheSameArena(bool returnToArena)
+        {
+            await EnterArenaAsync();
+            World.Clock.AdvanceSeconds(1);
+            var town = World.GetBaseMap(1);
+            Assert.IsTrue(MapChangeService.MovePlayer(_session, _arena, town, 0, 0));
+            if (returnToArena)
+            {
+                Assert.IsTrue(MapChangeService.MovePlayer(_session, town, _arena, 0, 0));
+            }
+
+            World.Clock.AdvanceSeconds(3);
+            Assert.IsEmpty(PvpNotices());
+        }
+
+        [TestMethod]
+        public async Task AnEntryThatNeverMovesThePlayerSendsNoNotice()
+        {
+            CharacterGoldIs_(10_000);
+            await ThePlayerConfirmsArenaType_(0);
+            World.Clock.AdvanceSeconds(4);
+            Assert.IsEmpty(PvpNotices());
+        }
+
+        [TestMethod]
+        public async Task TheFamilyArenaDoesNotSendTheIndividualArenaNotice()
+        {
+            _arena.Map.Arena = ArenaType.Family;
+            await EnterArenaAsync(1);
+            World.Clock.AdvanceSeconds(4);
+            Assert.IsEmpty(PvpNotices());
+        }
+
+        private SayiPacket[] PvpNotices() => _session.LastPackets.OfType<SayiPacket>()
+            .Where(p => p.Message == Game18NConstString.PvpAvailable).ToArray();
+
+        private async Task EnterArenaAsync(short type = 0)
+        {
+            CharacterGoldIs_(10_000);
+            _mapChangeService.Setup(m => m.ChangeMapInstanceAsync(_session, _arena.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()))
+                .Callback<ClientSession, Guid, int?, int?>((session, _, x, y) =>
+                    Assert.IsTrue(MapChangeService.MovePlayer(session, World.GetBaseMap(1), _arena, x, y)));
+            await ThePlayerConfirmsArenaType_(type);
+            Assert.AreSame(_arena, _session.Character.MapInstance);
         }
 
         private void RunnerShouldBeGoToArena() => Assert.IsTrue(_handler.Handles(NrunRunnerType.GoToArena));

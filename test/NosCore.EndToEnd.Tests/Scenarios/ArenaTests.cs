@@ -170,6 +170,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             PacketAssert.AreEqual(new GoldPacket { Gold = gold - Fee },
                 await bob.ExpectSinceAsync<GoldPacket>(answered, null, "the fee taken"));
             await bob.ExpectSinceAsync<CMapPacket>(answered, p => p.Id == WorldData.IndividualArena, "the arena");
+            await bob.HandledAsync();
+            await Harness.Stack.AdvanceClockAsync(OwnClock, TimeSpan.FromSeconds(3.5));
+            PacketAssert.AreEqual(new SayiPacket
+            {
+                VisualType = VisualType.Player, VisualId = bob.CharacterId, Type = SayColorType.Yellow,
+                Message = Game18NConstString.PvpAvailable
+            }, await bob.ExpectSinceAsync<SayiPacket>(answered, p => p.Message == Game18NConstString.PvpAvailable, "the PvP notice"));
         }
 
         [TestMethod]

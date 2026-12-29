@@ -4,7 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using NodaTime;
 using NosCore.Data.Enumerations.Map;
@@ -72,6 +74,31 @@ namespace NosCore.GameObject.Services.ArenaService
             character.LastPortal = clock.GetCurrentInstant();
             await character.SpendGoldAsync(cost);
             await mapChangeService.ChangeMapInstanceAsync(session, arena.MapInstanceId, cell.Value.X, cell.Value.Y);
+            if (arena.Map.Arena == ArenaType.Individual && session.TryGetCharacter(out var player) && player.MapInstance == arena)
+            {
+                using (ExecutionContext.SuppressFlow())
+                {
+                    _ = AnnouncePvpAsync(session, arena, player.Location.Current);
+                }
+            }
+        }
+
+        private static async Task AnnouncePvpAsync(ClientSession session, MapInstance arena, EntityPlace arrival)
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(3.5), arena.Time);
+                using var packets = await session.PacketLock.AcquireAsync();
+                // A player can leave and return to the same arena before the notice is due.
+                if (!session.IsClosing && session.TryGetCharacter(out var player) && ReferenceEquals(player.Location.Current, arrival))
+                {
+                    await session.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.PvpAvailable));
+                }
+            }
+            catch (Exception e)
+            {
+                arena.LogEntityFailure(e, "arena entry notice", session.Player.SelectedCharacterId);
+            }
         }
 
         private async Task<bool> CanEnterAsync(ClientSession session, NpcComponentBundle npc, short type)
