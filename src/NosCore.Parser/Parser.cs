@@ -6,6 +6,7 @@
 
 using Microsoft.Extensions.Hosting;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Parser.Parsers;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
 using System;
@@ -25,6 +26,7 @@ namespace NosCore.Parser
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
+            var stopAfterImport = cli.HasFolder;
             try
             {
                 if (cli.HasFolder)
@@ -37,6 +39,11 @@ namespace NosCore.Parser
                 }
 
                 logger.LogInformation(logLanguage[LogLanguageKey.DONE]);
+            }
+            catch (IncompleteShopStockException)
+            {
+                Environment.ExitCode = 1;
+                stopAfterImport = true;
             }
             catch (FileNotFoundException e)
             {
@@ -51,7 +58,7 @@ namespace NosCore.Parser
             }
             finally
             {
-                if (cli.HasFolder)
+                if (stopAfterImport)
                 {
                     lifetime.StopApplication();
                 }

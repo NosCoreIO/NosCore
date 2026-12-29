@@ -78,25 +78,29 @@ namespace NosCore.Parser.Tests
             public IDao<RecipeDto, short> Recipes { get; }
             public IDao<RecipeItemDto, short> RecipeItems { get; }
 
-            public async Task ImportAsync()
+            public async Task ImportAsync(List<IPacket>? capture = null, bool importStock = true)
             {
                 var log = TestLocalizers.Log;
                 var npcMonsters = DaoMock.Create<NpcMonsterDto, short>();
-                npcMonsters.Setup(s => s.LoadAllAsync()).ReturnsAsync([new NpcMonsterDto { NpcMonsterVNum = 1 }]);
+                npcMonsters.Setup(s => s.LoadAllAsync()).ReturnsAsync([new NpcMonsterDto { NpcMonsterVNum = 1, CanWalk = true }, new NpcMonsterDto { NpcMonsterVNum = 2 }]);
                 var npcTalks = DaoMock.Create<NpcTalkDto, short>();
-                npcTalks.Setup(s => s.LoadAllAsync()).ReturnsAsync([]);
+                npcTalks.Setup(s => s.LoadAllAsync()).ReturnsAsync([new NpcTalkDto { DialogId = 100 }, new NpcTalkDto { DialogId = 101 }]);
                 var npcTalkButtons = DaoMock.Create<NpcTalkButtonDto, Guid>();
                 npcTalkButtons.Setup(s => s.LoadAllAsync()).ReturnsAsync([]);
                 var items = DaoMock.Create<ItemDto, short>();
                 items.Setup(s => s.LoadAllAsync()).ReturnsAsync(new short[] { 1002, 1003, 2029 }.Select(v => new ItemDto { VNum = v }).ToList());
-                var packets = Capture();
+                var packets = capture ?? Capture();
                 CaptureSessions.MergeRepeatedEntities(packets);
 
                 await new MapNpcParser(MapNpcs, npcMonsters.Object, npcTalks.Object, Shops, ShopItems, ShopSkills, Teleporters, Recipes,
                     RecipeItems, new Mock<ILogger<MapNpcParser>>().Object, log).InsertMapNpcsAsync(packets);
                 await new ShopParser(Shops, ShopItems, ShopSkills, MapNpcs, new Mock<ILogger<ShopParser>>().Object, log).InsertShopsAsync(packets);
                 await new TeleporterParser(Teleporters, MapNpcs, npcTalkButtons.Object, new Mock<ILogger<TeleporterParser>>().Object, log).InsertTeleportersAsync(packets);
-                await new ShopItemParser(ShopItems, Shops, MapNpcs, items.Object, new Mock<ILogger<ShopItemParser>>().Object, log).InsertShopItemsAsync(packets);
+                if (importStock)
+                {
+                    await new ShopItemParser(ShopItems, Shops, MapNpcs, items.Object, new Mock<ILogger<ShopItemParser>>().Object, log).InsertShopItemsAsync(packets);
+                }
+
                 await new ShopSkillParser(ShopSkills, Shops, new Mock<ILogger<ShopSkillParser>>().Object, log).InsertShopSkillsAsync(packets);
                 await new RecipeParser(Recipes, RecipeItems, MapNpcs, items.Object, new Mock<ILogger<RecipeParser>>().Object, log).InsertRecipesAsync(packets);
             }
@@ -244,6 +248,80 @@ namespace NosCore.Parser.Tests
 
             CollectionAssert.AreEquivalent(new[] { "40673 2107 932 6314", "40712 2112 954 7300" },
                 database.MapNpcs.LoadAll().Select(s => $"{s.MapNpcId} {s.MapId} {s.VNum} {s.Dialog}").ToList());
+        }
+
+        [TestMethod]
+        public async Task IncompleteStockStopsBeforeReplacingSkillsAndRecipes()
+        {
+            var database = new Database();
+            await database.ImportAsync();
+            var id = database.Shops.LoadAll().Single().ShopId;
+            await database.ShopSkills.TryInsertOrUpdateAsync(new[] { new ShopSkillDto { ShopId = id, SkillVNum = 200 } }).OrThrowAsync();
+
+            await Assert.ThrowsExactlyAsync<IncompleteShopStockException>(() => database.ImportAsync([
+                Captured.Arrival(1, 10, 10),
+                Captured.Npc(1, 5, 10, 10),
+                Captured.Shop(5, 0, 3, "Shop"),
+                Captured.Shopping(1, 5),
+                Captured.ItemShop(5,
+                    new NInvItemSubPacket { Type = PocketType.Main, VNum = -3002 },
+                    new NInvItemSubPacket { Type = PocketType.Main, Slot = 1, VNum = -1003 })
+            ]));
+
+            Assert.AreEqual(1003, database.ShopItems.LoadAll().Single().ItemVNum);
+            Assert.AreEqual(200, database.ShopSkills.LoadAll().Single().SkillVNum);
+            Assert.AreEqual(1002, database.Recipes.LoadAll().Single().ItemVNum);
+            Assert.AreEqual(2029, database.RecipeItems.LoadAll().Single().ItemVNum);
+        }
+
+        [TestMethod]
+        public async Task ANewMerchantDoesNotSellThePreviousMerchantsItems()
+        {
+            var database = new Database();
+            await database.ImportAsync();
+
+            await Assert.ThrowsExactlyAsync<IncompleteShopStockException>(() => database.ImportAsync([
+                Captured.Arrival(20),
+                Captured.Npc(2, 5, 10, 10),
+                Captured.Shop(5, 0, 3, "Shop"),
+                Captured.Shopping(1, 5),
+                Captured.ItemShop(5, new NInvItemSubPacket { Type = PocketType.Main, VNum = -3002 })
+            ]));
+
+            Assert.AreEqual(2, database.MapNpcs.LoadAll().Single().VNum);
+            Assert.AreEqual(5, database.Shops.LoadAll().Single().MapNpcId);
+            Assert.IsEmpty(database.ShopItems.LoadAll());
+        }
+
+        [TestMethod]
+        [DataRow(0, 100, false)]
+        [DataRow(100, 101, false)]
+        [DataRow(100, 100, true)]
+        public async Task UpdatingAMerchantWithoutImportingStockLeavesItsItemsAlone(int firstDialog, int nextDialog, bool walks)
+        {
+            var database = new Database();
+            var first = Capture();
+            first[1] = Captured.Npc(1, 5, 10, 10, dialog: (short)firstDialog);
+            if (walks)
+            {
+                first.Insert(2, Captured.NpcWalk(5, 10, 11));
+            }
+            await database.ImportAsync(first);
+            var shop = database.Shops.LoadAll().Single();
+
+            for (short x = 11; x <= 12; x++)
+            {
+                await database.ImportAsync([
+                    Captured.Arrival(1),
+                    Captured.Npc(1, 5, walks ? x : (short)10, 10, dialog: (short)nextDialog),
+                    Captured.Shop(5, 0, 3, "Shop"),
+                    Captured.Shopping(1, 5),
+                    Captured.ItemShop(5, new NInvItemSubPacket { Type = PocketType.Main, VNum = -3002 })
+                ], importStock: false);
+
+                Assert.AreEqual(shop.ShopId, database.Shops.LoadAll().Single().ShopId);
+                CollectionAssert.AreEquivalent(new short[] { 1002, 1003 }, database.ShopItems.LoadAll().Select(i => i.ItemVNum).ToArray());
+            }
         }
 
         [TestMethod]

@@ -14,12 +14,15 @@ using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
+    public sealed class IncompleteShopStockException : Exception;
+
     public class ShopItemParser(IDao<ShopItemDto, int> shopItemDao, IDao<ShopDto, int> shopDao, IDao<MapNpcDto, int> mapNpcDao, IDao<ItemDto, short> itemDao, ILogger<ShopItemParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
         public Task ImportAsync(ImportInput input) => InsertShopItemsAsync(input.Packets);
@@ -29,6 +32,9 @@ namespace NosCore.Parser.Parsers
             var shopitems = new List<ShopItemDto>();
             byte type = 0;
             var shopdb = await shopDao.LoadAllAsync();
+            var items = (await itemDao.LoadAllAsync()).Select(s => s.VNum).ToHashSet();
+            var opened = new HashSet<int>();
+            var unmatched = new HashSet<int>();
             foreach (var packet in packets)
             {
                 if (packet is ShoppingPacket shopping)
@@ -50,12 +56,30 @@ namespace NosCore.Parser.Parsers
 
                 foreach (var item in sold.OfType<NInvItemSubPacket>())
                 {
+                    opened.Add(shop.ShopId);
+                    var vnum = item.VNum;
+                    // A shop can use the negative of a Miniland item's number as an alias.
+                    if (vnum is < 0 and > short.MinValue && !items.Contains(vnum))
+                    {
+                        vnum = short.Abs(vnum);
+                    }
+
+                    if (!items.Contains(vnum))
+                    {
+                        if (unmatched.Add(shop.ShopId))
+                        {
+                            logger.LogWarning(logLanguage[LogLanguageKey.SHOPITEMS_INCOMPLETE], shop.MapNpcId, item.VNum);
+                        }
+
+                        continue;
+                    }
+
                     var sitem = new ShopItemDto
                     {
                         ShopId = shop.ShopId,
                         Type = type,
                         Slot = (byte)item.Slot,
-                        ItemVNum = item.VNum,
+                        ItemVNum = vnum,
                         Rare = item.UpgradeDesign != null ? (short)(item.RareAmount ?? -1) : (short)0,
                         Upgrade = item.UpgradeDesign is { } upgrade ? (byte)upgrade : (byte)0
                     };
@@ -78,8 +102,6 @@ namespace NosCore.Parser.Parsers
                 }
             }
 
-            var opened = shopitems.Select(s => s.ShopId).ToHashSet();
-            var items = (await itemDao.LoadAllAsync()).Select(s => s.VNum).ToHashSet();
             var dialogs = (await mapNpcDao.LoadAllAsync()).ToDictionary(s => s.MapNpcId, s => s.Dialog);
             foreach (var shop in shopdb.Where(s => !opened.Contains(s.ShopId)))
             {
@@ -125,6 +147,11 @@ namespace NosCore.Parser.Parsers
 
             await shopItemDao.TryInsertOrUpdateAsync(changed).OrThrowAsync();
             logger.LogInformation(logLanguage[LogLanguageKey.SHOPITEMS_PARSED], changed.Count);
+            if (unmatched.Count > 0)
+            {
+                // Later steps replace skills, recipes and quest progress even when the import will fail.
+                throw new IncompleteShopStockException();
+            }
         }
     }
 }
