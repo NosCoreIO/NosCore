@@ -10543,9 +10543,8 @@ Recorded so nobody spends time hunting for them:
   when the database refuses the new options. Only a failing database can show it.
 - **Skipped delay bars** — the server ignores a bar's follow-up that arrives early or without
   the bar. The client always waits for its own bar, so only a modified client could send one.
-- **Options with nothing behind them yet** — family invites, pet and partner auto-revive,
-  group sharing and interface lock are stored and come back on login, but
-  no family invite, revive or sharing flow reads them yet.
+- **Interface lock** — check that the setting survives a relog. The client handles moving
+  and locking its windows.
 - **HP display, buff display, quick get-up and mouse aim lock** — the client applies these
   itself; the server only stores them and sends them back on login, so the relog check is
   all there is to see.
