@@ -7058,11 +7058,11 @@ Two characters A and B on the same map; A has a Speech Bubble (2174) in the Etc 
 Two characters, A and B, on the same channel, then on different channels.
 
 - [ ] A whispers B while B is offline. A sees the whisper once, then the notice that B is not playing
+- [ ] B logs in and A whispers B at once, also right after A whispered B while B was still
+      away: the whisper arrives. The same for a friend message to a friend who has just logged in
 - [ ] A whispers B several times in a row: every whisper arrives, in order
 - [ ] A blacklists B, then whispers B straight away: A is refused with the blacklist message and B
       receives nothing. A removes B from the blacklist and whispers again: it arrives
-- [ ] B logs in and A whispers B at once, also right after A whispered B while B was still
-      away: the whisper arrives. The same for a friend message to a friend who has just logged in
 - [ ] A types `$Adding B` (or the client language's alias): B is asked "Become friends with A?",
       and confirming makes them friends. `$Adding Nobody` answers "Unknown person."
 - [ ] A asks B to be friends twice, more than 5 seconds apart, and B answers No to both questions: A reads
