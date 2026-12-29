@@ -6495,9 +6495,9 @@ own message, in the client's language.
 - [ ] Not friends, and A's friend option back on: A ticks "Reject Friend" in the Messenger's friend list: B's request is refused with the same line and A
       gets no dialog. Unticked, B's request arrives. The option in the options window stays on throughout. The box stays
       ticked on another map; after A changes channel or logs in again it is unticked and requests arrive
-- [ ] A turns whisper off; B whispers A: B sees "This person does not want to receive
-      whispers." and A receives nothing. Repeat with B on another channel. Turn it back on
-      and the whisper arrives
+- [ ] A turns whisper off and B whispers A. B sees "This person does not want to receive
+      whispers." without a copy of the whisper. A receives nothing. Repeat with B on another
+      channel. Turn whispers back on and check that both players see the next whisper once
 - [ ] A whispers A's own name: the chat shows the line once, with no "(From A)" copy
 - [ ] A turns party off; B invites A: B sees "This person's party option is blocked." and A
       gets no invite. Turn it back on and the invite arrives
@@ -7057,6 +7057,7 @@ Two characters A and B on the same map; A has a Speech Bubble (2174) in the Etc 
 
 Two characters, A and B, on the same channel, then on different channels.
 
+- [ ] A whispers B while B is offline. A sees the whisper once, then the notice that B is not playing
 - [ ] A whispers B several times in a row: every whisper arrives, in order
 - [ ] A blacklists B, then whispers B straight away: A is refused with the blacklist message and B
       receives nothing. A removes B from the blacklist and whispers again: it arrives

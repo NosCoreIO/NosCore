@@ -139,12 +139,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task AWhisperToNobodySaysSo()
+        public async Task AWhisperToNobodyAppearsBeforeTheNotPlayingNotice()
         {
             await using var alice = await Harness.EnterAsync("Alice");
 
             await alice.SendAsync(new WhisperPacket { Message = "Nobody are you there" });
 
+            await alice.ExpectAsync<SpeakPacket>(p => p.VisualId == alice.CharacterId && p.Message == "are you there", "her own whisper");
             await alice.ExpectAsync<Infoi2Packet>(p => p.Message == Game18NConstString.IsNotPlaying && p.Game18NArguments.Contains("Nobody"),
                 "the not-playing notice");
         }
@@ -294,6 +295,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.ThisPersonRefuseWhisper },
                 await alice.ExpectSinceAsync<MsgiPacket>(sent, p => p.Message == Game18NConstString.ThisPersonRefuseWhisper, "the refusal"));
+            Assert.IsTrue(await alice.NoneSinceAsync<SpeakPacket>(sent, p => p.VisualId == alice.CharacterId, TimeSpan.FromSeconds(1)),
+                "she sees no copy of the refused whisper");
             Assert.IsTrue(await bob.NoneSinceAsync<SpeakPacket>(heard, p => p.VisualId == alice.CharacterId, TimeSpan.FromSeconds(1)),
                 "he hears nothing");
         }
