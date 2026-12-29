@@ -99,7 +99,8 @@ namespace NosCore.GameObject.Tests.Services.ChatService
             await new Spec("Whispering to nonexistent player should show not playing message")
                 .Given(CharacterIsOnMap)
                 .WhenAsync(WhisperingToNonExistentPlayer)
-                .Then(ShouldReceiveNotPlayingMessage)
+                .Then(ShouldSeeTheWhisperBeforeTheNotPlayingMessage)
+                .And(NoMessageShouldBeSentViaPubSub)
                 .ExecuteAsync();
         }
 
@@ -147,7 +148,8 @@ namespace NosCore.GameObject.Tests.Services.ChatService
                 .Given(CharacterIsOnMap)
                 .And(TargetIsOnline)
                 .WhenAsync(WhisperingToTarget)
-                .Then(MessageShouldBeSentViaPubSub)
+                .Then(ShouldSeeTheWhisperOnce)
+                .And(MessageShouldBeSentViaPubSub)
                 .ExecuteAsync();
         }
 
@@ -169,7 +171,7 @@ namespace NosCore.GameObject.Tests.Services.ChatService
                 .Given(CharacterIsOnMap)
                 .And(TargetIsOnlineBlockingWhispers)
                 .WhenAsync(WhisperingToTarget)
-                .Then(ShouldReceiveRefuseWhisperMessage)
+                .Then(ShouldReceiveOnlyTheRefusal)
                 .And(NoMessageShouldBeSentViaPubSub)
                 .ExecuteAsync();
         }
@@ -244,7 +246,8 @@ namespace NosCore.GameObject.Tests.Services.ChatService
                 .Given(CharacterIsOnMap)
                 .And(TheSenderIsOnline)
                 .WhenAsync(WhisperingToYourself)
-                .Then(NoMessageShouldBeSentViaPubSub)
+                .Then(ShouldSeeTheWhisperOnce)
+                .And(NoMessageShouldBeSentViaPubSub)
                 .ExecuteAsync();
         }
 
@@ -441,11 +444,28 @@ namespace NosCore.GameObject.Tests.Services.ChatService
             await Chat.WhisperAsync(Session, $"{TargetSession.Character.Name} {longMessage}");
         }
 
-        private void ShouldReceiveNotPlayingMessage()
+        private SpeakPacket Echo => new()
         {
-            var packet = Session.LastPackets.OfType<Infoi2Packet>().FirstOrDefault();
-            Assert.IsNotNull(packet);
-            Assert.AreEqual(Game18NConstString.IsNotPlaying, packet.Message);
+            VisualType = VisualType.Player,
+            VisualId = Session.Character.VisualId,
+            SpeakType = SpeakType.Player,
+            EntityName = Session.Character.Name,
+            Message = "Hello there!"
+        };
+
+        private void ShouldSeeTheWhisperOnce() => PacketAssert.AreEqual(Echo, Session.LastPackets.Single());
+
+        private void ShouldSeeTheWhisperBeforeTheNotPlayingMessage()
+        {
+            var sent = Session.LastPackets.ToList();
+            Assert.HasCount(2, sent);
+            PacketAssert.AreEqual(Echo, sent[0]);
+            PacketAssert.AreEqual(new Infoi2Packet
+            {
+                Message = Game18NConstString.IsNotPlaying,
+                ArgumentType = 1,
+                Game18NArguments = { "NonExistentPlayer" }
+            }, sent[1]);
         }
 
         private void ShouldReceiveBlacklistMessage()
@@ -455,12 +475,9 @@ namespace NosCore.GameObject.Tests.Services.ChatService
             Assert.AreEqual(Game18NConstString.AlreadyBlacklisted, packet.Message);
         }
 
-        private void ShouldReceiveRefuseWhisperMessage()
-        {
-            var packet = Session.LastPackets.OfType<MsgiPacket>().FirstOrDefault();
-            Assert.IsNotNull(packet);
-            Assert.AreEqual(Game18NConstString.ThisPersonRefuseWhisper, packet.Message);
-        }
+        private void ShouldReceiveOnlyTheRefusal() =>
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.ThisPersonRefuseWhisper },
+                Session.LastPackets.Single());
 
         private void NoMessageShouldBeSentViaPubSub()
         {

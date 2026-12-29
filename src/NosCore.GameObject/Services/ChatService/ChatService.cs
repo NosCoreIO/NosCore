@@ -128,16 +128,9 @@ namespace NosCore.GameObject.Services.ChatService
             var body = string.Join(' ', messageData.Skip(isGameMaster ? 2 : 1));
             var message = ChatLine.Clip(body);
 
-            await session.SendPacketAsync(session.Character.GenerateSpk(new SpeakPacket
+            var echo = session.Character.GenerateSpk(new SpeakPacket
             {
                 SpeakType = SpeakType.Player,
-                Message = message
-            }));
-
-            var speakPacket = session.Character.GenerateSpk(new SpeakPacket
-            {
-                SpeakType = session.Account.Authority >= AuthorityType.GameMaster ? SpeakType.GameMaster
-                    : SpeakType.Player,
                 Message = message
             });
 
@@ -145,18 +138,19 @@ namespace NosCore.GameObject.Services.ChatService
 
             if (receiver?.ConnectedCharacter is not { } addressee)
             {
-                await session.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.IsNotPlaying, 1, receiverName));
+                await session.SendPacketsAsync([echo, I18NPackets.Infoi2(Game18NConstString.IsNotPlaying, 1, receiverName)]);
                 return;
             }
 
             if (addressee.Id == session.Character.VisualId)
             {
+                await session.SendPacketAsync(echo);
                 return;
             }
 
             if (await blacklistCache.IsBlacklistedEitherWayAsync(session.Character.VisualId, addressee.Id))
             {
-                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.AlreadyBlacklisted));
+                await session.SendPacketsAsync([echo, I18NPackets.Infoi(Game18NConstString.AlreadyBlacklisted)]);
                 return;
             }
 
@@ -165,6 +159,14 @@ namespace NosCore.GameObject.Services.ChatService
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ThisPersonRefuseWhisper));
                 return;
             }
+
+            await session.SendPacketAsync(echo);
+            var speakPacket = session.Character.GenerateSpk(new SpeakPacket
+            {
+                SpeakType = session.Account.Authority >= AuthorityType.GameMaster ? SpeakType.GameMaster
+                    : SpeakType.Player,
+                Message = message
+            });
 
             if (!sessionRegistry.TryGetCharacter(s => s.Name == addressee.Name, out _))
             {
