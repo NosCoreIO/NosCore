@@ -13,7 +13,7 @@ public interface IQuestRewardService
 {
     bool HasRewards(short questId);
 
-    // Grants every prize of the quest and opens the reward window. False, with nothing granted, when its items fit
-    // neither the bag nor the parcel box.
+    // Mark the quest complete when delivery starts. A failed room check or a player who left before
+    // delivery keeps the quest unpaid and returns false.
     Task<bool> GiveAsync(PlayerComponentBundle character, CharacterQuest quest);
 }

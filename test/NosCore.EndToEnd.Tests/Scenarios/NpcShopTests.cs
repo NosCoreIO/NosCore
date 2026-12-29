@@ -471,9 +471,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task AWholeStackSoldLeavesTheBagAndPaysATwentiethOfItsPrice()
+        [DataRow(0L)]
+        [DataRow(MostGold - 4 * WorldData.GemPrice / 20)]
+        public async Task AWholeStackSoldLeavesTheBagAndPaysATwentiethOfItsPrice(long gold)
         {
-            var player = await CustomerAsync();
+            var player = await CustomerAsync(c => c.Gold = gold);
             await Harness.GiveAsync(player, WorldData.Gem, 4);
             await using (var alice = await Harness.EnterAsync(player))
             {
@@ -484,13 +486,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
                 await alice.ExpectSinceAsync(sold, EmptySlot(PocketType.Etc, 0), "the emptied slot");
                 await alice.ExpectSinceAsync(sold, Memo(SMemoType.SuccessPlayer, Game18NConstString.TradeSuccessfull), "the sale confirmed");
-                await alice.ExpectSinceAsync(sold, Gold(4 * WorldData.GemPrice / 20), "the gold it paid");
+                await alice.ExpectSinceAsync(sold, Gold(gold + 4 * WorldData.GemPrice / 20), "the gold it paid");
             }
 
             await using var back = await Harness.ComeBackAsync(player);
             Assert.AreEqual(0, Listed(back, PocketType.Etc).Length);
             Same([], await StoredAsync(player.CharacterId, NoscorePocketType.Etc));
-            Assert.AreEqual(4 * WorldData.GemPrice / 20, await GoldOnEnteringAsync(back));
+            Assert.AreEqual(gold + 4 * WorldData.GemPrice / 20, await GoldOnEnteringAsync(back));
         }
 
         [TestMethod]
@@ -540,9 +542,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task ASaleThatWouldPassTheMostGoldIsRefused()
+        [DataRow(0L)]
+        [DataRow(10L)]
+        [DataRow(WorldData.GemPrice / 20 - 1)]
+        public async Task ASaleThatWouldPassTheMostGoldIsRefused(long room)
         {
-            var player = await CustomerAsync(c => c.Gold = MostGold - 10);
+            var player = await CustomerAsync(c => c.Gold = MostGold - room);
             await Harness.GiveAsync(player, WorldData.Gem, 1);
             await using (var alice = await Harness.EnterAsync(player))
             {
@@ -557,7 +562,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await using var back = await Harness.ComeBackAsync(player);
             Same(new[] { ((short)0, WorldData.Gem, (short)1) }, Listed(back, PocketType.Etc));
-            Assert.AreEqual(MostGold - 10, await GoldOnEnteringAsync(back));
+            Assert.AreEqual(MostGold - room, await GoldOnEnteringAsync(back));
         }
 
         [TestMethod]

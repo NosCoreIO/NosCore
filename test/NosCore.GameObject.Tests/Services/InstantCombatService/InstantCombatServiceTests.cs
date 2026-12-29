@@ -416,6 +416,23 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
             Assert.AreEqual(room > 0 ? room : null, told.SingleOrDefault(p => p.Message == Game18NConstString.VictoryReceivedGold)?.Game18NArguments[0]);
         }
 
+        [TestMethod]
+        [DataRow(10)]
+        [DataRow(0)]
+        [DataRow(-10)]
+        public async Task AWinnerIsToldOnlyTheSpecialistPointsThatFitted(int room)
+        {
+            await AWinnerOfLevel_(90);
+            var before = World.WorldConfiguration.Value.MaxAdditionalSpPoints - room;
+            _winner.Character.SpAdditionPoint = before;
+
+            await TheWinnerIsRewarded();
+
+            Assert.AreEqual(before + Math.Max(0, room), _winner.Character.SpAdditionPoint);
+            var line = _winner.LastPackets.OfType<SayiPacket>().SingleOrDefault(p => p.Message == Game18NConstString.VictoryReceivedAdditionalSP);
+            Assert.AreEqual(room > 0 ? (long)room : null, line?.Game18NArguments[0]);
+        }
+
         private Task TheWinnersMapHasClosed() => _winner.Character.MapInstance.Executor.CloseAsync();
 
         // The purchase holds the winner's map, as a packet does, and has read what they own before the reward comes.

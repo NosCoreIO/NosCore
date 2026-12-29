@@ -61,7 +61,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
-            RewardService.Setup(r => r.GiveAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<CharacterQuest>())).ReturnsAsync(true);
+            ThePrizeHasRoom_(true);
             Session = await World.CreateSessionAsync();
             Session.Character.MapInstance = World.GetBaseMap(0);
             Session.Character.Quests = new ConcurrentDictionary<Guid, CharacterQuest>();
@@ -367,7 +367,15 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         private void ThePrizeHasRoom_(bool room) =>
-            RewardService.Setup(r => r.GiveAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<CharacterQuest>())).ReturnsAsync(room);
+            RewardService.Setup(r => r.GiveAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<CharacterQuest>()))
+                .ReturnsAsync((PlayerComponentBundle _, CharacterQuest quest) =>
+                {
+                    if (room)
+                    {
+                        quest.CompletedOn ??= World.Clock.GetCurrentInstant();
+                    }
+                    return room;
+                });
 
         private void TheSentPacketsAreForgotten() => Session.LastPackets.Clear();
 

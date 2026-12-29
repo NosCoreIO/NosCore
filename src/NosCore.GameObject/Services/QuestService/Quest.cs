@@ -44,6 +44,8 @@ namespace NosCore.GameObject.Services.QuestService
         // Two events for one character can run on different threads, and only the first may complete the quest.
         public bool TryClaimCompletion() => System.Threading.Interlocked.Exchange(ref _completionClaimed, 1) == 0;
 
+        internal bool PaymentInProgress { get; set; }
+
         public byte Slot { get; set; }
 
         // Only the story quests handed out by tutorial.dat's "quest" steps sit in this slot.

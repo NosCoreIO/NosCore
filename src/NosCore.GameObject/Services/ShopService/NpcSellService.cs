@@ -65,13 +65,13 @@ namespace NosCore.GameObject.Services.ShopService
 
             var totalPrice = price * amount;
 
-            if (session.Character.Gold + totalPrice > worldConfiguration.Value.MaxGoldAmount)
+            if (!session.Character.TryAddGold(totalPrice, worldConfiguration.Value.MaxGoldAmount))
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantSoldMaxGold));
                 return;
             }
 
-            session.Character.Gold += totalPrice;
+            var remaining = inventoryService.RemoveItemAmountFromInventory(session.Character, amount, inv.ItemInstanceId);
             playerActionLog.Record(session.Character, PlayerAction.OfItem(PlayerActionType.NpcShopSold, inv.ItemInstance, amount)
                 with { Gold = totalPrice });
 
@@ -81,7 +81,6 @@ namespace NosCore.GameObject.Services.ShopService
                 Message = Game18NConstString.TradeSuccessfull
             });
 
-            var remaining = inventoryService.RemoveItemAmountFromInventory(session.Character, amount, inv.ItemInstanceId);
             await session.SendPacketAsync(session.Character.GenerateGold());
             await session.SendPacketAsync(remaining.GeneratePocketChange(inv.Type.ToPocketType(), inv.Slot));
         }

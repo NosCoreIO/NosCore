@@ -12,6 +12,8 @@ namespace NosCore.GameObject.Services.QuestService
 {
     public interface IScriptRunRewardService
     {
+        bool HasUnpaidRewards(PlayerComponentBundle character, ScriptDto runStep);
+
         // Hands over what a tutorial run step gives, once, when the client reports playing it.
         Task GiveAsync(PlayerComponentBundle character, ScriptDto runStep);
     }

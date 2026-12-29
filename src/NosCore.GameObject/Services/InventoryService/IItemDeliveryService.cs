@@ -28,9 +28,17 @@ namespace NosCore.GameObject.Services.InventoryService
         // nothing may have been taken for it yet.
         Task<bool> OfferAsync(PlayerComponentBundle player, IItemInstance item, IPacket? line = null);
 
+        // For a group of items the player can come back for. Check before starting other work,
+        // then put all of them in the bag or none. The caller announces the changed slots.
+        bool CanOfferAll(PlayerComponentBundle player, IReadOnlyCollection<IItemInstance> items);
+        IReadOnlyList<InventoryItemInstance>? TryOfferAll(PlayerComponentBundle player, IReadOnlyCollection<IItemInstance> items);
+
         // Whether the inventory and the parcel box have places for every one of the items; tells the player when not.
         // Asked before a prize is drawn or its price taken.
         Task<bool> HasRoomForAsync(PlayerComponentBundle player, IReadOnlyCollection<IItemInstance> items);
+
+        // Each possible draw must fit on its own. Count the available parcels once for the whole prize.
+        Task<bool> HasRoomForEveryDrawAsync(PlayerComponentBundle player, IReadOnlyCollection<IReadOnlyCollection<IItemInstance>> draws);
 
         // Gives back an amount taken with TryConsume, refreshing its old slot and wherever it went;
         // when the inventory has no room it goes to the parcel box.

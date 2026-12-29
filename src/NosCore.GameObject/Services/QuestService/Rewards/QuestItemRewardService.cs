@@ -6,7 +6,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
@@ -27,9 +26,9 @@ namespace NosCore.GameObject.Services.QuestService.Rewards;
 
 public interface IQuestItemRewardService
 {
-    IItemInstance? Roll(PlayerComponentBundle character, QuestRewardDto reward, List<short> candidates);
+    IReadOnlyList<IItemInstance>? Choices(PlayerComponentBundle character, QuestRewardDto reward, IEnumerable<short> candidates);
 
-    Task<QuestRewardSlot?> GiveAsync(PlayerComponentBundle character, QuestRewardDto reward, IItemInstance item);
+    Task<QuestRewardSlot?> GiveAsync(PlayerComponentBundle character, QuestRewardDto reward, IReadOnlyList<IItemInstance> choices);
 }
 
 public class QuestItemRewardService(IItemDeliveryService itemDelivery, IItemCatalog itemCatalog, IItemGenerationService itemGenerationService,
@@ -39,20 +38,38 @@ public class QuestItemRewardService(IItemDeliveryService itemDelivery, IItemCata
 {
     private const byte ItemArgument = 2;
 
-    public IItemInstance? Roll(PlayerComponentBundle character, QuestRewardDto reward, List<short> candidates)
+    public IReadOnlyList<IItemInstance>? Choices(PlayerComponentBundle character, QuestRewardDto reward, IEnumerable<short> candidates)
     {
-        if (candidates.Count == 0)
+        // Check the space without rolling rarity points or champion options for items the player may never receive.
+        var amount = (short)Math.Max(1, reward.Amount);
+        var choices = new List<IItemInstance>();
+        foreach (var vnum in candidates)
         {
-            logger.LogWarning(logLanguage[LogLanguageKey.QUEST_REWARD_NO_CLASS_ITEM], reward.QuestRewardId, character.Class);
-            return null;
+            if (itemCatalog.GetItem(vnum) == null)
+            {
+                logger.LogWarning(logLanguage[LogLanguageKey.QUEST_REWARD_ITEM_MISSING], reward.QuestRewardId, vnum);
+                return null;
+            }
+
+            choices.Add(itemGenerationService.Create(vnum, amount));
         }
 
-        var vnum = candidates[random.Next(0, candidates.Count)];
-        return itemGenerationService.Create(vnum, (short)Math.Max(1, reward.Amount), (sbyte)reward.Rarity);
+        if (choices.Count == 0)
+        {
+            logger.LogWarning(logLanguage[LogLanguageKey.QUEST_REWARD_NO_CLASS_ITEM], reward.QuestRewardId, character.Class);
+        }
+
+        return choices;
     }
 
-    public async Task<QuestRewardSlot?> GiveAsync(PlayerComponentBundle character, QuestRewardDto reward, IItemInstance item)
+    public async Task<QuestRewardSlot?> GiveAsync(PlayerComponentBundle character, QuestRewardDto reward, IReadOnlyList<IItemInstance> choices)
     {
+        var item = choices[random.Next(0, choices.Count)];
+        if (reward.Rarity != 0)
+        {
+            item = itemGenerationService.Create(item.ItemVNum, item.Amount, (sbyte)reward.Rarity);
+        }
+
         var slot = new QuestRewardSlot(reward.RewardType, item.ItemVNum, item.Amount);
         await itemDelivery.GiveAsync(character, item, ChatLine(character, slot));
         return slot;

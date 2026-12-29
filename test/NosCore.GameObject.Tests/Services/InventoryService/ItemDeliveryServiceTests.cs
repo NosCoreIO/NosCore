@@ -443,6 +443,26 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         [TestMethod]
+        public async Task AFixedPrizeKeepsItsParcelWhenThePlayerLeavesDuringTheCount()
+        {
+            FillMain();
+            var player = _session.Character;
+            var count = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var post = new Mock<IParcelPostService>();
+            post.Setup(p => p.CountAsync(player.CharacterId)).Returns(count.Task);
+            World.Inject(post.Object);
+            var delivery = World.Create<ItemDeliveryService>();
+
+            var check = delivery.HasRoomForAsync(player, [World.GenerateItemProvider().Create(1012, 5)]);
+            Assert.IsFalse(check.IsCompleted);
+            await World.LogBackInAsync(_session);
+            count.SetResult(World.WorldConfiguration.Value.ParcelBoxSize - 1);
+
+            Assert.IsTrue(player.HasLeft);
+            Assert.IsTrue(await check);
+        }
+
+        [TestMethod]
         public async Task NotesDoNotTakeAPlaceInTheParcelBox()
         {
             FillMain();

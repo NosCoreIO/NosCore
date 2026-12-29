@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -12,11 +13,13 @@ using NosCore.Data.Enumerations.Event;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Npcs;
+using NosCore.Packets.ServerPackets.Specialists;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
@@ -117,6 +120,70 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await client.ExpectSinceAsync<AtPacket>(entered, p => p.MapId == WorldData.Town, "back in town");
         }
 
+        private static async Task<InPacket> WaitForFirstWaveAsync(TestClient client, int beforeFirstWave)
+        {
+            // The arena's script starts once the player has finished entering, after the packets the client
+            // sees, so the last second is stepped until the wave lands rather than assumed to be enough.
+            static bool IsFirstWave(InPacket p) => p.VisualType == VisualType.Monster && p.VNum == WorldData.InstantCombatWaveVNum.ToString();
+            await Harness.Stack.AdvanceClockAsync(Channel, FirstWave - TimeSpan.FromSeconds(1));
+            for (var late = 0; late < 30 && await client.NoneSinceAsync<InPacket>(beforeFirstWave, IsFirstWave, TimeSpan.FromMilliseconds(500)); late++)
+            {
+                await Harness.Stack.AdvanceClockAsync(Channel, TimeSpan.FromSeconds(1));
+            }
+
+            return await client.ExpectSinceAsync<InPacket>(beforeFirstWave, IsFirstWave, "the first wave");
+        }
+
+        [TestMethod]
+        public async Task WinnersAreToldOnlyOfTheAdditionalSpecialistPointsTheyReceive()
+        {
+            const int limit = 1_000_000;
+            await using var nearly = await Harness.EnterAsync("Nearly", configure: c => c.SpAdditionPoint = limit - 10, channel: Channel);
+            await using var full = await Harness.EnterAsync("Full", configure: c => c.SpAdditionPoint = limit, channel: Channel);
+            await using var fighter = await AskedToJoinAsync("Fighter");
+            foreach (var player in new[] { fighter, nearly, full })
+            {
+                await AcceptAsync(player);
+            }
+
+            await Harness.Stack.AdvanceClockAsync(Channel, SignUp + TimeSpan.FromSeconds(1));
+            var arrived = await fighter.ExpectSinceAsync<AtPacket>(0, p => p.MapId == WorldData.InstantCombatArena, "in the arena");
+            foreach (var player in new[] { nearly, full })
+            {
+                await player.ExpectSinceAsync<AtPacket>(0, p => p.MapId == WorldData.InstantCombatArena, "in the arena");
+            }
+
+            var before = fighter.Mark();
+            await WaitForFirstWaveAsync(fighter, before);
+            await Harness.Stack.AdvanceClockAsync(Channel, TimeSpan.FromMinutes(11));
+            var (x, y) = (arrived.PositionX, arrived.PositionY);
+            var killed = new HashSet<long>();
+            while (killed.Count < 5)
+            {
+                var monster = await fighter.ExpectSinceAsync<InPacket>(before, p => p.VisualType == VisualType.Monster
+                    && p.VNum == WorldData.InstantCombatWaveVNum.ToString() && !killed.Contains(p.VisualId), "the next wave");
+                await Steps.WalkToAsync(fighter, x, y, monster.PositionX, monster.PositionY);
+                (x, y) = (monster.PositionX, monster.PositionY);
+                var (_, cast) = await Steps.KillAsync(fighter, monster.VisualId);
+                killed.Add(monster.VisualId);
+                if (killed.Count < 5)
+                {
+                    await fighter.ExpectSinceAsync<SkillResetPacket>(cast, p => p.CastId == 0, "the skill ready again");
+                }
+            }
+
+            foreach (var player in new[] { nearly, full })
+            {
+                await player.ExpectSinceAsync<MsgiPacket>(0, p => p.Message == Game18NConstString.InstantCombatSuccess, "the fight won");
+                await player.ExpectSinceAsync<SpPacket>(0, p => p.AdditionalPoint == limit, "the additional bar at its limit");
+            }
+
+            static bool Points(SayiPacket line) => line.Message == Game18NConstString.VictoryReceivedAdditionalSP;
+            var gained = await nearly.ExpectSinceAsync<SayiPacket>(0, Points, "the ten points received");
+            Assert.AreEqual(10L, gained.Game18NArguments[0]);
+            Assert.IsTrue(await full.NoneSinceAsync<SayiPacket>(0, Points, TimeSpan.FromSeconds(1)), "the full bar earned no points");
+        }
+
         // The fight runs on the channel's clock: the first wave lands 24 s after the arena is entered and
         // the fight ends 15 minutes after that.
         [TestMethod]
@@ -141,17 +208,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var signedUpAt = await client.ExpectSinceAsync<AtPacket>(0, p => p.MapId == WorldData.Town, "where the player signed up");
 
-            // The arena's script starts once the player has finished entering, after the packets the client
-            // sees, so the last second is stepped until the wave lands rather than assumed to be enough.
-            static bool IsFirstWave(InPacket p) => p.VisualType == VisualType.Monster && p.VNum == WorldData.InstantCombatWaveVNum.ToString();
             var beforeFirstWave = client.Mark();
-            await Harness.Stack.AdvanceClockAsync(Channel, FirstWave - TimeSpan.FromSeconds(1));
-            for (var late = 0; late < 30 && await client.NoneSinceAsync<InPacket>(beforeFirstWave, IsFirstWave, TimeSpan.FromMilliseconds(500)); late++)
-            {
-                await Harness.Stack.AdvanceClockAsync(Channel, TimeSpan.FromSeconds(1));
-            }
-
-            var wave = await client.ExpectSinceAsync<InPacket>(beforeFirstWave, IsFirstWave, "the first wave");
+            var wave = await WaitForFirstWaveAsync(client, beforeFirstWave);
             await client.ExpectSinceAsync<MsgiPacket>(beforeFirstWave, p => p.Message == Game18NConstString.MonsterHaveAppeared);
             Assert.AreEqual(2, client.Since<MsgiPacket>(beforeFirstWave).Count(p => p.Message == Game18NConstString.MonstersAreApproaching),
                 "the horde is announced twice before it lands");

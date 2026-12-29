@@ -107,9 +107,17 @@ namespace NosCore.GameObject.Services.QuestService
         public async Task GiveUpQuestAsync(PlayerComponentBundle character, int slot)
         {
             var entry = character.Quests.FirstOrDefault(q => q.Value.Slot == slot && q.Value.CompletedOn == null);
-            if (entry.Value == null || !character.Quests.TryRemove(entry.Key, out var questToRemove))
+            if (entry.Value == null)
             {
                 return;
+            }
+
+            lock (entry.Value)
+            {
+                if (entry.Value.PaymentInProgress || entry.Value.CompletedOn != null || !character.Quests.TryRemove(entry.Key, out _))
+                {
+                    return;
+                }
             }
 
             await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.QuestCancelled));
@@ -138,27 +146,34 @@ namespace NosCore.GameObject.Services.QuestService
 
         private async Task<bool> PayAsync(PlayerComponentBundle character, CharacterQuest charQuest)
         {
-            var questId = charQuest.QuestId;
             if (!charQuest.AreObjectivesComplete())
             {
                 return false;
             }
 
-            // Claim the quest before awaiting reward application so a concurrent
-            // qt spam can't pass the CompletedOn == null check twice.
+            // A disconnect can save the quest while the parcel count is still pending.
             lock (charQuest)
             {
-                if (charQuest.CompletedOn != null)
+                if (charQuest.CompletedOn != null || charQuest.PaymentInProgress)
                 {
                     return false;
                 }
-                charQuest.CompletedOn = clock.GetCurrentInstant();
+                charQuest.PaymentInProgress = true;
             }
 
-            if (!await questRewardService.GiveAsync(character, charQuest))
+            try
             {
-                charQuest.CompletedOn = null;
-                return false;
+                if (!await questRewardService.GiveAsync(character, charQuest))
+                {
+                    return false;
+                }
+            }
+            finally
+            {
+                lock (charQuest)
+                {
+                    charQuest.PaymentInProgress = false;
+                }
             }
 
             ForgetEarlierRuns(character, charQuest);

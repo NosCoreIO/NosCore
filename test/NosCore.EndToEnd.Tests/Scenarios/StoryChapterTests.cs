@@ -9,9 +9,11 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ClientPackets.Quest;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.Quest;
@@ -112,6 +114,40 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await back.HandledAsync();
             Assert.IsFalse(back.Since<IvnPacket>(again).Any(Seeds), "the run was paid twice");
+        }
+
+        [TestMethod]
+        public async Task ClosingARunWithAFullBagLeavesItToBePaidOnReturn()
+        {
+            var played = new ScriptClientPacket { Type = QuestActionType.Achieve, FirstArgument = WorldData.Run };
+            var closed = new ScriptClientPacket { Type = QuestActionType.Dialog, FirstArgument = WorldData.RunChapter, SecondArgument = WorldData.ChapterStep };
+            var player = await Harness.AddPlayerAsync("Learner", configure: c => c.CurrentScriptId = WorldData.RunStep);
+            for (short slot = 0; slot < WorldData.EtcSlots; slot++)
+            {
+                await Harness.GiveAsync(player, WorldData.Pebble, 1, slot);
+            }
+
+            await using (var client = await Harness.EnterAsync(player))
+            {
+                await client.ExpectSinceAsync<ScriptPacket>(0, p => p.ScriptId == WorldData.RunChapter);
+                var report = client.Mark();
+                await client.SendAsync(played);
+                await client.SendAsync(closed);
+                await client.ExpectSinceAsync<SayiPacket>(report, p => p.Message == Game18NConstString.NotEnoughSpace);
+                await client.HandledAsync();
+                Assert.IsFalse(client.Since<ScriptPacket>(report).Any(), "the story moved on without paying the run");
+
+                await client.SendAsync(new PutPacket { PocketType = PocketType.Etc, Slot = 0, Amount = 1 });
+                await client.HandledAsync();
+            }
+
+            await using var back = await Harness.ComeBackAsync(player);
+            await back.ExpectSinceAsync<ScriptPacket>(0, p => p.ScriptId == WorldData.RunChapter);
+            var again = back.Mark();
+            await back.SendAsync(played);
+            await back.SendAsync(closed);
+            await back.ExpectSinceAsync<IvnPacket>(again, Seeds, "the run's seeds");
+            await back.ExpectSinceAsync<ScriptPacket>(again, p => p.ScriptId == WorldData.HuntChapter, "the next chapter");
         }
 
         [TestMethod]

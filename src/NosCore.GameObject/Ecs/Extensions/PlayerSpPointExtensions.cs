@@ -8,6 +8,7 @@ using NosCore.Core.Time;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
 using NodaTime;
+using System;
 
 namespace NosCore.GameObject.Ecs.Extensions;
 
@@ -38,10 +39,11 @@ public static class PlayerSpPointExtensions
         return true;
     }
 
-    public static void AddAdditionalSpPoints(this PlayerComponentBundle player, int spPointToAdd, IOptions<WorldConfiguration> worldConfiguration)
+    public static int AddAdditionalSpPoints(this PlayerComponentBundle player, int spPointToAdd, IOptions<WorldConfiguration> worldConfiguration)
     {
-        var newValue = player.SpAdditionPoint + spPointToAdd;
-        player.SpAdditionPoint = newValue > worldConfiguration.Value.MaxAdditionalSpPoints
-            ? worldConfiguration.Value.MaxAdditionalSpPoints : newValue;
+        var before = player.SpAdditionPoint;
+        var added = (int)Math.Clamp((long)worldConfiguration.Value.MaxAdditionalSpPoints - before, 0, Math.Max(0, spPointToAdd));
+        player.SpAdditionPoint = before + added;
+        return added;
     }
 }

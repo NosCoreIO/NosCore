@@ -41,14 +41,15 @@ even when its packets are covered here.
 | Loot: whose a drop is, loot in turn and shared loot, how far a drop can be picked up from | `LootTests` |
 | Minilands: entering, friends and strangers, locking, placing and taking away objects, what visitors see, invitations | `MinilandTests` |
 | Private shops: opening one and its refusals, browsing, buying, selling out, closing, what both sides keep | `PrivateShopTests` |
-| NPC shops: buying and its refusals, a full bag, selling, what cannot be sold, reputation prices | `NpcShopTests` |
+| NPC shops: buying and its refusals, a full bag, selling up to the gold limit, refusing a sale that would exceed it, what cannot be sold, reputation prices | `NpcShopTests` |
 | Friends and the blacklist: requests, deleting, blacklisting, what a blacklisted player can no longer send | `FriendTests` |
 | Raid team invitations: a player blocking group requests or on either side of a blacklist is not asked to join; listing a team calls the other players and their yes opens the board; opening or joining a team for a raid limited per day tells the wins left; a kick asks the leader first, who holds the list of members it can kick | `RaidTests` |
 | Whole raid teams: a full team's win rewarding every member, a leader leaving or dropping out, falls and lives, a member coming back after dropping out, a late invite, two teams in the same raid, the marks over a team before and after it starts | `RaidTeamPlayTests` |
 | Specialist skins: the skin used up, the look another player sees on transforming, the skin kept after relogging | `SpecialistSkinTests` |
 | Score quests: a band's button hands out its quest, a band above the character's level is refused, the button sent to an NPC whose dialog has none is refused | `ScoreQuestTests` |
-| Finishing quests: a quest ended by its last kill, items shown to an NPC and kept, a talk quest handed out by a hand-in waiting for its own talk | `QuestCompletionTests` |
-| Story chapters: the NPC that hands out the next chapter named when one ends, and cleared once it is taken; picking one asks first, and answering Yes mid-chapter says a main quest is underway | `StoryChapterTests` |
+| Finishing quests: a quest ended by its last kill, items shown to an NPC and kept, a talk quest handed out by a hand-in waiting for its own talk, both item draws of quest 219 waiting for two parcel slots | `QuestCompletionTests` |
+| Instant Combat winners receive only the additional specialist points that fit and see no points line at the limit | `InstantCombatTests` |
+| Story chapters: a full bag holds the reward and the next step until the player returns with space, the NPC that hands out the next chapter named when one ends, and cleared once it is taken; picking one asks first, and answering Yes mid-chapter says a main quest is underway | `StoryChapterTests` |
 | Dialog buttons naming their quest: the Merling's Curse button hands out the quest it names | `NamedQuestButtonTests` |
 | The ship to Moritius: boarding from the dialog, the countdown and the landing | `MoritiusShipTests` |
 | Sunset Teleport, its five-second bar, landing cell and remaining stack after reconnecting | `MapTests` |
@@ -220,6 +221,40 @@ several times.
 
 ### Story chapter deliveries and rewards
 
+Update all worlds together. An older world can skip a reward when the bag is full.
+Once it saves the next step, updating again cannot recover the skipped reward.
+
+Before release, prepare a fallback build of the previous version. Rebuild it with the
+following files from the update under `src/NosCore.GameObject/Services`.
+
+- `QuestService/IScriptRunRewardService.cs`, `QuestService/ScriptRunRewardService.cs` and `QuestService/StoryScriptService.cs`
+- `InventoryService/IItemDeliveryService.cs` and `InventoryService/ItemDeliveryService.cs`
+
+Run the updated `ScriptRunRewardServiceTests` and `StoryChapterTests` on that build.
+Check that a full bag leaves the step open and that signing back in with space pays once.
+
+For a rollback, stop every world and wait for saves to finish. Save the following as
+`check-runs.sql`. Replace `game_db` with the game database name and run
+`psql -X -v ON_ERROR_STOP=1 -d game_db -f check-runs.sql` before starting any older world.
+
+```sql
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM "Character" c
+        JOIN "ScriptRunReward" r ON r."ScriptId" = c."CurrentScriptId"
+        WHERE c."CurrentScriptId" IS DISTINCT FROM c."RewardedScriptRunId"
+    ) THEN
+        RAISE EXCEPTION 'Unpaid story run. Use the world build that keeps the reward check.';
+    END IF;
+END $$;
+```
+
+Only start the original build if the command succeeds. On any failure use the tested fallback
+on all worlds. Offline players can then collect their rewards when they return. Repeat the
+check with worlds stopped before removing the fix.
+
 - [ ] Talk to Flake the Snow Fairy about Bigfoot and answer "Oh, wonderful. I'll do that.": The Search for
       Bigfoot appears in the quest window
 - [ ] Die while a story talk is open, then close the talk before reviving: the story goes on to its next
@@ -248,9 +283,14 @@ several times.
       per course and the centre line says the basic skills were learned. Later runs hand over Strong
       Hit, the Adventurer's Uniform, the Wooden Sword, Spinning Hit, the Adventurer's Shoes and the
       Delicious Lunch with their own lines; relogging on the same run step gives nothing twice
+- [ ] Start chapter 1 step 369 with a full Equipment bag. The inventory-full line appears and the
+      conversation at step 370 waits. Equip an item to free a slot and sign in again. The Adventurer's
+      Uniform arrives once and the conversation starts
 - [ ] With the bag full and 20 parcels waiting, claim a quest whose reward is an item: a box says there is
       no space in the inventory and postbox, and the quest stays in the quest window. Free a slot and claim
       it again: the reward window opens and the item is in the bag
+- [ ] Claim quest 219 with every bag full, no room on stacks and only one parcel slot free. Both item
+      prizes must wait. Free a second parcel slot and claim again. One item from each draw arrives
 - [ ] Capture the pet of quest 1513 and finish it: the story takes you to your own Miniland by itself, with
       your pet beside you, before the talk about the Miniland starts
 - [ ] Play the story past step 703 (run 15) at level 9: you reach level 10 with no experience, full HP and MP and
@@ -1827,6 +1867,8 @@ At a Teoman Topp with "Partner Equipment" on his shop's buttons, with River Sand
 
 - [ ] With 999 999 990 gold, win an Instant Combat or an Icebreaker, clear a time-space or finish a quest that pays gold:
       the line saying the most gold is reached shows, the purse stops at 1 000 000 000, and the reward line names 10 gold
+- [ ] Win an Instant Combat with room for 10 additional specialist points. The line names 10 points.
+      Win again at the limit and there is no line about additional specialist points
 
 ### Levelling past a raid's range inside it
 
@@ -2859,7 +2901,9 @@ Dagger (250) and Poisoned Arrowhead (256), both Poisonous Plant 2086.
       linked to a plus skill." and the skill stays. On the class's basic attack: "The skill cannot be
       deleted." While any skill is cooling down: "To delete the skill, all skill cooldowns must have reset".
 - [ ] Sell 10 Small Health Potions to an NPC shop: the gold rises by their price and the slot empties.
-      With the gold at the cap: "Could not be sold because you have too much Gold." and nothing moves.
+      With room for one gold less than their price, the sale is refused and both the stack and gold stay
+      as they were. With room for exactly their price, the sale takes the gold to the cap.
+      At the cap: "Could not be sold because you have too much Gold." and nothing moves.
 
 ### Sacrifice — BCard type 68 subtype 5
 

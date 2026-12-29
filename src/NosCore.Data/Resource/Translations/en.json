@@ -246,6 +246,8 @@
   "TIME_SPACE_CLEAR_REWARD_FAILED": "The clear reward of {Instance} failed for character {CharacterId}",
   "QUEST_EXPERIENCE_WITHOUT_MONSTER": "Quest {QuestId} pays experience per monster but hunts none",
   "QUEST_REWARD_TYPE_UNSUPPORTED": "Quest reward {RewardId} of type {Type} is not granted yet",
+  "QUEST_REWARD_CHECK_FAILED": "Could not check the prizes for quest {QuestId} for character {CharacterId}",
+  "QUEST_REWARD_ITEM_MISSING": "Quest reward {RewardId} refers to missing item {ItemVNum}",
   "QUEST_REWARD_NO_CLASS_ITEM": "Quest reward {RewardId} has no item for class {Class}",
   "HIT_PROCESSING_FAILED": "Hit processing failed: {Attacker} -> {Target}",
   "MONSTER_CAST_FAILED": "Cast of skill {Skill} by {VisualId} failed",

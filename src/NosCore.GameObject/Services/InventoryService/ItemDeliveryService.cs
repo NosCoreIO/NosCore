@@ -69,6 +69,13 @@ namespace NosCore.GameObject.Services.InventoryService
             return false;
         }
 
+        public bool CanOfferAll(PlayerComponentBundle player, IReadOnlyCollection<IItemInstance> items) =>
+            !IsLeaving(player) && inventoryService.HasRoomFor(player, items);
+
+        public IReadOnlyList<InventoryItemInstance>? TryOfferAll(PlayerComponentBundle player, IReadOnlyCollection<IItemInstance> items) =>
+            IsLeaving(player) ? null : inventoryService.AddItemsToPocket(player,
+                items.Select(item => InventoryItemInstance.Create(item, player.CharacterId)).ToArray());
+
         private async Task<bool> PutInBagAsync(PlayerComponentBundle player, IItemInstance item, IPacket? line)
         {
             if (IsLeaving(player)
@@ -96,6 +103,43 @@ namespace NosCore.GameObject.Services.InventoryService
                 return true;
             }
 
+            // A chest can already be spent. Keep its parcel decision even if the player leaves during the count.
+            var parcels = ParcelsNeeded(player, items);
+            if (parcels == 0 || await parcelPost.CountAsync(player.CharacterId) + parcels <= worldConfiguration.Value.ParcelBoxSize)
+            {
+                return true;
+            }
+
+            await player.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NoSpaceForQuestReward));
+            return false;
+        }
+
+        public async Task<bool> HasRoomForEveryDrawAsync(PlayerComponentBundle player, IReadOnlyCollection<IReadOnlyCollection<IItemInstance>> draws)
+        {
+            if (IsLeaving(player) || draws.All(items => inventoryService.HasRoomFor(player, items)))
+            {
+                return true;
+            }
+
+            // Counting parcels lets the map play on. Another item may have taken a slot in the meantime.
+            var waiting = await parcelPost.CountAsync(player.CharacterId);
+            if (player.HasLeft)
+            {
+                return false;
+            }
+
+            var free = Math.Max(0, worldConfiguration.Value.ParcelBoxSize - waiting);
+            if (draws.All(items => ParcelsNeeded(player, items) <= free))
+            {
+                return true;
+            }
+
+            await player.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NoSpaceForQuestReward));
+            return false;
+        }
+
+        private int ParcelsNeeded(PlayerComponentBundle player, IReadOnlyCollection<IItemInstance> items)
+        {
             var fitting = new List<IItemInstance>();
             foreach (var item in items)
             {
@@ -105,14 +149,7 @@ namespace NosCore.GameObject.Services.InventoryService
                 }
             }
 
-            var parcels = items.Count - fitting.Count;
-            if (parcels == 0 || await parcelPost.CountAsync(player.CharacterId) + parcels <= worldConfiguration.Value.ParcelBoxSize)
-            {
-                return true;
-            }
-
-            await player.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NoSpaceForQuestReward));
-            return false;
+            return items.Count - fitting.Count;
         }
 
         public async Task ReturnConsumedAsync(PlayerComponentBundle player, InventoryItemInstance source, short amount, ItemPayment? payment = null)

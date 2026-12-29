@@ -10,21 +10,77 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.CommandPackets;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Npcs;
+using NosCore.Packets.ClientPackets.Parcel;
+using NosCore.Packets.ClientPackets.Quest;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Packets.ServerPackets.Quest;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
     [TestClass]
     public class QuestCompletionTests
     {
+        [TestMethod]
+        public async Task BothDrawsOfQuest219NeedAParcelBeforeEitherIsPaid()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 30, 71);
+            await Harness.GiveQuestAsync(player, WorldData.TwoPrizeQuest);
+            var master = await Harness.AddPlayerAsync("Gm", authority: AuthorityType.GameMaster);
+            for (short slot = 0; slot < WorldData.EtcSlots; slot++)
+            {
+                await Harness.GiveAsync(player, WorldData.Pebble, 1, slot);
+            }
+
+            await using var alice = await Harness.EnterAsync(player);
+            var list = await alice.ExpectSinceAsync<QstlistPacket>(0, p => p.QuestSubPackets.Count > 0, "the quest");
+            var claim = new QtPacket { Type = QuestActionType.Validate, Data = list.QuestSubPackets.Single().QuestSlot };
+            await using var gm = await Harness.EnterAsync(master);
+            short last = 0;
+            for (var i = 1; i < WorldData.ParcelBoxSize; i++)
+            {
+                var sent = alice.Mark();
+                await gm.SendAsync(new GiftPacket { VNum = WorldData.Pebble, Amount = 1, Rare = 0, Upgrade = 0, CharacterName = player.Name });
+                var parcel = await alice.ExpectSinceAsync<ParcelPacket>(sent, p => p.Type == ParcelPacketType.Listed, "a parcel");
+                last = parcel.Id;
+            }
+
+            await Steps.KillAsync(alice, WorldData.Prey);
+            await alice.ExpectAsync<MsgiPacket>(p => p.Message == Game18NConstString.QuestComplete, "the quest done");
+            var refused = alice.Mark();
+            await alice.SendAsync(claim);
+            await alice.ExpectSinceAsync<InfoiPacket>(refused, p => p.Message == Game18NConstString.NoSpaceForQuestReward,
+                "one parcel slot cannot hold both prizes");
+            Assert.IsEmpty(alice.Since<QrPacket>(refused));
+
+            await using var context = Harness.Database.CreateContext();
+            Assert.AreEqual(WorldData.ParcelBoxSize - 1, await context.Set<Mail>().CountAsync(m => m.ReceiverId == player.CharacterId && !m.IsSenderCopy),
+                "neither prize was sent");
+            await alice.SendAsync(new PclPacket { Type = 4, GiftId = last });
+            await alice.ExpectSinceAsync<ParcelPacket>(refused, p => p.Type == ParcelPacketType.Received && p.Id == last,
+                "one parcel taken into an existing stack");
+            var paid = alice.Mark();
+            await alice.SendAsync(claim);
+            var window = await alice.ExpectSinceAsync<QrPacket>(paid, p => p.QuestId == WorldData.TwoPrizeQuest, "both prizes");
+            Assert.IsTrue(window.Reward1Data is WorldData.Seed or WorldData.Gem);
+            Assert.IsTrue(window.Reward2Data is WorldData.Trinket or WorldData.InstantCombatPrize);
+            var items = await (from mail in context.Set<Mail>()
+                               join item in context.Set<ItemInstance>() on mail.ItemInstanceId equals item.Id
+                               where mail.ReceiverId == player.CharacterId && !mail.IsSenderCopy && item.ItemVNum != WorldData.Pebble
+                               orderby item.Amount
+                               select item.ItemVNum).ToArrayAsync();
+            CollectionAssert.AreEqual(new[] { (short)window.Reward1Data, (short)window.Reward2Data }, items);
+        }
+
         [TestMethod]
         public async Task KillingTheQuarryCompletesTheHuntQuestAndItStaysDone()
         {

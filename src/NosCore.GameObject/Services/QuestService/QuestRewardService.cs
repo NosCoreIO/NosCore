@@ -9,10 +9,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using NodaTime;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.QuestService.Rewards;
@@ -23,7 +25,8 @@ using NosCore.Shared.I18N;
 namespace NosCore.GameObject.Services.QuestService;
 
 public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQuestRewardDto> questQuestRewards,
-        IEnumerable<IQuestReward> rewardTypes, IItemDeliveryService itemDelivery, ILogger<QuestRewardService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        IEnumerable<IQuestReward> rewardTypes, IItemDeliveryService itemDelivery, IClock clock,
+        ILogger<QuestRewardService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     : IQuestRewardService
 {
     private const int WindowSlots = 4;
@@ -33,10 +36,12 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
     public bool HasRewards(short questId) =>
         RewardsOf(questId).Any(r => !_rewardTypes.TryGetValue(r.RewardType, out var type) || type.IsPrize);
 
-    public async Task<bool> GiveAsync(PlayerComponentBundle character, CharacterQuest quest)
+    private sealed record Prize(IQuestReward Type, QuestRewardDto Reward, IReadOnlyList<IItemInstance> Choices);
+
+    private async Task<List<Prize>?> PrepareAsync(PlayerComponentBundle character, short questId)
     {
-        var questId = quest.QuestId;
-        var prizes = new List<(IQuestReward Type, QuestRewardDto Reward, IItemInstance? Item)>();
+        var prizes = new List<Prize>();
+        IEnumerable<IItemInstance[]> draws = [[]];
         foreach (var reward in RewardsOf(questId))
         {
             if (!_rewardTypes.TryGetValue(reward.RewardType, out var type))
@@ -45,19 +50,67 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
                 continue;
             }
 
-            prizes.Add((type, reward, (type as ItemQuestReward)?.Roll(character, reward)));
+            var choices = type is ItemQuestReward itemReward ? itemReward.Choices(character, reward) : [];
+            if (choices == null)
+            {
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SorryThisIsCurrentlyUnavailable));
+                return null;
+            }
+
+            prizes.Add(new Prize(type, reward, choices));
+            if (choices.Count > 0)
+            {
+                // One item per prize, together with all the other prizes in the same bag.
+                draws = draws.SelectMany(draw => choices.Select(item => (IItemInstance[])[.. draw, item]));
+            }
         }
 
-        if (!await itemDelivery.HasRoomForAsync(character, prizes.Select(p => p.Item).OfType<IItemInstance>().ToList()))
+        try
+        {
+            return await itemDelivery.HasRoomForEveryDrawAsync(character, draws.ToArray()) ? prizes : null;
+        }
+        catch (Exception ex) when (ex.GetBaseException() is TimeoutException)
+        {
+            logger.LogError(ex, logLanguage[LogLanguageKey.QUEST_REWARD_CHECK_FAILED], questId, character.CharacterId);
+            await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SorryThisIsCurrentlyUnavailable));
+            return null;
+        }
+    }
+
+    public async Task<bool> GiveAsync(PlayerComponentBundle character, CharacterQuest quest)
+    {
+        var prizes = await PrepareAsync(character, quest.QuestId);
+        if (prizes == null || character.HasLeft || character.IsDisconnecting)
         {
             return false;
         }
 
-        var slots = new List<(IQuestReward Type, QuestRewardSlot Slot)>();
-        foreach (var (type, reward, item) in prizes)
+        var paid = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (character.Sender is ClientSession session && !session.Departure.WaitFor(paid.Task))
         {
-            var given = type is ItemQuestReward items && item != null
-                ? await items.GiveAsync(character, reward, item)
+            return false;
+        }
+
+        try
+        {
+            // A parcel saves the player with the first prize. Only mark the quest once the check has passed.
+            quest.CompletedOn ??= clock.GetCurrentInstant();
+            await GivePrizesAsync(character, quest, prizes);
+            return true;
+        }
+        finally
+        {
+            paid.SetResult();
+        }
+    }
+
+    private static async Task GivePrizesAsync(PlayerComponentBundle character, CharacterQuest quest, List<Prize> prizes)
+    {
+        var slots = new List<(IQuestReward Type, QuestRewardSlot Slot)>();
+        foreach (var (type, reward, choices) in prizes)
+        {
+            var given = type is ItemQuestReward items && choices.Count > 0
+                ? await items.GiveAsync(character, reward, choices)
                 : await type.GiveAsync(character, quest, reward);
             if (given is { } slot)
             {
@@ -71,10 +124,10 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
 
         if (slots.Count == 0)
         {
-            return true;
+            return;
         }
 
-        var window = new QrPacket { QuestId = questId };
+        var window = new QrPacket { QuestId = quest.QuestId };
         for (var i = 0; i < Math.Min(slots.Count, WindowSlots); i++)
         {
             var (type, data, amount) = slots[i].Type.WindowSlot(slots[i].Slot);
@@ -88,7 +141,6 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
         }
 
         await character.SendPacketAsync(window);
-        return true;
     }
 
     private IEnumerable<QuestRewardDto> RewardsOf(short questId) =>

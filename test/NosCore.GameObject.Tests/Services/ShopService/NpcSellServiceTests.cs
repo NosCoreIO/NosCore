@@ -142,6 +142,34 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         }
 
         [TestMethod]
+        public async Task SellingCannotOverflowThePurse()
+        {
+            CharacterHasExtremePricedItem();
+            Session.Character.Gold = 1;
+
+            await SellingItem();
+
+            ShouldReceiveCantSoldMaxGoldMessage();
+            Assert.AreEqual(1, Session.Character.Gold);
+            ItemShouldStillExist();
+        }
+
+        [TestMethod]
+        [DataRow(24, 0, 3)]
+        [DataRow(25, 25, 2)]
+        public async Task SellingRequiresRoomForTheWholePrice(int room, int earned, int remaining)
+        {
+            CharacterHasAStackOfThree();
+            var before = World.WorldConfiguration.Value.MaxGoldAmount - room;
+            Session.Character.Gold = before;
+
+            await SellingItem();
+
+            Assert.AreEqual(before + earned, Session.Character.Gold);
+            Assert.AreEqual(remaining, Session.Character.Inventory.CountItem(1));
+        }
+
+        [TestMethod]
         public async Task SellingWithoutAnOpenNpcShopIsIgnored()
         {
             await new Spec("Selling without an NPC shop window open does nothing")
