@@ -74,6 +74,8 @@ namespace NosCore.GameObject.Tests.Services
             World = await TestWorld.CreateAsync();
             _map = World.GetBaseMap(TestWorld.TestMapId);
             _mapChange = World.Freeze<Mock<IMapChangeService>>();
+            _mapChange.Setup(m => m.TryChangeMapAsync(It.IsAny<ClientSession>(), It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>()))
+                .ReturnsAsync(true);
             _transformation = World.Freeze<Mock<ITransformationService>>();
             _buffs = World.Freeze<Mock<IBuffService>>();
             _delivery = World.Freeze<Mock<IItemDeliveryService>>();
@@ -148,7 +150,7 @@ namespace NosCore.GameObject.Tests.Services
         protected void ShouldHaveBeenSentHome(ClientSession session)
         {
             var (map, x, y) = _homes[session];
-            _mapChange.Verify(m => m.ChangeMapAsync(session, map, x, y), Times.Once);
+            _mapChange.Verify(m => m.TryChangeMapAsync(session, map, x, y), Times.Once);
             var id = session.Character.CharacterId;
             _buffs.Verify(b => b.ApplyAsync(It.Is<IAliveEntity>(e => e.VisualId == id),
                 It.Is<CardDto>(c => c.CardId == MiniGameService.ArrivalCard), It.IsAny<IReadOnlyList<BCardDto>>(),

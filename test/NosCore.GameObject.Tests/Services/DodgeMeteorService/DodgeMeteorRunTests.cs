@@ -124,9 +124,14 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
             await TheSignUpOpensAsync();
             await EveryPlayerSignsUpAsync();
             await CloseSignUpAsync();
-            await UntilAsync(() => !_service.IsRunning);
 
+            await EveryoneShouldStopWaitingAsync();
             NobodyShouldHaveBeenMoved();
+        }
+
+        private async Task EveryoneShouldStopWaitingAsync()
+        {
+            await UntilAsync(() => !_service.IsRunning);
             for (var i = 0; i < _players.Length; i++)
             {
                 var windows = _players[i].LastPackets.OfType<BSInfoPacket>().Select(p => p.Mode).ToArray();
@@ -228,7 +233,7 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
                 .Then(EveryPlayerShouldWearTheRaidsLook)
                 .And(EveryPlayerShouldHaveBeenMovedIntoTheRoom)
                 .And(NoPlayerShouldCarryTheArrivalCard)
-                .And(Player_ShouldSeeTheWaitWindow_, 0, BsInfoMode.Close)
+                .AndAsync(EveryoneShouldStopWaitingAsync)
                 .ExecuteAsync();
         }
 
@@ -533,6 +538,20 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
                 .And(Player_ShouldHaveReceivedTheReward_Times, 0, 1)
                 .And(TheRoomShouldHaveBeenToldTheMeteorsComeAgain_Times, 3)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoseReturnFailsDoesNotGetTheArrivalCard()
+        {
+            var player = _players[0];
+            var (map, x, y) = player.Character.Home;
+            _mapChange.Setup(m => m.TryChangeMapAsync(player, map, x, y)).ReturnsAsync(false);
+            await TheRaidBeginsAsync();
+
+            await Player_IsSentBackAsync(0);
+
+            NoPlayerShouldCarryTheArrivalCard();
+            _mapChange.Verify(m => m.TryChangeMapAsync(player, map, x, y), Times.Once);
         }
 
         [TestMethod]
@@ -936,7 +955,7 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         private void Player_ShouldHaveBeenSentHome(int player) => ShouldHaveBeenSentHome(_players[player]);
 
         private void Player_ShouldNotHaveBeenSentHome(int player) =>
-            _mapChange.Verify(m => m.ChangeMapAsync(_players[player], It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>()), Times.Never);
+            _mapChange.Verify(m => m.TryChangeMapAsync(_players[player], It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>()), Times.Never);
 
         private void TheRoomShouldHaveBeenToldTheMeteorsComeAgain_Times(int times)
         {

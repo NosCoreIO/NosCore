@@ -140,8 +140,10 @@ namespace NosCore.GameObject.Services.LobbyService
             }
 
             await session.SendPacketAsync(new EventPacket { Type = EventPacketType.ClearTimeSpaceUI });
-            await mapChange.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
-            await GiveArrivalCardAsync(player);
+            if (await mapChange.TryChangeMapAsync(session, player.MapId, player.MapX, player.MapY))
+            {
+                await GiveArrivalCardAsync(player);
+            }
         }
 
         internal async Task GiveArrivalCardAsync(PlayerComponentBundle player)
@@ -224,6 +226,18 @@ namespace NosCore.GameObject.Services.LobbyService
             _script ??= await _scripts.LoadScriptAsync(_game.Script);
             return _script != null;
         }
+
+        public Task ClosedAsync(IReadOnlyCollection<long> entrants) => _script != null
+            ? Task.CompletedTask
+            : _sessions.GetSessionsOf(entrants).ForEachPlayerAsync(async (session, player) =>
+            {
+                // A sign-up without a countdown may still be sending the wait window when loading fails.
+                using var packets = await session.PacketLock.AcquireAsync();
+                if (_lobby.TryWithdraw(player.CharacterId))
+                {
+                    await _game.CloseWaitAsync(session);
+                }
+            });
 
         public async Task AnnounceAsync(Game18NConstString delay, int amount)
         {

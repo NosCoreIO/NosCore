@@ -46,6 +46,39 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
         }
 
         [TestMethod]
+        public async Task OnlyPlayersStillWaitingNeedTheirWindowClosedWhenTheScriptCannotLoad()
+        {
+            var loading = new TaskCompletionSource<IInstanceScript?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            World.Create<Mock<IScriptedInstanceService>>().Setup(s => s.LoadScriptAsync(DodgeMeteor.Script)).Returns(loading.Task);
+            var withdrawn = await World.CreateSessionAsync();
+            var spectator = await World.CreateSessionAsync();
+
+            Assert.IsTrue(_meteor.TryStart(false));
+            await _meteor.SignUpAsync(_player);
+            await _meteor.SignUpAsync(withdrawn);
+            // The cancellation packet has arrived when the lobby takes its final list of entrants.
+            using (await withdrawn.PacketLock.AcquireAsync())
+            {
+                loading.SetResult(null);
+                await SessionPacketLock.WantedByOthers().NotNull().WaitAsync(TimeSpan.FromSeconds(10));
+                await _meteor.CancelAsync(withdrawn);
+            }
+
+            await Eventually.TrueAsync(() => !_meteor.IsRunning);
+
+            foreach (var session in new[] { _player, withdrawn })
+            {
+                var windows = session.LastPackets.OfType<BSInfoPacket>().Select(p => p.Mode).ToArray();
+                CollectionAssert.AreEqual(new[] { BsInfoMode.Open, BsInfoMode.Close }, windows);
+            }
+
+            const Game18NConstString cancellation = Game18NConstString.RegistrationForTheDodgeMeteorWasWithdrawn;
+            Assert.IsFalse(_player.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == cancellation));
+            Assert.AreEqual(1, withdrawn.LastPackets.OfType<MsgiPacket>().Count(p => p.Message == cancellation));
+            Assert.IsFalse(spectator.LastPackets.OfType<BSInfoPacket>().Any());
+        }
+
+        [TestMethod]
         public async Task APlayerMustWithdrawFromOneGameBeforeJoiningAnother()
         {
             await StartAllAsync(false);
