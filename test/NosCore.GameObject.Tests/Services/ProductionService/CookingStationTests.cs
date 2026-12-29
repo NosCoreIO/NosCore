@@ -233,9 +233,10 @@ public class CookingStationTests
     }
 
     [TestMethod]
-    [DataRow(true)]
-    [DataRow(false)]
-    public async Task AWindowOutlivesTheStationButCannotMakeFood(bool startBeforeExpiry)
+    [DataRow(true, 0)]
+    [DataRow(false, 0)]
+    [DataRow(false, 700)]
+    public async Task AWindowOutlivesTheStationButCannotMakeFood(bool startBeforeExpiry, int tickDelayMs)
     {
         await OpenAsync();
         GiveIngredients();
@@ -246,14 +247,17 @@ public class CookingStationTests
             await _production.CookAsync(_session, 2288, null);
         }
 
-        World.Clock.Advance(Duration.FromSeconds(1));
+        World.Clock.Advance(Duration.FromMilliseconds(1000 + tickDelayMs));
         var map = _session.Character.MapInstance;
         var tick = new NpcExpiryTick();
         await tick.TickAsync(map, World.Clock.GetCurrentInstant());
         Assert.IsFalse(_npc.IsAlive);
         Assert.AreEqual(0, _npc.Hp);
         Assert.IsFalse(map.LastPackets.OfType<OutPacket>().Any());
-        World.Clock.Advance(Duration.FromMilliseconds(600));
+        World.Clock.Advance(Duration.FromMilliseconds(599));
+        await tick.TickAsync(map, World.Clock.GetCurrentInstant());
+        Assert.IsFalse(map.LastPackets.OfType<OutPacket>().Any());
+        World.Clock.Advance(Duration.FromMilliseconds(1));
         await tick.TickAsync(map, World.Clock.GetCurrentInstant());
         Assert.AreEqual(id, map.LastPackets.OfType<DiePacket>().Single().VisualId);
         Assert.AreEqual(id, map.LastPackets.OfType<OutPacket>().Single().VisualId);

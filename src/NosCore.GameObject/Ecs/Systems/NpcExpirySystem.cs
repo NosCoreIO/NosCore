@@ -36,10 +36,10 @@ public class NpcExpirySystem
             {
                 health.Hp = 0;
                 health.IsAlive = false;
+                expiry.DiedAt = now;
                 expired.Add(entity);
             }
-
-            if (now >= expiry.ExpiresAt + DeathAnimation)
+            else if (now >= (expiry.DiedAt ?? expiry.ExpiresAt) + DeathAnimation)
             {
                 toRemove.Add(entity);
             }
