@@ -11,5 +11,5 @@ namespace NosCore.GameObject.Services.CatchUpService;
 public interface ICatchUpService
 {
     // Reads again what the players here hold that others change from elsewhere, and shows it to them.
-    Task CatchUpAsync();
+    Task CatchUpAsync(bool friendsOnly = false);
 }

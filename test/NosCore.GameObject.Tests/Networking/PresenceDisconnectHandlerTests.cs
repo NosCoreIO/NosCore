@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -40,7 +41,7 @@ namespace NosCore.GameObject.Tests.Networking
             await World.Create<PresenceDisconnectHandler>().HandleDisconnectAsync(Session);
 
             PresenceHub.Verify(h => h.CharacterLeftAsync(It.Is<Character>(c => c.Id == characterId && c.Name == name),
-                Session.SessionId, It.IsAny<Occurrence>()), Times.Once);
+                Session.SessionId, It.IsAny<Guid>(), It.IsAny<Occurrence>()), Times.Once);
         }
 
         [TestMethod]
@@ -51,7 +52,7 @@ namespace NosCore.GameObject.Tests.Networking
             await World.Create<PresenceDisconnectHandler>().HandleDisconnectAsync(Session);
 
             PresenceHub.Verify(h => h.CharacterLeftAsync(It.IsAny<Character>(), It.IsAny<long>(),
-                It.IsAny<Occurrence>()), Times.Never);
+                It.IsAny<Guid>(), It.IsAny<Occurrence>()), Times.Never);
         }
     }
 }

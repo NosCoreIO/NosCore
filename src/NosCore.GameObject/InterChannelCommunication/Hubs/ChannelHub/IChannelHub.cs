@@ -26,6 +26,9 @@ public interface IChannelHub
     [HandWritten]
     Task<PingChannelReply> Ping();
 
+    [HandWritten]
+    Task<bool> IsRegisteredAsync();
+
     [CallerChannel]
     [RetrySafe]
     Task<bool> IsInMaintenanceAsync();

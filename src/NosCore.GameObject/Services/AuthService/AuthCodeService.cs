@@ -34,9 +34,6 @@ namespace NosCore.GameObject.Services.AuthService
         private readonly GuessLimit _passwordGuesses = new(clock);
         private readonly GuessLimit _mfaGuesses = new(clock);
         private readonly Dictionary<string, long> _lastMfaSlices = new();
-        // Each entry names the world session that registered it, so a channel's late release cannot wipe the IP
-        // the next channel has registered since.
-        private readonly ConcurrentDictionary<string, (Guid Registration, string IpAddress)> _sessionIps = new();
 
         public void StoreAuthCode(string authCode, string accountName)
         {
@@ -73,8 +70,13 @@ namespace NosCore.GameObject.Services.AuthService
         // The client reconnects with the session number the login server gave it, which no one else
         // knows, so only that client can pick the hand-over up.
         public bool TryReserveChannelChange(string accountName, long channelId, int sessionId, bool mfaValidated,
-            IEnumerable<string> connectedAccounts, int limit)
+            IEnumerable<string> connectedAccounts, int limit, Guid reservationId)
         {
+            if (reservationId == Guid.Empty)
+            {
+                return false;
+            }
+
             lock (_reserving)
             {
                 RemoveExpired(_channelChanges);
@@ -89,17 +91,26 @@ namespace NosCore.GameObject.Services.AuthService
 
                 var expiresAt = clock.GetCurrentInstant() + ChannelChangeLifetime;
                 _channelPlaces[accountName] = new Expiring<long>(channelId, expiresAt);
-                _channelChanges[accountName] = new Expiring<ChannelChangeEntry>(new ChannelChangeEntry(channelId, sessionId, mfaValidated), expiresAt);
+                _channelChanges[accountName] = new Expiring<ChannelChangeEntry>(
+                    new ChannelChangeEntry(channelId, sessionId, mfaValidated, reservationId), expiresAt);
                 return true;
             }
         }
 
-        public void CancelChannelChange(string accountName)
+        public bool TryCancelChannelChange(string accountName, Guid reservationId)
         {
             lock (_reserving)
             {
-                _channelChanges.TryRemove(accountName, out _);
+                // A retry has its own reservation. If the destination already took this one,
+                // the player still needs the place until the destination reports them online.
+                if (!_channelChanges.TryGetValue(accountName, out var entry) || entry.Value.ReservationId != reservationId
+                    || !_channelChanges.TryRemove(new KeyValuePair<string, Expiring<ChannelChangeEntry>>(accountName, entry)))
+                {
+                    return false;
+                }
+
                 _channelPlaces.TryRemove(accountName, out _);
+                return true;
             }
         }
 
@@ -140,24 +151,6 @@ namespace NosCore.GameObject.Services.AuthService
             }
         }
 
-        public void RegisterSessionIp(string accountName, Guid registration, string ipAddress)
-        {
-            _sessionIps[accountName] = (registration, ipAddress);
-        }
-
-        public void UnregisterSessionIp(string accountName, Guid registration)
-        {
-            if (_sessionIps.TryGetValue(accountName, out var entry) && entry.Registration == registration)
-            {
-                _sessionIps.TryRemove(new KeyValuePair<string, (Guid, string)>(accountName, entry));
-            }
-        }
-
-        public string? GetSessionIp(string accountName)
-        {
-            return _sessionIps.TryGetValue(accountName, out var entry) ? entry.IpAddress : null;
-        }
-
         private bool IsExpired(Instant expiresAt) => clock.GetCurrentInstant() >= expiresAt;
 
         private void RemoveExpired<T>(ConcurrentDictionary<string, Expiring<T>> entries)
@@ -175,6 +168,6 @@ namespace NosCore.GameObject.Services.AuthService
 
         private sealed record ReadyEntry(long SessionId, bool MfaValidated);
 
-        private sealed record ChannelChangeEntry(long ChannelId, int SessionId, bool MfaValidated);
+        private sealed record ChannelChangeEntry(long ChannelId, int SessionId, bool MfaValidated, Guid ReservationId);
     }
 }

@@ -4,9 +4,11 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using NosCore.Core.Observability;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
@@ -16,12 +18,20 @@ namespace NosCore.GameObject.InterChannelCommunication;
 
 public sealed class MasterBus(IMessageBus bus, MasterLink link)
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+    internal Instant RequestTime => link.TransportClock.GetCurrentInstant();
+    internal ConcurrentQueue<ReleasedSession> PendingReleases => link.PendingReleases;
+
+    internal static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
     public async Task<T> RequestAsync<T>(IMasterRequest request) => (await InvokeAsync<Reply<T>>(request)).Value;
 
     public Task<TReply> InvokeAsync<TReply>(IMasterRequest request) =>
         AskAsync(request, () => bus.InvokeAsync<TReply>(request, timeout: Timeout));
+
+    // Only the binding loop may change the shared link when a heartbeat times out.
+    internal async Task<TReply?> ProbeAsync<TReply>(IContactRequest request) where TReply : class =>
+        link.IsLost ? null : await MapExecutor.StepAwayAsync(() =>
+            MeasuredAsync(request, () => bus.InvokeAsync<TReply>(request, timeout: Timeout), contact: false));
 
     public Task SendAsync(IMasterRequest request) =>
         AskAsync(request, async () =>
@@ -45,10 +55,10 @@ public sealed class MasterBus(IMessageBus bus, MasterLink link)
             throw new MasterUnavailableException(request.GetType().Name);
         }
 
-        return await MapExecutor.StepAwayAsync(() => MeasuredAsync(request, invoke));
+        return await MapExecutor.StepAwayAsync(() => MeasuredAsync(request, invoke, request is IContactRequest));
     }
 
-    private async Task<T> MeasuredAsync<T>(IMasterRequest request, Func<Task<T>> invoke)
+    private async Task<T> MeasuredAsync<T>(IMasterRequest request, Func<Task<T>> invoke, bool contact)
     {
         MapExecutor.GuardNoneHeld();
         var type = new KeyValuePair<string, object?>("message.type", request.GetType().Name);
@@ -56,7 +66,7 @@ public sealed class MasterBus(IMessageBus bus, MasterLink link)
         try
         {
             var reply = await invoke();
-            if (request is IContactRequest)
+            if (contact)
             {
                 link.IsLost = false;
             }
@@ -65,7 +75,7 @@ public sealed class MasterBus(IMessageBus bus, MasterLink link)
         }
         catch (TimeoutException ex)
         {
-            if (request is IContactRequest)
+            if (contact)
             {
                 link.IsLost = true;
             }

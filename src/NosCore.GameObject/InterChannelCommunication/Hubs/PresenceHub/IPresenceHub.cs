@@ -5,6 +5,7 @@
 //
 
 using NosCore.Data.WebApi;
+using System;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.InterChannelCommunication.Hubs.PresenceHub;
@@ -15,5 +16,5 @@ public interface IPresenceHub
     // Kept while the master is down, so that friends and family still hear of it once it is back.
     [Report]
     [CallerChannel]
-    Task CharacterLeftAsync(Character character, long sessionId, Occurrence left);
+    Task CharacterLeftAsync(Character character, long sessionId, Guid registration, Occurrence left);
 }

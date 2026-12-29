@@ -40,7 +40,16 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
         }
 
         public Task<long?> ReserveChannelChangeAsync(string accountName, List<long> channelIds, int sessionId, bool mfaValidated,
-            bool ignoreLimit)
+            bool ignoreLimit, Guid reservationId)
+        {
+            lock (masterClientList.AccountChanges)
+            {
+                return Task.FromResult(ReserveChannelChange(accountName, channelIds, sessionId, mfaValidated, ignoreLimit, reservationId));
+            }
+        }
+
+        private long? ReserveChannelChange(string accountName, List<long> channelIds, int sessionId, bool mfaValidated,
+            bool ignoreLimit, Guid reservationId)
         {
             var subscribers = masterClientList.ConnectedAccounts.Values.SelectMany(accounts => accounts.Values).ToList();
             var channels = masterClientList.Channels.Values.ToLookup(c => c.Id);
@@ -49,10 +58,10 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
                 .SelectMany(id => channels[id])
                 .FirstOrDefault(channel => authCodeService.TryReserveChannelChange(accountName, channel.Id, sessionId, mfaValidated,
                     subscribers.Where(s => s.ChannelId == channel.Id).Select(s => s.Name).OfType<string>(),
-                    ignoreLimit ? int.MaxValue : channel.ConnectedAccountLimit));
+                    ignoreLimit ? int.MaxValue : channel.ConnectedAccountLimit, reservationId));
             if (reserved == null)
             {
-                return Task.FromResult<long?>(null);
+                return null;
             }
 
             var mover = subscribers.FirstOrDefault(s => s.Name == accountName);
@@ -61,13 +70,27 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
                 masterClientList.LeftForGlacernon[accountName] = mover.ChannelId;
             }
 
-            masterClientList.Expect(mover?.ConnectedCharacter, clock.GetCurrentInstant() + AuthCodeService.ChannelChangeLifetime);
-            return Task.FromResult<long?>(reserved.Id);
+            // The source may have bound again and not yet reported the player back.
+            var now = clock.GetCurrentInstant();
+            var returning = mover?.ConnectedCharacter == null
+                ? masterClientList.ReturningPlayer(accountName, sessionId, now)
+                : null;
+            masterClientList.ExpectTransfer(accountName, mover?.ConnectedCharacter ?? returning?.Character,
+                now + AuthCodeService.ChannelChangeLifetime, reserved.Id,
+                returning?.SourceRegistration ?? mover?.Registration ?? Guid.Empty, returning);
+            return reserved.Id;
         }
 
-        public Task CancelChannelChangeAsync(string accountName)
+        public Task CancelChannelChangeAsync(string accountName, Guid reservationId)
         {
-            authCodeService.CancelChannelChange(accountName);
+            lock (masterClientList.AccountChanges)
+            {
+                if (authCodeService.TryCancelChannelChange(accountName, reservationId))
+                {
+                    masterClientList.CancelTransfer(accountName);
+                }
+            }
+
             return Task.CompletedTask;
         }
 
@@ -131,19 +154,20 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
 
         public Task RegisterSessionIpAsync(string accountName, Guid registration, string ipAddress)
         {
-            authCodeService.RegisterSessionIp(accountName, registration, ipAddress);
+            masterClientList.RegisterAddress(accountName, registration, ipAddress);
             return Task.CompletedTask;
         }
 
         public Task UnregisterSessionIpAsync(string accountName, Guid registration)
         {
-            authCodeService.UnregisterSessionIp(accountName, registration);
+            masterClientList.WithdrawAddress(accountName, registration, clock.GetCurrentInstant());
             return Task.CompletedTask;
         }
 
         public Task<string?> GetSessionIpAsync(string accountName)
         {
-            return Task.FromResult(authCodeService.GetSessionIp(accountName));
+            return Task.FromResult(masterClientList.AccountClaims.TryGetValue(accountName, out var claim)
+                && masterClientList.SessionIps.TryGetValue(claim, out var address) ? address : null);
         }
     }
 }

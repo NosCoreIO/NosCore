@@ -34,14 +34,27 @@ public static class ChannelHubExtensions
             {
                 await channelHub.Bind(AsLastSeen(channel, maintenance, registeredId));
                 logger.LogDebug(logLanguage[LogLanguageKey.REGISTRED_ON_MASTER]);
-                await onRegistered();
-                failures = 0;
-                while (await channelHub.Ping() is { IsRegistered: true } reply)
+                var recovery = onRegistered();
+                try
                 {
-                    maintenance = reply.IsMaintenance;
-                    registeredId = reply.Id;
-                    logger.LogTrace(logLanguage[LogLanguageKey.MASTER_SERVER_PING]);
-                    await Task.Delay(PingInterval, stoppingToken);
+                    // Restoring the players can take longer than the master's channel timeout.
+                    while (!recovery.IsFaulted && !recovery.IsCanceled && await channelHub.Ping() is { IsRegistered: true } reply)
+                    {
+                        if (recovery.IsCompletedSuccessfully)
+                        {
+                            failures = 0;
+                        }
+
+                        maintenance = reply.IsMaintenance;
+                        registeredId = reply.Id;
+                        logger.LogTrace(logLanguage[LogLanguageKey.MASTER_SERVER_PING]);
+                        await Task.Delay(PingInterval, stoppingToken);
+                    }
+                }
+                finally
+                {
+                    // A second bind clears the channel's claims. Finish the first attempt before starting another.
+                    await recovery;
                 }
 
                 logger.LogWarning(logLanguage[LogLanguageKey.MASTER_SERVER_FORGOT_SERVER]);

@@ -273,6 +273,7 @@ namespace NosCore.Data.Enumerations.I18N
         ACCOUNT_RECLAIM_REFUSED,
         ACCOUNT_TAKEN_OVER,
         GAME_OPTION_REJECTED,
+        GAME_OPTION_RECOVERY_FAILED,
         FIRST_QUEST_SCRIPT_FAILED,
         REQINFO_UNSUPPORTED_VISUAL_TYPE,
         REQINFO_MATE_NOT_WIRED,
@@ -312,6 +313,7 @@ namespace NosCore.Data.Enumerations.I18N
         EXCHANGE_GOLD_NOT_RETURNED,
         EXCHANGE_BANK_GOLD_NOT_RETURNED,
         SESSION_TAKEN_OVER,
+        FRIEND_REQUEST_PLAYER_MISSING,
     }
 
     [SuppressMessage("ReSharper", "InconsistentNaming")]

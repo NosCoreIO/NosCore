@@ -15,6 +15,8 @@ using NosCore.GameObject.Services.AuthService;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Wolverine;
@@ -36,7 +38,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             World = await TestWorld.CreateAsync();
             Bus = World.Freeze<Mock<IMessageBus>>();
             World.Inject(Node);
-            World.Inject(new MasterLink());
+            World.Inject(new MasterLink(World.Clock));
         }
 
         [TestMethod]
@@ -51,14 +53,40 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        public async Task FriendStatusUsesTheCharacterIdsFromTheMaster()
+        {
+            MasterRepliesWith(new HashSet<long> { 7, 9 });
+
+            var online = await PubSub().GetOnlineCharacterIdsAsync();
+
+            TheRequestShouldBe_(new GetOnlineCharacterIdsRequest());
+            Assert.IsTrue(online.SetEquals([7L, 9L]));
+        }
+
+        [TestMethod]
         public async Task UnsubscribingNamesTheChannelQueue()
         {
             await new Spec("Unsubscribing names the channel queue")
                 .Given(TheMasterReplies_, (object)false)
                 .WhenAsync(TheChannelUnsubscribesSession_, 7L)
-                .Then(TheRequestShouldBe_, (object)new UnsubscribeRequest(Node.QueueName, 7))
+                .Then(TheRequestShouldBe_, (object)new UnsubscribeRequest(Node.QueueName, 7, default))
                 .And(TheAnswerShouldBe_, (object)false)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheChannelNamesTheSameMoveWhenReservingAndCancelling()
+        {
+            var id = Guid.NewGuid();
+            var channels = new List<long> { 2 };
+            MasterRepliesWith<long?>(2);
+            var auth = Auth();
+            Assert.AreEqual(2L, await auth.ReserveChannelChangeAsync("account", channels, 7, true, false, id));
+            TheRequestShouldBe_(new AuthReserveChannelChangeRequest("account", channels, 7, true, false, id));
+
+            TheMasterAcceptsCommands();
+            await auth.CancelChannelChangeAsync("account", id);
+            TheRequestShouldBe_(new AuthCancelChannelChangeRequest("account", id));
         }
 
         [TestMethod]
@@ -130,6 +158,64 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        public async Task AChannelTheMasterForgotRepeatsItsPendingReleaseWhenRegistered()
+        {
+            TheMasterDoesNotAnswerRequests();
+            var registration = Guid.NewGuid();
+            await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => PubSub().UnsubscribeAsync(7, registration));
+            TheMasterAnswersThePingWith_(false);
+            Assert.IsFalse((await Channel().Ping()).IsRegistered);
+
+            TheMasterAnswersThePingWith_(true);
+            Assert.IsTrue((await Channel().Ping()).IsRegistered);
+            Assert.AreEqual(new ReleasedSession(7, registration), (Sent as PingChannelRequest)?.Releases?.Single());
+
+            await Channel().Ping();
+            TheRequestShouldBe_(new PingChannelRequest(Node.QueueName));
+        }
+
+        [TestMethod]
+        public async Task AReleaseDuringAHeartbeatGoesWithTheNextOne()
+        {
+            TheMasterDoesNotAnswerRequests();
+            var first = Guid.NewGuid();
+            var second = Guid.NewGuid();
+            await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => PubSub().UnsubscribeAsync(7, first));
+            var answer = new TaskCompletionSource<PingChannelReply>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Bus.Setup(b => b.InvokeAsync<PingChannelReply>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
+                .Callback<object, CancellationToken, TimeSpan?>((m, _, _) => Sent = m)
+                .Returns(answer.Task);
+
+            var ping = Channel().Ping();
+            await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => PubSub().UnsubscribeAsync(7, second));
+            answer.SetResult(new PingChannelReply(true, false, 1));
+            await ping;
+            Assert.AreEqual(new ReleasedSession(7, first), (Sent as PingChannelRequest)?.Releases?.Single());
+
+            await Channel().Ping();
+            Assert.AreEqual(new ReleasedSession(7, second), (Sent as PingChannelRequest)?.Releases?.Single());
+            await Channel().Ping();
+            TheRequestShouldBe_(new PingChannelRequest(Node.QueueName));
+        }
+
+        [TestMethod]
+        public async Task ASlowSelectionCheckCannotUndoANewerHeartbeat()
+        {
+            var check = new TaskCompletionSource<PingChannelReply>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Bus.Setup(b => b.InvokeAsync<PingChannelReply>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
+                .Returns(check.Task);
+            var pending = Channel().IsRegisteredAsync();
+            TheMasterAnswersThePingWith_(true);
+            await TheChannelPings();
+            check.SetException(new TimeoutException());
+
+            await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => pending);
+            TheMasterReplies_(true);
+            await TheChannelUnsubscribesSession_(7);
+            TheRequestShouldBe_(new UnsubscribeRequest(Node.QueueName, 7, default));
+        }
+
+        [TestMethod]
         public async Task ARequestThatTimesOutDoesNotMakeTheMasterGone()
         {
             await new Spec("A request that times out alone does not make the master gone")
@@ -141,13 +227,30 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task SelectionWaitsForTheHeartbeatToRestoreALostLink()
+        {
+            TheMasterDoesNotAnswerPings();
+            await ThePingIsRefused();
+            TheMasterAnswersThePingWith_(true);
+
+            Assert.IsFalse(await Channel().IsRegisteredAsync());
+            NothingWasSent();
+            await TheChannelPings();
+            Assert.IsTrue(await Channel().IsRegisteredAsync());
+        }
+
         private void TheMasterDoesNotAnswerPings() =>
             Bus.Setup(b => b.InvokeAsync<PingChannelReply>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
                 .ThrowsAsync(new TimeoutException());
 
-        private void TheMasterDoesNotAnswerRequests() =>
+        private void TheMasterDoesNotAnswerRequests()
+        {
             Bus.Setup(b => b.InvokeAsync<Reply<bool>>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
                 .ThrowsAsync(new TimeoutException());
+            Bus.Setup(b => b.InvokeAsync<Reply<bool?>>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
+                .ThrowsAsync(new TimeoutException());
+        }
 
         private Task ThePingIsRefused() => Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => Channel().Ping());
 
@@ -169,6 +272,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             {
                 case bool flag:
                     MasterRepliesWith(flag);
+                    MasterRepliesWith<bool?>(flag);
                     break;
                 default:
                     MasterRepliesWith<WorldEntryGrant?>(null);
@@ -199,7 +303,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private async Task TheChannelSubscribesSession_(long id) =>
             Answer = await PubSub().SubscribeAsync(new Subscriber { Id = id });
 
-        private async Task TheChannelUnsubscribesSession_(long id) => Answer = await PubSub().UnsubscribeAsync(id);
+        private async Task TheChannelUnsubscribesSession_(long id) => Answer = await PubSub().UnsubscribeAsync(id, default);
 
         private async Task TheChannelRedeemsAChangeFor_(string account) =>
             Answer = await Auth().RedeemChannelChangeAsync(account, 7);

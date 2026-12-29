@@ -6,6 +6,7 @@
 
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -20,12 +21,16 @@ public interface IPubSubHub
     [RetrySafe]
     Task<List<Subscriber>> GetSubscribersAsync();
 
-    Task<bool> SubscribeAsync(Subscriber subscriber);
+    // Friends and family see a traveller online between channels, even though neither can route a message to them.
+    [RetrySafe]
+    Task<IReadOnlySet<long>> GetOnlineCharacterIdsAsync();
 
-    // Claims again the account of a session that a master lost sight of still holds.
-    Task<bool> ReclaimAsync(Subscriber subscriber);
+    Task<bool> SubscribeAsync(Subscriber subscriber, string? address = null);
 
-    Task<bool> UnsubscribeAsync(long id);
+    // False means refused. Null means the request was too old or too far ahead of the master.
+    Task<bool?> ReclaimAsync(Subscriber subscriber, string? address = null);
+
+    Task<bool> UnsubscribeAsync(long id, Guid registration);
 
     // Asks the channel holding the account to close that session; false when nothing holds it.
     Task<bool> DisconnectAccountAsync(string accountName);

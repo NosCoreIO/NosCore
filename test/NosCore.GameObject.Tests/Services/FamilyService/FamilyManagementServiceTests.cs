@@ -18,6 +18,7 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Services.ChannelCommunicationService.Handlers;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.GroupService;
@@ -103,7 +104,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .Returns(Task.CompletedTask);
             _contribution = World.Freeze<Mock<IFamilyContributionService>>();
             World.PubSubHub.Setup(s => s.SendMessageAsync(It.IsAny<IMessage>())).Callback<IMessage>(_published.Add).ReturnsAsync(true);
-            World.PubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
+            World.PubSubHub.Setup(s => s.GetOnlineCharacterIdsAsync()).ReturnsAsync(new HashSet<long>());
             _service = World.Create<FamilyManagementService>();
             _foundation = World.Create<FamilyFoundationService>();
             _session.Character.Family = _family;
@@ -248,6 +249,65 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .Then(TheSessionShouldReceiveNothing)
                 .And(TheMasterShouldNotBeAskedToChangeAnAuthority)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow("left")]
+        [DataRow("returned")]
+        [DataRow("master unavailable")]
+        [DataRow("returned during the check")]
+        public async Task TheLatestFamilyStatusSurvivesTheMemberLookup(string outcome)
+        {
+            TheDeputyIsConnected();
+            var members = new TaskCompletionSource<IReadOnlyList<CharacterDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _familyService.Setup(s => s.GetMemberCharactersAsync(_family)).Returns(members.Task);
+            var notice = World.Create<FamilyMemberConnectionDataMessageChannelCommunicationMessageHandler>();
+            async Task ReadMembersAsync()
+            {
+                using var turn = await _session.PacketLock.AcquireAsync();
+                await TheSessionAsksForTheMemberList();
+            }
+
+            var refresh = ReadMembersAsync();
+            Assert.IsFalse(refresh.IsCompleted);
+            if (outcome == "master unavailable")
+            {
+                TheMasterDoesNotAnswer();
+            }
+            else if (outcome != "returned")
+            {
+                World.PubSubHub.Setup(s => s.GetOnlineCharacterIdsAsync()).Returns(async () =>
+                {
+                    if (outcome == "returned during the check")
+                    {
+                        await notice.Handle(new FamilyMemberConnectionData
+                        {
+                            FamilyId = FamilyId, CharacterId = DeputyId, IsConnected = true
+                        });
+                    }
+
+                    return new HashSet<long> { _sessionId };
+                });
+            }
+
+            var departure = notice.Handle(new FamilyMemberConnectionData
+            {
+                FamilyId = FamilyId, CharacterId = DeputyId, IsConnected = false
+            });
+            var queued = departure.IsCompletedSuccessfully;
+            members.SetResult([new CharacterDto { CharacterId = DeputyId, Name = DeputyName }]);
+            await Task.WhenAll(refresh, departure);
+            Assert.IsTrue(queued, "A slow list held up the next family notice.");
+            Assert.IsTrue(Listed(DeputyId).IsConnected);
+            if (outcome == "returned")
+            {
+                Assert.IsEmpty(_session.LastPackets.OfType<GconPacket>());
+                return;
+            }
+
+            var last = _session.LastPackets.Last(p => p is GmbrPacket or GconPacket);
+            var update = Assert.IsInstanceOfType<GconPacket>(last);
+            Assert.AreEqual(outcome == "returned during the check", update.Members.NotNull().Single().NotNull().IsConnected);
         }
 
         [TestMethod]
@@ -817,15 +877,10 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .ReturnsAsync(false);
 
         private void TheMasterDoesNotAnswer() =>
-            World.PubSubHub.Setup(s => s.GetSubscribersAsync()).ThrowsAsync(new MasterUnavailableException("GetSubscribersRequest"));
+            World.PubSubHub.Setup(s => s.GetOnlineCharacterIdsAsync()).ThrowsAsync(new MasterUnavailableException("GetOnlineCharacterIdsRequest"));
 
         private void TheDeputyIsConnected() =>
-            World.PubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>
-            {
-                new() { ConnectedCharacter = new Character { Id = _sessionId } },
-                new() { ConnectedCharacter = new Character { Id = DeputyId } },
-                new() { ConnectedCharacter = null }
-            });
+            World.PubSubHub.Setup(s => s.GetOnlineCharacterIdsAsync()).ReturnsAsync(new HashSet<long> { _sessionId, DeputyId });
 
         private void TheSessionIsInAPartyOfThreeEligibleFounders()
         {

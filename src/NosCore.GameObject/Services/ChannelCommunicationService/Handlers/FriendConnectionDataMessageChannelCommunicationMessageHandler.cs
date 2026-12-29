@@ -26,7 +26,8 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
         {
             var friendIds = data.FriendIds.ToHashSet();
             return sessionRegistry.GetSessions(s => s.HasSelectedCharacter && friendIds.Contains(s.Character.CharacterId))
-                .ForEachPlayerAsync((session, friend) => session.SendPacketsAsync(StatusPackets(data, friend)));
+                .ForEachPlayerAsync((session, friend) => session.News.SendConnectionAsync(session,
+                    data.CharacterId, data.IsConnected, StatusPackets(data, friend)));
         }
 
         private static IEnumerable<IPacket> StatusPackets(FriendConnectionData data, PlayerComponentBundle friend)

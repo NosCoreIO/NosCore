@@ -6,6 +6,7 @@
 
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Infrastructure;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using IMessage = NosCore.GameObject.InterChannelCommunication.Messages.IMessage;
@@ -25,14 +26,27 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
         public Task<List<Subscriber>> GetSubscribersAsync() =>
             master.RequestAsync<List<Subscriber>>(new GetSubscribersRequest());
 
-        public Task<bool> SubscribeAsync(Subscriber subscriber) =>
-            master.RequestAsync<bool>(new SubscribeRequest(node.QueueName, subscriber));
+        public async Task<IReadOnlySet<long>> GetOnlineCharacterIdsAsync() =>
+            await master.RequestAsync<HashSet<long>>(new GetOnlineCharacterIdsRequest());
 
-        public Task<bool> ReclaimAsync(Subscriber subscriber) =>
-            master.RequestAsync<bool>(new SubscribeRequest(node.QueueName, subscriber, true));
+        public async Task<bool> SubscribeAsync(Subscriber subscriber, string? address = null) =>
+            await master.RequestAsync<bool?>(new SubscribeRequest(node.QueueName, subscriber, Address: address)) == true;
 
-        public Task<bool> UnsubscribeAsync(long id) =>
-            master.RequestAsync<bool>(new UnsubscribeRequest(node.QueueName, id));
+        public Task<bool?> ReclaimAsync(Subscriber subscriber, string? address = null) =>
+            master.RequestAsync<bool?>(new SubscribeRequest(node.QueueName, subscriber, master.RequestTime, address));
+
+        public async Task<bool> UnsubscribeAsync(long id, Guid registration)
+        {
+            try
+            {
+                return await master.RequestAsync<bool>(new UnsubscribeRequest(node.QueueName, id, registration));
+            }
+            catch
+            {
+                master.PendingReleases.Enqueue(new ReleasedSession(id, registration));
+                throw;
+            }
+        }
 
         public Task<bool> DisconnectAccountAsync(string accountName)
         {

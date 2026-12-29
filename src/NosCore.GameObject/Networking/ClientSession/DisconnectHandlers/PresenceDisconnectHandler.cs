@@ -22,5 +22,5 @@ public class PresenceDisconnectHandler(IPresenceHub presenceHub, IClock clock) :
         !session.HasSelectedCharacter || session.IsHandedOver
             ? Task.CompletedTask
             : presenceHub.CharacterLeftAsync(new Character { Id = session.Character.CharacterId, Name = session.Character.Name },
-                session.SessionId, Occurrence.Now(clock));
+                session.SessionId, session.Auth.Registration, Occurrence.Now(clock));
 }

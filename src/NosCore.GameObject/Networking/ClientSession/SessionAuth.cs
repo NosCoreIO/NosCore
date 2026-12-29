@@ -9,6 +9,8 @@ using NosCore.Core.Observability;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
+using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.Shared.I18N;
@@ -29,9 +31,12 @@ namespace NosCore.GameObject.Networking.ClientSession
     {
         private AccountDto? _account;
         private long? _subscribedSessionId;
-        private readonly Guid _ipRegistration = Guid.NewGuid();
+        internal Guid Registration { get; } = Guid.NewGuid();
         private string? _remoteAddress;
         private Task? _release;
+        private volatile bool _characterMayBeVisible;
+        private Func<Task>? _pendingDeparture;
+        private int _reclaims;
 
         [AllowNull]
         public AccountDto Account
@@ -42,6 +47,8 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         public bool HasAccount => _account != null;
 
+        internal bool HasClaim => _subscribedSessionId != null && Volatile.Read(ref _release) == null;
+
         public bool MfaValidated { get; set; }
 
         public int FailedMfaAttempts { get; set; }
@@ -51,6 +58,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             var claimed = await pubSubHub.SubscribeAsync(new Subscriber
             {
                 Id = sessionId,
+                Registration = Registration,
                 Name = account.Name,
                 Language = account.Language,
             });
@@ -65,38 +73,189 @@ namespace NosCore.GameObject.Networking.ClientSession
         public void RegisterIp(string remoteAddress)
         {
             _remoteAddress = remoteAddress;
-            _ = authHub.RegisterSessionIpAsync(Account.Name, _ipRegistration, remoteAddress);
+            _ = authHub.RegisterSessionIpAsync(Account.Name, Registration, remoteAddress);
+        }
+
+        // A master restart can fall between the claim and the world registering this session.
+        // The channel then missed it when it reclaimed its players.
+        public async Task<bool> PublishCharacterAsync(Subscriber subscriber, IChannelHub channelHub, TimeProvider time)
+        {
+            if (!HasClaim)
+            {
+                return false;
+            }
+
+            bool published;
+            try
+            {
+                published = await SendSubscriptionAsync(subscriber, reclaim: false) == true;
+            }
+            catch (MasterUnavailableException ex) when (ex.InnerException == null)
+            {
+                // A missed heartbeat stopped the request locally. A timeout after sending it still propagates.
+                published = false;
+            }
+
+            if (!published && !await ReclaimAfterBindingAsync(subscriber, channelHub, time))
+            {
+                return false;
+            }
+
+            await FinishClaimAsync(subscriber);
+            return true;
+        }
+
+        private async Task<bool> ReclaimAfterBindingAsync(Subscriber subscriber, IChannelHub channelHub, TimeProvider time)
+        {
+            // The new master may answer while the channel still waits on the old heartbeat.
+            // Allow that call to time out, a retry and one ping to observe the new binding.
+            var rebindWait = MasterBus.Timeout + ChannelHubExtensions.LongestRetryDelay + ChannelHubExtensions.PingInterval;
+            var started = time.GetTimestamp();
+            var expired = false;
+            while (HasClaim)
+            {
+                var remaining = rebindWait - time.GetElapsedTime(started);
+                if (remaining <= TimeSpan.Zero)
+                {
+                    break;
+                }
+
+                bool registered;
+                try
+                {
+                    registered = await channelHub.IsRegisteredAsync().WaitAsync(remaining, time);
+                }
+                catch (MasterUnavailableException)
+                {
+                    // A probe that lost its reply can be repeated. A subscription may already have taken effect.
+                    registered = false;
+                }
+                catch (TimeoutException)
+                {
+                    break;
+                }
+
+                if (registered)
+                {
+                    try
+                    {
+                        while (HasClaim)
+                        {
+                            var accepted = await SendSubscriptionAsync(subscriber, reclaim: true);
+                            if (accepted != null || expired)
+                            {
+                                return accepted == true;
+                            }
+
+                            // A later probe must not grant a second retry for an expired timestamp.
+                            expired = true;
+                        }
+
+                        return false;
+                    }
+                    catch (MasterUnavailableException ex) when (ex.InnerException == null)
+                    {
+                        // A heartbeat failed after the probe. The reclaim never left this world.
+                    }
+                }
+
+                if (time.GetElapsedTime(started) + ChannelHubExtensions.PingInterval >= rebindWait)
+                {
+                    break;
+                }
+
+                await Task.Delay(ChannelHubExtensions.PingInterval, time);
+            }
+
+            return false;
         }
 
         // Claims the account again, with the address the mall checks, on a master that no longer
         // knows them. False when the account went to another session meanwhile.
         public async Task<bool> ReclaimAsync(Subscriber subscriber)
         {
-            if (_subscribedSessionId == null || Volatile.Read(ref _release) != null)
+            Interlocked.Increment(ref _reclaims);
+            try
             {
+                if (!HasClaim)
+                {
+                    return true;
+                }
+
+                // Only an explicit timestamp rejection can be tried again. A lost reply may already have taken effect.
+                var accepted = await SendSubscriptionAsync(subscriber, reclaim: true);
+                if (accepted == null && HasClaim)
+                {
+                    accepted = await SendSubscriptionAsync(subscriber, reclaim: true);
+                }
+
+                if (accepted != true)
+                {
+                    // A channel change can have released the claim while we waited. It still has to send the destination.
+                    return !HasClaim;
+                }
+
+                await FinishClaimAsync(subscriber, binding: true);
                 return true;
             }
-
-            if (!await pubSubHub.ReclaimAsync(subscriber))
+            finally
             {
-                return false;
+                if (Interlocked.Decrement(ref _reclaims) == 0)
+                {
+                    await ReportPendingDepartureAsync();
+                }
             }
+        }
 
-            if (_remoteAddress is { } remoteAddress)
+        private async Task<bool?> SendSubscriptionAsync(Subscriber subscriber, bool reclaim)
+        {
+            subscriber.Registration = Registration;
+            try
             {
-                await authHub.RegisterSessionIpAsync(Account.Name, _ipRegistration, remoteAddress);
+                return reclaim
+                    ? await pubSubHub.ReclaimAsync(subscriber, _remoteAddress)
+                    : await pubSubHub.SubscribeAsync(subscriber, _remoteAddress);
+            }
+            catch (MasterUnavailableException ex) when (ex.InnerException is TimeoutException)
+            {
+                // A lost reply can still leave the character in the master's catch-up list.
+                await FinishClaimAsync(subscriber);
+                throw;
+            }
+        }
+
+        private async Task FinishClaimAsync(Subscriber subscriber, bool binding = false)
+        {
+            if (subscriber.ConnectedCharacter != null)
+            {
+                _characterMayBeVisible = true;
             }
 
             // A release that ran while the master answered may have taken back less than this claimed.
             if (Volatile.Read(ref _release) is { } release)
             {
                 await release;
-                await authHub.UnregisterSessionIpAsync(Account.Name, _ipRegistration);
-                await pubSubHub.UnsubscribeAsync(subscriber.Id);
+                await UnregisterAddressAsync();
+                await UnsubscribeAsync(subscriber.Id, binding);
             }
-
-            return true;
         }
+
+        // A channel-wide reclaim already in flight can publish the same choice again after the first unsubscribe.
+        internal async Task AbandonSelectionAsync(Func<Task> reportDeparture)
+        {
+            // A catch-up must no longer see the player online when friends hear of the departure.
+            await ReleaseAsync();
+            Interlocked.Exchange(ref _pendingDeparture, reportDeparture);
+            if (Volatile.Read(ref _reclaims) == 0)
+            {
+                await ReportPendingDepartureAsync();
+            }
+        }
+
+        private Task ReportPendingDepartureAsync() =>
+            _characterMayBeVisible && Interlocked.Exchange(ref _pendingDeparture, null) is { } report
+                ? report()
+                : Task.CompletedTask;
 
         // Runs once; a caller arriving while it runs waits for the same release.
         public Task ReleaseAsync()
@@ -109,21 +268,43 @@ namespace NosCore.GameObject.Networking.ClientSession
         {
             try
             {
-                if (_account is { } account)
-                {
-                    try { await authHub.UnregisterSessionIpAsync(account.Name, _ipRegistration); }
-                    catch (Exception ex) { CountFailure(); logger.LogWarning(ex, logLanguage[LogLanguageKey.SESSION_IP_UNREGISTER_FAILED], account.Name); }
-                }
-                if (_subscribedSessionId is { } subscribedSessionId)
+                await UnregisterAddressAsync();
+                if (_subscribedSessionId is { } id)
                 {
                     _subscribedSessionId = null;
-                    try { await pubSubHub.UnsubscribeAsync(subscribedSessionId); }
-                    catch (Exception ex) { CountFailure(); logger.LogWarning(ex, logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], subscribedSessionId); }
+                    await UnsubscribeAsync(id, retryBinding: false);
                 }
             }
             finally
             {
                 done.TrySetResult();
+            }
+        }
+
+        private async Task UnregisterAddressAsync()
+        {
+            if (_account is { } account)
+            {
+                try { await authHub.UnregisterSessionIpAsync(account.Name, Registration); }
+                catch (Exception ex)
+                {
+                    CountFailure();
+                    logger.LogWarning(ex, logLanguage[LogLanguageKey.SESSION_IP_UNREGISTER_FAILED], account.Name);
+                }
+            }
+        }
+
+        // A failed cleanup while binding must reach the channel loop so its next bind clears the stale claim.
+        private async Task UnsubscribeAsync(long sessionId, bool retryBinding)
+        {
+            try
+            {
+                await pubSubHub.UnsubscribeAsync(sessionId, Registration);
+            }
+            catch (Exception ex) when (!retryBinding)
+            {
+                CountFailure();
+                logger.LogWarning(ex, logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], sessionId);
             }
         }
 

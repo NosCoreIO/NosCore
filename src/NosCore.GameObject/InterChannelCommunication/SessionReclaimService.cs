@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Messaging.ScheduledJobs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
@@ -21,7 +22,7 @@ namespace NosCore.GameObject.InterChannelCommunication;
 // A master that restarted, or that lost sight of this channel, holds none of its accounts. Each
 // session still holding one claims it again, so a second login is still refused and friends,
 // whispers and the mall still find it. A session whose account was taken elsewhere meanwhile is closed.
-public sealed class SessionReclaimService(ISessionRegistry sessionRegistry, IMessageBus bus,
+public sealed class SessionReclaimService(ISessionRegistry sessionRegistry, IMessageBus bus, IPubSubHub pubSubHub,
         ILogger<SessionReclaimService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     : ISessionReclaimService, ISingletonService
 {
@@ -41,19 +42,57 @@ public sealed class SessionReclaimService(ISessionRegistry sessionRegistry, IMes
 
     private async Task ReclaimAsync(SessionInfo session)
     {
-        if (session.Sender is not ClientSession { HasAccount: true } client
-            || await client.Auth.ReclaimAsync(SubscriberOf(client)))
+        if (session.Sender is not ClientSession { HasAccount: true } client)
         {
             return;
         }
 
-        logger.LogWarning(logLanguage[LogLanguageKey.ACCOUNT_RECLAIM_REFUSED], client.Account.Name);
-        await session.Disconnect();
+        var subscriber = SubscriberOf(client);
+        if (!await client.Auth.ReclaimAsync(subscriber))
+        {
+            logger.LogWarning(logLanguage[LogLanguageKey.ACCOUNT_RECLAIM_REFUSED], client.Account.Name);
+            await session.Disconnect();
+            return;
+        }
+
+        // The master could not accept an option change while it had no claim. Send the latest
+        // settings under the packet lock so a later change cannot be overwritten by this one.
+        if (client.Auth.HasClaim && subscriber.ConnectedCharacter is { } sent
+            && client.PlayedCharacter is { } current && current.Id == sent.Id
+            && (current.FriendRequestBlocked != sent.FriendRequestBlocked || current.WhisperBlocked != sent.WhisperBlocked))
+        {
+            if (!await UpdateOptionsAsync(client, sent.Id) && client.Auth.HasClaim && client.PlayedCharacter?.Id == sent.Id)
+            {
+                logger.LogWarning(logLanguage[LogLanguageKey.GAME_OPTION_RECOVERY_FAILED], sent.Id);
+                await session.Disconnect();
+            }
+        }
+    }
+
+    private async Task<bool> UpdateOptionsAsync(ClientSession client, long characterId)
+    {
+        using var packets = await client.PacketLock.AcquireUnlessHeldAsync();
+        var update = SubscriberOf(client);
+        if (!client.Auth.HasClaim || update.ConnectedCharacter?.Id != characterId)
+        {
+            return true;
+        }
+
+        try
+        {
+            return await pubSubHub.SubscribeAsync(update);
+        }
+        catch (MasterUnavailableException)
+        {
+            // A delayed first copy could overwrite a later choice if we retried and let this player continue.
+            return false;
+        }
     }
 
     private static Subscriber SubscriberOf(ClientSession session) => new()
     {
         Id = session.SessionId,
+        Registration = session.Auth.Registration,
         Name = session.Account.Name,
         Language = session.Account.Language,
         ConnectedCharacter = session.PlayedCharacter,

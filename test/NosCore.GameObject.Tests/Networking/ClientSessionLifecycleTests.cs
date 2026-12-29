@@ -54,7 +54,7 @@ namespace NosCore.GameObject.Tests.Networking
                 .Returns(Task.CompletedTask);
             World.PubSubHub.Reset();
             World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
-            World.PubSubHub.Setup(h => h.UnsubscribeAsync(It.IsAny<long>()))
+            World.PubSubHub.Setup(h => h.UnsubscribeAsync(It.IsAny<long>(), It.IsAny<Guid>()))
                 .Callback(() => Events.Add("unsubscribe"))
                 .ReturnsAsync(true);
             Session = await World.CreateSessionAsync(
@@ -113,7 +113,7 @@ namespace NosCore.GameObject.Tests.Networking
         public async Task TheSaveDoesNotWaitForTheMasterToHearOfTheDeparture()
         {
             World.Freeze<Mock<IPresenceHub>>()
-                .Setup(h => h.CharacterLeftAsync(It.IsAny<Character>(), It.IsAny<long>(), It.IsAny<Occurrence>()))
+                .Setup(h => h.CharacterLeftAsync(It.IsAny<Character>(), It.IsAny<long>(), It.IsAny<Guid>(), It.IsAny<Occurrence>()))
                 .Callback(() => Events.Add("announce")).Returns(Task.CompletedTask);
             World.Freeze<Mock<ISaveService>>().Setup(s => s.SaveAsync(It.IsAny<ClientSession>()))
                 .Callback(() => Events.Add("save")).ReturnsAsync(true);
@@ -312,7 +312,7 @@ namespace NosCore.GameObject.Tests.Networking
         private Task HandOverTask;
 
         private void TheMasterIsSlowToUnsubscribe() =>
-            World.PubSubHub.Setup(h => h.UnsubscribeAsync(It.IsAny<long>()))
+            World.PubSubHub.Setup(h => h.UnsubscribeAsync(It.IsAny<long>(), It.IsAny<Guid>()))
                 .Callback(() => UnsubscribeAsked.TrySetResult())
                 .Returns(Unsubscribed.Task);
 
@@ -324,7 +324,7 @@ namespace NosCore.GameObject.Tests.Networking
 
         private void TheHandOverShouldStillBeWaiting()
         {
-            World.PubSubHub.Verify(h => h.UnsubscribeAsync(ClaimedSessionId), Times.Once);
+            World.PubSubHub.Verify(h => h.UnsubscribeAsync(ClaimedSessionId, It.IsAny<Guid>()), Times.Once);
             Assert.IsFalse(HandOverTask.IsCompleted);
         }
 
@@ -382,7 +382,7 @@ namespace NosCore.GameObject.Tests.Networking
         private void TheFailureShouldBeCounted() => Assert.IsTrue(Failures.Count >= 1);
 
         private void TheMasterFailsToUnsubscribe() =>
-            World.PubSubHub.Setup(h => h.UnsubscribeAsync(It.IsAny<long>()))
+            World.PubSubHub.Setup(h => h.UnsubscribeAsync(It.IsAny<long>(), It.IsAny<Guid>()))
                 .ThrowsAsync(new TimeoutException());
 
         private async Task ThePacketLockShouldBeFree()
@@ -486,12 +486,12 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         private void NothingShouldBeUnsubscribed() =>
-            World.PubSubHub.Verify(h => h.UnsubscribeAsync(It.IsAny<long>()), Times.Never);
+            World.PubSubHub.Verify(h => h.UnsubscribeAsync(It.IsAny<long>(), It.IsAny<Guid>()), Times.Never);
 
         private void OnlyTheClaimedIdShouldBeUnsubscribed()
         {
-            World.PubSubHub.Verify(h => h.UnsubscribeAsync(ClaimedSessionId), Times.Once);
-            World.PubSubHub.Verify(h => h.UnsubscribeAsync(It.IsAny<long>()), Times.Once);
+            World.PubSubHub.Verify(h => h.UnsubscribeAsync(ClaimedSessionId, It.IsAny<Guid>()), Times.Once);
+            World.PubSubHub.Verify(h => h.UnsubscribeAsync(It.IsAny<long>(), It.IsAny<Guid>()), Times.Once);
         }
 
         private void SaveShouldComeBeforeUnsubscribe() =>

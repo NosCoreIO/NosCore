@@ -6,13 +6,16 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Core;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.ChannelCommunicationService.Handlers;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Networking;
@@ -51,7 +54,7 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
-            World.PubSubHub.Setup(h => h.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
+            World.PubSubHub.Setup(h => h.GetOnlineCharacterIdsAsync()).ReturnsAsync(new HashSet<long>());
             World.FriendHub.Setup(h => h.GetFriendsAsync(It.IsAny<long>())).ReturnsAsync(new List<CharacterRelationStatus>());
             World.BlacklistHub.Setup(h => h.GetBlacklistedAsync(It.IsAny<long>())).ReturnsAsync(new List<CharacterRelationStatus>());
             Families = World.Freeze<Mock<IFamilyService>>();
@@ -68,6 +71,124 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
             First.LastPackets.Clear();
             Second.LastPackets.Clear();
             Service = World.Create<CatchUp>();
+        }
+
+        [TestMethod]
+        public async Task ADelayedSignOutRefreshesOnlyFriends()
+        {
+            var clients = new MasterClientList();
+            World.Inject(clients);
+            World.Inject<ICatchUpService>(Service);
+            var handler = World.Create<CatchUpDataMessageChannelCommunicationMessageHandler>();
+            World.PubSubHub.Setup(h => h.SendMessageAsync(It.IsAny<CatchUpData>()))
+                .Returns(async (IMessage data) =>
+                {
+                    await handler.Handle((CatchUpData)data);
+                    return true;
+                });
+
+            clients.Channels["world"] = new ChannelInfo { Host = "127.0.0.1" };
+            World.Create<ChannelHub>().PingChannel("world", [new ReleasedSession(7, Guid.NewGuid())]);
+            World.Clock.Advance(ChannelHub.ReturnWindow);
+            await World.Create<CatchUpMonitor>().SweepAsync();
+
+            Assert.AreEqual(1, First.LastPackets.OfType<FinitPacket>().Count());
+            Assert.AreEqual(1, Second.LastPackets.OfType<FinitPacket>().Count());
+            Families.Verify(h => h.GetFamilyAsync(It.IsAny<long>()), Times.Never);
+            Mail.Verify(h => h.GetMails(-1, It.IsAny<long>(), false), Times.Never);
+            World.BlacklistHub.Verify(h => h.GetBlacklistedAsync(It.IsAny<long>()), Times.Never);
+        }
+
+        [TestMethod]
+        [DataRow(false, false)]
+        [DataRow(true, false)]
+        [DataRow(false, true)]
+        public async Task TheLatestFriendStatusSurvivesARefresh(bool failed, bool returned)
+        {
+            const long traveller = 999;
+            var id = First.Character.CharacterId;
+            var reading = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var family = new TaskCompletionSource<Family?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Families.Setup(f => f.GetFamilyAsync(id)).Callback(() => reading.TrySetResult()).Returns(family.Task);
+            World.FriendHub.Setup(h => h.GetFriendsAsync(id))
+                .ReturnsAsync([new CharacterRelationStatus { CharacterId = traveller, CharacterName = "Traveller" }]);
+            var online = true;
+            World.PubSubHub.Setup(h => h.GetOnlineCharacterIdsAsync()).ReturnsAsync(() =>
+                online ? new HashSet<long> { traveller } : new HashSet<long>());
+            var notice = World.Create<FriendConnectionDataMessageChannelCommunicationMessageHandler>();
+
+            var refresh = ThePlayersCatchUp();
+            await reading.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            online = returned;
+            var departure = notice.Handle(new FriendConnectionData
+            {
+                CharacterId = traveller, Name = "Traveller", FriendIds = [id], IsConnected = false
+            });
+            var queued = departure.IsCompletedSuccessfully;
+            if (failed)
+            {
+                family.SetException(new InvalidOperationException());
+            }
+            else
+            {
+                family.SetResult(null);
+            }
+
+            await Task.WhenAll(refresh, departure);
+            Assert.IsTrue(queued, "A slow list held up the channel's next friend notice.");
+
+            var packets = First.LastPackets.Where(p => p is FinitPacket or FinfoPacket).ToList();
+            if (failed)
+            {
+                Assert.IsEmpty(packets.OfType<FinitPacket>());
+            }
+            else
+            {
+                Assert.IsTrue(packets.OfType<FinitPacket>().Single().SubPackets.NotNull().Single().NotNull().IsOnline);
+            }
+
+            if (returned)
+            {
+                Assert.IsEmpty(packets.OfType<FinfoPacket>());
+                return;
+            }
+
+            Assert.IsFalse(packets.OfType<FinfoPacket>().Single().FriendList.NotNull().Single().NotNull().IsConnected);
+            Assert.IsInstanceOfType<FinfoPacket>(packets.Last());
+        }
+
+        [TestMethod]
+        public async Task AnUnrelatedPacketDoesNotHoldUpTheNextFriendsNotice()
+        {
+            var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            async Task HoldSecondAsync()
+            {
+                using var turn = await Second.PacketLock.AcquireAsync();
+                held.SetResult();
+                await done.Task;
+            }
+
+            var busy = HoldSecondAsync();
+            await held.Task;
+            var notice = World.Create<FriendConnectionDataMessageChannelCommunicationMessageHandler>();
+            async Task SendInOrderAsync()
+            {
+                await notice.Handle(new FriendConnectionData { CharacterId = 998, FriendIds = [Second.Character.CharacterId] });
+                await notice.Handle(new FriendConnectionData { CharacterId = 999, FriendIds = [First.Character.CharacterId] });
+            }
+
+            var sent = SendInOrderAsync();
+            try
+            {
+                await sent.WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.IsTrue(First.LastPackets.OfType<FinfoPacket>().Any());
+            }
+            finally
+            {
+                done.SetResult();
+                await Task.WhenAll(busy, sent);
+            }
         }
 
         [TestMethod]
@@ -210,9 +331,9 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
             const long friendId = 999;
             World.FriendHub.Setup(h => h.GetFriendsAsync(It.IsAny<long>()))
                 .ReturnsAsync([new CharacterRelationStatus { CharacterId = friendId, CharacterName = "Friend" }]);
-            World.PubSubHub.SetupSequence(h => h.GetSubscribersAsync())
-                .ReturnsAsync([new Subscriber { ConnectedCharacter = new Character { Id = friendId, Name = "Friend" } }])
-                .ReturnsAsync([]);
+            World.PubSubHub.SetupSequence(h => h.GetOnlineCharacterIdsAsync())
+                .ReturnsAsync(new HashSet<long> { friendId })
+                .ReturnsAsync(new HashSet<long>());
         }
 
         private void TheOtherShouldSeeTheFriendOffline()
@@ -264,7 +385,7 @@ namespace NosCore.GameObject.Tests.Services.CatchUpService
 
         private Task ThePlayersCatchUp() => Service.CatchUpAsync();
 
-        private Task TheCatchUpIsInterrupted() => Assert.ThrowsExactlyAsync<CatchUpInterruptedException>(Service.CatchUpAsync);
+        private Task TheCatchUpIsInterrupted() => Assert.ThrowsExactlyAsync<CatchUpInterruptedException>(ThePlayersCatchUp);
 
         private void _ShouldSeeTheirLists(ClientSession session)
         {

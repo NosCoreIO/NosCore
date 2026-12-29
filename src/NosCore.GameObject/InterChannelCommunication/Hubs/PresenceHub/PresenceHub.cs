@@ -14,17 +14,20 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PresenceHub
 {
     public class PresenceHub(IAbsenceService absenceService, MasterClientList masterClientList, IClock clock) : IPresenceHub
     {
-        public Task CharacterLeftAsync(Character character, long sessionId, Occurrence left) =>
+        public Task CharacterLeftAsync(Character character, long sessionId, Guid registration, Occurrence left) =>
             throw new InvalidOperationException("The master server is not a channel");
 
-        public async Task CharacterLeftAsync(string channelKey, Character character, long sessionId, Occurrence left)
+        public async Task CharacterLeftAsync(string channelKey, Character character, long sessionId, Guid registration, Occurrence left)
         {
-            await masterClientList.ChannelsHaveReturnedAsync(clock);
-            // The session that leaves still holds its account while it reports; any other one means they are back.
-            if (!masterClientList.IsOnline(character.Id, new AccountClaim(channelKey, sessionId)))
+            var leaving = new AccountClaim(channelKey, sessionId, registration);
+            lock (masterClientList.AccountChanges)
             {
-                await absenceService.AnnounceAsync(character);
+                masterClientList.StopReclaims(leaving, clock.GetCurrentInstant());
             }
+
+            // Only the notification has to wait for the other channels.
+            await masterClientList.ChannelsHaveReturnedAsync(clock);
+            await absenceService.AnnounceAsync(character, leaving);
         }
     }
 }

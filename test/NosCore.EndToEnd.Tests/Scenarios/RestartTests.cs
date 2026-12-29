@@ -159,14 +159,21 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task PlayersStayOnlineWhileTheMasterRestarts()
+        [DataRow(0)]
+        [DataRow(Second)]
+        public async Task PlayersStayOnlineWhileTheMasterRestarts(int channel)
         {
             var (database, stack) = await StartStackAsync();
             await using var _ = database;
             await using var __ = stack;
             var player = await AddPlayerAsync(database, "Alice");
-            await using var alice = Client(stack, player);
+            await using var alice = Client(stack, player, channel);
             await alice.EnterWorldAsync(player.Slot);
+            if (channel == Second)
+            {
+                await stack.AdvanceClockAsync(channel, TimeSpan.FromSeconds(30));
+            }
+
             var before = await ListedAsync(database, stack, 2);
 
             await stack.KillMasterAsync();
@@ -175,6 +182,44 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var reply = await ListedAsync(database, stack, 2);
             CollectionAssert.AreEqual(before.Channels.ToList(), reply.Channels.ToList(), "each channel keeps its number: " + reply);
             Assert.IsFalse(await alice.ClosedWithinAsync(TimeSpan.FromSeconds(5)), "the player is still in the world");
+        }
+
+        [TestMethod]
+        public async Task APlayerCanSeeAFriendAndMakeAnotherAfterTheMasterRestarts()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var first = await AddPlayerAsync(database, "Alice");
+            var friend = await AddPlayerAsync(database, "Bob");
+            var neighbour = await AddPlayerAsync(database, "Carol");
+            await BefriendAsync(database, first, [friend]);
+            await using var alice = Client(stack, first);
+            await using var bob = Client(stack, friend, Second);
+            await using var carol = Client(stack, neighbour);
+            await bob.EnterWorldAsync(friend.Slot);
+            await alice.EnterWorldAsync(first.Slot);
+            await carol.EnterWorldAsync(neighbour.Slot);
+            await Task.WhenAll(alice.HandledAsync(), bob.HandledAsync(), carol.HandledAsync());
+
+            await stack.KillMasterAsync();
+            var hers = alice.Mark();
+            var his = bob.Mark();
+            await stack.StartMasterAgainAsync();
+
+            // A channel can be listed before the master knows who is playing on it.
+            await alice.ExpectSinceAsync<FinitPacket>(hers,
+                p => p.SubPackets?.Any(f => f?.CharacterId == bob.CharacterId && f.IsOnline) == true, "Bob back online", ComingBack);
+            await bob.ExpectSinceAsync<FinitPacket>(his,
+                p => p.SubPackets?.Any(f => f?.CharacterId == alice.CharacterId && f.IsOnline) == true, "Alice back online", ComingBack);
+            var prompt = carol.Mark();
+            await alice.SendAsync(new FinsPacket { Type = FinsPacketType.Requested, CharacterId = carol.CharacterId });
+            await carol.ExpectSinceAsync<Dlgi2Packet>(prompt, p => p.Question == Game18NConstString.AskBecomeFriend, "the friend request");
+
+            var accepted = alice.Mark();
+            await carol.SendAsync(new FinsPacket { Type = FinsPacketType.Accepted, CharacterId = alice.CharacterId });
+            await alice.ExpectSinceAsync<FinitPacket>(accepted,
+                p => p.SubPackets?.Any(f => f?.CharacterId == carol.CharacterId && f.IsOnline) == true, "Carol on Alice's list");
         }
 
         [TestMethod]

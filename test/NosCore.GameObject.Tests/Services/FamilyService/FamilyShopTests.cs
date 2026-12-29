@@ -129,7 +129,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                     }
                 })
                 .ReturnsAsync(true);
-            pubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
+            pubSubHub.Setup(s => s.GetOnlineCharacterIdsAsync()).ReturnsAsync(new HashSet<long>());
 
             var shop = new FamilyShopService(Upgrades, new ItemCatalog(Items), new FamilyUpgradeService(), familyHub.Object, pubSubHub.Object, _familyService,
                 World.Create<BattleStatsProvider>(), World.Create<IBagTransferService>());

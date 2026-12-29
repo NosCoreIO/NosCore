@@ -213,7 +213,8 @@ namespace NosCore.GameObject.Services.FamilyService
         {
             if (session.Character.Family != null)
             {
-                await SendMemberListAsync(session, await GetOnlineAsync());
+                await session.News.RefreshListsAsync(session, pubSubHub,
+                    async () => await SendMemberListAsync(session, await GetOnlineAsync()));
             }
         }
 

@@ -129,6 +129,7 @@ namespace NosCore.Tests.Shared
             DistanceCalculator = Fixture.Create<IHeuristic>();
 
             PubSubHub = Fixture.Freeze<Mock<IPubSubHub>>();
+            PubSubHub.Setup(h => h.GetOnlineCharacterIdsAsync()).ReturnsAsync(new HashSet<long>());
             ChannelHub = Fixture.Freeze<Mock<IChannelHub>>();
             FriendHub = Fixture.Freeze<Mock<IFriendHub>>();
             FriendHub.Setup(s => s.GetFriendsAsync(It.IsAny<long>())).ReturnsAsync(new List<CharacterRelationStatus>());
@@ -831,7 +832,7 @@ namespace NosCore.Tests.Shared
                     ActionLog.Object, Create<ISerializer>()),
                 disconnectHandlers ?? new List<ISessionDisconnectHandler>(),
                 SessionRegistry,
-                new Mock<GameObject.InterChannelCommunication.Hubs.AuthHub.IAuthHub>().Object,
+                Create<GameObject.InterChannelCommunication.Hubs.AuthHub.IAuthHub>(),
                 packetLimiter ?? _packetLimiter)
             {
                 SessionId = id

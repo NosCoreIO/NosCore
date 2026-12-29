@@ -6,13 +6,17 @@
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NodaTime;
 using NosCore.Core.Configuration;
+using NosCore.Core.Observability;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
-using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PresenceHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Networking;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
@@ -29,8 +33,9 @@ namespace NosCore.GameObject.Services.CharacterService
 
     public class CharacterSelectionService(IDao<CharacterDto, long> characterDao, ILogger<CharacterSelectionService> logger,
             IOptions<WorldConfiguration> configuration, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-            IPubSubHub pubSubHub, ICharacterLoadService characterLoadService,
-            ICharacterInitializationService characterInitializationService, TimeProvider time)
+            ICharacterLoadService characterLoadService,
+            ICharacterInitializationService characterInitializationService, IChannelHub channelHub,
+            IPresenceHub presenceHub, IClock clock, TimeProvider time)
         : ICharacterSelectionService
     {
         // A client asks for the game within a second of its choice, and what is sent to it until then is held in memory.
@@ -53,22 +58,65 @@ namespace NosCore.GameObject.Services.CharacterService
                 return;
             }
 
-            session.ChosenCharacter = new Data.WebApi.Character
+            var chosen = new Data.WebApi.Character
             {
                 Name = characterDto.Name ?? string.Empty,
                 Id = characterDto.CharacterId,
                 FriendRequestBlocked = characterDto.FriendRequestBlocked,
                 WhisperBlocked = characterDto.WhisperBlocked
             };
-            await pubSubHub.SubscribeAsync(new Subscriber
+            session.ChosenCharacter = chosen;
+            var subscriber = new Subscriber
             {
                 Id = session.SessionId,
                 Name = session.Account.Name,
                 Language = session.Account.Language,
-                ConnectedCharacter = session.ChosenCharacter
-            });
+                ConnectedCharacter = chosen
+            };
 
-            var character = await characterLoadService.LoadAsync(session, characterDto);
+            async Task ReportDepartureAsync()
+            {
+                try
+                {
+                    await presenceHub.CharacterLeftAsync(chosen, session.SessionId, session.Auth.Registration, Occurrence.Now(clock));
+                }
+                catch (Exception ex)
+                {
+                    NosCoreMetrics.RecordFailure(FailureBoundary.Disconnect);
+                    logger.LogWarning(ex, logLanguage[LogLanguageKey.DISCONNECT_STEP_FAILED], nameof(IPresenceHub), session.SessionId);
+                }
+            }
+
+            Ecs.PlayerComponentBundle character;
+            var loaded = false;
+            try
+            {
+                if (!await session.Auth.PublishCharacterAsync(subscriber, channelHub, time))
+                {
+                    if (!session.IsClosing)
+                    {
+                        await session.DisconnectAsync();
+                    }
+
+                    return;
+                }
+
+                // The socket can close while the disconnect handler is still waiting for this packet's lock.
+                if (session.IsClosing || session.Channel?.IsClosed == true || !session.Auth.HasClaim)
+                {
+                    return;
+                }
+
+                character = await characterLoadService.LoadAsync(session, characterDto);
+                loaded = true;
+            }
+            finally
+            {
+                if (!loaded)
+                {
+                    await session.Auth.AbandonSelectionAsync(ReportDepartureAsync);
+                }
+            }
 
             await characterInitializationService.InitializeAsync(character);
 

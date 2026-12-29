@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
             return Task.WhenAll(sessionRegistry
                 .GetSessions(s => s.HasSelectedCharacter && s.Character.Family?.FamilyId == data.FamilyId
                     && s.Character.CharacterId != data.CharacterId)
-                .Select(session => session.SendPacketsAsync(packets)));
+                .Select(session => session.News.SendConnectionAsync(session, data.CharacterId, data.IsConnected, packets)));
         }
     }
 }

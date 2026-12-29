@@ -5,6 +5,7 @@
 //
 
 using NosCore.Shared.Enumerations;
+using System;
 
 namespace NosCore.Data.WebApi
 {
@@ -15,5 +16,6 @@ namespace NosCore.Data.WebApi
         public long ChannelId { get; set; }
         public Character? ConnectedCharacter { get; set; }
         public long Id { get; set; }
+        public Guid Registration { get; set; }
     }
 }

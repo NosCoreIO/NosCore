@@ -19,16 +19,12 @@ namespace NosCore.GameObject.Services.AuthService
 
         // False when the accounts connected to the channel and the places already reserved on it reach the limit.
         bool TryReserveChannelChange(string accountName, long channelId, int sessionId, bool mfaValidated,
-            IEnumerable<string> connectedAccounts, int limit);
-        void CancelChannelChange(string accountName);
+            IEnumerable<string> connectedAccounts, int limit, Guid reservationId);
+        bool TryCancelChannelChange(string accountName, Guid reservationId);
         WorldEntryGrant? ConsumeChannelChange(string accountName, long channelId, int sessionId);
 
         bool TryPasswordGuess(string accountName, string address);
         void ClearPasswordGuesses(string accountName, string address);
         bool RedeemMfaCode(string accountName, long? timeSlice);
-
-        void RegisterSessionIp(string accountName, Guid registration, string ipAddress);
-        void UnregisterSessionIp(string accountName, Guid registration);
-        string? GetSessionIp(string accountName);
     }
 }

@@ -9,6 +9,7 @@ using NodaTime;
 using NodaTime.Testing;
 using NosCore.GameObject.Services.AuthService;
 using SpecLight;
+using System;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Tests.Services.AuthService
@@ -328,7 +329,7 @@ namespace NosCore.GameObject.Tests.Services.AuthService
             Grant = Service.ConsumeReadyForAuth(TestAccountName, TestChannelId);
 
         private void AccountIsChangingChannelWithoutMfa() =>
-            Service.TryReserveChannelChange(TestAccountName, TestChannelId, (int)TestSessionId, false, [], 1);
+            Service.TryReserveChannelChange(TestAccountName, TestChannelId, (int)TestSessionId, false, [], 1, Guid.NewGuid());
 
         private void ChannelChangeWasConsumed() => Service.ConsumeChannelChange(TestAccountName, TestChannelId, (int)TestSessionId);
 
