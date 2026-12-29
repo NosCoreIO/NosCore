@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Map;
@@ -50,6 +51,7 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         private const int Far = 50;
 
         private DodgeMeteor _service;
+        private Mock<ILogger<MiniGameService>> _logger;
         private Mock<IItemThrowService> _items;
         private ClientSession[] _players;
         private int _fallsAt = 5;
@@ -61,6 +63,7 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         [TestInitialize]
         public async Task SetupAsync()
         {
+            _logger = World.Freeze<Mock<ILogger<MiniGameService>>>();
             _items = World.Freeze<Mock<IItemThrowService>>();
             var monsters = World.Freeze<Mock<INpcMonsterCatalog>>();
             monsters.Setup(m => m.GetNpcMonster(It.IsAny<int>())).Returns((int vNum) => new NpcMonsterDto
@@ -141,6 +144,23 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         }
 
         [TestMethod]
+        public async Task AnExceptionCreatingTheRaidIsReportedAndEveryoneStopsWaiting()
+        {
+            var failure = new InvalidOperationException();
+            World.Create<Mock<IScriptedInstanceService>>()
+                .Setup(s => s.InstantiateAsync(It.IsAny<IInstanceScript>(), MapInstanceType.DodgeMeteorInstance, It.IsAny<IInstanceRunHost>()))
+                .ThrowsAsync(failure);
+            await TheSignUpOpensAsync();
+            await EveryPlayerSignsUpAsync();
+            await CloseSignUpAsync();
+
+            await EveryoneShouldStopWaitingAsync();
+            NobodyShouldHaveBeenMoved();
+            _logger.Verify(l => l.Log(LogLevel.Error, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), failure,
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
+        }
+
+        [TestMethod]
         public async Task AFailedLaunchDoesNotCloseAWithdrawnPlayersWindowTwice()
         {
             var creating = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -191,7 +211,7 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
                 .And(Player_CannotBeTakenIn, 0)
                 .WhenAsync(TheSignUpClosesOnARaidAsync)
                 .Then(TheRaidShouldHaveStarted)
-                .And(Player_ShouldSeeTheWaitWindow_, 1, BsInfoMode.Close)
+                .AndAsync(EveryoneShouldStopWaitingAsync)
                 .And(Player_ShouldBeInTheRaid, 1)
                 .And(Player_ShouldBeInTheRaid, 2)
                 .ExecuteAsync();
@@ -206,7 +226,7 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
                 .And(Player_FallsAsAnotherIsTakenIn, 2)
                 .WhenAsync(TheSignUpClosesOnARaidAsync)
                 .Then(Player_ShouldNotBeInTheRaid, 2)
-                .And(Player_ShouldSeeTheWaitWindow_, 2, BsInfoMode.Close)
+                .AndAsync(EveryoneShouldStopWaitingAsync)
                 .And(Player_ShouldBeToldInYellow_, 2, Game18NConstString.CannotEnterNow)
                 .And(Player_ShouldBeInTheRaid, 1)
                 .ExecuteAsync();

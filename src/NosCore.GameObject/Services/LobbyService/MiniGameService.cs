@@ -44,8 +44,6 @@ namespace NosCore.GameObject.Services.LobbyService
         Game18NConstString? Withdrawal = null, MessageType[]? Announcements = null,
         bool ClearBuffs = false, Func<IPacket>? Welcome = null)
     {
-        public Task CloseWaitAsync(ClientSession session) => session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
-
         public BSInfoPacket Waiting(BsInfoMode mode, short seconds) => new()
         {
             Mode = mode,
@@ -68,7 +66,7 @@ namespace NosCore.GameObject.Services.LobbyService
 
         internal void Failed(LogLanguageKey key, Exception exception) => logger.LogError(exception, logLanguage[key]);
 
-        internal async Task<bool> LaunchAsync(MiniGame game, IInstanceScript script, Players players)
+        internal async Task<bool> LaunchAsync(MiniGame game, IInstanceScript script, Players players, Func<ClientSession, Task> closeWait)
         {
             var run = await scripts.InstantiateAsync(script, game.Map, game.Host());
             if (run == null || maps.GetById(run.Rooms[script.Definition.Rooms[0].Key]) is not { } room)
@@ -106,10 +104,10 @@ namespace NosCore.GameObject.Services.LobbyService
                     await session.SendPacketAsync(game.Welcome());
                 }
 
-                await game.CloseWaitAsync(session);
+                await closeWait(session);
             }, async (session, turnedAway) =>
             {
-                await game.CloseWaitAsync(session);
+                await closeWait(session);
                 await engagements.TellWhyNotAsync(session, Undertaking.PlayMiniGame);
                 if (turnedAway is { } player && game.Clear(player))
                 {
@@ -206,13 +204,7 @@ namespace NosCore.GameObject.Services.LobbyService
 
         public async Task CancelAsync(ClientSession session)
         {
-            if (!session.HasPlayerEntity || !_lobby.TryWithdraw(session.Character.CharacterId))
-            {
-                return;
-            }
-
-            await _game.CloseWaitAsync(session);
-            if (_game.Withdrawal is { } line)
+            if (await CloseWaitAsync(session) && _game.Withdrawal is { } line)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, line));
             }
@@ -226,27 +218,32 @@ namespace NosCore.GameObject.Services.LobbyService
             return _script != null;
         }
 
-        public Task ClosedAsync(IReadOnlyCollection<long> entrants) => _script != null
-            ? Task.CompletedTask
-            : StopWaitingAsync(_sessions.GetSessionsOf(entrants));
+        public Task ClosedAsync(IReadOnlyCollection<long> entrants) => StopWaitingAsync(_sessions.GetSessionsOf(entrants));
 
         private Task StopWaitingAsync(IEnumerable<ClientSession> players, bool tooFew = false) =>
-            players.ForEachPlayerAsync(async (session, player) =>
+            players.ForEachPlayerAsync(async (session, _) =>
             {
-                // Let a sign-up finish opening the window. A cancellation may already have closed it.
+                // Let a sign-up finish opening the window before the lobby shuts it.
                 using var packets = await session.PacketLock.AcquireAsync();
-                if (!_lobby.TryWithdraw(player.CharacterId))
-                {
-                    return;
-                }
-
-                if (tooFew && _game.MinimumPlayers > 1)
-                {
-                    await session.SendPacketsAsync(player.GenerateRefusal(Game18NConstString.NotEnoughPlayersRegistered));
-                }
-
-                await _game.CloseWaitAsync(session);
+                await CloseWaitAsync(session, tooFew);
             });
+
+        // Whoever is still waiting when a launch fails is handed to ClosedAsync.
+        private async Task<bool> CloseWaitAsync(ClientSession session, bool tooFew = false)
+        {
+            if (!session.TryGetCharacter(out var player) || !_lobby.TryWithdraw(player.CharacterId))
+            {
+                return false;
+            }
+
+            if (tooFew && _game.MinimumPlayers > 1)
+            {
+                await session.SendPacketsAsync(player.GenerateRefusal(Game18NConstString.NotEnoughPlayersRegistered));
+            }
+
+            await session.SendPacketAsync(_game.Waiting(BsInfoMode.Close, 0));
+            return true;
+        }
 
         public async Task AnnounceAsync(Game18NConstString delay, int amount)
         {
@@ -282,16 +279,9 @@ namespace NosCore.GameObject.Services.LobbyService
             return enough ? [joining] : [];
         }
 
-        public async Task<bool> LaunchAsync(Players players)
-        {
-            if (_script is { } script && await _service.LaunchAsync(_game, script, players))
-            {
-                return true;
-            }
-
-            await StopWaitingAsync(players);
-            return false;
-        }
+        public Task<bool> LaunchAsync(Players players) => _script is { } script
+            ? _service.LaunchAsync(_game, script, players, session => CloseWaitAsync(session))
+            : Task.FromResult(false);
 
         public Task WarnAsync(ScriptedInstanceRun run, double left, ref int warned)
         {
