@@ -12,7 +12,7 @@ namespace NosCore.GameObject.Services.BattleService.StandingCards;
 
 public sealed class LowChampionLevelRule(ICardCatalog cards) : IStandingCardRule
 {
-    public bool RunsOut => true;
+    public bool UsesBuffIcon => true;
 
     public bool Owns(short cardId) => cards.GetTriggeredCard(CardTrigger.LowChampionLevelCharacter)?.CardId == cardId;
 

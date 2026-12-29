@@ -37,6 +37,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             ["ScnPacket"] = ["TransportId", "Hp", "Mp", "MorphId"],
             ["PinitPacket"] = ["VisualId", "Morph", "VNum", "Race", "Field6"],
             ["StatPacket"] = ["Hp", "Mp"],
+            // Digestion can change the stored total between the last gauge update and logout.
+            ["FoodPacket"] = ["FoodValue"],
             // The reputation shown while playing comes from fd.
             ["LevPacket"] = ["Reputation"],
             // Set on the quest that has just been handed out, whose text then opens.

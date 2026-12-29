@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227154638_RankingMonthPrizes";
+    public override string LastMigrationId => "20261227174138_CharacterFullness";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -34,7 +34,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "b_card_recipient", new[] { "none", "enemy", "caster", "everyone_hit", "enemies_in_area", "group" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "buff_type", new[] { "good", "neutral", "bad" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "card_kind", new[] { "general", "magic", "toxic", "disease" });
-        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "card_trigger", new[] { "none", "spouse_in_group", "arena_revival", "low_level_character", "mission_ended", "low_champion_level_character", "blow_absorbed", "arena_team_of_three_classes", "arena_team_of_one_class" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "card_trigger", new[] { "none", "spouse_in_group", "arena_revival", "low_level_character", "mission_ended", "low_champion_level_character", "blow_absorbed", "arena_team_of_three_classes", "arena_team_of_one_class", "full_belly_i", "full_belly_ii", "full_belly_iii" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "character_class_type", new[] { "adventurer", "swordsman", "archer", "mage", "martial_artist" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "character_ranking_type", new[] { "popularity", "reputation", "combat_points" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "character_relation_type", new[] { "friend", "hidden_spouse", "spouse", "blocked" });
@@ -523,6 +523,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("FriendRequestBlocked")
                     .HasColumnType("boolean");
+
+                b.Property<int>("Fullness")
+                    .HasColumnType("integer");
 
                 b.Property<byte>("Gender")
                     .HasColumnType("smallint");

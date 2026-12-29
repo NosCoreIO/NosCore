@@ -8,7 +8,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 
 | Type | Subtype | Effect | Client text | Used by |
 |---:|---:|---|---|---|
-| 76 | 41 | FairyXpIncreaseFullnessIncreased | Increases fullness points by %s. Can only be used when satiety is lower than %s. | 60 items |
 | 63 | 52 | FocusEnemyAttentionSkillExtraMealsChance | Provides a %s%% chance to receive extra meals. | 1 card, 19 items |
 | 114 | 51 | EnemySoftCritDamageReduced | Reduces enemies' soft crit damage by %s%%. | 11 cards, 6 items |
 | 72 | 41 | FearSkillMoveAgainstWill | Move in a different direction against the player's will for %s seconds. | 15 cards |
@@ -82,7 +81,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 66 | 11 | VulcanoElementBuffSkillsIncreased | The fiery skills of the volcano are increased by %s. | 1 card |
 | 74 | 11 | FrozenDebuffMovementLocked | Lost all body control. Other players can liberate you from the eternal ice. | 1 card |
 | 74 | 21 |  |  | 1 skill |
-| 76 | 51 | FairyXpIncreaseFullnessChanged | Fullness points will be increased by %s or reduced by %s. | 1 item |
 | 77 | 51 | SummonAndRecoverHpUltimateSkillDamageIncreased | The damage of ultimate skills is increased by %s%%. | 1 card |
 | 79 | 11 | ArenaCameraCallParticipant1 | Call Participant Number 1 | 1 skill |
 | 79 | 21 | ArenaCameraCallParticipant2Negated | Call Participant Number 2 | 1 skill |

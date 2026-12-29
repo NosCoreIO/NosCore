@@ -5382,6 +5382,38 @@ Have such a pet in the team and a second client on the map.
 - [ ] Let a monster knock the Otter out: the bar goes away, and comes back with the Otter
 - [ ] Catch a monster with no pet out: no pet skill bar appears for it
 
+### Cooked dishes and Full Belly
+
+Before changing the schema, close sign-ins, let players log out and stop every WorldServer,
+LoginServer and MasterServer. Stop WebApi too if enabled. LoginServer reads characters for the
+server list, MasterServer for rankings and WebApi for action log searches. They all need the
+`Fullness` column once upgraded.
+
+- To upgrade, run the updated parser to apply `CharacterFullness` and import cards 861 to 863.
+  Check that each card has its Full Belly trigger. If one is missing, the character keeps the dish.
+- To downgrade, back up each character's ID and `Fullness` together. Verify the backup before
+  clearing the balances. A nonzero balance stops the downgrade at `BackUpAndClearFullnessBeforeDowngrade`.
+  Run the downgrade and check that all three triggers are 0. Keep the backup.
+- To upgrade again, stop the servers as above, reapply the migration, import the cards again
+  and restore the balances by character ID before starting the updated servers.
+
+After each change, use binaries that match the schema. Start MasterServer, then LoginServer,
+then all worlds and WebApi if enabled. Sign in with a test account, check the character counts
+on the server list and enter a world before reopening sign-ins.
+
+- [ ] Start with an empty gauge. Eat Bacoom Tail Crispy Noodles (2585) while standing. The eating effect plays
+      and Full Belly I appears with 460 points. The dish's timed effect ends first. After about 66 seconds the gauge
+      reaches zero and Full Belly I goes away.
+- [ ] Eat two Fried Hill Strawberries (2570) in quick succession. The second fills the gauge to
+      25,000 and the gain shown is only the space left. The icon is still Full Belly I.
+- [ ] Eat Spicy Fried Sunfish (2584) to reach II. Try another Fried Hill Strawberries. The client
+      explains the refusal and the stack stays the same. Eat more sunfish to reach 75,000, still II.
+- [ ] Eat Fried Frogfish (2596). Full Belly III replaces II and the two timed effects appear.
+      Change maps and log in again. The gauge and tier come back. Fight a monster and check that
+      the gauge falls faster than at rest.
+- [ ] Try Dodgy Dishes (2595) near a boundary. The gain is 130 or the loss is 90, and crossing
+      the boundary changes the tier in either direction.
+
 ### Food and snacks
 
 Lose some HP first, otherwise there is nothing to watch.

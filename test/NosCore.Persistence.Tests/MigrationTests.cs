@@ -13,7 +13,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Database;
+using NosCore.Database.Entities;
+using Npgsql;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -63,6 +66,41 @@ namespace NosCore.Persistence.Tests
                 .GivenAsync(Migrating)
                 .ThenAsync(EveryEntityIsReadable)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task RollingBackCannotDiscardACharactersFullness()
+        {
+            await Migrating();
+            await _context.InsertExistingColumnsAsync(new Map { MapId = 1, Data = [], Name = "map" });
+            await _context.InsertExistingColumnsAsync(new Account { AccountId = 1, Name = "account", Password = "password" });
+            await _context.InsertExistingColumnsAsync(new Character
+            {
+                CharacterId = 1, AccountId = 1, MapId = 1, Name = "character", Fullness = 16000
+            });
+
+            await _context.InsertExistingColumnsAsync(new Card { CardId = 61, Name = "mission", Trigger = CardTrigger.MissionEnded });
+            await _context.InsertExistingColumnsAsync(new Card { CardId = 861, Name = "first", Trigger = CardTrigger.FullBellyI });
+            await _context.InsertExistingColumnsAsync(new Card { CardId = 862, Name = "second", Trigger = CardTrigger.FullBellyII });
+            await _context.InsertExistingColumnsAsync(new Card { CardId = 863, Name = "third", Trigger = CardTrigger.FullBellyIII });
+
+            var migrator = _context.GetService<IMigrator>();
+            var previous = _context.Database.GetMigrations().TakeWhile(m => m != "20261227174138_CharacterFullness").Last();
+            var error = await Assert.ThrowsExactlyAsync<PostgresException>(() => migrator.MigrateAsync(previous));
+
+            Assert.AreEqual("BackUpAndClearFullnessBeforeDowngrade", error.ConstraintName);
+            Assert.AreEqual(16000, await _context.Set<Character>().Select(c => c.Fullness).SingleAsync());
+            var triggers = _context.Set<Card>().OrderBy(c => c.CardId).Select(c => c.Trigger);
+            CollectionAssert.AreEqual(new[] { CardTrigger.MissionEnded, CardTrigger.FullBellyI, CardTrigger.FullBellyII, CardTrigger.FullBellyIII },
+                await triggers.ToArrayAsync());
+
+            await _context.Set<Character>().ExecuteUpdateAsync(c => c.SetProperty(row => row.Fullness, 0));
+            await migrator.MigrateAsync(previous);
+            CollectionAssert.AreEqual(new[] { CardTrigger.MissionEnded, CardTrigger.None, CardTrigger.None, CardTrigger.None },
+                await triggers.ToArrayAsync());
+
+            await Migrating();
+            Assert.AreEqual(0, await _context.Set<Character>().Select(c => c.Fullness).SingleAsync());
         }
 
         private Task Migrating() => _context.GetService<IMigrator>().MigrateAsync();

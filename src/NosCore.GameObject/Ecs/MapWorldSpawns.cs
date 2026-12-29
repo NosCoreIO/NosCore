@@ -218,7 +218,7 @@ public static class MapWorldSpawns
                 new TimingComponent(now, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue),
                 new SpeedComponent(spawn.Speed),
                 new PlayerStateComponent(spawn.Account, spawn.Script, true, false, OccupationState.Free, now, now, 0, 0, now),
-                new DigestionComponent(new DigestionState()),
+                new DigestionComponent(new DigestionState { LastTick = now }),
                 PendingDelayComponent.Fresh,
                 WalkAllowanceComponent.Fresh,
                 NpcDialogComponent.Fresh,
