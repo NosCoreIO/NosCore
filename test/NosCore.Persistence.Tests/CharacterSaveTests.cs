@@ -158,9 +158,8 @@ namespace NosCore.Persistence.Tests
         {
             await new Spec("A server saving everyone online at once only opens a few connections at a time")
                 .WhenAsync(FiftySavesStartingTogether)
-                .ThenAsync(OnlySixteenHoldAConnection)
-                .When(TheyCarryOn)
-                .ThenAsync(EveryOneOfThemRuns)
+                .Then(OnlySixteenHoldAConnection)
+                .And(EveryOneOfThemRuns)
                 .ExecuteAsync();
         }
 
@@ -250,38 +249,58 @@ namespace NosCore.Persistence.Tests
 
         private void TheOlderSessionIsHandedOver() => Assert.IsTrue(Session.IsHandedOver);
 
-        private readonly TaskCompletionSource _go = new();
-        private Task _everySave;
-        private int _underWay;
+        private int _holdingConnections;
+        private int _savesStarted;
 
         private async Task FiftySavesStartingTogether()
         {
             var saveService = World.Create<SaveService>();
-            _everySave = Task.WhenAll(Enumerable.Range(0, 50).Select(_ => Task.Run(() => saveService.SaveAsync(Session, async () =>
+            var sixteen = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var go = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var everySave = Task.WhenAll(Enumerable.Range(0, 50).Select(_ => Task.Run(() => saveService.SaveAsync(Session, async () =>
             {
-                Interlocked.Increment(ref _underWay);
-                await _go.Task;
+                if (Interlocked.Increment(ref _savesStarted) == 16)
+                {
+                    sixteen.SetResult();
+                }
+
+                await go.Task;
                 return false;
             }))));
-            while (Volatile.Read(ref _underWay) < 16)
+
+            try
             {
-                await Task.Delay(10);
+                await Task.WhenAny(sixteen.Task, everySave).WaitAsync(TimeSpan.FromSeconds(15));
+                await Task.Delay(200);
+            }
+            catch (TimeoutException)
+            {
+                Assert.Fail($"Only {Volatile.Read(ref _savesStarted)} of 16 saves got a connection within 15 seconds.");
+            }
+            finally
+            {
+                _holdingConnections = Volatile.Read(ref _savesStarted);
+                go.SetResult();
+                await FinishSavesAsync(everySave);
             }
         }
 
-        private async Task OnlySixteenHoldAConnection()
+        private async Task FinishSavesAsync(Task everySave)
         {
-            await Task.Delay(200);
-            Assert.AreEqual(16, Volatile.Read(ref _underWay));
+            try
+            {
+                await everySave.WaitAsync(TimeSpan.FromSeconds(30));
+            }
+            catch (Exception ex) when (ex is TimeoutException || everySave.IsFaulted || everySave.IsCanceled)
+            {
+                throw new AssertFailedException(
+                    $"{_holdingConnections} of 16 saves held a connection together. {Volatile.Read(ref _savesStarted)} of 50 started. {ex.Message}", ex);
+            }
         }
 
-        private void TheyCarryOn() => _go.SetResult();
+        private void OnlySixteenHoldAConnection() => Assert.AreEqual(16, _holdingConnections);
 
-        private async Task EveryOneOfThemRuns()
-        {
-            await _everySave.WaitAsync(TimeSpan.FromSeconds(30));
-            Assert.AreEqual(50, _underWay);
-        }
+        private void EveryOneOfThemRuns() => Assert.AreEqual(50, _savesStarted);
 
         private void TheSwordReaches_WithAnOptionOf_(byte level, int value)
         {
