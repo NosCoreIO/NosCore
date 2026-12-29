@@ -6835,6 +6835,8 @@ Two characters with at least 1 000 gold each, in different groups, next to the a
       is taken yet; Cancel leaves everything as it was
 - [ ] Confirm: 500 gold leaves the gold counter and the player lands on the arena floor, never on
       the central platform where the arena merchants stand
+- [ ] Stand still in the Individual Arena. After about 3.5 seconds, only the entrant sees the
+      yellow PvP notice, once. Leave and enter again, walking straight away. The timing stays the same
 - [ ] Family Arena: the question names 1 000 gold, and confirming takes it and lands the player in
       that arena
 - [ ] Ask, walk away from the NPC, then confirm: no gold is taken and nobody moves
