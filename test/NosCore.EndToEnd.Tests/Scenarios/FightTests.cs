@@ -547,6 +547,40 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task AMonsterNoticesAPlayerBehindAPillarButOnlyStrikesInTheOpen()
+        {
+            const int ownClock = 1;
+            await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 8, 34, channel: ownClock);
+            var casting = WindingUp(WorldData.PillarCaster, alice);
+            var hitting = BlowOf(WorldData.PillarCaster, alice);
+
+            await alice.ExpectSinceAsync<EffectPacket>(0, p => p.EffectType == VisualType.Monster
+                && p.VisualEntityId == WorldData.PillarCaster && p.Id == 5000, "the caster noticing Alice behind the pillar");
+            await AssertSafeAsync(0, MostHp);
+
+            var exposed = alice.Mark();
+            await alice.WalkAsync(8, 35);
+            await alice.ExpectSinceAsync(exposed, casting, "the caster winding up in the open");
+            await Harness.Stack.AdvanceClockAsync(ownClock, TimeSpan.FromSeconds(2));
+            var hit = await alice.ExpectSinceAsync(exposed, hitting, "the caster hitting Alice");
+            Assert.AreEqual(WorldData.CasterSkill, hit.SkillVnum);
+            var stat = await alice.ExpectSinceAsync<StatPacket>(exposed, p => p.Hp < MostHp, "her HP after the hit");
+            Assert.AreEqual(MostHp - (int)hit.Damage, stat.Hp);
+
+            var back = alice.Mark();
+            await alice.WalkAsync(8, 34);
+            await alice.HandledAsync();
+            // Let both the basic attack and the skill come off cooldown.
+            await Harness.Stack.AdvanceClockAsync(ownClock, TimeSpan.FromSeconds(21));
+            await AssertSafeAsync(back, stat.Hp);
+
+            async Task AssertSafeAsync(int since, int hp) =>
+                Assert.IsTrue(await alice.NoneSinceAsync<IPacket>(since, p => p is CtPacket cast && casting(cast)
+                    || p is SuPacket blow && hitting(blow) || p is StatPacket bars && bars.Hp < hp, TimeSpan.FromSeconds(1)),
+                    "no cast, hit or HP loss behind the pillar");
+        }
+
+        [TestMethod]
         public async Task AMonstersSkillLandsOnceItsWindUpIsOver()
         {
             const int ownClock = 1;

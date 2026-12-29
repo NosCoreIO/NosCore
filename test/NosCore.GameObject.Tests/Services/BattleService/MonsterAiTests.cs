@@ -262,6 +262,34 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(true, (byte)4, 0, 1)]
+        [DataRow(false, (byte)4, 1, 0)]
+        [DataRow(true, (byte)1, 0, 0)]
+        public async Task OnlyABlockedShotInRangeMakesTheMonsterTryItsNextSkill(
+            bool covered, byte range, int shots, int areaCasts)
+        {
+            var random = new Mock<IRandomProvider>();
+            random.Setup(r => r.Next(0, 2)).Returns(1);
+            var ai = AiWithSkills(
+                [new() { SkillVNum = 425, Range = range, MpCost = 30 },
+                    new() { SkillVNum = 491, TargetType = SkillReach.SelfSkill, HitType = 1, TargetRange = 4 }],
+                [new() { NpcMonsterVNum = 1, SkillVNum = 425, Rate = 100 },
+                    new() { NpcMonsterVNum = 1, SkillVNum = 491, Rate = 100 }], random: random);
+            var monster = SpawnMonster(4, 1, m => m.CanWalk = false);
+            if (covered)
+            {
+                BlockSight(4, 2);
+            }
+            PlacePlayer(4, 3);
+
+            await ai.TickAsync(monster);
+
+            CastsSkill(425, Times.Exactly(shots));
+            CastsSkill(491, Times.Exactly(areaCasts));
+            Assert.AreEqual(50 - 30 * shots, monster.Mp);
+        }
+
+        [TestMethod]
         public async Task AMonstersSingleHitSelfSkillWithAnAreaNeedsAClearLineToItsTarget()
         {
             var ai = AiWithSkill(new SkillDto

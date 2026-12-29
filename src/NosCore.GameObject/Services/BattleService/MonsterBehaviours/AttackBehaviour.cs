@@ -63,9 +63,11 @@ public sealed class AttackBehaviour(
         var distance = (int)distanceCalculator.GetDistance(
             (entity.PositionX, entity.PositionY),
             (target.PositionX, target.PositionY));
-        var skill = ordered ?? (ready ? PickSkill(entity, basic, distance) : null) ?? basic;
+        var inSight = distance <= 1 || entity is not MonsterComponentBundle
+            || entity.MapInstance?.Map.HasLineOfSight(entity.PositionX, entity.PositionY, target.PositionX, target.PositionY) == true;
+        var skill = ordered ?? (ready ? PickSkill(entity, basic, distance, inSight) : null) ?? basic;
 
-        if (!CanReach(entity, target, skill, distance, ordered != null) && !ReachesAroundItself(skill))
+        if (!CanReach(entity, skill, distance, ordered != null, inSight) && !ReachesAroundItself(skill.Skill))
         {
             return BehaviourOutcome.PassOn(target);
         }
@@ -90,18 +92,18 @@ public sealed class AttackBehaviour(
         return BehaviourOutcome.Driven;
     }
 
-    private bool CanReach(INonPlayableEntity entity, IAliveEntity target, ChosenSkill skill, int distance, bool ordered)
+    private bool CanReach(INonPlayableEntity entity, ChosenSkill skill, int distance, bool ordered, bool inSight)
     {
         if (distance > skill.SkillRange && !(ordered && skill.Skill?.TargetType == SkillReach.SelfSkill))
         {
             return false;
         }
 
-        return distance <= 1 || entity is not MonsterComponentBundle
-            || skill.Skill is { } dto && SkillInfo.IsStrikeAroundCaster(dto.SkillVNum, dto.TargetType, (TargetHitType)dto.HitType, dto.TargetRange)
-            || entity.MapInstance?.Map.HasLineOfSight(entity.PositionX, entity.PositionY, target.PositionX, target.PositionY) == true
-            || skill.Skill == null && catalog.SummonsInPlaceOfABlow(entity).Any();
+        return inSight || (skill.Skill is { } dto ? StrikesAroundCaster(dto) : catalog.SummonsInPlaceOfABlow(entity).Any());
     }
+
+    private static bool StrikesAroundCaster(SkillDto dto) =>
+        SkillInfo.IsStrikeAroundCaster(dto.SkillVNum, dto.TargetType, (TargetHitType)dto.HitType, dto.TargetRange);
 
     // A rooted plant of readiness 0, such as a Pii Pod, takes blows without returning any. In a raid it does strike.
     private static bool NeverStrikes(INonPlayableEntity entity) =>
@@ -211,7 +213,7 @@ public sealed class AttackBehaviour(
     // Each cooldown-ready skill the entity has the mana for is rolled against its own cast chance,
     // in random order; the first that comes up is cast. A selected skill is only used if in range;
     // otherwise the AI pursues.
-    private ChosenSkill? PickSkill(INonPlayableEntity entity, ChosenSkill basic, int distance)
+    private ChosenSkill? PickSkill(INonPlayableEntity entity, ChosenSkill basic, int distance, bool inSight)
     {
         var map = entity.MapInstance;
         if (map == null) return null;
@@ -251,7 +253,13 @@ public sealed class AttackBehaviour(
             {
                 continue;
             }
-            if (!NeverStrikes(entity) && KeptForTargetsOutOfBlowReach(sk, dto, Reach(entity, dto), basic, distance))
+            var reach = Reach(entity, dto);
+            // A shot blocked by cover leaves other skills available. Out-of-range picks still lead to pursuit.
+            if (!inSight && distance <= reach && !StrikesAroundCaster(dto) && !ReachesAroundItself(dto))
+            {
+                continue;
+            }
+            if (!NeverStrikes(entity) && KeptForTargetsOutOfBlowReach(sk, dto, reach, basic, distance))
             {
                 continue;
             }
@@ -421,8 +429,8 @@ public sealed class AttackBehaviour(
             : range;
     }
 
-    private bool ReachesAroundItself(ChosenSkill skill) =>
-        skill.Skill is { } dto && SkillInfo.IsSupportForItsSide(dto.TargetType, (TargetHitType)dto.HitType, dto.Kind, dto.Range,
+    private bool ReachesAroundItself(SkillDto? dto) =>
+        dto != null && SkillInfo.IsSupportForItsSide(dto.TargetType, (TargetHitType)dto.HitType, dto.Kind, dto.Range,
             catalog.GetSkillBCards(dto.SkillVNum));
 
     private readonly record struct ChosenSkill(short SkillVnum, long CastId, int SkillRange, int CooldownMs, int CastTimeMs = 0, SkillDto? Skill = null, int MpCost = 0);
