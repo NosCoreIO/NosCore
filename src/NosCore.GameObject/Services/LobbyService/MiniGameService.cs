@@ -73,7 +73,6 @@ namespace NosCore.GameObject.Services.LobbyService
             var run = await scripts.InstantiateAsync(script, game.Map, game.Host());
             if (run == null || maps.GetById(run.Rooms[script.Definition.Rooms[0].Key]) is not { } room)
             {
-                await players.ForEachPlayerAsync((session, _) => game.CloseWaitAsync(session));
                 return false;
             }
 
@@ -229,14 +228,24 @@ namespace NosCore.GameObject.Services.LobbyService
 
         public Task ClosedAsync(IReadOnlyCollection<long> entrants) => _script != null
             ? Task.CompletedTask
-            : _sessions.GetSessionsOf(entrants).ForEachPlayerAsync(async (session, player) =>
+            : StopWaitingAsync(_sessions.GetSessionsOf(entrants));
+
+        private Task StopWaitingAsync(IEnumerable<ClientSession> players, bool tooFew = false) =>
+            players.ForEachPlayerAsync(async (session, player) =>
             {
-                // A sign-up without a countdown may still be sending the wait window when loading fails.
+                // Let a sign-up finish opening the window. A cancellation may already have closed it.
                 using var packets = await session.PacketLock.AcquireAsync();
-                if (_lobby.TryWithdraw(player.CharacterId))
+                if (!_lobby.TryWithdraw(player.CharacterId))
                 {
-                    await _game.CloseWaitAsync(session);
+                    return;
                 }
+
+                if (tooFew && _game.MinimumPlayers > 1)
+                {
+                    await session.SendPacketsAsync(player.GenerateRefusal(Game18NConstString.NotEnoughPlayersRegistered));
+                }
+
+                await _game.CloseWaitAsync(session);
             });
 
         public async Task AnnounceAsync(Game18NConstString delay, int amount)
@@ -268,22 +277,21 @@ namespace NosCore.GameObject.Services.LobbyService
             // Read again: someone may have cancelled while the others were told.
             var joining = await _engagements.WhoMayPlayAsync(_sessions.GetSessionsOf(_lobby.Entrants), Undertaking.PlayMiniGame);
             var enough = joining.Count >= _game.MinimumPlayers;
-            await _sessions.GetSessionsOf(entrants).Except(enough ? joining : []).ForEachPlayerAsync(async (session, player) =>
-            {
-                if (!enough && _game.MinimumPlayers > 1)
-                {
-                    await session.SendPacketsAsync(player.GenerateRefusal(Game18NConstString.NotEnoughPlayersRegistered));
-                }
-
-                await _game.CloseWaitAsync(session);
-            });
+            await StopWaitingAsync(_sessions.GetSessionsOf(entrants).Except(enough ? joining : []), tooFew: !enough);
 
             return enough ? [joining] : [];
         }
 
-        public Task<bool> LaunchAsync(Players players) => _script is { } script
-            ? _service.LaunchAsync(_game, script, players)
-            : Task.FromResult(false);
+        public async Task<bool> LaunchAsync(Players players)
+        {
+            if (_script is { } script && await _service.LaunchAsync(_game, script, players))
+            {
+                return true;
+            }
+
+            await StopWaitingAsync(players);
+            return false;
+        }
 
         public Task WarnAsync(ScriptedInstanceRun run, double left, ref int warned)
         {

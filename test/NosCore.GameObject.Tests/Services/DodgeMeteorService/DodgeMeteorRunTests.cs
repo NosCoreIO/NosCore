@@ -135,9 +135,51 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
             for (var i = 0; i < _players.Length; i++)
             {
                 var windows = _players[i].LastPackets.OfType<BSInfoPacket>().Select(p => p.Mode).ToArray();
-                CollectionAssert.AreEqual(new[] { BsInfoMode.Open, BsInfoMode.Close }, windows);
+                CollectionAssert.AreEqual(new[] { BsInfoMode.Open, BsInfoMode.Close }, windows, string.Join(", ", windows));
                 Player_ShouldSeeTheWaitWindow_(i, BsInfoMode.Close);
             }
+        }
+
+        [TestMethod]
+        public async Task AFailedLaunchDoesNotCloseAWithdrawnPlayersWindowTwice()
+        {
+            var creating = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var result = new TaskCompletionSource<ScriptedInstanceRun?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            World.Create<Mock<IScriptedInstanceService>>()
+                .Setup(s => s.InstantiateAsync(It.IsAny<IInstanceScript>(), MapInstanceType.DodgeMeteorInstance, It.IsAny<IInstanceRunHost>()))
+                .Callback(() => creating.SetResult()).Returns(result.Task);
+            await TheSignUpOpensAsync();
+            await EveryPlayerSignsUpAsync();
+            await CloseSignUpAsync();
+            await creating.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+            await Player_WithdrawsAsync(0);
+            result.SetResult(null);
+
+            await EveryoneShouldStopWaitingAsync();
+            Player_ShouldBeTold_(0, Game18NConstString.RegistrationForTheDodgeMeteorWasWithdrawn);
+            NobodyShouldHaveBeenMoved();
+        }
+
+        [TestMethod]
+        public async Task WithdrawingDuringMatchingClosesTheWaitOnce()
+        {
+            await TheSignUpOpensAsync();
+            await EveryPlayerSignsUpAsync();
+            Mock.Get(_players[1].ConnectedChannel).Setup(c => c.SendAsync(It.IsAny<ReadOnlyMemory<byte>>())).Returns(async () =>
+            {
+                if (_players[1].LastPackets.Last() is EsfPacket)
+                {
+                    await Player_WithdrawsAsync(0);
+                }
+            });
+
+            await TheSignUpClosesOnARaidAsync();
+
+            await EveryoneShouldStopWaitingAsync();
+            Player_ShouldNotBeInTheRaid(0);
+            Player_ShouldBeInTheRaid(1);
+            Player_ShouldBeInTheRaid(2);
         }
 
         [TestMethod]
