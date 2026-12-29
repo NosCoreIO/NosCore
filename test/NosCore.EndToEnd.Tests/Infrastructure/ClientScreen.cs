@@ -10,6 +10,7 @@ using System.Globalization;
 using System.Linq;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Mates;
@@ -126,6 +127,19 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 case PinitPacket panel:
                     var mates = (panel.PinitSubPackets ?? []).Where(member => member?.VisualType != VisualType.Player).ToList();
                     _windows[nameof(PinitPacket)] = new PinitPacket { GroupSize = mates.Count, PinitSubPackets = mates };
+                    break;
+                // Each card has its icon, and no time left takes it down.
+                case BfPacket { Buff: { } buff }:
+                    var icon = $"{nameof(BfPacket)} {buff.BuffId}";
+                    if (buff.Duration == 0)
+                    {
+                        _windows.Remove(icon);
+                    }
+                    else
+                    {
+                        _windows[icon] = packet;
+                    }
+
                     break;
                 default:
                     _windows[WindowOf(packet)] = packet;
