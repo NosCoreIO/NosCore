@@ -629,6 +629,9 @@ same damage means only one of the two is being read.
 - [ ] Walk up to a hostile monster that is not fighting: the moment it turns on you an
       exclamation mark shows over its head, once, and not again while it keeps fighting you
 - [ ] A second client standing nearby that the monster did not notice sees no mark
+- [ ] Enter the Deep Cave from Western Krem and stand still at (6,8) for 15 seconds. The Earthworms at
+      (10,4) and (11,13) show the exclamation mark but neither strikes through the rock.
+      Walk to (9,9) and wait. Only the Earthworm at (10,4) starts striking.
 - [ ] Walk up to a hostile monster with a pet or partner out, so that the pet comes nearer to it than you: the monster
       goes for the pet without either of you having hit it, and you see the exclamation mark
 - [ ] Let a hostile monster hit you for a full minute without hitting back: it keeps attacking

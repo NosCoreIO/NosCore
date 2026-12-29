@@ -162,6 +162,51 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AStationaryMonsterNoticesAPlayerBehindAWallButWaitsForAClearShot()
+        {
+            var monster = SpawnMonster(4, 1, m => { m.BasicRange = 7; m.CanWalk = false; });
+            _map.Map.Data[4 + 3 * _map.Map.Width + 4] = 3;
+            PlacePlayer(4, 5);
+
+            await _ai.TickAsync(monster);
+
+            Assert.AreEqual(_session.Character.VisualId, _aggro.Current(monster).TargetVisualId);
+            SwingsAtThePlayer(Times.Never());
+
+            PlacePlayer(6, 5);
+            await _ai.TickAsync(monster);
+            SwingsAtThePlayer(Times.Once());
+
+            PlacePlayer(4, 5);
+            World.Clock.Advance(Duration.FromSeconds(3));
+            await _ai.TickAsync(monster);
+            SwingsAtThePlayer(Times.Once());
+        }
+
+        [TestMethod]
+        public async Task AMonsterMovesForAClearShotBeforeSpendingAnOrderedSkill()
+        {
+            var ai = AiWithSkill(new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, MpCost = 30 });
+            var monster = SpawnMonster(4, 1);
+            monster.OrderedSkill = 425;
+            _map.Map.Data[4 + 3 * _map.Map.Width + 4] = 2;
+            PlacePlayer(4, 5);
+
+            await ai.TickAsync(monster);
+
+            CastsSkill(425, Times.Never());
+            Assert.AreEqual(50, monster.Mp);
+            Assert.AreEqual((short)425, monster.OrderedSkill);
+            Assert.AreNotEqual((short)1, monster.PositionY);
+
+            await ai.TickAsync(monster);
+
+            CastsSkill(425, Times.Once());
+            Assert.AreEqual(20, monster.Mp);
+            Assert.IsNull(monster.OrderedSkill);
+        }
+
+        [TestMethod]
         public async Task AMonsterWhoseModeForbidsAttackingDoesNotSwing()
         {
             var monster = SpawnMonster(4, 1);
@@ -1209,6 +1254,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task ASupportSkillWithoutARangeIsCastWhereverTheTargetIs(SkillKind kind, byte range, int casts)
         {
             var ai = AiWithSkill(new SkillDto { SkillVNum = 474, Range = range, TargetType = 0, Kind = kind, Cooldown = 150 });
+            _map.Map.Data[4 + 3 * _map.Map.Width + 4] = 3;
             var monster = SpawnMonster(4, 1, m => m.CanWalk = false);
             PlacePlayer(4, 5);
             _aggro.Engage(monster, _session.Character);
@@ -1226,6 +1272,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task ASkillStrikingAroundTheMonsterReachesAsFarAsItsAreaOrItsRange(byte range, byte area, int casts)
         {
             var ai = AiWithSkill(new SkillDto { SkillVNum = 491, Range = range, TargetType = 1, HitType = 1, TargetRange = area, Cooldown = 50 });
+            _map.Map.Data[4 + 2 * _map.Map.Width + 4] = 3;
             var monster = SpawnMonster(4, 1, m => m.CanWalk = false);
             PlacePlayer(4, 3);
             _aggro.Engage(monster, _session.Character);
