@@ -36,12 +36,12 @@ namespace NosCore.GameObject.Services.GroupService
                 ? GroupSharingType.Everyone
                 : GroupSharingType.ByOrder;
 
-        public long AssignOwner(PlayerComponentBundle lootOwner, IAliveEntity victim)
+        public PlayerComponentBundle AssignOwner(PlayerComponentBundle lootOwner, IAliveEntity victim)
         {
             var group = lootOwner.Group;
             if (!IsParty(group) || GetSharingType(group) == GroupSharingType.Everyone)
             {
-                return lootOwner.CharacterId;
+                return lootOwner;
             }
 
             var world = victim.MapInstance.EcsWorld;
@@ -52,8 +52,8 @@ namespace NosCore.GameObject.Services.GroupService
                 .ToList();
 
             return eligible.Count == 0
-                ? lootOwner.CharacterId
-                : eligible[group.NextLootTurn() % eligible.Count].CharacterId;
+                ? lootOwner
+                : eligible[group.NextLootTurn() % eligible.Count];
         }
 
         public bool LootsAsParty(PlayerComponentBundle lootOwner) =>
@@ -95,25 +95,28 @@ namespace NosCore.GameObject.Services.GroupService
                 ? Game18NConstString.ItemBelongsToGroup
                 : Game18NConstString.UnableToPickUp;
 
-        // Every member hears of a party drop, wherever they are, gold included. Only the share-as-group form of the
-        // line is known; no trace holds the loot-in-turn one.
-        public async Task AnnounceDropAsync(PlayerComponentBundle hunter, short vNum)
+        public async Task AnnounceDropAsync(PlayerComponentBundle owner, MapItemComponentBundle drop)
         {
-            if (!LootsAsParty(hunter))
+            var group = owner.Group;
+            if (!IsParty(group))
             {
                 return;
             }
 
+            var shared = drop.PartyLoot;
             var line = new Sayi2Packet
             {
                 VisualType = VisualType.Player,
                 VisualId = null,
                 Type = SayColorType.Yellow,
                 Message = Game18NConstString.GroupPriority,
-                ArgumentType = 12,
-                Game18NArguments = new Game18NArguments(2) { (int)vNum, (int)Game18NConstString.AllPartyMembers }
+                ArgumentType = (short)(shared ? 12 : 7),
+                Game18NArguments = new Game18NArguments(2)
+                {
+                    (int)drop.VNum, shared ? (int)Game18NConstString.AllPartyMembers : owner.Name
+                }
             };
-            await hunter.Group.MembersInJoiningOrder.ForEachPlayerAsync(member => member.SendPacketAsync(line));
+            await group.MembersInJoiningOrder.ForEachPlayerAsync(member => member.SendPacketAsync(line));
         }
 
         public async Task WelcomeAsync(PlayerComponentBundle joiner, bool formed, PlayerComponentBundle leader)

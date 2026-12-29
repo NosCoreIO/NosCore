@@ -16,7 +16,7 @@ namespace NosCore.GameObject.Services.GroupService
     {
         GroupSharingType GetSharingType(Group group);
 
-        long AssignOwner(PlayerComponentBundle lootOwner, IAliveEntity victim);
+        PlayerComponentBundle AssignOwner(PlayerComponentBundle lootOwner, IAliveEntity victim);
 
         bool LootsAsParty(PlayerComponentBundle lootOwner);
 
@@ -26,7 +26,7 @@ namespace NosCore.GameObject.Services.GroupService
 
         Game18NConstString PickUpRefusal(PlayerComponentBundle picker, MapItemComponentBundle mapItem);
 
-        Task AnnounceDropAsync(PlayerComponentBundle hunter, short vNum);
+        Task AnnounceDropAsync(PlayerComponentBundle owner, MapItemComponentBundle drop);
 
         Task WelcomeAsync(PlayerComponentBundle joiner, bool formed, PlayerComponentBundle leader);
     }

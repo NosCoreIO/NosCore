@@ -76,13 +76,12 @@ public sealed class GoldKillLoot(
         try
         {
             var goldItem = itemGenerationService.Create(gold.VNum, (short)System.Math.Min(goldAmount, short.MaxValue));
-            var dropOwner = NextOwner(kill, loot);
-            var hunter = dropOwner == null ? null : loot.Owner;
+            PlayerComponentBundle? dropOwner = loot.Owner is { } hunter ? groupLootService.AssignOwner(hunter, victim) : null;
             var dropped = mapItemGenerationService.Create(mapInstance, goldItem, victim.PositionX, victim.PositionY,
-                dropOwner, hunter is { } partyHunter && groupLootService.LootsAsParty(partyHunter));
-            if (hunter is { } announcer)
+                dropOwner?.CharacterId, dropOwner is { } player && groupLootService.LootsAsParty(player));
+            if (dropOwner is { } recipient)
             {
-                await groupLootService.AnnounceDropAsync(announcer, gold.VNum);
+                await groupLootService.AnnounceDropAsync(recipient, dropped);
             }
 
             await mapInstance.SendPacketAsync(dropped.GenerateDrop());
@@ -92,9 +91,6 @@ public sealed class GoldKillLoot(
             logger.LogWarning(ex, logLanguage[LogLanguageKey.GOLD_DROP_SPAWN_FAILED], mob.NpcMonsterVNum);
         }
     }
-
-    private long? NextOwner(MonsterKill kill, KillLoot loot) =>
-        loot.Owner is { } dealer ? groupLootService.AssignOwner(dealer, kill.Victim) : null;
 
     private async Task GiveAsync(PlayerComponentBundle player, ItemDto gold, long amount)
     {
