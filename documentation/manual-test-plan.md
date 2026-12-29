@@ -6452,8 +6452,9 @@ party menu (the arrow above the party panel) and pick Return Spot.
 ### Group loot
 
 Two characters, A and B, in a party with A as the master, on the same map and channel; a third
-character, C, outside the party. Kill monsters on a normal map so they drop items and gold. The
-looting mode is the master's "party sharing" line of the options window.
+character, C, outside the party. Use characters with no active collect quests. Quest drops
+have no priority message and do not advance the turn. Kill monsters that drop items and gold
+on a normal map. The looting mode is the master's "party sharing" line of the options window.
 
 - [ ] Before inviting anyone, A toggles the party sharing line: A sees "Party looting: Share as
       group" or "Party looting: Loot in turn", and the checkbox reads the same mode as the
