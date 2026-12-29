@@ -6470,8 +6470,9 @@ looting mode is the master's "party sharing" line of the options window.
       permission to pick that up." and the item stays. After 30 seconds C can take it
 - [ ] A sets "Loot in turn" (both see "Party item looting has been changed to 'Loot in turn'.").
       Kill several monsters with both standing near. Both players see the yellow chat line
-      "(Party) [item name], Priority: [member name]" for each drop. The names alternate between
-      A and B. Only the named member can take the drop for the first 30 seconds.
+      "(Party) [item name], Priority: [member name]" for each drop. Regular drops alternate between
+      A and B. If the hunter gets a bonus copy, both lines name the hunter and the next regular
+      drop goes to the other member. Only the named member can take the drop for the first 30 seconds.
 - [ ] Loot in turn: B presses pick-up on a drop handed to A: "This item belongs to the current
       party." and the item stays
 - [ ] Loot in turn: B walks far from the fight (over 50 cells) or onto another map; drops from A's
