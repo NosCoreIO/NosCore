@@ -14,6 +14,7 @@ using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.GameObject.Services.MailService;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -150,6 +151,29 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
             Assert.AreEqual(winner, mail.ReceiverId);
             Assert.AreEqual(MailSenders.Game, mail.Title);
             MailService.Verify(m => m.ShowStoredMailAsync(mail.MailId), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AFailedNotificationDoesNotKeepTheNextWinnerFromSeeingTheirPrize()
+        {
+            await AddAsync(1, reputation: 20);
+            await AddAsync(2, reputation: 10);
+            MailService.SetupSequence(m => m.ShowStoredMailAsync(It.IsAny<long>()))
+                .ThrowsAsync(new InvalidOperationException())
+                .ReturnsAsync(true);
+            World.Clock.Reset(ServerTime.At(2026, 12, 1, 5, 10));
+
+            await CloseAsync();
+
+            var prizes = await World.MailDao.LoadAllAsync();
+            Assert.AreEqual(2, prizes.Count);
+            foreach (var prize in prizes)
+            {
+                MailService.Verify(m => m.ShowStoredMailAsync(prize.MailId), Times.Once);
+            }
+
+            await CloseAsync();
+            Assert.AreEqual(2, (await World.MailDao.LoadAllAsync()).Count);
         }
 
         private Task CloseAsync() => World.Create<RankingMonthCloseService>().CloseIfDueAsync();

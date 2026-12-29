@@ -4,13 +4,17 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using NodaTime;
+using NosCore.Core.Observability;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
+using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Services.FactionWarService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MailService;
+using NosCore.Shared.I18N;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,7 +26,8 @@ namespace NosCore.GameObject.Services.CharacterRankingService;
 // boxes each place gets is not known, so every place gets one.
 public class RankingMonthCloseService(IDao<CharacterRankingDto, long> rankingDao, IRankedPlacesService rankedPlaces,
         IDao<IItemInstanceDto?, Guid> itemInstanceDao, IDao<MailDto, long> mailDao, IItemGenerationService itemProvider,
-        IItemCatalog itemCatalog, IMailService mailService, IDaoTransactionScope daoTransactionScope, IClock clock)
+        IItemCatalog itemCatalog, IMailService mailService, IDaoTransactionScope daoTransactionScope, IClock clock,
+        ILogger<RankingMonthCloseService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     : IRankingMonthCloseService
 {
     // Long enough for every channel to have saved the players who were online as the month turned.
@@ -53,9 +58,23 @@ public class RankingMonthCloseService(IDao<CharacterRankingDto, long> rankingDao
             return;
         }
 
-        foreach (var parcel in parcels)
+        foreach (var mailId in parcels)
         {
-            await mailService.ShowStoredMailAsync(parcel);
+            Exception? failure = null;
+            try
+            {
+                if (await mailService.ShowStoredMailAsync(mailId))
+                {
+                    continue;
+                }
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+                NosCoreMetrics.RecordFailure(FailureBoundary.Broadcast);
+            }
+
+            logger.LogWarning(failure, logLanguage[LogLanguageKey.RANKING_PRIZE_NOT_SHOWN], mailId);
         }
     }
 
