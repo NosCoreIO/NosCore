@@ -184,6 +184,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMonstersSingleHitSelfSkillWithAnAreaNeedsAClearLineToItsTarget()
+        {
+            var ai = AiWithSkill(new SkillDto
+            {
+                SkillVNum = 681, TargetType = SkillReach.SelfSkill, HitType = (byte)TargetHitType.SingleTargetHit, Range = 4, TargetRange = 5,
+            });
+            var monster = SpawnMonster(4, 1, m => m.CanWalk = false);
+            _map.Map.Data[4 + 3 * _map.Map.Width + 4] = 3;
+            PlacePlayer(4, 5);
+
+            await ai.TickAsync(monster);
+            CastsSkill(681, Times.Never());
+
+            PlacePlayer(6, 4);
+            await ai.TickAsync(monster);
+            CastsSkill(681, Times.Once());
+        }
+
+        [TestMethod]
         public async Task AMonsterMovesForAClearShotBeforeSpendingAnOrderedSkill()
         {
             var ai = AiWithSkill(new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, MpCost = 30 });

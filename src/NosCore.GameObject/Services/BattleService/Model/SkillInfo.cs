@@ -87,6 +87,13 @@ public sealed record SkillInfo(
     public short AreaAroundCaster =>
         TargetRange == 0 && BCards.Any(b => b.Effect() == BCardEffect.BossMonstersSkillInflictDamageAfter) ? Range : TargetRange;
 
+    // A monster's single hit with an area still strikes its target, even on a self skill.
+    public bool StrikesAroundItsCaster => IsStrikeAroundCaster(SkillVnum, TargetType, HitType, TargetRange);
+
+    public static bool IsStrikeAroundCaster(short skillVnum, byte targetType, TargetHitType hitType, short targetRange) =>
+        skillVnum != 0 && targetType == SkillReach.SelfSkill
+        && (hitType != TargetHitType.SingleTargetHit || targetRange == 0);
+
     // A targeted blow that also lands on everything within TargetRange cells of its target; 0 is the target's own cell.
     public bool SplashesAroundTarget => IsSplashAroundTarget(TargetType, HitType);
 
