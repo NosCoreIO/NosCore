@@ -54,7 +54,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
     private static readonly DiagnosticDescriptor UnregisterableOpenGeneric = new(
         "NOSDI002",
         "Open generic service cannot be registered by convention",
-        "'{0}' matches a registration suffix but is an unbound generic type; register it explicitly instead",
+        "'{0}' is an open generic type and must be registered explicitly",
         "NosCore.DependencyInjection",
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
@@ -127,6 +127,12 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
                 if (contract is null || !Implements(type, contract))
                 {
                     continue;
+                }
+
+                if (type.IsGenericType)
+                {
+                    diagnostics.Add(DiagnosticInfo.For(UnregisterableOpenGeneric, type));
+                    break;
                 }
 
                 registrations.Add(new Registration(Display(contract), Display(type), handlerLifetime));
