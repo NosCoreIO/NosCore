@@ -33,8 +33,8 @@ public sealed class PlayerRefreshService : IPlayerRefreshService
         [
             (AnyLevel | PlayerChange.Class, player => player.SendPacketAsync(player.GenerateStat())),
             (AnyLevel, player => player.SendPacketAsync(player.GenerateStatInfo())),
-            (PlayerChange.Class | PlayerChange.WornGear, player => player.BroadcastEqAsync()),
             (PlayerChange.WornGear, player => player.SendPacketAsync(player.GenerateEquipment())),
+            (PlayerChange.Class | PlayerChange.WornGear, player => player.BroadcastEqAsync()),
             (PlayerChange.Gender | PlayerChange.Hair, player => player.SendPacketAsync(player.GenerateEq())),
             (PlayerChange.Gender, player => player.SendPacketAsync(new PSexPacket { Gender = player.Gender })),
             (AnyLevel | PlayerChange.Class | PlayerChange.WornGear, player => player.SendPacketAsync(player.GenerateSc(battleStats))),

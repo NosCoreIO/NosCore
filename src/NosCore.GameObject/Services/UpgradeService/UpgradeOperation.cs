@@ -343,8 +343,8 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
     protected static async Task AnnounceExpiredAmuletAsync(ClientSession session, List<IPacket> playerPackets)
     {
         session.Character.RefreshWornEffect();
+        await session.SendPacketAsync(session.Character.GenerateEquipment());
         await session.Character.BroadcastEqAsync();
-        playerPackets.Add(session.Character.GenerateEquipment());
         playerPackets.Add(session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.AmuletExpired));
     }
 

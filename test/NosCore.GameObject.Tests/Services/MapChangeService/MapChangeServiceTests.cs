@@ -5,6 +5,9 @@
 //
 
 using NosCore.GameObject.Ecs.Lifecycles;
+using NosCore.Data.Enumerations;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Map;
@@ -610,6 +613,34 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
             var mapOut = sent.FindIndex(p => p is MapOutPacket);
             var info = sent.FindIndex(p => p is CInfoPacket);
             Assert.IsTrue(left >= 0 && left < mapOut && mapOut < info, "c_map 0 leaves the old map and mapout follows, both before c_info");
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task AHiddenHatStaysHiddenAfterEnteringTheWorldOrChangingMap(bool wasOnMap)
+        {
+            if (wasOnMap)
+            {
+                AlreadyOnAMap();
+            }
+
+            var hat = new Item { VNum = 339, EquipmentSlot = EquipmentType.Hat };
+            Session.Character.Hold(new ItemInstance(hat), NoscorePocketType.Wear, (short)EquipmentType.Hat);
+            Session.Character.HatInvisible = true;
+            Session.LastPackets.Clear();
+
+            await ChangingToBaseMap1();
+
+            var sent = Session.LastPackets.Where(p => p is EquipPacket or AtPacket or EqPacket or CMapPacket { IsEntering: true }).ToList();
+            Assert.IsTrue(wasOnMap
+                ? sent is [EquipPacket, AtPacket, EqPacket, CMapPacket]
+                : sent is [EquipPacket, AtPacket, CMapPacket, EqPacket]);
+            Assert.AreEqual(hat.VNum, sent.OfType<EquipPacket>().Single().Hat?.VNum);
+            var look = sent.OfType<EqPacket>().Single().EqSubPacket.NotNull();
+            Assert.AreEqual((short)0, look.Hat);
+            Assert.AreEqual((short)0, look.CostumeHat);
+            Assert.AreEqual(hat.VNum, ArrivalShownToOthers().Equipment?.Hat);
         }
 
         [TestMethod]

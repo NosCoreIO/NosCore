@@ -141,8 +141,10 @@ namespace NosCore.GameObject.Tests.Ecs
             await Wearing(new Item { VNum = 4259, EquipmentSlot = EquipmentType.CostumeHat });
             await World.Create<PlayerRefreshService>().ShowAsync(Player, PlayerChange.WornGear);
 
-            PacketAssert.AreEqual(hidden, _session.LastPackets.OfType<EqPacket>().Single());
-            var worn = _session.LastPackets.OfType<EquipPacket>().Single();
+            var refreshed = _session.LastPackets.Where(p => p is EquipPacket or EqPacket).ToList();
+            Assert.IsTrue(refreshed is [EquipPacket, EqPacket]);
+            PacketAssert.AreEqual(hidden, refreshed.OfType<EqPacket>().Single());
+            var worn = refreshed.OfType<EquipPacket>().Single();
             Assert.AreEqual(wig.VNum, worn.Hat?.VNum);
             Assert.AreEqual((short)4259, worn.CostumeHat?.VNum);
             var seen = Broadcast().OfType<EqPacket>().Single();

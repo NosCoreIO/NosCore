@@ -21,6 +21,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -68,6 +69,19 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .And(TheMapShouldSeeHairColour_, (HairColorType)7)
                 .And(BombsLeftShouldBe_, 0)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task DyeingAHiddenWigLeavesItHidden()
+        {
+            WearingAWig();
+            _session.Character.HatInvisible = true;
+
+            await UsingTheBomb();
+
+            var sent = _session.LastPackets.Where(p => p is EquipPacket or EqPacket).ToList();
+            Assert.IsTrue(sent is [EquipPacket { Hat.VNum: WigVNum }, EqPacket { EqSubPacket.Hat: 0 }]);
+            Assert.AreEqual((HairColorType)7, _session.Character.MapInstance.LastPackets.OfType<EqPacket>().Single().Haircolor);
         }
 
         [TestMethod]

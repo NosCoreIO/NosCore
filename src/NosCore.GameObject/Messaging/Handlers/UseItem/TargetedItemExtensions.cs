@@ -58,6 +58,11 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             await evt.ClientSession.SendPacketAsync(character.GenerateEquipment());
+            if (character.HatInvisible)
+            {
+                await evt.ClientSession.SendPacketAsync(character.GenerateEq());
+            }
+
             await evt.ClientSession.SendPacketAsync(character.GenerateSc(battleStatsProvider));
         }
     }

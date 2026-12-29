@@ -6526,8 +6526,10 @@ own message, in the client's language.
       and colour at once. The other player still sees the wig. Put on a costume hat and check
       that only the other player sees it. Both pieces stay equipped.
 - [ ] With the box still ticked, return to character selection and log back in. Your hats stay
-      hidden on the list and on the map. Untick the box and check that the costume hat shows
-      again. Take it off and check that the wig kept its colour.
+      hidden on the list and when the map finishes loading. Change maps with the other player
+      and take off another piece of gear. You see your own hair and they see the costume hat.
+      Untick the box and check that the costume hat shows again. Take it off and check that
+      the wig kept its colour.
 - [ ] Ticking "Lock UI" shows "UI elements are now locked." in the middle of the screen, unticking it "UI
       elements are now unlocked"
 - [ ] Tick "Toggle CD" and "Toggle HP": each box stays ticked, unticks on a second click, and is still

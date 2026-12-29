@@ -31,7 +31,6 @@ public sealed class CharacterSheetArrivalStep(ILevelService levelService, IBattl
 
         await session.SendPacketAsync(character.GenerateCMode());
         character.RefreshWornEffect();
-        await session.SendPacketAsync(character.GenerateEq());
         await session.SendPacketAsync(character.GenerateEquipment());
         await session.SendPacketAsync(levelService.GenerateLev(character));
         await session.SendPacketAsync(character.GenerateStat());
@@ -41,7 +40,10 @@ public sealed class CharacterSheetArrivalStep(ILevelService levelService, IBattl
         await session.SendPacketAsync(character.GenerateCond());
         // The map's broadcast on registration reaches only those already on it, so the arriving player gets their own.
         await session.SendPacketAsync(arrival.TitInfo);
-        await session.SendPacketAsync(newMapInstance.GenerateCMap(true));
+        // The client needs the wearer's look after equip and at to keep hats hidden.
+        var look = character.GenerateEq();
+        var enter = newMapInstance.GenerateCMap(true);
+        await session.SendPacketsAsync(arrival.WasOnMap ? [look, enter] : [enter, look]);
         await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
         await session.SendPacketAsync(character.GenerateCharSc());
         await session.SendPacketAsync(character.GenerateGidx());
