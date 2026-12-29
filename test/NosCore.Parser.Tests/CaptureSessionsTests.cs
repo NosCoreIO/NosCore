@@ -34,14 +34,16 @@ namespace NosCore.Parser.Tests
             var copy = Captured.Npc(915, 1907, 90, 45);
             var effect = new EffectPacket { EffectType = VisualType.Npc, VisualEntityId = 1907, Id = 3010 };
             var shop = Captured.Shop(1907, 0, 0, "Shop");
+            var request = Captured.Shopping(0, 1907);
             var stock = Captured.SkillShop(1907, 0, 220);
             var talk = Captured.Talk(NrunRunnerType.Teleport, 2, 1907);
 
-            Merge(Captured.Arrival(1), Captured.Npc(915, 1903, 90, 45), Captured.Arrival(1), copy, effect, shop, stock, talk);
+            Merge(Captured.Arrival(1), Captured.Npc(915, 1903, 90, 45), Captured.Arrival(1), copy, effect, shop, request, stock, talk);
 
             Assert.AreEqual(1903, copy.VisualId);
             Assert.AreEqual(1903, effect.VisualEntityId);
             Assert.AreEqual(1903, shop.VisualId);
+            Assert.AreEqual(1903, request.VisualId);
             Assert.AreEqual(1903, stock.VisualId);
             Assert.AreEqual(1903, talk.VisualId);
         }

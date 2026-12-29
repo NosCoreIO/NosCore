@@ -8,8 +8,9 @@ using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Dao.Interfaces;
-using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Shop;
@@ -26,6 +27,8 @@ namespace NosCore.Parser.Tests
     public class ShopItemParserTests
     {
         private readonly List<short> _catalog = [1012, 2024, 2082, 2083, 2084, 3002, 3069];
+        private readonly ShopDto _shop = new() { ShopId = 14, MapNpcId = 1895, ShopType = 3 };
+        private readonly MapNpcDto _merchant = new() { MapNpcId = 1895, VNum = 301 };
         private readonly List<ShopItemDto> _saved = [];
         private readonly List<ShopItemDto> _stored = [];
         private readonly List<int> _deleted = [];
@@ -43,11 +46,19 @@ namespace NosCore.Parser.Tests
             {
                 new() { ShopId = 12, MapNpcId = 1893 },
                 new() { ShopId = 13, MapNpcId = 1894, ShopType = 36 },
+                _shop
             });
             var mapNpcDao = DaoMock.Create<MapNpcDto, int>();
-            mapNpcDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(() => [new MapNpcDto { MapNpcId = 1894, VNum = 1364, Dialog = _dialog }]);
+            mapNpcDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(() => [_merchant, new MapNpcDto { MapNpcId = 1894, VNum = 1364, Dialog = _dialog }]);
             var itemDao = DaoMock.Create<ItemDto, short>();
-            itemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(() => _catalog.Select(vnum => new ItemDto { VNum = vnum }).ToList());
+            itemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(() => [
+                .. _catalog.Select(vnum => new ItemDto { VNum = vnum }),
+                new ItemDto { VNum = 21, ItemType = ItemType.Weapon },
+                new ItemDto { VNum = 13, ItemType = ItemType.Armor },
+                new ItemDto { VNum = 71, ItemType = ItemType.Fashion },
+                new ItemDto { VNum = 2081, ItemType = ItemType.Ammo },
+                new ItemDto { VNum = 1035, ItemType = ItemType.Production }
+            ]);
             var shopItemDao = DaoMock.Create<ShopItemDto, int>();
             shopItemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(_stored);
             shopItemDao.Setup(x => x.TryDeleteAsync(It.IsAny<IEnumerable<int>>()))
@@ -157,6 +168,79 @@ namespace NosCore.Parser.Tests
             Assert.IsEmpty(_saved);
             CollectionAssert.AreEqual(new[] { 1 }, _deleted);
             Assert.AreEqual(1, WarningCount);
+        }
+
+        [TestMethod]
+        public async Task TeomansPagesKeepTheirTabsWithoutTheClientRequests()
+        {
+            _stored.Add(new ShopItemDto { ShopItemId = 7, ShopId = 14, ItemVNum = 21, Slot = 1 });
+
+            await _parser.InsertShopItemsAsync([
+                Captured.ItemShop(1895, new NInvItemSubPacket { Slot = 3, VNum = 13 }),
+                Captured.ItemShop(1895, new NInvItemSubPacket { Slot = 1, VNum = 21 }),
+                Captured.ItemShop(1895,
+                    new NInvItemSubPacket { Slot = 0, VNum = 2081, Type = PocketType.Etc },
+                    new NInvItemSubPacket { Slot = 2, VNum = 1035, Type = PocketType.Main },
+                    new NInvItemSubPacket { Slot = 4, VNum = 71 })
+            ]);
+
+            CollectionAssert.AreEqual(new[] { (12, 2081), (10, 21), (12, 1035), (11, 13), (12, 71) },
+                _saved.OrderBy(s => s.Slot).Select(s => ((int)s.Type, (int)s.ItemVNum)).ToList());
+            Assert.AreEqual(7, _saved.Single(s => s.ItemVNum == 21).ShopItemId);
+        }
+
+        [TestMethod]
+        public async Task ARequestedTabAppliesOnlyToTheAnswerFromThatNpc()
+        {
+            await _parser.InsertShopItemsAsync([
+                Captured.Shopping(12, 1894),
+                Captured.ItemShop(1895, new NInvItemSubPacket { VNum = 21 }),
+                Captured.Shopping(10, 1895),
+                Captured.ItemShop(1895, new NInvItemSubPacket { Slot = 1, VNum = 71 }),
+                Captured.ItemShop(1895, new NInvItemSubPacket { Slot = 2, VNum = 13 })
+            ]);
+
+            CollectionAssert.AreEqual(new byte[] { 10, 10, 11 }, _saved.OrderBy(s => s.Slot).Select(s => s.Type).ToList());
+        }
+
+        [TestMethod]
+        public async Task ARequestedTabWinsOverAnEarlierPageWithoutItsRequest()
+        {
+            await _parser.InsertShopItemsAsync([
+                Captured.ItemShop(1895, new NInvItemSubPacket { VNum = 21 }),
+                Captured.Shopping(12, 1895),
+                Captured.ItemShop(1895, new NInvItemSubPacket { VNum = 21 })
+            ]);
+
+            Assert.AreEqual(12, _saved.Single().Type);
+        }
+
+        [TestMethod]
+        public async Task AnEarlierVisitOrASkillListDoesNotSetAnItemTab()
+        {
+            await _parser.InsertShopItemsAsync([
+                Captured.Shopping(12, 1895),
+                Captured.Arrival(1),
+                Captured.ItemShop(1895, new NInvItemSubPacket { VNum = 21 }),
+                Captured.Shopping(10, 1895),
+                Captured.SkillShop(1895, 10, 220),
+                Captured.ItemShop(1895, new NInvItemSubPacket { Slot = 1, VNum = 13 })
+            ]);
+
+            CollectionAssert.AreEqual(new byte[] { 10, 11 }, _saved.OrderBy(s => s.Slot).Select(s => s.Type).ToList());
+        }
+
+        [TestMethod]
+        [DataRow(301, 4)]
+        [DataRow(302, 3)]
+        public async Task OtherShopsKeepTheirDefaultTabWithoutARequest(int npc, int shopType)
+        {
+            _merchant.VNum = (short)npc;
+            _shop.ShopType = (byte)shopType;
+
+            await _parser.InsertShopItemsAsync([Captured.ItemShop(1895, new NInvItemSubPacket { VNum = 21 })]);
+
+            Assert.AreEqual(0, _saved.Single().Type);
         }
 
         [TestMethod]

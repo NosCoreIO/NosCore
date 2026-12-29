@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.Items;
 using System.Collections.Generic;
 
 namespace NosCore.Parser.Parsers
@@ -77,5 +78,15 @@ namespace NosCore.Parser.Parsers
         };
 
         public static byte MenuTypeOf(byte shopType) => shopType == FamilyShop ? FamilyMenu : (byte)0;
+
+        // An item page gives the price percentage in ShopKind. Teoman Topp's tabs can be recovered from the item types.
+        public static byte TabWithoutRequest(short? npcVNum, byte shopType, ItemType itemType) =>
+            (npcVNum, shopType, itemType) switch
+            {
+                (301, 3, ItemType.Weapon) => 10,
+                (301, 3, ItemType.Armor) => 11,
+                (301, 3, ItemType.Fashion or ItemType.Ammo or ItemType.Production) => 12,
+                _ => 0
+            };
     }
 }
