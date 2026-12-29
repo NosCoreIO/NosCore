@@ -13,6 +13,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
@@ -47,6 +48,7 @@ namespace NosCore.GameObject.Tests.Services
 
         protected TimeSpan Wait { get; } = TimeSpan.FromSeconds(waitSeconds);
 
+        private readonly Dictionary<ClientSession, HomeCell> _homes = [];
         private ScriptedInstanceRun? _run;
         private int _armed;
 
@@ -108,6 +110,10 @@ namespace NosCore.GameObject.Tests.Services
             session.Character.MapInstance = _map;
             session.Character.PositionX = x;
             session.Character.PositionY = y;
+            var home = session.Character.Home;
+            _homes[session] = home;
+            // The mocked map change skips the move that normally saves the open-world cell.
+            session.Character.EnteredFrom = home;
             World.SessionRegistry.UpdateCharacter(session.ConnectedChannel.Id, session.Character.CharacterId, _map.MapInstanceId);
             return session;
         }
@@ -141,7 +147,7 @@ namespace NosCore.GameObject.Tests.Services
 
         protected void ShouldHaveBeenSentHome(ClientSession session)
         {
-            var (map, x, y) = (session.Character.MapId, session.Character.MapX, session.Character.MapY);
+            var (map, x, y) = _homes[session];
             _mapChange.Verify(m => m.ChangeMapAsync(session, map, x, y), Times.Once);
             var id = session.Character.CharacterId;
             _buffs.Verify(b => b.ApplyAsync(It.Is<IAliveEntity>(e => e.VisualId == id),

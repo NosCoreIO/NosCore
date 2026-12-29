@@ -73,6 +73,7 @@ namespace NosCore.GameObject.Services.LobbyService
             var run = await scripts.InstantiateAsync(script, game.Map, game.Host());
             if (run == null || maps.GetById(run.Rooms[script.Definition.Rooms[0].Key]) is not { } room)
             {
+                await players.ForEachPlayerAsync((session, _) => game.CloseWaitAsync(session));
                 return false;
             }
 

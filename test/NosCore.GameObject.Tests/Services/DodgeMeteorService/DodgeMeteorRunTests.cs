@@ -111,6 +111,31 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         }
 
         [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task EveryoneStopsWaitingIfTheRaidOrItsRoomIsMissing(bool runCreated)
+        {
+            await using var missingRoom = World.CreateTimeSpaceRoom();
+            World.Create<Mock<IScriptedInstanceService>>()
+                .Setup(s => s.InstantiateAsync(It.IsAny<IInstanceScript>(), MapInstanceType.DodgeMeteorInstance, It.IsAny<IInstanceRunHost>()))
+                .ReturnsAsync((IInstanceScript script, MapInstanceType _, IInstanceRunHost host) => runCreated
+                    ? World.CreateInstanceRun(host, script, new Dictionary<int, MapInstance> { [script.Definition.Rooms[0].Key] = missingRoom })
+                    : null);
+            await TheSignUpOpensAsync();
+            await EveryPlayerSignsUpAsync();
+            await CloseSignUpAsync();
+            await UntilAsync(() => !_service.IsRunning);
+
+            NobodyShouldHaveBeenMoved();
+            for (var i = 0; i < _players.Length; i++)
+            {
+                var windows = _players[i].LastPackets.OfType<BSInfoPacket>().Select(p => p.Mode).ToArray();
+                CollectionAssert.AreEqual(new[] { BsInfoMode.Open, BsInfoMode.Close }, windows);
+                Player_ShouldSeeTheWaitWindow_(i, BsInfoMode.Close);
+            }
+        }
+
+        [TestMethod]
         public async Task TheRaidStartsForTheOthersWhenOneCannotBeTakenIn()
         {
             await new Spec("When one player cannot be taken in, the raid still starts for the others")
