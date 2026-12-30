@@ -10,6 +10,7 @@ using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
+using static NosCore.DiGenerator.TypeSymbols;
 
 namespace NosCore.DiGenerator;
 
@@ -17,21 +18,27 @@ namespace NosCore.DiGenerator;
 public class ServiceRegistrationGenerator : IIncrementalGenerator
 {
     private const string SingletonMarker = "NosCore.GameObject.Infrastructure.ISingletonService";
-    private const string NrunEventHandler = "NosCore.GameObject.Messaging.Handlers.Nrun.INrunEventHandler";
-    private const string QuestTypeHandler = "NosCore.GameObject.Services.QuestService.IQuestTypeHandler";
-    private const string UpgradeOperation = "NosCore.GameObject.Services.UpgradeService.IUpgradeOperation";
-    private const string WorldEntryStep = "NosCore.GameObject.Services.WorldEntryService.IWorldEntryStep";
-    private const string CharacterPart = "NosCore.GameObject.Services.CharacterService.Parts.ICharacterPart";
-    private const string MapArrivalStep = "NosCore.GameObject.Services.MapChangeService.Arrival.IMapArrivalStep";
-    private const string ScriptVerbHandler = "NosCore.GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler";
-    private const string MonsterBehaviour = "NosCore.GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour";
-    private const string StandingCardRule = "NosCore.GameObject.Services.BattleService.StandingCards.IStandingCardRule";
-    private const string KillLoot = "NosCore.GameObject.Services.BattleService.KillRewards.IKillLoot";
-    private const string QuestReward = "NosCore.GameObject.Services.QuestService.Rewards.IQuestReward";
-    private const string MateItem = "NosCore.GameObject.Services.MateService.MateItems.IMateItem";
-    private const string ScheduledEvent = "NosCore.GameObject.Services.EventService.IScheduledEvent";
     private const string HubClientSuffix = "HubClient";
     private const string AlgorithmAnchor = "NosCore.Algorithm.ExperienceService.IExperienceService";
+
+    private readonly record struct HandlerKind(string InterfaceName, Lifetime Lifetime, bool AsSelf = false);
+
+    private static readonly HandlerKind[] HandlerKinds =
+    [
+        new("NosCore.GameObject.Messaging.Handlers.Nrun.INrunEventHandler", Lifetime.Transient, AsSelf: true),
+        new("NosCore.GameObject.Services.QuestService.IQuestTypeHandler", Lifetime.Transient, AsSelf: true),
+        new("NosCore.GameObject.Services.UpgradeService.IUpgradeOperation", Lifetime.Singleton),
+        new("NosCore.GameObject.Services.WorldEntryService.IWorldEntryStep", Lifetime.Transient),
+        new("NosCore.GameObject.Services.CharacterService.Parts.ICharacterPart", Lifetime.Transient),
+        new("NosCore.GameObject.Services.MapChangeService.Arrival.IMapArrivalStep", Lifetime.Transient),
+        new("NosCore.GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler", Lifetime.Singleton),
+        new("NosCore.GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour", Lifetime.Singleton),
+        new("NosCore.GameObject.Services.BattleService.StandingCards.IStandingCardRule", Lifetime.Singleton),
+        new("NosCore.GameObject.Services.BattleService.KillRewards.IKillLoot", Lifetime.Singleton),
+        new("NosCore.GameObject.Services.QuestService.Rewards.IQuestReward", Lifetime.Transient),
+        new("NosCore.GameObject.Services.MateService.MateItems.IMateItem", Lifetime.Transient),
+        new("NosCore.GameObject.Services.EventService.IScheduledEvent", Lifetime.Transient)
+    ];
 
     private static readonly string[] ConventionSuffixes =
         { "Service", "Provider", "Resolver", "Calculator", "Catalog", "Queue", "Ai" };
@@ -47,7 +54,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
     private static readonly DiagnosticDescriptor UnregisterableOpenGeneric = new(
         "NOSDI002",
         "Open generic service cannot be registered by convention",
-        "'{0}' matches a registration suffix but is an unbound generic type; register it explicitly instead",
+        "'{0}' is an open generic type and must be registered explicitly",
         "NosCore.DependencyInjection",
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
@@ -74,53 +81,31 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
             return RegistrationModel.Empty;
         }
 
-        var nrunHandler = compilation.GetTypeByMetadataName(NrunEventHandler);
-        var questHandler = compilation.GetTypeByMetadataName(QuestTypeHandler);
-        var upgradeOperation = compilation.GetTypeByMetadataName(UpgradeOperation);
-        var worldEntryStep = compilation.GetTypeByMetadataName(WorldEntryStep);
-        var characterPart = compilation.GetTypeByMetadataName(CharacterPart);
-        var mapArrivalStep = compilation.GetTypeByMetadataName(MapArrivalStep);
-        var scriptVerbHandler = compilation.GetTypeByMetadataName(ScriptVerbHandler);
-        var monsterBehaviour = compilation.GetTypeByMetadataName(MonsterBehaviour);
-        var standingCardRule = compilation.GetTypeByMetadataName(StandingCardRule);
-        var killLoot = compilation.GetTypeByMetadataName(KillLoot);
-        var questReward = compilation.GetTypeByMetadataName(QuestReward);
-        var mateItem = compilation.GetTypeByMetadataName(MateItem);
-        var scheduledEvent = compilation.GetTypeByMetadataName(ScheduledEvent);
+        var handlers = HandlerKinds.Select(kind =>
+            (compilation.GetTypeByMetadataName(kind.InterfaceName), kind.Lifetime, kind.AsSelf)).ToArray();
 
         var registrations = new List<Registration>();
         var diagnostics = new List<DiagnosticInfo>();
 
-        foreach (var type in EnumerateTypes(compilation.Assembly.GlobalNamespace))
+        foreach (var type in EnumerateTypes(compilation.Assembly.GlobalNamespace, includeNested: true))
         {
             if (type.TypeKind != TypeKind.Class || type.IsAbstract)
             {
                 continue;
             }
 
-            // A public nested type reports IsNestedPublic, so the runtime scan never saw one.
-            // Mirror that.
-            var isTopLevelPublic = type.DeclaredAccessibility == Accessibility.Public &&
-                                   type.ContainingType is null;
-
             var name = type.Name;
-            var isUnboundGeneric = type.IsGenericType;
             var isSingleton = Implements(type, singletonMarker);
             var matchesSuffix = ConventionSuffixes.Any(s => name.EndsWith(s, System.StringComparison.Ordinal));
             var isHubClient = name.EndsWith(HubClientSuffix, System.StringComparison.Ordinal);
 
-            // The four scans ran independently, so evaluate them independently rather than
-            // short-circuiting, or the list silently loses registrations.
-            if (isHubClient || matchesSuffix)
+            if (type.IsGenericType && (isHubClient || matchesSuffix))
             {
-                if (isUnboundGeneric)
-                {
-                    diagnostics.Add(DiagnosticInfo.For(UnregisterableOpenGeneric, type));
-                    continue;
-                }
+                diagnostics.Add(DiagnosticInfo.For(UnregisterableOpenGeneric, type));
+                continue;
             }
 
-            // The runtime scan applied no namespace or visibility filter here, so neither do we.
+            // Only the hub-client scan included nested and non-public classes.
             if (isHubClient)
             {
                 foreach (var iface in type.AllInterfaces)
@@ -131,76 +116,30 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
                 registrations.Add(new Registration(Display(type), Display(type), Lifetime.Singleton));
             }
 
-            if (!isTopLevelPublic)
+            if (type.DeclaredAccessibility != Accessibility.Public || type.ContainingType is not null)
             {
                 continue;
             }
 
-            if (nrunHandler is not null && Implements(type, nrunHandler))
+            // The reflection scans kept every match, even when a handler also matched by suffix.
+            foreach (var (contract, handlerLifetime, asSelf) in handlers)
             {
-                registrations.Add(new Registration(Display(nrunHandler), Display(type), Lifetime.Transient));
-                registrations.Add(new Registration(Display(type), Display(type), Lifetime.Transient));
-            }
+                if (contract is null || !Implements(type, contract))
+                {
+                    continue;
+                }
 
-            if (questHandler is not null && Implements(type, questHandler))
-            {
-                registrations.Add(new Registration(Display(questHandler), Display(type), Lifetime.Transient));
-                registrations.Add(new Registration(Display(type), Display(type), Lifetime.Transient));
-            }
+                if (type.IsGenericType)
+                {
+                    diagnostics.Add(DiagnosticInfo.For(UnregisterableOpenGeneric, type));
+                    break;
+                }
 
-            if (upgradeOperation is not null && Implements(type, upgradeOperation))
-            {
-                registrations.Add(new Registration(Display(upgradeOperation), Display(type), Lifetime.Singleton));
-            }
-
-            if (worldEntryStep is not null && Implements(type, worldEntryStep))
-            {
-                registrations.Add(new Registration(Display(worldEntryStep), Display(type), Lifetime.Transient));
-            }
-
-            if (characterPart is not null && Implements(type, characterPart))
-            {
-                registrations.Add(new Registration(Display(characterPart), Display(type), Lifetime.Transient));
-            }
-
-            if (mapArrivalStep is not null && Implements(type, mapArrivalStep))
-            {
-                registrations.Add(new Registration(Display(mapArrivalStep), Display(type), Lifetime.Transient));
-            }
-
-            if (scriptVerbHandler is not null && Implements(type, scriptVerbHandler))
-            {
-                registrations.Add(new Registration(Display(scriptVerbHandler), Display(type), Lifetime.Singleton));
-            }
-
-            if (monsterBehaviour is not null && Implements(type, monsterBehaviour))
-            {
-                registrations.Add(new Registration(Display(monsterBehaviour), Display(type), Lifetime.Singleton));
-            }
-
-            if (standingCardRule is not null && Implements(type, standingCardRule))
-            {
-                registrations.Add(new Registration(Display(standingCardRule), Display(type), Lifetime.Singleton));
-            }
-
-            if (killLoot is not null && Implements(type, killLoot))
-            {
-                registrations.Add(new Registration(Display(killLoot), Display(type), Lifetime.Singleton));
-            }
-
-            if (questReward is not null && Implements(type, questReward))
-            {
-                registrations.Add(new Registration(Display(questReward), Display(type), Lifetime.Transient));
-            }
-
-            if (mateItem is not null && Implements(type, mateItem))
-            {
-                registrations.Add(new Registration(Display(mateItem), Display(type), Lifetime.Transient));
-            }
-
-            if (scheduledEvent is not null && Implements(type, scheduledEvent))
-            {
-                registrations.Add(new Registration(Display(scheduledEvent), Display(type), Lifetime.Transient));
+                registrations.Add(new Registration(Display(contract), Display(type), handlerLifetime));
+                if (asSelf)
+                {
+                    registrations.Add(new Registration(Display(type), Display(type), handlerLifetime));
+                }
             }
 
             if (!matchesSuffix)
@@ -230,7 +169,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
 
         // MasterHubGenerator writes these clients, and generators do not see each other's output.
         var masterHub = compilation.GetTypeByMetadataName(MasterHubGenerator.MasterHubAttribute);
-        foreach (var hub in EnumerateTypes(compilation.Assembly.GlobalNamespace)
+        foreach (var hub in EnumerateTypes(compilation.Assembly.GlobalNamespace, includeNested: true)
                      .Where(t => t.TypeKind == TypeKind.Interface && t.GetAttributes()
                          .Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, masterHub))))
         {
@@ -268,7 +207,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
         }
 
         var registrations = new List<Registration>();
-        foreach (var type in EnumerateTypes(anchor.ContainingAssembly.GlobalNamespace))
+        foreach (var type in EnumerateTypes(anchor.ContainingAssembly.GlobalNamespace, includeNested: true))
         {
             if (type.TypeKind != TypeKind.Class || type.IsAbstract || type.IsGenericType ||
                 type.DeclaredAccessibility != Accessibility.Public || type.ContainingType is not null ||
@@ -294,44 +233,6 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
         return registrations.ToImmutableArray();
     }
 
-    // GetTypes() returned nested types too, so the hub-client scan - which applies no
-    // visibility filter - could pick one up.
-    private static IEnumerable<INamedTypeSymbol> EnumerateTypes(INamedTypeSymbol type)
-    {
-        yield return type;
-        foreach (var nested in type.GetTypeMembers().SelectMany(EnumerateTypes))
-        {
-            yield return nested;
-        }
-    }
-
-    private static IEnumerable<INamedTypeSymbol> EnumerateTypes(INamespaceSymbol root)
-    {
-        foreach (var member in root.GetMembers())
-        {
-            switch (member)
-            {
-                case INamespaceSymbol ns:
-                    foreach (var nested in EnumerateTypes(ns))
-                    {
-                        yield return nested;
-                    }
-
-                    break;
-                case INamedTypeSymbol type:
-                    foreach (var nested in EnumerateTypes(type))
-                    {
-                        yield return nested;
-                    }
-
-                    break;
-            }
-        }
-    }
-
-    private static bool Implements(INamedTypeSymbol type, INamedTypeSymbol iface)
-        => type.AllInterfaces.Any(i => SymbolEqualityComparer.Default.Equals(i, iface));
-
     private static bool IsSystemInterface(INamedTypeSymbol iface)
     {
         var ns = iface.ContainingNamespace;
@@ -342,9 +243,6 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
 
         return ns.ToDisplayString().StartsWith("System", System.StringComparison.Ordinal);
     }
-
-    private static string Display(ITypeSymbol symbol)
-        => symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
     private static void Execute(RegistrationModel model, SourceProductionContext context)
     {
