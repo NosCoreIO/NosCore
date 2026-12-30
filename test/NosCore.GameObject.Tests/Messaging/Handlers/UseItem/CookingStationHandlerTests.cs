@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -20,6 +21,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.ProductionService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
@@ -47,10 +49,13 @@ public class CookingStationHandlerTests
         World = await TestWorld.CreateAsync();
         World.Inject(new List<NpcMonsterDto>
         {
-            new() { NpcMonsterVNum = SmallCampfire, MaxHp = 907 },
-            new() { NpcMonsterVNum = 957, MaxHp = 907 },
-            new() { NpcMonsterVNum = 959, MaxHp = 907 }
+            new() { NpcMonsterVNum = SmallCampfire, MaxHp = 907, CookingDialog = 10023, EffectIdConstantly = 3015 },
+            new() { NpcMonsterVNum = 957, MaxHp = 907, CookingDialog = 10024, EffectIdConstantly = 3015 },
+            new() { NpcMonsterVNum = 959, MaxHp = 907, CookingDialog = 10026 },
+            new() { NpcMonsterVNum = 960, MaxHp = 907, CookingDialog = 10027 },
+            new() { NpcMonsterVNum = 961, MaxHp = 907 }
         });
+        World.Freeze<Mock<IProductionService>>().Setup(s => s.HasDishes(It.IsAny<short>())).Returns((short vnum) => vnum != 960);
         _handler = World.Create<CookingStationHandler>();
         _session = await World.CreateSessionAsync();
         _map = World.GetBaseMap(1);
@@ -100,9 +105,12 @@ public class CookingStationHandlerTests
     }
 
     [TestMethod]
-    public async Task AKitWhoseNpcIsUnknownIsKept()
+    [DataRow(9999)]
+    [DataRow(960)]
+    [DataRow(961)]
+    public async Task AKitWithoutAnNpcDialogOrDishesIsKept(int vnum)
     {
-        _item.ItemInstance.Item.EffectValue = 9999;
+        _item.ItemInstance.Item.EffectValue = vnum;
 
         await UseAsync();
 

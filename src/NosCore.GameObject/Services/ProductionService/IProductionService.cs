@@ -21,6 +21,10 @@ namespace NosCore.GameObject.Services.ProductionService
 
         Task ShowExchangeAsync(ClientSession session, short itemVNum);
 
+        bool HasDishes(short stationVNum);
+
+        Task OpenCookingAsync(ClientSession session, NpcComponentBundle station);
+
         Task CookAsync(ClientSession session, short itemVNum, long? stationId);
 
         void CloseCooking(ClientSession session);

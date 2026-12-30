@@ -16,7 +16,6 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
-using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapTeleporterService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.ProductionService;
@@ -38,7 +37,7 @@ namespace NosCore.GameObject.Services.NpcDialogService
     }
 
     public class NpcRequestService(ILogger<NpcRequestService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, ISessionRegistry sessionRegistry,
-            IGameEventDispatcher gameEvents, INpcDialogService npcDialogService, IItemCatalog itemCatalog,
+            IGameEventDispatcher gameEvents, INpcDialogService npcDialogService, IProductionService production,
             IMapTeleporterService mapTeleporterService, IMinilandSignpostService signpostService, IShopOpeningService shopOpening, IClock clock)
         : INpcRequestService
     {
@@ -77,12 +76,11 @@ namespace NosCore.GameObject.Services.NpcDialogService
                             return;
                         }
 
-                        if (CookingStation.For(found.VNum) is { } station && found.World.TryGetComponent<ExpiryComponent>(found.Entity) is { } expiry)
+                        if (found.NpcMonster?.CookingDialog != null && found.World.TryGetComponent<ExpiryComponent>(found.Entity) is { } expiry)
                         {
                             if (expiry.ExpiresAt > clock.GetCurrentInstant())
                             {
-                                npcDialogService.Open(character, found, NpcDialogWindow.Cooking);
-                                await station.OpenAsync(clientSession, itemCatalog);
+                                await production.OpenCookingAsync(clientSession, found);
                             }
                             return;
                         }

@@ -10,6 +10,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Mapping;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
@@ -50,6 +51,7 @@ namespace NosCore.GameObject.Services.ProductionService
         private const uint ProducedEffect = 1324;
 
         private readonly Dictionary<short, List<Recipe>> _scrollRecipes = LoadScrollRecipes(recipes, recipeItems);
+        private readonly ILookup<short, Recipe> _dishes = LoadDishes(recipes, recipeItems, itemCatalog);
 
         public Task OpenAsync(ClientSession session, NpcComponentBundle npc)
         {
@@ -138,9 +140,22 @@ namespace NosCore.GameObject.Services.ProductionService
                 .Select(s => new MlistMaterialSubPacket { VNum = s.ItemVNum, Amount = s.Amount })
                 .ToList();
 
+        public bool HasDishes(short stationVNum) => _dishes.Contains(stationVNum);
+
+        public Task OpenCookingAsync(ClientSession session, NpcComponentBundle station)
+        {
+            CloseCooking(session);
+            npcDialogService.Open(session.Character, station, NpcDialogWindow.Cooking);
+            return session.SendPacketsAsync(new IPacket[]
+            {
+                new MlistPacket { ItemVNums = Listed(_dishes[station.VNum]), EndOfList = PdtsePacket.CookingMarker },
+                new WopenPacket { Type = WindowType.Production2 }
+            });
+        }
+
         private Recipe? Dish(NpcDialog dialog, short itemVNum) =>
             dialog.OwnerVNum is { } vnum
-                ? CookingStation.For(vnum)?.AvailableRecipes(itemCatalog).FirstOrDefault(r => r.ItemVNum == itemVNum)
+                ? _dishes[vnum].FirstOrDefault(r => r.ItemVNum == itemVNum)
                 : null;
 
         public void CloseCooking(ClientSession session)
@@ -378,6 +393,19 @@ namespace NosCore.GameObject.Services.ProductionService
             _scrollRecipes.Where(s => isScroll(s.Key) && character.Inventory.CountItem(s.Key) > 0)
                 .SelectMany(s => s.Value)
                 .FirstOrDefault(s => s.ItemVNum == itemVNum && s.Amount > 0);
+
+        private static ILookup<short, Recipe> LoadDishes(List<RecipeDto> recipes, List<RecipeItemDto> recipeItems, IItemCatalog items)
+        {
+            var dishes = recipes.Where(s => s.StationVNum != null && s.StationSlot != null && s.Amount > 0 && items.GetItem(s.ItemVNum) != null)
+                .ToDictionary(s => s.RecipeId, GameObjectMapper.ToRecipe);
+            foreach (var material in recipeItems.Where(m => dishes.ContainsKey(m.RecipeId)).OrderBy(m => m.RecipeItemId))
+            {
+                dishes[material.RecipeId].Items.Add(material);
+            }
+
+            return dishes.Values.Where(s => s.Items.Count > 0 && s.Items.All(m => m.Amount > 0 && items.GetItem(m.ItemVNum) != null))
+                .OrderBy(s => s.StationSlot).ToLookup(s => s.StationVNum.GetValueOrDefault());
+        }
 
         private static Dictionary<short, List<Recipe>> LoadScrollRecipes(List<RecipeDto> recipes, List<RecipeItemDto> recipeItems)
         {

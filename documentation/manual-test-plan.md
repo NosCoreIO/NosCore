@@ -6157,6 +6157,8 @@ Coins (1872), Ulman Silver Coins (1873) and Aaron Copper Coins (1874).
 
 ### Campfires and the Ice Machine
 
+- [ ] Run the parser again and restart the world server. Check that the existing production and
+      exchange windows still work and that each station lists each dish once
 - [ ] `$CreateItem 1375` (Wood for a Small Campfire) and double-click it: one is used up and a
       Small Campfire appears where the character stands, for everyone on the map
 - [ ] Wood for a Large Campfire (1376) puts up a Large Campfire and the Ice Machine (1437) an Ice

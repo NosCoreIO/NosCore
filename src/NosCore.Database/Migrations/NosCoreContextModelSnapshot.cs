@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227174138_CharacterFullness";
+    public override string LastMigrationId => "20261230054426_CookingStationRecipes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3208,6 +3208,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<short>("ConcentrateBonus")
                     .HasColumnType("smallint");
 
+                b.Property<short?>("CookingDialog")
+                    .HasColumnType("smallint");
+
                 b.Property<byte>("CriticalChance")
                     .HasColumnType("smallint");
 
@@ -3956,6 +3959,12 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer");
 
                 b.Property<short?>("ScrollVNum")
+                    .HasColumnType("smallint");
+
+                b.Property<byte?>("StationSlot")
+                    .HasColumnType("smallint");
+
+                b.Property<short?>("StationVNum")
                     .HasColumnType("smallint");
 
                 b.HasKey("RecipeId");

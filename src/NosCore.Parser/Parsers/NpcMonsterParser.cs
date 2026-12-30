@@ -311,6 +311,7 @@ namespace NosCore.Parser.Parsers
             {
                 monster.BasicSkill = HeroBlowEffects.ByVNum.GetValueOrDefault(monster.NpcMonsterVNum, monster.BasicSkill);
                 monster.Role = MonsterRoles.ByVNum.GetValueOrDefault(monster.NpcMonsterVNum, MonsterRole.None);
+                monster.CookingDialog = CookingStation.ByVNum.GetValueOrDefault(monster.NpcMonsterVNum)?.Dialog;
                 monster.Faction = MonsterFactions.ByVNum.GetValueOrDefault(monster.NpcMonsterVNum, FactionType.Neutral);
             }
 

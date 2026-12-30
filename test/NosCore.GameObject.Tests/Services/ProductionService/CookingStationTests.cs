@@ -20,6 +20,7 @@ using NosCore.GameObject.Ecs.Ticks;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.NpcDialogService;
+using NosCore.GameObject.Services.ProductionService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ClientPackets.Shops;
@@ -52,10 +53,27 @@ public class CookingStationTests
         _session.Character.MapInstanceId = _session.Character.MapInstance.MapInstanceId;
         _session.Character.PositionX = 5;
         _session.Character.PositionY = 7;
-        World.Inject(new List<RecipeDto>());
-        World.Inject(new List<RecipeItemDto>());
-        foreach (short vnum in new short[] { 2114, 2115, 2116, 2117, 2118, 2288, 2289, 2290, 2291, 2292, 2293,
-                     2294, 2295, 2296, 2303, 2307, 2308, 2309, 2310 })
+        var dishes = new List<RecipeDto>();
+        var ingredients = new List<RecipeItemDto>();
+        void Dish(short station, byte slot, short item, short amount, params (short VNum, short Amount)[] materials)
+        {
+            var id = (short)(dishes.Count + 1);
+            dishes.Add(new RecipeDto { RecipeId = id, StationVNum = station, StationSlot = slot, ItemVNum = item, Amount = amount });
+            foreach (var (vnum, count) in materials)
+            {
+                ingredients.Add(new RecipeItemDto { RecipeId = id, RecipeItemId = (short)(ingredients.Count + 1), ItemVNum = vnum, Amount = count });
+            }
+        }
+
+        Dish(956, 1, 2288, 50, (2115, 3), (2295, 10));
+        Dish(956, 2, 2289, 30, (2117, 3), (2295, 18));
+        Dish(956, 0, 2290, 1, (2116, 3), (2294, 5));
+        Dish(957, 2, 2293, 30, (2117, 5), (2118, 5), (2295, 22));
+        Dish(959, 1, 2303, 50, (2294, 5), (2307, 1), (2308, 5));
+        ingredients.Reverse();
+        World.Inject(dishes);
+        World.Inject(ingredients);
+        foreach (var vnum in dishes.Select(d => d.ItemVNum).Union(ingredients.Select(i => i.ItemVNum)))
         {
             World.ItemList.Add(new ItemDto { VNum = vnum, Type = NoscorePocketType.Etc, ItemType = ItemType.Food });
         }
@@ -65,7 +83,8 @@ public class CookingStationTests
 
     private async Task OpenAsync(short vnum = 956)
     {
-        _npc = _session.Character.MapInstance.PlaceNpc(new NpcMonsterDto { NpcMonsterVNum = vnum, MaxHp = 900 }, 5, 7);
+        World.Inject<IProductionService>(_production);
+        _npc = _session.Character.MapInstance.PlaceNpc(new NpcMonsterDto { NpcMonsterVNum = vnum, MaxHp = 900, CookingDialog = 10023 }, 5, 7);
         _npc.World.AddComponent(_npc.Entity, new ExpiryComponent(World.Clock.GetCurrentInstant() + Duration.FromMinutes(3)));
         await World.Create<NpcRequestService>().RequestAsync(_session,
             new RequestNpcPacket { Type = VisualType.Npc, TargetId = _npc.VisualId });
@@ -79,15 +98,12 @@ public class CookingStationTests
     }
 
     [TestMethod]
-    [DataRow(956, 2290, 2288, 2289)]
-    [DataRow(957, 2291, 2292, 2293)]
-    [DataRow(959, 2309, 2303, 2310)]
-    public async Task TalkingOpensTheStationsDishesInOrder(int station, int first, int second, int third)
+    public async Task TalkingOpensOnlyThisStationsDishesInMenuOrder()
     {
-        await OpenAsync((short)station);
+        await OpenAsync();
 
         var list = _session.LastPackets.OfType<MlistPacket>().Single();
-        CollectionAssert.AreEqual(new short[] { (short)first, (short)second, (short)third }, list.ItemVNums);
+        CollectionAssert.AreEqual(new short[] { 2290, 2288, 2289 }, list.ItemVNums);
         Assert.AreEqual(PdtsePacket.CookingMarker, list.EndOfList);
         Assert.AreEqual(WindowType.Production2, _session.LastPackets.OfType<WopenPacket>().Single().Type);
         foreach (var dish in list.ItemVNums)
@@ -98,6 +114,20 @@ public class CookingStationTests
         var shown = _session.LastPackets.OfType<MlistMaterialsPacket>().ToList();
         CollectionAssert.AreEqual(new short[] { 1, 50, 30 }, shown.Select(r => r.Amount).ToList());
         Assert.IsTrue(shown.All(r => r.EndOfList == 0));
+    }
+
+    [TestMethod]
+    public async Task AMapNpcOfTheSameKindKeepsItsOwnConversation()
+    {
+        var npc = _session.Character.MapInstance.PlaceNpc(new NpcMonsterDto { NpcMonsterVNum = 956, MaxHp = 900, CookingDialog = 10023 }, 5, 7);
+        npc.Dialog = 100;
+        World.Inject<IProductionService>(_production);
+
+        await World.Create<NpcRequestService>().RequestAsync(_session,
+            new RequestNpcPacket { Type = VisualType.Npc, TargetId = npc.VisualId });
+
+        Assert.AreEqual(NpcDialogWindow.Conversation, _session.Character.NpcDialog?.Window);
+        Assert.IsFalse(_session.LastPackets.OfType<MlistPacket>().Any());
     }
 
     [TestMethod]

@@ -1789,7 +1789,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await context.SaveChangesAsync();
 
             context.Add(new Item { VNum = Charm, Name = "charm", Type = NoscorePocketType.Etc, ItemType = ItemType.Main, Price = 100 });
-            context.Add(new NpcMonster { NpcMonsterVNum = SmallCampfire, Name = "small campfire", Level = 1, MaxHp = 907 });
+            context.Add(new NpcMonster
+            {
+                NpcMonsterVNum = SmallCampfire, Name = "small campfire", Level = 1, MaxHp = 907, CookingDialog = 10023, EffectIdConstantly = 3015
+            });
             context.Add(new Item
             {
                 VNum = CampfireWood, Name = "campfire wood", Type = NoscorePocketType.Main, ItemType = ItemType.Special,
@@ -1804,8 +1807,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new MapNpc { MapNpcId = Crafter, MapId = Market, MapX = CrafterX, MapY = CrafterY, VNum = CrafterVNum });
             var charm = new Recipe { ItemVNum = Charm, Amount = 1, MapNpcId = Crafter };
             context.Add(charm);
+            var dish = new Recipe { ItemVNum = CampfireDish, Amount = 50, StationVNum = SmallCampfire, StationSlot = 1 };
+            context.Add(dish);
             await context.SaveChangesAsync();
             context.Add(new RecipeItem { RecipeId = charm.RecipeId, ItemVNum = Gem, Amount = GemsPerCharm });
+            context.Add(new RecipeItem { RecipeId = dish.RecipeId, ItemVNum = FirstIngredient, Amount = 3 });
+            context.Add(new RecipeItem { RecipeId = dish.RecipeId, ItemVNum = SecondIngredient, Amount = 10 });
             await context.SaveChangesAsync();
         }
 

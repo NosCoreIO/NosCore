@@ -100,6 +100,8 @@ namespace NosCore.Database.Entities
 
         public short Concentrate { get; set; }
 
+        public short? CookingDialog { get; set; }
+
         public byte CriticalChance { get; set; }
 
         public short CriticalRate { get; set; }

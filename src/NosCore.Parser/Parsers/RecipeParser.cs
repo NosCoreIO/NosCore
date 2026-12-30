@@ -187,47 +187,46 @@ namespace NosCore.Parser.Parsers
                 }
             }
 
-            var desired = recipes
-                .Where(s => (s.Key.MapNpcId == null || npcVNums.ContainsKey(s.Key.MapNpcId.Value)) && items.ContainsKey(s.Key.ItemVNum)
-                    && s.Value.Items.Count > 0 && s.Value.Items.All(m => items.ContainsKey(m.ItemVNum)))
-                .ToDictionary(s => s.Key, s => s.Value);
+            var desired = recipes.Select(s => (Recipe: new RecipeDto
+                {
+                    MapNpcId = s.Key.MapNpcId,
+                    ScrollVNum = s.Key.ScrollVNum,
+                    ItemVNum = s.Key.ItemVNum,
+                    Amount = s.Value.Amount,
+                    IsExchange = s.Value.IsExchange
+                }, s.Value.Items))
+                .Concat(StationRecipes())
+                .Where(s => (s.Recipe.MapNpcId == null || npcVNums.ContainsKey(s.Recipe.MapNpcId.Value)) && items.ContainsKey(s.Recipe.ItemVNum)
+                    && s.Items.Count > 0 && s.Items.All(m => items.ContainsKey(m.ItemVNum)))
+                .ToDictionary(s => Key(s.Recipe));
 
-            // The capture holds every recipe of the NPCs it shows.
             var capturedNpcs = CaptureSessions.NpcIds(packets);
             var stored = await recipeDao.LoadAllAsync();
             await CapturedRows.DeleteRecipesAsync(recipeDao, recipeItemDao, stored
-                .Where(s => s.MapNpcId != null && capturedNpcs.Contains(s.MapNpcId.Value) && !desired.ContainsKey((s.MapNpcId, s.ScrollVNum, s.ItemVNum)))
+                .Where(s => (s.StationVNum != null || s.MapNpcId != null && capturedNpcs.Contains(s.MapNpcId.Value))
+                    && !desired.ContainsKey(Key(s)))
                 .Select(s => s.RecipeId).ToList());
-            var storedByKey = stored.GroupBy(s => (s.MapNpcId, s.ScrollVNum, s.ItemVNum)).ToDictionary(g => g.Key, g => g.First());
+            var storedByKey = stored.GroupBy(Key).ToDictionary(g => g.Key, g => g.First());
             var storedItems = (await recipeItemDao.LoadAllAsync()).ToLookup(s => s.RecipeId);
 
             var written = new List<(RecipeDto Recipe, List<RecipeItemDto> Materials)>();
             var replacedMaterials = new List<short>();
-            foreach (var (key, (amount, isExchange, materials)) in desired)
+            foreach (var (key, (recipe, materials)) in desired)
             {
                 if (storedByKey.TryGetValue(key, out var row))
                 {
                     var current = storedItems[row.RecipeId].ToList();
-                    if (row.Amount == amount && row.IsExchange == isExchange && Materials(current).SequenceEqual(Materials(materials)))
+                    if (row.Amount == recipe.Amount && row.IsExchange == recipe.IsExchange && row.StationSlot == recipe.StationSlot
+                        && Materials(current).SequenceEqual(Materials(materials)))
                     {
                         continue;
                     }
 
                     replacedMaterials.AddRange(current.Select(s => s.RecipeItemId));
-                    row.Amount = amount;
-                    row.IsExchange = isExchange;
-                    written.Add((row, materials));
-                    continue;
+                    recipe.RecipeId = row.RecipeId;
                 }
 
-                written.Add((new RecipeDto
-                {
-                    MapNpcId = key.MapNpcId,
-                    ScrollVNum = key.ScrollVNum,
-                    ItemVNum = key.ItemVNum,
-                    Amount = amount,
-                    IsExchange = isExchange
-                }, materials));
+                written.Add((recipe, materials));
             }
 
             await recipeItemDao.TryDeleteAsync(replacedMaterials).OrThrowAsync();
@@ -240,6 +239,22 @@ namespace NosCore.Parser.Parsers
             await recipeItemDao.TryInsertOrUpdateAsync(recipeItems).OrThrowAsync();
             var count = written.Count;
             logger.LogInformation(logLanguage[LogLanguageKey.RECIPES_PARSED], count);
+        }
+
+        private static (int?, short?, short?, short) Key(RecipeDto recipe) =>
+            (recipe.MapNpcId, recipe.ScrollVNum, recipe.StationVNum, recipe.ItemVNum);
+
+        private static IEnumerable<(RecipeDto Recipe, List<RecipeItemDto> Items)> StationRecipes()
+        {
+            foreach (var (vnum, station) in CookingStation.ByVNum)
+            {
+                for (byte slot = 0; slot < station.Dishes.Length; slot++)
+                {
+                    var (item, amount, materials) = station.Dishes[slot];
+                    yield return (new RecipeDto { StationVNum = vnum, StationSlot = slot, ItemVNum = item, Amount = amount },
+                        materials.Select(s => new RecipeItemDto { ItemVNum = s.VNum, Amount = s.Amount }).ToList());
+                }
+            }
         }
 
         private static IEnumerable<(short ItemVNum, short Amount)> Materials(IEnumerable<RecipeItemDto> items) =>
