@@ -88,12 +88,14 @@ namespace NosCore.GameObject.Services.ArenaService
             try
             {
                 await Task.Delay(TimeSpan.FromSeconds(3.5), arena.Time);
-                using var packets = await session.PacketLock.AcquireAsync();
-                // A player can leave and return to the same arena before the notice is due.
-                if (!session.IsClosing && session.TryGetCharacter(out var player) && ReferenceEquals(player.Location.Current, arrival))
+                await arena.Executor.RunAsync(async () =>
                 {
-                    await session.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.PvpAvailable));
-                }
+                    // A player can leave and return to the same arena before the notice is due.
+                    if (!session.IsClosing && session.TryGetCharacter(out var player) && ReferenceEquals(player.Location.Current, arrival))
+                    {
+                        await session.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.PvpAvailable));
+                    }
+                });
             }
             catch (Exception e)
             {

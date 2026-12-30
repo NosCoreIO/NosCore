@@ -205,6 +205,15 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         }
 
         [TestMethod]
+        public async Task TheNoticeDoesNotWaitForAnUnrelatedPacketToFinish()
+        {
+            await EnterArenaAsync();
+            using var handling = await _session.PacketLock.AcquireAsync();
+            World.Clock.AdvanceMilliseconds(3500);
+            Assert.HasCount(1, PvpNotices());
+        }
+
+        [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
         public async Task LeavingDropsTheNoticeEvenAfterReturningToTheSameArena(bool returnToArena)
