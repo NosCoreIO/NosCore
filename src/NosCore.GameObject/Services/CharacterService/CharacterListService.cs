@@ -20,7 +20,6 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ActProgressService;
-using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.PenaltyService;
@@ -84,14 +83,14 @@ namespace NosCore.GameObject.Services.CharacterService
                     HeroLevel = character.HeroLevel,
                     Equipments = new List<short?>
                     {
-                        character.HatInvisible ? EquipmentPackets.HiddenHat : equipment.GetValueOrDefault(EquipmentType.Hat)?.LookVNum(),
+                        character.HatInvisible ? 0 : equipment.GetValueOrDefault(EquipmentType.Hat)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.Armor)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.MainWeapon)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.SecondaryWeapon)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.Mask)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.Fairy)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.CostumeSuit)?.LookVNum(),
-                        character.HatInvisible ? EquipmentPackets.HiddenHat : equipment.GetValueOrDefault(EquipmentType.CostumeHat)?.LookVNum(),
+                        character.HatInvisible ? 0 : equipment.GetValueOrDefault(EquipmentType.CostumeHat)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.WeaponSkin)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.WingSkin)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.MiniPet)?.LookVNum()

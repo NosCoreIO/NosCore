@@ -40,7 +40,6 @@ public sealed class CharacterSheetArrivalStep(ILevelService levelService, IBattl
         await session.SendPacketAsync(character.GenerateCond());
         // The map's broadcast on registration reaches only those already on it, so the arriving player gets their own.
         await session.SendPacketAsync(arrival.TitInfo);
-        // The client needs the wearer's look after equip and at to keep hats hidden.
         var look = character.GenerateEq();
         var enter = newMapInstance.GenerateCMap(true);
         await session.SendPacketsAsync(arrival.WasOnMap ? [look, enter] : [enter, look]);

@@ -19,9 +19,6 @@ namespace NosCore.GameObject.Services.EquipmentService;
 
 public static class EquipmentPackets
 {
-    // Hiding hats sets both slots to zero, including an empty one.
-    internal const short HiddenHat = 0;
-
     public static UpgradeRareSubPacket GetWeaponUpgradeRareSubPacket(this PlayerComponentBundle player)
     {
         var weapon = player.Inventory.LoadBySlotAndType(EquipmentType.MainWeapon, NoscorePocketType.Wear);
@@ -60,8 +57,8 @@ public static class EquipmentPackets
         var equipment = look.Equipment;
         if (!forOthers && player.HatInvisible)
         {
-            equipment.Hat = HiddenHat;
-            equipment.CostumeHat = HiddenHat;
+            equipment.Hat = 0;
+            equipment.CostumeHat = 0;
         }
 
         return new EqPacket
