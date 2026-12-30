@@ -214,6 +214,15 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         }
 
         [TestMethod]
+        public async Task StartingToLeaveDropsTheNoticeBeforeTheMapTransferFinishes()
+        {
+            await EnterArenaAsync();
+            _session.Character.IsChangingMapInstance = true;
+            World.Clock.AdvanceMilliseconds(3500);
+            Assert.IsEmpty(PvpNotices());
+        }
+
+        [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
         public async Task LeavingDropsTheNoticeEvenAfterReturningToTheSameArena(bool returnToArena)

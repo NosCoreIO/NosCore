@@ -91,7 +91,8 @@ namespace NosCore.GameObject.Services.ArenaService
                 await arena.Executor.RunAsync(async () =>
                 {
                     // A player can leave and return to the same arena before the notice is due.
-                    if (!session.IsClosing && session.TryGetCharacter(out var player) && ReferenceEquals(player.Location.Current, arrival))
+                    if (!session.IsClosing && session.TryGetCharacter(out var player)
+                        && ReferenceEquals(player.Location.Current, arrival) && !player.IsChangingMapInstance)
                     {
                         await session.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.PvpAvailable));
                     }
