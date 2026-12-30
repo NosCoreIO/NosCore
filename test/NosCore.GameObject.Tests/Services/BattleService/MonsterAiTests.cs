@@ -162,6 +162,179 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task BothEarthwormsNoticeThePlayerAtTheDeepCaveEntranceButOnlyOneGetsAClearShot()
+        {
+            SetUpDeepCaveCover();
+            var north = Earthworm(10, 4);
+            var south = Earthworm(11, 13);
+            PlacePlayer(6, 8);
+
+            for (var second = 0; second < 15; second++)
+            {
+                await _ai.TickAsync(north);
+                await _ai.TickAsync(south);
+                World.Clock.Advance(Duration.FromSeconds(1));
+            }
+
+            AlertedBy(north);
+            AlertedBy(south);
+            SwingsAtThePlayer(Times.Never());
+
+            PlacePlayer(9, 9);
+            await _ai.TickAsync(north);
+            await _ai.TickAsync(south);
+
+            SwingsAtThePlayerFrom(north, Times.Once());
+            SwingsAtThePlayerFrom(south, Times.Never());
+        }
+
+        [TestMethod]
+        public async Task TheDeepCaveEarthwormStopsStrikingWhenThePlayerStepsBackBehindThePillar()
+        {
+            SetUpDeepCaveCover();
+            var worm = Earthworm(22, 27);
+            PlacePlayer(27, 27);
+
+            await _ai.TickAsync(worm);
+
+            AlertedBy(worm);
+            Assert.AreEqual(_session.Character.VisualId, _aggro.Current(worm).TargetVisualId);
+            SwingsAtThePlayer(Times.Never());
+
+            PlacePlayer(24, 25);
+            await _ai.TickAsync(worm);
+            SwingsAtThePlayerFrom(worm, Times.Once());
+
+            PlacePlayer(27, 27);
+            World.Clock.Advance(Duration.FromSeconds(3));
+            await _ai.TickAsync(worm);
+            SwingsAtThePlayerFrom(worm, Times.Once());
+        }
+
+        private void SetUpDeepCaveCover()
+        {
+            _map.Map = new GameObject.Map.Map { MapId = 0, NameI18NKey = "syntheticCover", Data = [28, 0, 28, 0, .. new byte[28 * 28]] };
+            BlockSight(8, 6);
+            BlockSight(10, 12);
+            BlockSight(24, 27);
+        }
+
+        private void BlockSight(int x, int y, byte cell = 3) => _map.Map.Data[4 + y * _map.Map.Width + x] = cell;
+
+        private MonsterComponentBundle Earthworm(short x, short y) => _map.SpawnMonster(Template(m =>
+        {
+            m.NpcMonsterVNum = 396;
+            m.NoticeRange = 8;
+            m.BasicRange = 7;
+            m.CanWalk = false;
+        }), x, y, isMoving: false);
+
+        private void AlertedBy(MonsterComponentBundle monster) =>
+            PacketAssert.AreEqual(new EffectPacket { EffectType = VisualType.Monster, VisualEntityId = monster.VisualId, Id = 5000 },
+                _session.LastPackets.OfType<EffectPacket>().Single(p => p.VisualEntityId == monster.VisualId));
+
+        [TestMethod]
+        [DataRow((byte)0, false, (short)6, 1)]
+        [DataRow((byte)0, false, (short)7, 0)]
+        [DataRow((byte)0, true, (short)6, 0)]
+        [DataRow((byte)2, false, (short)6, 0)]
+        public async Task AMonsterBehindAWallCanCallItsSummonsWithinReachButCannotStrike(
+            byte slot, bool directDamage, short playerY, int casts)
+        {
+            var monster = SpawnMonster(4, 0, m => { m.BasicRange = 6; m.NoticeRange = 7; m.CanWalk = false; });
+            _catalog.Setup(c => c.GetNpcBCards(1)).Returns([new BCardDto
+            {
+                Slot = slot, Type = BCardEffect.SummonsSummons.Type(), SubType = BCardEffect.SummonsSummons.SubType(),
+                FirstData = 1, SecondData = 231,
+            }]);
+            if (directDamage)
+            {
+                InModeWith(monster, BCardEffect.ModeDirectDamage);
+            }
+
+            BlockSight(4, 3);
+            PlacePlayer(4, playerY);
+
+            await _ai.TickAsync(monster);
+
+            _battle.Verify(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(),
+                It.Is<HitArguments>(a => a.BasicAttack)), Times.Exactly(casts));
+        }
+
+        [TestMethod]
+        [DataRow(true, (byte)4, 0, 1)]
+        [DataRow(false, (byte)4, 1, 0)]
+        [DataRow(true, (byte)1, 0, 0)]
+        public async Task OnlyABlockedShotInRangeMakesTheMonsterTryItsNextSkill(
+            bool covered, byte range, int shots, int areaCasts)
+        {
+            var random = new Mock<IRandomProvider>();
+            random.Setup(r => r.Next(0, 2)).Returns(1);
+            var ai = AiWithSkills(
+                [new() { SkillVNum = 425, Range = range, MpCost = 30 },
+                    new() { SkillVNum = 491, TargetType = SkillReach.SelfSkill, HitType = 1, TargetRange = 4 }],
+                [new() { NpcMonsterVNum = 1, SkillVNum = 425, Rate = 100 },
+                    new() { NpcMonsterVNum = 1, SkillVNum = 491, Rate = 100 }], random: random);
+            var monster = SpawnMonster(4, 1, m => m.CanWalk = false);
+            if (covered)
+            {
+                BlockSight(4, 2);
+            }
+            PlacePlayer(4, 3);
+
+            await ai.TickAsync(monster);
+
+            CastsSkill(425, Times.Exactly(shots));
+            CastsSkill(491, Times.Exactly(areaCasts));
+            Assert.AreEqual(50 - 30 * shots, monster.Mp);
+        }
+
+        [TestMethod]
+        public async Task AMonstersSingleHitSelfSkillWithAnAreaNeedsAClearLineToItsTarget()
+        {
+            var ai = AiWithSkill(new SkillDto
+            {
+                SkillVNum = 681, TargetType = SkillReach.SelfSkill, HitType = (byte)TargetHitType.SingleTargetHit, Range = 4, TargetRange = 5,
+            });
+            var monster = SpawnMonster(4, 1, m => m.CanWalk = false);
+            BlockSight(4, 3);
+            PlacePlayer(4, 5);
+
+            await ai.TickAsync(monster);
+            CastsSkill(681, Times.Never());
+
+            PlacePlayer(6, 4);
+            await ai.TickAsync(monster);
+            CastsSkill(681, Times.Once());
+        }
+
+        [TestMethod]
+        [DataRow((byte)2, DisplayName = "Walkable cell blocking sight")]
+        [DataRow((byte)3, DisplayName = "Solid wall")]
+        public async Task AMonsterMovesForAClearShotBeforeSpendingAnOrderedSkill(byte obstruction)
+        {
+            var ai = AiWithSkill(new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, MpCost = 30 });
+            var monster = SpawnMonster(4, 1);
+            monster.OrderedSkill = 425;
+            BlockSight(4, 3, obstruction);
+            PlacePlayer(4, 6);
+
+            await ai.TickAsync(monster);
+
+            CastsSkill(425, Times.Never());
+            Assert.AreEqual(50, monster.Mp);
+            Assert.AreEqual((short)425, monster.OrderedSkill);
+            Assert.IsTrue(_map.Map.HasLineOfSight(monster.PositionX, monster.PositionY, 4, 6));
+            Assert.IsTrue(World.DistanceCalculator.GetDistance((monster.PositionX, monster.PositionY), (4, 6)) >= 2);
+
+            await ai.TickAsync(monster);
+
+            CastsSkill(425, Times.Once());
+            Assert.AreEqual(20, monster.Mp);
+            Assert.IsNull(monster.OrderedSkill);
+        }
+
+        [TestMethod]
         public async Task AMonsterWhoseModeForbidsAttackingDoesNotSwing()
         {
             var monster = SpawnMonster(4, 1);
@@ -1209,6 +1382,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task ASupportSkillWithoutARangeIsCastWhereverTheTargetIs(SkillKind kind, byte range, int casts)
         {
             var ai = AiWithSkill(new SkillDto { SkillVNum = 474, Range = range, TargetType = 0, Kind = kind, Cooldown = 150 });
+            BlockSight(4, 3);
             var monster = SpawnMonster(4, 1, m => m.CanWalk = false);
             PlacePlayer(4, 5);
             _aggro.Engage(monster, _session.Character);
@@ -1226,6 +1400,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task ASkillStrikingAroundTheMonsterReachesAsFarAsItsAreaOrItsRange(byte range, byte area, int casts)
         {
             var ai = AiWithSkill(new SkillDto { SkillVNum = 491, Range = range, TargetType = 1, HitType = 1, TargetRange = area, Cooldown = 50 });
+            BlockSight(4, 2);
             var monster = SpawnMonster(4, 1, m => m.CanWalk = false);
             PlacePlayer(4, 3);
             _aggro.Engage(monster, _session.Character);

@@ -171,7 +171,7 @@ namespace NosCore.GameObject.Services.BattleService
             await RevealHiddenAroundAsync(origin, skill);
             await summonService.SummonAlliesAsync(origin);
             skill = await StoredDamage.SpendAsync(buffService, origin, await SkillCharge.SpendAsync(origin, skill));
-            if (origin is MonsterComponentBundle && StrikesAroundItsCaster(skill) && origin.MapInstance is { } ownMap)
+            if (origin is MonsterComponentBundle && skill.StrikesAroundItsCaster && origin.MapInstance is { } ownMap)
             {
                 await StrikeAroundAsync(origin, ownMap, skill);
                 return true;
@@ -399,12 +399,6 @@ namespace NosCore.GameObject.Services.BattleService
                 TargetCurrentHp = origin.Hp,
                 TargetMaxHp = origin.MaxHp,
             });
-
-        // A monster's own skill lands on itself and on whoever stands in its area, never on the
-        // one it was looking at; with a single hit and an area it is still a blow at that one.
-        private static bool StrikesAroundItsCaster(SkillInfo skill) =>
-            skill.SkillVnum != 0 && skill.TargetType == SkillReach.SelfSkill
-            && (skill.HitType != TargetHitType.SingleTargetHit || skill.TargetRange == 0);
 
         private static bool StrikesAroundItsPlayer(SkillInfo skill) =>
             skill.TargetType == SkillReach.SelfSkill && skill.HitType == TargetHitType.SingleTargetHitCombo;

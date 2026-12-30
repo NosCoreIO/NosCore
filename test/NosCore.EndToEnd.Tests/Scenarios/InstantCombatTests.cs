@@ -217,6 +217,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             // Only a player who has hit a monster of the wave earns its prize.
             await Steps.WalkToAsync(client, arrived.PositionX, arrived.PositionY, wave.PositionX, wave.PositionY);
             await Steps.HitUntilAsync(client, client, wave.VisualId, hit => hit.Damage > 0);
+            // The hit is visible before the kill is processed. Keep it in the first wave when the clock jumps.
+            await client.HandledAsync();
 
             var beforePrize = client.Mark();
             await Harness.Stack.AdvanceClockAsync(Channel, TimeSpan.FromSeconds(130));

@@ -144,6 +144,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // for ten minutes, so only one scenario may kill each.
         public static readonly int Caster = CellId(Meadow, 6, 6);
         public static readonly int SecondCaster = CellId(Meadow, 6, 20);
+        public static readonly int PillarCaster = CellId(Meadow, 6, 34);
         private const short CasterVNum = 9910;
         public const short CasterSkill = 290;
 
@@ -843,7 +844,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static async Task SeedAsync(NosCoreContext context)
         {
             context.Add(OpenMap(Town, 200, 200));
-            context.Add(OpenMap(Meadow, 100, 100));
+            var meadow = OpenMap(Meadow, 100, 100);
+            // A pillar hides (8,34) from the caster at (6,34), but leaves (8,35) in sight.
+            meadow.Data[4 + 34 * 100 + 7] = 3;
+            context.Add(meadow);
             context.Add(OpenMap(SunsetCliff, 100, 100));
             context.Add(new MapSpot { MapSpotType = MapSpotType.SunsetCliff, MapId = SunsetCliff, MapX = 15, MapY = 24, Size = 1 });
             context.Add(new Item
@@ -1547,6 +1551,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonsterSkill { NpcMonsterVNum = CasterVNum, SkillVNum = CasterSkill, Rate = 100 });
             context.Add(MonsterOn(Caster, CasterVNum));
             context.Add(MonsterOn(SecondCaster, CasterVNum));
+            context.Add(MonsterOn(PillarCaster, CasterVNum));
             context.Add(new NpcMonster
             {
                 NpcMonsterVNum = ArcherVNum, Name = "archer", Level = 1, MaxHp = 100000, MaxMp = ArcherMp, DamageMinimum = 1, DamageMaximum = 1,
