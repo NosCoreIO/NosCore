@@ -48,10 +48,14 @@ dotnet NosCore.ParserInputGenerator.Launcher.dll
 The result is `NosCore.ParserInputGenerator/build/net11.0/output/parser`: the `.dat` files, one `_code_<language>_*.txt` per
 language, and a `map` folder.
 
-The parser also needs a file the client does not contain: **`packet.txt`**, a record of what a
-server sends. Portals, monster and NPC positions, shops and teleporters exist only in those
+The parser also needs a file the client does not contain: **`packet.txt`**, a record of what the
+client and server exchange. Portals, monster and NPC positions, shops and teleporters exist only in those
 packets, so the file has to be recorded while playing on a server that already has them: walk
 through the maps you want filled and open the shops you want stocked.
+Open every shop tab and wait for its items before choosing the next one. Keep the client's
+`shopping` request with the server's `n_inv` reply. Only the request identifies the tab.
+To correct a missing tab, append a complete visit with both directions to the full `packet.txt`
+and rerun the parser. The import replaces the stock of every NPC shown.
 
 The parser reads exactly one such file, named `packet.txt`, in the plain format: one packet per
 line, starting with its header (`in 3 ...`, `at ...`), with no timestamp, direction or session

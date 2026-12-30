@@ -11,7 +11,10 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.MiniMap;
+using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.Shop;
+using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
 using System;
@@ -30,31 +33,20 @@ namespace NosCore.Parser.Parsers
         public async Task InsertShopItemsAsync(IReadOnlyList<IPacket> packets)
         {
             var shopitems = new List<ShopItemDto>();
-            byte type = 0;
             var shopdb = await shopDao.LoadAllAsync();
             var items = (await itemDao.LoadAllAsync()).Select(s => s.VNum).ToHashSet();
             var opened = new HashSet<int>();
             var unmatched = new HashSet<int>();
-            foreach (var packet in packets)
+            // If a page was recorded twice, keep the copy that includes the client's request.
+            foreach (var (npcId, tab, sold) in ItemPages(packets).OrderByDescending(p => p.Tab.HasValue))
             {
-                if (packet is ShoppingPacket shopping)
-                {
-                    type = (byte)shopping.ShopType;
-                    continue;
-                }
-
-                if (packet is not NInvPacket { Items: { } sold } nInv)
-                {
-                    continue;
-                }
-
-                var shop = shopdb.FirstOrDefault(s => s.MapNpcId == nInv.VisualId);
+                var shop = shopdb.FirstOrDefault(s => s.MapNpcId == npcId);
                 if (shop == null)
                 {
                     continue;
                 }
 
-                foreach (var item in sold.OfType<NInvItemSubPacket>())
+                foreach (var item in sold)
                 {
                     opened.Add(shop.ShopId);
                     var vnum = item.VNum;
@@ -77,7 +69,7 @@ namespace NosCore.Parser.Parsers
                     var sitem = new ShopItemDto
                     {
                         ShopId = shop.ShopId,
-                        Type = type,
+                        Type = tab ?? 0,
                         Slot = (byte)item.Slot,
                         ItemVNum = vnum,
                         Rare = item.UpgradeDesign != null ? (short)(item.RareAmount ?? -1) : (short)0,
@@ -151,6 +143,29 @@ namespace NosCore.Parser.Parsers
             {
                 // Later steps replace skills, recipes and quest progress even when the import will fail.
                 throw new IncompleteShopStockException();
+            }
+        }
+
+        private static IEnumerable<(long NpcId, byte? Tab, IEnumerable<NInvItemSubPacket> Items)> ItemPages(IReadOnlyList<IPacket> packets)
+        {
+            ShoppingPacket? request = null;
+            foreach (var packet in packets)
+            {
+                switch (packet)
+                {
+                    case ShoppingPacket shopping:
+                        request = shopping;
+                        break;
+                    case NInvPacket { VisualType: VisualType.Npc, Items: { } sold } inventory:
+                        byte? tab = request is { VisualType: VisualType.Npc } && request.VisualId == inventory.VisualId
+                            ? (byte)request.ShopType : null;
+                        yield return (inventory.VisualId, tab, sold.OfType<NInvItemSubPacket>());
+                        request = null;
+                        break;
+                    case NInvPacket or NpcReqPacket or AtPacket or CMapPacket { IsEntering: true }:
+                        request = null;
+                        break;
+                }
             }
         }
     }

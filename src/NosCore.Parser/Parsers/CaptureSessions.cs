@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NosCore.Packets.ClientPackets.Npcs;
+using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.MiniMap;
@@ -183,6 +184,9 @@ namespace NosCore.Parser.Parsers
                         break;
                     case ShopPacket shop:
                         shop.VisualId = Resolve(shop.VisualType, shop.VisualId);
+                        break;
+                    case ShoppingPacket shopping:
+                        shopping.VisualId = Resolve(shopping.VisualType, shopping.VisualId);
                         break;
                     case NInvPacket inventory:
                         inventory.VisualId = Resolve(inventory.VisualType, inventory.VisualId);

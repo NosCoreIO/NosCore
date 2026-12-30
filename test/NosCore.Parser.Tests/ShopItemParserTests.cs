@@ -160,6 +160,50 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task OnlyTheReplyFromTheRequestedShopGetsItsTab()
+        {
+            await _parser.InsertShopItemsAsync([
+                Captured.Shopping(12, 1894),
+                Captured.ItemShop(1893, new NInvItemSubPacket { VNum = 1012 }),
+                Captured.Shopping(10, 1893),
+                Captured.ItemShop(1893, new NInvItemSubPacket { Slot = 1, VNum = 2024 }),
+                Captured.ItemShop(1893, new NInvItemSubPacket { Slot = 2, VNum = 2082 })
+            ]);
+
+            CollectionAssert.AreEqual(new byte[] { 0, 10, 0 }, _saved.OrderBy(s => s.Slot).Select(s => s.Type).ToList());
+        }
+
+        [TestMethod]
+        public async Task ReopeningThePageUnderItsTabCorrectsAnEarlierCopy()
+        {
+            _stored.Add(new ShopItemDto { ShopItemId = 7, ShopId = 12, ItemVNum = 1012 });
+
+            await _parser.InsertShopItemsAsync([
+                Captured.ItemShop(1893, new NInvItemSubPacket { VNum = 1012 }),
+                Captured.Shopping(12, 1893),
+                Captured.ItemShop(1893, new NInvItemSubPacket { VNum = 1012 })
+            ]);
+
+            Assert.AreEqual(12, _saved.Single().Type);
+            Assert.AreEqual(7, _saved.Single().ShopItemId);
+        }
+
+        [TestMethod]
+        public async Task AnEarlierVisitOrASkillListDoesNotSetAnItemTab()
+        {
+            await _parser.InsertShopItemsAsync([
+                Captured.Shopping(12, 1893),
+                Captured.Arrival(1),
+                Captured.ItemShop(1893, new NInvItemSubPacket { VNum = 1012 }),
+                Captured.Shopping(10, 1893),
+                Captured.SkillShop(1893, 10, 220),
+                Captured.ItemShop(1893, new NInvItemSubPacket { Slot = 1, VNum = 2024 })
+            ]);
+
+            CollectionAssert.AreEqual(new byte[] { 0, 0 }, _saved.OrderBy(s => s.Slot).Select(s => s.Type).ToList());
+        }
+
+        [TestMethod]
         public async Task ItemsAreStoredUnderTheTabOpenedBeforeThem()
         {
             await _parser.InsertShopItemsAsync([
