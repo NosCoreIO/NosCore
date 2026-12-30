@@ -91,6 +91,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             await new Spec("Without a party, the drops of a kill belong to the character who dealt the most damage")
                 .WhenAsync(TheFirstDeals_AndTheSecondDeals_, 30, 70)
                 .Then(EveryDropBelongsTo_, "second")
+                .And(Member_ReadsNoDropLine, "second")
                 .ExecuteAsync();
         }
 
@@ -134,37 +135,50 @@ namespace NosCore.GameObject.Tests.Services.GroupService
                 .Given(BothAreInAParty)
                 .And(TheMasterSharesLootAsAGroup)
                 .WhenAsync(TheFirstDeals_AndTheSecondDeals_, 30, 70)
-                .Then(Member_ReadsTheDropLineFor_, "first", DroppableVNum)
-                .And(Member_ReadsTheDropLineFor_, "second", DroppableVNum)
-                .And(Member_ReadsTheDropLineFor_, "first", GoldVNum)
-                .And(Member_ReadsTheDropLineFor_, "second", GoldVNum)
+                .Then(BothReadThatAllMembersHavePriorityFor_, DroppableVNum)
+                .And(BothReadThatAllMembersHavePriorityFor_, GoldVNum)
                 .And(TheDropsAreShownAsNobodys)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task APartyLootingInTurnHasNoDropLine()
+        public async Task APartyLootingInTurnSeesWhoseTurnItIsForEachDrop()
         {
-            await new Spec("A party looting in turn reads no drop line")
+            await new Spec("Both members see the name of the member who owns each drop")
                 .Given(BothAreInAParty)
                 .WhenAsync(TheFirstDeals_AndTheSecondDeals_, 30, 70)
-                .Then(Member_ReadsNoDropLine, "first")
+                .Then(BothReadThat_HasPriorityFor_, "first", DroppableVNum)
+                .And(BothReadThat_HasPriorityFor_, "second", GoldVNum)
                 .ExecuteAsync();
         }
 
-        private void Member_ReadsTheDropLineFor_(string member, short vNum)
+        private void BothReadThatAllMembersHavePriorityFor_(short vNum) =>
+            AssertDropLine(vNum, 12, (int)Game18NConstString.AllPartyMembers);
+
+        private void BothReadThat_HasPriorityFor_(string member, short vNum)
         {
-            var line = Session(member).LastPackets.OfType<Sayi2Packet>()
-                .Single(p => p.Message == Game18NConstString.GroupPriority && Equals(p.Game18NArguments.First(), (int)vNum));
-            PacketAssert.AreEqual(new Sayi2Packet
+            var owner = Session(member).Character;
+            Assert.AreEqual(owner.CharacterId, _map.GetMapItemBundles().Single(d => d.VNum == vNum).GenerateDrop().OwnerId);
+            AssertDropLine(vNum, 7, owner.Name);
+        }
+
+        private void AssertDropLine(short vNum, short argumentType, object priority)
+        {
+            var expected = new Sayi2Packet
             {
                 VisualType = VisualType.Player,
                 VisualId = null,
                 Type = SayColorType.Yellow,
                 Message = Game18NConstString.GroupPriority,
-                ArgumentType = 12,
-                Game18NArguments = new Game18NArguments(2) { (int)vNum, (int)Game18NConstString.AllPartyMembers }
-            }, line);
+                ArgumentType = argumentType,
+                Game18NArguments = new Game18NArguments(2) { (int)vNum, priority }
+            };
+            foreach (var member in new[] { _first, _second })
+            {
+                var line = member.LastPackets.OfType<Sayi2Packet>()
+                    .Single(p => p.Message == Game18NConstString.GroupPriority && Equals(p.Game18NArguments.First(), (int)vNum));
+                PacketAssert.AreEqual(expected, line);
+            }
         }
 
         private void TheDropsAreShownAsNobodys() =>

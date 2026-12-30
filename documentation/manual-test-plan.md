@@ -6452,8 +6452,9 @@ party menu (the arrow above the party panel) and pick Return Spot.
 ### Group loot
 
 Two characters, A and B, in a party with A as the master, on the same map and channel; a third
-character, C, outside the party. Kill monsters on a normal map so they drop items and gold. The
-looting mode is the master's "party sharing" line of the options window.
+character, C, outside the party. Use characters with no active collect quests. Quest drops
+have no priority message and do not advance the turn. Kill monsters that drop items and gold
+on a normal map. The looting mode is the master's "party sharing" line of the options window.
 
 - [ ] Before inviting anyone, A toggles the party sharing line: A sees "Party looting: Share as
       group" or "Party looting: Loot in turn", and the checkbox reads the same mode as the
@@ -6469,8 +6470,10 @@ looting mode is the master's "party sharing" line of the options window.
 - [ ] Share as group: C presses pick-up on the same kind of drop straight away: "You don't have
       permission to pick that up." and the item stays. After 30 seconds C can take it
 - [ ] A sets "Loot in turn" (both see "Party item looting has been changed to 'Loot in turn'.").
-      Kill several monsters with both standing near: their drops alternate between A and B, and
-      each drop refuses the other member for 30 seconds
+      Kill several monsters with both standing near. Both players see the yellow chat line
+      "(Party) [item name], Priority: [member name]" for each drop. Regular drops alternate between
+      A and B. If the hunter gets a bonus copy, both lines name the hunter and the next regular
+      drop goes to the other member. Only the named member can take the drop for the first 30 seconds.
 - [ ] Loot in turn: B presses pick-up on a drop handed to A: "This item belongs to the current
       party." and the item stays
 - [ ] Loot in turn: B walks far from the fight (over 50 cells) or onto another map; drops from A's

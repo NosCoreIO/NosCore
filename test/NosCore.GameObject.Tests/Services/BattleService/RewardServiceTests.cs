@@ -11,6 +11,7 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Algorithm.DropRarityService;
 using NosCore.GameObject.Services.MateService;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -32,6 +33,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.KillRewards;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.GroupService;
@@ -48,6 +50,7 @@ using NodaTime;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.UI;
 using SpecLight;
 
@@ -744,6 +747,31 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
             Assert.AreEqual(2, _map.GetMapItemBundles().Count(i => i.VNum == DroppableVNum));
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task AFailedPartyNoticeCannotHideTheDropsOrCostTheBonusItem(bool share)
+        {
+            BothPlayersAreInAParty();
+            _first.Character.GroupSharing = share;
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
+            Wear(new BCardDto { Type = BCardType.CardType.DropAndTriggerChance, SubType = 11, FirstData = 100 });
+            var alreadyShown = new List<int>();
+            var sender = new Mock<IPacketSender>();
+            sender.Setup(s => s.SendPacketAsync(It.Is<Sayi2Packet>(p => p.Message == Game18NConstString.GroupPriority)))
+                .Callback(() => alreadyShown.Add(_map.LastPackets.OfType<DropPacket>().Count()))
+                .ThrowsAsync(new TimeoutException());
+            _first.Character.Sender = sender.Object;
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(100, 0));
+
+            var drops = _map.LastPackets.OfType<DropPacket>().ToArray();
+            CollectionAssert.AreEqual(new[] { DroppableVNum, DroppableVNum, GoldVNum }, drops.Select(d => d.VNum).ToArray());
+            CollectionAssert.AreEquivalent(_map.GetMapItemBundles().Select(d => d.VisualId).ToArray(), drops.Select(d => d.VisualId).ToArray());
+            CollectionAssert.AreEqual(new[] { 0, 1, 2 }, alreadyShown, "each notice precedes its drop");
+            Assert.AreEqual(3, _second.LastPackets.OfType<Sayi2Packet>().Count(p => p.Message == Game18NConstString.GroupPriority));
         }
 
         [TestMethod]
