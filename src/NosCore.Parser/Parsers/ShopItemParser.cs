@@ -34,8 +34,7 @@ namespace NosCore.Parser.Parsers
         {
             var shopitems = new List<ShopItemDto>();
             var shopdb = await shopDao.LoadAllAsync();
-            var npcs = (await mapNpcDao.LoadAllAsync()).ToDictionary(s => s.MapNpcId);
-            var items = (await itemDao.LoadAllAsync()).ToDictionary(s => s.VNum, s => s.ItemType);
+            var items = (await itemDao.LoadAllAsync()).Select(s => s.VNum).ToHashSet();
             var opened = new HashSet<int>();
             var unmatched = new HashSet<int>();
             // If a page was recorded twice, keep the copy that includes the client's request.
@@ -47,18 +46,17 @@ namespace NosCore.Parser.Parsers
                     continue;
                 }
 
-                var npc = npcs.GetValueOrDefault(shop.MapNpcId);
                 foreach (var item in sold)
                 {
                     opened.Add(shop.ShopId);
                     var vnum = item.VNum;
                     // A shop can use the negative of a Miniland item's number as an alias.
-                    if (vnum is < 0 and > short.MinValue && !items.ContainsKey(vnum))
+                    if (vnum is < 0 and > short.MinValue && !items.Contains(vnum))
                     {
                         vnum = short.Abs(vnum);
                     }
 
-                    if (!items.TryGetValue(vnum, out var itemType))
+                    if (!items.Contains(vnum))
                     {
                         if (unmatched.Add(shop.ShopId))
                         {
@@ -71,7 +69,7 @@ namespace NosCore.Parser.Parsers
                     var sitem = new ShopItemDto
                     {
                         ShopId = shop.ShopId,
-                        Type = tab ?? NpcShops.TabWithoutRequest(npc?.VNum, shop.ShopType, itemType),
+                        Type = tab ?? 0,
                         Slot = (byte)item.Slot,
                         ItemVNum = vnum,
                         Rare = item.UpgradeDesign != null ? (short)(item.RareAmount ?? -1) : (short)0,
@@ -96,12 +94,13 @@ namespace NosCore.Parser.Parsers
                 }
             }
 
+            var dialogs = (await mapNpcDao.LoadAllAsync()).ToDictionary(s => s.MapNpcId, s => s.Dialog);
             foreach (var shop in shopdb.Where(s => !opened.Contains(s.ShopId)))
             {
-                if (npcs.GetValueOrDefault(shop.MapNpcId)?.Dialog is { } dialog && NpcShops.All.TryGetValue(dialog, out var known)
+                if (dialogs.GetValueOrDefault(shop.MapNpcId) is { } dialog && NpcShops.All.TryGetValue(dialog, out var known)
                     && known.ShopType == shop.ShopType)
                 {
-                    shopitems.AddRange(known.ItemVNums.Where(items.ContainsKey).Select((vNum, slot) => new ShopItemDto
+                    shopitems.AddRange(known.ItemVNums.Where(items.Contains).Select((vNum, slot) => new ShopItemDto
                     {
                         ShopId = shop.ShopId,
                         Type = known.Tab,
