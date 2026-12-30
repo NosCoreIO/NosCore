@@ -6175,12 +6175,16 @@ Coins (1872), Ulman Silver Coins (1873) and Aaron Copper Coins (1874).
 - [ ] At the small campfire use 3 of 2115 and 10 of 2295 to make 50 of 2288. The progress bar
       lasts three seconds. Only then do the ingredients leave the bag and the food appear
 - [ ] At the large campfire use 5 of 2117, 5 of 2118 and 22 of 2295 to make 30 of 2293
-- [ ] At the Ice Machine use 5 of 2294, 1 of 2307 and 5 of 2308 to make 50 of 2303
-- [ ] Fill the pocket with no room to stack the result and leave extra ingredients in each stack.
-      Try to make the same recipe again. After the bar the inventory warning appears, the window
-      closes and the ingredients remain
-- [ ] Make room for the result, reopen the recipes at a live station and leave the window open
-      until the station disappears. Select the same recipe and start the bar. When it finishes
+- [ ] Bring four batches of ingredients to the Ice Machine. Use 5 of 2294, 1 of 2307 and 5 of
+      2308 to make 50 of 2303. The recipe window closes when the result appears. Confirm the
+      result, talk to the same machine again and select 2303. Check the preview, make another
+      50 and confirm the result
+- [ ] Fill the pocket with no room to stack 2303. Leave two batches in the ingredient stacks
+      so cooking cannot free a slot. Reopen the recipes at a live Ice Machine, select 2303 and
+      press Produce. After the bar the inventory warning appears, the window closes and the
+      ingredients remain
+- [ ] Make room for the result, reopen the recipes at a live Ice Machine and leave the window
+      open until the machine disappears. Select 2303 and start the bar. When it finishes
       the window closes silently. No food appears and no ingredients are lost
 
 ### NPC exchanges
