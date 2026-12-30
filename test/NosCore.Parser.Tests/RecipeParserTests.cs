@@ -394,6 +394,21 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task AStationMenuDoesNotGiveItsDishesToThePreviousNpcOrScroll()
+        {
+            var menu = Captured.Makes(1002);
+            menu.EndOfList = PdtsePacket.CookingMarker;
+            await _parser.InsertRecipesAsync(Packets(
+                new NpcReqPacket { Type = VisualType.Npc, TargetId = 1895, Data = 451 },
+                menu, Captured.ShowRecipe(1002), Captured.Materials(50, (2029, 3)),
+                Captured.MainPocket((5, 1241)),
+                Captured.Use(PocketType.Main, 5),
+                menu, Captured.ShowRecipe(1002), Captured.Materials(50, (2029, 3))));
+
+            Assert.AreEqual(0, _savedRecipes.Count);
+        }
+
+        [TestMethod]
         public async Task AListShownOnAnotherMapIsNotCreditedToTheLastNpc()
         {
             await _parser.InsertRecipesAsync(Packets(

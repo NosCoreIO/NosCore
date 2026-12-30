@@ -109,8 +109,10 @@ namespace NosCore.Parser.Parsers
                         break;
 
                     case AtPacket:
+                    case MlistPacket { Type: MlistType.Recipes } menu when menu.EndOfList == PdtsePacket.CookingMarker:
                         mapNpcId = null;
                         scrollVNum = null;
+                        shownItem = null;
                         break;
 
                     case NrunPacket { VisualId: { } npcId } nrun:
