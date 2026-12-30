@@ -20,6 +20,7 @@ using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ProductionService;
 using NosCore.Packets.ClientPackets.Inventory;
@@ -59,9 +60,7 @@ public class CookingStationHandlerTests
         _handler = World.Create<CookingStationHandler>();
         _session = await World.CreateSessionAsync();
         _map = World.GetBaseMap(1);
-        _session.Character.MapInstance = _map;
-        _session.Character.PositionX = 5;
-        _session.Character.PositionY = 7;
+        Assert.IsTrue(MapChangeService.MovePlayer(_session, World.GetBaseMap(TestWorld.TestMapId), _map, 5, 7));
         _item = _session.Character.Hold(new KitInstance { Amount = 2 }, NoscorePocketType.Main, 0);
     }
 

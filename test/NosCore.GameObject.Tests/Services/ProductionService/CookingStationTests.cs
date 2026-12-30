@@ -49,10 +49,9 @@ public class CookingStationTests
     {
         World = await TestWorld.CreateAsync();
         _session = await World.CreateSessionAsync();
-        _session.Character.MapInstance = await World.CreateIdleMapAsync(1);
-        _session.Character.MapInstanceId = _session.Character.MapInstance.MapInstanceId;
-        _session.Character.PositionX = 5;
-        _session.Character.PositionY = 7;
+        var map = await World.CreateIdleMapAsync(1);
+        Assert.IsTrue(GameObject.Services.MapChangeService.MapChangeService.MovePlayer(
+            _session, World.GetBaseMap(TestWorld.TestMapId), map, 5, 7));
         var dishes = new List<RecipeDto>();
         var ingredients = new List<RecipeItemDto>();
         void Dish(short station, byte slot, short item, short amount, params (short VNum, short Amount)[] materials)
