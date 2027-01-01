@@ -8,6 +8,8 @@ using NosCore.Packets.Enumerations;
 using NodaTime;
 using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.Enumerations.Map;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
@@ -16,6 +18,7 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MapTeleporterService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.ProductionService;
@@ -42,6 +45,10 @@ namespace NosCore.GameObject.Services.NpcDialogService
         : INpcRequestService
     {
         private static readonly Duration TalkLockAfterSkill = Duration.FromSeconds(2.5);
+
+        // A chest that takes a key is an object like the harvestable ones, without being one of them.
+        private static bool IsLocked(NpcMonsterDto npc) =>
+            npc is { Race: (byte)MonsterRace.Object, RaceType: (byte)ObjectRaceType.Collectable, CanCollect: false, VNumRequired: > 0 };
 
         public async Task RequestAsync(ClientSession clientSession, RequestNpcPacket requestNpcPacket)
         {
@@ -73,6 +80,12 @@ namespace NosCore.GameObject.Services.NpcDialogService
                         if (clock.GetCurrentInstant() < character.LastSkillUse + TalkLockAfterSkill)
                         {
                             await clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotUseInCombat));
+                            return;
+                        }
+
+                        if (found.NpcMonster is { } chest && IsLocked(chest) && character.Inventory.CountItem(chest.VNumRequired) == 0)
+                        {
+                            await clientSession.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NoKey));
                             return;
                         }
 

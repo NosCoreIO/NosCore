@@ -17,7 +17,10 @@ using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Algorithm.DignityService;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
@@ -92,6 +95,28 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
 
             Assert.AreEqual(refused, _session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.CanNotUseInCombat));
             Assert.AreEqual(!refused, _session.Character.MapInstanceId == World.MinilandId);
+        }
+
+        [TestMethod]
+        [DataRow(false, true)]
+        [DataRow(true, false)]
+        public async Task ALockedChestAsksForItsKey(bool hasKey, bool refused)
+        {
+            const short chestKey = 1012;
+            if (hasKey)
+            {
+                _session.Character.Inventory.AddItemToPocket(InventoryItemInstance.Create(World.ItemProvider.Create(chestKey, 1), _session.Character.CharacterId));
+            }
+
+            var chest = _session.Character.MapInstance.PlaceNpc(new NpcMonsterDto
+            {
+                NpcMonsterVNum = 1346, MaxHp = 1, Race = (byte)MonsterRace.Object, RaceType = (byte)ObjectRaceType.Collectable, VNumRequired = chestKey
+            }, _session.Character.PositionX, _session.Character.PositionY);
+
+            await _requests.RequestAsync(_session, new RequestNpcPacket { Type = VisualType.Npc, TargetId = (int)chest.VisualId });
+
+            Assert.AreEqual(refused, _session.LastPackets.OfType<SayiPacket>()
+                .Any(p => p.Message == Game18NConstString.NoKey && p.Type == SayColorType.Yellow));
         }
 
         private const long SignpostOwnerId = 999;

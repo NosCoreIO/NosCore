@@ -200,9 +200,9 @@ namespace NosCore.Parser.Parsers
                     source: "race/level/ARMOR[2] curve + ARMOR[6]", description: "Dodge against ranged attacks, the same as close dodge")
                 .Field(x => x.AttackUpgrade, "WINFO", 0, 4, "Weapon upgrade level")
                 .Field(x => x.DefenceUpgrade, "AINFO", 0, 3, "Armor upgrade level")
-                .Field(x => x.VNumRequired, chunk => Convert.ToInt16(chunk["SETTING"][0][4] != "0" && ShouldLoadPetinfo(chunk) && !IsCollectable(chunk) ? chunk["PETINFO"][0][2] : chunk["SETTING"][0][4]),
+                .Field(x => x.VNumRequired, chunk => RequiredItem(chunk),
                     reads: new[] { ("SETTING", 0, 4), ("PETINFO", 0, 2), ("ETC", 0, 2), ("RACE", 0, 2), ("RACE", 0, 3) },
-                    source: "SETTING[4] or PETINFO[2]", description: "VNum of the item required to tame/interact; for a harvestable object, the item a harvest uses up")
+                    source: "SETTING[4] or PETINFO[2], ChestKeys", description: "VNum of the item required to tame/interact; for a harvestable object, the item a harvest uses up; for a locked chest, its key")
                 .Field(x => x.AmountRequired, chunk => Convert.ToByte(IsCollectable(chunk) ? chunk["SETTING"][0][4] == "0" ? "0" : "1" : chunk["SETTING"][0][4] == "0" ? "1" : ShouldLoadPetinfo(chunk) ? chunk["PETINFO"][0][3] : "0"),
                     reads: new[] { ("SETTING", 0, 4), ("PETINFO", 0, 3), ("ETC", 0, 2), ("RACE", 0, 2), ("RACE", 0, 3) },
                     source: "SETTING[4] or PETINFO[3]", description: "Amount of the required item; one per harvest for a harvestable object")
@@ -497,6 +497,17 @@ namespace NosCore.Parser.Parsers
 
         private static short? QuestOfHostility(string hostility) =>
             Convert.ToInt32(hostility) is var value && value > QuestGiverHostility ? (short)(value - QuestGiverHostility) : null;
+
+        private short RequiredItem(Dictionary<string, string[][]> chunk)
+        {
+            if (ChestKeys.ByMonster.TryGetValue(Convert.ToInt16(chunk["VNUM"][0][2]), out var key))
+            {
+                return key;
+            }
+
+            var named = chunk["SETTING"][0][4];
+            return Convert.ToInt16(named != "0" && ShouldLoadPetinfo(chunk) && !IsCollectable(chunk) ? chunk["PETINFO"][0][2] : named);
+        }
 
         private bool IsCollectable(Dictionary<string, string[][]> chunk) =>
             Race(chunk) == (byte)MonsterRace.Object

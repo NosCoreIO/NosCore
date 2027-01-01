@@ -135,6 +135,22 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)1346, (short)1875)]
+        [DataRow((short)1347, (short)1876)]
+        public async Task NpcMonsterParser_ALockedChestNeedsItsKey(short chest, short key)
+        {
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(chest, "Chest", 0, race: 8, raceType: 7,
+                etc: 2049, petInfo: "1\t17999\t1\t5\t0"));
+            var parser = new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats);
+            await parser.InsertNpcMonstersAsync(_tempFolder);
+
+            var saved = _savedMonsters.Single();
+            Assert.AreEqual(key, saved.VNumRequired);
+            Assert.IsFalse(saved.CanCollect);
+        }
+
+        [TestMethod]
         public async Task NpcMonsterParser_AnEmptyDropSlotDoesNotHideTheSlotsAfterIt()
         {
             var item = string.Join("\t", new[] { "-1", "12000", "1", "1076", "70000", "1" }
