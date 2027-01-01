@@ -594,7 +594,9 @@ same damage means only one of the two is being read.
 ### Pets and partners hitting monsters
 
 - [ ] Let the same pet hit a level 44 monster and one of level 70 or more with about the same defence: the
-      second takes about 350 less per blow, and never less than 1 to 5
+      second takes about 350 less per blow, and never less than 1
+- [ ] In a time-space with an allied guard, watch it strike a monster of level 63: each blow takes 189 less than the guard's
+      attack would, as a pet's does. In Glacerus' den almost every blow of the allied ghosts takes exactly 1
 - [ ] A pet's critical hits come from the upper half of its attack, so the weakest one is well above its
       weakest ordinary hit
 

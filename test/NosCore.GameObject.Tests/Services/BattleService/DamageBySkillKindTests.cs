@@ -130,16 +130,33 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        [DataRow(true, true, 60, 820)]
-        [DataRow(true, true, 40, 1000)]
-        [DataRow(false, true, 60, 1000)]
-        [DataRow(true, false, 60, 1000)]
-        public void AMonstersLevelProtectsItFromPetsAndPartners(bool isMate, bool againstMonster, int level, int expected)
+        [DataRow(true, false, true, 60, 820)]
+        [DataRow(true, false, true, 40, 1000)]
+        [DataRow(false, true, true, 60, 820)]
+        [DataRow(false, true, true, 40, 1000)]
+        [DataRow(false, false, true, 60, 1000)]
+        [DataRow(true, false, false, 60, 1000)]
+        public void AMonstersLevelProtectsItFromMatesAndAlliedNpcs(bool isMate, bool isNpc, bool againstMonster, int level, int expected)
         {
-            var attacker = Neutral() with { MinHit = 1000, MaxHit = 1000, Morale = level, IsMate = isMate };
+            var attacker = Neutral() with { MinHit = 1000, MaxHit = 1000, Morale = level, IsMate = isMate, IsNpc = isNpc };
             var target = Target() with { Level = level, Morale = level, IsMonster = againstMonster };
 
             Assert.AreEqual(expected, Hit(attacker, target, MeleeSkill));
+        }
+
+        [TestMethod]
+        [DataRow(true, false, false)]
+        [DataRow(false, true, false)]
+        [DataRow(false, false, true)]
+        public void ABlowTheMonstersLevelSoaksUpDoesExactlyOne(bool isPlayer, bool isMate, bool isNpc)
+        {
+            var attacker = Neutral() with { MinHit = 100, MaxHit = 100, Morale = 60, IsPlayer = isPlayer, IsMate = isMate, IsNpc = isNpc };
+            var target = Target() with { Level = 60, Morale = 60, IsMonster = true };
+            var random = new Mock<IRandomProvider>();
+            random.Setup(r => r.NextDouble()).Returns(1.0);
+            random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns<int, int>((_, hi) => hi - 1);
+
+            Assert.AreEqual(1, TestDamageCalculator.With(random.Object).Calculate(attacker, target, MeleeSkill).Damage);
         }
 
         [TestMethod]
