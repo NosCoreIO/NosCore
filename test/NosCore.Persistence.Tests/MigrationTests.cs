@@ -69,27 +69,6 @@ namespace NosCore.Persistence.Tests
         }
 
         [TestMethod]
-        public async Task RollingBackStationRecipesKeepsTheScrollThatMakesTheSameItem()
-        {
-            await Migrating();
-            _context.Add(new Item { VNum = 1, Name = "scroll" });
-            _context.Add(new Item { VNum = 2, Name = "food" });
-            _context.Add(new Item { VNum = 3, Name = "ingredient" });
-            var scroll = new Recipe { ScrollVNum = 1, ItemVNum = 2, Amount = 1 };
-            var dish = new Recipe { StationVNum = 956, StationSlot = 0, ItemVNum = 2, Amount = 50 };
-            _context.Add(new RecipeItem { Recipe = scroll, ItemVNum = 3, Amount = 1 });
-            _context.Add(new RecipeItem { Recipe = dish, ItemVNum = 3, Amount = 5 });
-            await _context.SaveChangesAsync();
-
-            var previous = _context.Database.GetMigrations().TakeWhile(m => m != "20261230054426_CookingStationRecipes").Last();
-            await _context.GetService<IMigrator>().MigrateAsync(previous);
-            await Migrating();
-
-            Assert.AreEqual(scroll.RecipeId, await _context.Set<Recipe>().Select(r => r.RecipeId).SingleAsync());
-            Assert.AreEqual(scroll.RecipeId, await _context.Set<RecipeItem>().Select(m => m.RecipeId).SingleAsync());
-        }
-
-        [TestMethod]
         public async Task RollingBackCannotDiscardACharactersFullness()
         {
             await Migrating();

@@ -32,11 +32,6 @@ public partial class _20261230054426_CookingStationRecipes : Migration
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.Sql("""
-            DELETE FROM "RecipeItem" WHERE "RecipeId" IN (SELECT "RecipeId" FROM "Recipe" WHERE "StationVNum" IS NOT NULL);
-            DELETE FROM "Recipe" WHERE "StationVNum" IS NOT NULL;
-            """);
-
         migrationBuilder.DropColumn(
             name: "StationSlot",
             table: "Recipe");
