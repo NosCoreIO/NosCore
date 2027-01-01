@@ -338,6 +338,10 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         [TestMethod]
         public async Task AnAmuletDisappearsWithItsLastUse()
         {
+            _session.Character.HatInvisible = true;
+            _session.Character.Hold(new ItemInstance(new Item { VNum = 339, EquipmentSlot = EquipmentType.Hat }),
+                NoscorePocketType.Wear, (short)EquipmentType.Hat);
+
             await new Spec("The amulet is taken off and gone after its last gamble")
                 .Given(WearableAtRarity_, (sbyte)0)
                 .And(AmuletWith_UsesIsWorn_, ItemEffectType.RedAmulet, 1)
@@ -348,6 +352,9 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .Then(WearableRarityShouldBe_, (sbyte)7)
                 .And(NoAmuletShouldBeWorn)
                 .ExecuteAsync();
+
+            var sent = _session.LastPackets.Concat(_result).Where(p => p is EquipPacket or EqPacket).ToList();
+            Assert.IsTrue(sent is [EquipPacket { Hat.VNum: 339, Amulet: null }, EqPacket { EqSubPacket.Hat: 0 }]);
         }
 
         [TestMethod]

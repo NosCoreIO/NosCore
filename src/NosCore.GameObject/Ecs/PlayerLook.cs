@@ -46,6 +46,8 @@ public readonly struct PlayerLook(PlayerComponentBundle player)
 
     public HairColorType HairColor => player.ShownHairColor;
 
+    public HairColorType OwnHairColor => player.HatInvisible ? player.HairColor : HairColor;
+
     public CharacterClassType Class => player.Class;
 
     public InEquipmentSubPacket Equipment => player.GetEquipmentSubPacket();

@@ -34,6 +34,7 @@ even when its packets are covered here.
 | Parcels: a gift taken from its parcel, taken once, thrown away | `ParcelTests` |
 | Warehouses: depositing and withdrawing, the pet basket, the family warehouse and its permissions | `WarehouseTests` |
 | The bag: moving, splitting and merging stacks, sorting, wearing and taking off, costumes, potions, dropping, destroying | `InventoryTests` |
+| Hiding hats for the wearer on the map and on the character list while others see them | `CostumeTests` |
 | The bank: depositing, withdrawing and its fee, every limit, a window that is not open | `BankTests` |
 | Groups: delayed and repeated invitations, declining, blocking, leaving, disbanding, a full group, a member leaving the world, shared experience | `GroupTests` |
 | Fights: a monster hitting back, death and what the dead cannot do, both revivals, range, cooldown and MP, an attack on an NPC, a taunt drawing a monster off another player, a charge sliding its caster, a monster forgetting a target that got away | `FightTests` |
@@ -6544,6 +6545,14 @@ own message, in the client's language.
       put
 - [ ] Tick "Hat is invisible" and "Lock UI": each box stays ticked, unticks on a second click,
       and is still ticked after a relog
+- [ ] Wear a dyed wig beside another player and tick "Hat is invisible". You see your own hair
+      and colour at once. The other player still sees the wig. Put on a costume hat and check
+      that only the other player sees it. Both pieces stay equipped.
+- [ ] With the box still ticked, return to character selection and log back in. Your hats stay
+      hidden on the list and when the map finishes loading. Change maps with the other player
+      and take off another piece of gear. You see your own hair and they see the costume hat.
+      Untick the box and check that the costume hat shows again. Take it off and check that
+      the wig kept its colour.
 - [ ] Ticking "Lock UI" shows "UI elements are now locked." in the middle of the screen, unticking it "UI
       elements are now unlocked"
 - [ ] Tick "Toggle CD" and "Toggle HP": each box stays ticked, unticks on a second click, and is still
@@ -10559,9 +10568,8 @@ Recorded so nobody spends time hunting for them:
   when the database refuses the new options. Only a failing database can show it.
 - **Skipped delay bars** — the server ignores a bar's follow-up that arrives early or without
   the bar. The client always waits for its own bar, so only a modified client could send one.
-- **Options with nothing behind them yet** — family invites, pet and partner auto-revive,
-  group sharing, hat visibility and interface lock are stored and come back on login, but
-  no family invite, revive or sharing flow reads them yet.
+- **Interface lock** — check that the setting survives a relog. The client handles moving
+  and locking its windows.
 - **HP display, buff display, quick get-up and mouse aim lock** — the client applies these
   itself; the server only stores them and sends them back on login, so the relog check is
   all there is to see.

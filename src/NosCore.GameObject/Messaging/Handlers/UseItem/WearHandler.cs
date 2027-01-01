@@ -141,7 +141,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             session.Character.RefreshWornEffect();
-            await session.Character.MapInstance.SendPacketAsync(session.Character.GenerateEq());
+            await session.Character.BroadcastEqAsync();
 
             if (itemInstance.ItemInstance.Item.EquipmentSlot == EquipmentType.Sp)
             {

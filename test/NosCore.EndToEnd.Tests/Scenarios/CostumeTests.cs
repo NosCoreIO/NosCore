@@ -12,7 +12,9 @@ using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Inventory;
+using NosCore.Packets.ClientPackets.UI;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
@@ -57,6 +59,42 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             seen = await bob.ExpectAsync(LookOf(alice), "Alice's look");
             Assert.IsNull(seen.EqSubPacket?.CostumeHat, "the bare head");
+        }
+
+        [TestMethod]
+        public async Task OnlyTheWearerHidesTheirHatsAndTheyStayHiddenOnTheCharacterList()
+        {
+            var player = await WithCostumeHatAsync("Alice");
+            await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.Hat, Amount = 1 },
+                NoscorePocketType.Wear, (short)EquipmentType.Hat);
+            await using var bob = await Harness.EnterAsync("Bob");
+            await using (var alice = await Harness.EnterAsync(player))
+            {
+                await alice.SendAsync(new GopPacket { Option = GopPacketType.HatInVisible, IsActive = false });
+                var hidden = await alice.ExpectAsync(LookOf(alice), "the hat hidden at once");
+                Assert.AreEqual((short)0, hidden.EqSubPacket?.Hat);
+                Assert.AreEqual((short)0, hidden.EqSubPacket?.CostumeHat);
+
+                await alice.SendAsync(new WearPacket { InventorySlot = 0, PartnerSlot = 0 });
+                var seen = await bob.ExpectAsync(LookOf(alice), "both hats still shown to Bob");
+                Assert.AreEqual(WorldData.Hat, seen.EqSubPacket?.Hat);
+                Assert.AreEqual(WorldData.CostumeHat, seen.EqSubPacket?.CostumeHat);
+                var own = await alice.ExpectAsync(LookOf(alice), "both hats hidden from Alice");
+                Assert.AreEqual((short)0, own.EqSubPacket?.CostumeHat);
+            }
+
+            await using var back = await Harness.ComeBackAsync(player);
+            var listed = back.Received.OfType<ClistPacket>().Single();
+            Assert.AreEqual((short)0, listed.Equipments?[0]);
+            Assert.AreEqual((short)0, listed.Equipments?[7]);
+            var onMap = back.Received.OfType<EqPacket>().Single(LookOf(back));
+            Assert.AreEqual((short)0, onMap.EqSubPacket?.Hat);
+            Assert.AreEqual((short)0, onMap.EqSubPacket?.CostumeHat);
+
+            await back.SendAsync(new GopPacket { Option = GopPacketType.HatInVisible, IsActive = true });
+            var shown = await back.ExpectAsync(LookOf(back), "both hats shown again");
+            Assert.AreEqual(WorldData.Hat, shown.EqSubPacket?.Hat);
+            Assert.AreEqual(WorldData.CostumeHat, shown.EqSubPacket?.CostumeHat);
         }
 
         [TestMethod]

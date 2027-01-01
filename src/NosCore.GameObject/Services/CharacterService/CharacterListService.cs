@@ -83,14 +83,14 @@ namespace NosCore.GameObject.Services.CharacterService
                     HeroLevel = character.HeroLevel,
                     Equipments = new List<short?>
                     {
-                        equipment.GetValueOrDefault(EquipmentType.Hat)?.LookVNum(),
+                        character.HatInvisible ? 0 : equipment.GetValueOrDefault(EquipmentType.Hat)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.Armor)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.MainWeapon)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.SecondaryWeapon)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.Mask)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.Fairy)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.CostumeSuit)?.LookVNum(),
-                        equipment.GetValueOrDefault(EquipmentType.CostumeHat)?.LookVNum(),
+                        character.HatInvisible ? 0 : equipment.GetValueOrDefault(EquipmentType.CostumeHat)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.WeaponSkin)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.WingSkin)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.MiniPet)?.LookVNum()

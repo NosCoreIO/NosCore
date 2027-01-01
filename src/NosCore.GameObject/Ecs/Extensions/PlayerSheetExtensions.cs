@@ -114,7 +114,7 @@ public static class PlayerSheetExtensions
             Authority = look.Authority,
             Gender = look.Gender,
             HairStyle = look.HairStyle,
-            HairColor = look.HairColor,
+            HairColor = look.OwnHairColor,
             Class = look.Class,
             Icon = look.Icon,
             Compliment = look.Compliment,

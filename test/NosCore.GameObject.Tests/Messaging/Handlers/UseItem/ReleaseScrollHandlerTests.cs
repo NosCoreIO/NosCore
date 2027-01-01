@@ -92,6 +92,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             PlaceScroll();
             PlaceWeapon(isFixed: true, NoscorePocketType.Wear, (short)EquipmentType.MainWeapon);
+            _session.Character.HatInvisible = true;
+            _session.Character.Hold(new ItemInstance(new Item { VNum = 339, EquipmentSlot = EquipmentType.Hat }),
+                NoscorePocketType.Wear, (short)EquipmentType.Hat);
 
             await UseAsync(mode: 0, PocketType.Wear, (short)EquipmentType.MainWeapon);
             Assert.AreEqual(PocketType.Wear, ((UseItemPacket)_session.LastPackets.OfType<QnaiPacket>().Single().YesPacket.NotNull()).TargetType);
@@ -99,7 +102,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             Assert.IsFalse(_weapon.IsFixed);
             Assert.AreEqual(0, ScrollsLeft());
-            Assert.IsTrue(_session.LastPackets.OfType<EquipPacket>().Any());
+            var sent = _session.LastPackets.Where(p => p is EquipPacket or EqPacket).ToList();
+            Assert.IsTrue(sent is [EquipPacket { Hat.VNum: 339 }, EqPacket { EqSubPacket.Hat: 0 }]);
         }
 
         [TestMethod]
