@@ -43,8 +43,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AClientThatNeverStartsTheGameIsSentOff()
         {
-            await using var alice = await Harness.EnterAsync(await Harness.AddPlayerAsync("Alice"), channel: OwnClock);
             await using var bob = await Harness.ComeBackLoadingAsync(await Harness.AddPlayerAsync("Bob"), OwnClock);
+            await using var alice = await Harness.EnterAsync(await Harness.AddPlayerAsync("Alice"), channel: OwnClock);
 
             await Harness.Stack.AdvanceClockAsync(OwnClock, TimeSpan.FromMinutes(1));
 
