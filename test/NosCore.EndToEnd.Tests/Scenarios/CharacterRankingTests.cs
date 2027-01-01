@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
+using NosCore.Core.Time;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.Enumerations;
@@ -62,9 +63,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task ThePrizesOfTheMonthThatEndedArriveAsAParcel()
         {
-            // The ranking month starts at 5 AM on the first.
-            var today = (SystemClock.Instance.GetCurrentInstant() - Duration.FromHours(5)).InUtc().Date;
-            var lastMonth = today.With(DateAdjusters.StartOfMonth).PlusDays(-1).AtMidnight().InUtc().ToInstant();
+            var lastMonth = ServerCalendar.Local.StartOfMonth(SystemClock.Instance.GetCurrentInstant(), new LocalTime(5, 0)) - Duration.FromDays(1);
             await using var winner = await Harness.EnterAsync(await Harness.AddPlayerAsync("Alice", configure: c =>
             {
                 c.MonthlyReputation = 900_000;
