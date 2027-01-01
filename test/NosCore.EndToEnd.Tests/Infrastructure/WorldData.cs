@@ -341,6 +341,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static readonly int Crafter = CellId(Market, CrafterX, CrafterY);
         public const short Charm = 2036;
         public const short GemsPerCharm = 2;
+        public const short CampfireWood = 1375;
+        public const short SmallCampfire = 956;
+        public const short CampfireDish = 2288;
+        public const short FirstIngredient = 2115;
+        public const short SecondIngredient = 2295;
 
         // A mount whose booster gives one buff when it is used and another when the boost runs out,
         // and restores some HP.
@@ -1784,13 +1789,30 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await context.SaveChangesAsync();
 
             context.Add(new Item { VNum = Charm, Name = "charm", Type = NoscorePocketType.Etc, ItemType = ItemType.Main, Price = 100 });
+            context.Add(new NpcMonster
+            {
+                NpcMonsterVNum = SmallCampfire, Name = "small campfire", Level = 1, MaxHp = 907, CookingDialog = 10023, EffectIdConstantly = 3015
+            });
+            context.Add(new Item
+            {
+                VNum = CampfireWood, Name = "campfire wood", Type = NoscorePocketType.Main, ItemType = ItemType.Special,
+                Effect = ItemEffectType.CookingStation, EffectValue = SmallCampfire
+            });
+            foreach (var ingredient in new[] { FirstIngredient, SecondIngredient, CampfireDish })
+            {
+                context.Add(new Item { VNum = ingredient, Name = "food", Type = NoscorePocketType.Etc, ItemType = ItemType.Food });
+            }
             context.Add(new NpcMonster { NpcMonsterVNum = CrafterVNum, Name = "crafter", Level = 1, MaxHp = 100 });
             await context.SaveChangesAsync();
             context.Add(new MapNpc { MapNpcId = Crafter, MapId = Market, MapX = CrafterX, MapY = CrafterY, VNum = CrafterVNum });
             var charm = new Recipe { ItemVNum = Charm, Amount = 1, MapNpcId = Crafter };
             context.Add(charm);
+            var dish = new Recipe { ItemVNum = CampfireDish, Amount = 50, StationVNum = SmallCampfire, StationSlot = 1 };
+            context.Add(dish);
             await context.SaveChangesAsync();
             context.Add(new RecipeItem { RecipeId = charm.RecipeId, ItemVNum = Gem, Amount = GemsPerCharm });
+            context.Add(new RecipeItem { RecipeId = dish.RecipeId, ItemVNum = FirstIngredient, Amount = 3 });
+            context.Add(new RecipeItem { RecipeId = dish.RecipeId, ItemVNum = SecondIngredient, Amount = 10 });
             await context.SaveChangesAsync();
         }
 

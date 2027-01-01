@@ -9,17 +9,23 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Inventory;
+using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Production;
 using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Visibility;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
@@ -40,6 +46,61 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             return await context.Set<InventoryItemInstance>().AsNoTracking()
                 .Where(i => i.CharacterId == characterId && i.ItemInstance.ItemVNum == vnum)
                 .SumAsync(i => (int)i.ItemInstance.Amount);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task CookingOnlySpendsTheIngredientsIfTheCampfireIsStillThere(bool letItGoOut)
+        {
+            var player = await CrafterAsync("Alice");
+            await Harness.GiveAsync(player, WorldData.CampfireWood, 1, pocket: NoscorePocketType.Main);
+            await Harness.GiveAsync(player, WorldData.FirstIngredient, 3);
+            await Harness.GiveAsync(player, WorldData.SecondIngredient, 10, slot: 1);
+            await using var alice = await Harness.EnterAsync(player, channel: ArenaTests.OwnClock);
+            var placed = alice.Mark();
+            await alice.SendAsync(new UseItemPacket
+            {
+                VisualType = VisualType.Player, VisualId = alice.CharacterId, Type = PocketType.Main, Slot = 0
+            });
+            var fire = await alice.ExpectSinceAsync<InPacket>(placed,
+                p => p.VisualType == VisualType.Npc && p.VNum == WorldData.SmallCampfire.ToString(), "the campfire");
+            await alice.SendAsync(new RequestNpcPacket { Type = VisualType.Npc, TargetId = fire.VisualId });
+            var list = await alice.ExpectAsync<MlistPacket>();
+            Assert.AreEqual(PdtsePacket.CookingMarker, list.EndOfList);
+            Assert.AreEqual(WindowType.Production2, (await alice.ExpectAsync<WopenPacket>()).Type);
+
+            if (letItGoOut)
+            {
+                await Harness.Stack.AdvanceClockAsync(ArenaTests.OwnClock, TimeSpan.FromSeconds(182));
+                await alice.ExpectAsync<DiePacket>(p => p.VisualType == VisualType.Npc && p.VisualId == fire.VisualId, "the fire dying");
+                await alice.ExpectAsync<OutPacket>(p => p.VisualType == VisualType.Npc && p.VisualId == fire.VisualId, "the fire going out");
+            }
+
+            await alice.SendAsync(new PdtsePacket { Type = PdtsePacketType.ShowRecipe, VNum = WorldData.CampfireDish });
+            Assert.AreEqual(50, (await alice.ExpectAsync<MlistMaterialsPacket>()).Amount);
+            await alice.SendAsync(new PdtsePacket
+            {
+                Type = PdtsePacketType.Produce, VNum = WorldData.CampfireDish, PocketOrMarker = PdtsePacket.CookingMarker
+            });
+            var bar = await alice.ExpectAsync<DelayPacket>();
+            Assert.AreEqual((3000, DelayPacketType.Cooking), (bar.Delay, bar.Type));
+            var finish = PdtsePacket.FinishCooking(WorldData.CampfireDish, fire.VisualId);
+            PacketAssert.AreEqual(finish, bar.Packet);
+            await Harness.Stack.AdvanceClockAsync(ArenaTests.OwnClock, TimeSpan.FromSeconds(3));
+            var finished = alice.Mark();
+            await alice.SendAsync(finish);
+            if (letItGoOut)
+            {
+                await alice.ExpectAsync<ShopEndPacket>();
+                Assert.IsTrue(await alice.NoneSinceAsync<IPacket>(finished, p => p is PdtiPacket or IvnPacket or SayiPacket, TimeSpan.FromSeconds(1)));
+                return;
+            }
+
+            var produced = await alice.ExpectAsync<PdtiPacket>();
+            Assert.AreEqual(((long)WorldData.CampfireDish, (short)50), (produced.Vnum, produced.RecipeAmount));
+            await alice.ExpectSinceAsync<IvnPacket>(finished,
+                p => p.IvnSubPackets?.Any(i => i.VNum == WorldData.CampfireDish && i.RareAmount == 50) == true, "the food in the bag");
         }
 
         [TestMethod]

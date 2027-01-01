@@ -23,7 +23,7 @@ public class RegenerationSystem
 
     private readonly QueryDescription _npcQuery = new QueryDescription()
         .WithAll<ScriptedNpcComponent, HealthComponent, TimingComponent>()
-        .WithNone<SummonerComponent>();
+        .WithNone<SummonerComponent, ExpiryComponent>();
 
     private readonly QueryDescription _monsterQuery = new QueryDescription()
         .WithAll<ScriptedMonsterComponent, NpcStateComponent, HealthComponent, ManaComponent, TimingComponent>();

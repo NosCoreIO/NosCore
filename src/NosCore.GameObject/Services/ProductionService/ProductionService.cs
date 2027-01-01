@@ -4,10 +4,13 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using NosCore.Algorithm.DropRarityService;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Mapping;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
@@ -23,6 +26,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.ClientPackets.Inventory;
+using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
@@ -40,16 +44,18 @@ namespace NosCore.GameObject.Services.ProductionService
     public class ProductionService(IInventoryService inventoryService, IItemGenerationService itemProvider, IHeuristic distanceCalculator,
             List<RecipeDto> recipes, List<RecipeItemDto> recipeItems, IGameEventDispatcher gameEvents, IQuestService questService,
             IItemCatalog itemCatalog, IHiddenTimeSpaceService hiddenTimeSpaceService, IChampionProductionService championProduction,
-            IRandomProvider random, IDropRarityService dropRarity, INpcDialogService npcDialogService)
+            IRandomProvider random, IDropRarityService dropRarity, INpcDialogService npcDialogService, IClock clock)
         : IProductionService, ISingletonService
     {
         private const int MaxDistance = 5;
         private const uint ProducedEffect = 1324;
 
         private readonly Dictionary<short, List<Recipe>> _scrollRecipes = LoadScrollRecipes(recipes, recipeItems);
+        private readonly ILookup<short, Recipe> _dishes = LoadDishes(recipes, recipeItems, itemCatalog);
 
         public Task OpenAsync(ClientSession session, NpcComponentBundle npc)
         {
+            CloseCooking(session);
             var recipes = npc.Recipes ?? new List<Recipe>();
             if (recipes.Count == 0 || !recipes.All(s => s.IsExchange))
             {
@@ -75,6 +81,7 @@ namespace NosCore.GameObject.Services.ProductionService
                 return session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantUseIt));
             }
 
+            CloseCooking(session);
             npcDialogService.OpenRemotely(session.Character, NpcDialogWindow.ProductionScroll, item: itemCatalog.GetItem(scrollVNum));
             return OpenAsync(session, scrollRecipes,
                 new WopenPacket { Type = WindowType.Production2, Argument = (byte)scrollSlot, Argument2 = scrollVNum });
@@ -101,6 +108,13 @@ namespace NosCore.GameObject.Services.ProductionService
 
         public Task ShowRecipeAsync(ClientSession session, short itemVNum)
         {
+            if (session.Character.NpcDialog is { Window: NpcDialogWindow.Cooking } dialog)
+            {
+                return Dish(dialog, itemVNum) is { } dish
+                    ? session.SendPacketAsync(new MlistMaterialsPacket { Amount = dish.Amount, Materials = Materials(dish), EndOfList = 0 })
+                    : Task.CompletedTask;
+            }
+
             var recipe = FindRecipe(session, itemVNum);
             if (recipe == null || recipe.IsExchange)
             {
@@ -126,16 +140,86 @@ namespace NosCore.GameObject.Services.ProductionService
                 .Select(s => new MlistMaterialSubPacket { VNum = s.ItemVNum, Amount = s.Amount })
                 .ToList();
 
-        public async Task ProduceAsync(ClientSession session, short itemVNum, short? equipmentSlot = null,
-            bool? useLimitedMaterials = null, PdtseOption option = PdtseOption.None)
+        public bool HasDishes(short stationVNum) => _dishes.Contains(stationVNum);
+
+        public Task OpenCookingAsync(ClientSession session, NpcComponentBundle station)
+        {
+            CloseCooking(session);
+            npcDialogService.Open(session.Character, station, NpcDialogWindow.Cooking);
+            return session.SendPacketsAsync(new IPacket[]
+            {
+                new MlistPacket { ItemVNums = Listed(_dishes[station.VNum]), EndOfList = PdtsePacket.CookingMarker },
+                new WopenPacket { Type = WindowType.Production2 }
+            });
+        }
+
+        private Recipe? Dish(NpcDialog dialog, short itemVNum) =>
+            dialog.OwnerVNum is { } vnum
+                ? _dishes[vnum].FirstOrDefault(r => r.ItemVNum == itemVNum)
+                : null;
+
+        public void CloseCooking(ClientSession session)
         {
             var character = session.Character;
-            var recipe = FindRecipe(session, itemVNum);
-            if (recipe == null)
+            if (character.NpcDialog?.Window == NpcDialogWindow.Cooking)
+            {
+                character.NpcDialog = null;
+            }
+
+            if (character.PendingDelayType == DelayPacketType.Cooking)
+            {
+                character.CancelDelay();
+            }
+        }
+
+        public async Task CookAsync(ClientSession session, short itemVNum, long? stationId)
+        {
+            var character = session.Character;
+            if (character.NpcDialog is not { Window: NpcDialogWindow.Cooking } dialog
+                || dialog.MapInstanceId != character.MapInstanceId || Dish(dialog, itemVNum) is not { } recipe)
             {
                 return;
             }
 
+            // The window can still preview dishes and start a bar after its station has gone.
+            var now = clock.GetCurrentInstant();
+            var target = (dialog, itemVNum);
+            if (stationId == null)
+            {
+                await character.StartDelayAsync(new DelayPacket
+                {
+                    Type = DelayPacketType.Cooking, Delay = 3000, Packet = PdtsePacket.FinishCooking(itemVNum, dialog.OwnerId)
+                }, target, now);
+                return;
+            }
+
+            if (stationId != dialog.OwnerId || !character.TryCompleteDelay(DelayPacketType.Cooking, target, now))
+            {
+                return;
+            }
+
+            var station = npcDialogService.FindOpenNpc(character, NpcDialogWindow.Cooking);
+            character.NpcDialog = null;
+            if (station is not { IsAlive: true } npc || npc.VNum != dialog.OwnerVNum
+                || npc.World.TryGetComponent<ExpiryComponent>(npc.Entity) is not { } expiry || expiry.ExpiresAt <= now)
+            {
+                await session.SendPacketAsync(new ShopEndPacket { Type = ShopEndPacketType.PersonalShop });
+                return;
+            }
+
+            await ProduceAsync(session, recipe, null, false, PdtseOption.None);
+        }
+
+        public Task ProduceAsync(ClientSession session, short itemVNum, short? equipmentSlot = null,
+            bool? useLimitedMaterials = null, PdtseOption option = PdtseOption.None) =>
+            FindRecipe(session, itemVNum) is { } recipe
+                ? ProduceAsync(session, recipe, equipmentSlot, useLimitedMaterials, option)
+                : Task.CompletedTask;
+
+        private async Task ProduceAsync(ClientSession session, Recipe recipe, short? equipmentSlot,
+            bool? useLimitedMaterials, PdtseOption option)
+        {
+            var character = session.Character;
             var inventory = character.Inventory;
             var consumed = Consumption(inventory, recipe, equipmentSlot, useLimitedMaterials);
             if (consumed == null)
@@ -309,6 +393,19 @@ namespace NosCore.GameObject.Services.ProductionService
             _scrollRecipes.Where(s => isScroll(s.Key) && character.Inventory.CountItem(s.Key) > 0)
                 .SelectMany(s => s.Value)
                 .FirstOrDefault(s => s.ItemVNum == itemVNum && s.Amount > 0);
+
+        private static ILookup<short, Recipe> LoadDishes(List<RecipeDto> recipes, List<RecipeItemDto> recipeItems, IItemCatalog items)
+        {
+            var dishes = recipes.Where(s => s.StationVNum != null && s.StationSlot != null && s.Amount > 0 && items.GetItem(s.ItemVNum) != null)
+                .ToDictionary(s => s.RecipeId, GameObjectMapper.ToRecipe);
+            foreach (var material in recipeItems.Where(m => dishes.ContainsKey(m.RecipeId)).OrderBy(m => m.RecipeItemId))
+            {
+                dishes[material.RecipeId].Items.Add(material);
+            }
+
+            return dishes.Values.Where(s => s.Items.Count > 0 && s.Items.All(m => m.Amount > 0 && items.GetItem(m.ItemVNum) != null))
+                .OrderBy(s => s.StationSlot).ToLookup(s => s.StationVNum.GetValueOrDefault());
+        }
 
         private static Dictionary<short, List<Recipe>> LoadScrollRecipes(List<RecipeDto> recipes, List<RecipeItemDto> recipeItems)
         {

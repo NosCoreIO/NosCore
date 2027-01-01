@@ -23,7 +23,6 @@ using NosCore.GameObject.Services.HiddenTimeSpaceService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.ProductionService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.Enumerations;
@@ -76,7 +75,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                 new Mock<IGameEventDispatcher>().Object, new Mock<IQuestService>().Object, new ItemCatalog(World.ItemList),
                 new Mock<IHiddenTimeSpaceService>().Object,
                 new ChampionProductionService(_itemProvider, new GambleService(), _random.Object),
-                _random.Object, new DropRarityService(), new Mock<INpcDialogService>().Object);
+                _random.Object, new DropRarityService(), World.NpcDialogService, World.Clock);
 
         [TestMethod]
         public async Task KeepingTheOptionsCarriesTheShellAndTheRunesOver()

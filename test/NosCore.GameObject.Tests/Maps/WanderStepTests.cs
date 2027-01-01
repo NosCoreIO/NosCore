@@ -5,6 +5,8 @@
 //
 
 using System;
+using System.Linq;
+using System.Collections.Generic;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.GameObject.Services.BattleService;
 
@@ -131,6 +133,26 @@ namespace NosCore.GameObject.Tests.Maps
             {
                 Assert.IsTrue(map.RespawnCell(Home, Home, random).X < Home + 2);
             }
+        }
+
+        [TestMethod]
+        public void ARandomReachableCellIsNeverBehindAWall()
+        {
+            var map = OpenMap();
+            for (var y = 0; y < 21; y++)
+            {
+                Block(map, Home + 2, y);
+            }
+
+            var random = new RandomProvider();
+            var seen = new HashSet<(short X, short Y)>();
+            for (var i = 0; i < 3000; i++)
+            {
+                seen.Add(map.RandomReachableCell(random, Home, Home, 100) ?? default);
+            }
+
+            Assert.IsTrue(seen.All(c => c.X < Home + 2));
+            Assert.AreEqual((Home + 2) * 21, seen.Count);
         }
 
         private static void Block(GameObject.Map.Map map, int x, int y) => map.Data[4 + y * 21 + x] = 1;

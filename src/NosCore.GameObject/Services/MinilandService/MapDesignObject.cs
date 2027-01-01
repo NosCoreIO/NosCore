@@ -109,8 +109,8 @@ namespace NosCore.GameObject.Services.MinilandService
                     Width = Math.Max(Width, (byte)1),
                     Height = Math.Max(Height, (byte)1),
                     DurabilityPoint = DurabilityPoint,
-                    Unknown2 = false,
-                    IsWarehouse = IsWarehouse
+                    IsSwitchedOn = false,
+                    IsInUse = IsWarehouse
                 }
             };
         }

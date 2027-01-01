@@ -6,17 +6,19 @@
 
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.ProductionService;
 using NosCore.Packets.ClientPackets;
 using System.Threading.Tasks;
 
-namespace NosCore.PacketHandlers.NoAction
+namespace NosCore.PacketHandlers.Shops
 {
-    public class PdtClosePacketHandler : PacketHandler<PdtClosePacket>, IWorldPacketHandler
+    public class PdtClosePacketHandler(IProductionService productionService) : PacketHandler<PdtClosePacket>, IWorldPacketHandler
     {
         public override bool OwesAnAnswer => false;
 
         public override Task ExecuteAsync(PdtClosePacket packet, ClientSession clientSession)
         {
+            productionService.CloseCooking(clientSession);
             return Task.CompletedTask;
         }
     }

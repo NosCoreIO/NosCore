@@ -6,8 +6,12 @@
 
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Mapping;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ShopService;
 using NosCore.Networking;
@@ -39,10 +43,31 @@ public static class NpcBundleExtensions
         npc.IsAlive = true;
     }
 
-    // Returns the HP actually given back, never past the maximum; a dead NPC gets none.
+    public static async Task DieByOwnHandAsync(this NpcComponentBundle npc, IBuffService buffService, IGameEventDispatcher gameEvents)
+    {
+        if (!npc.IsAlive)
+        {
+            return;
+        }
+
+        npc.Update(static (ref HealthComponent health) =>
+        {
+            health.Hp = 0;
+            health.IsAlive = false;
+        });
+        await buffService.ClearAsync(npc);
+        await gameEvents.RaiseAsync(new EntityDiedEvent(npc, npc, new Dictionary<Arch.Core.Entity, int>()));
+    }
+
     public static int RestoreHp(this NpcComponentBundle npc, int hp)
     {
-        var healed = npc.IsAlive ? Math.Max(Math.Min(npc.MaxHp - npc.Hp, hp), 0) : 0;
+        // A temporary station's HP shows how much time it has left.
+        if (!npc.IsAlive || npc.World.HasComponent<ExpiryComponent>(npc.Entity))
+        {
+            return 0;
+        }
+
+        var healed = Math.Max(Math.Min(npc.MaxHp - npc.Hp, hp), 0);
         npc.Hp += healed;
         return healed;
     }

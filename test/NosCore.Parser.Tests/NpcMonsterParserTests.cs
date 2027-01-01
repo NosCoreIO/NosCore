@@ -121,6 +121,20 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task OnlyTheTwoCampfiresAndIceMachineHaveCookingDialogs()
+        {
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"),
+                BuildMonster(956, "small", 1) + BuildMonster(957, "large", 1)
+                + BuildMonster(958, "other", 1) + BuildMonster(959, "ice", 1));
+            var parser = new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats);
+            await parser.InsertNpcMonstersAsync(_tempFolder);
+
+            CollectionAssert.AreEqual(new short?[] { 10023, 10024, null, 10026 },
+                _savedMonsters.OrderBy(n => n.NpcMonsterVNum).Select(n => n.CookingDialog).ToArray());
+        }
+
+        [TestMethod]
         public async Task NpcMonsterParser_AnEmptyDropSlotDoesNotHideTheSlotsAfterIt()
         {
             var item = string.Join("\t", new[] { "-1", "12000", "1", "1076", "70000", "1" }

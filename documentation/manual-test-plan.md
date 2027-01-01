@@ -203,6 +203,8 @@ should give the same NPCs.
 - [ ] Where the packet.txt places them, Elias and Eldin in Tart Hapendam, Fisherman Wade, Chef Terry, the
       Raid Token Manager, the Shell Master and the Undercity traders open their shop: what they sell can be
       bought, and their crafting tabs list products that can be made
+- [ ] Where the packet.txt places the Guard in Tart Hapendam, stay beside him: he walks around, leaves after about
+      85 seconds and is back 4 seconds later somewhere else inside the walls
 - [ ] Pet Trainer Lucy's shop opens with nothing for sale, and its cooking tab still lists a recipe
 
 ### Quests after an import
@@ -6157,14 +6159,35 @@ Coins (1872), Ulman Silver Coins (1873) and Aaron Copper Coins (1874).
 
 ### Campfires and the Ice Machine
 
+- [ ] Run the parser again and restart the world server. Check that the existing production and
+      exchange windows still work and that each station lists each dish once
 - [ ] `$CreateItem 1375` (Wood for a Small Campfire) and double-click it: one is used up and a
       Small Campfire appears where the character stands, for everyone on the map
 - [ ] Wood for a Large Campfire (1376) puts up a Large Campfire and the Ice Machine (1437) an Ice
       Machine the same way
 - [ ] Leave the map and come back within three minutes: the campfire is still there
-- [ ] Three minutes after it went up, the campfire disappears for everyone on the map
-- [ ] Not verifiable yet: talking to a campfire or the Ice Machine and cooking at it. No packet
-      trace shows one in use, so its dialog and recipes are unknown and talking to it does nothing
+- [ ] Watch the station lose five HP per second. At 907 HP it disappears after about 181 seconds
+      for everyone on the map. Only the two campfires play the effect every five seconds
+- [ ] Place a fresh small campfire, large campfire and Ice Machine for the following checks.
+      Replace any station that expires before you finish using it
+- [ ] Use Luinia of Restoration (2127) beside a campfire with no injured NPC nearby. The item
+      stays in the bag. With an injured NPC beside it, only that NPC gains HP and one Luinia is used
+- [ ] Talk to each station. Its three recipes appear immediately. Select each in order and check
+      the quantities shown are 1, 50 and 30
+- [ ] At the small campfire use 3 of 2115 and 10 of 2295 to make 50 of 2288. The progress bar
+      lasts three seconds. Only then do the ingredients leave the bag and the food appear
+- [ ] At the large campfire use 5 of 2117, 5 of 2118 and 22 of 2295 to make 30 of 2293
+- [ ] Bring four batches of ingredients to the Ice Machine. Use 5 of 2294, 1 of 2307 and 5 of
+      2308 to make 50 of 2303. The recipe window closes when the result appears. Confirm the
+      result, talk to the same machine again and select 2303. Check the preview, make another
+      50 and confirm the result
+- [ ] Fill the pocket with no room to stack 2303. Leave two batches in the ingredient stacks
+      so cooking cannot free a slot. Reopen the recipes at a live Ice Machine, select 2303 and
+      press Produce. After the bar the inventory warning appears, the window closes and the
+      ingredients remain
+- [ ] Make room for the result, reopen the recipes at a live Ice Machine and leave the window
+      open until the machine disappears. Select 2303 and start the bar. When it finishes
+      the window closes silently. No food appears and no ingredients are lost
 
 ### NPC exchanges
 

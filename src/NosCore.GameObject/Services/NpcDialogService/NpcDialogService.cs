@@ -21,7 +21,8 @@ namespace NosCore.GameObject.Services.NpcDialogService
         private const int MaxDistance = 5;
 
         public void Open(PlayerComponentBundle player, IAliveEntity owner, NpcDialogWindow window) =>
-            player.NpcDialog = new NpcDialog(window, owner.VisualType, owner.VisualId, player.MapInstanceId);
+            player.NpcDialog = new NpcDialog(window, owner.VisualType, owner.VisualId, player.MapInstanceId,
+                OwnerVNum: owner is NpcComponentBundle npc ? npc.VNum : null);
 
         public void OpenRemotely(PlayerComponentBundle player, NpcDialogWindow window, byte? shopType = null, ItemDto? item = null) =>
             player.NpcDialog = new NpcDialog(window, null, 0, player.MapInstanceId, shopType, item);

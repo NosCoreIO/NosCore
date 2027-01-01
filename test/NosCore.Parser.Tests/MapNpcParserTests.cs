@@ -92,6 +92,48 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(60, _savedNpcs[0].MapY);
         }
 
+        private MapNpcParser NewParser() => new(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, DaoMock.Create<ShopDto, int>().Object,
+            DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, DaoMock.Create<TeleporterDto, short>().Object,
+            DaoMock.Create<RecipeDto, short>().Object, DaoMock.Create<RecipeItemDto, short>().Object, _loggerMock.Object, _logLanguageMock.Object);
+
+        // Two returns of an ordinary walker are at most 10 cells apart.
+        [TestMethod]
+        [DataRow((short)177, (short)207, true)]
+        [DataRow((short)111, (short)60, true)]
+        [DataRow((short)110, (short)60, false)]
+        [DataRow((short)100, (short)60, false)]
+        public async Task AnNpcThatDiesAndComesBackFarFromItsLastReturnRespawnsAnywhere(short x, short y, bool anywhere)
+        {
+            await NewParser().InsertMapNpcsAsync(new List<IPacket>
+            {
+                Captured.Arrival(1),
+                Captured.Npc(1, 100, 50, 60),
+                Captured.NpcDeath(100),
+                Captured.Npc(1, 100, 100, 60),
+                Captured.NpcDeath(100),
+                Captured.Npc(1, 100, x, y)
+            });
+
+            Assert.AreEqual((1, anywhere), (_savedNpcs.Count, _savedNpcs[0].RespawnsAnywhere));
+        }
+
+        [TestMethod]
+        public async Task AnNpcSeenFarAwayWithoutHavingDiedDoesNotRespawnAnywhere()
+        {
+            await NewParser().InsertMapNpcsAsync(new List<IPacket>
+            {
+                Captured.Arrival(1),
+                Captured.Npc(1, 100, 50, 60),
+                Captured.NpcDeath(100),
+                Captured.Npc(1, 100, 50, 60),
+                Captured.NpcDeath(100),
+                Captured.Arrival(1),
+                Captured.Npc(1, 100, 177, 207)
+            });
+
+            Assert.IsFalse(_savedNpcs.Single().RespawnsAnywhere);
+        }
+
         [TestMethod]
         public async Task MapNpcParser_ParsesMultipleNpcs()
         {

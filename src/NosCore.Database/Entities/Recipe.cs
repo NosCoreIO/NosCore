@@ -37,6 +37,11 @@ namespace NosCore.Database.Entities
 
         public short? ScrollVNum { get; set; }
 
+        // A station placed by a player has no permanent MapNpcId.
+        public short? StationVNum { get; set; }
+
+        public byte? StationSlot { get; set; }
+
         [Key]
         public short RecipeId { get; set; }
 

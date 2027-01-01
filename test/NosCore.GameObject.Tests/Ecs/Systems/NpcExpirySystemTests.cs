@@ -43,6 +43,31 @@ public class NpcExpirySystemTests
     }
 
     [TestMethod]
+    public void TheBarShowsTimeLeftEvenWhenAClockStepWasMissed()
+    {
+        var station = PutUpFor(Duration.FromMinutes(3));
+        World.Clock.Advance(Duration.FromSeconds(90));
+        TakeExpired();
+        Assert.AreEqual(450, station.Hp);
+
+        World.Clock.Advance(Duration.FromSeconds(89.9));
+        Assert.AreEqual(0, TakeExpired().Count);
+        Assert.AreEqual(1, station.Hp);
+    }
+
+    [TestMethod]
+    public void ADeadStationStaysAtZeroUntilRemoval()
+    {
+        var station = PutUpFor(Duration.FromMinutes(3));
+        station.Hp = 0;
+        station.IsAlive = false;
+        World.Clock.Advance(Duration.FromSeconds(1));
+
+        Assert.AreEqual(0, TakeExpired().Count);
+        Assert.AreEqual(0, station.Hp);
+    }
+
+    [TestMethod]
     public void AnNpcWhoseTimeIsUpIsTaken()
     {
         var npc = PutUpFor(Duration.FromMinutes(3));
@@ -70,7 +95,7 @@ public class NpcExpirySystemTests
     private List<Entity> TakeExpired()
     {
         var expired = new List<Entity>();
-        _system.TakeExpired(_map.EcsWorld, World.Clock.GetCurrentInstant(), expired);
+        _system.TakeExpired(_map.EcsWorld, World.Clock.GetCurrentInstant(), expired, []);
         return expired;
     }
 }

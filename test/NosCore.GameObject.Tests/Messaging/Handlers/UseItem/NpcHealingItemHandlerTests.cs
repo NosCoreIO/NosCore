@@ -12,6 +12,7 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
@@ -105,6 +106,34 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task ACountdownDoesNotUseUpLuinia()
+        {
+            await new Spec("A campfire showing time left needs no healing")
+                .Given(TheUserHoldsAnItemReaching_Cells, (byte)6)
+                .And(ACampfireShows_Hp, 902)
+                .WhenAsync(UsingTheItem)
+                .Then(TheNpcHas_Hp, 902)
+                .And(TheMapSees_HealNumbers, 0)
+                .And(TheUserHolds_Items, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task LuiniaStillHealsAnInjuredNpcBesideACampfire()
+        {
+            await new Spec("Only the hurt NPC beside a campfire gets HP back")
+                .Given(TheUserHoldsAnItemReaching_Cells, (byte)6)
+                .And(ACampfireShows_Hp, 902)
+                .And(AnotherNpcNextToTheUserHas_Hp, 1000)
+                .WhenAsync(UsingTheItem)
+                .Then(TheNpcHas_Hp, 902)
+                .And(TheOtherNpcHas_Hp, 1000 + Heal)
+                .And(TheMapSees_HealNumbers, 1)
+                .And(TheUserHolds_Items, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnItemWithoutReachIsLeftToItsOwnHandler()
         {
             await new Spec("An item that heals no NPC leaves a hurt NPC next to the user alone")
@@ -136,6 +165,15 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 new NpcMonsterDto { NpcMonsterVNum = 320, MaxHp = NpcMaxHp }, x, y);
             npc.Hp = hp;
             return npc;
+        }
+
+        private void ACampfireShows_Hp(int hp)
+        {
+            _near = _session.Character.MapInstance.PlaceNpc(
+                new NpcMonsterDto { NpcMonsterVNum = 956, MaxHp = 907 }, UserX, UserY);
+            _near.Hp = hp;
+            var expiresAt = World.Clock.GetCurrentInstant() + ExpiryComponent.TimePerHp * hp;
+            _near.World.AddComponent(_near.Entity, new ExpiryComponent(expiresAt));
         }
 
         private void AnNpc_CellsAwayHas_Hp(int cells, int hp) => _near = PlaceNpc((short)(UserX + cells), (short)(UserY - cells), hp);

@@ -20,7 +20,7 @@ public interface IWearAwayService
 {
     // Monsters flagged to lose their mana (Weak Skulls, eggs, pots) or their HP (miniatures, summoned heroes) over
     // time lose some every second; one with none left kills itself, and its 38/11 summon takes its place when it
-    // was the mana that ran out.
+    // was the mana that ran out. An NPC on a timer that comes back anywhere wears away the same way.
     Task TickAsync(MapInstance map, Instant now);
 }
 
@@ -90,6 +90,36 @@ public sealed class WearAwayService(IBuffService buffService, IGameEventDispatch
         {
             await monster.DieByOwnHandAsync(buffService, gameEvents);
             await summons.SummonOutOfMpAsync(monster);
+        }
+
+        await WearNpcsAwayAsync(map, now);
+    }
+
+    // The timer flag alone says too little: NPC 2351 has it and is never seen to leave.
+    private async Task WearNpcsAwayAsync(MapInstance map, Instant now)
+    {
+        List<NpcComponentBundle>? wornOut = null;
+        foreach (var npc in map.EnumerateNpcs())
+        {
+            if (npc is not { RespawnsAnywhere: true, IsAlive: true, NpcMonster.DisappearAfterSeconds: true }
+                || now - npc.LastWornAt < Interval)
+            {
+                continue;
+            }
+
+            npc.LastWornAt = now - npc.LastWornAt < Interval * 2 ? npc.LastWornAt + Interval : now;
+            if (npc.Hp <= HpPerSecond)
+            {
+                (wornOut ??= new()).Add(npc);
+                continue;
+            }
+
+            npc.Hp -= HpPerSecond;
+        }
+
+        foreach (var npc in wornOut ?? [])
+        {
+            await npc.DieByOwnHandAsync(buffService, gameEvents);
         }
     }
 }

@@ -183,6 +183,33 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
         }
 
         [TestMethod]
+        [DataRow(true, 4)]
+        [DataRow(false, 1)]
+        public async Task OnlyAnNpcThatRespawnsAnywhereTakesNewCellsOfTheMapAndWalksAroundThem(bool anywhere, int cells)
+        {
+            var map = NewMap();
+            map.LoadNpcs(new List<MapNpcDto> { new() { MapNpcId = 1, VNum = 1, MapX = 1, MapY = 0, RespawnsAnywhere = anywhere } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1, MaxHp = 10, MaxMp = 5 } }));
+            var npc = map.GetNpcById(1).NotNull();
+            var tick = new RespawnTick(NullLogger<RespawnTick>.Instance, World.LogLanguageLocalizer,
+                new NosCore.GameObject.Services.BattleService.RandomProvider());
+            var seen = new HashSet<(short, short)>();
+            for (var i = 0; i < 200; i++)
+            {
+                World.Clock.AdvanceSeconds(4);
+                npc.IsAlive = false;
+                npc.RespawnAt = World.Clock.GetCurrentInstant();
+                await tick.TickAsync(map, World.Clock.GetCurrentInstant());
+                Assert.AreEqual((npc.FirstX, npc.FirstY, true), (npc.PositionX, npc.PositionY, npc.IsAlive));
+                Assert.AreEqual(World.Clock.GetCurrentInstant(), npc.LastWornAt);
+                seen.Add((npc.PositionX, npc.PositionY));
+            }
+
+            Assert.AreEqual(cells, seen.Count);
+            await map.DisposeAsync();
+        }
+
+        [TestMethod]
         public async Task ADeadNpcComesBackWholeAtItsSpawnOnceItsTimeHasCome()
         {
             var map = NewMap();
@@ -233,14 +260,23 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
         }
 
         [TestMethod]
-        public async Task AnNpcWhoseTimeIsUpLeavesTheMap()
+        public async Task ALateMapTickStillLeavesTimeForTheStationToDisappear()
         {
             var map = NewMap();
             var npc = map.PlaceNpc(new NpcMonsterDto { NpcMonsterVNum = 956, MaxHp = 900 }, 0, 0);
             npc.World.AddComponent(npc.Entity, new GameObject.Ecs.Components.ExpiryComponent(World.Clock.GetCurrentInstant()));
             var visualId = npc.VisualId;
+            World.Clock.Advance(Duration.FromMilliseconds(700));
 
             await RunOneTickAsync(map);
+
+            Assert.AreEqual(visualId, map.LastPackets.OfType<DiePacket>().Single().VisualId);
+            Assert.IsFalse(map.LastPackets.OfType<OutPacket>().Any());
+            World.Clock.Advance(Duration.FromMilliseconds(600));
+            for (var waited = 0; !map.LastPackets.OfType<OutPacket>().Any() && waited < 100; waited++)
+            {
+                await Task.Delay(50);
+            }
 
             Assert.IsNull(map.GetNpcById((int)visualId));
             PacketAssert.AreEqual(new OutPacket { VisualType = VisualType.Npc, VisualId = visualId },

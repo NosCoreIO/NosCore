@@ -12,6 +12,7 @@ using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.PacketHandlers.Generated;
 using NosCore.PacketHandlers.NoAction;
+using NosCore.PacketHandlers.Shops;
 using NosCore.Packets;
 using NosCore.Packets.ClientPackets;
 using NosCore.Packets.ClientPackets.Shops;

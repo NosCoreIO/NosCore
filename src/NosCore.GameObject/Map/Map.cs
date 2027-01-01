@@ -178,6 +178,21 @@ namespace NosCore.GameObject.Map
             return null;
         }
 
+        // Some maps have open ground outside their walls that nobody can walk to.
+        public (short X, short Y)? RandomReachableCell(IRandomProvider random, short fromX, short fromY, int attempts)
+        {
+            for (var i = 0; i < attempts; i++)
+            {
+                if (RandomWalkableCell(random, 1) is { } cell
+                    && WalkPath.Exists(fromX, fromY, cell.X, cell.Y, IsWalkable, detour: Width * Height))
+                {
+                    return cell;
+                }
+            }
+
+            return null;
+        }
+
         // Every walkable cell of the rectangle is as likely to be picked.
         public (short X, short Y)? RandomWalkableCell(IRandomProvider random, short x, short y, short width, short height)
         {

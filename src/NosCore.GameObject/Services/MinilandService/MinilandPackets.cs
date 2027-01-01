@@ -36,8 +36,8 @@ public static class MinilandPackets
                     Height = item.ItemInstance.Item.Height,
                     DurabilityPoint = used ? item.ItemInstance.DurabilityPoint : 0,
                     Unknown = 100,
-                    Unknown2 = false,
-                    IsWarehouse = item.ItemInstance.Item.IsWarehouse
+                    IsSwitchedOn = false,
+                    IsInUse = item.ItemInstance.Item.IsWarehouse
                 }
             });
         }

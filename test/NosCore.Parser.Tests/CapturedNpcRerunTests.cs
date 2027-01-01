@@ -175,6 +175,40 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task AStationGetsItsDishesInMenuOrderEvenWhenAnIngredientWasMissingOnTheFirstImport()
+        {
+            var database = new Database();
+            var items = new short[] { 2114, 2115, 2117, 2118, 2288, 2289, 2290, 2291, 2292, 2293, 2294, 2295, 2296, 2303, 2307, 2308, 2309, 2310 }
+                .Select(v => new ItemDto { VNum = v }).ToList();
+            var itemDao = DaoMock.Create<ItemDto, short>();
+            itemDao.Setup(s => s.LoadAllAsync()).ReturnsAsync(items);
+            var parser = new RecipeParser(database.Recipes, database.RecipeItems, database.MapNpcs, itemDao.Object,
+                new Mock<ILogger<RecipeParser>>().Object, TestLocalizers.Log);
+            await parser.InsertRecipesAsync([]);
+            var first = database.Recipes.LoadAll().ToDictionary(r => r.ItemVNum, r => r.RecipeId);
+            Assert.AreEqual(7, first.Count);
+            Assert.IsFalse(first.ContainsKey(2290));
+            Assert.IsFalse(first.ContainsKey(2291));
+
+            items.Add(new ItemDto { VNum = 2116 });
+            await parser.InsertRecipesAsync([]);
+            await parser.InsertRecipesAsync([]);
+
+            var dishes = database.Recipes.LoadAll().OrderBy(r => r.StationVNum).ThenBy(r => r.StationSlot).ToList();
+            Assert.IsTrue(dishes.All(r => r.MapNpcId == null && r.ScrollVNum == null && !r.IsExchange));
+            CollectionAssert.AreEqual(new short?[] { 956, 956, 956, 957, 957, 957, 959, 959, 959 }, dishes.Select(r => r.StationVNum).ToArray());
+            CollectionAssert.AreEqual(new short[] { 2290, 2288, 2289, 2291, 2292, 2293, 2309, 2303, 2310 }, dishes.Select(r => r.ItemVNum).ToArray());
+            CollectionAssert.AreEqual(new short[] { 1, 50, 30, 1, 50, 30, 1, 50, 30 }, dishes.Select(r => r.Amount).ToArray());
+            Assert.AreEqual(first[2288], dishes[1].RecipeId);
+            Assert.AreEqual(24, database.RecipeItems.LoadAll().Count());
+
+            items.RemoveAll(i => i.VNum == 2116);
+            await parser.InsertRecipesAsync([]);
+            Assert.AreEqual(7, database.Recipes.LoadAll().Count());
+            Assert.AreEqual(19, database.RecipeItems.LoadAll().Count());
+        }
+
+        [TestMethod]
         public async Task TheCopyIsRemovedWithEverythingHangingOffIt()
         {
             var rerun = await AnEarlierImportAsync();
