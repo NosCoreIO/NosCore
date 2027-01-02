@@ -110,8 +110,9 @@ public sealed class BattleStatsProvider(
         {
             IsSealedVesselMonster = monster.World.HasComponent<SealedVesselComponent>(monster.Entity),
             HitsToKill = monster.NpcMonster.HitsToKill,
-            // None of the 270 or so blows of planted bombs and mines in the packet traces misses.
-            GuaranteedHitChance = monster.Summon() is { FightsForPlayers: true } ? 100 : 0,
+            // None of the thousands of blows of bombs, mines and partners' allies in the packet traces misses. A miniature,
+            // which outlives its blow, misses one in ten like any monster.
+            GuaranteedHitChance = monster.Summon() is { FightsForPlayers: true } && monster.NpcMonster.DisappearAfterHitting ? 100 : 0,
         },
         INonPlayableEntity npc => FromMonster(npc.NpcMonster, entity.Level) with { IsNpc = true },
         PlayerComponentBundle character => FromCharacter(character),

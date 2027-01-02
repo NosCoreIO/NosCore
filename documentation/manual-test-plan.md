@@ -4325,6 +4325,8 @@ Re-run the parser first: it marks card 1424 and the last champion level that sti
 
 - [ ] Cast Creation (skill 887): four miniatures appear around the caster, look for enemies by
       themselves, walk up to them and strike them
+- [ ] Select one: it is level 40 whatever the caster's level, and hits as hard for a level 60 caster as for a
+      level 90 one. About one blow in ten misses
 - [ ] Leave them alone: each loses 5 HP a second and falls 50 seconds after it appeared
 
 ### Buff potions
@@ -9082,8 +9084,7 @@ Seal 1195, levels 65 to 99, gate on Chicken Farm Path (2550 at 19,3). Raise A to
       each time on other cells, and lie there until he cries
 - [ ] When the Chicken King cries (skill 463), every Bird's Egg still standing becomes an Eggy at
       once, on the cell where it lay; an egg killed before that hatches into nothing
-- [ ] About three seconds after entering, and then every one to fifteen seconds, four chicks (416) drop
-      onto or next to a player who is standing, until the Chicken King falls
+- [ ] No miniatures (416) appear in his grounds unless a player casts Creation
 - [ ] Three minutes in, and every two minutes after that, "Enemy reinforcements" appears and a pack
       of chickens comes in from the edges
 - [ ] Killing the Chicken King wins: its loot and thirty piles of gold scatter around it, every

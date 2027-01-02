@@ -373,6 +373,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AMiniatureKeepsItsOwnLevelAndCanMiss()
+        {
+            await new Spec("A miniature of Creation has the level of its own data, not its caster's, and its blows can miss")
+                .WhenAsync(ThePlayerSummons_, Miniature)
+                .Then(TheMiniatureShouldHaveLevel_, (byte)40)
+                .And(TheMiniatureShouldNotAlwaysHit)
+                .ExecuteAsync();
+        }
+
+        private MonsterComponentBundle SummonedMiniature() => _map.EnumerateMonsters().Single(m => m.VNum == Miniature);
+
+        private void TheMiniatureShouldHaveLevel_(byte level)
+        {
+            Assert.AreNotEqual(level, Player.Level);
+            Assert.AreEqual(level, SummonedMiniature().Level);
+        }
+
+        private void TheMiniatureShouldNotAlwaysHit() => Assert.AreEqual(0,
+            World.UseReal<IBattleStatsProvider, BattleStatsProvider>().Create<IBattleStatsProvider>().GetStats(SummonedMiniature()).GuaranteedHitChance);
+
         private Task ThePlayerSummons_(short vnum) =>
             World.Create<ISummonService>().SetTrapsAsync(Player, new[]
             {

@@ -1,7 +1,7 @@
 // The rooms, the start point, the farm's monsters, levers and portals and the loot follow a packet trace of
 // the raid. The ten Gamecocks and the seven levers open the way to the Chicken King. The fight in his grounds
 // follows that trace too: his three strikes are each announced, then he jumps, lands with the blow and lays the eggs,
-// half of them more than eight cells away; packs of four chicks drop onto a player every eight seconds or so; and every two minutes a formation of
+// half of them more than eight cells away; and every two minutes a formation of
 // chicks comes in with a call for reinforcements. The trace is one run, so how far those gaps vary, and which
 // Gamecocks call for help and when, is only what that run showed. Nobody pulled the farm's other six teleport
 // levers, at (66, 144), (92, 35), (110, 89), (148, 146), (162, 101) and (170, 38): where they lead is not known, so
@@ -13,7 +13,6 @@ public class ChickenKingRaid : BossRaidScript
     private const short JumpyChicky = 384;
     private const short DancingChicky = 385;
     private const short GrumblyChicky = 386;
-    private const short Chick = 416;
     private const short LeverOff = 1000;
 
     // The farm's own chickens are tougher than their kind. The packs a Gamecock calls and the King's are not.
@@ -85,8 +84,6 @@ public class ChickenKingRaid : BossRaidScript
 
         grounds.Spawn(Monster(ChickenKing).At(19, 20).Boss().SummonsWithin(EggSpread).JumpsWith(JumpReach, Landings));
         grounds.OnEnter(fight => fight
-            .Every(TimeSpan.FromSeconds(8), from: TimeSpan.FromSeconds(3), spread: TimeSpan.FromSeconds(7), round: drop => drop
-                .Spawn(Monster(Chick).OnAPlayer(1).Count(4)))
             .Every(TimeSpan.FromMinutes(2), from: TimeSpan.FromMinutes(3), round: (call, n) => call
                 .SayToRoom(Game18NConstString.EnemiesReinforcements)
                 .Spawn(Reinforcements[n % Reinforcements.Length])));

@@ -543,9 +543,16 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
         bool fights = true, byte direction = 0, Duration? lifetime = null)
     {
         var monster = map.SpawnMonster(npcMonster, x, y, false);
-        monster.Level = summoner.Level;
-        // Some of those that explode on an enemy or wear away while they walk are peaceful in their own data, and would never look for one.
-        monster.IsHostile = fights && (monster.IsHostile || npcMonster.DisappearAfterHitting || npcMonster is { LosesHpOverTime: true, CanWalk: true });
+        // The miniatures of Creation walk and fight until they wear away. The traces show them at their own level 40, hitting
+        // as hard for a level 85 caster as for a level 91 one; partners' allies and dark clones show a level near their summoner's.
+        var isMiniature = npcMonster is { LosesHpOverTime: true, CanWalk: true };
+        if (!isMiniature)
+        {
+            monster.Level = summoner.Level;
+        }
+
+        // Some of those that explode on an enemy and the miniatures are peaceful in their own data, and would never look for one.
+        monster.IsHostile = fights && (monster.IsHostile || npcMonster.DisappearAfterHitting || isMiniature);
         monster.Direction = direction;
         monster.World.AddComponent(monster.Entity, new SummonerComponent(summoner.Entity, summoner.FightsForPlayers(),
             (lifetime ?? LifetimeOf(npcMonster)) is { } stays ? clock.GetCurrentInstant().Plus(stays) : null));
