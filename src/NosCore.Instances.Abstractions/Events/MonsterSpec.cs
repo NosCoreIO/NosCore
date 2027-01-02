@@ -34,7 +34,7 @@ namespace NosCore.Instances.Abstractions
 
         private short? SummonSpread { get; init; }
 
-        private SkillJumps? Jumps { get; init; }
+        private IReadOnlyList<short>? Jumps { get; init; }
 
         private IReadOnlyDictionary<short, SkillSounds>? Sounds { get; init; }
 
@@ -46,7 +46,7 @@ namespace NosCore.Instances.Abstractions
 
         private Action<RoomEvent>? FirstKill { get; init; }
 
-        private IReadOnlyList<(byte Percent, Action<RoomEvent> Step)> HpSteps { get; init; } = [];
+        private IReadOnlyList<(byte Percent, Action<RoomEvent, Spot> Step)> HpSteps { get; init; } = [];
 
         internal static IReadOnlyList<MonsterSpec> All(IMonster[] monsters) => monsters.Select(Of).ToList();
 
@@ -127,11 +127,10 @@ namespace NosCore.Instances.Abstractions
             return this with { SummonSpread = radius };
         }
 
-        public IMonster JumpsWith(short reach, params short[] skills)
+        public IMonster JumpsWith(params short[] skills)
         {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(reach);
             ArgumentOutOfRangeException.ThrowIfZero(skills.Length, nameof(skills));
-            return this with { Jumps = new SkillJumps(reach, skills) };
+            return this with { Jumps = skills };
         }
 
         public IMonster Holds(params short[] skills) => this with { HeldSkills = [.. HeldSkills ?? [], .. skills] };
@@ -155,7 +154,9 @@ namespace NosCore.Instances.Abstractions
 
         public IMonster OnFirstKill(Action<RoomEvent> step) => this with { FirstKill = FirstKill + step };
 
-        public IMonster OnHpBelow(byte percent, Action<RoomEvent> step)
+        public IMonster OnHpBelow(byte percent, Action<RoomEvent> step) => OnHpBelow(percent, (hurt, _) => step(hurt));
+
+        public IMonster OnHpBelow(byte percent, Action<RoomEvent, Spot> step)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(percent, (byte)1);
             ArgumentOutOfRangeException.ThrowIfGreaterThan(percent, (byte)99);
@@ -171,7 +172,7 @@ namespace NosCore.Instances.Abstractions
             var thresholds = HpSteps.Count == 0
                 ? null
                 : HpSteps.OrderByDescending(s => s.Percent)
-                    .Select(s => new HpThreshold(s.Percent, r => s.Step(new RoomEvent(r, room))))
+                    .Select(s => new HpThreshold(s.Percent, (r, at) => s.Step(new RoomEvent(r, room), at)))
                     .ToList();
             var player = Place is { OnAPlayer: true } ? run.RandomPlayerCell(room.Key) : null;
             if (Place is { OnAPlayer: true } && player == null)

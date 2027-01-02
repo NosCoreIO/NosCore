@@ -17,8 +17,8 @@ namespace NosCore.Instances.Abstractions
     // replaced even when both end at the same Elapsed.
     public readonly record struct RoomClock(int Start, TimeSpan End);
 
-    // Runs once, the first time the monster's HP falls below Percent of its maximum.
-    public readonly record struct HpThreshold(byte Percent, Action<IInstanceRun> Step);
+    // Runs once, the first time the monster's HP falls below Percent of its maximum, with the cell it stands on then.
+    public readonly record struct HpThreshold(byte Percent, Action<IInstanceRun, Spot> Step);
 
     // OnDeath runs when this particular monster falls, OnHit on each hit it survives. Whatever its kind, a monster
     // a script brings in notices the players near it; IsHostile: false keeps it from noticing anyone until it is
@@ -36,10 +36,7 @@ namespace NosCore.Instances.Abstractions
         Game18NConstString? Says = null, IReadOnlyList<short>? OrderedSkills = null,
         IReadOnlyDictionary<short, SkillSounds>? Sounds = null, Action<IInstanceRun>? OnKill = null, short? SummonSpread = null,
         byte Direction = 0, SpawnEffectType Effect = SpawnEffectType.Summon,
-        MonsterStrength? Strength = null, byte FallsAtPercent = 0, SkillJumps? Jumps = null);
-
-    // As one of those skills goes off, the monster jumps to a cell within reach of where it stands and strikes from there.
-    public sealed record SkillJumps(short Reach, IReadOnlyList<short> Skills);
+        MonsterStrength? Strength = null, byte FallsAtPercent = 0, IReadOnlyList<short>? Jumps = null);
 
     // The sounds a monster's skill comes with: one as the cast begins, one as its blow lands.
     public readonly record struct SkillSounds(int? AtCast = null, int? AtBlow = null);

@@ -94,7 +94,9 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
                 monster.HpThresholds = thresholds.Except(crossed).ToList();
             }
 
-            return run.MonsterHitAsync(mapInstance.MapInstanceId, monster.HitStep, crossed.Select(t => t.Step).ToList());
+            var at = new Spot(monster.PositionX, monster.PositionY);
+            return run.MonsterHitAsync(mapInstance.MapInstanceId, monster.HitStep,
+                crossed.Select(t => (Action<IInstanceRun>)(r => t.Step(r, at))).ToList());
         }
 
         [UsedImplicitly]

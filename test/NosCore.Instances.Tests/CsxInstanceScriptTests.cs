@@ -1817,13 +1817,64 @@ namespace NosCore.Instances.Tests
 
             script.OnRoomEntered(run, 2);
 
-            CollectionAssert.AreEquivalent(new[] { 480.0 }, run.Scheduled.Select(s => s.At.TotalSeconds).ToList());
+            CollectionAssert.AreEquivalent(new[] { 480.0, 600.0, 720.0, 900.0 }, run.Scheduled.Select(s => s.At.TotalSeconds).ToList());
             Assert.IsFalse(run.Summoned.Any(m => m.VNum == 416), "the miniatures in the traces were called by players");
             Assert.IsFalse(run.Summoned.Any(m => m.VNum == 390), "his landing skills lay the eggs");
-            var reinforcement = run.Scheduled.First(s => s.At == TimeSpan.FromMinutes(8));
-            reinforcement.Step(run);
-            CollectionAssert.Contains(run.Calls, "message(2,EnemiesReinforcements)");
-            Assert.AreEqual(12, run.Summoned.Count(m => m.VNum == 384));
+            var before = run.Summoned.Count;
+            foreach (var reinforcement in run.Scheduled.OrderBy(s => s.At).ToList())
+            {
+                reinforcement.Step(run);
+            }
+
+            Assert.AreEqual(4, run.Scheduled.Count, "no fight seen so far tells what would follow");
+            Assert.AreEqual(4, run.Calls.Count(c => c == "message(2,EnemiesReinforcements)"));
+            CollectionAssert.AreEqual(
+                Enumerable.Repeat((short)384, 12).Concat(Enumerable.Repeat((short)385, 12))
+                    .Concat(Enumerable.Repeat((short)386, 8)).Concat(Enumerable.Repeat((short)387, 5)).ToList(),
+                run.Summoned.Skip(before).Select(m => m.VNum).ToList());
+            Assert.IsFalse(run.Summoned.Skip(before).Any(m => m.IsTarget));
+        }
+
+        [TestMethod]
+        [DataRow(35, 92, 385, 5)]
+        [DataRow(25, 44, 385, 5)]
+        [DataRow(70, 22, 386, 3)]
+        [DataRow(128, 11, 386, 3)]
+        [DataRow(155, 67, 387, 3)]
+        [DataRow(118, 35, 386, 4)]
+        [DataRow(145, 164, 386, 6)]
+        public async Task AGamecockCallsItsPackAroundWhereItStandsByThen(int x, int y, int called, int count)
+        {
+            var script = await LoadAsync("raid-chicken-king");
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+            var gamecock = run.Summoned.Single(m => m.VNum == 387 && m.At == new Spot((short)x, (short)y));
+            var before = run.Summoned.Count;
+
+            gamecock.OnHpBelow!.Single().Step(run, new Spot(60, 70));
+
+            var pack = run.Summoned.Skip(before).ToList();
+            Assert.AreEqual(count, pack.Count);
+            Assert.IsTrue(pack.All(m => m.VNum == called && !m.IsTarget && m.Strength == null));
+            Assert.IsTrue(pack.All(m => Math.Abs(m.At.X - 60) <= 10 && Math.Abs(m.At.Y - 70) <= 10));
+        }
+
+        [TestMethod]
+        [DataRow(2, 50, 139, 7)]
+        [DataRow(5, 151, 72, 6)]
+        public async Task AFarmLeversPackComesInBesideTheLever(int lever, int x, int y, int count)
+        {
+            var script = await LoadAsync("raid-chicken-king");
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+            var before = run.Summoned.Count;
+
+            script.OnButtonUsed(run, 1, lever);
+
+            var pack = run.Summoned.Skip(before).ToList();
+            Assert.AreEqual(count, pack.Count);
+            Assert.IsTrue(pack.All(m => m.VNum == 384 && m.Strength?.MaxHp == 900));
+            Assert.IsTrue(pack.All(m => Math.Abs(m.At.X - x) <= 2 && Math.Abs(m.At.Y - y) <= 2));
         }
 
         [TestMethod]
@@ -1910,7 +1961,7 @@ namespace NosCore.Instances.Tests
             var garton = run.Summoned.Single(m => m.VNum == 1359);
             run.Summoned.Clear();
 
-            garton.OnHpBelow![0].Step(run);
+            garton.OnHpBelow![0].Step(run, garton.At);
 
             Assert.AreEqual(7, run.Summoned.Count(m => m.VNum == 1355));
         }

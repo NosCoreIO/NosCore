@@ -159,8 +159,9 @@ namespace NosCore.Instances.Abstractions
         // How far from itself the monsters its own skills bring in may appear.
         IMonster SummonsWithin(short radius);
 
-        // As one of those skills goes off, it jumps to a cell within reach of where it stands and strikes from there.
-        IMonster JumpsWith(short reach, params short[] skills);
+        // As one of those skills goes off, it lands on the cell its target stood on as it began the cast and strikes from
+        // there. Nothing strikes it until then.
+        IMonster JumpsWith(params short[] skills);
 
         // Skills it never casts of its own accord, only when a step casts them or leaps with them.
         IMonster Holds(params short[] skills);
@@ -187,6 +188,9 @@ namespace NosCore.Instances.Abstractions
 
         // Once, on the hit that takes its HP below that percentage of its maximum.
         IMonster OnHpBelow(byte percent, Action<RoomEvent> step);
+
+        // The same, telling the step the cell the monster stands on then.
+        IMonster OnHpBelow(byte percent, Action<RoomEvent, Spot> step);
     }
 
     public interface INpc

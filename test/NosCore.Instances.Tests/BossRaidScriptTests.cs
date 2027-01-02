@@ -285,13 +285,11 @@ namespace NosCore.Instances.Tests
         private void APlayerStandsAt_(Spot at) => _run.PlayerCell = at;
 
         private void EnteringTheHallBringsABossThatJumpsWith(short[] skills) =>
-            _hall.OnEnter(fight => fight.Spawn(Declared.Mob(Grunt).At(1, 1).JumpsWith(3, skills)));
+            _hall.OnEnter(fight => fight.Spawn(Declared.Mob(Grunt).At(1, 1).JumpsWith(skills)));
 
         private void TheBossShouldJumpWith_(short[] skills)
         {
-            var jumps = _run.Summoned.Single().Jumps;
-            Assert.AreEqual((short)3, jumps?.Reach);
-            CollectionAssert.AreEqual(skills, jumps?.Skills.ToArray());
+            CollectionAssert.AreEqual(skills, _run.Summoned.Single().Jumps?.ToArray());
         }
 
         private void EnteringTheHallDropsAGruntOnAPlayerAndAGuardNearTheBoss() =>

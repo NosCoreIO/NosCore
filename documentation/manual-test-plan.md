@@ -9067,8 +9067,10 @@ Seal 1195, levels 65 to 99, gate on Chicken Farm Path (2550 at 19,3). Raise A to
 - [ ] A starts at the gate: the team lands in the farm (2551) at 88,170 with a 40-minute clock,
       seven levers to pull and the portal at 84,90 shut
 - [ ] Ten Gamecocks carry the raid-target mark; bringing one of those away from 91,131, 56,145 and
-      142,116 below half its HP calls a pack of Chickies. The levers at 50,139 and 151,72 each bring
-      a pack of Jumpy Chickies
+      142,116 below half its HP calls a pack within 10 cells of where it stands at that moment, also when it was
+      led away from its place first. The one at 155,67 calls three Gamecocks, which carry no mark and do not
+      count; the others call Chickies. The levers at 50,139 and 151,72 bring seven and six Jumpy Chickies within
+      2 cells of the lever
 - [ ] With skills that land one blow, a Jumpy or Dancing Chicky standing in the farm at the start, or
       brought by a lever, loses 45 HP a blow and dies on the 20th; a Gamecock loses 32 and dies on the
       100th. One called by a Gamecock loses 5 a blow and dies on the 32nd
@@ -9078,15 +9080,17 @@ Seal 1195, levels 65 to 99, gate on Chicken Farm Path (2550 at 19,3). Raise A to
       118,35 the one at 149,42 leads on to 148,63
 - [ ] With the ten Gamecocks down and the seven levers pulled, "A door has opened" appears and the
       portal leads to the grounds (2552) at 17,35, where the Chicken King waits at 19,20
-- [ ] Once he fights, the Chicken King winds up each strike on the spot for two, four or six seconds, then
-      jumps up to 7 cells and lands with the blow around him; he never strikes twice at once and never
-      jumps without a strike. Four, seven or ten Bird's Eggs appear within 11 cells of where he lands,
+- [ ] Once he fights, the Chicken King winds up each strike for two, four or six seconds, then lands with the
+      blow around him on the cell his target stood on as the wind-up began; he never strikes twice at once and
+      never jumps without a strike. Until he lands, no attack of a player, a NosMate or a miniature hurts him and
+      the client shows the attack cancelled. Four, seven or ten Bird's Eggs appear within 11 cells of where he lands,
       each time on other cells, and lie there until he cries
 - [ ] When the Chicken King cries (skill 463), every Bird's Egg still standing becomes an Eggy at
       once, on the cell where it lay; an egg killed before that hatches into nothing
 - [ ] No miniatures (416) appear in his grounds unless a player casts Creation
-- [ ] Three minutes in, and every two minutes after that, "Enemy reinforcements" appears and a pack
-      of chickens comes in from the edges
+- [ ] Three, five and seven minutes in, "Enemy reinforcements" appears and twelve Jumpy, twelve Dancing, then
+      eight Grumbly Chickies come in from the edges; ten minutes in, five Gamecocks appear around the middle.
+      Nothing comes in at nine minutes or after ten
 - [ ] Killing the Chicken King wins: its loot and thirty piles of gold scatter around it, every
       member still inside gets a Raid Box of Chicken King (4689) and 1950 reputation; his loot is thrown
       around the cell he fell on, wherever his jumps took him

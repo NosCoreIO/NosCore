@@ -3367,8 +3367,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             {
                 Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), OnHpBelow:
                 [
-                    new HpThreshold(75, _ => crossed.Add(75)),
-                    new HpThreshold(50, _ => crossed.Add(50))
+                    new HpThreshold(75, (_, _) => crossed.Add(75)),
+                    new HpThreshold(50, (_, _) => crossed.Add(50))
                 ]))
             });
             await run.StartAsync();
@@ -3383,6 +3383,24 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task AnHpThresholdIsToldWhereTheMonsterStandsByThenAsync()
+        {
+            Spot? where = null;
+            var run = Run(new Script
+            {
+                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), OnHpBelow: [new HpThreshold(50, (_, at) => where = at)]))
+            });
+            await run.StartAsync();
+            var monster = _first.EnumerateMonsters().Single();
+            monster.PositionX = 7;
+            monster.PositionY = 4;
+
+            await HitAsync(run, monster, 3);
+
+            Assert.AreEqual(new Spot(7, 4), where);
+        }
+
+        [TestMethod]
         public async Task AHitThatCrossesTwoThresholdsRunsBothAsync()
         {
             var crossed = new List<byte>();
@@ -3390,8 +3408,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             {
                 Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), OnHpBelow:
                 [
-                    new HpThreshold(75, _ => crossed.Add(75)),
-                    new HpThreshold(50, _ => crossed.Add(50))
+                    new HpThreshold(75, (_, _) => crossed.Add(75)),
+                    new HpThreshold(50, (_, _) => crossed.Add(50))
                 ]))
             });
             await run.StartAsync();
@@ -3409,8 +3427,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             {
                 Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), OnHpBelow:
                 [
-                    new HpThreshold(75, _ => crossed.Add(75)),
-                    new HpThreshold(50, _ => crossed.Add(50))
+                    new HpThreshold(75, (_, _) => crossed.Add(75)),
+                    new HpThreshold(50, (_, _) => crossed.Add(50))
                 ]))
             });
             await run.StartAsync();
