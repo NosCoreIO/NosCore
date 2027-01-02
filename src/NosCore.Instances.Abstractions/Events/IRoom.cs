@@ -187,6 +187,9 @@ namespace NosCore.Instances.Abstractions
 
         // Once, on the hit that takes its HP below that percentage of its maximum.
         IMonster OnHpBelow(byte percent, Action<RoomEvent> step);
+
+        // The same, telling the step the cell the monster stands on then.
+        IMonster OnHpBelow(byte percent, Action<RoomEvent, Spot> step);
     }
 
     public interface INpc

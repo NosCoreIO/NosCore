@@ -17,8 +17,8 @@ namespace NosCore.Instances.Abstractions
     // replaced even when both end at the same Elapsed.
     public readonly record struct RoomClock(int Start, TimeSpan End);
 
-    // Runs once, the first time the monster's HP falls below Percent of its maximum.
-    public readonly record struct HpThreshold(byte Percent, Action<IInstanceRun> Step);
+    // Runs once, the first time the monster's HP falls below Percent of its maximum, with the cell it stands on then.
+    public readonly record struct HpThreshold(byte Percent, Action<IInstanceRun, Spot> Step);
 
     // OnDeath runs when this particular monster falls, OnHit on each hit it survives. Whatever its kind, a monster
     // a script brings in notices the players near it; IsHostile: false keeps it from noticing anyone until it is

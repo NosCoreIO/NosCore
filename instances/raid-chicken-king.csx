@@ -1,11 +1,10 @@
 // The rooms, the start point, the farm's monsters, levers and portals and the loot follow a packet trace of
 // the raid. The ten Gamecocks and the seven levers open the way to the Chicken King. The fight in his grounds
 // follows that trace too: his three strikes are each announced, then he jumps, lands with the blow and lays the eggs,
-// half of them more than eight cells away; and every two minutes a formation of
-// chicks comes in with a call for reinforcements. The trace is one run, so how far those gaps vary, and which
-// Gamecocks call for help and when, is only what that run showed. Nobody pulled the farm's other six teleport
-// levers, at (66, 144), (92, 35), (110, 89), (148, 146), (162, 101) and (170, 38): where they lead is not known, so
-// they are not placed.
+// half of them more than eight cells away; and four formations come in with a call for reinforcements. No fight
+// in the traces lasted past eleven minutes, so whether more would follow is not known. Nobody pulled the farm's
+// other six teleport levers, at (66, 144), (92, 35), (110, 89), (148, 146), (162, 101) and (170, 38): where they
+// lead is not known, so they are not placed.
 public class ChickenKingRaid : BossRaidScript
 {
     private const short ChickenKing = 388;
@@ -18,15 +17,18 @@ public class ChickenKingRaid : BossRaidScript
     // The farm's own chickens are tougher than their kind. The packs a Gamecock calls and the King's are not.
     private const int FarmChickyHp = 900;
     private const int FarmGamecockHp = 3200;
+    private const short CallReach = 10;
+    private const short LeverReach = 2;
     private const short EggSpread = 11;
     private const short JumpReach = 7;
     private static readonly short[] Landings = [462, 464, 465];
 
-    private static readonly IMonster[][] Reinforcements =
+    private static readonly (int Minute, IMonster[] Pack)[] Reinforcements =
     [
-        Pack(JumpyChicky, (4, 17), (4, 19), (4, 21), (16, 6), (16, 31), (18, 6), (18, 31), (20, 6), (20, 31), (32, 17), (32, 19), (32, 21)),
-        Pack(DancingChicky, (6, 13), (7, 27), (8, 11), (8, 28), (9, 29), (10, 9), (26, 7), (28, 8), (28, 30), (30, 9), (30, 29), (32, 28)),
-        Pack(GrumblyChicky, (5, 15), (6, 24), (12, 31), (13, 8), (22, 6), (24, 31), (31, 13), (32, 24))
+        (3, Pack(JumpyChicky, (4, 17), (4, 19), (4, 21), (16, 6), (16, 31), (18, 6), (18, 31), (20, 6), (20, 31), (32, 17), (32, 19), (32, 21))),
+        (5, Pack(DancingChicky, (6, 13), (7, 27), (8, 11), (8, 28), (9, 29), (10, 9), (26, 7), (28, 8), (28, 30), (30, 9), (30, 29), (32, 28))),
+        (7, Pack(GrumblyChicky, (5, 15), (6, 24), (12, 31), (13, 8), (22, 6), (24, 31), (31, 13), (32, 24))),
+        (10, Pack(Gamecock, (11, 17), (14, 23), (18, 13), (23, 23), (25, 17)))
     ];
 
     public ChickenKingRaid() : base(5, "raid-chicken-king", ChickenKing)
@@ -52,19 +54,19 @@ public class ChickenKingRaid : BossRaidScript
             .Spawn(FarmPack(GrumblyChicky, (61, 22), (57, 26), (35, 88), (34, 96), (29, 89), (174, 54), (172, 128), (171, 54), (171, 14), (171, 10), (169, 54), (166, 54), (162, 10), (162, 5), (161, 10), (155, 113), (154, 113), (153, 12), (153, 113), (152, 113), (151, 4), (148, 128), (139, 164), (137, 164), (135, 164), (133, 164), (132, 38), (132, 32), (130, 73), (130, 38), (130, 32), (128, 67), (128, 62), (128, 38), (128, 32), (126, 38), (126, 32), (124, 38), (124, 32), (108, 14), (108, 5), (106, 5), (106, 14), (104, 14), (104, 11), (104, 9), (104, 5), (102, 14), (102, 5), (100, 14), (100, 5)))
             .Spawn(
                 GamecockAt(91, 131), GamecockAt(56, 145), GamecockAt(142, 116),
-                GamecockAt(35, 92, Pack(DancingChicky, (34, 98), (38, 101), (39, 94), (35, 96), (30, 96))),
-                GamecockAt(25, 44, Pack(DancingChicky, (37, 48), (34, 53), (42, 55), (40, 52), (34, 58))),
-                GamecockAt(70, 22, Pack(GrumblyChicky, (73, 30), (69, 25), (66, 32))),
-                GamecockAt(128, 11, Pack(GrumblyChicky, (126, 16), (119, 19), (120, 12))),
-                GamecockAt(155, 67, Pack(Gamecock, (171, 74), (167, 70), (170, 73))),
-                GamecockAt(118, 35, Pack(GrumblyChicky, (115, 40), (115, 40), (115, 40), (115, 40))),
-                GamecockAt(145, 164, Pack(GrumblyChicky, (149, 162), (146, 167), (141, 172), (139, 162), (146, 166), (139, 168))));
+                GamecockAt(35, 92, Monster(DancingChicky).Count(5)),
+                GamecockAt(25, 44, Monster(DancingChicky).Count(5)),
+                GamecockAt(70, 22, Monster(GrumblyChicky).Count(3)),
+                GamecockAt(128, 11, Monster(GrumblyChicky).Count(3)),
+                GamecockAt(155, 67, Monster(Gamecock).Count(3)),
+                GamecockAt(118, 35, Monster(GrumblyChicky).Count(4)),
+                GamecockAt(145, 164, Monster(GrumblyChicky).Count(6)));
         Gate(farm, way,
             farm.Lever(new Spot(102, 145)),
-            farm.Lever(new Spot(50, 139)).OnUse(pulled => pulled.Spawn(FarmPack(JumpyChicky, (50, 141), (49, 139), (52, 137), (50, 140), (51, 141), (49, 137), (48, 141)))),
+            LeverWithPack(farm, 50, 139, 7),
             farm.Lever(new Spot(21, 102)),
             farm.Lever(new Spot(13, 29)),
-            farm.Lever(new Spot(151, 72)).OnUse(pulled => pulled.Spawn(FarmPack(JumpyChicky, (149, 70), (149, 73), (151, 72), (152, 72), (153, 73), (151, 71)))),
+            LeverWithPack(farm, 151, 72, 6),
             farm.Lever(new Spot(162, 120)),
             farm.Lever(new Spot(154, 156)));
         TeleportLever(farm, new(22, 67), new(12, 93));
@@ -83,20 +85,29 @@ public class ChickenKingRaid : BossRaidScript
         TeleportLever(farm, new(170, 25), new(171, 33));
 
         grounds.Spawn(Monster(ChickenKing).At(19, 20).Boss().SummonsWithin(EggSpread).JumpsWith(JumpReach, Landings));
-        grounds.OnEnter(fight => fight
-            .Every(TimeSpan.FromMinutes(2), from: TimeSpan.FromMinutes(3), round: (call, n) => call
-                .SayToRoom(Game18NConstString.EnemiesReinforcements)
-                .Spawn(Reinforcements[n % Reinforcements.Length])));
+        grounds.OnEnter(fight =>
+        {
+            foreach (var (minute, pack) in Reinforcements)
+            {
+                fight.After(TimeSpan.FromMinutes(minute), call => call
+                    .SayToRoom(Game18NConstString.EnemiesReinforcements)
+                    .Spawn(pack));
+            }
+        });
     }
 
     private static IMonster[] FarmPack(short vNum, params (short X, short Y)[] cells) =>
         Array.ConvertAll(Pack(vNum, cells), chicky => chicky.Level(1, FarmChickyHp));
 
-    // A Gamecock the counter waits for; one with a call brings its pack in once half its HP is gone.
-    private static IMonster GamecockAt(short x, short y, IMonster[]? called = null)
+    private static IButton LeverWithPack(IRoom farm, short x, short y, int chickies) =>
+        farm.Lever(new Spot(x, y)).OnUse(pulled => pulled
+            .Spawn(Monster(JumpyChicky).Count(chickies).Level(1, FarmChickyHp).Around(x, y, LeverReach)));
+
+    // A Gamecock the counter waits for; one with a call brings its pack in around itself once half its HP is gone.
+    private static IMonster GamecockAt(short x, short y, IMonster? called = null)
     {
         var gamecock = Monster(Gamecock).At(x, y).Target().Level(1, FarmGamecockHp);
-        return called == null ? gamecock : gamecock.OnHpBelow(50, hurt => hurt.Spawn(called));
+        return called == null ? gamecock : gamecock.OnHpBelow(50, (hurt, at) => hurt.Spawn(called.Around(at.X, at.Y, CallReach)));
     }
 }
 

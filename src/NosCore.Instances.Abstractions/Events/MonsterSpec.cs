@@ -46,7 +46,7 @@ namespace NosCore.Instances.Abstractions
 
         private Action<RoomEvent>? FirstKill { get; init; }
 
-        private IReadOnlyList<(byte Percent, Action<RoomEvent> Step)> HpSteps { get; init; } = [];
+        private IReadOnlyList<(byte Percent, Action<RoomEvent, Spot> Step)> HpSteps { get; init; } = [];
 
         internal static IReadOnlyList<MonsterSpec> All(IMonster[] monsters) => monsters.Select(Of).ToList();
 
@@ -155,7 +155,9 @@ namespace NosCore.Instances.Abstractions
 
         public IMonster OnFirstKill(Action<RoomEvent> step) => this with { FirstKill = FirstKill + step };
 
-        public IMonster OnHpBelow(byte percent, Action<RoomEvent> step)
+        public IMonster OnHpBelow(byte percent, Action<RoomEvent> step) => OnHpBelow(percent, (hurt, _) => step(hurt));
+
+        public IMonster OnHpBelow(byte percent, Action<RoomEvent, Spot> step)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(percent, (byte)1);
             ArgumentOutOfRangeException.ThrowIfGreaterThan(percent, (byte)99);
@@ -171,7 +173,7 @@ namespace NosCore.Instances.Abstractions
             var thresholds = HpSteps.Count == 0
                 ? null
                 : HpSteps.OrderByDescending(s => s.Percent)
-                    .Select(s => new HpThreshold(s.Percent, r => s.Step(new RoomEvent(r, room))))
+                    .Select(s => new HpThreshold(s.Percent, (r, at) => s.Step(new RoomEvent(r, room), at)))
                     .ToList();
             var player = Place is { OnAPlayer: true } ? run.RandomPlayerCell(room.Key) : null;
             if (Place is { OnAPlayer: true } && player == null)

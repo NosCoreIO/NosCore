@@ -1002,7 +1002,7 @@ namespace NosCore.Instances.Tests
         {
             foreach (var threshold in _run.Summoned[index].OnHpBelow ?? [])
             {
-                threshold.Step(_run);
+                threshold.Step(_run, new Spot(1, 1));
             }
         }
 
