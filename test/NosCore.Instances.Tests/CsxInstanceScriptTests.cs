@@ -1810,17 +1810,15 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task ChicksDropOnPlayersWhileTheChickenKingFights()
+        public async Task OnlyReinforcementsJoinTheChickenKingsFight()
         {
             var script = await LoadAsync("raid-chicken-king");
             var run = new RecordingRun { Elapsed = TimeSpan.FromMinutes(5), PlayerCell = new Spot(10, 10) };
 
             script.OnRoomEntered(run, 2);
 
-            CollectionAssert.AreEquivalent(new[] { 303.0, 480.0 }, run.Scheduled.Select(s => s.At.TotalSeconds).ToList());
-            run.Scheduled.MinBy(s => s.At).Step(run);
-
-            Assert.AreEqual(4, run.Summoned.Count(m => m.VNum == 416));
+            CollectionAssert.AreEquivalent(new[] { 480.0 }, run.Scheduled.Select(s => s.At.TotalSeconds).ToList());
+            Assert.IsFalse(run.Summoned.Any(m => m.VNum == 416), "the miniatures in the traces were called by players");
             Assert.IsFalse(run.Summoned.Any(m => m.VNum == 390), "his landing skills lay the eggs");
             var reinforcement = run.Scheduled.First(s => s.At == TimeSpan.FromMinutes(8));
             reinforcement.Step(run);
