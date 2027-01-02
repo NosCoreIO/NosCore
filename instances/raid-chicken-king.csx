@@ -1,6 +1,6 @@
 // The rooms, the start point, the farm's monsters, levers and portals and the loot follow a packet trace of
 // the raid. The ten Gamecocks and the seven levers open the way to the Chicken King. The fight in his grounds
-// follows that trace too: his three strikes are each announced, then he jumps, lands with the blow and lays the eggs,
+// follows that trace too: his three strikes are each announced, then he lands with the blow and lays the eggs,
 // half of them more than eight cells away; and four formations come in with a call for reinforcements. No fight
 // in the traces lasted past eleven minutes, so whether more would follow is not known. Nobody pulled the farm's
 // other six teleport levers, at (66, 144), (92, 35), (110, 89), (148, 146), (162, 101) and (170, 38): where they
@@ -20,7 +20,6 @@ public class ChickenKingRaid : BossRaidScript
     private const short CallReach = 10;
     private const short LeverReach = 2;
     private const short EggSpread = 11;
-    private const short JumpReach = 7;
     private static readonly short[] Landings = [462, 464, 465];
 
     private static readonly (int Minute, IMonster[] Pack)[] Reinforcements =
@@ -84,7 +83,7 @@ public class ChickenKingRaid : BossRaidScript
         TeleportLever(farm, new(168, 81), new(156, 100));
         TeleportLever(farm, new(170, 25), new(171, 33));
 
-        grounds.Spawn(Monster(ChickenKing).At(19, 20).Boss().SummonsWithin(EggSpread).JumpsWith(JumpReach, Landings));
+        grounds.Spawn(Monster(ChickenKing).At(19, 20).Boss().SummonsWithin(EggSpread).JumpsWith(Landings));
         grounds.OnEnter(fight =>
         {
             foreach (var (minute, pack) in Reinforcements)

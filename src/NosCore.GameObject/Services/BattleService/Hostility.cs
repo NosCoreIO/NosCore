@@ -33,6 +33,7 @@ public static class Hostility
     {
         if (!target.IsAlive) return false;
         if (target.NoAttack) return false;
+        if (target is MonsterComponentBundle { Leap: not null }) return false;
         if (IsObject(target)) return false;
         if (FightingPlayer(origin) is { } attacker && StruckPlayer(target) is { } defender)
         {

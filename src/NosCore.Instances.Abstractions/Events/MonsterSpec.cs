@@ -34,7 +34,7 @@ namespace NosCore.Instances.Abstractions
 
         private short? SummonSpread { get; init; }
 
-        private SkillJumps? Jumps { get; init; }
+        private IReadOnlyList<short>? Jumps { get; init; }
 
         private IReadOnlyDictionary<short, SkillSounds>? Sounds { get; init; }
 
@@ -127,11 +127,10 @@ namespace NosCore.Instances.Abstractions
             return this with { SummonSpread = radius };
         }
 
-        public IMonster JumpsWith(short reach, params short[] skills)
+        public IMonster JumpsWith(params short[] skills)
         {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(reach);
             ArgumentOutOfRangeException.ThrowIfZero(skills.Length, nameof(skills));
-            return this with { Jumps = new SkillJumps(reach, skills) };
+            return this with { Jumps = skills };
         }
 
         public IMonster Holds(params short[] skills) => this with { HeldSkills = [.. HeldSkills ?? [], .. skills] };

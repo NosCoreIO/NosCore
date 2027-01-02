@@ -36,10 +36,7 @@ namespace NosCore.Instances.Abstractions
         Game18NConstString? Says = null, IReadOnlyList<short>? OrderedSkills = null,
         IReadOnlyDictionary<short, SkillSounds>? Sounds = null, Action<IInstanceRun>? OnKill = null, short? SummonSpread = null,
         byte Direction = 0, SpawnEffectType Effect = SpawnEffectType.Summon,
-        MonsterStrength? Strength = null, byte FallsAtPercent = 0, SkillJumps? Jumps = null);
-
-    // As one of those skills goes off, the monster jumps to a cell within reach of where it stands and strikes from there.
-    public sealed record SkillJumps(short Reach, IReadOnlyList<short> Skills);
+        MonsterStrength? Strength = null, byte FallsAtPercent = 0, IReadOnlyList<short>? Jumps = null);
 
     // The sounds a monster's skill comes with: one as the cast begins, one as its blow lands.
     public readonly record struct SkillSounds(int? AtCast = null, int? AtBlow = null);

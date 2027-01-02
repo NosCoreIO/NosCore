@@ -60,7 +60,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private static readonly Dictionary<short, SkillSounds> Sounds = new() { [Dive] = new SkillSounds(1722, 1723) };
 
-        private static readonly SkillJumps Jumps = new(7, [Dive]);
+        private static readonly IReadOnlyList<short> Jumps = [Dive];
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -121,7 +121,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             CollectionAssert.AreEqual(new[] { Dive }, TheDragon.HeldSkills?.ToArray());
             Assert.AreEqual(new SkillSounds(1722, 1723), TheDragon.SkillSounds?[Dive]);
-            Assert.AreEqual(Jumps, TheDragon.Jumps);
+            Assert.AreSame(Jumps, TheDragon.Jumps);
             Assert.IsNull(_first.EnumerateMonsters().Single(m => m.VNum == Grunt).HeldSkills);
         }
 

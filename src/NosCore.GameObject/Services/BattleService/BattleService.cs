@@ -13,6 +13,7 @@ using NodaTime;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -147,7 +148,18 @@ namespace NosCore.GameObject.Services.BattleService
 
             skill = skill with { AmbushDamage = AmbushDamage(origin, skill), FromHiding = buffService.IsHidden(origin) };
             var castMap = origin.MapInstance;
-            var windUp = await CastAsync(origin, target, skill);
+            (short X, short Y)? landing = null;
+            WindUp windUp;
+            if (origin is MonsterComponentBundle { Jumps: { } jumps } jumper && jumps.Contains(skill.SkillVnum))
+            {
+                landing = (target.PositionX, target.PositionY);
+                windUp = await CastInTheAirAsync(jumper, target, skill, landing.Value);
+            }
+            else
+            {
+                windUp = await CastAsync(origin, target, skill);
+            }
+
             if (windUp == WindUp.TargetGone)
             {
                 await ShowOnItselfAsync(origin, skill, SuPacketHitMode.OutOfRange);
@@ -164,7 +176,10 @@ namespace NosCore.GameObject.Services.BattleService
 
             Land(origin, arguments);
             await TeleportRandomlyAsync(origin, skill);
-            await JumpAsync(origin, skill);
+            if (landing is { } cell)
+            {
+                await ((MonsterComponentBundle)origin).TeleportAsync(cell.X, cell.Y);
+            }
 
             skill = await specialistGauges.PrepareStrikeAsync(origin, skill);
             await buffService.RevealAttackerAsync(origin);
@@ -870,6 +885,12 @@ namespace NosCore.GameObject.Services.BattleService
                 return WindUp.Refused;
             }
 
+            // A monster in the air comes down where it was going, whatever became of whom it leapt at.
+            if (origin is MonsterComponentBundle { Leap: not null })
+            {
+                target = null;
+            }
+
             // Whoever left the map during the cast can't be read any more, so this comes before any look at the target.
             if (target != null && (map?.EcsWorld.IsAlive(target.Entity) == false || !target.IsAlive || !ReferenceEquals(target.MapInstance, map)))
             {
@@ -970,18 +991,20 @@ namespace NosCore.GameObject.Services.BattleService
             await origin.TeleportAsync(cell.X, cell.Y);
         }
 
-        private async Task JumpAsync(IAliveEntity origin, SkillInfo skill)
+        private async Task<WindUp> CastInTheAirAsync(MonsterComponentBundle monster, IAliveEntity target, SkillInfo skill, (short X, short Y) landing)
         {
-            if (origin is not MonsterComponentBundle { Jumps: { } jumps } monster || !jumps.Skills.Contains(skill.SkillVnum))
+            var map = monster.MapInstance;
+            monster.Leap = new Leap(skill.SkillVnum, target.VisualType, target.VisualId, landing);
+            try
             {
-                return;
+                return await CastAsync(monster, target, skill);
             }
-
-            var side = (short)(2 * jumps.Reach + 1);
-            if (monster.MapInstance.Map.RandomWalkableCell(random, (short)(monster.PositionX - jumps.Reach),
-                    (short)(monster.PositionY - jumps.Reach), side, side) is { } cell)
+            finally
             {
-                await monster.TeleportAsync(cell.X, cell.Y);
+                if (map.EcsWorld.IsAlive(monster.Entity))
+                {
+                    monster.Leap = null;
+                }
             }
         }
 

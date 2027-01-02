@@ -134,7 +134,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `CountOneOf(a, b, …)` | One of those counts, picked on each spawn |
 | `Target()` | One of those a `ClearedAfterTargets` locker counts |
 | `SummonsWithin(radius)` | How far from itself the monsters its own skills bring in may appear |
-| `JumpsWith(reach, skills…)` | As one of those skills goes off, it jumps to a cell within reach of where it stands and strikes from there |
+| `JumpsWith(skills…)` | As one of those skills goes off, it lands on the cell its target stood on as it began the cast and strikes from there; nothing strikes it until then |
 | `Talk(dialog)` | Clicking it opens that NPC dialog and it can't be attacked, until the room's own `Dialog(dialog)` is closed |
 | `Says(line)` | A client line it speaks over its head as it appears; NPCs take it too |
 | `OnDeath(step)` | When this monster falls. A room's next monsters come by its count of kills instead: `OnKills` |
@@ -350,7 +350,7 @@ A `MonsterSpawn` passed to `Summon` can say more about the monster than its plac
 | `IsBoss` | Shows its HP bar to the team |
 | `IsTarget` | Marks it for the client as a monster the counter waits for; `SetTargetLocker(room, n)` opens the room after `n` of them fall, whatever else dies there |
 | `SummonSpread` | How far from itself the monsters its own skills bring in may appear |
-| `Jumps` | A `SkillJumps(reach, skills)`: as one of those skills goes off, the monster jumps to a cell within reach of where it stands and strikes from there |
+| `Jumps` | Skills it jumps with: as one goes off, the monster lands on the cell its target stood on as it began the cast and strikes from there; nothing strikes it until then |
 | `Says` | A `Game18NConstString` the monster speaks in a bubble as it appears; an `NpcSpawn` takes the same field |
 | `OrderedSkills` | Skills of its own the monster never picks by itself: it casts one only when `Cast` or `Leap` names it |
 | `Sounds` | By skill, a `SkillSounds(atCast, atBlow)`: the sounds played around the monster as that skill's cast begins and as its blow lands |

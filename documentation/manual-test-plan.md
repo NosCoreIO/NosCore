@@ -9080,9 +9080,10 @@ Seal 1195, levels 65 to 99, gate on Chicken Farm Path (2550 at 19,3). Raise A to
       118,35 the one at 149,42 leads on to 148,63
 - [ ] With the ten Gamecocks down and the seven levers pulled, "A door has opened" appears and the
       portal leads to the grounds (2552) at 17,35, where the Chicken King waits at 19,20
-- [ ] Once he fights, the Chicken King winds up each strike on the spot for two, four or six seconds, then
-      jumps up to 7 cells and lands with the blow around him; he never strikes twice at once and never
-      jumps without a strike. Four, seven or ten Bird's Eggs appear within 11 cells of where he lands,
+- [ ] Once he fights, the Chicken King winds up each strike for two, four or six seconds, then lands with the
+      blow around him on the cell his target stood on as the wind-up began; he never strikes twice at once and
+      never jumps without a strike. Until he lands, no attack of a player, a NosMate or a miniature hurts him and
+      the client shows the attack cancelled. Four, seven or ten Bird's Eggs appear within 11 cells of where he lands,
       each time on other cells, and lie there until he cries
 - [ ] When the Chicken King cries (skill 463), every Bird's Egg still standing becomes an Eggy at
       once, on the cell where it lay; an egg killed before that hatches into nothing
